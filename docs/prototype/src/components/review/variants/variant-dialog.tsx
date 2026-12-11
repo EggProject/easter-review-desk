@@ -1,3 +1,4 @@
+import { VariantHtml } from "@/components/review/html/variant-html"
 import { Button } from "@/components/ui/button"
 import {
   CompareSlider,
@@ -110,14 +111,7 @@ export function VariantDialog({
           selectedId={option.id}
           onChange={onChange}
         />
-        {review.current && option.shot ? (
-          <Comparison
-            current={review.current}
-            option={{ ...option, shot: option.shot }}
-          />
-        ) : (
-          <VariantImage option={option} />
-        )}
+        <VariantContent review={review} option={option} />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
             Bezárás
@@ -137,4 +131,31 @@ export function VariantDialog({
 function VariantImage({ option }: { option: Option }) {
   if (!option.shot) return <p>{option.description}</p>
   return <img src={option.shot.src} alt={option.label} className="w-full" />
+}
+
+function VariantContent({
+  review,
+  option,
+}: {
+  review: VariantsReview
+  option: Option
+}) {
+  if (option.bundle) {
+    return (
+      <VariantHtml
+        key={option.id}
+        bundle={option.bundle}
+        title={option.label}
+      />
+    )
+  }
+  if (review.current && option.shot) {
+    return (
+      <Comparison
+        current={review.current}
+        option={{ ...option, shot: option.shot }}
+      />
+    )
+  }
+  return <VariantImage option={option} />
 }

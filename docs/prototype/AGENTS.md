@@ -11,6 +11,7 @@ server, no network call and nothing is saved.
   requests, `localStorage`, `sessionStorage`, IndexedDB, `alert`, `confirm`, `prompt`,
   `window.open`, downloads, a router, the URL hash and the history API.
 - The app reads `window.location.search` once at start (`?review=<id>` or `?screen=decisions`) to choose the first screen.
+- One exception to the list above: the "Új fülön" button of an HTML item calls `window.open` on a blob URL. Where the framing page blocks new tabs the button opens nothing, and no fallback is written. In the real app the host opens the address the desk serves the files at.
 - The screen that is shown is in-memory state (`DeskState.screen`).
 - Everything the app shows comes from `src/lib/sample-data.ts`. Nothing reads the real clock: the
   "current time" is `DeskState.now`.

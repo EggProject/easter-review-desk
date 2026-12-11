@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { HtmlBadge } from "@/components/review/html/html-badge"
+import { HtmlFrame } from "@/components/review/html/html-frame"
 import { useReviewDraft } from "@/components/review/review-draft"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -39,7 +41,19 @@ function OptionCard({
         )}
       </CardHeader>
       <CardContent>
-        {option.shot && (
+        {option.bundle && (
+          <div className="flex flex-col gap-2">
+            <HtmlBadge bundle={option.bundle} />
+            <HtmlFrame
+              bundle={option.bundle}
+              title={option.label}
+              width="fit"
+              className="pointer-events-none h-[240px]"
+              tabIndex={-1}
+            />
+          </div>
+        )}
+        {!option.bundle && option.shot && (
           <img src={option.shot.src} alt={option.label} className="w-full" />
         )}
       </CardContent>
