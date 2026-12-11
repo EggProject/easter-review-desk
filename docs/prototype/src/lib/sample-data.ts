@@ -21,9 +21,10 @@ import type {
 } from "./types"
 
 export const SAMPLE_NOW = "2026-12-11T21:30:00+01:00"
+export const ARRIVAL_REVIEW_ID = "r-header-badge"
 const minutesAgo = (n: number): string =>
   new Date(Date.parse(SAMPLE_NOW) - n * 60000).toISOString()
-export function buildShot(args: {
+function buildShot(args: {
   id: string
   page: SamplePage
   variant: string
@@ -307,7 +308,7 @@ const copy: Record<string, ReviewCopy> = {
     summaries: ["A korábbi javaslat az ár méretét változtatta meg."],
     comment: "Nézd meg az ár méretét a két termékkártyán.",
   },
-  "r-header-badge": {
+  [ARRIVAL_REVIEW_ID]: {
     question: "A kosár jelvénye piros lett, hogy jobban látsszon. Elfogadod?",
     tags: ["fejléc", "jelvény"],
     descriptions: [
@@ -789,8 +790,8 @@ function buildCheckout3(): Review {
     page: "Szállítási módok",
     labels: ["Megfelel a tervnek", "Javítani kell"],
     sides: [
-      ["Terv", "cart", "reference"],
-      ["Megvalósítás", "cart", "ours"],
+      ["Terv", "checkout-shipping", "spec"],
+      ["Megvalósítás", "checkout-shipping", "result"],
     ],
     widths: [1440],
   })
@@ -968,7 +969,7 @@ function makeReviews(): Review[] {
 }
 export function arrivalReview(): Review {
   return imageReview({
-    id: "r-header-badge",
+    id: ARRIVAL_REVIEW_ID,
     kind: "before-after",
     issue: "SHOP-101",
     session: "s-w27",

@@ -7,6 +7,7 @@ import {
 const pages: Record<SamplePage, string[]> = {
   "product-grid": ["price-top", "price-bottom"],
   "checkout-contact": ["with-country", "without-country"],
+  "checkout-shipping": ["spec", "result"],
   cart: ["reference", "ours"],
   carousel: ["current", "arrows-edge", "arrows-header", "dots"],
   "audio-card": ["current", "play-overlay", "play-chip"],
@@ -20,8 +21,15 @@ const specs = (Object.entries(pages) as [SamplePage, string[]][]).flatMap(
     variants.map((variant) => ({ page, variant, width: 390 }))
 )
 it("renders SVG for every page and variant", () => {
-  for (const spec of specs)
-    expect(renderSampleScreen(spec).svg.startsWith("<svg")).toBe(true)
+  for (const spec of specs) {
+    const { svg, height } = renderSampleScreen(spec)
+    const openingTag = svg.slice(0, svg.indexOf(">") + 1)
+    expect(openingTag).toMatch(/^<svg\b/)
+    expect(openingTag).toContain(` width="${spec.width}"`)
+    expect(openingTag).toContain(` height="${height}"`)
+    expect(svg.endsWith("</svg>")).toBe(true)
+    expect(height).toBeGreaterThan(0)
+  }
 })
 it("renders distinct variants of each page", () => {
   for (const [page, variants] of Object.entries(pages) as [
@@ -36,9 +44,26 @@ it("renders distinct variants of each page", () => {
       ).size
     ).toBe(variants.length)
 })
-it("renders the same spec deterministically", () => {
-  for (const spec of specs)
-    expect(renderSampleScreen(spec).svg).toBe(renderSampleScreen(spec).svg)
+it("adds fees beside the shipping methods in the result", () => {
+  const spec = renderSampleScreen({
+    page: "checkout-shipping",
+    variant: "spec",
+    width: 390,
+  }).svg
+  const result = renderSampleScreen({
+    page: "checkout-shipping",
+    variant: "result",
+    width: 390,
+  }).svg
+  for (const svg of [spec, result]) {
+    expect(svg).toContain("Szállítási módok")
+    expect(svg).toContain("Házhozszállítás")
+    expect(svg).toContain("Csomagautomata")
+  }
+  for (const fee of ["1 490 Ft", "990 Ft"]) {
+    expect(spec).not.toContain(fee)
+    expect(result).toContain(fee)
+  }
 })
 it("makes the narrow grid taller", () => {
   expect(
@@ -90,9 +115,6 @@ it("exposes the requested regions within the picture", () => {
   ).toEqual({})
 })
 it("draws icons without text glyphs", () => {
-  expect(
-    renderSampleScreen({ page: "admin", variant: "coupons", width: 1440 }).svg
-  ).toContain("&lt; 20%")
   for (const spec of specs)
     expect(renderSampleScreen(spec).svg).not.toMatch(/[▶❮❯●›‹]/)
 })

@@ -1,9 +1,11 @@
 import { expect, it } from "vitest"
 import {
   batchProgress,
+  decisionProblem,
   filterDecisions,
   filterReviews,
   groupReviews,
+  inboxGroups,
   kindLabel,
   neighbourWaitingIds,
   normalizeText,
@@ -100,6 +102,122 @@ const state: DeskState = {
   issues: [issue],
   sessions: [{ ...session, role: "worker" }],
 }
+
+const reviewWithOption: Review = {
+  ...firstReview,
+  options: [{ id: "option", label: "", description: "", recommended: false }],
+}
+
+it("reports a kind problem for a batch before considering its choice", () => {
+  expect(
+    decisionProblem(secondReview, {
+      outcome: "rejected",
+      optionId: "unknown",
+      note: "",
+    })
+  ).toBe("kind")
+})
+
+it("reports an option problem for a supplied option that does not exist", () => {
+  for (const optionId of ["unknown", ""])
+    expect(
+      decisionProblem(reviewWithOption, {
+        outcome: "rejected",
+        optionId,
+        note: "Javítást kérek.",
+      })
+    ).toBe("option")
+})
+
+it("requires a choice for acceptance when options are offered", () => {
+  for (const outcome of ["accepted", "accepted-with-changes"] as const)
+    expect(
+      decisionProblem(reviewWithOption, { outcome, note: "Javítást kérek." })
+    ).toBe("option")
+})
+
+it("requires a nonblank note for a verdict other than accepted", () => {
+  for (const outcome of ["accepted-with-changes", "rejected"] as const)
+    expect(
+      decisionProblem(reviewWithOption, {
+        outcome,
+        optionId: "option",
+        note: " \t",
+      })
+    ).toBe("note")
+})
+
+it("reports no problem for a valid choice", () => {
+  expect(
+    decisionProblem(reviewWithOption, {
+      outcome: "accepted",
+      optionId: "option",
+      note: "",
+    })
+  ).toBeUndefined()
+  expect(
+    decisionProblem(firstReview, { outcome: "accepted", note: "" })
+  ).toBeUndefined()
+  expect(
+    decisionProblem(reviewWithOption, {
+      outcome: "rejected",
+      note: "Javítást kérek.",
+    })
+  ).toBeUndefined()
+  expect(
+    decisionProblem(reviewWithOption, {
+      outcome: "accepted-with-changes",
+      optionId: "option",
+      note: "Javítást kérek.",
+    })
+  ).toBeUndefined()
+})
+
+it("filters the inbox by scope and query, then sorts and groups the matching reviews", () => {
+  const recent = {
+    ...firstReview,
+    id: "recent",
+    createdAt: "2026-12-11T13:00:00Z",
+  }
+  const otherGroup = { ...recent, id: "other-group", issueKey: "OTHER" }
+  const agent = {
+    ...firstReview,
+    id: "agent",
+    status: "waiting-agent",
+  } as const
+  const differentTitle = {
+    ...firstReview,
+    id: "different-title",
+    title: "Szín",
+  }
+  const inbox = {
+    ...state,
+    reviews: [firstReview, recent, otherGroup, agent, differentTitle],
+  }
+  const filter = {
+    query: "armeret",
+    order: "newest",
+    groupBy: "issue",
+  } as const
+
+  expect(inboxGroups(inbox, { ...filter, scope: "waiting-user" })).toEqual([
+    {
+      key: firstReview.issueKey,
+      label: "MÉRET-1 Áttekintés",
+      reviews: [recent, firstReview],
+    },
+    { key: "OTHER", label: "OTHER", reviews: [otherGroup] },
+  ])
+  expect(
+    inboxGroups(inbox, { ...filter, scope: "waiting-agent", groupBy: "none" })
+  ).toEqual([{ key: "all", label: "", reviews: [agent] }])
+})
+
+it("includes decided reviews when the inbox scope is all", () => {
+  expect(
+    inboxGroups(state, { scope: "all", order: "oldest", groupBy: "none" })
+  ).toEqual([{ key: "all", label: "", reviews: [firstReview, secondReview] }])
+})
 
 function expectUniqueLabels(labels: string[]): void {
   expect(labels.every((label) => label.trim().length > 0)).toBe(true)

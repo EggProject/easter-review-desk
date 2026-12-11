@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { initialDeskState } from "./sample-data"
-import { batchWidths, nextOpenFrameId, visibleFrames } from "./batch-view"
+import {
+  batchWidths,
+  nextOpenFrameId,
+  selectedFrame,
+  visibleFrames,
+} from "./batch-view"
 import type { BatchReview } from "./types"
 
 const review = initialDeskState().reviews.find(
@@ -9,11 +14,8 @@ const review = initialDeskState().reviews.find(
 
 describe("batch view", () => {
   it("returns distinct widths in ascending order", () => {
-    const frames = [review.frames[0], review.frames[1], review.frames[0]]
-    const widths = [...new Set(frames.map((frame) => frame.shot.width))].sort(
-      (a, b) => a - b
-    )
-    expect(batchWidths({ ...review, frames })).toEqual(widths)
+    const frames = [review.frames[1], review.frames[0], review.frames[1]]
+    expect(batchWidths({ ...review, frames })).toEqual([390, 1440])
   })
 
   it("filters frames by width while preserving order", () => {
@@ -39,5 +41,25 @@ describe("batch view", () => {
         frames[0].id
       )
     ).toBeUndefined()
+  })
+
+  it("keeps a visible selected frame even when it already has a verdict", () => {
+    const open = { ...review.frames[0], verdict: undefined }
+    const done = { ...review.frames[1], verdict: "ok" } as const
+    expect(selectedFrame([open, done], done.id)).toBe(done)
+  })
+
+  it("selects the first open frame when the selection is missing or gone", () => {
+    const done = { ...review.frames[0], verdict: "ok" } as const
+    const open = { ...review.frames[1], verdict: undefined }
+    expect(selectedFrame([done, open])).toBe(open)
+    expect(selectedFrame([done, open], "missing")).toBe(open)
+  })
+
+  it("selects the first frame when all are closed and yields no selection for an empty list", () => {
+    const first = { ...review.frames[0], verdict: "ok" } as const
+    const second = { ...review.frames[1], verdict: "ok" } as const
+    expect(selectedFrame([first, second])).toBe(first)
+    expect(selectedFrame([])).toBeUndefined()
   })
 })

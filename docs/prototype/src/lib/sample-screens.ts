@@ -1,6 +1,7 @@
 export type SamplePage =
   | "product-grid"
   | "checkout-contact"
+  | "checkout-shipping"
   | "cart"
   | "carousel"
   | "audio-card"
@@ -8,7 +9,7 @@ export type SamplePage =
   | "product-list"
   | "admin"
   | "header"
-export type Region = { x: number; y: number; w: number; h: number }
+type Region = { x: number; y: number; w: number; h: number }
 type Box = Region
 type Drawing = { content: string; height: number; boxes?: Record<string, Box> }
 type Draw = (width: number, variant: string) => Drawing
@@ -42,6 +43,7 @@ const tints = ["#e6eee8", "#f3e8d9", "#e4edf0", "#eee5ef"]
 const variants: Record<SamplePage, string[]> = {
   "product-grid": ["price-top", "price-bottom"],
   "checkout-contact": ["with-country", "without-country"],
+  "checkout-shipping": ["spec", "result"],
   cart: ["reference", "ours"],
   carousel: ["current", "arrows-edge", "arrows-header", "dots"],
   "audio-card": ["current", "play-overlay", "play-chip"],
@@ -236,6 +238,28 @@ function drawCheckoutContact(width: number, variant: string): Drawing {
     height: bottom + 58,
     boxes: country ? { "country-field": country } : {},
   }
+}
+function drawCheckoutShipping(width: number, variant: string): Drawing {
+  const methods = [
+    ["Házhozszállítás", "1 490 Ft"],
+    ["Csomagautomata", "990 Ft"],
+  ]
+  const rowWidth = Math.min(width - 48, 500)
+  let content =
+    header(width) +
+    text(24, 90, "Pénztár · 3. lépés", width - 48, 14, "#0d9488") +
+    text(24, 125, "Szállítási módok", width - 48, 20)
+  methods.forEach(([method, fee], index) => {
+    const y = 145 + index * 64
+    content += rect(24, y, rowWidth, 56, "#ffffff")
+    content += `<circle cx="44" cy="${y + 28}" r="7" fill="#ffffff" stroke="#0d9488"/>`
+    content += text(60, y + 33, method, rowWidth - 132)
+    if (variant === "result")
+      content += text(24 + rowWidth - 90, y + 33, fee, 74)
+  })
+  const bottom = 145 + methods.length * 64 + 8
+  content += button(24, bottom, 100, "Tovább")
+  return { content, height: bottom + 58 }
 }
 function drawCart(width: number, variant: string): Drawing {
   const side = variant === "reference" && width >= 1100
@@ -491,6 +515,7 @@ function drawAdmin(width: number, variant: string): Drawing {
 const drawers: Record<SamplePage, Draw> = {
   "product-grid": drawProductGrid,
   "checkout-contact": drawCheckoutContact,
+  "checkout-shipping": drawCheckoutShipping,
   cart: drawCart,
   carousel: drawCarousel,
   "audio-card": drawAudioCard,

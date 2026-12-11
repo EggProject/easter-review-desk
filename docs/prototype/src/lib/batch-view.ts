@@ -21,9 +21,18 @@ export function nextOpenFrameId(
 ): string | undefined {
   const index = frames.findIndex((frame) => frame.id === afterId)
   return (
-    frames
-      .slice(index + 1)
-      .find((frame) => !frame.verdict && frame.id !== afterId)?.id ??
+    frames.slice(index + 1).find((frame) => !frame.verdict)?.id ??
     frames.slice(0, Math.max(0, index)).find((frame) => !frame.verdict)?.id
+  )
+}
+
+export function selectedFrame(
+  frames: Frame[],
+  selectedId?: string
+): Frame | undefined {
+  return (
+    frames.find((frame) => frame.id === selectedId) ??
+    frames.find((frame) => !frame.verdict) ??
+    frames[0]
   )
 }

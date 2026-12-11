@@ -6,6 +6,7 @@ import {
   reviewShots,
   reviewThumbs,
   reviewWarnings,
+  screenAfterDecision,
 } from "./review-view"
 import type {
   DeskState,
@@ -95,6 +96,15 @@ it("selects widest side thumbnails and respects the limit", () => {
   expect(reviewThumbs(image, 0)).toEqual([])
   expect(reviewThumbs({ ...image, sides: [image.sides[1]] }, 1)).toEqual([a])
 })
+it("selects the widest shot for a single review", () => {
+  const desktop = shot("desktop", 1440)
+  const single: ImageReview = {
+    ...image,
+    kind: "single",
+    sides: [{ id: "a", label: "", shots: [shot("mobile", 390), desktop] }],
+  }
+  expect(reviewThumbs(single, 2)).toEqual([desktop])
+})
 it("reports stale and mismatched shots", () => {
   expect(reviewWarnings(image)).toEqual({ stale: false, mismatch: false })
   const changed: ImageReview = {
@@ -116,6 +126,31 @@ it("predicts the reducer decision identifier", () => {
   })
   expect(updated.decisions[0].id).toBe(next)
   expect(nextDecisionId(updated)).toBe("D-0002")
+})
+it("opens the next waiting review when there is also a previous waiting review", () => {
+  const previous = { ...image, id: "previous", createdAt: "2025-12-31" }
+  const next = { ...image, id: "next", createdAt: "2026-01-03" }
+  const decided = {
+    ...image,
+    id: "decided",
+    status: "decided",
+    createdAt: "2026-01-02",
+  } as const
+  expect(
+    screenAfterDecision(
+      { ...state, reviews: [next, decided, image, previous] },
+      image.id
+    )
+  ).toEqual({ name: "review", reviewId: "next" })
+})
+it("opens the previous waiting review when there is no next one", () => {
+  const previous = { ...image, id: "previous", createdAt: "2025-12-31" }
+  expect(
+    screenAfterDecision({ ...state, reviews: [image, previous] }, image.id)
+  ).toEqual({ name: "review", reviewId: "previous" })
+})
+it("opens the inbox when there is no other waiting review", () => {
+  expect(screenAfterDecision(state, image.id)).toEqual({ name: "inbox" })
 })
 it("selects the initial screen from the search string", () => {
   expect(initialScreenFromSearch("?review=review", state)).toEqual({

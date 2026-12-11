@@ -44,6 +44,30 @@ export function outcomeLabel(outcome: Outcome): string {
   return outcomes[outcome]
 }
 
+export function decisionProblem(
+  review: Review,
+  {
+    outcome,
+    optionId,
+    note,
+  }: { outcome: Outcome; optionId?: string; note: string }
+): "kind" | "option" | "note" | undefined {
+  if (review.kind === "batch") return "kind"
+  if (
+    optionId !== undefined &&
+    !review.options.some((option) => option.id === optionId)
+  )
+    return "option"
+  if (
+    optionId === undefined &&
+    review.options.length > 0 &&
+    outcome !== "rejected"
+  )
+    return "option"
+  if (outcome !== "accepted" && !note.trim()) return "note"
+  return undefined
+}
+
 export function waitingLabel(fromIso: string, nowIso: string): string {
   const minutes = Math.floor((Date.parse(nowIso) - Date.parse(fromIso)) / 60000)
   if (minutes < 1) return "most"
@@ -155,6 +179,21 @@ export function groupReviews(
     }
   }
   return [...groups.values()]
+}
+
+export function inboxGroups(
+  state: DeskState,
+  filter: Omit<Parameters<typeof filterReviews>[1], "statuses"> & {
+    scope: "waiting-user" | "waiting-agent" | "all"
+    order: Parameters<typeof sortReviews>[1]
+    groupBy: GroupBy
+  }
+): ReviewGroup[] {
+  const rows = filterReviews(state.reviews, {
+    ...filter,
+    statuses: filter.scope === "all" ? undefined : [filter.scope],
+  })
+  return groupReviews(sortReviews(rows, filter.order), filter.groupBy, state)
 }
 
 function waitingReviews(state: DeskState): Review[] {

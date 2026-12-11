@@ -1,5 +1,10 @@
 import { useEffect, useRef } from "react"
-import { screenTakesKey, type KeyFocus } from "@/lib/screen-keys"
+import {
+  findKeyHandler,
+  keyEventPasses,
+  screenTakesKey,
+  type KeyFocus,
+} from "@/lib/screen-keys"
 
 function keyFocus(target: EventTarget | null): KeyFocus {
   if (!(target instanceof Element)) return "other"
@@ -20,22 +25,18 @@ export function useScreenKeys(keys: Record<string, () => void>) {
   }, [keys])
   useEffect(() => {
     function handle(event: KeyboardEvent) {
-      if (
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.defaultPrevented
-      )
-        return
+      if (event.defaultPrevented || !keyEventPasses(event)) return
       if (!screenTakesKey(event.key, keyFocus(event.target))) return
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]'))
-        return
-      const entry = Object.entries(current.current).find(
-        ([key]) => key.toLowerCase() === event.key.toLowerCase()
+      if (
+        document.querySelector(
+          '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="alert-dialog-content"]'
+        )
       )
-      if (entry) {
+        return
+      const handler = findKeyHandler(current.current, event.key)
+      if (handler) {
         event.preventDefault()
-        entry[1]()
+        handler()
       }
     }
     window.addEventListener("keydown", handle)

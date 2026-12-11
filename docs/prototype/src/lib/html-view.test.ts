@@ -32,6 +32,26 @@ it("inlines exact external script pairs", () => {
   ).toBe("<script>const quantity = 1</script>")
 })
 
+it("escapes closing script prefixes in embedded scripts", () => {
+  expect(
+    documentWith({
+      "index.html": '<script src="app.js"></script><p>Kosár</p>',
+      "app.js": 'const tags = "</script> </ScRiPt >"',
+    })
+  ).toBe('<script>const tags = "<\\/script> <\\/ScRiPt >"</script><p>Kosár</p>')
+})
+
+it("escapes closing style prefixes in embedded stylesheets", () => {
+  expect(
+    documentWith({
+      "index.html": '<link rel="stylesheet" href="style.css"><p>Kosár</p>',
+      "style.css": 'p::after { content: "</style> </STYLE >" }',
+    })
+  ).toBe(
+    '<style>p::after { content: "<\\/style> <\\/STYLE >" }</style><p>Kosár</p>'
+  )
+})
+
 it("preserves tags for missing files and preserves other text", () => {
   const entry =
     '<!doctype html>\n<link rel="stylesheet" href="missing.css"><script src="toString"></script><link href="style.css" rel="stylesheet"><script src="app.js" defer></script>\n<p>Kosár</p>'

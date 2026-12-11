@@ -1,7 +1,11 @@
 import { expect, it } from "vitest"
 import { bundleDocument } from "./html-view"
 import { arrivalReview, initialDeskState, SAMPLE_NOW } from "./sample-data"
-import { renderSampleScreen, type SamplePage } from "./sample-screens"
+import {
+  renderSampleScreen,
+  svgToDataUrl,
+  type SamplePage,
+} from "./sample-screens"
 import type { Review, Shot } from "./types"
 const state = initialDeskState()
 const reviews = [...state.reviews, arrivalReview()]
@@ -65,6 +69,27 @@ it("leaves the last waiting round without an outcome", () => {
 })
 it("assigns unique shot ids", () => {
   unique(reviews.flatMap(shots).map((shot) => shot.id))
+})
+it("every picture review has a picture on each side", () => {
+  for (const review of reviews) {
+    if (!("sides" in review)) continue
+    expect(review.sides.length, review.id).toBeGreaterThan(0)
+    for (const side of review.sides)
+      expect(side.shots.length, `${review.id}/${side.id}`).toBeGreaterThan(0)
+  }
+})
+it("compares the shipping plan with the result in the checkout review", () => {
+  const review = reviews.find((r) => r.id === "r-checkout3")
+  if (review?.kind !== "spec-vs-result")
+    throw new Error("Missing shipping review")
+  expect(review.sides.map((side) => side.shots[0].src)).toEqual(
+    ["spec", "result"].map((variant) =>
+      svgToDataUrl(
+        renderSampleScreen({ page: "checkout-shipping", variant, width: 1440 })
+          .svg
+      )
+    )
+  )
 })
 it("provides an entry file for every HTML bundle", () => {
   for (const bundle of bundles)

@@ -1,6 +1,6 @@
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 import { deskReducer } from "./desk-reducer"
-import { arrivalReview, initialDeskState } from "./sample-data"
+import * as sampleData from "./sample-data"
 import type { BatchReview, DeskAction, DeskState, Review } from "./types"
 
 const reviewId = "r-price"
@@ -15,7 +15,7 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
-const sample = deepFreeze(initialDeskState())
+const sample = deepFreeze(sampleData.initialDeskState())
 
 function reviewFrom(state: DeskState, id = reviewId): Review {
   const review = state.reviews.find((review) => review.id === id)
@@ -64,14 +64,20 @@ it("open-screen sets the screen", () => {
 it("simulate-arrival puts the arrival review first", () => {
   const result = apply(sample, { type: "simulate-arrival" })
   expect(result.reviews.map((review) => review.id)).toEqual([
-    arrivalReview().id,
+    sampleData.arrivalReview().id,
     ...sample.reviews.map((review) => review.id),
   ])
 })
 
-it("a second simulate-arrival returns the same state", () => {
+it("a second simulate-arrival returns the same state without building the review", () => {
   const arrived = apply(sample, { type: "simulate-arrival" })
-  expectIgnored({ type: "simulate-arrival" }, arrived)
+  const buildArrival = vi.spyOn(sampleData, "arrivalReview")
+  try {
+    expectIgnored({ type: "simulate-arrival" }, arrived)
+    expect(buildArrival).not.toHaveBeenCalled()
+  } finally {
+    buildArrival.mockRestore()
+  }
 })
 
 it("decide ignores an unknown review", () => {
@@ -151,9 +157,24 @@ it("decide accepted with an empty note stores the empty note", () => {
     type: "decide",
     reviewId,
     outcome: "accepted",
+    optionId: "a",
     note: "",
   })
+  expect(result.decisions[0].reviewId).toBe(reviewId)
   expect(result.decisions[0].note).toBe("")
+})
+
+it("decide ignores a batch review", () => {
+  expectIgnored({
+    type: "decide",
+    reviewId: batchId,
+    outcome: "accepted",
+    note: "",
+  })
+})
+
+it("decide accepted requires an option when the review offers options", () => {
+  expectIgnored({ type: "decide", reviewId, outcome: "accepted", note: "" })
 })
 
 it("decide accepted-with-changes with a note sets waiting-agent", () => {
@@ -161,6 +182,7 @@ it("decide accepted-with-changes with a note sets waiting-agent", () => {
     type: "decide",
     reviewId,
     outcome: "accepted-with-changes",
+    optionId: "a",
     note: "Új méretet kérek.",
   })
   expect(result.decisions[0].outcome).toBe("accepted-with-changes")
@@ -187,6 +209,7 @@ it("decide accepted-with-changes with a blank note returns the same state", () =
     type: "decide",
     reviewId,
     outcome: "accepted-with-changes",
+    optionId: "a",
     note: " \t",
   })
 })
@@ -210,6 +233,7 @@ it("decide on a review outside waiting-user returns the same state", () => {
     type: "decide",
     reviewId: "r-checkout3",
     outcome: "accepted",
+    optionId: "a",
     note: "",
   })
 })
@@ -219,6 +243,7 @@ it("decide stores the note trimmed", () => {
     type: "decide",
     reviewId,
     outcome: "accepted",
+    optionId: "a",
     note: "  Megfelel. \n",
   })
   expect(result.decisions[0].note).toBe("Megfelel.")
@@ -298,6 +323,18 @@ it("add-marker on a review without markers gives n 1", () => {
   })
 })
 
+it("add-marker on a decided review returns the same state", () => {
+  expectIgnored({ type: "add-marker", reviewId: "r-checkout3", marker })
+})
+
+it("add-marker with a blank note returns the same state", () => {
+  expectIgnored({
+    type: "add-marker",
+    reviewId,
+    marker: { ...marker, note: " \t" },
+  })
+})
+
 it("set-frame-verdict ok without a note removes the existing note", () => {
   const state = withFrameNote()
   const frameId = batchFrom(state).frames[0].id
@@ -312,7 +349,7 @@ it("set-frame-verdict ok without a note removes the existing note", () => {
   expect(frame).not.toHaveProperty("note")
 })
 
-it("set-frame-verdict ok with a note stores it trimmed", () => {
+it("set-frame-verdict ok drops a supplied note", () => {
   const result = apply(sample, {
     type: "set-frame-verdict",
     reviewId: batchId,
@@ -320,10 +357,9 @@ it("set-frame-verdict ok with a note stores it trimmed", () => {
     verdict: "ok",
     note: "  Megfelel. ",
   })
-  expect(batchFrom(result).frames[0]).toMatchObject({
-    verdict: "ok",
-    note: "Megfelel.",
-  })
+  const [frame] = batchFrom(result).frames
+  expect(frame.verdict).toBe("ok")
+  expect(frame).not.toHaveProperty("note")
 })
 
 it("set-frame-verdict change with a note stores both", () => {

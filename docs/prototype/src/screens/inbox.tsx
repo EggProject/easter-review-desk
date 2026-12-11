@@ -1,10 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { InboxList } from "@/components/inbox/inbox-list"
 import { InboxPreview } from "@/components/inbox/inbox-preview"
-import {
-  useInboxFilter,
-  type InboxFilter,
-} from "@/components/inbox-filter-context"
+import { useInboxFilter } from "@/components/inbox-filter-context"
 import {
   ResizableHandle,
   ResizablePanel,
@@ -13,16 +10,7 @@ import {
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
-import { filterReviews, groupReviews, sortReviews } from "@/lib/review-logic"
-import type { DeskState } from "@/lib/types"
-
-function inboxGroups(state: DeskState, filter: InboxFilter) {
-  const rows = filterReviews(state.reviews, {
-    ...filter,
-    statuses: filter.scope === "all" ? undefined : [filter.scope],
-  })
-  return groupReviews(sortReviews(rows, filter.order), filter.groupBy, state)
-}
+import { inboxGroups } from "@/lib/review-logic"
 
 export function InboxScreen() {
   const { state, dispatch } = useDesk()

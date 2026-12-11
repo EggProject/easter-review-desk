@@ -1,4 +1,6 @@
-import { arrivalReview } from "./sample-data"
+import { decisionProblem } from "./review-logic"
+import { nextDecisionId } from "./review-view"
+import { ARRIVAL_REVIEW_ID, arrivalReview } from "./sample-data"
 import type {
   BatchReview,
   Comment,
@@ -44,11 +46,7 @@ function recordDecision(
   review: Review,
   choice: Pick<Decision, "outcome" | "note" | "optionLabel" | "optionId">
 ): DeskState {
-  const numbers = state.decisions.map((decision) =>
-    Number(decision.id.slice(2))
-  )
-  const nextNumber = Math.max(0, ...numbers) + 1
-  const id = `D-${String(nextNumber).padStart(4, "0")}`
+  const id = nextDecisionId(state)
   const decision: Decision = {
     id,
     reviewId: review.id,
@@ -75,12 +73,10 @@ function recordDecision(
 function decide(state: DeskState, action: Action<"decide">): DeskState {
   const review = findReview(state, action.reviewId)
   if (review?.status !== "waiting-user") return state
+  if (decisionProblem(review, action)) return state
 
   const note = action.note.trim()
-  if (action.outcome !== "accepted" && !note) return state
-
   const option = review.options.find((option) => option.id === action.optionId)
-  if (action.optionId !== undefined && !option) return state
 
   return recordDecision(state, review, {
     outcome: action.outcome,
@@ -115,12 +111,15 @@ function addComment(
 
 function addMarker(state: DeskState, action: Action<"add-marker">): DeskState {
   const review = findReview(state, action.reviewId)
-  if (!review) return state
+  if (review?.status !== "waiting-user") return state
+
+  const note = action.marker.note.trim()
+  if (!note) return state
 
   const n = Math.max(0, ...review.markers.map((marker) => marker.n)) + 1
   const marker: Marker = {
     ...action.marker,
-    note: action.marker.note.trim(),
+    note,
     id: `m-${review.id}-${n}`,
     n,
     author: "user",
@@ -139,7 +138,7 @@ function setFrameVerdict(
   if (!review) return state
   if (!review.frames.some((frame) => frame.id === action.frameId)) return state
 
-  const note = action.note?.trim()
+  const note = action.verdict === "change" ? action.note?.trim() : undefined
   if (action.verdict === "change" && !note) return state
 
   const frames = review.frames.map((frame) => {
@@ -192,10 +191,9 @@ function finishBatch(
 }
 
 function simulateArrival(state: DeskState): DeskState {
-  const review = arrivalReview()
-  if (findReview(state, review.id)) return state
+  if (findReview(state, ARRIVAL_REVIEW_ID)) return state
 
-  return { ...state, reviews: [review, ...state.reviews] }
+  return { ...state, reviews: [arrivalReview(), ...state.reviews] }
 }
 
 function openScreen(

@@ -7,7 +7,7 @@ import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { nextOpenFrameId, visibleFrames } from "@/lib/batch-view"
+import { nextOpenFrameId, selectedFrame, visibleFrames } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
 import type { BatchReview } from "@/lib/types"
 
@@ -21,10 +21,7 @@ function useBatchViewer(
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState("")
   const frames = visibleFrames(review, width)
-  const selected =
-    frames.find((frame) => frame.id === selectedId) ??
-    frames.find((frame) => !frame.verdict) ??
-    frames[0]
+  const selected = selectedFrame(frames, selectedId)
   const waiting = review.status === "waiting-user"
   function close() {
     setEditing(false)

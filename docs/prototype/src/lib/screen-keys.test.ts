@@ -1,5 +1,56 @@
 import { describe, expect, it } from "vitest"
-import { screenTakesKey } from "./screen-keys"
+import { findKeyHandler, keyEventPasses, screenTakesKey } from "./screen-keys"
+
+const keyEvent = {
+  key: "]",
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  repeat: false,
+}
+
+describe("keyEventPasses", () => {
+  it("rejects repeating events", () => {
+    expect(keyEventPasses({ ...keyEvent, repeat: true })).toBe(false)
+  })
+
+  it("rejects Meta even when Alt would otherwise pass", () => {
+    expect(keyEventPasses({ ...keyEvent, metaKey: true, altKey: true })).toBe(
+      false
+    )
+  })
+
+  it("accepts a single symbol typed with Alt or Control and Alt", () => {
+    expect(keyEventPasses({ ...keyEvent, altKey: true })).toBe(true)
+    expect(
+      keyEventPasses({ ...keyEvent, key: "[", altKey: true, ctrlKey: true })
+    ).toBe(true)
+  })
+
+  it("rejects letters, digits and named keys typed with Alt", () => {
+    for (const key of ["a", "ő", "9", "١", "ArrowRight", "", "[]"])
+      expect(keyEventPasses({ ...keyEvent, key, altKey: true })).toBe(false)
+  })
+
+  it("rejects Control without Alt", () => {
+    expect(keyEventPasses({ ...keyEvent, ctrlKey: true })).toBe(false)
+  })
+
+  it("accepts unmodified keys", () => {
+    expect(keyEventPasses({ ...keyEvent, key: "ArrowRight" })).toBe(true)
+  })
+})
+
+describe("findKeyHandler", () => {
+  it("looks up keys regardless of case", () => {
+    const handler = () => undefined
+    expect(findKeyHandler({ ArrowRight: handler }, "arrowRIGHT")).toBe(handler)
+  })
+
+  it("returns undefined for a missing key", () => {
+    expect(findKeyHandler({ a: true }, "b")).toBeUndefined()
+  })
+})
 
 describe("screenTakesKey", () => {
   it("takes every key when the focus is on neither a field nor a button", () => {

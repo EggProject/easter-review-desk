@@ -1,4 +1,4 @@
-import { widthMismatch } from "./review-logic"
+import { neighbourWaitingIds, widthMismatch } from "./review-logic"
 import type { DeskState, Review, Screen, Shot } from "./types"
 
 export function reviewShots(review: Review): Shot[] {
@@ -15,7 +15,10 @@ export function reviewShots(review: Review): Shot[] {
   return []
 }
 export function reviewThumbs(review: Review, max: number): Shot[] {
-  if ("sides" in review && review.sides.length === 2)
+  if (
+    "sides" in review &&
+    (review.kind === "single" || review.sides.length === 2)
+  )
     return [...review.sides]
       .sort((a, b) => a.id.localeCompare(b.id))
       .flatMap((side) =>
@@ -36,6 +39,14 @@ export function reviewWarnings(review: Review): {
 }
 export function nextDecisionId(state: DeskState): string {
   return `D-${String(Math.max(0, ...state.decisions.map((decision) => Number(decision.id.slice(2)))) + 1).padStart(4, "0")}`
+}
+export function screenAfterDecision(
+  state: DeskState,
+  reviewId: string
+): Screen {
+  const { next, prev } = neighbourWaitingIds(state, reviewId)
+  const waitingId = next ?? prev
+  return waitingId ? { name: "review", reviewId: waitingId } : { name: "inbox" }
 }
 export function initialScreenFromSearch(
   search: string,
