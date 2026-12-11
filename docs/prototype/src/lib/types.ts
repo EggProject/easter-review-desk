@@ -167,7 +167,7 @@ export type Review =
   | BatchReview
 
 export interface Decision {
-  /** "D-0012" form, numbered in the order the decisions were made. */
+  /** The letter D, a hyphen and a four digit number, in the order the decisions were made. */
   id: string
   reviewId: string
   reviewTitle: string
