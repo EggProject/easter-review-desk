@@ -1,0 +1,198 @@
+import { useState } from "react"
+import {
+  CompareSlider,
+  CompareSliderAfter,
+  CompareSliderBefore,
+  CompareSliderHandle,
+  CompareSliderLabel,
+} from "@/components/ui/compare-slider"
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Slider } from "@/components/ui/slider"
+import { shotAt } from "@/lib/image-view"
+import type { Shot, Side } from "@/lib/types"
+import type { ImageSize, ImageView } from "./image-toolbar"
+
+function MissingImage() {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>Ezen a szélességen nincs kép</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
+  )
+}
+
+function imageWidth(width: number, size: ImageSize) {
+  if (size === "fit") return "100%"
+  return width * (size === "200" ? 2 : 1)
+}
+
+function SideBySide({
+  sides,
+  width,
+  size,
+}: {
+  sides: Side[]
+  width: number
+  size: ImageSize
+}) {
+  return (
+    <div className="flex items-start gap-4">
+      {sides.map((side) => {
+        const shot = shotAt(side, width)
+        return (
+          <div
+            key={side.id}
+            className={size === "fit" ? "min-w-0 flex-1" : "shrink-0"}
+            style={{ width: imageWidth(width, size) }}
+          >
+            <p>{side.label}</p>
+            {shot ? (
+              <img
+                src={shot.src}
+                alt={side.label}
+                className="block max-w-none"
+                style={{ width: imageWidth(shot.width, size) }}
+              />
+            ) : (
+              <MissingImage />
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function DragComparison({
+  a,
+  b,
+  shotA,
+  shotB,
+  size,
+}: {
+  a: Side
+  b: Side
+  shotA: Shot
+  shotB: Shot
+  size: ImageSize
+}) {
+  const dimensions = {
+    width: imageWidth(shotA.width, size),
+    aspectRatio: `${shotA.width} / ${Math.max(shotA.height, shotB.height)}`,
+  }
+  return (
+    <CompareSlider
+      aria-label={`${a.label} és ${b.label} összehasonlítása`}
+      style={dimensions}
+    >
+      <CompareSliderAfter>
+        <img src={shotA.src} alt={a.label} className="block w-full" />
+      </CompareSliderAfter>
+      <CompareSliderBefore>
+        <img src={shotB.src} alt={b.label} className="block w-full" />
+      </CompareSliderBefore>
+      <CompareSliderHandle />
+      <CompareSliderLabel side="before">{a.label}</CompareSliderLabel>
+      <CompareSliderLabel side="after">{b.label}</CompareSliderLabel>
+    </CompareSlider>
+  )
+}
+
+type ComparisonProps = {
+  a: Side
+  b: Side
+  shotA: Shot
+  shotB: Shot
+  view: ImageView
+  size: ImageSize
+}
+
+function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
+  const [opacity, setOpacity] = useState([50])
+  const dimensions = {
+    width: imageWidth(shotA.width, size),
+    aspectRatio: `${shotA.width} / ${Math.max(shotA.height, shotB.height)}`,
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {view === "fade" && (
+        <div className="flex items-center gap-3">
+          <span>{a.label}</span>
+          <Slider
+            aria-label="Áttűnés mértéke"
+            value={opacity}
+            onValueChange={(value) => {
+              if (Array.isArray(value)) setOpacity(value)
+            }}
+          />
+          <span>{b.label}</span>
+        </div>
+      )}
+      {view === "difference" && (
+        <div>
+          <p>A fekete rész egyezik, a világos eltér.</p>
+          {shotA.height !== shotB.height && (
+            <p>
+              A két kép magassága eltér, az alsó rész nem hasonlítható össze.
+            </p>
+          )}
+        </div>
+      )}
+      <div className="relative" style={dimensions}>
+        <img
+          src={shotA.src}
+          alt={a.label}
+          className="absolute top-0 left-0 block w-full"
+        />
+        <img
+          src={shotB.src}
+          alt={b.label}
+          className="absolute top-0 left-0 block w-full"
+          style={
+            view === "fade"
+              ? { opacity: opacity[0] / 100 }
+              : { mixBlendMode: "difference" }
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
+export function ImageViews({
+  sides,
+  width,
+  view,
+  size,
+}: {
+  sides: Side[]
+  width: number
+  view: ImageView
+  size: ImageSize
+}) {
+  const a = sides.find((side) => side.id === "a")
+  const b = sides.find((side) => side.id === "b")
+  const shotA = a && shotAt(a, width)
+  const shotB = b && shotAt(b, width)
+  let content = <MissingImage />
+  if (view === "side" || sides.length === 1)
+    content = <SideBySide sides={sides} width={width} size={size} />
+  else if (a && b && shotA && shotB && view === "slider")
+    content = (
+      <DragComparison a={a} b={b} shotA={shotA} shotB={shotB} size={size} />
+    )
+  else if (a && b && shotA && shotB)
+    content = (
+      <Comparison
+        a={a}
+        b={b}
+        shotA={shotA}
+        shotB={shotB}
+        view={view}
+        size={size}
+      />
+    )
+  return <ScrollArea className="h-[60vh] w-full">{content}</ScrollArea>
+}
