@@ -1,0 +1,76 @@
+import { ShoppingBasket } from "lucide-react"
+import { waitingCount } from "@/lib/review-logic"
+import { Badge } from "@/components/ui/badge"
+import { useDesk } from "@/lib/desk-context"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { Separator } from "@/components/ui/separator"
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
+export function AppHeader({ onSearch }: { onSearch: () => void }) {
+  const { state, dispatch } = useDesk()
+  const screen = state.screen
+  const title =
+    screen.name === "review"
+      ? (state.reviews.find((review) => review.id === screen.reviewId)?.title ??
+        screen.reviewId)
+      : ""
+  return (
+    <header className="flex h-14 items-center gap-3 px-4">
+      <SidebarTrigger />
+      <Separator orientation="vertical" className="h-4" />
+      <Breadcrumb>
+        <BreadcrumbList>
+          {screen.name === "review" ? (
+            <>
+              <BreadcrumbItem>
+                <BreadcrumbLink
+                  render={
+                    <button
+                      type="button"
+                      onClick={() =>
+                        dispatch({
+                          type: "open-screen",
+                          screen: { name: "inbox" },
+                        })
+                      }
+                    />
+                  }
+                >
+                  Várakozók
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{title}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          ) : (
+            <BreadcrumbItem>
+              <BreadcrumbPage>
+                {screen.name === "inbox" ? "Várakozók" : "Döntések"}
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+      <div
+        className="ml-auto flex items-center gap-1"
+        aria-label={`Várakozók: ${waitingCount(state)}`}
+      >
+        <ShoppingBasket aria-hidden="true" />
+        <Badge>{waitingCount(state)}</Badge>
+      </div>
+      <Button variant="outline" onClick={onSearch}>
+        Keresés <Kbd>⌘K</Kbd>
+      </Button>
+    </header>
+  )
+}

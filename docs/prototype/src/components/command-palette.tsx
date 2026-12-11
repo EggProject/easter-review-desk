@@ -1,0 +1,124 @@
+import { useEffect, useState } from "react"
+import { useDesk } from "@/lib/desk-context"
+import { searchAll, sortReviews } from "@/lib/review-logic"
+import type { Screen } from "@/lib/types"
+import {
+  Command,
+  CommandDialog,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+} from "@/components/ui/command"
+export function CommandPalette({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { dispatch } = useDesk()
+  const [query, setQuery] = useState("")
+  useEffect(() => {
+    function handle(event: KeyboardEvent) {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault()
+        onOpenChange(!open)
+      }
+    }
+    window.addEventListener("keydown", handle)
+    return () => window.removeEventListener("keydown", handle)
+  }, [open, onOpenChange])
+  function choose(screen: Screen) {
+    dispatch({ type: "open-screen", screen })
+    setQuery("")
+    onOpenChange(false)
+  }
+  function changeOpen(value: boolean) {
+    if (!value) setQuery("")
+    onOpenChange(value)
+  }
+  return (
+    <CommandDialog
+      open={open}
+      onOpenChange={changeOpen}
+      title="Keresés"
+      description="Keress tételek és döntések között, vagy ugorj egy képernyőre."
+    >
+      <Command shouldFilter={false}>
+        <CommandInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Keresés..."
+        />
+        <PaletteResults query={query} choose={choose} />
+      </Command>
+    </CommandDialog>
+  )
+}
+
+function PaletteResults({
+  query,
+  choose,
+}: {
+  query: string
+  choose: (screen: Screen) => void
+}) {
+  const { state } = useDesk()
+  const searching = query.trim().length > 0
+  const results = searchAll(state, query)
+  const waiting = sortReviews(
+    state.reviews.filter((review) => review.status === "waiting-user"),
+    "oldest"
+  )
+  return (
+    <CommandList>
+      {searching &&
+        results.reviews.length === 0 &&
+        results.decisions.length === 0 && (
+          <CommandEmpty>Nincs találat.</CommandEmpty>
+        )}
+      <CommandGroup heading={searching ? "Tételek" : "Rád vár"}>
+        {(searching ? results.reviews : waiting).map((review) => (
+          <CommandItem
+            key={review.id}
+            value={review.id}
+            onSelect={() => choose({ name: "review", reviewId: review.id })}
+          >
+            {review.title}
+          </CommandItem>
+        ))}
+      </CommandGroup>
+      {searching ? (
+        <CommandGroup heading="Döntések">
+          {results.decisions.map((decision) => (
+            <CommandItem
+              key={decision.id}
+              value={decision.id}
+              onSelect={() => choose({ name: "decisions" })}
+            >
+              {decision.id} {decision.optionLabel} {decision.reviewTitle}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      ) : (
+        <CommandGroup heading="Ugrás">
+          <CommandItem value="inbox" onSelect={() => choose({ name: "inbox" })}>
+            Várakozók
+          </CommandItem>
+          <CommandItem
+            value="decisions"
+            onSelect={() => choose({ name: "decisions" })}
+          >
+            Döntések
+          </CommandItem>
+        </CommandGroup>
+      )}
+    </CommandList>
+  )
+}

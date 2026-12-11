@@ -1,21 +1,52 @@
-import { Button } from "@/components/ui/button"
-
-export function App() {
+import { useState } from "react"
+import { DeskProvider, useDesk } from "@/lib/desk-context"
+import { InboxFilterProvider } from "@/components/inbox-filter-context"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { Toaster } from "@/components/ui/toast"
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
+import { AppSidebar } from "@/components/app-sidebar"
+import { AppHeader } from "@/components/app-header"
+import { CommandPalette } from "@/components/command-palette"
+import { KeyboardHelp } from "@/components/keyboard-help"
+import { InboxScreen } from "@/screens/inbox"
+import { ReviewScreen } from "@/screens/review"
+import { DecisionsScreen } from "@/screens/decisions"
+function AppShell() {
+  const { state } = useDesk()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  let screen = <InboxScreen />
+  if (state.screen.name === "review")
+    screen = (
+      <ReviewScreen
+        key={state.screen.reviewId}
+        reviewId={state.screen.reviewId}
+      />
+    )
+  if (state.screen.name === "decisions") screen = <DecisionsScreen />
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <SidebarProvider>
+      <AppSidebar onHelp={() => setHelpOpen(true)} />
+      <SidebarInset>
+        <AppHeader onSearch={() => setSearchOpen(true)} />
+        {screen}
+      </SidebarInset>
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      <KeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} />
+    </SidebarProvider>
   )
 }
-
+export function App() {
+  return (
+    <DeskProvider search={window.location.search}>
+      <TooltipProvider>
+        <Toaster>
+          <InboxFilterProvider>
+            <AppShell />
+          </InboxFilterProvider>
+        </Toaster>
+      </TooltipProvider>
+    </DeskProvider>
+  )
+}
 export default App

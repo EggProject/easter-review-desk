@@ -10,6 +10,7 @@ server, no network call and nothing is saved.
   resource needs. Inside that frame these do not work, so the code never uses them: network
   requests, `localStorage`, `sessionStorage`, IndexedDB, `alert`, `confirm`, `prompt`,
   `window.open`, downloads, a router, the URL hash and the history API.
+- The app reads `window.location.search` once at start (`?review=<id>` or `?screen=decisions`) to choose the first screen.
 - The screen that is shown is in-memory state (`DeskState.screen`).
 - Everything the app shows comes from `src/lib/sample-data.ts`. Nothing reads the real clock: the
   "current time" is `DeskState.now`.
