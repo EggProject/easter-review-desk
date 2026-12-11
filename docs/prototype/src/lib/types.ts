@@ -1,0 +1,224 @@
+// Domain model of the prototype. Every screen and the reducer are written against these shapes.
+
+export type ReviewKind =
+  | "before-after"
+  | "spec-vs-result"
+  | "reference-vs-ours"
+  | "single"
+  | "variants"
+  | "text"
+  | "video"
+  | "batch"
+
+export type ReviewStatus =
+  | "waiting-user"
+  | "waiting-agent"
+  | "decided"
+  | "superseded"
+
+export type Outcome = "accepted" | "accepted-with-changes" | "rejected"
+
+export interface Session {
+  id: string
+  name: string
+  role: "coordinator" | "worker"
+}
+
+export interface Issue {
+  key: string
+  title: string
+}
+
+/** One captured image of one page at one viewport width. */
+export interface Shot {
+  id: string
+  /** Image URL. In the prototype this is a data URL made at runtime. */
+  src: string
+  /** Viewport width the sender says the capture has. */
+  width: number
+  /** Width measured from the image itself. A difference is shown as a warning. */
+  measuredWidth: number
+  height: number
+  /** ISO time of the capture. */
+  capturedAt: string
+  /** Short id of the commit the capture was taken from. */
+  commit: string
+  /** True when the capture is older than the latest commit of the work it shows. */
+  stale: boolean
+}
+
+export interface Side {
+  id: "a" | "b"
+  label: string
+  shots: Shot[]
+}
+
+/** A numbered region somebody points at. x, y, w and h are fractions (0 to 1) of the image. */
+export interface Marker {
+  id: string
+  n: number
+  author: "agent" | "user"
+  x: number
+  y: number
+  w: number
+  h: number
+  note: string
+  /** Image reviews: the side and the viewport width the marker belongs to. */
+  sideId?: "a" | "b"
+  width?: number
+  /** Variant reviews: the option the marker belongs to. */
+  optionId?: string
+  /** Video reviews: position in seconds. The rectangle fields are then unused (0). */
+  time?: number
+}
+
+/** One suggestion the agent put up for the person to accept. */
+export interface Option {
+  id: string
+  label: string
+  description: string
+  recommended: boolean
+  /** Variant reviews: the picture of this variant. */
+  shot?: Shot
+}
+
+export interface Comment {
+  id: string
+  author: "agent" | "user"
+  text: string
+  /** ISO time. */
+  at: string
+  markerId?: string
+}
+
+/** One pass of the same review. The last round is the current one. */
+export interface Round {
+  n: number
+  /** ISO time the round arrived. */
+  at: string
+  summary: string
+  outcome?: Outcome
+  note?: string
+}
+
+/** One picture of a batch review. */
+export interface Frame {
+  id: string
+  page: string
+  shot: Shot
+  verdict?: "ok" | "change"
+  note?: string
+}
+
+interface ReviewBase {
+  id: string
+  title: string
+  question: string
+  issueKey: string
+  sessionId: string
+  /** The page or component the review is about, for example "Termékkártya". */
+  page: string
+  tags: string[]
+  status: ReviewStatus
+  /** ISO time the current round arrived. */
+  createdAt: string
+  rounds: Round[]
+  options: Option[]
+  markers: Marker[]
+  comments: Comment[]
+  decisionId?: string
+}
+
+export interface ImageReview extends ReviewBase {
+  kind: "before-after" | "spec-vs-result" | "reference-vs-ours" | "single"
+  /** Two sides, or one side when kind is "single". */
+  sides: Side[]
+}
+
+export interface VariantsReview extends ReviewBase {
+  kind: "variants"
+  /** The state today, shown next to the variants. The variants' pictures are on the options. */
+  current?: Shot
+}
+
+export interface TextReview extends ReviewBase {
+  kind: "text"
+  before: { label: string; text: string }
+  after: { label: string; text: string }
+}
+
+export interface VideoReview extends ReviewBase {
+  kind: "video"
+  src: string
+  /** Seconds. */
+  duration: number
+}
+
+export interface BatchReview extends ReviewBase {
+  kind: "batch"
+  frames: Frame[]
+}
+
+export type Review =
+  | ImageReview
+  | VariantsReview
+  | TextReview
+  | VideoReview
+  | BatchReview
+
+export interface Decision {
+  /** "D-0012" form, numbered in the order the decisions were made. */
+  id: string
+  reviewId: string
+  reviewTitle: string
+  issueKey: string
+  sessionId: string
+  outcome: Outcome
+  optionId?: string
+  /** What was chosen, in words. For a batch: a count summary. */
+  optionLabel: string
+  note: string
+  /** ISO time. */
+  at: string
+}
+
+export type Screen =
+  | { name: "inbox" }
+  | { name: "review"; reviewId: string }
+  | { name: "decisions" }
+
+export interface DeskState {
+  reviews: Review[]
+  decisions: Decision[]
+  sessions: Session[]
+  issues: Issue[]
+  screen: Screen
+  /** The fixed "current time" of the sample data, ISO. Nothing reads the real clock. */
+  now: string
+}
+
+export type DeskAction =
+  | { type: "open-screen"; screen: Screen }
+  | {
+      type: "decide"
+      reviewId: string
+      outcome: Outcome
+      optionId?: string
+      note: string
+    }
+  | { type: "add-comment"; reviewId: string; text: string; markerId?: string }
+  | {
+      type: "add-marker"
+      reviewId: string
+      marker: Omit<Marker, "id" | "n" | "author">
+    }
+  | {
+      type: "set-frame-verdict"
+      reviewId: string
+      frameId: string
+      verdict: "ok" | "change"
+      note?: string
+    }
+  | { type: "accept-remaining-frames"; reviewId: string }
+  | { type: "finish-batch"; reviewId: string }
+  | { type: "simulate-arrival" }

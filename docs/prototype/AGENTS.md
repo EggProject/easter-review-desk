@@ -1,0 +1,62 @@
+# Review Desk prototype: conventions
+
+A clickable prototype with sample data. It shows the planned app, it is not the app: there is no
+server, no network call and nothing is saved.
+
+## Build shape
+
+- `npm run build` writes one self-contained `dist/index.html` (vite-plugin-singlefile). The file is
+  shown inside a frame on a static page, and the same bundle shape is what an MCP App `ui://`
+  resource needs. Inside that frame these do not work, so the code never uses them: network
+  requests, `localStorage`, `sessionStorage`, IndexedDB, `alert`, `confirm`, `prompt`,
+  `window.open`, downloads, a router, the URL hash and the history API.
+- The screen that is shown is in-memory state (`DeskState.screen`).
+- Everything the app shows comes from `src/lib/sample-data.ts`. Nothing reads the real clock: the
+  "current time" is `DeskState.now`.
+- `src/lib/types.ts` is the contract between the files. Change it only when the task says so.
+
+## Components
+
+- shadcn/ui on the Base UI base, style `base-nova`, Tailwind v4, lucide icons, import alias `@/`.
+- The files in `src/components/ui` and `src/hooks/use-mobile.ts` are registry copies. Do not edit
+  them. A component that is not there cannot be added from here (no network): report it instead of
+  writing a look-alike.
+- `compare-slider.tsx` and `media-player.tsx` come from the Dice UI registry (`@diceui`).
+- Base UI composes with the `render` prop (`<DialogTrigger render={<Button />}>`), never `asChild`.
+  A custom component passed to `render` must forward its ref and every prop to its DOM element.
+- Toasts use `toast.add(...)` from `@/components/ui/toast`.
+
+## Rules the shadcn skill enforces
+
+- `className` is for layout only. Never override a component's colours or typography.
+- Semantic tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`). No raw
+  colours such as `bg-blue-500`, no manual `dark:` colour overrides.
+- No `space-x-*` or `space-y-*`: use `flex` with `gap-*`. `size-*` when width equals height.
+  `truncate` for one-line clipping. `cn()` for conditional classes. No manual `z-index` on overlay
+  components.
+- Forms: `FieldGroup` + `Field` + `FieldLabel`. Grouped radios or checkboxes: `FieldSet` +
+  `FieldLegend`. An option set of 2 to 7 choices: `ToggleGroup`. Inside `InputGroup` use
+  `InputGroupInput` or `InputGroupTextarea`.
+- Items live in their group: `SelectItem` in `SelectGroup`, `DropdownMenuItem` in
+  `DropdownMenuGroup`, `CommandItem` in `CommandGroup`. `TabsTrigger` lives in `TabsList`.
+- `Dialog`, `Sheet` and `AlertDialog` always have a title (`className="sr-only"` when hidden).
+- `Card` uses its full composition (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`,
+  `CardFooter`).
+- `Avatar` always has an `AvatarFallback`.
+- Callouts are `Alert`, empty states are `Empty`, dividers are `Separator`, placeholders are
+  `Skeleton`, status chips are `Badge`. No hand-made look-alikes.
+- An icon inside a `Button` carries `data-icon="inline-start"` or `data-icon="inline-end"` and no
+  sizing class.
+
+## Text
+
+- All text the person reads is Hungarian, with correct accents.
+- No em dash, no en dash with spaces around it and no `--` as punctuation, anywhere: user-facing
+  text, comments, test names.
+- Code, identifiers and comments are English. A comment says why, never what.
+
+## Tests and gates
+
+- Pure logic lives in `src/lib` and has Vitest tests next to it (`*.test.ts`). Tests use no DOM, no
+  network and no real clock.
+- Gates, all four must pass: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`.
