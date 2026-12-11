@@ -1,0 +1,115 @@
+import { expect, it } from "vitest"
+import { arrivalReview, initialDeskState, SAMPLE_NOW } from "./sample-data"
+import { renderSampleScreen, type SamplePage } from "./sample-screens"
+import type { Review, Shot } from "./types"
+const state = initialDeskState()
+const reviews = [...state.reviews, arrivalReview()]
+function shots(review: Review): Shot[] {
+  if ("sides" in review) return review.sides.flatMap((side) => side.shots)
+  if (review.kind === "batch") return review.frames.map((frame) => frame.shot)
+  if (review.kind === "variants")
+    return [
+      ...(review.current ? [review.current] : []),
+      ...review.options.flatMap((option) => (option.shot ? [option.shot] : [])),
+    ]
+  return []
+}
+function unique(values: string[]) {
+  expect(new Set(values).size).toBe(values.length)
+}
+it("contains thirteen reviews", () => {
+  expect(state.reviews).toHaveLength(13)
+})
+it("contains nine reviews waiting for the user", () => {
+  expect(state.reviews.filter((r) => r.status === "waiting-user")).toHaveLength(
+    9
+  )
+})
+it("contains eight decisions", () => {
+  expect(state.decisions).toHaveLength(8)
+})
+it("contains every review kind", () => {
+  expect(new Set(state.reviews.map((r) => r.kind)).size).toBe(8)
+})
+it("connects each decision to a review", () => {
+  expect(
+    state.decisions.every((d) => state.reviews.some((r) => r.id === d.reviewId))
+  ).toBe(true)
+})
+it("connects every review and decision to an issue and session", () => {
+  for (const item of [...state.reviews, ...state.decisions]) {
+    expect(state.issues.some((i) => i.key === item.issueKey)).toBe(true)
+    expect(state.sessions.some((s) => s.id === item.sessionId)).toBe(true)
+  }
+})
+it("provides twenty six batch frames and four verdicts", () => {
+  const batch = state.reviews.find((r) => r.kind === "batch")
+  expect(batch?.kind).toBe("batch")
+  if (batch?.kind === "batch") {
+    expect(batch.frames).toHaveLength(26)
+    expect(batch.frames.filter((f) => f.verdict)).toHaveLength(4)
+  }
+})
+it("dates each review from its last round", () => {
+  for (const review of reviews)
+    expect(review.createdAt).toBe(review.rounds.at(-1)?.at)
+})
+it("leaves the last waiting round without an outcome", () => {
+  for (const review of reviews.filter((r) => r.status === "waiting-user"))
+    expect(review.rounds.at(-1)?.outcome).toBeUndefined()
+})
+it("assigns unique shot ids", () => {
+  unique(reviews.flatMap(shots).map((shot) => shot.id))
+})
+it("uses distinct questions", () => {
+  unique(reviews.map((r) => r.question))
+})
+it("uses distinct round summaries", () => {
+  unique(reviews.flatMap((r) => r.rounds.map((round) => round.summary)))
+})
+it("uses distinct option descriptions", () => {
+  unique(reviews.flatMap((r) => r.options.map((option) => option.description)))
+})
+it("uses distinct first comments", () => {
+  unique(reviews.map((r) => r.comments[0].text))
+})
+it("places image markers on their matching regions", () => {
+  const cases: [string, SamplePage, string, number, string[]][] = [
+    ["r-price", "product-grid", "price-bottom", 390, ["price", "card-bottom"]],
+    [
+      "r-checkout1",
+      "checkout-contact",
+      "with-country",
+      1440,
+      ["country-field"],
+    ],
+    [
+      "r-menu",
+      "category-menu",
+      "default",
+      390,
+      ["category-list", "bottom-nav"],
+    ],
+  ]
+  for (const [id, page, variant, width, names] of cases) {
+    const review = reviews.find((r) => r.id === id)
+    const regions = renderSampleScreen({ page, variant, width }).regions
+    names.forEach((name, i) => {
+      expect(review?.markers[i]).toMatchObject(regions[name])
+    })
+  }
+})
+it("marks the checkout shot stale with its measured width", () => {
+  const review = reviews.find((r) => r.id === "r-checkout1")
+  if (review && "sides" in review)
+    expect(review.sides[1].shots.find((s) => s.width === 390)).toMatchObject({
+      measuredWidth: 400,
+      stale: true,
+    })
+  else throw new Error("Missing checkout")
+})
+it("keeps the arrival separate and dates it at the sample time", () => {
+  const arrival = arrivalReview()
+  expect(state.reviews.some((r) => r.id === arrival.id)).toBe(false)
+  expect(Date.parse(arrival.createdAt)).toBe(Date.parse(SAMPLE_NOW))
+})
