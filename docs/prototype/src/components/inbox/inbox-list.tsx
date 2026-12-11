@@ -1,4 +1,4 @@
-import { FileText, Image, Video } from "lucide-react"
+import { AppWindow, FileText, Image, Video } from "lucide-react"
 import { useInboxFilter } from "@/components/inbox-filter-context"
 import { Button } from "@/components/ui/button"
 import {
@@ -44,16 +44,23 @@ function RowMedia({ review }: { review: Review }) {
       </ItemMedia>
     )
 
-  const icons = { text: FileText, video: Video }
-  const Icon =
-    review.kind === "text" || review.kind === "video"
-      ? icons[review.kind]
-      : Image
   return (
     <ItemMedia variant="icon">
-      <Icon aria-hidden="true" />
+      <ReviewIcon review={review} />
     </ItemMedia>
   )
+}
+
+function ReviewIcon({ review }: { review: Review }) {
+  if (
+    review.kind === "html" ||
+    (review.kind === "variants" &&
+      review.options.some((option) => option.bundle))
+  )
+    return <AppWindow aria-hidden="true" />
+  if (review.kind === "text") return <FileText aria-hidden="true" />
+  if (review.kind === "video") return <Video aria-hidden="true" />
+  return <Image aria-hidden="true" />
 }
 
 function InboxRow({

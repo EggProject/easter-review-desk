@@ -18,6 +18,7 @@ const kinds: Record<ReviewKind, string> = {
   text: "Szöveg",
   video: "Videó",
   batch: "Sorozat",
+  html: "HTML",
 }
 const statuses: Record<ReviewStatus, string> = {
   "waiting-user": "Rád vár",

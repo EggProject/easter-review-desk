@@ -9,12 +9,10 @@ export type ReviewKind =
   | "text"
   | "video"
   | "batch"
+  | "html"
 
 export type ReviewStatus =
-  | "waiting-user"
-  | "waiting-agent"
-  | "decided"
-  | "superseded"
+  "waiting-user" | "waiting-agent" | "decided" | "superseded"
 
 export type Outcome = "accepted" | "accepted-with-changes" | "rejected"
 
@@ -53,6 +51,25 @@ export interface Side {
   shots: Shot[]
 }
 
+/** One HTML mockup or prototype as the sender gave it: the text files of its upload. */
+export interface HtmlBundle {
+  id: string
+  /** "mockup" shows a look, "prototype" can be clicked through. A label only. */
+  flavor: "mockup" | "prototype"
+  /** Path of the page to show, a key of `files`. */
+  entry: string
+  /** Path to text content. */
+  files: Record<string, string>
+  /** Viewport widths the sender asks the person to try, ascending. */
+  widths: number[]
+}
+
+export interface HtmlPane {
+  id: "a" | "b"
+  label: string
+  bundle: HtmlBundle
+}
+
 /** A numbered region somebody points at. x, y, w and h are fractions (0 to 1) of the image. */
 export interface Marker {
   id: string
@@ -80,6 +97,8 @@ export interface Option {
   recommended: boolean
   /** Variant reviews: the picture of this variant. */
   shot?: Shot
+  /** Variant reviews: the HTML of this variant, in place of a picture. */
+  bundle?: HtmlBundle
 }
 
 export interface Comment {
@@ -159,12 +178,19 @@ export interface BatchReview extends ReviewBase {
   frames: Frame[]
 }
 
+export interface HtmlReview extends ReviewBase {
+  kind: "html"
+  /** One pane, or two panes shown next to each other as the old and the new state. */
+  panes: HtmlPane[]
+}
+
 export type Review =
   | ImageReview
   | VariantsReview
   | TextReview
   | VideoReview
   | BatchReview
+  | HtmlReview
 
 export interface Decision {
   /** The letter D, a hyphen and a four digit number, in the order the decisions were made. */

@@ -116,6 +116,7 @@ it("kindLabel gives each review kind a distinct non-empty label", () => {
     text: true,
     video: true,
     batch: true,
+    html: true,
   }
   expectUniqueLabels((Object.keys(values) as ReviewKind[]).map(kindLabel))
 })

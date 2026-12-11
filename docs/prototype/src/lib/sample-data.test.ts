@@ -1,9 +1,14 @@
 import { expect, it } from "vitest"
+import { bundleDocument } from "./html-view"
 import { arrivalReview, initialDeskState, SAMPLE_NOW } from "./sample-data"
 import { renderSampleScreen, type SamplePage } from "./sample-screens"
 import type { Review, Shot } from "./types"
 const state = initialDeskState()
 const reviews = [...state.reviews, arrivalReview()]
+const bundles = reviews.flatMap((review) => [
+  ...(review.kind === "html" ? review.panes.map((pane) => pane.bundle) : []),
+  ...review.options.flatMap((option) => (option.bundle ? [option.bundle] : [])),
+])
 function shots(review: Review): Shot[] {
   if ("sides" in review) return review.sides.flatMap((side) => side.shots)
   if (review.kind === "batch") return review.frames.map((frame) => frame.shot)
@@ -17,19 +22,19 @@ function shots(review: Review): Shot[] {
 function unique(values: string[]) {
   expect(new Set(values).size).toBe(values.length)
 }
-it("contains thirteen reviews", () => {
-  expect(state.reviews).toHaveLength(13)
+it("contains sixteen reviews", () => {
+  expect(state.reviews).toHaveLength(16)
 })
-it("contains nine reviews waiting for the user", () => {
+it("contains twelve reviews waiting for the user", () => {
   expect(state.reviews.filter((r) => r.status === "waiting-user")).toHaveLength(
-    9
+    12
   )
 })
 it("contains eight decisions", () => {
   expect(state.decisions).toHaveLength(8)
 })
-it("contains every review kind", () => {
-  expect(new Set(state.reviews.map((r) => r.kind)).size).toBe(8)
+it("contains all nine review kinds", () => {
+  expect(new Set(state.reviews.map((r) => r.kind)).size).toBe(9)
 })
 it("connects each decision to a review", () => {
   expect(
@@ -60,6 +65,20 @@ it("leaves the last waiting round without an outcome", () => {
 })
 it("assigns unique shot ids", () => {
   unique(reviews.flatMap(shots).map((shot) => shot.id))
+})
+it("provides an entry file for every HTML bundle", () => {
+  for (const bundle of bundles)
+    expect(Object.hasOwn(bundle.files, bundle.entry)).toBe(true)
+})
+it("assigns unique HTML bundle ids", () => {
+  unique(bundles.map((bundle) => bundle.id))
+})
+it("inlines stylesheets and scripts in every sample HTML bundle", () => {
+  for (const bundle of bundles) {
+    const document = bundleDocument(bundle)
+    expect(document).not.toContain('<link rel="stylesheet"')
+    expect(document).not.toContain("<script src=")
+  }
 })
 it("uses distinct questions", () => {
   unique(reviews.map((r) => r.question))

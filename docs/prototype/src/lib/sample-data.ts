@@ -1,4 +1,5 @@
 import clip from "@/assets/samples/skeleton-load.mp4"
+import { sampleBundle } from "./sample-html"
 import {
   ADMIN_PAGES,
   renderSampleScreen,
@@ -8,6 +9,7 @@ import {
 import type {
   Decision,
   DeskState,
+  HtmlReview,
   ImageReview,
   Marker,
   Option,
@@ -314,6 +316,38 @@ const copy: Record<string, ReviewCopy> = {
     ],
     summaries: ["A kosár jelvényének két színét mutatjuk meg."],
     comment: "Nézd meg, mennyire látható a kosár jelvénye a fejlécben.",
+  },
+  "r-cart-html": {
+    question: "A mennyiség gombjai és az összesítő így működjenek?",
+    tags: ["kosár", "mennyiség", "prototípus"],
+    descriptions: [
+      "A mennyiség gombjai és az összesítő a bemutatott módon működjenek.",
+      "A mennyiség gombjait vagy az összesítő működését módosítjuk.",
+    ],
+    summaries: ["Kattintható kosarat küldtünk a mennyiségek kipróbálásához."],
+    comment:
+      "Próbáld ki, hogyan változik a végösszeg a plusz és a mínusz gombbal.",
+  },
+  "r-cart-layout-html": {
+    question: "Hol legyen az összesítő a kosár oldalon?",
+    tags: ["kosár", "elrendezés", "összesítő"],
+    descriptions: [
+      "Széles nézetben az összesítő külön oszlopba kerül a termékek jobb oldalán.",
+      "Az összesítő a terméklista alatt jelenik meg.",
+      "Az összesítő görgetés közben is látható a képernyő alján.",
+    ],
+    summaries: ["Három elrendezést küldtünk az összesítő elhelyezésére."],
+    comment: "Hasonlítsd össze az összesítő helyét keskeny és széles nézetben.",
+  },
+  "r-cart-old-new-html": {
+    question: "Elfogadod az új kosár oldalt?",
+    tags: ["kosár", "összehasonlítás", "prototípus"],
+    descriptions: [
+      "Az új kosárban a mennyiség a terméksorban módosítható.",
+      "A korábbi kosár marad, amely a mennyiséget csak megjeleníti.",
+    ],
+    summaries: ["Egymás mellé tettük a korábbi és az új kosarat."],
+    comment: "Nézd meg, mennyivel több helyet foglalnak az új kosár műveletei.",
   },
 }
 function base(c: Config) {
@@ -814,6 +848,104 @@ function buildSize(): Review {
   return size
 }
 
+function buildCartHtml(): HtmlReview {
+  const cart = base({
+    id: "r-cart-html",
+    kind: "html",
+    issue: "SHOP-102",
+    session: "s-w27",
+    age: 12,
+    title: "Kosár oldal: kattintható prototípus",
+    page: "Kosár",
+    labels: ["Rendben van így", "Változtatni kell"],
+    recommended: 0,
+  })
+  return {
+    ...cart,
+    kind: "html",
+    panes: [
+      {
+        id: "a",
+        label: "Új kosár oldal",
+        bundle: sampleBundle({
+          id: `${cart.id}-a`,
+          flavor: "prototype",
+          layout: "summary-right",
+        }),
+      },
+    ],
+  }
+}
+
+function buildCartLayoutHtml(): Review {
+  const cart = base({
+    id: "r-cart-layout-html",
+    kind: "variants",
+    issue: "SHOP-102",
+    session: "s-w22",
+    age: 21,
+    title: "Kosár oldal: hol legyen az összesítő",
+    page: "Kosár",
+    labels: [
+      "Összesítő jobb oldalt",
+      "Összesítő a sorok alatt",
+      "Összesítő rögzített sávban",
+    ],
+    recommended: 0,
+  })
+  const layouts = ["summary-right", "summary-below", "summary-sticky"] as const
+  return {
+    ...cart,
+    kind: "variants",
+    options: cart.options.map((option, index) => ({
+      ...option,
+      bundle: sampleBundle({
+        id: `${cart.id}-${option.id}`,
+        flavor: "mockup",
+        layout: layouts[index],
+      }),
+    })),
+  }
+}
+
+function buildCartOldNewHtml(): HtmlReview {
+  const cart = base({
+    id: "r-cart-old-new-html",
+    kind: "html",
+    issue: "SHOP-102",
+    session: "s-coord",
+    age: 33,
+    title: "Kosár oldal: régi és új",
+    page: "Kosár",
+    labels: ["Elfogadom az újat", "Maradjon a régi"],
+    recommended: 0,
+  })
+  return {
+    ...cart,
+    kind: "html",
+    panes: [
+      {
+        id: "a",
+        label: "Régi",
+        bundle: sampleBundle({
+          id: `${cart.id}-a`,
+          flavor: "prototype",
+          layout: "old",
+        }),
+      },
+      {
+        id: "b",
+        label: "Új",
+        bundle: sampleBundle({
+          id: `${cart.id}-b`,
+          flavor: "prototype",
+          layout: "summary-right",
+        }),
+      },
+    ],
+  }
+}
+
 function makeReviews(): Review[] {
   return [
     buildPrice(),
@@ -829,6 +961,9 @@ function makeReviews(): Review[] {
     buildCheckout3(),
     buildAdmin(),
     buildSize(),
+    buildCartHtml(),
+    buildCartLayoutHtml(),
+    buildCartOldNewHtml(),
   ]
 }
 export function arrivalReview(): Review {

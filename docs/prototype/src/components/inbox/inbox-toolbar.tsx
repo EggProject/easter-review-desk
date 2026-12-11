@@ -40,6 +40,7 @@ const kinds: ReviewKind[] = [
   "text",
   "video",
   "batch",
+  "html",
 ]
 const orders: { value: InboxFilter["order"]; label: string }[] = [
   { value: "oldest", label: "Legrégebb óta vár" },

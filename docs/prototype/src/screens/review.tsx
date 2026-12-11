@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/empty"
 import { useDesk } from "@/lib/desk-context"
 import { BatchScreen } from "./batch"
+import { ReviewHtmlScreen } from "./review-html"
 import { ReviewImageScreen } from "./review-image"
 import { ReviewTextScreen } from "./review-text"
 import { ReviewVariantsScreen } from "./review-variants"
@@ -29,6 +30,8 @@ export function ReviewScreen({ reviewId }: { reviewId: string }) {
       return <ReviewVideoScreen review={review} />
     case "batch":
       return <BatchScreen review={review} />
+    case "html":
+      return <ReviewHtmlScreen review={review} />
     default:
       return (
         <Empty>
