@@ -1,0 +1,112 @@
+import { useState } from "react"
+import { useReviewDraft } from "@/components/review/review-draft"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import type { Option, VariantsReview } from "@/lib/types"
+import { VariantDialog } from "./variant-dialog"
+
+function OptionCard({
+  option,
+  selected,
+  disabled,
+  choose,
+  enlarge,
+}: {
+  option: Option
+  selected: boolean
+  disabled: boolean
+  choose(): void
+  enlarge(): void
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{option.label}</CardTitle>
+        <CardDescription>{option.description}</CardDescription>
+        {option.recommended && (
+          <CardAction>
+            <Badge>Javasolt</Badge>
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent>
+        {option.shot && (
+          <img src={option.shot.src} alt={option.label} className="w-full" />
+        )}
+      </CardContent>
+      <CardFooter className="flex flex-wrap gap-2">
+        <Button
+          disabled={disabled}
+          onClick={choose}
+          variant={selected ? "secondary" : "default"}
+        >
+          {selected ? "Kiválasztva" : "Ezt választom"}
+        </Button>
+        <Button variant="outline" onClick={enlarge}>
+          Nagyítás
+        </Button>
+      </CardFooter>
+    </Card>
+  )
+}
+
+export function VariantsViewer({ review }: { review: VariantsReview }) {
+  const { optionId, setOptionId } = useReviewDraft()
+  const [openId, setOpenId] = useState<string>()
+  const openOption = review.options.find((option) => option.id === openId)
+  return (
+    <div className="p-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
+        {review.current && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Mostani állapot</CardTitle>
+              <CardDescription className="sr-only">
+                A jelenlegi kép
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <img
+                src={review.current.src}
+                alt="Mostani állapot"
+                className="w-full"
+              />
+            </CardContent>
+            <CardFooter className="sr-only">Jelenlegi állapot</CardFooter>
+          </Card>
+        )}
+        {review.options.map((option) => (
+          <OptionCard
+            key={option.id}
+            option={option}
+            selected={optionId === option.id}
+            disabled={review.status !== "waiting-user"}
+            choose={() => setOptionId(option.id)}
+            enlarge={() => setOpenId(option.id)}
+          />
+        ))}
+      </div>
+      {openOption && (
+        <VariantDialog
+          review={review}
+          option={openOption}
+          onChange={setOpenId}
+          onClose={() => setOpenId(undefined)}
+          onSelect={() => {
+            setOptionId(openOption.id)
+            setOpenId(undefined)
+          }}
+        />
+      )}
+    </div>
+  )
+}
