@@ -1,4 +1,4 @@
-import type { ImageReview, Shot, Side } from "./types"
+import type { ImageReview, Marker, Shot, Side } from "./types"
 
 export function availableWidths(review: ImageReview): number[] {
   return [
@@ -17,4 +17,31 @@ export function startWidth(review: ImageReview): number {
 
 export function shotAt(side: Side, width: number): Shot | undefined {
   return side.shots.find((shot) => shot.width === width)
+}
+
+export function markersFor(
+  review: ImageReview,
+  sideId: "a" | "b",
+  width: number
+): Marker[] {
+  return review.markers
+    .filter((marker) => marker.sideId === sideId && marker.width === width)
+    .sort((a, b) => a.n - b.n)
+}
+
+type Point = { x: number; y: number }
+type Rect = Pick<Marker, "x" | "y" | "w" | "h">
+
+function clampFraction(value: number): number {
+  return Math.max(0, Math.min(1, value))
+}
+
+export function rectFromDrag(start: Point, end: Point): Rect | null {
+  const x = clampFraction(Math.min(start.x, end.x))
+  const y = clampFraction(Math.min(start.y, end.y))
+  const w = clampFraction(Math.max(start.x, end.x)) - x
+  const h = clampFraction(Math.max(start.y, end.y)) - y
+  // Subtracting fractional endpoints can round an exact minimum down.
+  if (w + Number.EPSILON < 0.02 || h + Number.EPSILON < 0.02) return null
+  return { x, y, w, h }
 }

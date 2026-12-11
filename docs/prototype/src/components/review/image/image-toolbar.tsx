@@ -1,4 +1,10 @@
+import { useId } from "react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import type { useImageMarks } from "./use-image-marks"
 
 export type ImageView = "side" | "slider" | "fade" | "difference"
 export type ImageSize = "fit" | "100" | "200"
@@ -12,6 +18,42 @@ type ToolbarProps = {
   setView(value: ImageView): void
   size: ImageSize
   setSize(value: ImageSize): void
+  marks: Pick<
+    ReturnType<typeof useImageMarks>,
+    "visible" | "setVisible" | "drawing" | "toggleDrawing" | "canDraw"
+  >
+}
+
+function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
+  const switchId = useId()
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <Switch
+          id={switchId}
+          checked={marks.visible}
+          onCheckedChange={marks.setVisible}
+          disabled={view !== "side"}
+        />
+        <Label htmlFor={switchId}>Jelölések</Label>
+      </div>
+      <Toggle
+        variant="outline"
+        pressed={marks.drawing}
+        onPressedChange={marks.toggleDrawing}
+        disabled={!marks.canDraw}
+      >
+        Jelölés rajzolása
+      </Toggle>
+      {view !== "side" && (
+        <Alert>
+          <AlertDescription>
+            A jelölések az Egymás mellett nézetben látszanak
+          </AlertDescription>
+        </Alert>
+      )}
+    </>
+  )
 }
 
 export function ImageToolbar({
@@ -23,6 +65,7 @@ export function ImageToolbar({
   setView,
   size,
   setSize,
+  marks,
 }: ToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -70,6 +113,7 @@ export function ImageToolbar({
         <ToggleGroupItem value="100">100%</ToggleGroupItem>
         <ToggleGroupItem value="200">200%</ToggleGroupItem>
       </ToggleGroup>
+      <MarkControls view={view} marks={marks} />
     </div>
   )
 }

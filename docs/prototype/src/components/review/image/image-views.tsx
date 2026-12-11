@@ -11,6 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Slider } from "@/components/ui/slider"
 import { shotAt } from "@/lib/image-view"
 import type { Shot, Side } from "@/lib/types"
+import { ImageMarkOverlay, type PictureMarks } from "./image-mark-overlay"
 import type { ImageSize, ImageView } from "./image-toolbar"
 
 function MissingImage() {
@@ -24,18 +25,20 @@ function MissingImage() {
 }
 
 function imageWidth(width: number, size: ImageSize) {
-  if (size === "fit") return "100%"
-  return width * (size === "200" ? 2 : 1)
+  if (size === "fit") return { width: "100%", maxWidth: width }
+  return { width: width * (size === "200" ? 2 : 1) }
 }
 
 function SideBySide({
   sides,
   width,
   size,
+  marks,
 }: {
   sides: Side[]
   width: number
   size: ImageSize
+  marks: PictureMarks
 }) {
   return (
     <div className="flex items-start gap-4">
@@ -45,16 +48,18 @@ function SideBySide({
           <div
             key={side.id}
             className={size === "fit" ? "min-w-0 flex-1" : "shrink-0"}
-            style={{ width: imageWidth(width, size) }}
+            style={size === "fit" ? undefined : imageWidth(width, size)}
           >
             <p>{side.label}</p>
             {shot ? (
-              <img
-                src={shot.src}
-                alt={side.label}
-                className="block max-w-none"
-                style={{ width: imageWidth(shot.width, size) }}
-              />
+              <div
+                key={shot.id}
+                className="relative"
+                style={imageWidth(shot.width, size)}
+              >
+                <img src={shot.src} alt={side.label} className="block w-full" />
+                <ImageMarkOverlay side={side} marks={marks} />
+              </div>
             ) : (
               <MissingImage />
             )}
@@ -79,7 +84,7 @@ function DragComparison({
   size: ImageSize
 }) {
   const dimensions = {
-    width: imageWidth(shotA.width, size),
+    ...imageWidth(shotA.width, size),
     aspectRatio: `${shotA.width} / ${Math.max(shotA.height, shotB.height)}`,
   }
   return (
@@ -112,15 +117,16 @@ type ComparisonProps = {
 function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
   const [opacity, setOpacity] = useState([50])
   const dimensions = {
-    width: imageWidth(shotA.width, size),
+    ...imageWidth(shotA.width, size),
     aspectRatio: `${shotA.width} / ${Math.max(shotA.height, shotB.height)}`,
   }
   return (
     <div className="flex flex-col gap-3">
       {view === "fade" && (
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3 pr-4">
           <span>{a.label}</span>
           <Slider
+            className="min-w-8 flex-1"
             aria-label="Áttűnés mértéke"
             value={opacity}
             onValueChange={(value) => {
@@ -166,11 +172,13 @@ export function ImageViews({
   width,
   view,
   size,
+  marks,
 }: {
   sides: Side[]
   width: number
   view: ImageView
   size: ImageSize
+  marks: PictureMarks
 }) {
   const a = sides.find((side) => side.id === "a")
   const b = sides.find((side) => side.id === "b")
@@ -178,7 +186,9 @@ export function ImageViews({
   const shotB = b && shotAt(b, width)
   let content = <MissingImage />
   if (view === "side" || sides.length === 1)
-    content = <SideBySide sides={sides} width={width} size={size} />
+    content = (
+      <SideBySide sides={sides} width={width} size={size} marks={marks} />
+    )
   else if (a && b && shotA && shotB && view === "slider")
     content = (
       <DragComparison a={a} b={b} shotA={shotA} shotB={shotB} size={size} />

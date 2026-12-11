@@ -1,0 +1,183 @@
+import { useRef, useState, type PointerEvent } from "react"
+import { cn } from "cn"
+import { Badge } from "@/components/ui/badge"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { rectFromDrag } from "@/lib/image-view"
+import type { Marker, Side } from "@/lib/types"
+import type { MarkerRect, useImageMarks } from "./use-image-marks"
+
+export type PictureMarks = Pick<
+  ReturnType<typeof useImageMarks>,
+  | "visible"
+  | "drawing"
+  | "canDraw"
+  | "selectedId"
+  | "select"
+  | "draft"
+  | "finishDrag"
+  | "bySide"
+>
+
+function percentage(value: number) {
+  return `${value * 100}%`
+}
+
+function rectangleStyle(rect: MarkerRect) {
+  return {
+    left: percentage(rect.x),
+    top: percentage(rect.y),
+    width: percentage(rect.w),
+    height: percentage(rect.h),
+  }
+}
+
+function MarkButton({
+  marker,
+  label,
+  selected,
+  drawing,
+  onSelect,
+}: {
+  marker: Marker
+  label: string
+  selected: boolean
+  drawing: boolean
+  onSelect(): void
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={`${marker.n}. jelölés, ${label}`}
+            aria-pressed={selected}
+            className={cn(
+              "absolute cursor-pointer outline-2 -outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring",
+              selected
+                ? "ring-2 ring-primary outline-primary"
+                : "outline-foreground",
+              drawing && "pointer-events-none"
+            )}
+            style={rectangleStyle(marker)}
+            onClick={onSelect}
+          />
+        }
+      >
+        <Badge
+          variant={marker.author === "agent" ? "default" : "secondary"}
+          className="absolute top-0 left-0 -translate-y-full"
+        >
+          {marker.n}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent>{marker.note}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function pointerPosition(event: PointerEvent<HTMLDivElement>) {
+  const bounds = event.currentTarget.getBoundingClientRect()
+  return {
+    x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
+    y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)),
+  }
+}
+
+type Point = ReturnType<typeof pointerPosition>
+type Drag = { id: number; start: Point }
+
+function previewStyle(start: Point, end: Point) {
+  return {
+    left: percentage(Math.min(start.x, end.x)),
+    top: percentage(Math.min(start.y, end.y)),
+    right: percentage(1 - Math.max(start.x, end.x)),
+    bottom: percentage(1 - Math.max(start.y, end.y)),
+  }
+}
+
+function DrawingSurface({
+  onFinish,
+}: {
+  onFinish(rect: MarkerRect | null): void
+}) {
+  const active = useRef<Drag | null>(null)
+  const [preview, setPreview] = useState<ReturnType<typeof previewStyle>>()
+
+  function cancel(event: PointerEvent<HTMLDivElement>) {
+    if (active.current?.id !== event.pointerId) return
+    active.current = null
+    setPreview(undefined)
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 cursor-crosshair touch-none"
+      onPointerDown={(event) => {
+        if (event.button !== 0 || !event.isPrimary || active.current) return
+        event.currentTarget.setPointerCapture(event.pointerId)
+        active.current = { id: event.pointerId, start: pointerPosition(event) }
+      }}
+      onPointerMove={(event) => {
+        if (active.current?.id !== event.pointerId) return
+        setPreview(previewStyle(active.current.start, pointerPosition(event)))
+      }}
+      onPointerUp={(event) => {
+        if (active.current?.id !== event.pointerId) return
+        const rect = rectFromDrag(active.current.start, pointerPosition(event))
+        cancel(event)
+        onFinish(rect)
+      }}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+    >
+      {preview && (
+        <div
+          className="pointer-events-none absolute outline-2 -outline-offset-2 outline-primary"
+          style={preview}
+        />
+      )}
+    </div>
+  )
+}
+
+export function ImageMarkOverlay({
+  side,
+  marks,
+}: {
+  side: Side
+  marks: PictureMarks
+}) {
+  const drawing = marks.canDraw && marks.drawing
+  const draft = drawing && marks.draft?.sideId === side.id ? marks.draft : null
+  return (
+    <>
+      {marks.visible &&
+        marks.bySide[side.id].map((marker) => (
+          <MarkButton
+            key={marker.id}
+            marker={marker}
+            label={side.label}
+            selected={marks.selectedId === marker.id}
+            drawing={drawing}
+            onSelect={() => marks.select(marker.id)}
+          />
+        ))}
+      {draft && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute outline-2 -outline-offset-2 outline-primary"
+          style={rectangleStyle(draft)}
+        />
+      )}
+      {drawing && (
+        <DrawingSurface onFinish={(rect) => marks.finishDrag(side.id, rect)} />
+      )}
+    </>
+  )
+}
