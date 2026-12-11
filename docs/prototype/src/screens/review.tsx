@@ -1,19 +1,50 @@
+import { Button } from "@/components/ui/button"
 import {
   Empty,
+  EmptyContent,
   EmptyHeader,
   EmptyTitle,
-  EmptyDescription,
 } from "@/components/ui/empty"
+import { useDesk } from "@/lib/desk-context"
+import { BatchScreen } from "./batch"
+import { ReviewImageScreen } from "./review-image"
+import { ReviewTextScreen } from "./review-text"
+import { ReviewVariantsScreen } from "./review-variants"
+import { ReviewVideoScreen } from "./review-video"
+
 export function ReviewScreen({ reviewId }: { reviewId: string }) {
-  void reviewId
-  return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyTitle>Tétel</EmptyTitle>
-        <EmptyDescription>
-          Ez a képernyő a következő lépésben készül el
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  )
+  const { state, dispatch } = useDesk()
+  const review = state.reviews.find((item) => item.id === reviewId)
+  switch (review?.kind) {
+    case "before-after":
+    case "spec-vs-result":
+    case "reference-vs-ours":
+    case "single":
+      return <ReviewImageScreen review={review} />
+    case "variants":
+      return <ReviewVariantsScreen review={review} />
+    case "text":
+      return <ReviewTextScreen review={review} />
+    case "video":
+      return <ReviewVideoScreen review={review} />
+    case "batch":
+      return <BatchScreen review={review} />
+    default:
+      return (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>Ez a tétel nem található</EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              onClick={() =>
+                dispatch({ type: "open-screen", screen: { name: "inbox" } })
+              }
+            >
+              Vissza a listához
+            </Button>
+          </EmptyContent>
+        </Empty>
+      )
+  }
 }
