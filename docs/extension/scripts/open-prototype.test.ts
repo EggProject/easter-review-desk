@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process"
 import {
   chmod,
   mkdir,
@@ -14,7 +15,22 @@ import { expect, test } from "vitest"
 
 const exec = promisify(execFile)
 const launcher = `import { main } from ${JSON.stringify(new URL("./open-prototype.ts", import.meta.url).href)}
-process.exitCode = await main(process.argv[2], process.argv[3])
+let remover
+if (process.env.FAKE_PROFILE_REMOVE_ERROR) {
+  const { Server } = await import("node:http")
+  Server.prototype.listen = function () {
+    Object.defineProperty(this, "listening", { value: true })
+    queueMicrotask(() => this.emit("listening"))
+    return this
+  }
+  Server.prototype.address = () => ({ port: 8080 })
+  Server.prototype.close = (callback) => callback()
+  Server.prototype.closeAllConnections = () => {}
+  remover = async () => {
+    throw new Error(process.env.FAKE_PROFILE_REMOVE_ERROR)
+  }
+}
+process.exitCode = await main(process.argv[2], process.argv[3], remover)
 `
 
 const fakeChrome = String.raw`#!/usr/bin/env node
@@ -47,6 +63,10 @@ async function handle(request) {
   if (mode === "target-error") {
     reply({ id, error: { message: "Target failed" } })
     return
+  }
+  if (mode === "cleanup-error") {
+    reply({ id, result: { targetId: "fake-tab" } })
+    process.exit(0)
   }
   const response = await fetch(params.url)
   const escape = await fetch(params.url + "%2e%2e%2foutside.txt")
@@ -103,6 +123,7 @@ type LaunchCase = {
   opened?: boolean
   stopped?: boolean
   reachedTarget?: boolean
+  removeError?: string
 }
 
 const cases: LaunchCase[] = [
@@ -153,6 +174,7 @@ async function runCase(
         CHROME_PATH: path("chrome"),
         FAKE_CHROME_MODE: scenario.mode,
         FAKE_CHROME_LOG: log,
+        FAKE_PROFILE_REMOVE_ERROR: scenario.removeError,
       },
       timeout: 5000,
     }
@@ -163,9 +185,11 @@ async function runCase(
   expect(result.code, scenario.mode + ": " + result.stderr).toBe(
     scenario.error ? 1 : 0
   )
-  if (scenario.error) expect(result.stderr).toContain(scenario.error)
+  if (scenario.removeError)
+    expect(result.stderr).toBe(scenario.removeError + "\n")
+  else if (scenario.error) expect(result.stderr).toContain(scenario.error)
   else expect(result.stderr).toBe("")
-  expect(await readdir(fixture.profiles)).toEqual([])
+  if (!scenario.removeError) expect(await readdir(fixture.profiles)).toEqual([])
   const lines = (await readFile(log, "utf8")).trim()
   return lines
     ? lines.split("\n").map((line) => JSON.parse(line) as unknown)
@@ -219,4 +243,21 @@ test("launches fake Chrome, opens the prototype, and cleans up on every exit pat
     await rm(root, { recursive: true, force: true })
   }
 }, 20000)
-import { execFile } from "node:child_process"
+
+test("prints only the cleanup error message and exits with code 1", async () => {
+  const root = await mkdtemp(join(tmpdir(), "review-desk-launch-test-"))
+  try {
+    const fixture = await setup(root)
+    const error = "Profile removal failed"
+    const scenario = {
+      mode: "cleanup-error",
+      error,
+      removeError: error,
+      reachedTarget: true,
+    }
+    const events = await runCase(root, fixture, scenario)
+    expectChrome(events, fixture, scenario)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

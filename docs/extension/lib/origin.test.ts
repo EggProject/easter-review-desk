@@ -7,6 +7,7 @@ test("allows only HTTP and HTTPS loopback origins", () => {
     "https://localhost:7443",
     "http://127.0.0.1:8080",
     "https://[::1]:65535",
+    "https://[::1]",
   ]
   const refused = [
     undefined,
@@ -20,6 +21,12 @@ test("allows only HTTP and HTTPS loopback origins", () => {
     "http://localhost@evil.example",
     "http://localhost/path",
     "http://localhost\n",
+    "http://0.0.0.0",
+    "file://",
+    "chrome-extension://abc",
+    "http://127.0.0.1@example.com",
+    "http://127.0.0.1.example.com",
+    "http://localhost.example.com",
   ]
   expect(allowed.map(allowedOrigin)).toEqual(allowed.map(() => true))
   expect(refused.map(allowedOrigin)).toEqual(refused.map(() => false))

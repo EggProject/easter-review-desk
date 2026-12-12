@@ -21,20 +21,27 @@ type MessageTarget = {
   postMessage(message: unknown, targetOrigin: string): void
 }
 
-type FrameWindow = MessageTarget & {
+type FrameWindow<Frame extends FrameElement> = MessageTarget & {
   top: unknown
   parent: MessageTarget
   innerWidth: number
   location: { origin: string }
+  getComputedStyle(frame: Frame): {
+    paddingLeft: string
+    paddingTop: string
+  }
   document: {
-    querySelectorAll(selector: "iframe, frame"): ArrayLike<FrameElement>
+    querySelectorAll(selector: "iframe, frame"): ArrayLike<Frame>
   }
 }
 
 type Runtime = { sendMessage(message: RuntimeRequest): Promise<unknown> }
 type FrameMessage = { source: unknown; data: unknown }
 
-export function createContentHandler(window: FrameWindow, runtime: Runtime) {
+export function createContentHandler<Frame extends FrameElement>(
+  window: FrameWindow<Frame>,
+  runtime: Runtime
+) {
   async function forwardOffset(offset: FrameOffset) {
     if (window === window.top) {
       await runtime.sendMessage({ ...offset, viewportWidth: window.innerWidth })
@@ -49,14 +56,15 @@ export function createContentHandler(window: FrameWindow, runtime: Runtime) {
     const capture = request.reviewDesk === "capture"
     const allowed = allowedOrigin(origin)
     try {
-      const offset =
-        capture && allowed
-          ? forwardOffset({ reviewDesk: "offset", id: request.id, x: 0, y: 0 })
-          : undefined
-      const [response] = await Promise.all([
-        runtime.sendMessage(request),
-        offset,
-      ])
+      if (capture && allowed) {
+        void forwardOffset({
+          reviewDesk: "offset",
+          id: request.id,
+          x: 0,
+          y: 0,
+        }).catch(() => undefined)
+      }
+      const response = await runtime.sendMessage(request)
       const answer = parseRuntimeReply(response)
       if (answer && (allowed || answer.reviewDesk === "refused")) {
         window.postMessage(answer, target)
@@ -83,7 +91,8 @@ export function createContentHandler(window: FrameWindow, runtime: Runtime) {
     const position = addFrameOffset(
       offset,
       frame.getBoundingClientRect(),
-      frame
+      frame,
+      window.getComputedStyle(frame)
     )
     await forwardOffset({ ...offset, ...position }).catch(() => undefined)
   }

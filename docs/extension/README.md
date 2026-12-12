@@ -31,12 +31,19 @@ Chrome executable is elsewhere.
 - Only pages on HTTP or HTTPS loopback origins (`127.0.0.1`, `localhost`, or
   `[::1]`) receive successful replies.
 - Capture requests from the HTML item's own sandboxed frame are refused.
-- The extension sends the capture only to the page that requested it, using
-  that request's tab and window.
+- A capture is taken and returned only while the asking tab is in front in its
+  window. A tab that fails the active-tab checks receives the error `inactive`.
+- A frame transformed or zoomed by its embedding page is unsupported.
 
 Chrome allows two captures per second. The extension spaces additional captures
-to stay within the limit. The all-sites host permission lets Chrome capture
-without requiring a click on the extension's toolbar icon.
+using a 1050 ms quota window. A capture planned to start more than 2500 ms after
+the request arrived receives the error `busy` without reserving a quota slot.
+A capture that reaches the app's 3000 ms timeout before it starts also receives
+`busy`. The all-sites host permission lets Chrome capture without requiring a
+click on the extension's toolbar icon.
+
+The extension disables WXT's startup window message. WXT still dispatches a
+`CustomEvent` on `document` when the content script starts.
 
 ```mermaid
 flowchart TD

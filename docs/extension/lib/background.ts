@@ -10,6 +10,7 @@ import { captureWait } from "./quota"
 type CaptureBrowser = {
   runtime: { getManifest(): { version: string } }
   tabs: {
+    get(tabId: number): Promise<{ active: boolean; windowId: number }>
     captureVisibleTab(
       windowId: number,
       options: { format: "png" }
@@ -20,10 +21,12 @@ type CaptureBrowser = {
 type Sender = {
   origin?: string
   frameId?: number
-  tab?: { id?: number; windowId?: number }
+  tab?: { id?: number; windowId?: number; active?: boolean }
 }
 
 const offsetLifetime = 1000
+const maxPlannedDelay = 2500
+const captureDeadline = 3000
 
 type OffsetSlot = {
   offset?: ViewportOffset
@@ -68,46 +71,88 @@ class Offsets {
   }
 }
 
-export function createBackgroundHandler(browser: CaptureBrowser) {
-  const offsets = new Offsets()
-  const starts: number[] = []
-  const actualStarts: number[] = []
+class CaptureQuota {
+  private starts: number[] = []
+  private actualStarts: number[] = []
 
-  function remainingWait(planned: number) {
+  remainingWait(planned: number) {
     const now = performance.now()
     // Delayed timers can make distinct reservations become runnable together.
-    return Math.max(planned - now, captureWait(actualStarts, now))
+    return Math.max(planned - now, captureWait(this.actualStarts, now))
   }
 
-  async function reserveStart() {
+  reserve(arrived: number) {
     const now = performance.now()
-    const wait = captureWait(starts, now)
+    const wait = Math.max(
+      captureWait(this.starts, now),
+      captureWait(this.actualStarts, now)
+    )
     const planned = now + wait
-    starts.push(planned)
-    if (starts.length > 2) starts.shift()
-    let remaining = remainingWait(planned)
-    while (remaining > 0) {
-      await new Promise((resolve) => setTimeout(resolve, Math.ceil(remaining)))
-      remaining = remainingWait(planned)
-    }
-    actualStarts.push(performance.now())
-    if (actualStarts.length > 2) actualStarts.shift()
+    if (planned - arrived > maxPlannedDelay) return
+    this.starts.push(planned)
+    if (this.starts.length > 2) this.starts.shift()
+    return planned
   }
 
-  async function capture(id: string, key: string, windowId: number) {
-    const offset = await offsets.take(key)
-    if (!offset) return captureFailure(id, "offset")
-    await reserveStart()
-    const dataUrl = await browser.tabs.captureVisibleTab(windowId, {
-      format: "png",
-    })
-    return { reviewDesk: "captured", id, dataUrl, ...offset } as const
+  recordStart() {
+    this.actualStarts.push(performance.now())
+    if (this.actualStarts.length > 2) this.actualStarts.shift()
   }
+}
+
+type Capture = {
+  id: string
+  tabId: number
+  windowId: number
+  arrived: number
+}
+
+async function capture(
+  browser: CaptureBrowser,
+  quota: CaptureQuota,
+  offsets: Offsets,
+  request: Capture
+): Promise<RuntimeReply> {
+  const { id, tabId, windowId, arrived } = request
+  const offset = await offsets.take(`${tabId}:${id}`)
+  if (!offset) return captureFailure(id, "offset")
+  const planned = quota.reserve(arrived)
+  if (planned === undefined) return captureFailure(id, "busy")
+  let wait = quota.remainingWait(planned)
+  while (true) {
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, Math.ceil(wait)))
+    }
+    const before = await browser.tabs.get(tabId)
+    if (!before.active || before.windowId !== windowId) {
+      return captureFailure(id, "inactive")
+    }
+    if (performance.now() - arrived >= captureDeadline) {
+      return captureFailure(id, "busy")
+    }
+    wait = quota.remainingWait(planned)
+    if (wait === 0) break
+  }
+  quota.recordStart()
+  const dataUrl = await browser.tabs.captureVisibleTab(windowId, {
+    format: "png",
+  })
+  const after = await browser.tabs.get(tabId)
+  if (!after.active || after.windowId !== windowId) {
+    return captureFailure(id, "inactive")
+  }
+  return { reviewDesk: "captured", id, dataUrl, ...offset }
+}
+
+export function createBackgroundHandler(browser: CaptureBrowser) {
+  const offsets = new Offsets()
+  const quota = new CaptureQuota()
 
   return function handle(
     value: unknown,
     sender: Sender
-  ): RuntimeReply | Promise<RuntimeReply> | undefined {
+  ): RuntimeReply | Promise<RuntimeReply> | true | undefined {
+    const arrived = performance.now()
     const request = parseRuntimeRequest(value)
     if (!request) return
     const { id, reviewDesk } = request
@@ -115,10 +160,11 @@ export function createBackgroundHandler(browser: CaptureBrowser) {
     const key = `${tabId}:${id}`
 
     if (reviewDesk === "offset") {
-      if (sender.frameId !== 0 || tabId === undefined) return
-      const { x, y, viewportWidth } = request
-      offsets.store(key, { x, y, viewportWidth })
-      return
+      if (sender.frameId === 0 && tabId !== undefined) {
+        const { x, y, viewportWidth } = request
+        offsets.store(key, { x, y, viewportWidth })
+      }
+      return true
     }
 
     if (reviewDesk === "hello" && !sender.tab) return
@@ -138,7 +184,11 @@ export function createBackgroundHandler(browser: CaptureBrowser) {
       offsets.delete(key)
       return captureFailure(id, "tab")
     }
-    return capture(id, key, windowId)
+    if (!sender.tab?.active) {
+      offsets.delete(key)
+      return captureFailure(id, "inactive")
+    }
+    return capture(browser, quota, offsets, { id, tabId, windowId, arrived })
       .catch((error: unknown) => captureFailure(id, error))
       .finally(() => offsets.delete(key))
   }

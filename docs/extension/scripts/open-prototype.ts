@@ -14,7 +14,21 @@ async function requireFile(directory: string, file: string, build: string) {
 
 export async function main(
   prototype = "../prototype/dist",
-  extension = ".output/chrome-mv3"
+  extension = ".output/chrome-mv3",
+  removeProfile = rm
+) {
+  try {
+    return await launch(prototype, extension, removeProfile)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    return 1
+  }
+}
+
+async function launch(
+  prototype: string,
+  extension: string,
+  removeProfile: typeof rm
 ) {
   const stop = new AbortController()
   const interrupt = () => stop.abort()
@@ -48,7 +62,8 @@ export async function main(
       await closeServer(server)
     } finally {
       try {
-        if (profile) await rm(profile, { recursive: true, force: true })
+        if (profile)
+          await removeProfile(profile, { recursive: true, force: true })
       } finally {
         process.off("SIGINT", interrupt)
         process.off("SIGTERM", interrupt)

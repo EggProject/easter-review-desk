@@ -38,6 +38,10 @@ function hasOffset(message: Record<string, unknown>) {
   return Number.isFinite(message.x) && Number.isFinite(message.y)
 }
 
+function hasViewportWidth(width: unknown) {
+  return typeof width === "number" && Number.isFinite(width) && width > 0
+}
+
 export function parseAppRequest(value: unknown): AppRequest | null {
   const message = envelope(value)
   if (!message || !hasKeys(message)) return null
@@ -62,7 +66,7 @@ export function parseRuntimeRequest(value: unknown): RuntimeRequest | null {
   if (!hasKeys(message, "x", "y", "viewportWidth") || !hasOffset(message)) {
     return null
   }
-  if (!Number.isFinite(message.viewportWidth)) return null
+  if (!hasViewportWidth(message.viewportWidth)) return null
   return message as RuntimeOffset
 }
 
@@ -82,8 +86,9 @@ export function parseAppReply(value: unknown): AppReply | null {
       if (
         hasKeys(message, "x", "y", "viewportWidth", "dataUrl") &&
         hasOffset(message) &&
-        Number.isFinite(message.viewportWidth) &&
-        typeof message.dataUrl === "string"
+        hasViewportWidth(message.viewportWidth) &&
+        typeof message.dataUrl === "string" &&
+        message.dataUrl.startsWith("data:image/png;base64,")
       ) {
         return message as AppReply
       }

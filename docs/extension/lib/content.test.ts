@@ -20,6 +20,7 @@ class FakeWindow {
     },
   ]
   document = { querySelectorAll: vi.fn(() => this.frames) }
+  getComputedStyle = vi.fn(() => ({ paddingLeft: "1.5px", paddingTop: "4px" }))
   innerWidth = 1280
 
   constructor(public location = { origin }) {}
@@ -41,7 +42,7 @@ test("relays only its own app requests and starts top-frame offsets first", asyn
     viewportWidth: window.innerWidth,
     dataUrl: "data:image/png;base64,abc",
   }
-  sendMessage.mockResolvedValueOnce(undefined).mockResolvedValueOnce(reply)
+  sendMessage.mockResolvedValueOnce(true).mockResolvedValueOnce(reply)
   await handle({ source: window.parent, data: capture })
   await handle({ source: window, data: { reviewDesk: "ready", id: hello.id } })
   expect(sendMessage).not.toHaveBeenCalled()
@@ -57,6 +58,26 @@ test("relays only its own app requests and starts top-frame offsets first", asyn
   expect(sendMessage.mock.calls).toHaveLength(3)
   expect(sendMessage).toHaveBeenLastCalledWith(hello)
   expect(window.postMessage).toHaveBeenLastCalledWith(ready, origin)
+})
+
+test("posts the capture reply even when sending the offset fails", async () => {
+  const { window, handle, sendMessage } = setup()
+  const reply = {
+    reviewDesk: "captured",
+    id: capture.id,
+    x: 0,
+    y: 0,
+    viewportWidth: window.innerWidth,
+    dataUrl: "data:image/png;base64,abc",
+  }
+  sendMessage.mockRejectedValueOnce(new Error("Offset send failed"))
+  sendMessage.mockResolvedValueOnce(reply)
+  await handle({ source: window, data: capture })
+  expect(sendMessage.mock.calls).toEqual([
+    [{ ...offset, viewportWidth: window.innerWidth }],
+    [capture],
+  ])
+  expect(window.postMessage).toHaveBeenCalledExactlyOnceWith(reply, origin)
 })
 
 test("forwards a nested app offset through each matching parent frame", async () => {
@@ -80,7 +101,7 @@ test("forwards a nested app offset through each matching parent frame", async ()
   await parent.handle({ source: {}, data: offset })
   expect(parent.window.parent.postMessage).not.toHaveBeenCalled()
   await parent.handle({ source: child.window, data: offset })
-  const parentOffset = { ...offset, x: -10, y: 24.5 }
+  const parentOffset = { ...offset, x: -8.5, y: 28.5 }
   expect(parent.window.parent.postMessage).toHaveBeenCalledExactlyOnceWith(
     parentOffset,
     "*"
@@ -90,8 +111,8 @@ test("forwards a nested app offset through each matching parent frame", async ()
   await top.handle({ source: parent.window, data: parentOffset })
   expect(top.sendMessage).toHaveBeenCalledExactlyOnceWith({
     ...offset,
-    x: -20,
-    y: 49,
+    x: -17,
+    y: 57,
     viewportWidth: top.window.innerWidth,
   })
   expect(top.window.document.querySelectorAll).toHaveBeenCalledWith(
