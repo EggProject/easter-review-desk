@@ -1,5 +1,7 @@
 import { expect, it } from "vitest"
 import { bundleDocument } from "./html-view"
+import { sideText } from "./mark-view"
+import { wordDiff } from "./review-logic"
 import { arrivalReview, initialDeskState, SAMPLE_NOW } from "./sample-data"
 import {
   renderSampleScreen,
@@ -151,6 +153,94 @@ it("marks the checkout shot stale with its measured width", () => {
       stale: true,
     })
   else throw new Error("Missing checkout")
+})
+it("uses the same cart element IDs in every layout", () => {
+  for (const bundle of bundles) {
+    const ids = [...bundle.files["index.html"].matchAll(/\bid="([^"]+)"/g)].map(
+      (match) => match[1]
+    )
+    expect(ids).toEqual([
+      "row-mug",
+      "row-apron",
+      "row-board",
+      "summary",
+      "checkout",
+    ])
+  }
+})
+it("resolves each HTML anchor to its element and text in the matching bundle", () => {
+  for (const review of reviews) {
+    for (const { anchor, optionId, sideId } of review.markers) {
+      if (!anchor) continue
+      expect(anchor.selector, review.id).toMatch(/^#/)
+      const bundle =
+        review.kind === "html"
+          ? review.panes.find((pane) => pane.id === sideId)?.bundle
+          : review.options.find((option) => option.id === optionId)?.bundle
+      const html = bundle?.files["index.html"]
+      const id = anchor.selector.slice(1)
+      expect(html, review.id).toContain(`id="${id}"`)
+      const tags = html?.matchAll(/<([a-z]+)\b[^>]*\bid="([^"]+)"[^>]*>/g)
+      const tag = [...(tags ?? [])].find((match) => match[2] === id)
+      const content =
+        tag &&
+        html?.slice(tag.index + tag[0].length).split(`</${tag[1]}>`, 1)[0]
+      expect(
+        content
+          ?.replace(/<[^>]*>/g, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 200)
+      ).toBe(anchor.text)
+    }
+  }
+})
+it("matches each passage quote to its displayed side's text", () => {
+  for (const review of reviews) {
+    for (const { passage } of review.markers) {
+      if (!passage) continue
+      if (review.kind !== "text")
+        throw new Error("Passage outside a text review")
+      const parts = wordDiff(review.before.text, review.after.text)
+      const text = sideText(parts, passage.side)
+      expect(passage.quote, review.id).toBe(
+        text.slice(passage.start, passage.end)
+      )
+    }
+  }
+})
+it("resolves every marker frame ID to a frame in its review", () => {
+  for (const review of reviews) {
+    for (const { frameId } of review.markers) {
+      if (frameId === undefined) continue
+      expect(
+        review.kind === "batch" &&
+          review.frames.some((frame) => frame.id === frameId),
+        review.id
+      ).toBe(true)
+    }
+  }
+})
+it("resolves every marker option ID to an option in its review", () => {
+  for (const review of reviews) {
+    for (const { optionId } of review.markers) {
+      if (optionId === undefined) continue
+      expect(
+        review.options.some((option) => option.id === optionId),
+        review.id
+      ).toBe(true)
+    }
+  }
+})
+it("keeps all marker rectangle edges within the unit box", () => {
+  for (const review of reviews) {
+    for (const { id, x, y, w, h } of review.markers) {
+      for (const edge of [x, y, x + w, y + h]) {
+        expect(edge, id).toBeGreaterThanOrEqual(0)
+        expect(edge, id).toBeLessThanOrEqual(1)
+      }
+    }
+  }
 })
 it("keeps the arrival separate and dates it at the sample time", () => {
   const arrival = arrivalReview()

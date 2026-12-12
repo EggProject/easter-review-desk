@@ -1,4 +1,6 @@
 import clip from "@/assets/samples/skeleton-load.mp4"
+import { sideText } from "./mark-view"
+import { wordDiff } from "./review-logic"
 import { sampleBundle } from "./sample-html"
 import {
   ADMIN_PAGES,
@@ -469,6 +471,20 @@ function marker(
     ...extra,
   }
 }
+const cartSummary = {
+  selector: "#summary",
+  text: "Összesen 17 970 Ft Tovább a pénztárhoz",
+}
+
+function cartMark(
+  id: string,
+  n: number,
+  note: string,
+  target: Pick<Marker, "sideId" | "optionId" | "anchor">
+): Marker {
+  return marker(id, n, note, { width: 1280, w: 1, h: 1, ...target })
+}
+
 function buildPrice(): Review {
   const price = imageReview({
     id: "r-price",
@@ -585,6 +601,15 @@ function buildCarousel(): Review {
   const carousel: Review = {
     ...carouselBase,
     kind: "variants",
+    markers: [
+      marker(carouselBase.id, 1, "Nézd meg a két lapozónyilat a cím sorában.", {
+        optionId: "b",
+        x: 1202 / 1280,
+        y: 68 / 430,
+        w: 70 / 1280,
+        h: 32 / 430,
+      }),
+    ],
     current: shot("r-carousel", "current", "carousel", "current", 1280, 15),
     options: carouselBase.options.map((o, i) => ({
       ...o,
@@ -655,6 +680,19 @@ function buildText(): Review {
       text: "A kézbesítés díja a kosár értékétől függ. A végleges összeget a fizetés előtt látod. Bizonyos összeg felett ingyen szállítunk.",
     },
   }
+  const quote = "ingyen szállítunk"
+  const after = sideText(wordDiff(text.before.text, text.after.text), "after")
+  const start = after.indexOf(quote)
+  text.markers = [
+    marker(
+      text.id,
+      1,
+      "Figyeld meg az ingyenes szállításra vonatkozó ígéretet.",
+      {
+        passage: { side: "after", start, end: start + quote.length, quote },
+      }
+    ),
+  ]
   return text
 }
 
@@ -714,6 +752,21 @@ function buildBatch(): Review {
       }))
     ),
   }
+  const firstFrame = batch.frames[0]
+  batch.markers = [
+    marker(
+      batch.id,
+      1,
+      "Nézd meg a heti oszlopdiagramot a mobil vezérlőpulton.",
+      {
+        frameId: firstFrame.id,
+        x: 20 / 390,
+        y: 195 / 470,
+        w: 350 / 390,
+        h: 250 / 470,
+      }
+    ),
+  ]
   return batch
 }
 
@@ -864,6 +917,26 @@ function buildCartHtml(): HtmlReview {
   return {
     ...cart,
     kind: "html",
+    markers: [
+      cartMark(
+        cart.id,
+        1,
+        "Figyeld meg, hogyan változik a végösszeg a mennyiség módosításakor.",
+        {
+          sideId: "a",
+          anchor: cartSummary,
+        }
+      ),
+      cartMark(
+        cart.id,
+        2,
+        "Nézd meg, hol van a pénztárhoz vezető gomb az összesítőben.",
+        {
+          sideId: "a",
+          anchor: { selector: "#checkout", text: "Tovább a pénztárhoz" },
+        }
+      ),
+    ],
     panes: [
       {
         id: "a",
@@ -898,6 +971,17 @@ function buildCartLayoutHtml(): Review {
   return {
     ...cart,
     kind: "variants",
+    markers: [
+      cartMark(
+        cart.id,
+        1,
+        "Nézd meg az összesítő helyét a terméklista jobb oldalán.",
+        {
+          optionId: "a",
+          anchor: cartSummary,
+        }
+      ),
+    ],
     options: cart.options.map((option, index) => ({
       ...option,
       bundle: sampleBundle({
@@ -924,6 +1008,17 @@ function buildCartOldNewHtml(): HtmlReview {
   return {
     ...cart,
     kind: "html",
+    markers: [
+      cartMark(
+        cart.id,
+        1,
+        "Hasonlítsd össze az új kosár összesítőjét a régivel.",
+        {
+          sideId: "b",
+          anchor: cartSummary,
+        }
+      ),
+    ],
     panes: [
       {
         id: "a",

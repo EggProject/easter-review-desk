@@ -3,9 +3,9 @@ import type { HtmlBundle } from "./types"
 type CartLayout = "old" | "summary-right" | "summary-below" | "summary-sticky"
 
 const products = [
-  { name: "Kerámia bögre", price: 3490 },
-  { name: "Lenvászon kötény", price: 8990 },
-  { name: "Bambusz vágódeszka", price: 5490 },
+  { id: "mug", name: "Kerámia bögre", price: 3490 },
+  { id: "apron", name: "Lenvászon kötény", price: 8990 },
+  { id: "board", name: "Bambusz vágódeszka", price: 5490 },
 ]
 const thousands = /\B(?=(\d{3})+(?!\d))/g
 
@@ -14,7 +14,7 @@ function priceText(amount: number) {
 }
 
 function cartRow(
-  { name, price }: (typeof products)[number],
+  { id, name, price }: (typeof products)[number],
   layout: CartLayout
 ) {
   const minus =
@@ -25,7 +25,7 @@ function cartRow(
     layout === "old"
       ? ""
       : `<button type="button" data-step="1" aria-label="Mennyiség növelése: ${name}">+</button>`
-  return `<li class="cart-row" data-price="${price}">
+  return `<li id="row-${id}" class="cart-row" data-price="${price}">
     <div class="product">
       <strong>${name}</strong>
       <span>${priceText(price)} / db</span>
@@ -56,9 +56,9 @@ function cartPage(layout: CartLayout) {
       <ul class="cart-items" aria-label="A kosár tartalma">
         ${products.map((product) => cartRow(product, layout)).join("\n")}
       </ul>
-      <section class="summary" aria-label="Kosárösszesítő">
+      <section id="summary" class="summary" aria-label="Kosárösszesítő">
         <p>Összesen <strong data-total aria-live="polite">${priceText(products.reduce((total, product) => total + product.price, 0))}</strong></p>
-        <button type="button">Tovább a pénztárhoz</button>
+        <button id="checkout" type="button">Tovább a pénztárhoz</button>
       </section>
     </div>
   </main>
@@ -159,7 +159,7 @@ function formatPrice(amount) {
 
 function updateTotals() {
   let sum = 0
-  for (const row of rows) {
+  for (const row of document.querySelectorAll("[data-price]")) {
     const quantity = Number(row.querySelector("[data-quantity]").textContent)
     const rowTotal = Number(row.dataset.price) * quantity
     row.querySelector("[data-row-total]").textContent = formatPrice(rowTotal)
@@ -172,7 +172,12 @@ for (const row of rows) {
   const quantity = row.querySelector("[data-quantity]")
   for (const button of row.querySelectorAll("[data-step]")) {
     button.addEventListener("click", () => {
-      quantity.textContent = Math.max(1, Number(quantity.textContent) + Number(button.dataset.step))
+      const next = Number(quantity.textContent) + Number(button.dataset.step)
+      if (next === 0) {
+        row.remove()
+      } else {
+        quantity.textContent = String(next)
+      }
       updateTotals()
     })
   }

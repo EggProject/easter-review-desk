@@ -70,7 +70,34 @@ export interface HtmlPane {
   bundle: HtmlBundle
 }
 
-/** A numbered region somebody points at. x, y, w and h are fractions (0 to 1) of the image. */
+/** The element of an HTML page that a mark is measured in. */
+export interface HtmlAnchor {
+  /** CSS selector of the element inside the page. */
+  selector: string
+  /** The start of the element's text when the mark was made, at most 200 characters. */
+  text: string
+}
+
+/** A picture of an HTML page, taken when the person saved a mark. x, y, w and h place the mark on it as fractions (0 to 1) of the picture. */
+export interface MarkPicture {
+  src: string
+  width: number
+  height: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** The marked part of a text: character offsets in the side's text as the viewer shows it. */
+export interface Passage {
+  side: "before" | "after"
+  start: number
+  end: number
+  quote: string
+}
+
+/** A numbered place somebody points at. x, y, w and h are fractions (0 to 1) of the picture, or of the anchor element's box when `anchor` is set. */
 export interface Marker {
   id: string
   n: number
@@ -80,11 +107,19 @@ export interface Marker {
   w: number
   h: number
   note: string
-  /** Image reviews: the side and the viewport width the marker belongs to. */
+  /** Image reviews: the side and the viewport width the marker belongs to. HTML reviews: the pane, and the width of the page when the mark was made. */
   sideId?: "a" | "b"
   width?: number
   /** Variant reviews: the option the marker belongs to. */
   optionId?: string
+  /** Batch reviews: the frame the marker belongs to. */
+  frameId?: string
+  /** HTML pages: the element the rectangle is measured in. */
+  anchor?: HtmlAnchor
+  /** HTML pages: what the page looked like when the person saved the mark. */
+  picture?: MarkPicture
+  /** Text reviews: the marked passage. The rectangle fields are then unused (0). */
+  passage?: Passage
   /** Video reviews: position in seconds. The rectangle fields are then unused (0). */
   time?: number
 }
