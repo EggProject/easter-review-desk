@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { ClipboardCheck } from "lucide-react"
 import { useDesk } from "@/lib/desk-context"
 import { arrivalReview } from "@/lib/sample-data"
@@ -39,6 +40,7 @@ export function AppSidebar({ onHelp }: { onHelp: () => void }) {
 
 function AppSidebarFooter({ onHelp }: { onHelp: () => void }) {
   const { state, dispatch } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const { theme, setTheme } = useTheme()
   const arrival = arrivalReview()
   function arrive() {
@@ -48,11 +50,7 @@ function AppSidebarFooter({ onHelp }: { onHelp: () => void }) {
       description: "Kosár ikon jelvénye a fejlécben",
       actionProps: {
         children: "Megnyitás",
-        onClick: () =>
-          dispatch({
-            type: "open-screen",
-            screen: { name: "review", reviewId: arrival.id },
-          }),
+        onClick: () => openScreen({ name: "review", reviewId: arrival.id }),
       },
     })
   }

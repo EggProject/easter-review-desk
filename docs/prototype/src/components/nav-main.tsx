@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { Inbox, CheckCircle } from "lucide-react"
 import { useDesk } from "@/lib/desk-context"
 import { issueAfterClick, waitingCount } from "@/lib/review-logic"
@@ -12,7 +13,8 @@ import {
   SidebarMenuBadge,
 } from "@/components/ui/sidebar"
 export function NavMain() {
-  const { state, dispatch } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Munka</SidebarGroupLabel>
@@ -21,9 +23,7 @@ export function NavMain() {
           <SidebarMenuItem>
             <SidebarMenuButton
               isActive={state.screen.name !== "decisions"}
-              onClick={() =>
-                dispatch({ type: "open-screen", screen: { name: "inbox" } })
-              }
+              onClick={() => openScreen({ name: "inbox" })}
             >
               <Inbox />
               <span>Várakozók</span>
@@ -33,9 +33,7 @@ export function NavMain() {
           <SidebarMenuItem>
             <SidebarMenuButton
               isActive={state.screen.name === "decisions"}
-              onClick={() =>
-                dispatch({ type: "open-screen", screen: { name: "decisions" } })
-              }
+              onClick={() => openScreen({ name: "decisions" })}
             >
               <CheckCircle />
               <span>Döntések</span>
@@ -47,7 +45,8 @@ export function NavMain() {
   )
 }
 export function NavIssues() {
-  const { state, dispatch } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const { filter, setFilter } = useInboxFilter()
   return (
     <SidebarGroup>
@@ -60,14 +59,15 @@ export function NavIssues() {
                 className="pr-8"
                 isActive={filter.issueKey === issue.key}
                 onClick={() => {
-                  setFilter({
-                    issueKey: issueAfterClick(
-                      filter.issueKey,
-                      issue.key,
-                      state.screen.name === "inbox"
-                    ),
-                  })
-                  dispatch({ type: "open-screen", screen: { name: "inbox" } })
+                  openScreen({ name: "inbox" }, () =>
+                    setFilter({
+                      issueKey: issueAfterClick(
+                        filter.issueKey,
+                        issue.key,
+                        state.screen.name === "inbox"
+                      ),
+                    })
+                  )
                 }}
               >
                 <span className="truncate">

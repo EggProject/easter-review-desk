@@ -1,3 +1,4 @@
+import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { useState } from "react"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
@@ -39,13 +40,15 @@ function AppShell() {
 export function App() {
   return (
     <DeskProvider search={window.location.search}>
-      <TooltipProvider>
-        <Toaster>
-          <InboxFilterProvider>
-            <AppShell />
-          </InboxFilterProvider>
-        </Toaster>
-      </TooltipProvider>
+      <LeaveGuardProvider>
+        <TooltipProvider>
+          <Toaster>
+            <InboxFilterProvider>
+              <AppShell />
+            </InboxFilterProvider>
+          </Toaster>
+        </TooltipProvider>
+      </LeaveGuardProvider>
     </DeskProvider>
   )
 }

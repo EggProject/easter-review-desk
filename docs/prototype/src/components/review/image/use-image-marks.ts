@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import { useState } from "react"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { useDesk } from "@/lib/desk-context"
@@ -18,6 +19,7 @@ export function useImageMarks(
   const [selectedId, select] = useState<string>()
   const [draft, setDraft] = useState<MarkerDraft | null>(null)
   const canDraw = view === "side" && review.status === "waiting-user"
+  useReportDraft(canDraw && drawing && draft ? "draft" : null)
 
   function clearDraft() {
     setDraft(null)

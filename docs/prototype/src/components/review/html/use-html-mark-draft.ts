@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
@@ -78,6 +79,7 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [note, setNote] = useState("")
   const [saving, setSaving] = useState(false)
+  useReportDraft((saving && "saving") || (draft && "draft") || null)
   const { attachToggle, requestRestore } = useMarkToggleFocus(drawing, saving)
   const saveMarker = useSaveMarker(review.id)
   const canDraw = review.status === "waiting-user"
@@ -86,7 +88,6 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
     setDraft(null)
     setNote("")
   }
-
   function stop(restore: boolean) {
     requestRestore(restore)
     setDrawing(false)

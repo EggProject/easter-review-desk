@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import type { RefObject } from "react"
 import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
@@ -14,13 +15,14 @@ import { FramePicture } from "./frame-picture"
 export function BatchDecision({ review }: { review: BatchReview }) {
   const { dispatch } = useDesk()
   const record = useRecordDecision()
+  const { state } = useLeaveGuard()
   const { open, ok, change } = batchProgress(review)
   return (
     <div className="flex flex-col gap-3">
       <BatchProgress review={review} />
       <Button
         variant="outline"
-        disabled={!open}
+        disabled={!open || state !== "free"}
         focusableWhenDisabled
         onClick={() =>
           dispatch({ type: "accept-remaining-frames", reviewId: review.id })
@@ -30,7 +32,7 @@ export function BatchDecision({ review }: { review: BatchReview }) {
       </Button>
       <p>{open} kép vár átnézésre</p>
       <Button
-        disabled={open > 0}
+        disabled={open > 0 || state !== "free"}
         onClick={() =>
           record(
             { type: "finish-batch", reviewId: review.id },

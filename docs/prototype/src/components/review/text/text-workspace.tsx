@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import { useRef, useState, type RefObject } from "react"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
@@ -34,6 +35,7 @@ function useTextWorkspace(
 ) {
   const { dispatch } = useDesk()
   const [draft, setDraft] = useState<Passage | null>(null)
+  useReportDraft(draft ? "draft" : null)
   const [note, setNote] = useState("")
   const [selectedId, setSelectedId] = useState<string>()
   const buttonRef = useRef<HTMLButtonElement>(null)

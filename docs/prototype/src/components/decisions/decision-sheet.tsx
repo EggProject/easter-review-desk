@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,7 +56,7 @@ export function DecisionSheet({
   open: boolean
   onClose(): void
 }) {
-  const { dispatch } = useDesk()
+  const { openScreen } = useLeaveGuard()
 
   return (
     <Sheet
@@ -89,10 +90,7 @@ export function DecisionSheet({
             <SheetFooter>
               <Button
                 onClick={() =>
-                  dispatch({
-                    type: "open-screen",
-                    screen: { name: "review", reviewId: decision.reviewId },
-                  })
+                  openScreen({ name: "review", reviewId: decision.reviewId })
                 }
               >
                 Tétel megnyitása

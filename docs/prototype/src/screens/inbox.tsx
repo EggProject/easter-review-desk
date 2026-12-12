@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useState, type ReactNode } from "react"
 import { InboxList } from "@/components/inbox/inbox-list"
 import { InboxPreview } from "@/components/inbox/inbox-preview"
@@ -13,7 +14,8 @@ import { useDesk } from "@/lib/desk-context"
 import { inboxGroups } from "@/lib/review-logic"
 
 export function InboxScreen() {
-  const { state, dispatch } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const { filter } = useInboxFilter()
   const wide = useMinWidth(900)
   const [selectedId, setSelectedId] = useState<string>()
@@ -23,7 +25,7 @@ export function InboxScreen() {
     ordered.find((review) => review.id === selectedId) ?? ordered[0]
 
   function open(reviewId: string) {
-    dispatch({ type: "open-screen", screen: { name: "review", reviewId } })
+    openScreen({ name: "review", reviewId })
   }
 
   function move(step: number) {

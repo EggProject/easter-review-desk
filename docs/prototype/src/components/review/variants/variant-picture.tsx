@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
@@ -65,6 +66,7 @@ function useVariantMarks(
   const marks = pictureMarks(markersOfOption(review, option.id))
   const canDraw = review.status === "waiting-user"
   const active = drawing && canDraw
+  useReportDraft(active && draft ? "draft" : null)
   function finish() {
     setDraft(null)
     setDrawing(false)

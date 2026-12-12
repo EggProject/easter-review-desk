@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useCallback, useEffect, useState } from "react"
 import { useDesk } from "@/lib/desk-context"
 import { searchAll, sortReviews } from "@/lib/review-logic"
@@ -18,7 +19,7 @@ export function CommandPalette({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { dispatch } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const [query, setQuery] = useState("")
   const changeOpen = useCallback(
     (value: boolean) => {
@@ -42,9 +43,10 @@ export function CommandPalette({
     return () => window.removeEventListener("keydown", handle)
   }, [open, changeOpen])
   function choose(screen: Screen) {
-    dispatch({ type: "open-screen", screen })
-    setQuery("")
-    onOpenChange(false)
+    openScreen(screen, () => {
+      setQuery("")
+      onOpenChange(false)
+    })
   }
   return (
     <CommandDialog

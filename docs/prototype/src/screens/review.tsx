@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -14,7 +15,8 @@ import { ReviewVariantsScreen } from "./review-variants"
 import { ReviewVideoScreen } from "./review-video"
 
 export function ReviewScreen({ reviewId }: { reviewId: string }) {
-  const { state, dispatch } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const review = state.reviews.find((item) => item.id === reviewId)
   switch (review?.kind) {
     case "before-after":
@@ -39,11 +41,7 @@ export function ReviewScreen({ reviewId }: { reviewId: string }) {
             <EmptyTitle>Ez a tétel nem található</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
-            <Button
-              onClick={() =>
-                dispatch({ type: "open-screen", screen: { name: "inbox" } })
-              }
-            >
+            <Button onClick={() => openScreen({ name: "inbox" })}>
               Vissza a listához
             </Button>
           </EmptyContent>

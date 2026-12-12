@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -91,21 +92,25 @@ function DecisionButtons({
   rejectedProblem: ReturnType<typeof decisionProblem>
   decide(outcome: Outcome): void
 }) {
+  const { state } = useLeaveGuard()
   return (
     <div className="flex flex-wrap gap-2">
-      <Button disabled={!!acceptedProblem} onClick={() => decide("accepted")}>
+      <Button
+        disabled={state !== "free" || !!acceptedProblem}
+        onClick={() => decide("accepted")}
+      >
         Elfogadom
       </Button>
       <Button
         variant="outline"
-        disabled={!!changesProblem}
+        disabled={state !== "free" || !!changesProblem}
         onClick={() => decide("accepted-with-changes")}
       >
         Elfogadom változtatással
       </Button>
       <Button
         variant="destructive"
-        disabled={!!rejectedProblem}
+        disabled={state !== "free" || !!rejectedProblem}
         onClick={() => decide("rejected")}
       >
         Egyik sem jó

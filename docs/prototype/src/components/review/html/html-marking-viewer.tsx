@@ -45,8 +45,6 @@ function MarkingPane({
   )
 }
 
-function ignoreKey() {}
-
 function useCancelMark(
   standalone: boolean,
   draft: ReturnType<typeof useHtmlMarks>["draft"],
@@ -57,7 +55,6 @@ function useCancelMark(
     standalone && marking
       ? {
           Escape: draft.cancel,
-          ...(draft.saving ? { "[": ignoreKey, "]": ignoreKey } : {}),
         }
       : {}
   )

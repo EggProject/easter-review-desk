@@ -1,0 +1,177 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { useDesk } from "@/lib/desk-context"
+import {
+  combineReports,
+  leaveResult,
+  type DraftReport,
+  type GuardState,
+} from "@/lib/leave-guard"
+import type { Screen } from "@/lib/types"
+
+function createStore() {
+  const reports = new Map<string, DraftReport>()
+  const listeners = new Set<() => void>()
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    snapshot: () => combineReports(reports.values()),
+    report(id: string, value: DraftReport) {
+      if (value === null) reports.delete(id)
+      else reports.set(id, value)
+      listeners.forEach((listener) => listener())
+    },
+  }
+}
+
+type Store = ReturnType<typeof createStore>
+type Guard = {
+  state: GuardState
+  asking: boolean
+  leave(action: () => void): void
+  openScreen(screen: Screen, before?: () => void): void
+  store: Store
+}
+const Context = createContext<Guard | null>(null)
+
+function sameScreen(a: Screen, b: Screen) {
+  if (a.name !== b.name) return false
+  if (a.name === "review" && b.name === "review")
+    return a.reviewId === b.reviewId
+  return true
+}
+
+export function LeaveGuardProvider({ children }: { children: ReactNode }) {
+  const { dispatch, getState } = useDesk()
+  const [store] = useState(createStore)
+  const state = useSyncExternalStore(
+    store.subscribe,
+    store.snapshot,
+    store.snapshot
+  )
+  const [asking, setAsking] = useState(false)
+  const pending = useRef<(() => void) | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const leave = useCallback(
+    (action: () => void) => {
+      const result = leaveResult(store.snapshot())
+      if (result === "go") action()
+      if (result === "ask") {
+        pending.current = action
+        opener.current =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null
+        setAsking(true)
+      }
+    },
+    [store]
+  )
+  const openScreen = useCallback(
+    (screen: Screen, before?: () => void) => {
+      const action = () => {
+        before?.()
+        dispatch({ type: "open-screen", screen })
+      }
+      if (sameScreen(getState().screen, screen)) action()
+      else leave(action)
+    },
+    [dispatch, getState, leave]
+  )
+  function close() {
+    pending.current = null
+    setAsking(false)
+  }
+  function discard() {
+    const action = pending.current
+    close()
+    action?.()
+  }
+  return (
+    <Context.Provider value={{ state, asking, leave, openScreen, store }}>
+      {children}
+      <LeaveDialog
+        asking={asking}
+        close={close}
+        discard={discard}
+        opener={opener}
+      />
+    </Context.Provider>
+  )
+}
+
+function LeaveDialog({
+  asking,
+  close,
+  discard,
+  opener,
+}: {
+  asking: boolean
+  close(): void
+  discard(): void
+  opener: React.RefObject<HTMLElement | null>
+}) {
+  return (
+    <AlertDialog
+      open={asking}
+      onOpenChange={(open) => {
+        if (!open) close()
+      }}
+    >
+      <AlertDialogContent
+        finalFocus={() =>
+          opener.current?.isConnected ? opener.current : undefined
+        }
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>Eldobod a félkész megjegyzést?</AlertDialogTitle>
+          <AlertDialogDescription>
+            A beírt megjegyzés és a jelölés nem mentődik.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Maradok</AlertDialogCancel>
+          <AlertDialogAction onClick={discard}>Eldobom</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+export function useLeaveGuard() {
+  const context = useContext(Context)
+  if (!context) throw new Error("Leave guard provider is missing")
+  return context
+}
+
+export function useReportDraft(value: DraftReport) {
+  const { store } = useLeaveGuard()
+  const id = useId()
+  useEffect(() => {
+    store.report(id, value)
+    return () => store.report(id, null)
+  }, [store, id, value])
+}

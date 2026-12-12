@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
@@ -16,6 +17,7 @@ export function VideoMarkerEditor({
   onClose(): void
 }) {
   const { dispatch } = useDesk()
+  useReportDraft("draft")
   const [note, setNote] = useState("")
   const fieldId = useId()
   const textarea = useRef<HTMLTextAreaElement>(null)

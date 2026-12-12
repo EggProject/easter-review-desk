@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import { useRef, useState, type RefObject } from "react"
 import { cn } from "cn"
 import {
@@ -21,6 +22,7 @@ function useBatchViewer(
   const batch = useBatchFrames(review)
   const { frames, selected, waiting, marking } = batch
   const [editing, setEditing] = useState(false)
+  useReportDraft(waiting && editing ? "draft" : null)
   const [note, setNote] = useState("")
   function closeNote() {
     setEditing(false)

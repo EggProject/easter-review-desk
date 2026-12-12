@@ -1,3 +1,4 @@
+import { useReportDraft } from "@/components/review/leave-guard"
 import {
   useEffect,
   useRef,
@@ -44,6 +45,7 @@ function useFrameMarks({
   const [draft, setDraft] = useState<(MarkerRect & { note: string }) | null>(
     null
   )
+  useReportDraft(marking && draft ? "draft" : null)
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfFrame(review, frame.id))
   function toggle(pressed: boolean) {

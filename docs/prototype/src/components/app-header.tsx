@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { ShoppingBasket } from "lucide-react"
 import { waitingCount } from "@/lib/review-logic"
 import { Badge } from "@/components/ui/badge"
@@ -15,7 +16,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 export function AppHeader({ onSearch }: { onSearch: () => void }) {
-  const { state, dispatch } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const screen = state.screen
   const title =
     screen.name === "review"
@@ -35,12 +37,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
                   render={
                     <button
                       type="button"
-                      onClick={() =>
-                        dispatch({
-                          type: "open-screen",
-                          screen: { name: "inbox" },
-                        })
-                      }
+                      onClick={() => openScreen({ name: "inbox" })}
                     />
                   }
                 >

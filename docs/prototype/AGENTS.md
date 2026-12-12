@@ -19,6 +19,7 @@ server, no network call and nothing is saved.
 - Everything the app shows comes from `src/lib/sample-data.ts`. Nothing reads the real clock: the
   "current time" is `DeskState.now`.
 - `src/lib/types.ts` is the contract between the files. Change it only when the task says so.
+- A change of screen goes through `openScreen` of the leave guard (`src/components/review/leave-guard.tsx`), never through a direct `open-screen` dispatch; the decision recorder is the one exception. What a control does besides opening the screen goes into `openScreen`'s second argument, so it runs only when the screen really opens. A component that holds a half-written mark or note reports it with `useReportDraft`.
 
 ## Components
 
