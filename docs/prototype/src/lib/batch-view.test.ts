@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { initialDeskState } from "./sample-data"
 import {
   batchWidths,
+  canChangeFrame,
   nextOpenFrameId,
   selectedFrame,
   visibleFrames,
@@ -13,6 +14,22 @@ const review = initialDeskState().reviews.find(
 )!
 
 describe("batch view", () => {
+  it("allows frame changes when neither marking nor editing", () => {
+    expect(canChangeFrame(false, false)).toBe(true)
+  })
+
+  it("blocks frame changes while marking", () => {
+    expect(canChangeFrame(true, false)).toBe(false)
+  })
+
+  it("blocks frame changes while editing a verdict note", () => {
+    expect(canChangeFrame(false, true)).toBe(false)
+  })
+
+  it("blocks frame changes when both flags are set", () => {
+    expect(canChangeFrame(true, true)).toBe(false)
+  })
+
   it("returns distinct widths in ascending order", () => {
     const frames = [review.frames[1], review.frames[0], review.frames[1]]
     expect(batchWidths({ ...review, frames })).toEqual([390, 1440])

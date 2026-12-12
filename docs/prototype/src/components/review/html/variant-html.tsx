@@ -1,6 +1,7 @@
 import type { RefObject } from "react"
 import { markersOfOption } from "@/lib/mark-view"
 import type { HtmlBundle, Option, VariantsReview } from "@/lib/types"
+import type { VariantMarkControls } from "../variants/variant-dialog"
 import { HtmlMarkingViewer } from "./html-marking-viewer"
 
 export function VariantHtml({
@@ -10,7 +11,7 @@ export function VariantHtml({
 }: {
   review: VariantsReview
   option: Option & { bundle: HtmlBundle }
-  cancelRef: RefObject<(() => boolean) | null>
+  cancelRef: RefObject<VariantMarkControls | null>
 }) {
   return (
     <HtmlMarkingViewer

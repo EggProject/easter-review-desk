@@ -17,6 +17,7 @@ import { useDesk } from "@/lib/desk-context"
 import { draftAfterDrag } from "@/lib/image-view"
 import { markersOfOption, pictureMarks } from "@/lib/mark-view"
 import type { Option, Shot, VariantsReview } from "@/lib/types"
+import type { VariantMarkControls } from "./variant-dialog"
 
 type PictureOption = Option & { shot: Shot }
 
@@ -52,7 +53,7 @@ function Comparison({
 function useVariantMarks(
   review: VariantsReview,
   option: PictureOption,
-  cancelRef: RefObject<(() => boolean) | null>
+  cancelRef: RefObject<VariantMarkControls | null>
 ) {
   const { dispatch } = useDesk()
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -70,10 +71,13 @@ function useVariantMarks(
     toggleRef.current?.focus()
   }
   useEffect(() => {
-    cancelRef.current = () => {
-      if (!active) return false
-      finish()
-      return true
+    cancelRef.current = {
+      cancel() {
+        if (!active) return false
+        finish()
+        return true
+      },
+      isMarking: () => active,
     }
     return () => {
       cancelRef.current = null
@@ -152,7 +156,7 @@ export function VariantPicture({
 }: {
   review: VariantsReview
   option: PictureOption
-  cancelRef: RefObject<(() => boolean) | null>
+  cancelRef: RefObject<VariantMarkControls | null>
 }) {
   const state = useVariantMarks(review, option, cancelRef)
   const {

@@ -3,6 +3,7 @@ import { cn } from "cn"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useMinWidth } from "@/hooks/use-min-width"
 import type { HtmlReview, VariantsReview } from "@/lib/types"
+import type { VariantMarkControls } from "../variants/variant-dialog"
 import { HtmlBadge } from "./html-badge"
 import { HtmlFrame, type HtmlFrameHandle } from "./html-frame"
 import { HtmlMarkForm } from "./html-mark-form"
@@ -47,15 +48,19 @@ function MarkingPane({
 function useCancelMark(
   standalone: boolean,
   draft: ReturnType<typeof useHtmlMarks>["draft"],
-  cancelRef?: RefObject<(() => boolean) | null>
+  cancelRef?: RefObject<VariantMarkControls | null>
 ) {
-  useScreenKeys(standalone && draft.picking ? { Escape: draft.cancel } : {})
+  const marking = draft.drawing || draft.saving
+  useScreenKeys(standalone && marking ? { Escape: draft.cancel } : {})
   useEffect(() => {
     if (!cancelRef) return
-    cancelRef.current = () => {
-      if (!draft.picking) return false
-      draft.cancel()
-      return true
+    cancelRef.current = {
+      cancel() {
+        if (!marking) return false
+        draft.cancel()
+        return true
+      },
+      isMarking: () => marking,
     }
     return () => {
       cancelRef.current = null
@@ -70,7 +75,7 @@ export function HtmlMarkingViewer({
 }: {
   review: HtmlReview | VariantsReview
   panes: HtmlMarkPane[]
-  cancelRef?: RefObject<(() => boolean) | null>
+  cancelRef?: RefObject<VariantMarkControls | null>
 }) {
   const marks = useHtmlMarks(review, panes)
   const wide = useMinWidth(900)

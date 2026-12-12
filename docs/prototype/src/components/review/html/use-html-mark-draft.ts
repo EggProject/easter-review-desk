@@ -36,7 +36,7 @@ function useMarkToggleFocus(drawing: boolean, saving: boolean) {
 }
 
 function useSaveMarker(reviewId: string) {
-  const { dispatch } = useDesk()
+  const { dispatch, getState } = useDesk()
   return async (
     draft: Draft,
     note: string,
@@ -46,6 +46,8 @@ function useSaveMarker(reviewId: string) {
     const { anchor, location, target, width } = draft
     const { x, y, w, h } = target
     const picture = await frame.capture(target)
+    const review = getState().reviews.find((item) => item.id === reviewId)
+    if (review?.status !== "waiting-user") return
     dispatch({
       type: "add-marker",
       reviewId,
@@ -102,7 +104,6 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
   function start(next: Draft) {
     if (!picking) return
     setDraft(next)
-    setNote("")
   }
 
   async function save(frame: HtmlFrameHandle, widths: number[]) {

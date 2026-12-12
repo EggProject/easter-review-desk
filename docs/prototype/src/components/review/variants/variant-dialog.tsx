@@ -14,21 +14,28 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { VariantPicture } from "./variant-picture"
 import type { Option, VariantsReview } from "@/lib/types"
 
+export type VariantMarkControls = {
+  cancel(): boolean
+  isMarking(): boolean
+}
+
 function OptionSwitch({
   options,
   selectedId,
   onChange,
+  cancelRef,
 }: {
   options: Option[]
   selectedId: string
   onChange(id: string): void
+  cancelRef: RefObject<VariantMarkControls | null>
 }) {
   return (
     <ToggleGroup
       aria-label="Változatok"
       value={[selectedId]}
       onValueChange={(value) => {
-        if (value[0]) onChange(value[0])
+        if (value[0] && !cancelRef.current?.isMarking()) onChange(value[0])
       }}
       variant="outline"
       className="max-w-full flex-wrap"
@@ -55,12 +62,16 @@ export function VariantDialog({
   onChange(id: string): void
   onClose(): void
 }) {
-  const cancelRef = useRef<(() => boolean) | null>(null)
+  const cancelRef = useRef<VariantMarkControls | null>(null)
   return (
     <Dialog
       open
       onOpenChange={(open, details) => {
-        if (!open && details.reason === "escape-key" && cancelRef.current?.()) {
+        if (
+          !open &&
+          details.reason === "escape-key" &&
+          cancelRef.current?.cancel()
+        ) {
           details.cancel()
           return
         }
@@ -81,6 +92,7 @@ export function VariantDialog({
           options={review.options}
           selectedId={option.id}
           onChange={onChange}
+          cancelRef={cancelRef}
         />
         <VariantContent review={review} option={option} cancelRef={cancelRef} />
         <DialogFooter>
@@ -106,7 +118,7 @@ function VariantContent({
 }: {
   review: VariantsReview
   option: Option
-  cancelRef: RefObject<(() => boolean) | null>
+  cancelRef: RefObject<VariantMarkControls | null>
 }) {
   if (option.bundle) {
     return (

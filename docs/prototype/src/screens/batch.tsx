@@ -9,7 +9,7 @@ import { useBatchFrames } from "@/components/review/batch/use-batch-frames"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { nextOpenFrameId } from "@/lib/batch-view"
+import { canChangeFrame, nextOpenFrameId } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
 import type { BatchReview } from "@/lib/types"
 
@@ -30,6 +30,9 @@ function useBatchViewer(
     batch.select(id)
     closeNote()
     focus.current?.focus()
+  }
+  function selectFromCard(id: string) {
+    if (canChangeFrame(marking, editing)) select(id)
   }
   function verdict(value: "ok" | "change") {
     if (!selected || !waiting || marking) return
@@ -53,6 +56,7 @@ function useBatchViewer(
   return {
     ...batch,
     ...{ editing, note, setNote, select, verdict, edit },
+    selectFromCard,
     setWidth: (value: number | "all") => {
       batch.changeWidth(value)
       closeNote()
@@ -70,7 +74,8 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   const viewer = useBatchViewer(review, focus)
   const wide = useMinWidth(900)
   function move(offset: number) {
-    if (!viewer.selected || viewer.marking || viewer.editing) return
+    if (!viewer.selected || !canChangeFrame(viewer.marking, viewer.editing))
+      return
     const index = viewer.frames.findIndex(
       (frame) => frame.id === viewer.selected?.id
     )
@@ -129,7 +134,7 @@ function BatchLayout({
     <FrameGrid
       frames={viewer.frames}
       selectedId={viewer.selected?.id}
-      onSelect={viewer.select}
+      onSelect={viewer.selectFromCard}
       wide={wide}
     />
   )

@@ -1,5 +1,9 @@
 import type { BatchReview, Frame } from "./types"
 
+export function canChangeFrame(marking: boolean, editing: boolean): boolean {
+  return !marking && !editing
+}
+
 export function batchWidths(review: BatchReview): number[] {
   return [...new Set(review.frames.map((frame) => frame.shot.width))].sort(
     (a, b) => a - b
