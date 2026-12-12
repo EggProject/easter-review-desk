@@ -1,13 +1,6 @@
 import { VariantHtml } from "@/components/review/html/variant-html"
 import { Button } from "@/components/ui/button"
 import {
-  CompareSlider,
-  CompareSliderAfter,
-  CompareSliderBefore,
-  CompareSliderHandle,
-  CompareSliderLabel,
-} from "@/components/ui/compare-slider"
-import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -17,36 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { Option, Shot, VariantsReview } from "@/lib/types"
-
-function Comparison({
-  current,
-  option,
-}: {
-  current: Shot
-  option: Option & { shot: Shot }
-}) {
-  const ratio = Math.max(
-    current.height / current.measuredWidth,
-    option.shot.height / option.shot.measuredWidth
-  )
-  return (
-    <CompareSlider
-      aria-label="Képek összehasonlítása"
-      style={{ aspectRatio: `${1 / ratio}` }}
-    >
-      <CompareSliderAfter>
-        <img src={current.src} alt="" className="w-full" />
-      </CompareSliderAfter>
-      <CompareSliderBefore>
-        <img src={option.shot.src} alt="" className="w-full" />
-      </CompareSliderBefore>
-      <CompareSliderLabel side="before">Mostani állapot</CompareSliderLabel>
-      <CompareSliderLabel side="after">{option.label}</CompareSliderLabel>
-      <CompareSliderHandle />
-    </CompareSlider>
-  )
-}
+import { VariantPicture } from "./variant-picture"
+import type { Option, VariantsReview } from "@/lib/types"
 
 function OptionSwitch({
   options,
@@ -128,11 +93,6 @@ export function VariantDialog({
   )
 }
 
-function VariantImage({ option }: { option: Option }) {
-  if (!option.shot) return <p>{option.description}</p>
-  return <img src={option.shot.src} alt={option.label} className="w-full" />
-}
-
 function VariantContent({
   review,
   option,
@@ -149,13 +109,14 @@ function VariantContent({
       />
     )
   }
-  if (review.current && option.shot) {
+  if (option.shot) {
     return (
-      <Comparison
-        current={review.current}
+      <VariantPicture
+        key={option.id}
+        review={review}
         option={{ ...option, shot: option.shot }}
       />
     )
   }
-  return <VariantImage option={option} />
+  return <p>{option.description}</p>
 }

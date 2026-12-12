@@ -1,48 +1,38 @@
-import { useId, useRef } from "react"
+import { useId, type Ref } from "react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
 
-function restoreFocus(form: HTMLFormElement | null) {
-  form?.parentElement
-    ?.querySelector<HTMLButtonElement>("[data-image-draw-toggle]")
-    ?.focus()
-}
-
-export function ImageMarkForm({
-  label,
-  width,
+export function PictureMarkForm({
+  heading,
+  noteRef,
   note,
   setNote,
   onSave,
   onCancel,
 }: {
-  label: string
-  width: number
+  heading?: string
+  noteRef?: Ref<HTMLTextAreaElement>
   note: string
   setNote(value: string): void
   onSave(): void
   onCancel(): void
 }) {
   const noteId = useId()
-  const formRef = useRef<HTMLFormElement>(null)
   return (
     <form
-      ref={formRef}
       className="flex max-w-lg flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
-        restoreFocus(formRef.current)
         onSave()
       }}
     >
-      <p>
-        {label} · {width} px
-      </p>
+      {heading && <p>{heading}</p>}
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>
           <Textarea
+            ref={noteRef}
             id={noteId}
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -57,7 +47,6 @@ export function ImageMarkForm({
           type="button"
           variant="outline"
           onClick={() => {
-            restoreFocus(formRef.current)
             onCancel()
           }}
         >

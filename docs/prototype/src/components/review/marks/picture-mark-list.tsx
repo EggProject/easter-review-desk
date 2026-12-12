@@ -2,8 +2,7 @@ import { useId } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
-import type { Marker, Side } from "@/lib/types"
-import type { useImageMarks } from "./use-image-marks"
+import type { Marker } from "@/lib/types"
 
 function MarkRow({
   marker,
@@ -12,7 +11,7 @@ function MarkRow({
   onSelect,
 }: {
   marker: Marker
-  label: string
+  label?: string
   selected: boolean
   onSelect(): void
 }) {
@@ -35,7 +34,8 @@ function MarkRow({
         </Badge>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span>
-            {marker.author === "agent" ? "Agent" : "Te"} · {label}
+            {marker.author === "agent" ? "Agent" : "Te"}
+            {label && ` · ${label}`}
           </span>
           <span className="wrap-anywhere">{marker.note}</span>
         </span>
@@ -44,22 +44,18 @@ function MarkRow({
   )
 }
 
-export function ImageMarkList({
-  sides,
-  marks,
+export function PictureMarkList({
+  rows,
+  selectedId,
+  onSelect,
+  emptyText,
 }: {
-  sides: Side[]
-  marks: Pick<
-    ReturnType<typeof useImageMarks>,
-    "bySide" | "select" | "selectedId"
-  >
+  rows: { marker: Marker; label?: string }[]
+  selectedId?: string
+  onSelect(id: string): void
+  emptyText: string
 }) {
   const headingId = useId()
-  const rows = sides
-    .flatMap((side) =>
-      marks.bySide[side.id].map((marker) => ({ marker, label: side.label }))
-    )
-    .sort((a, b) => a.marker.n - b.marker.n)
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -71,14 +67,14 @@ export function ImageMarkList({
               key={marker.id}
               marker={marker}
               label={label}
-              selected={marks.selectedId === marker.id}
-              onSelect={() => marks.select(marker.id)}
+              selected={selectedId === marker.id}
+              onSelect={() => onSelect(marker.id)}
             />
           ))}
         </ItemGroup>
       ) : (
         <Empty className="items-start p-0 text-left">
-          <EmptyDescription>Ezen a szélességen nincs jelölés</EmptyDescription>
+          <EmptyDescription>{emptyText}</EmptyDescription>
         </Empty>
       )}
     </section>

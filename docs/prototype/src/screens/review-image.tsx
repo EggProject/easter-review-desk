@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { ReviewFrame } from "@/components/review/review-frame"
-import { ImageMarkForm } from "@/components/review/image/image-mark-form"
-import { ImageMarkList } from "@/components/review/image/image-mark-list"
+import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
+import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
   ImageToolbar,
   type ImageSize,
@@ -11,15 +11,73 @@ import { ImageViews } from "@/components/review/image/image-views"
 import { ImageWarnings } from "@/components/review/image/image-warnings"
 import { useImageMarks } from "@/components/review/image/use-image-marks"
 import { availableWidths, shotAt, startWidth } from "@/lib/image-view"
-import type { ImageReview } from "@/lib/types"
+import type { ImageReview, Side } from "@/lib/types"
+
+function ImageDraft({
+  sides,
+  width,
+  marks,
+  viewerRef,
+}: {
+  sides: Side[]
+  width: number
+  marks: ReturnType<typeof useImageMarks>
+  viewerRef: React.RefObject<HTMLDivElement | null>
+}) {
+  const draftSide = sides.find((side) => side.id === marks.draft?.sideId)
+  if (!marks.canDraw || !marks.drawing || !marks.draft || !draftSide)
+    return null
+  function restoreFocus() {
+    viewerRef.current
+      ?.querySelector<HTMLButtonElement>("[data-image-draw-toggle]")
+      ?.focus()
+  }
+  return (
+    <PictureMarkForm
+      heading={`${draftSide.label} · ${width} px`}
+      note={marks.draft.note}
+      setNote={marks.setNote}
+      onSave={() => {
+        restoreFocus()
+        marks.save()
+      }}
+      onCancel={() => {
+        restoreFocus()
+        marks.clearDraft()
+      }}
+    />
+  )
+}
+
+function ImageList({
+  sides,
+  marks,
+}: {
+  sides: Side[]
+  marks: ReturnType<typeof useImageMarks>
+}) {
+  const rows = sides
+    .flatMap((side) =>
+      marks.bySide[side.id].map((marker) => ({ marker, label: side.label }))
+    )
+    .sort((a, b) => a.marker.n - b.marker.n)
+  return (
+    <PictureMarkList
+      rows={rows}
+      selectedId={marks.selectedId}
+      onSelect={marks.select}
+      emptyText="Ezen a szélességen nincs jelölés"
+    />
+  )
+}
 
 function ImageViewer({ review }: { review: ImageReview }) {
+  const viewerRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(() => startWidth(review))
   const [view, setView] = useState<ImageView>("side")
   const [size, setSize] = useState<ImageSize>("fit")
   const marks = useImageMarks(review, width, view)
   const sides = [...review.sides].sort((a, b) => a.id.localeCompare(b.id))
-  const draftSide = sides.find((side) => side.id === marks.draft?.sideId)
   const shownSides =
     view !== "side" &&
     sides.length === 2 &&
@@ -27,7 +85,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
       ? []
       : sides
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-4">
+    <div ref={viewerRef} className="flex min-w-0 flex-col gap-4 p-4">
       <ImageToolbar
         widths={availableWidths(review)}
         width={width}
@@ -47,16 +105,12 @@ function ImageViewer({ review }: { review: ImageReview }) {
         setSize={setSize}
         marks={marks}
       />
-      {marks.canDraw && marks.drawing && marks.draft && draftSide && (
-        <ImageMarkForm
-          label={draftSide.label}
-          width={width}
-          note={marks.draft.note}
-          setNote={marks.setNote}
-          onSave={marks.save}
-          onCancel={marks.clearDraft}
-        />
-      )}
+      <ImageDraft
+        sides={sides}
+        width={width}
+        marks={marks}
+        viewerRef={viewerRef}
+      />
       <ImageWarnings sides={shownSides} width={width} />
       <ImageViews
         sides={sides}
@@ -65,7 +119,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
         size={size}
         marks={marks}
       />
-      <ImageMarkList sides={sides} marks={marks} />
+      <ImageList sides={sides} marks={marks} />
     </div>
   )
 }

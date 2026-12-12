@@ -18,6 +18,12 @@ type Segment = {
   markIds: string[]
 }
 
+export function pictureMarks(marks: Marker[]): Marker[] {
+  return marks.filter(
+    (mark) => !mark.anchor && !mark.passage && mark.time === undefined
+  )
+}
+
 export function markersOfFrame(review: BatchReview, frameId: string): Marker[] {
   return review.markers
     .filter((mark) => mark.frameId === frameId)

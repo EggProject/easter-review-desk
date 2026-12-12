@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import {
+  pictureMarks,
   markersOfFrame,
   markersOfOption,
   markersOfPane,
@@ -39,6 +40,20 @@ function marker(n: number, target: Partial<Marker>): Marker {
     ...target,
   }
 }
+
+it("keeps picture marks in their original order", () => {
+  const first = marker(5, {})
+  const last = marker(1, {})
+  expect(
+    pictureMarks([
+      first,
+      marker(2, { anchor: { selector: "#title", text: "" } }),
+      marker(3, { passage: { side: "before", start: 0, end: 1, quote: "a" } }),
+      marker(4, { time: 0 }),
+      last,
+    ])
+  ).toEqual([first, last])
+})
 
 it("returns only the frame's markers in ascending order", () => {
   const first = marker(1, { frameId: "frame" })

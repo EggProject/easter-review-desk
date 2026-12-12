@@ -12,8 +12,11 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Slider } from "@/components/ui/slider"
 import { shotAt } from "@/lib/image-view"
 import type { Shot, Side } from "@/lib/types"
-import { ImageMarkOverlay, type PictureMarks } from "./image-mark-overlay"
+import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import type { ImageSize, ImageView } from "./image-toolbar"
+import type { useImageMarks } from "./use-image-marks"
+
+type PictureMarks = ReturnType<typeof useImageMarks>
 
 function MissingImage() {
   return (
@@ -59,7 +62,15 @@ function SideBySide({
                 style={imageWidth(shot.width, size)}
               >
                 <img src={shot.src} alt={side.label} className="block w-full" />
-                <ImageMarkOverlay side={side} marks={marks} />
+                <PictureMarkOverlay
+                  marks={marks.visible ? marks.bySide[side.id] : []}
+                  label={side.label}
+                  selectedId={marks.selectedId}
+                  onSelect={marks.select}
+                  drawing={marks.canDraw && marks.drawing}
+                  draft={marks.draft?.sideId === side.id ? marks.draft : null}
+                  onFinish={(rect) => marks.finishDrag(side.id, rect)}
+                />
               </div>
             ) : (
               <MissingImage />

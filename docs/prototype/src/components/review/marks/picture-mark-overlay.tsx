@@ -7,20 +7,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { rectFromDrag } from "@/lib/image-view"
-import type { Marker, Side } from "@/lib/types"
-import type { MarkerRect, useImageMarks } from "./use-image-marks"
-
-export type PictureMarks = Pick<
-  ReturnType<typeof useImageMarks>,
-  | "visible"
-  | "drawing"
-  | "canDraw"
-  | "selectedId"
-  | "select"
-  | "draft"
-  | "finishDrag"
-  | "bySide"
->
+import type { Marker } from "@/lib/types"
+export type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
 
 function percentage(value: number) {
   return `${value * 100}%`
@@ -146,38 +134,59 @@ function DrawingSurface({
   )
 }
 
-export function ImageMarkOverlay({
-  side,
+export function PictureMarkOverlay({
   marks,
+  draft,
+  drawing = false,
+  selectedId,
+  label = "",
+  onSelect,
+  onFinish,
 }: {
-  side: Side
-  marks: PictureMarks
+  marks: Marker[]
+  draft?: MarkerRect | null
+  drawing?: boolean
+  selectedId?: string
+  label?: string
+  onSelect?(id: string): void
+  onFinish?(rect: MarkerRect | null): void
 }) {
-  const drawing = marks.canDraw && marks.drawing
-  const draft = drawing && marks.draft?.sideId === side.id ? marks.draft : null
   return (
     <>
-      {marks.visible &&
-        marks.bySide[side.id].map((marker) => (
+      {marks.map((marker) =>
+        onSelect ? (
           <MarkButton
             key={marker.id}
             marker={marker}
-            label={side.label}
-            selected={marks.selectedId === marker.id}
+            label={label}
+            selected={selectedId === marker.id}
             drawing={drawing}
-            onSelect={() => marks.select(marker.id)}
+            onSelect={() => onSelect(marker.id)}
           />
-        ))}
-      {draft && (
+        ) : (
+          <div
+            key={marker.id}
+            aria-hidden="true"
+            className="pointer-events-none absolute outline-2 -outline-offset-2 outline-foreground"
+            style={rectangleStyle(marker)}
+          >
+            <Badge
+              variant={marker.author === "agent" ? "default" : "secondary"}
+              className="absolute top-0 left-0 -translate-y-full"
+            >
+              {marker.n}
+            </Badge>
+          </div>
+        )
+      )}
+      {draft && drawing && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute outline-2 -outline-offset-2 outline-primary"
           style={rectangleStyle(draft)}
         />
       )}
-      {drawing && (
-        <DrawingSurface onFinish={(rect) => marks.finishDrag(side.id, rect)} />
-      )}
+      {drawing && onFinish && <DrawingSurface onFinish={onFinish} />}
     </>
   )
 }

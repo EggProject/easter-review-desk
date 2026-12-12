@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlFrame } from "@/components/review/html/html-frame"
 import { useReviewDraft } from "@/components/review/review-draft"
@@ -13,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { markersOfOption } from "@/lib/mark-view"
+import { markersOfOption, pictureMarks } from "@/lib/mark-view"
 import type { Marker, Option, VariantsReview } from "@/lib/types"
 import { VariantDialog } from "./variant-dialog"
 
@@ -49,7 +50,7 @@ function OptionCard({
             <HtmlBadge bundle={option.bundle} />
             <HtmlFrame
               bundle={option.bundle}
-              marks={marks}
+              marks={marks.filter((mark) => mark.anchor)}
               title={option.label}
               width="fit"
               className="pointer-events-none h-[240px]"
@@ -58,7 +59,14 @@ function OptionCard({
           </div>
         )}
         {!option.bundle && option.shot && (
-          <img src={option.shot.src} alt={option.label} className="w-full" />
+          <div className="relative">
+            <img
+              src={option.shot.src}
+              alt={option.label}
+              className="block w-full"
+            />
+            <PictureMarkOverlay marks={pictureMarks(marks)} />
+          </div>
         )}
       </CardContent>
       <CardFooter className="flex flex-wrap gap-2">
@@ -111,9 +119,7 @@ export function VariantsViewer({ review }: { review: VariantsReview }) {
           <OptionCard
             key={option.id}
             option={option}
-            marks={markersOfOption(review, option.id).filter(
-              (mark) => mark.anchor
-            )}
+            marks={markersOfOption(review, option.id)}
             selected={optionId === option.id}
             disabled={review.status !== "waiting-user"}
             choose={() => setOptionId(option.id)}
