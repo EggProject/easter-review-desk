@@ -597,3 +597,158 @@ it("waits for parsing and rejects capture before the body exists", () => {
   page.documentListeners.get("DOMContentLoaded")?.()
   expect(page.posted.at(-1)).toEqual({ desk: "ready", token })
 })
+
+it("sets and restores touch action in marking mode", () => {
+  const page = pageWithoutFrames()
+  page.html.style.touchAction = "pan-x"
+  frameMarks(anchorCore(), undefined, token)
+  page.send({ desk: "mode", picking: true })
+  expect(page.html.style.touchAction).toBe("none")
+  page.send({ desk: "mode", picking: false })
+  expect(page.html.style.touchAction).toBe("pan-x")
+})
+
+it.each(["duplicate", "no box"])("does not draw a selector with %s", (kind) => {
+  const page = pageWithoutFrames()
+  add(page.body, "target", kind === "no box" ? null : undefined)
+  if (kind === "duplicate") add(page.body, "target")
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+  expect(page.posted.at(-1)).toMatchObject({ desk: "status", found: [] })
+  expect(page.shadow.children).toHaveLength(0)
+})
+
+it("normalizes and truncates draft anchor text", () => {
+  const page = pickingPage()
+  page.body.innerText = "first \n  second " + "x".repeat(210)
+  page.key("Enter")
+  expect(page.drafts()).toMatchObject([
+    { anchor: { text: ("first second " + "x".repeat(210)).slice(0, 200) } },
+  ])
+})
+
+it("reports a rejected picture", async () => {
+  const page = pageWithoutFrames()
+  frameMarks(
+    anchorCore(),
+    vi.fn().mockRejectedValue(new Error("failed")),
+    token
+  )
+  page.send(capture)
+  await Promise.resolve()
+  expect(page.posted.at(-1)).toEqual({
+    desk: "picture-failed",
+    request: 2,
+    token,
+  })
+})
+
+it("reports a picture failure for a missing element", () => {
+  const page = pageWithoutFrames()
+  const toPng = vi.fn().mockResolvedValue(png)
+  frameMarks(anchorCore(), toPng, token)
+  page.send({ ...capture, selector: "#missing" })
+  expect(toPng).not.toHaveBeenCalled()
+  expect(page.posted.at(-1)).toEqual({
+    desk: "picture-failed",
+    request: 2,
+    token,
+  })
+})
+
+it("reports a picture failure without a picture library", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  page.send(capture)
+  expect(page.posted.at(-1)).toEqual({
+    desk: "picture-failed",
+    request: 2,
+    token,
+  })
+})
+
+it.each(["keyup", "keypress"])(
+  "swallows %s without posting a draft",
+  (type) => {
+    const page = pickingPage()
+    expect(page.key("Enter", type).preventDefault).toHaveBeenCalledOnce()
+    expect(page.drafts()).toEqual([])
+  }
+)
+
+it.each(["ctrlKey", "altKey", "metaKey"] as const)(
+  "leaves %s keys alone",
+  (modifier) => {
+    const page = pickingPage()
+    expect(
+      page.key("Enter", "keydown", { [modifier]: true }).preventDefault
+    ).not.toHaveBeenCalled()
+    expect(page.drafts()).toEqual([])
+  }
+)
+
+it("draws selected borders and numbered badges", () => {
+  const page = pageWithoutFrames()
+  add(page.body, "target")
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [
+      mark("#target", "m1"),
+      { ...mark("#target", "m2"), n: 2, selected: true },
+    ],
+  })
+  page.draw()
+  expect(page.shadow.children.map((node) => node.style.cssText)).toEqual([
+    expect.stringContaining("border:2px"),
+    expect.stringContaining("border:3px"),
+  ])
+  expect(
+    page.shadow.children.map((node) => node.children[0]?.textContent)
+  ).toEqual(["1", "2"])
+})
+
+it("rejects a mark targeting the layer", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("desk-marks-layer", "m1")],
+  })
+  page.draw()
+  expect(page.posted.at(-1)).toMatchObject({ desk: "status", found: [] })
+  expect(page.shadow.children).toHaveLength(0)
+})
+
+it.each(["scroll", "resize observer", "mutation"])(
+  "redraws after %s",
+  (event) => {
+    const page = pageWithoutFrames()
+    const target = add(page.body, "target")
+    frameMarks(anchorCore(), undefined, token)
+    page.send({
+      desk: "marks",
+      visible: true,
+      draft: null,
+      marks: [mark("#target", "m1")],
+    })
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain("left:10px")
+    target.box = { left: 30, top: 20, width: 100, height: 40 }
+    if (event === "scroll") page.documentListeners.get("scroll")?.()
+    if (event === "resize observer") page.resize()
+    if (event === "mutation") page.mutate()
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain("left:30px")
+  }
+)

@@ -60,8 +60,8 @@ export function frameMarks(
     try {
       const elements = document.querySelectorAll(selector)
       const element = elements.length === 1 ? elements[0] : null
+      // A desk message can name the layer or its contents.
       return element &&
-        element !== layer &&
         !layer.contains(element) &&
         element.getClientRects().length
         ? element
@@ -323,7 +323,7 @@ export function frameMarks(
         width,
         height,
         style: { margin: "0" },
-        filter: (node) => node !== layer && node.tagName !== "SCRIPT",
+        filter: (node) => node.tagName !== "SCRIPT",
       })
       if (src.length > 6000000) {
         post({ desk: "picture-failed", request: message.request })
@@ -361,14 +361,7 @@ export function frameMarks(
   document.addEventListener("scroll", schedule, true)
   window.addEventListener("resize", schedule)
   new ResizeObserver(schedule).observe(document.documentElement)
-  new MutationObserver((records) => {
-    if (
-      records.some(
-        (record) => record.target !== layer && !layer.contains(record.target)
-      )
-    )
-      schedule()
-  }).observe(document.documentElement, {
+  new MutationObserver(schedule).observe(document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,

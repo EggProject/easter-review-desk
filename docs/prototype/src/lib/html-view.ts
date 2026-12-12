@@ -16,13 +16,16 @@ export function bundleDocument({ entry, files }: HtmlBundle): string {
       const closingPrefix =
         stylesheet === undefined ? /<\/(script)/gi : /<\/(style)/gi
       const content = files[path].replace(closingPrefix, "<\\/$1")
-      return `<${element}>${content}</${element}>`
+      const escaped =
+        stylesheet === undefined ? escapeScriptText(content) : content
+      return `<${element}>${escaped}</${element}>`
     }
   )
 }
 
 export function escapeScriptText(text: string): string {
-  return text.replace(/<\/(script)/gi, "<\\/$1")
+  // SHORTCUT: the escaped `<!--` means the same only inside a string or a regular expression without the `u` flag; the real desk serves the files and escapes nothing.
+  return text.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--")
 }
 
 function insertionIndex(document: string): number {

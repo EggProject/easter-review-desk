@@ -208,3 +208,27 @@ it("leaves an empty framed document empty", () => {
     )
   ).toBe("")
 })
+
+it("escapes <!-- in inlined scripts while preserving their values", () => {
+  const source = "return ['<!--', '<script>']"
+  const result = documentWith({
+    "index.html": '<script src="app.js"></script>',
+    "app.js": source,
+  })
+  expect(result).not.toContain("<!--")
+  const escaped = result.slice(8, -9)
+  expect(new Function(escaped)()).toEqual(new Function(source)())
+})
+
+it("escapes <!-- in script text", () => {
+  expect(escapeScriptText("<!-- <script>")).toBe("<\\!-- <script>")
+})
+
+it("leaves <!-- in inlined stylesheets unchanged", () => {
+  expect(
+    documentWith({
+      "index.html": '<link rel="stylesheet" href="style.css">',
+      "style.css": 'p::after { content: "<!--" }',
+    })
+  ).toBe('<style>p::after { content: "<!--" }</style>')
+})

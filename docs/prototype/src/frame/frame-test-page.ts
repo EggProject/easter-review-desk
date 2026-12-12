@@ -6,6 +6,8 @@ export class StubNode {
   tagName: string
   box: Box | null
   id = ""
+  innerText = ""
+  textContent = ""
   parentElement: StubNode | null = null
   children: StubNode[] = []
   style = { cssText: "", touchAction: "" }
@@ -95,7 +97,29 @@ export function pageWithoutFrames() {
   const parent = {
     postMessage: (message: FrameMessage) => posted.push(message),
   }
-  const page = {
+  const page = makePageShape(
+    html,
+    body,
+    shadow,
+    posted,
+    parent,
+    listeners,
+    documentListeners
+  )
+  setupGlobals(page)
+  return page
+}
+
+function makePageShape(
+  html: StubNode,
+  body: StubNode,
+  shadow: StubNode,
+  posted: FrameMessage[],
+  parent: { postMessage: (message: FrameMessage) => number },
+  listeners: Map<string, Listener>,
+  documentListeners: Map<string, () => void>
+) {
+  return {
     body,
     html,
     shadow,
@@ -111,8 +135,8 @@ export function pageWithoutFrames() {
         data,
         isTrusted: true,
       } as never),
-    key(key: string) {
-      const event = new StubKey(key)
+    key(key: string, type = "keydown", fields: Partial<StubKey> = {}) {
+      const event = Object.assign(new StubKey(key), { type }, fields)
       listeners.get(event.type)?.(event as never)
       return event
     },
@@ -122,7 +146,13 @@ export function pageWithoutFrames() {
       return event
     },
     draw: () => vi.advanceTimersByTime(250),
+    resize: () => {},
+    mutate: () => {},
   }
+}
+
+function setupGlobals(page: ReturnType<typeof makePageShape>) {
+  const { parent, listeners, documentListeners, html, body, shadow } = page
   vi.stubGlobal("window", {
     parent,
     innerWidth: 390,
@@ -155,12 +185,24 @@ export function pageWithoutFrames() {
   vi.stubGlobal("PointerEvent", StubPointer)
   vi.stubGlobal("requestAnimationFrame", () => 1)
   vi.stubGlobal("cancelAnimationFrame", () => {})
-  const Observer = class {
-    observe() {}
-  }
-  vi.stubGlobal("ResizeObserver", Observer)
-  vi.stubGlobal("MutationObserver", Observer)
-  return page
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        page.resize = callback
+      }
+      observe() {}
+    }
+  )
+  vi.stubGlobal(
+    "MutationObserver",
+    class {
+      constructor(callback: () => void) {
+        page.mutate = callback
+      }
+      observe() {}
+    }
+  )
 }
 
 function query(node: StubNode, selector: string): StubNode[] {
