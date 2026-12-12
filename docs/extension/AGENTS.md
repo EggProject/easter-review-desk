@@ -11,5 +11,6 @@
 - Retain Chrome Manifest V3 and the loopback origin restrictions. The host
   permission for all sites lets Chrome capture the viewport without a toolbar
   action.
+- Use `npm run open` to launch the prototype in a separate Chrome profile. The launcher test uses fake Chrome.
 - Run `npm run format:check`, `npm run typecheck`, `npm run test`,
   `npm run build`, and `ls .output/chrome-mv3/manifest.json`.
