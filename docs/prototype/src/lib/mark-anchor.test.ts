@@ -177,12 +177,6 @@ it("steps up to the parent", () => {
   expect(step(button, "ArrowUp", root)).toBe(second)
 })
 
-it("steps down to the first child", () => {
-  const { row, first, root } = tree()
-  expect(step(row, "ArrowDown", root)).toBe(first)
-  expect(step(root, "ArrowDown", root)).toBe(row)
-})
-
 it("steps left to the previous sibling", () => {
   const { second, label, root } = tree()
   expect(step(second, "ArrowLeft", root)).toBe(label)
@@ -194,8 +188,7 @@ it("steps right to the next sibling", () => {
 })
 
 it("keeps the element in place when the requested node is missing", () => {
-  const { button, first, second, root } = tree()
-  expect(step(button, "ArrowDown", root)).toBe(button)
+  const { first, second, root } = tree()
   expect(step(first, "ArrowLeft", root)).toBe(first)
   expect(step(second, "ArrowRight", root)).toBe(second)
 })

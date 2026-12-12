@@ -1,4 +1,4 @@
-import type { HtmlAnchor, Marker } from "./types"
+import type { HtmlAnchor, Marker, MarkPicture } from "./types"
 
 export function sameWidth(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1
@@ -41,6 +41,35 @@ export type DeskMessage =
   | { desk: "mode"; picking: boolean }
   | { desk: "reveal"; id: string }
   | ({ desk: "capture"; request: number; selector: string } & Rect)
+
+export type PictureRequestEvent<Pending> =
+  | { desk: "start"; pending: Pending }
+  | Extract<FrameMessage, { desk: "picture" | "picture-failed" }>
+  | { desk: "timeout"; request: number }
+
+export function updatePictureRequest<Pending extends { request: number }>(
+  pending: Pending | null,
+  event: PictureRequestEvent<Pending>
+): {
+  pending: Pending | null
+  resolution: { pending: Pending; value: MarkPicture | null } | null
+} {
+  if (event.desk === "start")
+    return {
+      pending: event.pending,
+      resolution: pending && { pending, value: null },
+    }
+
+  if (!pending || pending.request !== event.request)
+    return { pending, resolution: null }
+
+  let value: MarkPicture | null = null
+  if (event.desk === "picture") {
+    const { src, width, height, x, y, w, h } = event
+    value = { src, width, height, x, y, w, h }
+  }
+  return { pending: null, resolution: { pending, value } }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)

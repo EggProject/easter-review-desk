@@ -121,7 +121,6 @@ export function frameMarks(
       return outline
     return null
   }
-  // The rectangle of a drag in progress, or null while the pointer has moved less than a click allows.
   function draggedRect() {
     if (!drag) return null
     const dx = drag.x - drag.startX
@@ -293,6 +292,14 @@ export function frameMarks(
       schedule()
     }
   }
+  function isFixed(element: Element): boolean {
+    let node: Element | null = element
+    while (node) {
+      if (getComputedStyle(node).position === "fixed") return true
+      node = node.parentElement
+    }
+    return false
+  }
   async function capture(message: Extract<DeskMessage, { desk: "capture" }>) {
     if (!document.body) {
       post({ desk: "picture-failed", request: message.request })
@@ -305,7 +312,9 @@ export function frameMarks(
       post({ desk: "picture-failed", request: message.request })
       return
     }
-    const body = document.body.getBoundingClientRect()
+    const origin = isFixed(element)
+      ? { left: 0, top: 0 }
+      : document.body.getBoundingClientRect()
     const rect = core.rectIn(message, element.getBoundingClientRect())
     try {
       const src = await toPng(document.body, {
@@ -326,8 +335,8 @@ export function frameMarks(
         src,
         width,
         height,
-        x: (rect.left - body.left) / width,
-        y: (rect.top - body.top) / height,
+        x: (rect.left - origin.left) / width,
+        y: (rect.top - origin.top) / height,
         w: rect.width / width,
         h: rect.height / height,
       })

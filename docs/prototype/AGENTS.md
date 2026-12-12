@@ -64,4 +64,5 @@ server, no network call and nothing is saved.
 
 - Pure logic lives in `src/lib` and has Vitest tests next to it (`*.test.ts`). Tests use no DOM, no
   network and no real clock.
+- A module may export a helper that only its own test file imports, when the test checks a rule that the public functions do not show on their own.
 - Gates, all four must pass: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`.

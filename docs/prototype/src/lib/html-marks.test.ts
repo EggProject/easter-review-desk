@@ -5,6 +5,7 @@ import {
   parseFrameMessage as parse,
   frameToken,
   sameWidth,
+  updatePictureRequest,
 } from "./html-marks"
 import type { Marker } from "./types"
 
@@ -29,8 +30,59 @@ const picture = {
   width: 1280,
   height: 720,
   ...rect,
-}
-const pictureFailed = { desk: "picture-failed", request: 2 }
+} as const
+const pictureFailed = { desk: "picture-failed", request: 2 } as const
+
+it("resolves the waiting request with null when a new one starts", () => {
+  const first = { request: 1 }
+  const second = { request: 2 }
+  const started = updatePictureRequest(null, { desk: "start", pending: first })
+  expect(started).toEqual({ pending: first, resolution: null })
+  expect(
+    updatePictureRequest(started.pending, { desk: "start", pending: second })
+  ).toEqual({ pending: second, resolution: { pending: first, value: null } })
+})
+
+it("resolves a matching answer with the picture and clears the request", () => {
+  const pending = { request: 2 }
+  expect(updatePictureRequest(pending, picture)).toEqual({
+    pending: null,
+    resolution: {
+      pending,
+      value: {
+        src: picture.src,
+        width: picture.width,
+        height: picture.height,
+        ...rect,
+      },
+    },
+  })
+})
+
+it("ignores an answer with another request number", () => {
+  const pending = { request: 1 }
+  const next = updatePictureRequest(pending, picture)
+  expect(next.pending).toBe(pending)
+  expect(next.resolution).toBeNull()
+})
+
+it("resolves a matching picture failure with null", () => {
+  const pending = { request: 2 }
+  expect(updatePictureRequest(pending, pictureFailed)).toEqual({
+    pending: null,
+    resolution: { pending, value: null },
+  })
+})
+
+it("ignores an old timeout and resolves the current timeout with null", () => {
+  const pending = { request: 2 }
+  const next = updatePictureRequest(pending, { desk: "timeout", request: 1 })
+  expect(next.pending).toBe(pending)
+  expect(next.resolution).toBeNull()
+  expect(
+    updatePictureRequest(next.pending, { desk: "timeout", request: 2 })
+  ).toEqual({ pending: null, resolution: { pending, value: null } })
+})
 
 it("treats page widths within one pixel as the same", () => {
   expect(sameWidth(389, 390)).toBe(true)

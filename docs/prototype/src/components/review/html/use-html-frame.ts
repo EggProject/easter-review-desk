@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useImperativeHandle, useRef } from "react"
 import type { Ref, RefObject } from "react"
-import { deskMarks, parseFrameMessage } from "@/lib/html-marks"
-import type { DeskMessage } from "@/lib/html-marks"
+import {
+  deskMarks,
+  parseFrameMessage,
+  updatePictureRequest,
+  type DeskMessage,
+  type PictureRequestEvent,
+} from "@/lib/html-marks"
 import type { HtmlFrameHandle, HtmlFrameProps, Target } from "./html-frame"
 import type { MarkPicture } from "@/lib/types"
 
@@ -12,6 +17,20 @@ type Pending = {
 }
 type PendingRef = RefObject<Pending | null>
 type FrameRef = RefObject<HTMLIFrameElement | null>
+
+function applyPictureRequest(
+  ref: PendingRef,
+  event: PictureRequestEvent<Pending>
+) {
+  const next = updatePictureRequest(ref.current, event)
+  ref.current = next.pending
+  if (next.resolution) {
+    const { pending, value } = next.resolution
+    clearTimeout(pending.timer)
+    pending.resolve(value)
+  }
+}
+
 function useAnswers(
   iframe: FrameRef,
   sync: (force?: boolean) => void,
@@ -35,19 +54,8 @@ function useAnswers(
         onStatus?.({ width: message.width, found: message.found })
       else if (message.desk === "draft") onDraft?.(message)
       else if (message.desk === "draft-cancel") onDraftCancel?.()
-      else if (
-        message.desk === "picture" ||
-        message.desk === "picture-failed"
-      ) {
-        if (pending.current?.request !== message.request) return
-        const current = pending.current
-        pending.current = null
-        clearTimeout(current.timer)
-        if (message.desk === "picture") {
-          const { src, width, height, x, y, w, h } = message
-          current.resolve({ src, width, height, x, y, w, h })
-        } else current.resolve(null)
-      }
+      else if (message.desk === "picture" || message.desk === "picture-failed")
+        applyPictureRequest(pending, message)
     }
     window.addEventListener("message", receive)
     return () => window.removeEventListener("message", receive)
@@ -78,18 +86,14 @@ function useHandle(
       reveal: (id) => post({ desk: "reveal", id }),
       capture: (target: Target) =>
         new Promise((resolve) => {
-          if (pending.current) {
-            clearTimeout(pending.current.timer)
-            pending.current.resolve(null)
-          }
           const request = ++counter.current
           const timer = setTimeout(() => {
-            if (pending.current?.request === request) {
-              pending.current = null
-              resolve(null)
-            }
+            applyPictureRequest(pending, { desk: "timeout", request })
           }, 3000)
-          pending.current = { request, timer, resolve }
+          applyPictureRequest(pending, {
+            desk: "start",
+            pending: { request, timer, resolve },
+          })
           post({ desk: "capture", request, ...target })
         }),
     }),

@@ -18,10 +18,9 @@ function pickingPage() {
   const page = pageWithoutFrames()
   frameMarks(anchorCore(), undefined, token)
   page.send({ desk: "mode", picking: true })
-  return {
-    ...page,
+  return Object.assign(page, {
     drafts: () => page.posted.filter(({ desk }) => desk === "draft"),
-  }
+  })
 }
 
 function add(parent: StubNode, id: string, box?: StubNode["box"]) {
@@ -39,11 +38,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it("posts a ready message the desk accepts while the frame has no width yet", () => {
+it("posts a ready message the desk accepts", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  expect(parseFrameMessage(page.posted[0], token)).toEqual({ desk: "ready" })
+})
+
+it("posts a zero width status that the desk rejects", () => {
   const page = pageWithoutFrames()
   Object.assign(window, { innerWidth: 0 })
   frameMarks(anchorCore(), undefined, token)
-  expect(parseFrameMessage(page.posted[0], token)).toEqual({ desk: "ready" })
+  page.draw()
+  const status = page.posted.at(-1)
+  expect(status).toEqual({ desk: "status", token, width: 0, found: [] })
+  expect(parseFrameMessage(status, token)).toBeUndefined()
 })
 
 it("reports which marks it found even when no animation frame comes", () => {
@@ -74,6 +82,112 @@ it("does not start a drag with the secondary button", () => {
   page.pointer("pointerup", { button: 2 })
   expect(page.html.setPointerCapture).not.toHaveBeenCalled()
   expect(page.drafts()).toEqual([])
+})
+
+it("reveals a known mark and ignores an unknown mark", () => {
+  const page = pageWithoutFrames()
+  const target = add(page.body, "target")
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+
+  page.send({ desk: "reveal", id: "unknown" })
+  expect(target.scrollIntoView).not.toHaveBeenCalled()
+  page.send({ desk: "reveal", id: "m1" })
+  expect(target.scrollIntoView.mock.calls).toEqual([[{ block: "center" }]])
+})
+
+it("reports hidden marks as found without drawing their boxes", () => {
+  const page = pageWithoutFrames()
+  add(page.body, "target")
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: false,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+
+  expect(page.shadow.children).toHaveLength(0)
+  expect(page.posted.at(-1)).toEqual({
+    desk: "status",
+    token,
+    width: 390,
+    found: ["m1"],
+  })
+})
+
+it("removes the outline and releases input when picking ends", () => {
+  const page = pickingPage()
+  page.hit = add(page.body, "target")
+  expect(page.pointer("pointermove").preventDefault).toHaveBeenCalledOnce()
+  page.draw()
+  expect(page.shadow.children).toHaveLength(1)
+
+  page.send({ desk: "mode", picking: false })
+  page.draw()
+  expect(page.shadow.children).toHaveLength(0)
+  expect(page.pointer("pointerdown").preventDefault).not.toHaveBeenCalled()
+  expect(page.key("Enter").preventDefault).not.toHaveBeenCalled()
+  expect(page.drafts()).toEqual([])
+})
+
+it("steps left right and up past nodes without a box", () => {
+  const page = pickingPage()
+  const panel = add(page.body, "panel", {
+    left: 40,
+    top: 20,
+    width: 100,
+    height: 40,
+  })
+  const group = add(panel, "group", null)
+  add(group, "previous", { left: 10, top: 20, width: 10, height: 40 })
+  add(group, "hidden-left", null)
+  page.active = add(group, "start", {
+    left: 20,
+    top: 20,
+    width: 10,
+    height: 40,
+  })
+  add(group, "hidden-right", null)
+  add(group, "next", { left: 30, top: 20, width: 10, height: 40 })
+
+  page.key("ArrowLeft")
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("left:10px;")
+
+  page.key("ArrowRight")
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("left:20px;")
+  page.key("ArrowRight")
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("left:30px;")
+
+  page.key("ArrowUp")
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("left:40px;")
+})
+
+it("reports the new width after a resize", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  page.draw()
+  expect(page.posted.at(-1)).toMatchObject({ desk: "status", width: 390 })
+
+  Object.assign(window, { innerWidth: 640 })
+  page.listeners.get("resize")?.(undefined as never)
+  page.draw()
+  expect(page.posted.at(-1)).toEqual({
+    desk: "status",
+    token,
+    width: 640,
+    found: [],
+  })
 })
 
 it("does not start a drag with a non-primary pointer", () => {
@@ -367,6 +481,53 @@ it("captures the body with no margin and accepts the exact limits", async () => 
   })
   const picture = page.posted.at(-1)
   expect(picture?.desk === "picture" && picture.src.length).toBe(6000000)
+})
+
+it.each([
+  { fixed: "neither", x: 40 / 390, y: 120 / 600 },
+  { fixed: "ancestor", x: 20 / 390, y: 80 / 600 },
+  { fixed: "target", x: 20 / 390, y: 80 / 600 },
+])("places the picture mark when $fixed is fixed", async ({ fixed, x, y }) => {
+  const page = pageWithoutFrames()
+  page.body.box = { left: -20, top: -40, width: 390, height: 600 }
+  const panel = add(page.body, "panel")
+  const group = add(panel, "group")
+  const target = add(group, "target", {
+    left: 10,
+    top: 60,
+    width: 40,
+    height: 80,
+  })
+  if (fixed === "ancestor") panel.computedStyle.position = "fixed"
+  if (fixed === "target") target.computedStyle.position = "fixed"
+  const toPng = vi.fn().mockResolvedValue(png)
+  frameMarks(anchorCore(), toPng, token)
+  page.send({
+    ...capture,
+    selector: "#target",
+    x: 0.25,
+    y: 0.25,
+    w: 0.5,
+    h: 0.5,
+  })
+  await Promise.resolve()
+
+  expect(toPng).toHaveBeenCalledWith(
+    page.body,
+    expect.objectContaining({ style: { margin: "0" } })
+  )
+  expect(page.posted.at(-1)).toEqual({
+    desk: "picture",
+    token,
+    request: 2,
+    src: png,
+    width: 390,
+    height: 600,
+    x,
+    y,
+    w: 20 / 390,
+    h: 40 / 600,
+  })
 })
 
 it.each(["scrollWidth", "scrollHeight"] as const)(

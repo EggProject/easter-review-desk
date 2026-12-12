@@ -17,6 +17,7 @@ export class StubNode {
   scrollWidth = 390
   scrollHeight = 600
   setPointerCapture = vi.fn()
+  scrollIntoView = vi.fn()
 
   constructor(
     tagName: string,
@@ -56,7 +57,7 @@ class StubKey {
   ctrlKey = false
   altKey = false
   metaKey = false
-  preventDefault() {}
+  preventDefault = vi.fn()
   stopImmediatePropagation() {}
   key: string
 
@@ -68,7 +69,7 @@ class StubKey {
 class StubPointer {
   isTrusted = true
   type: string
-  preventDefault() {}
+  preventDefault = vi.fn()
   stopImmediatePropagation() {}
   constructor(type: string) {
     this.type = type
@@ -110,11 +111,16 @@ export function pageWithoutFrames() {
         data,
         isTrusted: true,
       } as never),
-    key: (key: string) => listeners.get("keydown")?.(new StubKey(key) as never),
-    pointer: (type: string, fields: Partial<StubPointer> = {}) =>
-      listeners.get(type)?.(
-        Object.assign(new StubPointer(type), fields) as never
-      ),
+    key(key: string) {
+      const event = new StubKey(key)
+      listeners.get(event.type)?.(event as never)
+      return event
+    },
+    pointer(type: string, fields: Partial<StubPointer> = {}) {
+      const event = Object.assign(new StubPointer(type), fields)
+      listeners.get(type)?.(event as never)
+      return event
+    },
     draw: () => vi.advanceTimersByTime(250),
   }
   vi.stubGlobal("window", {

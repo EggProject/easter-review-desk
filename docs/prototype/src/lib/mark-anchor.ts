@@ -13,7 +13,7 @@ export interface Box {
 }
 
 type Fractions = { x: number; y: number; w: number; h: number }
-type Direction = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight"
+type Direction = "ArrowUp" | "ArrowLeft" | "ArrowRight"
 
 export function anchorCore() {
   function typeIndex(element: AnchorNode): number {
@@ -122,8 +122,6 @@ export function anchorCore() {
   }
 
   function step<T extends AnchorNode>(element: T, key: Direction, root: T): T {
-    if (key === "ArrowDown")
-      return (element.children[0] as T | undefined) ?? element
     if (element === root || !element.parentElement) return element
     const parent = element.parentElement as T
     if (key === "ArrowUp") return parent
