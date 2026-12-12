@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react"
 import type { ReviewKind } from "@/lib/types"
-export type InboxFilter = {
+type InboxFilter = {
   query: string
   kinds: ReviewKind[]
   issueKey?: string

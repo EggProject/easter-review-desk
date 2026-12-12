@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/compare-slider"
 import { Toggle } from "@/components/ui/toggle"
 import { useDesk } from "@/lib/desk-context"
+import { draftAfterDrag } from "@/lib/image-view"
 import { markersOfOption, pictureMarks } from "@/lib/mark-view"
 import type { Option, Shot, VariantsReview } from "@/lib/types"
 
@@ -177,7 +178,9 @@ export function VariantPicture({
             onSelect={setSelectedId}
             drawing={active}
             draft={draft}
-            onFinish={(rect) => setDraft(rect && { ...rect, note: "" })}
+            onFinish={(rect) =>
+              setDraft((current) => draftAfterDrag(current, rect))
+            }
           />
         </div>
       ) : (

@@ -1,10 +1,10 @@
 import { useState } from "react"
+import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { useDesk } from "@/lib/desk-context"
-import { markersFor } from "@/lib/image-view"
-import type { ImageReview, Marker, Side } from "@/lib/types"
+import { draftAfterDrag, markersFor } from "@/lib/image-view"
+import type { ImageReview, Side } from "@/lib/types"
 import type { ImageView } from "./image-toolbar"
 
-export type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
 type MarkerDraft = MarkerRect & { sideId: Side["id"]; note: string }
 
 export function useImageMarks(
@@ -29,7 +29,11 @@ export function useImageMarks(
   }
 
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
-    setDraft(rect && { ...rect, sideId, note: "" })
+    setDraft((current) => {
+      if (!rect) return current
+      const next = draftAfterDrag(current, rect)
+      return next && { ...next, sideId }
+    })
   }
 
   function setNote(note: string) {

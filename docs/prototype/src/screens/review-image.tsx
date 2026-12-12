@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
@@ -24,6 +24,10 @@ function ImageDraft({
   marks: ReturnType<typeof useImageMarks>
   viewerRef: React.RefObject<HTMLDivElement | null>
 }) {
+  const focusNote = useCallback(
+    (node: HTMLTextAreaElement | null) => node?.focus(),
+    []
+  )
   const draftSide = sides.find((side) => side.id === marks.draft?.sideId)
   if (!marks.canDraw || !marks.drawing || !marks.draft || !draftSide)
     return null
@@ -35,6 +39,7 @@ function ImageDraft({
   return (
     <PictureMarkForm
       heading={`${draftSide.label} · ${width} px`}
+      noteRef={focusNote}
       note={marks.draft.note}
       setNote={marks.setNote}
       onSave={() => {
@@ -43,7 +48,7 @@ function ImageDraft({
       }}
       onCancel={() => {
         restoreFocus()
-        marks.clearDraft()
+        marks.toggleDrawing(false)
       }}
     />
   )
@@ -98,7 +103,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
         view={view}
         setView={(value) => {
           if (view === value) return
-          marks.clearDraft()
+          marks.toggleDrawing(false)
           setView(value)
         }}
         size={size}

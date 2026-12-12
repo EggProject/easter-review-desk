@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
@@ -7,6 +7,7 @@ import {
 } from "@/components/review/marks/picture-mark-overlay"
 import { Toggle } from "@/components/ui/toggle"
 import { useDesk } from "@/lib/desk-context"
+import { draftAfterDrag } from "@/lib/image-view"
 import { markersOfFrame, pictureMarks } from "@/lib/mark-view"
 import type { BatchReview, Frame } from "@/lib/types"
 
@@ -31,6 +32,7 @@ function useFrameMarks({
   onMarking,
 }: FramePictureProps) {
   const { dispatch } = useDesk()
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState<(MarkerRect & { note: string }) | null>(
     null
   )
@@ -50,10 +52,11 @@ function useFrameMarks({
       marker: { ...draft, frameId: frame.id },
     })
     toggle(false)
+    toggleRef.current?.focus()
   }
 
   function draw(rect: MarkerRect | null) {
-    setDraft(rect && { ...rect, note: "" })
+    setDraft((current) => draftAfterDrag(current, rect))
   }
 
   function setNote(note: string) {
@@ -61,6 +64,7 @@ function useFrameMarks({
   }
 
   return {
+    toggleRef,
     draft,
     selectedId,
     setSelectedId,
@@ -75,6 +79,7 @@ function useFrameMarks({
 export function FramePicture(props: FramePictureProps) {
   const { review, frame, marking, editing, verdictButtons, verdictNote } = props
   const {
+    toggleRef,
     draft,
     selectedId,
     setSelectedId,
@@ -104,6 +109,7 @@ export function FramePicture(props: FramePictureProps) {
         <div className="flex flex-wrap gap-2">
           {verdictButtons}
           <Toggle
+            ref={toggleRef}
             variant="outline"
             pressed={marking}
             disabled={editing}
@@ -120,7 +126,10 @@ export function FramePicture(props: FramePictureProps) {
           note={draft.note}
           setNote={setNote}
           onSave={save}
-          onCancel={() => toggle(false)}
+          onCancel={() => {
+            toggle(false)
+            toggleRef.current?.focus()
+          }}
         />
       )}
       <PictureMarkList

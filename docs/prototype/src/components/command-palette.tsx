@@ -79,6 +79,7 @@ function PaletteResults({
     state.reviews.filter((review) => review.status === "waiting-user"),
     "oldest"
   )
+  const reviews = searching ? results.reviews : waiting
   return (
     <CommandList>
       {searching &&
@@ -86,18 +87,20 @@ function PaletteResults({
         results.decisions.length === 0 && (
           <CommandEmpty>Nincs találat.</CommandEmpty>
         )}
-      <CommandGroup heading={searching ? "Tételek" : "Rád vár"}>
-        {(searching ? results.reviews : waiting).map((review) => (
-          <CommandItem
-            key={review.id}
-            value={review.id}
-            onSelect={() => choose({ name: "review", reviewId: review.id })}
-          >
-            {review.title}
-          </CommandItem>
-        ))}
-      </CommandGroup>
-      {searching ? (
+      {reviews.length > 0 && (
+        <CommandGroup heading={searching ? "Tételek" : "Rád vár"}>
+          {reviews.map((review) => (
+            <CommandItem
+              key={review.id}
+              value={review.id}
+              onSelect={() => choose({ name: "review", reviewId: review.id })}
+            >
+              {review.title}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      )}
+      {searching && results.decisions.length > 0 && (
         <CommandGroup heading="Döntések">
           {results.decisions.map((decision) => (
             <CommandItem
@@ -109,7 +112,8 @@ function PaletteResults({
             </CommandItem>
           ))}
         </CommandGroup>
-      ) : (
+      )}
+      {!searching && (
         <CommandGroup heading="Ugrás">
           <CommandItem value="inbox" onSelect={() => choose({ name: "inbox" })}>
             Várakozók

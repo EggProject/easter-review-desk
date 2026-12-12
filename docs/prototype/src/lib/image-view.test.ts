@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import {
   availableWidths,
+  draftAfterDrag,
   markersFor,
   rectFromDrag,
   shotAt,
@@ -99,4 +100,14 @@ it("normalises and clamps a drag and rejects either dimension below the minimum"
   expect(rectFromDrag({ x: 0, y: 0 }, { x: 0.01, y: 1 })).toBeNull()
   expect(rectFromDrag({ x: 0, y: -1 }, { x: 1, y: 0.01 })).toBeNull()
   expect(rectFromDrag(start, start)).toBeNull()
+})
+
+it("preserves a draft and its note across drags", () => {
+  const rect = { x: 0, y: 0, w: 0.2, h: 0.2 }
+  const next = { x: 0.1, y: 0.1, w: 0.3, h: 0.3 }
+  const draft = { ...rect, note: "Note" }
+  expect(draftAfterDrag(draft, null)).toBe(draft)
+  expect(draftAfterDrag(draft, next)).toEqual({ ...next, note: "Note" })
+  expect(draftAfterDrag(null, next)).toEqual({ ...next, note: "" })
+  expect(draftAfterDrag(null, null)).toBeNull()
 })

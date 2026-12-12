@@ -23,6 +23,7 @@ export function useBatchFrames(review: BatchReview) {
   }
 
   function setMarking(pressed: boolean) {
+    if (pressed && selected) setSelectedId(selected.id)
     setMarkingId(pressed ? selected?.id : undefined)
   }
 

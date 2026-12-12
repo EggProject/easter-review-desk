@@ -45,3 +45,11 @@ export function rectFromDrag(start: Point, end: Point): Rect | null {
   if (w + Number.EPSILON < 0.02 || h + Number.EPSILON < 0.02) return null
   return { x, y, w, h }
 }
+
+export function draftAfterDrag(
+  current: (Rect & { note: string }) | null,
+  rect: Rect | null
+): (Rect & { note: string }) | null {
+  if (!rect) return current
+  return { ...rect, note: current?.note ?? "" }
+}

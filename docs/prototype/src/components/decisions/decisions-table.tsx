@@ -1,4 +1,3 @@
-import { useRef } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import {
@@ -9,7 +8,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
 import { outcomeLabel, waitingLabel } from "@/lib/review-logic"
 import type { Decision } from "@/lib/types"
@@ -19,11 +17,9 @@ type OpenDecision = (decision: Decision, row: HTMLTableRowElement) => void
 function DecisionRow({
   decision,
   onOpen,
-  onFocusRow,
 }: {
   decision: Decision
   onOpen: OpenDecision
-  onFocusRow(row?: HTMLTableRowElement): void
 }) {
   const { state } = useDesk()
   const sessionName =
@@ -40,8 +36,6 @@ function DecisionRow({
           onOpen(decision, event.currentTarget)
         }
       }}
-      onFocus={(event) => onFocusRow(event.currentTarget)}
-      onBlur={() => onFocusRow()}
     >
       <TableCell>
         <code>{decision.id}</code>
@@ -94,17 +88,6 @@ export function DecisionsTable({
   rows: Decision[]
   onOpen: OpenDecision
 }) {
-  const focused = useRef<{ decision: Decision; row: HTMLTableRowElement }>(
-    undefined
-  )
-  useScreenKeys({
-    Enter: () => {
-      const current = focused.current
-      if (current?.row === document.activeElement)
-        onOpen(current.decision, current.row)
-    },
-  })
-
   if (!rows.length)
     return (
       <Empty>
@@ -119,14 +102,7 @@ export function DecisionsTable({
       <DecisionsHeader />
       <TableBody>
         {rows.map((decision) => (
-          <DecisionRow
-            key={decision.id}
-            decision={decision}
-            onOpen={onOpen}
-            onFocusRow={(row) => {
-              focused.current = row ? { decision, row } : undefined
-            }}
-          />
+          <DecisionRow key={decision.id} decision={decision} onOpen={onOpen} />
         ))}
       </TableBody>
     </Table>

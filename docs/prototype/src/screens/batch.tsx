@@ -45,7 +45,8 @@ function useBatchViewer(
     select(next ?? selected.id)
   }
   function edit() {
-    if (!selected || !waiting || marking) return
+    if (!selected || !waiting || marking || editing) return
+    batch.select(selected.id)
     setNote(selected.note ?? "")
     setEditing(true)
   }
@@ -56,10 +57,7 @@ function useBatchViewer(
       batch.changeWidth(value)
       closeNote()
     },
-    setMarking: (pressed: boolean) => {
-      batch.setMarking(pressed)
-      focus.current?.focus()
-    },
+    setMarking: batch.setMarking,
     cancel: () => {
       closeNote()
       focus.current?.focus()
@@ -72,7 +70,7 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   const viewer = useBatchViewer(review, focus)
   const wide = useMinWidth(900)
   function move(offset: number) {
-    if (!viewer.selected) return
+    if (!viewer.selected || viewer.marking || viewer.editing) return
     const index = viewer.frames.findIndex(
       (frame) => frame.id === viewer.selected?.id
     )
@@ -82,7 +80,9 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   useScreenKeys({
     ArrowRight: () => move(1),
     ArrowLeft: () => move(-1),
-    a: () => viewer.verdict("ok"),
+    a: () => {
+      if (!viewer.editing) viewer.verdict("ok")
+    },
     x: viewer.edit,
   })
   return (
