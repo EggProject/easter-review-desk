@@ -95,6 +95,7 @@ function frameBindings(
         ? draft.draft.target
         : null,
     marksVisible: visible,
+    marksHeld: draft.pending && draft.draft?.paneId === pane.id,
     picking: draft.picking,
     onDraft: ({ anchor, width, view, x, y, w, h }) =>
       draft.start({

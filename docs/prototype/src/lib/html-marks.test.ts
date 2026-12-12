@@ -34,14 +34,14 @@ describe("frameMessagesToPost", () => {
   const last = { marks, picking: false }
 
   it("posts both messages when neither has been posted", () => {
-    expect(frameMessagesToPost({}, marks, false, false)).toEqual({
+    expect(frameMessagesToPost({}, marks, false, false, false)).toEqual({
       marks: true,
       mode: true,
     })
   })
 
   it("posts nothing when both messages match the last posted values", () => {
-    expect(frameMessagesToPost(last, marks, false, false)).toEqual({
+    expect(frameMessagesToPost(last, marks, false, false, false)).toEqual({
       marks: false,
       mode: false,
     })
@@ -54,24 +54,41 @@ describe("frameMessagesToPost", () => {
       draft: null,
       visible: false,
     })
-    expect(frameMessagesToPost(last, hidden, false, false)).toEqual({
+    expect(frameMessagesToPost(last, hidden, false, false, false)).toEqual({
       marks: true,
       mode: false,
     })
   })
 
   it("posts only mode when picking changes", () => {
-    expect(frameMessagesToPost(last, marks, true, false)).toEqual({
+    expect(frameMessagesToPost(last, marks, true, false, false)).toEqual({
       marks: false,
       mode: true,
     })
   })
 
   it("posts both messages when forced", () => {
-    expect(frameMessagesToPost(last, marks, false, true)).toEqual({
+    expect(frameMessagesToPost(last, marks, false, true, false)).toEqual({
       marks: true,
       mode: true,
     })
+  })
+
+  it("holds changed marks while capture is pending", () => {
+    expect(frameMessagesToPost(last, "changed", false, false, true).marks).toBe(
+      false
+    )
+  })
+
+  it("posts marks when forced during capture", () => {
+    expect(frameMessagesToPost(last, marks, false, true, true).marks).toBe(true)
+  })
+
+  it("keeps mode changes independent of the hold", () => {
+    expect(frameMessagesToPost(last, marks, true, false, true).mode).toBe(true)
+    expect(frameMessagesToPost(last, marks, false, false, true).mode).toBe(
+      false
+    )
   })
 })
 

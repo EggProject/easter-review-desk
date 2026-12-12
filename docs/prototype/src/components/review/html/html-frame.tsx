@@ -40,6 +40,7 @@ export type HtmlFrameProps = {
   selectedId?: string
   draft?: Target | null
   marksVisible?: boolean
+  marksHeld?: boolean
   picking?: boolean
   onDraft?(draft: Draft): void
   onDraftCancel?(): void

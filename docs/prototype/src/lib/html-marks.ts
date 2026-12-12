@@ -39,10 +39,11 @@ export function frameMessagesToPost(
   last: LastPostedFrameState,
   serializedMarks: string,
   picking: boolean,
-  force: boolean
+  force: boolean,
+  held: boolean
 ): { marks: boolean; mode: boolean } {
   return {
-    marks: force || serializedMarks !== last.marks,
+    marks: force || (!held && serializedMarks !== last.marks),
     mode: force || picking !== last.picking,
   }
 }

@@ -34,7 +34,12 @@ export function HtmlMarkForm({
         {draft.label} · {draft.width} px
       </p>
       {pending ? (
-        <Skeleton className="h-48 w-full" />
+        <>
+          <Skeleton className="h-48 w-full" />
+          <span role="status" className="sr-only">
+            Kép készül
+          </span>
+        </>
       ) : (
         draft.picture && (
           <div className="relative overflow-hidden">

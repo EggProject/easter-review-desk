@@ -37,7 +37,6 @@ function useAnswers(
     window.addEventListener("message", receive)
     return () => window.removeEventListener("message", receive)
   }, [iframe, token])
-  return
 }
 function useHandle(
   ref: Ref<HtmlFrameHandle> | undefined,
@@ -64,6 +63,7 @@ export function useHtmlFrame(props: HtmlFrameProps, token: string) {
     selectedId,
     draft = null,
     marksVisible = true,
+    marksHeld = false,
     picking = false,
   } = props
   const iframe = useRef<HTMLIFrameElement>(null)
@@ -84,12 +84,18 @@ export function useHtmlFrame(props: HtmlFrameProps, token: string) {
       }
       const serialized = JSON.stringify(message)
       const last = lastPosted.current
-      const messages = frameMessagesToPost(last, serialized, picking, force)
+      const messages = frameMessagesToPost(
+        last,
+        serialized,
+        picking,
+        force,
+        marksHeld
+      )
       if (messages.marks && post(message)) last.marks = serialized
       if (messages.mode && post({ desk: "mode", picking }))
         last.picking = picking
     },
-    [post, marks, selectedId, draft, marksVisible, picking]
+    [post, marks, selectedId, draft, marksVisible, picking, marksHeld]
   )
   useAnswers(iframe, sync, props, token)
   useEffect(() => {

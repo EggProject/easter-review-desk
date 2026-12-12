@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { flushSync } from "react-dom"
 import { toast } from "@/components/ui/toast"
 import { captureErrorText } from "@/lib/capture-bridge"
 import { useDesk } from "@/lib/desk-context"
@@ -106,7 +107,11 @@ function useCaptureDraft(
       }
     }
     if (event.type !== "unmount" && result.state !== stateBefore) {
-      setDraft(result.state.draft)
+      if (event.type === "draft") {
+        flushSync(() => setDraft(result.state.draft))
+      } else {
+        setDraft(result.state.draft)
+      }
     }
     return result.effects
   }

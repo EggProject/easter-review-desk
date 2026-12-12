@@ -18,6 +18,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 - An overlay over the frame is part of the picture. Capture failure codes are `timeout`, `refused`, `empty`, `image`, `inactive` and `busy`.
 - The capture bridge protocol is the contract with `docs/extension`. The prototype may post messages to its own window for it, and marking an HTML item needs the extension.
 - The framed page hides its mark layer before sending a draft. It measures the visible area and viewport width when posting, on the second animation frame or after 250 ms, whichever comes first. If the width is below one pixel, it restores the layer and skips the draft.
+- A frame gets no `marks` message from a props change while its capture is pending; forced syncs still post.
 - `src/frame/frame-marks.ts` and `anchorCore` in `src/lib/mark-anchor.ts` run inside the framed page of an HTML item, where they arrive as text (`toString()`). Each is one function that uses nothing from outside its own body. Inside the framed page `frame-marks.ts` adds its own event listeners and inline styles. The script runs first, removes its own element, and keeps its token in its closure; the desk drops frame messages without the token. The token stops messages posted by the page itself, but the page controls its DOM and can change what a picture shows.
 - The screen that is shown is in-memory state (`DeskState.screen`).
 - Everything the app shows comes from `src/lib/sample-data.ts`. Nothing reads the real clock: the
