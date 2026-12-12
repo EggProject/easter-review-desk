@@ -7,6 +7,7 @@ import {
   cropOf,
   isOwnBridgeEvent,
   parseBridgeMessage,
+  routeBridgeMessage,
   visibleBox,
 } from "./capture-bridge"
 
@@ -17,6 +18,62 @@ const captured = {
   id: "a",
   dataUrl: "data:image/png;base64,AA",
 }
+
+it("routes ready for the hello request", () => {
+  const message = { reviewDesk: "ready" as const, id: "hello", version: "1" }
+  expect(routeBridgeMessage(message, "hello")).toEqual({
+    hello: "ready",
+    request: undefined,
+  })
+})
+
+it("routes refused for the hello request", () => {
+  const message = { reviewDesk: "refused" as const, id: "hello" }
+  expect(routeBridgeMessage(message, "hello")).toEqual({
+    hello: "refused",
+    request: message,
+  })
+})
+
+it("ignores ready for another request", () => {
+  const message = { reviewDesk: "ready" as const, id: "other", version: "1" }
+  expect(routeBridgeMessage(message, "hello")).toEqual({
+    hello: undefined,
+    request: undefined,
+  })
+})
+
+it("routes refused for another request without changing hello", () => {
+  const message = { reviewDesk: "refused" as const, id: "other" }
+  expect(routeBridgeMessage(message, "hello")).toEqual({
+    hello: undefined,
+    request: message,
+  })
+})
+
+it("routes captured to request bookkeeping", () => {
+  const message = {
+    reviewDesk: "captured" as const,
+    id: "hello",
+    dataUrl: "picture",
+  }
+  expect(routeBridgeMessage(message, "hello")).toEqual({
+    hello: undefined,
+    request: message,
+  })
+})
+
+it("routes capture failure to request bookkeeping", () => {
+  const message = {
+    reviewDesk: "capture-failed" as const,
+    id: "hello",
+    error: "busy",
+  }
+  expect(routeBridgeMessage(message, "hello")).toEqual({
+    hello: undefined,
+    request: message,
+  })
+})
 
 it("targets an opaque document with a wildcard", () => {
   expect(bridgeTargetOrigin("null")).toBe("*")

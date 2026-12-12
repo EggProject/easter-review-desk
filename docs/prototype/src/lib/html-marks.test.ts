@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   deskMarks,
+  draftPicture,
   frameMessagesToPost,
   offeredWidth,
   pictureRect,
@@ -321,6 +322,25 @@ it("requires the token on each message type", () => {
 
 it("formats bytes as lowercase hexadecimal", () => {
   expect(frameToken(new Uint8Array([0, 1, 15, 16, 255]))).toBe("00010f10ff")
+})
+
+it("builds a draft picture from the capture and view", () => {
+  const view = { x: 0.375, y: 0.25, w: 0.5, h: 0.375 }
+  const result = {
+    src: "picture",
+    width: 800,
+    height: 400,
+    cut: { x: 0.25, y: 0.125, w: 0.625, h: 0.75 },
+  }
+  expect(draftPicture(view, result)).toEqual({
+    src: "picture",
+    width: 800,
+    height: 400,
+    x: 0.2,
+    y: 1 / 6,
+    w: 0.8,
+    h: 0.5,
+  })
 })
 
 it("converts the visible mark into cut picture fractions", () => {

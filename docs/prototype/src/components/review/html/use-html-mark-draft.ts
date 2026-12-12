@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/toast"
 import { captureErrorText } from "@/lib/capture-bridge"
 import { useDesk } from "@/lib/desk-context"
 import { markCapture, type CaptureState } from "@/lib/mark-capture"
-import { offeredWidth, pictureRect } from "@/lib/html-marks"
+import { draftPicture, offeredWidth } from "@/lib/html-marks"
 import type { HtmlPane, MarkPicture, Review } from "@/lib/types"
 import type { HtmlFrameHandle, HtmlFrameProps, Target } from "./html-frame"
 import { useCapture } from "./capture-provider"
@@ -61,12 +61,7 @@ async function startCapture(
       ok: true,
       draft: {
         ...next,
-        picture: {
-          src: result.src,
-          width: result.width,
-          height: result.height,
-          ...pictureRect(next.view, result.cut),
-        },
+        picture: draftPicture(next.view, result),
       },
     },
   })

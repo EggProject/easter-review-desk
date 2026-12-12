@@ -12,6 +12,7 @@ import {
   captureGeometry,
   isOwnBridgeEvent,
   parseBridgeMessage,
+  routeBridgeMessage,
   visibleBox,
   type Box,
   type BridgeState,
@@ -20,6 +21,7 @@ import {
   createCaptureRequests,
   type CaptureAnswer,
 } from "@/lib/capture-requests"
+import { frameToken } from "@/lib/html-marks"
 type Capture =
   | {
       ok: true
@@ -97,7 +99,7 @@ function useCaptureRequest(requests: ReturnType<typeof createCaptureRequests>) {
   const capture = useCallback(
     async (frame: HTMLIFrameElement): Promise<Capture> => {
       const measurement = frameBox(frame)
-      const id = crypto.randomUUID()
+      const id = frameToken(crypto.getRandomValues(new Uint8Array(16)))
       const answer = await new Promise<CaptureAnswer | null>((resolve) => {
         requests.register(id, resolve)
         window.postMessage(
@@ -120,7 +122,7 @@ function useBridge(): Bridge {
   const [state, setState] = useState<BridgeState>("checking")
   const [requests] = useState(createCaptureRequests)
   useEffect(() => {
-    const id = crypto.randomUUID()
+    const id = frameToken(crypto.getRandomValues(new Uint8Array(16)))
     const timer = setTimeout(
       () => setState((value) => bridgeState(value, "timeout")),
       1500
@@ -129,13 +131,12 @@ function useBridge(): Bridge {
       if (!isOwnBridgeEvent(event, window, window.origin)) return
       const message = parseBridgeMessage(event.data)
       if (!message) return
-      if (
-        message.id === id &&
-        (message.reviewDesk === "ready" || message.reviewDesk === "refused")
-      ) {
-        setState((value) => bridgeState(value, message.reviewDesk))
+      const route = routeBridgeMessage(message, id)
+      if (route.hello) {
+        const hello = route.hello
+        setState((value) => bridgeState(value, hello))
       }
-      if (message.reviewDesk !== "ready") requests.receive(message)
+      if (route.request) requests.receive(route.request)
     }
     window.addEventListener("message", receive)
     window.postMessage(

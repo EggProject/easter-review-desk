@@ -7,6 +7,16 @@ export type BridgeMessage =
 export type BridgeState = "checking" | "ready" | "missing" | "refused"
 export type BridgeEvent = "ready" | "refused" | "timeout"
 
+export function routeBridgeMessage(message: BridgeMessage, helloId: string) {
+  const hello =
+    message.id === helloId &&
+    (message.reviewDesk === "ready" || message.reviewDesk === "refused")
+      ? message.reviewDesk
+      : undefined
+  const request = message.reviewDesk === "ready" ? undefined : message
+  return { hello, request }
+}
+
 export function bridgeTargetOrigin(origin: string): string {
   return origin === "null" ? "*" : origin
 }

@@ -1,4 +1,4 @@
-import type { HtmlAnchor, Marker } from "./types"
+import type { HtmlAnchor, Marker, MarkPicture } from "./types"
 
 export function sameWidth(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1
@@ -172,5 +172,17 @@ export function pictureRect(
     y: (top - cut.y) / cut.h,
     w: (right - left) / cut.w,
     h: (bottom - top) / cut.h,
+  }
+}
+
+export function draftPicture(
+  view: Rect,
+  result: { src: string; width: number; height: number; cut: Rect }
+): MarkPicture {
+  return {
+    src: result.src,
+    width: result.width,
+    height: result.height,
+    ...pictureRect(view, result.cut),
   }
 }
