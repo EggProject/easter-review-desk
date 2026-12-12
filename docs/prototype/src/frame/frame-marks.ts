@@ -1,10 +1,10 @@
 import type { anchorCore, Box } from "@/lib/mark-anchor"
 import type { DeskMessage, FrameMessage } from "@/lib/html-marks"
-import type { toPng as png } from "html-to-image"
+import type { snapdom } from "@zumer/snapdom"
 
 export function frameMarks(
   core: ReturnType<typeof anchorCore>,
-  toPng: typeof png | undefined,
+  toPng: (typeof snapdom)["toPng"] | undefined,
   token: string
 ) {
   const parent = window.parent
@@ -292,39 +292,38 @@ export function frameMarks(
       schedule()
     }
   }
-  function isFixed(element: Element): boolean {
-    let node: Element | null = element
-    while (node) {
-      if (getComputedStyle(node).position === "fixed") return true
-      node = node.parentElement
-    }
-    return false
-  }
   async function capture(message: Extract<DeskMessage, { desk: "capture" }>) {
     if (!document.body) {
       post({ desk: "picture-failed", request: message.request })
       return
     }
     const element = find(message.selector)
-    const width = document.body.scrollWidth
-    const height = document.body.scrollHeight
-    if (!toPng || !element || width > 20000 || height > 20000) {
+    const width = document.documentElement.clientWidth
+    const height = document.documentElement.clientHeight
+    if (
+      !toPng ||
+      !element ||
+      width < 1 ||
+      height < 1 ||
+      width > 20000 ||
+      height > 20000
+    ) {
       post({ desk: "picture-failed", request: message.request })
       return
     }
-    const origin = isFixed(element)
-      ? { left: 0, top: 0 }
-      : document.body.getBoundingClientRect()
-    const rect = core.rectIn(message, element.getBoundingClientRect())
+    const clipped = clippedRect(message, element)
+    const rect =
+      clipped && core.intersect(clipped, { left: 0, top: 0, width, height })
     try {
-      const src = await toPng(document.body, {
-        pixelRatio: 1,
-        skipFonts: true,
-        width,
-        height,
-        style: { margin: "0" },
-        filter: (node) => node.tagName !== "SCRIPT",
+      const image = await toPng(document.documentElement, {
+        clip: "viewport",
+        scale: 1,
+        dpr: 1,
+        embedFonts: false,
+        exclude: ["script", "desk-marks-layer"],
+        excludeMode: "remove",
       })
+      const src = image.src
       if (src.length > 6000000) {
         post({ desk: "picture-failed", request: message.request })
         return
@@ -335,10 +334,10 @@ export function frameMarks(
         src,
         width,
         height,
-        x: (rect.left - origin.left) / width,
-        y: (rect.top - origin.top) / height,
-        w: rect.width / width,
-        h: rect.height / height,
+        x: rect ? rect.left / width : 0,
+        y: rect ? rect.top / height : 0,
+        w: rect ? rect.width / width : 0,
+        h: rect ? rect.height / height : 0,
       })
     } catch {
       post({ desk: "picture-failed", request: message.request })
@@ -359,6 +358,8 @@ export function frameMarks(
     } else if (message.desk === "capture") void capture(message)
   })
   document.addEventListener("scroll", schedule, true)
+  document.addEventListener("transitionend", schedule, true)
+  document.addEventListener("animationend", schedule, true)
   window.addEventListener("resize", schedule)
   new ResizeObserver(schedule).observe(document.documentElement)
   new MutationObserver(schedule).observe(document.documentElement, {

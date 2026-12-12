@@ -118,7 +118,7 @@ function readAnchor(value: unknown): HtmlAnchor | undefined {
   if (
     typeof selector !== "string" ||
     selector.length < 1 ||
-    selector.length > 500
+    selector.length > 4000
   )
     return
   if (typeof text !== "string") return

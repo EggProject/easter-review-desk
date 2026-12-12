@@ -456,107 +456,129 @@ it("skips a static clipper outside an absolutely positioned ancestor", () => {
   expect(page.shadow.children[0]?.style.cssText).toContain("width:100px")
 })
 
-it("captures the body with no margin and accepts the exact limits", async () => {
+it("calls the library with the viewport options", async () => {
   const page = pageWithoutFrames()
-  page.body.scrollWidth = 20000
-  page.body.scrollHeight = 20000
-  const src = png.padEnd(6000000, "A")
-  const toPng = vi.fn().mockResolvedValue(src)
+  const toPng = vi.fn().mockResolvedValue({ src: png })
   frameMarks(anchorCore(), toPng, token)
   page.send(capture)
   await Promise.resolve()
-  expect(toPng).toHaveBeenCalledWith(
-    page.body,
-    expect.objectContaining({
-      style: { margin: "0" },
-      width: 20000,
-      height: 20000,
-    })
-  )
-  expect(page.posted.at(-1)).toMatchObject({
-    desk: "picture",
-    request: 2,
-    width: 20000,
-    height: 20000,
+  expect(toPng).toHaveBeenCalledExactlyOnceWith(page.html, {
+    clip: "viewport",
+    scale: 1,
+    dpr: 1,
+    embedFonts: false,
+    exclude: ["script", "desk-marks-layer"],
+    excludeMode: "remove",
   })
-  const picture = page.posted.at(-1)
-  expect(picture?.desk === "picture" && picture.src.length).toBe(6000000)
 })
 
-it.each([
-  { fixed: "neither", x: 40 / 390, y: 120 / 600 },
-  { fixed: "ancestor", x: 20 / 390, y: 80 / 600 },
-  { fixed: "target", x: 20 / 390, y: 80 / 600 },
-])("places the picture mark when $fixed is fixed", async ({ fixed, x, y }) => {
+it("posts the viewport dimensions and image source", async () => {
   const page = pageWithoutFrames()
-  page.body.box = { left: -20, top: -40, width: 390, height: 600 }
-  const panel = add(page.body, "panel")
-  const group = add(panel, "group")
-  const target = add(group, "target", {
-    left: 10,
-    top: 60,
-    width: 40,
-    height: 80,
-  })
-  if (fixed === "ancestor") panel.computedStyle.position = "fixed"
-  if (fixed === "target") target.computedStyle.position = "fixed"
-  const toPng = vi.fn().mockResolvedValue(png)
-  frameMarks(anchorCore(), toPng, token)
-  page.send({
-    ...capture,
-    selector: "#target",
-    x: 0.25,
-    y: 0.25,
-    w: 0.5,
-    h: 0.5,
-  })
+  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
+  page.send(capture)
   await Promise.resolve()
-
-  expect(toPng).toHaveBeenCalledWith(
-    page.body,
-    expect.objectContaining({ style: { margin: "0" } })
-  )
-  expect(page.posted.at(-1)).toEqual({
+  expect(page.posted.at(-1)).toMatchObject({
     desk: "picture",
-    token,
-    request: 2,
     src: png,
     width: 390,
     height: 600,
-    x,
-    y,
-    w: 20 / 390,
-    h: 40 / 600,
   })
 })
 
-it.each(["scrollWidth", "scrollHeight"] as const)(
-  "rejects an oversized body %s before starting capture",
-  async (dimension) => {
-    const page = pageWithoutFrames()
-    page.body[dimension] = 20001
-    const toPng = vi.fn().mockResolvedValue(png)
-    frameMarks(anchorCore(), toPng, token)
-    page.send(capture)
-    await Promise.resolve()
-    expect(toPng).not.toHaveBeenCalled()
-    expect(page.posted.at(-1)).toEqual({
-      desk: "picture-failed",
-      request: 2,
-      token,
-    })
+it("accepts the maximum viewport dimensions", async () => {
+  const page = pageWithoutFrames()
+  page.html.clientWidth = 20000
+  page.html.clientHeight = 20000
+  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
+  page.send(capture)
+  await Promise.resolve()
+  expect(page.posted.at(-1)).toMatchObject({
+    desk: "picture",
+    width: 20000,
+    height: 20000,
+  })
+})
+
+it.each([
+  {
+    name: "fully in view",
+    left: 30,
+    expected: { x: 30 / 390, y: 20 / 600, w: 100 / 390, h: 40 / 600 },
+  },
+  {
+    name: "partly outside the viewport",
+    left: 350,
+    expected: { x: 350 / 390, y: 20 / 600, w: 40 / 390, h: 40 / 600 },
+  },
+  {
+    name: "outside the viewport",
+    left: 400,
+    expected: { x: 0, y: 0, w: 0, h: 0 },
+  },
+])("places a mark $name", async ({ left, expected }) => {
+  const page = pageWithoutFrames()
+  add(page.body, "target", { left, top: 20, width: 100, height: 40 })
+  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
+  page.send({ ...capture, selector: "#target" })
+  await Promise.resolve()
+  expect(page.posted.at(-1)).toMatchObject({ desk: "picture", ...expected })
+})
+
+it.each([
+  {
+    name: "partly hidden",
+    left: 60,
+    expected: { x: 60 / 390, y: 20 / 600, w: 50 / 390, h: 40 / 600 },
+  },
+  { name: "fully hidden", left: 120, expected: { x: 0, y: 0, w: 0, h: 0 } },
+])("places a mark $name by a scrolled ancestor", async ({ left, expected }) => {
+  const page = pageWithoutFrames()
+  const panel = add(page.body, "panel")
+  panel.computedStyle.overflowY = "auto"
+  add(panel, "target", { left, top: 20, width: 100, height: 40 })
+  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
+  page.send({ ...capture, selector: "#target" })
+  await Promise.resolve()
+  expect(page.posted.at(-1)).toMatchObject({ desk: "picture", ...expected })
+})
+
+it.each(["clientWidth", "clientHeight"] as const)(
+  "rejects invalid viewport %s",
+  (dimension) => {
+    for (const value of [0, 20001]) {
+      const page = pageWithoutFrames()
+      page.html[dimension] = value
+      const toPng = vi.fn().mockResolvedValue({ src: png })
+      frameMarks(anchorCore(), toPng, token)
+      page.send(capture)
+      expect(toPng).not.toHaveBeenCalled()
+      expect(page.posted.at(-1)).toEqual({
+        desk: "picture-failed",
+        request: 2,
+        token,
+      })
+    }
   }
 )
 
-it("reports a picture failure when the PNG data URL is too long", async () => {
+it("accepts the exact data URL limit and rejects one more character", async () => {
   const page = pageWithoutFrames()
-  const toPng = vi.fn().mockResolvedValue(png.padEnd(6000001, "A"))
+  const src = png.padEnd(6000000, "A")
+  const toPng = vi
+    .fn()
+    .mockResolvedValueOnce({ src })
+    .mockResolvedValueOnce({ src: src + "A" })
   frameMarks(anchorCore(), toPng, token)
   page.send(capture)
   await Promise.resolve()
-  const response = page.posted.at(-1)
-  expect(response?.desk).toBe("picture-failed")
-  expect(response).toEqual({ desk: "picture-failed", request: 2, token })
+  expect(page.posted.at(-1)).toMatchObject({ desk: "picture", src })
+  page.send(capture)
+  await Promise.resolve()
+  expect(page.posted.at(-1)).toEqual({
+    desk: "picture-failed",
+    request: 2,
+    token,
+  })
 })
 
 it("rejects untrusted events and keeps the original parent", () => {
@@ -651,7 +673,7 @@ it("reports a rejected picture", async () => {
 
 it("reports a picture failure for a missing element", () => {
   const page = pageWithoutFrames()
-  const toPng = vi.fn().mockResolvedValue(png)
+  const toPng = vi.fn().mockResolvedValue({ src: png })
   frameMarks(anchorCore(), toPng, token)
   page.send({ ...capture, selector: "#missing" })
   expect(toPng).not.toHaveBeenCalled()
@@ -750,5 +772,103 @@ it.each(["scroll", "resize observer", "mutation"])(
     if (event === "mutation") page.mutate()
     page.draw()
     expect(page.shadow.children[0]?.style.cssText).toContain("left:30px")
+  }
+)
+
+it.each(["transitionend", "animationend"])("redraws after %s", (event) => {
+  const page = pageWithoutFrames()
+  const target = add(page.body, "target")
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("left:10px")
+  target.box = { left: 30, top: 20, width: 100, height: 40 }
+  page.documentListeners.get(event)?.()
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("left:30px")
+})
+
+it("posts status only when width or found marks change", () => {
+  const page = pageWithoutFrames()
+  add(page.body, "target")
+  frameMarks(anchorCore(), undefined, token)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+  page.mutate()
+  page.draw()
+  expect(page.posted.filter((item) => item.desk === "status")).toHaveLength(1)
+  Object.assign(window, { innerWidth: 640 })
+  page.resize()
+  page.draw()
+  expect(page.posted.filter((item) => item.desk === "status")).toHaveLength(2)
+  page.body.replaceChildren()
+  page.mutate()
+  page.draw()
+  expect(page.posted.filter((item) => item.desk === "status")).toEqual([
+    { desk: "status", token, width: 390, found: ["m1"] },
+    { desk: "status", token, width: 640, found: ["m1"] },
+    { desk: "status", token, width: 640, found: [] },
+  ])
+})
+
+it("cancels the timer after an animation frame draws", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  page.runFrame()
+  const first = page.shadow.children
+  page.draw()
+  expect(page.shadow.children).toBe(first)
+})
+
+it("cancels the animation frame after the timer draws", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  page.draw()
+  const first = page.shadow.children
+  page.runFrame()
+  expect(page.shadow.children).toBe(first)
+})
+
+it("requests only one frame while a redraw is pending", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined, token)
+  page.mutate()
+  expect(page.frameRequests).toBe(1)
+})
+
+it.each([
+  {
+    end: 65,
+    selector: "#child",
+    x: 10 / 110,
+    y: 0.25,
+    w: 55 / 110 - 10 / 110,
+    h: 0.5,
+  },
+  { end: 135, selector: "body", x: 0.125, y: 0.375, w: 115 / 160, h: 0.25 },
+])(
+  "anchors a drag ending at $end to $selector",
+  ({ end, selector, x, y, w, h }) => {
+    const page = pickingPage()
+    page.body.box = { left: 0, top: 0, width: 160, height: 80 }
+    page.hit = add(page.body, "child", {
+      left: 10,
+      top: 20,
+      width: 110,
+      height: 40,
+    })
+    page.pointer("pointerdown", { clientX: 20, clientY: 30 })
+    page.pointer("pointerup", { clientX: end, clientY: 50 })
+    expect(page.drafts()).toMatchObject([{ anchor: { selector }, x, y, w, h }])
   }
 )

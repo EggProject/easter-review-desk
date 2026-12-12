@@ -136,9 +136,6 @@ it("runs the injected script in an isolated scope", async () => {
     "cancelAnimationFrame",
     "ResizeObserver",
     "MutationObserver",
-    "exports",
-    "module",
-    "define",
     script
   )
   run(
@@ -150,13 +147,10 @@ it("runs the injected script in an isolated scope", async () => {
     requestAnimationFrame,
     cancelAnimationFrame,
     ResizeObserver,
-    MutationObserver,
-    {},
-    {},
-    Object.assign(() => {}, { amd: true })
+    MutationObserver
   )
   expect(document.currentScript?.remove).toHaveBeenCalled()
-  expect(window).not.toHaveProperty("htmlToImage")
+  expect(window).not.toHaveProperty("snapdom")
   expect(page.posted).toEqual([{ desk: "ready", token }])
   page.send({
     desk: "marks",

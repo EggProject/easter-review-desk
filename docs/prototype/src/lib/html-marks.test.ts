@@ -271,13 +271,13 @@ it("requires a draft anchor object", () => {
   }
 })
 
-it("requires a selector string from one through five hundred characters", () => {
-  for (const selector of [undefined, 1, "", "s".repeat(501)]) {
+it("requires a selector string from one through four thousand characters", () => {
+  for (const selector of [undefined, 1, "", "s".repeat(4001)]) {
     expect(
       parseFrameMessage({ ...draft, anchor: { ...anchor, selector } })
     ).toBeUndefined()
   }
-  for (const selector of ["s", "s".repeat(500)]) {
+  for (const selector of ["s", "s".repeat(4000)]) {
     const valid = { ...draft, anchor: { ...anchor, selector } }
     expect(parseFrameMessage(valid)).toEqual(valid)
   }

@@ -45,16 +45,18 @@ export function HtmlMarkPicture({
             className="block h-auto w-full"
             alt="A megjelölt HTML-oldal"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute border-2 border-destructive"
-            style={{
-              left: `${picture.x * 100}%`,
-              top: `${picture.y * 100}%`,
-              width: `${picture.w * 100}%`,
-              height: `${picture.h * 100}%`,
-            }}
-          />
+          {picture.w > 0 && picture.h > 0 && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute border-2 border-destructive"
+              style={{
+                left: `${picture.x * 100}%`,
+                top: `${picture.y * 100}%`,
+                width: `${picture.w * 100}%`,
+                height: `${picture.h * 100}%`,
+              }}
+            />
+          )}
         </div>
       </DialogContent>
     </Dialog>

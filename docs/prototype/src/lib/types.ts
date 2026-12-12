@@ -78,7 +78,7 @@ export interface HtmlAnchor {
   text: string
 }
 
-/** A picture of an HTML page, taken when the person saved a mark. x, y, w and h place the mark on it as fractions (0 to 1) of the picture. */
+/** A screenshot of the framed viewport as scrolled when the mark was saved. x, y, w and h place the visible part as fractions; w and h are 0 when none is in view. */
 export interface MarkPicture {
   src: string
   width: number

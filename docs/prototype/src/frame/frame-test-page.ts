@@ -16,8 +16,8 @@ export class StubNode {
     overflowX: "visible",
     overflowY: "visible",
   }
-  scrollWidth = 390
-  scrollHeight = 600
+  clientWidth = 390
+  clientHeight = 600
   setPointerCapture = vi.fn()
   scrollIntoView = vi.fn()
 
@@ -146,6 +146,8 @@ function makePageShape(
       return event
     },
     draw: () => vi.advanceTimersByTime(250),
+    frameRequests: 0,
+    runFrame: () => {},
     resize: () => {},
     mutate: () => {},
   }
@@ -183,8 +185,7 @@ function setupGlobals(page: ReturnType<typeof makePageShape>) {
   )
   vi.stubGlobal("KeyboardEvent", StubKey)
   vi.stubGlobal("PointerEvent", StubPointer)
-  vi.stubGlobal("requestAnimationFrame", () => 1)
-  vi.stubGlobal("cancelAnimationFrame", () => {})
+  setupFrames(page)
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -211,4 +212,21 @@ function query(node: StubNode, selector: string): StubNode[] {
     ? node.id === selector.slice(1)
     : node.tagName.toLowerCase() === selector
   return matches ? [node, ...children] : children
+}
+
+function setupFrames(page: ReturnType<typeof makePageShape>) {
+  let pending: FrameRequestCallback | undefined
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    page.frameRequests += 1
+    pending = callback
+    return page.frameRequests
+  })
+  vi.stubGlobal("cancelAnimationFrame", () => {
+    pending = undefined
+  })
+  page.runFrame = () => {
+    const callback = pending
+    pending = undefined
+    callback?.(0)
+  }
 }
