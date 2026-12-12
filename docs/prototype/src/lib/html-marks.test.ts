@@ -338,3 +338,21 @@ it("converts the visible mark into cut picture fractions", () => {
     h: 0,
   })
 })
+
+it("clips a mark crossing only the right edge of the cut", () => {
+  const cut = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+  const view = { x: 0.625, y: 0.375, w: 0.25, h: 0.25 }
+  expect(pictureRect(view, cut)).toEqual({ x: 0.75, y: 0.25, w: 0.25, h: 0.5 })
+})
+
+it("clips a mark crossing only the bottom edge of the cut", () => {
+  const cut = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+  const view = { x: 0.375, y: 0.625, w: 0.25, h: 0.25 }
+  expect(pictureRect(view, cut)).toEqual({ x: 0.25, y: 0.75, w: 0.5, h: 0.25 })
+})
+
+it("fills the picture when the mark view contains the cut", () => {
+  const cut = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+  const view = { x: 0.125, y: 0.125, w: 0.75, h: 0.75 }
+  expect(pictureRect(view, cut)).toEqual({ x: 0, y: 0, w: 1, h: 1 })
+})

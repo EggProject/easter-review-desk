@@ -1,12 +1,46 @@
 import { expect, it } from "vitest"
 import {
   bridgeState,
+  bridgeTargetOrigin,
   captureGeometry,
   captureErrorText,
   cropOf,
+  isOwnBridgeEvent,
   parseBridgeMessage,
   visibleBox,
 } from "./capture-bridge"
+
+const loopback = "http://127.0.0.1:4173"
+const ownWindow = {}
+const captured = {
+  reviewDesk: "captured",
+  id: "a",
+  dataUrl: "data:image/png;base64,AA",
+}
+
+it("targets an opaque document with a wildcard", () => {
+  expect(bridgeTargetOrigin("null")).toBe("*")
+})
+
+it("targets a loopback document by its origin", () => {
+  expect(bridgeTargetOrigin(loopback)).toBe(loopback)
+})
+
+it("drops a bridge event from another source", () => {
+  expect(
+    isOwnBridgeEvent({ source: {}, origin: loopback }, ownWindow, loopback)
+  ).toBe(false)
+})
+
+it("drops a bridge event from another origin", () => {
+  const event = { source: ownWindow, origin: loopback }
+  expect(isOwnBridgeEvent(event, ownWindow, "null")).toBe(false)
+})
+
+it("accepts a bridge event from its own opaque document", () => {
+  const event = { source: ownWindow, origin: "null" }
+  expect(isOwnBridgeEvent(event, ownWindow, "null")).toBe(true)
+})
 
 it("validates extension messages", () => {
   expect(
@@ -23,14 +57,6 @@ it("validates extension messages", () => {
       error: "failure",
     })
   ).toEqual({ reviewDesk: "capture-failed", id: "a", error: "failure" })
-  const captured = {
-    reviewDesk: "captured",
-    id: "a",
-    dataUrl: "data:image/png;base64,AA",
-    x: 0,
-    y: 1,
-    viewportWidth: 100,
-  }
   expect(parseBridgeMessage(captured)).toEqual(captured)
   for (const invalid of [
     null,
@@ -38,15 +64,19 @@ it("validates extension messages", () => {
     {},
     { ...captured, id: 1 },
     { ...captured, dataUrl: "x" },
-    { ...captured, x: NaN },
-    { ...captured, y: Infinity },
-    { ...captured, viewportWidth: 0 },
     { reviewDesk: "ready", id: "a" },
     { reviewDesk: "capture-failed", id: "a" },
     { reviewDesk: "other", id: "a" },
   ])
     expect(parseBridgeMessage(invalid)).toBeNull()
 })
+
+it("rejects a captured answer carrying old geometry fields", () => {
+  for (const extra of [{ x: 0 }, { y: 1 }, { viewportWidth: 100 }]) {
+    expect(parseBridgeMessage({ ...captured, ...extra })).toBeNull()
+  }
+})
+
 it("intersects clipping boxes", () => {
   const box = { left: 10, top: 10, width: 100, height: 100 }
   expect(visibleBox(box, [])).toEqual(box)
@@ -57,29 +87,33 @@ it("intersects clipping boxes", () => {
     visibleBox(box, [{ left: 150, top: 0, width: 20, height: 200 }]).width
   ).toBe(0)
 })
-it("scales offsets and clamps crops", () => {
+it("scales and clamps crops to the picture bounds", () => {
   const box = { left: 10, top: 20, width: 100, height: 80 }
-  expect(
-    cropOf(
-      box,
-      { x: 0, y: 0, viewportWidth: 960 },
-      { naturalWidth: 960, naturalHeight: 500 }
-    )
-  ).toEqual({ x: 10, y: 20, w: 100, h: 80 })
-  expect(
-    cropOf(
-      box,
-      { x: 5, y: 10, viewportWidth: 960 },
-      { naturalWidth: 1440, naturalHeight: 1000 }
-    )
-  ).toEqual({ x: 23, y: 45, w: 150, h: 120 })
-  expect(
-    cropOf(
-      box,
-      { x: 0, y: 0, viewportWidth: 100 },
-      { naturalWidth: 100, naturalHeight: 50 }
-    )
-  ).toEqual({ x: 10, y: 20, w: 90, h: 30 })
+  expect(cropOf(box, 960, { naturalWidth: 960, naturalHeight: 500 })).toEqual({
+    x: 10,
+    y: 20,
+    w: 100,
+    h: 80,
+  })
+  expect(cropOf(box, 960, { naturalWidth: 1440, naturalHeight: 1000 })).toEqual(
+    { x: 15, y: 30, w: 150, h: 120 }
+  )
+  expect(cropOf(box, 100, { naturalWidth: 100, naturalHeight: 50 })).toEqual({
+    x: 10,
+    y: 20,
+    w: 90,
+    h: 30,
+  })
+})
+
+it("rounds crop edges at half picture pixels up", () => {
+  const box = { left: 15, top: 20, width: 19, height: 11 }
+  expect(cropOf(box, 100, { naturalWidth: 150, naturalHeight: 120 })).toEqual({
+    x: 23,
+    y: 30,
+    w: 28,
+    h: 17,
+  })
 })
 it("tracks hello answers and timeout", () => {
   expect(bridgeState("checking", "ready")).toBe("ready")
@@ -96,31 +130,16 @@ it("retains refusal until ready", () => {
 })
 
 it("rejects malformed envelopes", () => {
-  const captured = {
-    reviewDesk: "captured",
-    id: "a",
-    dataUrl: "data:image/png;base64,AA",
-    x: 0,
-    y: 0,
-    viewportWidth: 100,
-  }
   for (const message of [
     { reviewDesk: "refused", id: "a", extra: true },
     { ...captured, extra: true },
     { reviewDesk: "refused", id: "a".repeat(101) },
     { ...captured, id: "a".repeat(101) },
     Object.assign(Object.create({ id: "a" }), { reviewDesk: "refused" }),
-    Object.assign(Object.create({ x: 0 }), { ...captured, x: undefined }),
-    { ...captured, viewportWidth: -1 },
-    { ...captured, viewportWidth: NaN },
     { ...captured, dataUrl: "data:image/jpeg;base64,AA" },
     { reviewDesk: "ready", id: "a", version: 1 },
   ])
     expect(parseBridgeMessage(message)).toBeNull()
-  const inherited = Object.create({ x: 0 })
-  Object.assign(inherited, captured)
-  delete inherited.x
-  expect(parseBridgeMessage(inherited)).toBeNull()
 })
 
 it("clips vertically and through multiple boxes", () => {
@@ -138,41 +157,42 @@ it("clips vertically and through multiple boxes", () => {
 })
 
 it("keeps clamped crop and outline aligned", () => {
-  const box = { left: 10, top: 20, width: 100, height: 80 }
+  const box = { left: -20, top: -20, width: 160, height: 160 }
   const picture = { naturalWidth: 150, naturalHeight: 120 }
-  for (const answer of [
-    { x: -30, y: -40, viewportWidth: 100 },
-    { x: 20, y: 20, viewportWidth: 100 },
-  ]) {
-    const result = captureGeometry(box, box, answer, picture)
-    expect(result).not.toBeNull()
-    if (!result) throw new Error("Missing crop")
-    const scale = 1.5
-    expect(result.cut.w * box.width).toBeCloseTo(result.crop.w / scale)
-    expect(result.cut.h * box.height).toBeCloseTo(result.crop.h / scale)
-    expect(result.cut.x * box.width).toBeCloseTo(
-      result.crop.x / scale - box.left - answer.x
-    )
-    expect(result.cut.y * box.height).toBeCloseTo(
-      result.crop.y / scale - box.top - answer.y
-    )
-    expect(result.width).toBeCloseTo(result.crop.w / scale)
-    expect(result.height).toBeCloseTo(result.crop.h / scale)
-  }
+  expect(captureGeometry(box, box, 100, picture)).toEqual({
+    crop: { x: 0, y: 0, w: 150, h: 120 },
+    width: 100,
+    height: 80,
+    cut: { x: 0.125, y: 0.125, w: 0.625, h: 0.5 },
+  })
+})
+
+it("maps a smaller visible box back to its frame at scale 1.5", () => {
+  const box = { left: 10, top: 20, width: 80, height: 40 }
+  const visible = { left: 30, top: 30, width: 40, height: 20 }
+  const picture = { naturalWidth: 150, naturalHeight: 120 }
+  expect(captureGeometry(box, visible, 100, picture)).toEqual({
+    crop: { x: 45, y: 45, w: 60, h: 30 },
+    width: 40,
+    height: 20,
+    cut: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+  })
+})
+
+it("produces a zero width crop outside the picture", () => {
+  const box = { left: 120, top: 20, width: 40, height: 30 }
+  const picture = { naturalWidth: 100, naturalHeight: 100 }
+  expect(cropOf(box, 100, picture)).toEqual({ x: 100, y: 20, w: 0, h: 30 })
+  expect(captureGeometry(box, box, 100, picture)).toBeNull()
 })
 
 it("rejects empty crop or content box", () => {
   const box = { left: 10, top: 20, width: 100, height: 80 }
-  const answer = { x: 0, y: 0, viewportWidth: 100 }
   const picture = { naturalWidth: 100, naturalHeight: 100 }
-  expect(captureGeometry(box, { ...box, width: 0 }, answer, picture)).toBeNull()
-  expect(
-    captureGeometry(box, { ...box, height: 0 }, answer, picture)
-  ).toBeNull()
-  expect(captureGeometry({ ...box, width: 0 }, box, answer, picture)).toBeNull()
-  expect(
-    captureGeometry({ ...box, height: 0 }, box, answer, picture)
-  ).toBeNull()
+  expect(captureGeometry(box, { ...box, width: 0 }, 100, picture)).toBeNull()
+  expect(captureGeometry(box, { ...box, height: 0 }, 100, picture)).toBeNull()
+  expect(captureGeometry({ ...box, width: 0 }, box, 100, picture)).toBeNull()
+  expect(captureGeometry({ ...box, height: 0 }, box, 100, picture)).toBeNull()
 })
 
 it("translates capture failures", () => {

@@ -3,16 +3,21 @@ export type BridgeMessage =
   | { reviewDesk: "ready"; id: string; version: string }
   | { reviewDesk: "refused"; id: string }
   | { reviewDesk: "capture-failed"; id: string; error: string }
-  | {
-      reviewDesk: "captured"
-      id: string
-      dataUrl: string
-      x: number
-      y: number
-      viewportWidth: number
-    }
+  | { reviewDesk: "captured"; id: string; dataUrl: string }
 export type BridgeState = "checking" | "ready" | "missing" | "refused"
 export type BridgeEvent = "ready" | "refused" | "timeout"
+
+export function bridgeTargetOrigin(origin: string): string {
+  return origin === "null" ? "*" : origin
+}
+
+export function isOwnBridgeEvent(
+  event: { source: unknown; origin: string },
+  ownWindow: object,
+  documentOrigin: string
+): boolean {
+  return event.source === ownWindow && event.origin === documentOrigin
+}
 
 export function bridgeState(
   state: BridgeState,
@@ -55,25 +60,11 @@ export function parseBridgeMessage(data: unknown): BridgeMessage | null {
     return { reviewDesk, id, error: value.error }
   if (
     reviewDesk === "captured" &&
-    hasKeys("dataUrl", "x", "y", "viewportWidth") &&
+    hasKeys("dataUrl") &&
     typeof value.dataUrl === "string" &&
-    value.dataUrl.startsWith("data:image/png;base64,") &&
-    typeof value.x === "number" &&
-    Number.isFinite(value.x) &&
-    typeof value.y === "number" &&
-    Number.isFinite(value.y) &&
-    typeof value.viewportWidth === "number" &&
-    Number.isFinite(value.viewportWidth) &&
-    value.viewportWidth > 0
+    value.dataUrl.startsWith("data:image/png;base64,")
   )
-    return {
-      reviewDesk,
-      id,
-      dataUrl: value.dataUrl,
-      x: value.x,
-      y: value.y,
-      viewportWidth: value.viewportWidth,
-    }
+    return { reviewDesk, id, dataUrl: value.dataUrl }
   return null
 }
 
@@ -92,22 +83,16 @@ export function visibleBox(box: Box, clips: Box[]): Box {
 
 export function cropOf(
   frame: Box,
-  answer: Pick<
-    Extract<BridgeMessage, { reviewDesk: "captured" }>,
-    "x" | "y" | "viewportWidth"
-  >,
+  viewportWidth: number,
   picture: { naturalWidth: number; naturalHeight: number }
 ) {
-  const scale = picture.naturalWidth / answer.viewportWidth
+  const scale = picture.naturalWidth / viewportWidth
   const clamp = (value: number, max: number) =>
     Math.max(0, Math.min(max, Math.round(value * scale)))
-  const left = clamp(frame.left + answer.x, picture.naturalWidth)
-  const top = clamp(frame.top + answer.y, picture.naturalHeight)
-  const right = clamp(frame.left + frame.width + answer.x, picture.naturalWidth)
-  const bottom = clamp(
-    frame.top + frame.height + answer.y,
-    picture.naturalHeight
-  )
+  const left = clamp(frame.left, picture.naturalWidth)
+  const top = clamp(frame.top, picture.naturalHeight)
+  const right = clamp(frame.left + frame.width, picture.naturalWidth)
+  const bottom = clamp(frame.top + frame.height, picture.naturalHeight)
   return {
     x: left,
     y: top,
@@ -119,15 +104,12 @@ export function cropOf(
 export function captureGeometry(
   box: Box,
   visible: Box,
-  answer: Pick<
-    Extract<BridgeMessage, { reviewDesk: "captured" }>,
-    "x" | "y" | "viewportWidth"
-  >,
+  viewportWidth: number,
   picture: { naturalWidth: number; naturalHeight: number }
 ) {
-  const crop = cropOf(visible, answer, picture)
+  const crop = cropOf(visible, viewportWidth, picture)
   if (!box.width || !box.height || !crop.w || !crop.h) return null
-  const scale = picture.naturalWidth / answer.viewportWidth
+  const scale = picture.naturalWidth / viewportWidth
   const width = crop.w / scale
   const height = crop.h / scale
   return {
@@ -135,8 +117,8 @@ export function captureGeometry(
     width,
     height,
     cut: {
-      x: (crop.x / scale - box.left - answer.x) / box.width,
-      y: (crop.y / scale - box.top - answer.y) / box.height,
+      x: (crop.x / scale - box.left) / box.width,
+      y: (crop.y / scale - box.top) / box.height,
       w: width / box.width,
       h: height / box.height,
     },
