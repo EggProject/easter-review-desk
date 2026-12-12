@@ -12,6 +12,7 @@ import { CommandPalette } from "@/components/command-palette"
 import { KeyboardHelp } from "@/components/keyboard-help"
 import { InboxScreen } from "@/screens/inbox"
 import { ReviewScreen } from "@/screens/review"
+import { SubmissionsScreen } from "@/screens/submissions"
 import { DecisionsScreen } from "@/screens/decisions"
 function AppShell() {
   const { state } = useDesk()
@@ -26,6 +27,7 @@ function AppShell() {
       />
     )
   if (state.screen.name === "decisions") screen = <DecisionsScreen />
+  if (state.screen.name === "submissions") screen = <SubmissionsScreen />
   return (
     <SidebarProvider>
       <AppSidebar onHelp={() => setHelpOpen(true)} />

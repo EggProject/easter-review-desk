@@ -3,6 +3,8 @@
 A clickable prototype with sample data. It shows the planned app, it is not the app: there is no
 server, no network call and nothing is saved.
 
+The submissions screen shows sample data of what the extension would send; sending is not part of the prototype.
+
 ## Build shape
 
 - `npm run build` writes one self-contained `dist/index.html` (vite-plugin-singlefile). The file is
@@ -10,7 +12,7 @@ server, no network call and nothing is saved.
   resource needs. Inside that frame these do not work, so the code never uses them: network
   requests, `localStorage`, `sessionStorage`, IndexedDB, `alert`, `confirm`, `prompt`,
   `window.open`, downloads, a router, the URL hash and the history API.
-- The app reads `window.location.search` once at start (`?review=<id>` or `?screen=decisions`) to choose the first screen.
+- The app reads `window.location.search` once at start (`?review=<id>` or `?screen=decisions` or `?screen=submissions`) to choose the first screen.
 - One exception to the list above: the "Új fülön" button of an HTML item calls `window.open` on a blob URL. Where the framing page blocks new tabs the button opens nothing, and no fallback is written. In the real app the host opens the address the desk serves the files at.
 - One edit to a registry copy: `src/components/ui/sidebar.tsx` wraps its cookie write in `try`/`catch`, because a sandboxed frame can refuse cookies. Nothing reads that cookie.
 - The capture bridge protocol is the contract with `docs/extension`. The prototype may post messages to its own window for it, and marking an HTML item needs the extension.

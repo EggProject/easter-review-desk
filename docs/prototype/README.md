@@ -32,3 +32,12 @@ flowchart TD
   D --> E[Write the note]
   E --> F[Save the mark and picture]
 ```
+
+## Prototype screens
+
+- Várakozók lists reviews waiting for a response.
+- Review shows a selected review and its decision controls.
+- Döntések lists recorded decisions.
+- Beküldések shows sample submissions from live pages.
+
+To assign a submission, open Beküldések, choose Hozzárendelés on an unassigned card, select a session or issue, and choose Hozzárendelés in the dialog. The card moves to the assigned group.

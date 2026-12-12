@@ -501,3 +501,74 @@ it("finish-batch with two changed frames records notes in frame order and sets w
   })
   expect(batchFrom(result).status).toBe("waiting-agent")
 })
+
+it("assigns valid targets to an unassigned submission", () => {
+  const item = sample.submissions[0]
+  const action = {
+    type: "assign-submission",
+    id: item.id,
+    sessionId: sample.sessions[0].id,
+    issueKey: sample.issues[0].key,
+  } as const
+  expect(apply(sample, action).submissions[0]).toEqual({
+    ...item,
+    sessionId: action.sessionId,
+    issueKey: action.issueKey,
+  })
+  expect(
+    apply(sample, { ...action, issueKey: undefined }).submissions[0].sessionId
+  ).toBe(action.sessionId)
+  expect(
+    apply(sample, { ...action, sessionId: undefined }).submissions[0].issueKey
+  ).toBe(action.issueKey)
+})
+
+it("ignores an unknown submission", () => {
+  expectIgnored({
+    type: "assign-submission",
+    id: "missing",
+    sessionId: sample.sessions[0].id,
+  })
+})
+
+it("keeps an existing assignment", () => {
+  for (const assignment of [
+    { sessionId: sample.sessions[0].id },
+    { issueKey: sample.issues[0].key },
+  ]) {
+    const state = {
+      ...sample,
+      submissions: [{ ...sample.submissions[0], ...assignment }],
+    }
+    expectIgnored(
+      {
+        type: "assign-submission",
+        id: state.submissions[0].id,
+        sessionId: sample.sessions[1].id,
+      },
+      state
+    )
+  }
+})
+
+it("ignores an empty assignment", () => {
+  expectIgnored({ type: "assign-submission", id: sample.submissions[0].id })
+})
+
+it("ignores an unknown session", () => {
+  expectIgnored({
+    type: "assign-submission",
+    id: sample.submissions[0].id,
+    sessionId: "missing",
+    issueKey: sample.issues[0].key,
+  })
+})
+
+it("ignores an unknown issue", () => {
+  expectIgnored({
+    type: "assign-submission",
+    id: sample.submissions[0].id,
+    sessionId: sample.sessions[0].id,
+    issueKey: "missing",
+  })
+})

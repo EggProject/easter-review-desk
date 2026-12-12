@@ -96,6 +96,7 @@ const otherDecision: Decision = {
   note: "Új kör",
 }
 const state: DeskState = {
+  submissions: [],
   now,
   screen: { name: "inbox" },
   reviews: [secondReview, firstReview],

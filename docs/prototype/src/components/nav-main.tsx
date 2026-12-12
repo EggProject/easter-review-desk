@@ -1,5 +1,6 @@
 import { useLeaveGuard } from "@/components/review/leave-guard"
-import { Inbox, CheckCircle } from "lucide-react"
+import { Inbox, CheckCircle, Send } from "lucide-react"
+import { unassignedCount } from "@/lib/submission-view"
 import { useDesk } from "@/lib/desk-context"
 import { issueAfterClick, waitingCount } from "@/lib/review-logic"
 import { useInboxFilter } from "@/components/inbox-filter-context"
@@ -22,7 +23,9 @@ export function NavMain() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              isActive={state.screen.name !== "decisions"}
+              isActive={
+                state.screen.name === "inbox" || state.screen.name === "review"
+              }
               onClick={() => openScreen({ name: "inbox" })}
             >
               <Inbox />
@@ -38,6 +41,18 @@ export function NavMain() {
               <CheckCircle />
               <span>Döntések</span>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              isActive={state.screen.name === "submissions"}
+              onClick={() => openScreen({ name: "submissions" })}
+            >
+              <Send />
+              <span>Beküldések</span>
+            </SidebarMenuButton>
+            {unassignedCount(state) > 0 && (
+              <SidebarMenuBadge>{unassignedCount(state)}</SidebarMenuBadge>
+            )}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroupContent>

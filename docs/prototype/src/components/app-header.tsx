@@ -15,6 +15,13 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
+const screenTitles = {
+  inbox: "Várakozók",
+  review: "Várakozók",
+  decisions: "Döntések",
+  submissions: "Beküldések",
+}
+
 export function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
@@ -51,9 +58,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
             </>
           ) : (
             <BreadcrumbItem>
-              <BreadcrumbPage>
-                {screen.name === "inbox" ? "Várakozók" : "Döntések"}
-              </BreadcrumbPage>
+              <BreadcrumbPage>{screenTitles[screen.name]}</BreadcrumbPage>
             </BreadcrumbItem>
           )}
         </BreadcrumbList>

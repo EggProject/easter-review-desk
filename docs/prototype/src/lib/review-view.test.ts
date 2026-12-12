@@ -51,6 +51,7 @@ const image: ImageReview = {
   ],
 }
 const state: DeskState = {
+  submissions: [],
   reviews: [image],
   decisions: [],
   sessions: [],
@@ -164,4 +165,10 @@ it("selects the initial screen from the search string", () => {
     initialScreenFromSearch("?review=missing&screen=decisions", state)
   ).toEqual({ name: "inbox" })
   expect(initialScreenFromSearch("", state)).toEqual({ name: "inbox" })
+})
+
+it("opens submissions from the screen parameter", () => {
+  expect(initialScreenFromSearch("?screen=submissions", state)).toEqual({
+    name: "submissions",
+  })
 })

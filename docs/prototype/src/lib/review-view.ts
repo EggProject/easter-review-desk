@@ -59,6 +59,7 @@ export function initialScreenFromSearch(
       return { name: "review", reviewId: id }
     return { name: "inbox" }
   }
+  if (params.get("screen") === "submissions") return { name: "submissions" }
   if (params.get("screen") === "decisions") return { name: "decisions" }
   return { name: "inbox" }
 }

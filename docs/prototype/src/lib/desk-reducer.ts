@@ -195,6 +195,36 @@ function simulateArrival(state: DeskState): DeskState {
   return { ...state, reviews: [arrivalReview(), ...state.reviews] }
 }
 
+function assignSubmission(
+  state: DeskState,
+  action: Action<"assign-submission">
+): DeskState {
+  const submission = state.submissions.find((item) => item.id === action.id)
+  if (!submission) return state
+  if (submission.sessionId !== undefined || submission.issueKey !== undefined)
+    return state
+  if (action.sessionId === undefined && action.issueKey === undefined)
+    return state
+  if (
+    action.sessionId !== undefined &&
+    !state.sessions.some((item) => item.id === action.sessionId)
+  )
+    return state
+  if (
+    action.issueKey !== undefined &&
+    !state.issues.some((item) => item.key === action.issueKey)
+  )
+    return state
+  return {
+    ...state,
+    submissions: state.submissions.map((item) =>
+      item.id === action.id
+        ? { ...item, sessionId: action.sessionId, issueKey: action.issueKey }
+        : item
+    ),
+  }
+}
+
 function openScreen(
   state: DeskState,
   action: Action<"open-screen">
@@ -204,6 +234,8 @@ function openScreen(
 
 export function deskReducer(state: DeskState, action: DeskAction): DeskState {
   switch (action.type) {
+    case "assign-submission":
+      return assignSubmission(state, action)
     case "open-screen":
       return openScreen(state, action)
     case "decide":

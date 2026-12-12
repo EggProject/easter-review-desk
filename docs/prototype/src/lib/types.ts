@@ -242,14 +242,26 @@ export interface Decision {
   at: string
 }
 
+export interface Submission {
+  id: string
+  pageUrl: string
+  pageTitle: string
+  sentAt: string
+  marks: { picture: MarkPicture; note: string }[]
+  sessionId?: string
+  issueKey?: string
+}
+
 export type Screen =
   | { name: "inbox" }
   | { name: "review"; reviewId: string }
   | { name: "decisions" }
+  | { name: "submissions" }
 
 export interface DeskState {
   reviews: Review[]
   decisions: Decision[]
+  submissions: Submission[]
   sessions: Session[]
   issues: Issue[]
   screen: Screen
@@ -258,6 +270,12 @@ export interface DeskState {
 }
 
 export type DeskAction =
+  | {
+      type: "assign-submission"
+      id: string
+      sessionId?: string
+      issueKey?: string
+    }
   | { type: "open-screen"; screen: Screen }
   | {
       type: "decide"

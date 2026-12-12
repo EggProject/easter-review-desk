@@ -126,6 +126,12 @@ function PaletteResults({
           >
             Döntések
           </CommandItem>
+          <CommandItem
+            value="submissions"
+            onSelect={() => choose({ name: "submissions" })}
+          >
+            Beküldések
+          </CommandItem>
         </CommandGroup>
       )}
     </CommandList>

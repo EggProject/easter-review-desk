@@ -20,6 +20,7 @@ import type {
   ReviewStatus,
   Round,
   Shot,
+  Submission,
 } from "./types"
 
 export const SAMPLE_NOW = "2026-12-11T21:30:00+01:00"
@@ -1080,6 +1081,99 @@ export function arrivalReview(): Review {
     widths: [390, 1440],
   })
 }
+function submissionPicture(
+  page: SamplePage,
+  variant: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  const width = 390
+  const picture = renderSampleScreen({ page, variant, width })
+  return {
+    src: svgToDataUrl(picture.svg),
+    width,
+    height: picture.height,
+    x,
+    y,
+    w,
+    h,
+  }
+}
+
+function sampleSubmissions(): Submission[] {
+  return [
+    {
+      id: "submission-cart",
+      pageUrl: "https://shop.example/kosar",
+      pageTitle: "Kosár",
+      sentAt: minutesAgo(25),
+      marks: [
+        {
+          picture: submissionPicture("cart", "ours", 0.06, 0.21, 0.87, 0.14),
+          note: "A termék ára nehezen olvasható.",
+        },
+      ],
+    },
+    {
+      id: "submission-checkout",
+      pageUrl: "https://shop.example/penztar",
+      pageTitle: "Pénztár",
+      sentAt: minutesAgo(60),
+      marks: [
+        {
+          picture: submissionPicture(
+            "checkout-contact",
+            "with-country",
+            0.06,
+            0.26,
+            0.8,
+            0.1
+          ),
+          note: "Az e-mail mező címkéje túl közel van a mezőhöz.",
+        },
+        {
+          picture: submissionPicture(
+            "checkout-shipping",
+            "result",
+            0.06,
+            0.4,
+            0.85,
+            0.14
+          ),
+          note: "A szállítási díj nem elég feltűnő.",
+        },
+      ],
+    },
+    assignedSubmission(),
+  ]
+}
+
+function assignedSubmission(): Submission {
+  return {
+    id: "submission-products",
+    pageUrl: "https://shop.example/termekek",
+    pageTitle: "Termékek",
+    sentAt: minutesAgo(120),
+    sessionId: sessions[0].id,
+    issueKey: issues[0].key,
+    marks: [
+      {
+        picture: submissionPicture(
+          "product-grid",
+          "price-bottom",
+          0.05,
+          0.25,
+          0.4,
+          0.3
+        ),
+        note: "A termékkártyán túl kicsi az ár.",
+      },
+    ],
+  }
+}
+
 export function initialDeskState(): DeskState {
   const reviews = makeReviews()
   const decisions: Decision[] = decisionRows.map((d) => {
@@ -1102,6 +1196,7 @@ export function initialDeskState(): DeskState {
   return {
     reviews,
     decisions,
+    submissions: sampleSubmissions(),
     sessions: sessions.map((s) => ({ ...s })),
     issues: issues.map((i) => ({ ...i })),
     screen: { name: "inbox" },

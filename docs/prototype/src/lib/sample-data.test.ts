@@ -261,3 +261,39 @@ it("keeps the arrival separate and dates it at the sample time", () => {
   expect(state.reviews.some((r) => r.id === arrival.id)).toBe(false)
   expect(Date.parse(arrival.createdAt)).toBe(Date.parse(SAMPLE_NOW))
 })
+
+it("provides distinct dated submissions with valid assignments and visible marks", () => {
+  const items = state.submissions
+  unique(items.map((item) => item.id))
+  expect(items).toHaveLength(3)
+  expect(
+    items
+      .filter((item) => !item.sessionId && !item.issueKey)
+      .map((item) => item.marks.length)
+      .sort()
+  ).toEqual([1, 2])
+  expect(items.filter((item) => item.sessionId && item.issueKey)).toHaveLength(
+    1
+  )
+  for (const item of items) {
+    expect(Date.parse(item.sentAt)).toBeLessThan(Date.parse(state.now))
+    if (item.sessionId)
+      expect(
+        state.sessions.some((session) => session.id === item.sessionId)
+      ).toBe(true)
+    if (item.issueKey)
+      expect(state.issues.some((issue) => issue.key === item.issueKey)).toBe(
+        true
+      )
+    expect(item.pageUrl).toMatch(/^https:\/\/shop\.example\//)
+    expect(item.marks.length).toBeGreaterThan(0)
+    for (const { picture, note } of item.marks) {
+      expect(note.length).toBeGreaterThan(0)
+      expect(picture.src).toMatch(/^data:image\/svg\+xml/)
+      expect(picture.w).toBeGreaterThan(0)
+      expect(picture.h).toBeGreaterThan(0)
+      expect(picture.x + picture.w).toBeLessThanOrEqual(1)
+      expect(picture.y + picture.h).toBeLessThanOrEqual(1)
+    }
+  }
+})
