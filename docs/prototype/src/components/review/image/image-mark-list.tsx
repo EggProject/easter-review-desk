@@ -20,7 +20,11 @@ function MarkRow({
     <div role="listitem">
       <Item
         render={
-          <button type="button" aria-pressed={selected} onClick={onSelect} />
+          <button
+            type="button"
+            aria-current={selected || undefined}
+            onClick={onSelect}
+          />
         }
         className="items-start text-left"
         size="sm"

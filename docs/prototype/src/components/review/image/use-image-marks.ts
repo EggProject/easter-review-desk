@@ -5,7 +5,7 @@ import type { ImageReview, Marker, Side } from "@/lib/types"
 import type { ImageView } from "./image-toolbar"
 
 export type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
-export type MarkerDraft = MarkerRect & { sideId: Side["id"]; note: string }
+type MarkerDraft = MarkerRect & { sideId: Side["id"]; note: string }
 
 export function useImageMarks(
   review: ImageReview,

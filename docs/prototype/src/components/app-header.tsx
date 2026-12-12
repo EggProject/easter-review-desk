@@ -24,9 +24,9 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
       : ""
   return (
     <header className="flex h-14 items-center gap-3 px-4">
-      <SidebarTrigger />
+      <SidebarTrigger aria-label="Oldalsáv nyitása és zárása" />
       <Separator orientation="vertical" className="h-4" />
-      <Breadcrumb>
+      <Breadcrumb aria-label="Útvonal">
         <BreadcrumbList>
           {screen.name === "review" ? (
             <>
@@ -61,10 +61,8 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
           )}
         </BreadcrumbList>
       </Breadcrumb>
-      <div
-        className="ml-auto flex items-center gap-1"
-        aria-label={`Várakozók: ${waitingCount(state)}`}
-      >
+      <div className="ml-auto flex items-center gap-1">
+        <span className="sr-only">Várakozók: </span>
         <ShoppingBasket aria-hidden="true" />
         <Badge>{waitingCount(state)}</Badge>
       </div>

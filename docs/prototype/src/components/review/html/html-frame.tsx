@@ -30,7 +30,6 @@ export function HtmlFrame({
       style={width === "fit" ? undefined : { width }}
     />
   )
-  if (width === "fit") return frame
   return (
     <ScrollArea className="w-full">
       {frame}

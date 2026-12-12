@@ -60,12 +60,17 @@ function OptionCard({
       <CardFooter className="flex flex-wrap gap-2">
         <Button
           disabled={disabled}
+          aria-label={`${option.label}: ${selected ? "Kiválasztva" : "Ezt választom"}`}
           onClick={choose}
           variant={selected ? "secondary" : "default"}
         >
           {selected ? "Kiválasztva" : "Ezt választom"}
         </Button>
-        <Button variant="outline" onClick={enlarge}>
+        <Button
+          variant="outline"
+          aria-label={`${option.label} nagyítása`}
+          onClick={enlarge}
+        >
           Nagyítás
         </Button>
       </CardFooter>

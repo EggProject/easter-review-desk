@@ -67,8 +67,8 @@ export function DecisionSheet({
       <SheetContent showCloseButton={false} finalFocus={() => row}>
         <SheetHeader className="pr-12">
           <SheetTitle>Döntés részletei</SheetTitle>
-          <SheetDescription className="font-mono">
-            {decision?.id}
+          <SheetDescription>
+            <code>{decision?.id}</code>
           </SheetDescription>
         </SheetHeader>
         <SheetClose

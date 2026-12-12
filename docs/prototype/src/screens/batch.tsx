@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from "react"
+import { cn } from "cn"
 import {
   BatchDecision,
   FrameDetail,
@@ -72,7 +73,7 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   const viewer = useBatchViewer(review, focus)
   const wide = useMinWidth(900)
   function move(offset: number) {
-    if (!viewer.waiting || !viewer.selected) return
+    if (!viewer.selected) return
     const index = viewer.frames.findIndex(
       (frame) => frame.id === viewer.selected?.id
     )
@@ -122,7 +123,11 @@ function BatchLayout({
     />
   )
   const detail = (
-    <div ref={focus} tabIndex={-1} className="min-w-0">
+    <div
+      ref={focus}
+      tabIndex={-1}
+      className={cn("min-w-0", !wide && "order-first")}
+    >
       {viewer.selected && (
         <FrameDetail
           frame={viewer.selected}
@@ -140,12 +145,12 @@ function BatchLayout({
   )
   return (
     <div
-      className={
+      className={cn(
         wide ? "grid min-h-0 flex-1 grid-cols-2 gap-4" : "flex flex-col gap-4"
-      }
+      )}
     >
-      {wide ? grid : detail}
-      {wide ? detail : grid}
+      {grid}
+      {detail}
     </div>
   )
 }

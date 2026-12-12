@@ -1,7 +1,13 @@
-import { useId } from "react"
+import { useId, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
+
+function restoreFocus(form: HTMLFormElement | null) {
+  form?.parentElement
+    ?.querySelector<HTMLButtonElement>("[data-image-draw-toggle]")
+    ?.focus()
+}
 
 export function ImageMarkForm({
   label,
@@ -19,11 +25,14 @@ export function ImageMarkForm({
   onCancel(): void
 }) {
   const noteId = useId()
+  const formRef = useRef<HTMLFormElement>(null)
   return (
     <form
+      ref={formRef}
       className="flex max-w-lg flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
+        restoreFocus(formRef.current)
         onSave()
       }}
     >
@@ -44,7 +53,14 @@ export function ImageMarkForm({
         <Button type="submit" disabled={!note.trim()}>
           Mentés
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            restoreFocus(formRef.current)
+            onCancel()
+          }}
+        >
           Mégse
         </Button>
       </div>

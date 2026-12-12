@@ -20,7 +20,7 @@ export function VariantHtml({
           width={width}
           onChange={setWidth}
         />
-        <OpenInTabButton bundle={bundle} />
+        <OpenInTabButton bundle={bundle} label={title} />
       </div>
       <HtmlFrame bundle={bundle} title={title} width={width} />
     </div>

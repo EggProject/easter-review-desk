@@ -3,7 +3,13 @@ import { Button } from "@/components/ui/button"
 import { bundleDocument } from "@/lib/html-view"
 import type { HtmlBundle } from "@/lib/types"
 
-export function OpenInTabButton({ bundle }: { bundle: HtmlBundle }) {
+export function OpenInTabButton({
+  bundle,
+  label,
+}: {
+  bundle: HtmlBundle
+  label: string
+}) {
   function openTab() {
     const blob = new Blob([bundleDocument(bundle)], {
       type: "text/html;charset=utf-8",
@@ -13,7 +19,11 @@ export function OpenInTabButton({ bundle }: { bundle: HtmlBundle }) {
     window.open(url, "_blank", "noopener")
   }
   return (
-    <Button variant="outline" onClick={openTab}>
+    <Button
+      variant="outline"
+      aria-label={`${label} megnyitása új fülön`}
+      onClick={openTab}
+    >
       <ExternalLink data-icon="inline-start" />
       Új fülön
     </Button>

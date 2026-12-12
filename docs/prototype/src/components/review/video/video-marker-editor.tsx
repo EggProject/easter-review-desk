@@ -8,12 +8,10 @@ import { formatTime } from "@/lib/video-view"
 export function VideoMarkerEditor({
   reviewId,
   time,
-  disabled,
   onClose,
 }: {
   reviewId: string
   time: number
-  disabled: boolean
   onClose(): void
 }) {
   const { dispatch } = useDesk()
@@ -22,7 +20,7 @@ export function VideoMarkerEditor({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (disabled || !note.trim()) return
+    if (!note.trim()) return
     dispatch({
       type: "add-marker",
       reviewId,
@@ -34,7 +32,7 @@ export function VideoMarkerEditor({
   return (
     <form className="flex flex-col gap-2" onSubmit={save}>
       <FieldGroup>
-        <Field data-disabled={disabled}>
+        <Field>
           <FieldLabel htmlFor={fieldId}>
             Mit látsz ennél a pillanatnál?
           </FieldLabel>
@@ -43,13 +41,12 @@ export function VideoMarkerEditor({
             id={fieldId}
             aria-describedby={`${fieldId}-time`}
             value={note}
-            disabled={disabled}
             onChange={(event) => setNote(event.target.value)}
           />
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={disabled || !note.trim()}>
+        <Button type="submit" disabled={!note.trim()}>
           Mentés
         </Button>
         <Button type="button" variant="outline" onClick={onClose}>

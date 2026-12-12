@@ -14,7 +14,12 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { useDesk } from "@/lib/desk-context"
-import { outcomeLabel, statusLabel, waitingLabel } from "@/lib/review-logic"
+import {
+  decisionProblem,
+  outcomeLabel,
+  statusLabel,
+  waitingLabel,
+} from "@/lib/review-logic"
 import type { Outcome, Review } from "@/lib/types"
 import { useReviewDraft } from "./review-draft"
 import { useRecordDecision } from "./use-record-decision"
@@ -75,14 +80,59 @@ function DecisionHint({
   return messages.length > 0 && <p>{messages.join(" ")}</p>
 }
 
+function DecisionButtons({
+  acceptedProblem,
+  changesProblem,
+  rejectedProblem,
+  decide,
+}: {
+  acceptedProblem: ReturnType<typeof decisionProblem>
+  changesProblem: ReturnType<typeof decisionProblem>
+  rejectedProblem: ReturnType<typeof decisionProblem>
+  decide(outcome: Outcome): void
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={!!acceptedProblem} onClick={() => decide("accepted")}>
+        Elfogadom
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!!changesProblem}
+        onClick={() => decide("accepted-with-changes")}
+      >
+        Elfogadom változtatással
+      </Button>
+      <Button
+        variant="destructive"
+        disabled={!!rejectedProblem}
+        onClick={() => decide("rejected")}
+      >
+        Egyik sem jó
+      </Button>
+    </div>
+  )
+}
+
 function DecisionForm({ review }: { review: Review }) {
   const [note, setNote] = useState("")
   const noteId = useId()
   const { optionId } = useReviewDraft()
   const record = useRecordDecision()
   const option = review.options.find((item) => item.id === optionId)
-  const missingOption = review.options.length > 0 && !option
-  const missingNote = !note.trim()
+  const acceptedProblem = decisionProblem(review, {
+    outcome: "accepted",
+    optionId,
+    note,
+  })
+  const changesProblem = decisionProblem(review, {
+    outcome: "accepted-with-changes",
+    optionId,
+    note,
+  })
+  const rejectedProblem = decisionProblem(review, { outcome: "rejected", note })
+  const missingOption = acceptedProblem === "option"
+  const missingNote = rejectedProblem === "note"
 
   function decide(outcome: Outcome) {
     const choice = outcome === "rejected" ? undefined : option
@@ -111,25 +161,12 @@ function DecisionForm({ review }: { review: Review }) {
           onChange={(event) => setNote(event.target.value)}
         />
       </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={missingOption} onClick={() => decide("accepted")}>
-          Elfogadom
-        </Button>
-        <Button
-          variant="outline"
-          disabled={missingOption || missingNote}
-          onClick={() => decide("accepted-with-changes")}
-        >
-          Elfogadom változtatással
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={missingNote}
-          onClick={() => decide("rejected")}
-        >
-          Egyik sem jó
-        </Button>
-      </div>
+      <DecisionButtons
+        acceptedProblem={acceptedProblem}
+        changesProblem={changesProblem}
+        rejectedProblem={rejectedProblem}
+        decide={decide}
+      />
       <DecisionHint missingOption={missingOption} missingNote={missingNote} />
     </FieldGroup>
   )

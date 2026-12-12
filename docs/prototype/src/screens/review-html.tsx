@@ -15,7 +15,9 @@ export function ReviewHtmlScreen({ review }: { review: HtmlReview }) {
     <ReviewFrame review={review}>
       <div className="flex min-w-0 flex-col gap-4 p-4">
         <HtmlWidthToggle
-          widths={review.panes[0].bundle.widths}
+          widths={[
+            ...new Set(review.panes.flatMap((pane) => pane.bundle.widths)),
+          ].sort((a, b) => a - b)}
           width={width}
           onChange={setWidth}
         />
@@ -30,7 +32,7 @@ export function ReviewHtmlScreen({ review }: { review: HtmlReview }) {
               <div className="flex flex-wrap items-center gap-2">
                 <h2>{pane.label}</h2>
                 <HtmlBadge bundle={pane.bundle} />
-                <OpenInTabButton bundle={pane.bundle} />
+                <OpenInTabButton bundle={pane.bundle} label={pane.label} />
               </div>
               <HtmlFrame
                 bundle={pane.bundle}

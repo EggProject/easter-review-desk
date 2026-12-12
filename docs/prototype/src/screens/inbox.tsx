@@ -31,9 +31,9 @@ export function InboxScreen() {
     const target = ordered[index + step]
     if (!target) return
     setSelectedId(target.id)
-    document
-      .getElementById(`inbox-row-${target.id}`)
-      ?.scrollIntoView({ block: "nearest" })
+    const row = document.getElementById(`inbox-row-${target.id}`)
+    row?.focus()
+    row?.scrollIntoView({ block: "nearest" })
   }
 
   useScreenKeys(

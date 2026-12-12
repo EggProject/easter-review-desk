@@ -1,8 +1,6 @@
+import { type RefObject } from "react"
 import { Search, X } from "lucide-react"
-import {
-  useInboxFilter,
-  type InboxFilter,
-} from "@/components/inbox-filter-context"
+import { useInboxFilter } from "@/components/inbox-filter-context"
 import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
@@ -18,14 +16,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useDesk } from "@/lib/desk-context"
 import { kindLabel } from "@/lib/review-logic"
@@ -42,12 +32,12 @@ const kinds: ReviewKind[] = [
   "batch",
   "html",
 ]
-const orders: { value: InboxFilter["order"]; label: string }[] = [
-  { value: "oldest", label: "Legrégebb óta vár" },
-  { value: "newest", label: "Legújabb" },
-]
 
-function InboxFilterChips() {
+function InboxFilterChips({
+  searchRef,
+}: {
+  searchRef: RefObject<HTMLInputElement | null>
+}) {
   const { state } = useDesk()
   const { filter, setFilter } = useInboxFilter()
   const { issueKey, sessionId } = filter
@@ -62,7 +52,10 @@ function InboxFilterChips() {
             size="icon-xs"
             variant="ghost"
             aria-label="Issue-szűrő törlése"
-            onClick={() => setFilter({ issueKey: undefined })}
+            onClick={() => {
+              setFilter({ issueKey: undefined })
+              searchRef.current?.focus()
+            }}
           >
             <X data-icon="inline-end" />
           </Button>
@@ -76,7 +69,10 @@ function InboxFilterChips() {
             size="icon-xs"
             variant="ghost"
             aria-label="Sessionszűrő törlése"
-            onClick={() => setFilter({ sessionId: undefined })}
+            onClick={() => {
+              setFilter({ sessionId: undefined })
+              searchRef.current?.focus()
+            }}
           >
             <X data-icon="inline-end" />
           </Button>
@@ -165,7 +161,11 @@ function InboxToggles() {
   )
 }
 
-export function InboxToolbar() {
+export function InboxToolbar({
+  searchRef,
+}: {
+  searchRef: RefObject<HTMLInputElement | null>
+}) {
   const { filter, setFilter } = useInboxFilter()
   return (
     <div className="flex flex-col gap-2">
@@ -179,6 +179,7 @@ export function InboxToolbar() {
               <Search aria-hidden="true" />
             </InputGroupAddon>
             <InputGroupInput
+              ref={searchRef}
               id="inbox-query"
               type="search"
               placeholder="Keresés a tételek között"
@@ -191,28 +192,19 @@ export function InboxToolbar() {
       <InboxToggles />
       <div className="flex flex-wrap gap-2">
         <InboxKinds />
-        <Select
-          items={orders}
-          value={filter.order}
-          onValueChange={(order) => {
-            if (order) setFilter({ order })
+        <ToggleGroup
+          aria-label="Rendezés"
+          variant="outline"
+          value={[filter.order]}
+          onValueChange={([order]) => {
+            if (order === "oldest" || order === "newest") setFilter({ order })
           }}
         >
-          <SelectTrigger aria-label="Rendezés">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {orders.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+          <ToggleGroupItem value="oldest">Legrégebb óta vár</ToggleGroupItem>
+          <ToggleGroupItem value="newest">Legújabb</ToggleGroupItem>
+        </ToggleGroup>
       </div>
-      <InboxFilterChips />
+      <InboxFilterChips searchRef={searchRef} />
     </div>
   )
 }

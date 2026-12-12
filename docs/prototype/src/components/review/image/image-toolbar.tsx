@@ -1,6 +1,6 @@
 import { useId } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Label } from "@/components/ui/label"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -28,16 +28,17 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
   const switchId = useId()
   return (
     <>
-      <div className="flex items-center gap-2">
+      <Field orientation="horizontal" className="w-auto">
         <Switch
           id={switchId}
           checked={marks.visible}
           onCheckedChange={marks.setVisible}
           disabled={view !== "side"}
         />
-        <Label htmlFor={switchId}>Jelölések</Label>
-      </div>
+        <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
+      </Field>
       <Toggle
+        data-image-draw-toggle
         variant="outline"
         pressed={marks.drawing}
         onPressedChange={marks.toggleDrawing}

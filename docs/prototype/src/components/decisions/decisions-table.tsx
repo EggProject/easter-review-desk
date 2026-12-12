@@ -32,13 +32,20 @@ function DecisionRow({
   return (
     <TableRow
       tabIndex={0}
-      aria-haspopup="dialog"
       className="cursor-pointer"
       onClick={(event) => onOpen(decision, event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onOpen(decision, event.currentTarget)
+        }
+      }}
       onFocus={(event) => onFocusRow(event.currentTarget)}
       onBlur={() => onFocusRow()}
     >
-      <TableCell className="font-mono">{decision.id}</TableCell>
+      <TableCell>
+        <code>{decision.id}</code>
+      </TableCell>
       <TableCell>
         <div className="flex flex-col gap-1">
           <Badge variant="secondary">{outcomeLabel(decision.outcome)}</Badge>

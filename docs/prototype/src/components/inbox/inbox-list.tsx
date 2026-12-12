@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from "react"
 import { AppWindow, FileText, Image, Video } from "lucide-react"
 import { useInboxFilter } from "@/components/inbox-filter-context"
 import { Button } from "@/components/ui/button"
@@ -82,6 +83,12 @@ function InboxRow({
       onFocus={() => onFocusRow(review.id)}
       onClick={() => onSelect(review.id)}
       onDoubleClick={() => onOpen(review.id)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onOpen(review.id)
+        }
+      }}
     >
       <RowMedia review={review} />
       <ItemContent className="min-w-0">
@@ -95,7 +102,11 @@ function InboxRow({
   )
 }
 
-function InboxEmpty() {
+function InboxEmpty({
+  searchRef,
+}: {
+  searchRef: RefObject<HTMLInputElement | null>
+}) {
   const { filter, reset } = useInboxFilter()
   const starting =
     filter.scope === "waiting-user" &&
@@ -114,7 +125,13 @@ function InboxEmpty() {
       </EmptyHeader>
       {!starting && (
         <EmptyContent>
-          <Button variant="outline" onClick={reset}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              reset()
+              searchRef.current?.focus()
+            }}
+          >
             Szűrők törlése
           </Button>
         </EmptyContent>
@@ -131,14 +148,15 @@ export function InboxList({
   groups: ReturnType<typeof groupReviews>
   selectedId?: string
 }) {
+  const searchRef = useRef<HTMLInputElement>(null)
   return (
     <section
       aria-label="Várakozók"
       className="flex h-full min-w-0 flex-col gap-3 p-4"
     >
-      <InboxToolbar />
+      <InboxToolbar searchRef={searchRef} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        {!groups.length && <InboxEmpty />}
+        {!groups.length && <InboxEmpty searchRef={searchRef} />}
         {groups.map((group) => (
           <section key={group.key} className="flex flex-col gap-1">
             {group.label && (

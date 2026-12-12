@@ -29,7 +29,10 @@ export function AppSidebar({ onHelp }: { onHelp: () => void }) {
         <NavIssues />
       </SidebarContent>
       <AppSidebarFooter onHelp={onHelp} />
-      <SidebarRail />
+      <SidebarRail
+        aria-label="Oldalsáv nyitása és zárása"
+        title="Oldalsáv nyitása és zárása"
+      />
     </Sidebar>
   )
 }

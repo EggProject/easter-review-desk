@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { cn } from "cn"
 import {
   CompareSlider,
   CompareSliderAfter,
@@ -47,7 +48,7 @@ function SideBySide({
         return (
           <div
             key={side.id}
-            className={size === "fit" ? "min-w-0 flex-1" : "shrink-0"}
+            className={cn(size === "fit" ? "min-w-0 flex-1" : "shrink-0")}
             style={size === "fit" ? undefined : imageWidth(width, size)}
           >
             <p>{side.label}</p>

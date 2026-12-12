@@ -36,11 +36,14 @@ export function ReviewComments({ review }: { review: Review }) {
         {comments.map((comment) => (
           <Item role="listitem" key={comment.id} size="sm" variant="outline">
             <ItemMedia>
-              <Avatar aria-label={comment.author === "agent" ? "Agent" : "Te"}>
-                <AvatarFallback>
+              <Avatar>
+                <AvatarFallback aria-hidden="true">
                   {comment.author === "agent" ? "AG" : "TE"}
                 </AvatarFallback>
               </Avatar>
+              <span className="sr-only">
+                {comment.author === "agent" ? "Agent" : "Te"}
+              </span>
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle>{waitingLabel(comment.at, state.now)}</ItemTitle>

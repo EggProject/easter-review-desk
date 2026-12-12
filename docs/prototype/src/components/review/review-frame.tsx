@@ -1,4 +1,5 @@
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
+import { cn } from "cn"
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -78,6 +79,10 @@ function ReviewHeader({
   onBack(): void
 }) {
   const { state } = useDesk()
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    titleRef.current?.focus()
+  }, [review.id])
   const sessionName =
     state.sessions.find((session) => session.id === review.sessionId)?.name ??
     review.sessionId
@@ -87,7 +92,9 @@ function ReviewHeader({
         <ArrowLeft data-icon="inline-start" /> Vissza
       </Button>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h1>{review.title}</h1>
+        <h1 ref={titleRef} tabIndex={-1} className="outline-none">
+          {review.title}
+        </h1>
         <div className="flex flex-wrap gap-1">
           <Badge variant="secondary">{kindLabel(review.kind)}</Badge>
           <Badge variant="outline">{review.issueKey}</Badge>
@@ -104,12 +111,10 @@ export function ReviewFrame({
   review,
   children,
   decisionSlot,
-  factsSlot,
 }: {
   review: Review
   children: ReactNode
   decisionSlot?: ReactNode
-  factsSlot?: ReactNode
 }) {
   const { state, dispatch } = useDesk()
   const wide = useMinWidth(900)
@@ -133,11 +138,10 @@ export function ReviewFrame({
   return (
     <ReviewDraftProvider>
       <section
-        className={
-          wide
-            ? "flex h-[calc(100dvh-3.5rem)] min-w-0 flex-col"
-            : "flex min-w-0 flex-col"
-        }
+        className={cn(
+          "flex min-w-0 flex-col",
+          wide && "h-[calc(100dvh-3.5rem)]"
+        )}
       >
         <ReviewHeader
           review={review}
@@ -149,11 +153,7 @@ export function ReviewFrame({
           wide={wide}
           viewer={children}
           panel={
-            <ReviewSidePanel
-              review={review}
-              decisionSlot={decisionSlot}
-              factsSlot={factsSlot}
-            />
+            <ReviewSidePanel review={review} decisionSlot={decisionSlot} />
           }
         />
       </section>
@@ -170,25 +170,35 @@ function ReviewLayout({
   viewer: ReactNode
   panel: ReactNode
 }) {
-  if (!wide)
-    return (
-      <>
-        {viewer}
-        {panel}
-      </>
-    )
   return (
     <div className="min-h-0 flex-1">
-      <ResizablePanelGroup orientation="horizontal">
-        <ResizablePanel defaultSize="68%" minSize="28%">
-          <div className="flex h-full flex-col overflow-auto">{viewer}</div>
+      <ResizablePanelGroup
+        orientation="horizontal"
+        className={cn(
+          !wide &&
+            "h-auto! flex-col! overflow-visible! *:data-[slot=resizable-panel]:max-h-none! *:data-[slot=resizable-panel]:flex-none!"
+        )}
+      >
+        <ResizablePanel
+          defaultSize="68%"
+          minSize="28%"
+          className={cn(!wide && "w-full flex-none! overflow-visible!")}
+        >
+          <div className={cn("flex flex-col", wide && "h-full overflow-auto")}>
+            {viewer}
+          </div>
         </ResizablePanel>
         <ResizableHandle
           withHandle
+          className={cn(!wide && "hidden")}
           aria-label="A nézet és a döntési panel méretezése"
         />
-        <ResizablePanel defaultSize="32%" minSize="210px">
-          <div className="h-full overflow-y-auto">{panel}</div>
+        <ResizablePanel
+          defaultSize="32%"
+          minSize="210px"
+          className={cn(!wide && "w-full flex-none! overflow-visible!")}
+        >
+          <div className={cn(wide && "h-full overflow-y-auto")}>{panel}</div>
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

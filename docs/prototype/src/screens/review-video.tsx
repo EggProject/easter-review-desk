@@ -68,6 +68,7 @@ function useRecording(duration: number) {
 
 function VideoViewer({ review }: { review: VideoReview }) {
   const recording = useRecording(review.duration)
+  const markerButton = useRef<HTMLButtonElement>(null)
   const [draftTime, setDraftTime] = useState<number | null>(null)
   const markers = timeMarkers(review)
   const activeId = nearestTimeMarker(markers, recording.currentTime)?.id
@@ -92,6 +93,7 @@ function VideoViewer({ review }: { review: VideoReview }) {
         onStep={recording.step}
         onAddMarker={startMarker}
         canEdit={canEdit}
+        markerButton={markerButton}
       />
       <VideoMarkerTrack
         markers={markers}
@@ -103,8 +105,10 @@ function VideoViewer({ review }: { review: VideoReview }) {
         <VideoMarkerEditor
           reviewId={review.id}
           time={draftTime}
-          disabled={!canEdit}
-          onClose={() => setDraftTime(null)}
+          onClose={() => {
+            setDraftTime(null)
+            markerButton.current?.focus()
+          }}
         />
       )}
       <VideoMarkerList
@@ -121,11 +125,13 @@ function VideoFrameControls({
   onStep,
   onAddMarker,
   canEdit,
+  markerButton,
 }: {
   time: number
   onStep(direction: 1 | -1): void
   onAddMarker(): void
   canEdit: boolean
+  markerButton: React.RefObject<HTMLButtonElement | null>
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -141,7 +147,12 @@ function VideoFrameControls({
         <span className="sr-only">Aktuális idő: </span>
         {formatTime(time)}
       </span>
-      <Button size="sm" disabled={!canEdit} onClick={onAddMarker}>
+      <Button
+        ref={markerButton}
+        size="sm"
+        disabled={!canEdit}
+        onClick={onAddMarker}
+      >
         Jelölés ide
       </Button>
     </div>

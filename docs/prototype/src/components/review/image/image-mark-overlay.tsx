@@ -55,7 +55,7 @@ function MarkButton({
           <button
             type="button"
             aria-label={`${marker.n}. jelölés, ${label}`}
-            aria-pressed={selected}
+            aria-current={selected || undefined}
             className={cn(
               "absolute cursor-pointer outline-2 -outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring",
               selected

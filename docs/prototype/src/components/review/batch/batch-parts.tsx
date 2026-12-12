@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -87,7 +88,7 @@ export function FrameGrid({
       </Empty>
     )
   return (
-    <ScrollArea className={wide ? "h-full min-h-0" : "max-h-96"}>
+    <ScrollArea className={cn(wide ? "h-full min-h-0" : "max-h-96")}>
       <div className="grid grid-cols-2 gap-3 p-1">
         {frames.map((frame) => (
           <Card key={frame.id} size="sm" onClick={() => onSelect(frame.id)}>
@@ -106,7 +107,8 @@ export function FrameGrid({
               <Verdict frame={frame} />
               <Button
                 variant={selectedId === frame.id ? "default" : "outline"}
-                aria-pressed={selectedId === frame.id}
+                aria-current={selectedId === frame.id || undefined}
+                aria-label={`${frame.page}, ${frame.shot.width} px kiválasztása`}
               >
                 Kiválasztás
               </Button>

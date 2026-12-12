@@ -7,11 +7,9 @@ import { ReviewComments, ReviewFacts, ReviewRounds } from "./review-details"
 export function ReviewSidePanel({
   review,
   decisionSlot,
-  factsSlot,
 }: {
   review: Review
   decisionSlot?: ReactNode
-  factsSlot?: ReactNode
 }) {
   return (
     <Tabs defaultValue="decision" className="min-w-0 p-4">
@@ -40,7 +38,6 @@ export function ReviewSidePanel({
       <TabsContent value="facts">
         <div className="flex flex-col gap-3">
           <ReviewFacts review={review} />
-          {factsSlot}
         </div>
       </TabsContent>
     </Tabs>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useDesk } from "@/lib/desk-context"
 import { searchAll, sortReviews } from "@/lib/review-logic"
 import type { Screen } from "@/lib/types"
@@ -20,6 +20,13 @@ export function CommandPalette({
 }) {
   const { dispatch } = useDesk()
   const [query, setQuery] = useState("")
+  const changeOpen = useCallback(
+    (value: boolean) => {
+      if (!value) setQuery("")
+      onOpenChange(value)
+    },
+    [onOpenChange]
+  )
   useEffect(() => {
     function handle(event: KeyboardEvent) {
       if (
@@ -28,20 +35,16 @@ export function CommandPalette({
         event.key.toLowerCase() === "k"
       ) {
         event.preventDefault()
-        onOpenChange(!open)
+        changeOpen(!open)
       }
     }
     window.addEventListener("keydown", handle)
     return () => window.removeEventListener("keydown", handle)
-  }, [open, onOpenChange])
+  }, [open, changeOpen])
   function choose(screen: Screen) {
     dispatch({ type: "open-screen", screen })
     setQuery("")
     onOpenChange(false)
-  }
-  function changeOpen(value: boolean) {
-    if (!value) setQuery("")
-    onOpenChange(value)
   }
   return (
     <CommandDialog
