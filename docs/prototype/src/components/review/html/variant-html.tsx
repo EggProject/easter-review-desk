@@ -1,30 +1,28 @@
-import { useState } from "react"
-import type { HtmlBundle, Marker } from "@/lib/types"
-import { HtmlFrame } from "./html-frame"
-import { HtmlWidthToggle } from "./html-width-toggle"
-import { OpenInTabButton } from "./open-in-tab"
+import { markersOfOption } from "@/lib/mark-view"
+import type { HtmlBundle, Option, VariantsReview } from "@/lib/types"
+import { HtmlMarkingViewer } from "./html-marking-viewer"
 
 export function VariantHtml({
-  bundle,
-  title,
-  marks,
+  review,
+  option,
 }: {
-  bundle: HtmlBundle
-  title: string
-  marks?: Marker[]
+  review: VariantsReview
+  option: Option & { bundle: HtmlBundle }
 }) {
-  const [width, setWidth] = useState<number | "fit">("fit")
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <HtmlWidthToggle
-          widths={bundle.widths}
-          width={width}
-          onChange={setWidth}
-        />
-        <OpenInTabButton bundle={bundle} label={title} />
-      </div>
-      <HtmlFrame bundle={bundle} title={title} width={width} marks={marks} />
-    </div>
+    <HtmlMarkingViewer
+      review={review}
+      panes={[
+        {
+          id: option.id,
+          label: option.label,
+          bundle: option.bundle,
+          location: { optionId: option.id },
+          marks: markersOfOption(review, option.id).filter(
+            (mark) => mark.anchor
+          ),
+        },
+      ]}
+    />
   )
 }

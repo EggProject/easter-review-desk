@@ -1,0 +1,121 @@
+import { useId } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Empty, EmptyDescription } from "@/components/ui/empty"
+import { Item, ItemGroup } from "@/components/ui/item"
+import { sameWidth } from "@/lib/html-marks"
+import type { Marker } from "@/lib/types"
+import { HtmlMarkPicture } from "./html-mark-picture"
+import type { HtmlMarkPane, useHtmlMarks } from "./use-html-marks"
+
+type Status = ReturnType<typeof useHtmlMarks>["statuses"][string]
+
+type MarkRowProps = {
+  marker: Marker
+  label?: string
+  status: Status
+  selected: boolean
+  disabled: boolean
+  onSelect(): void
+}
+
+function MarkRow({
+  marker,
+  label,
+  status,
+  selected,
+  disabled,
+  onSelect,
+}: MarkRowProps) {
+  return (
+    <div role="listitem" className="flex items-start gap-2">
+      <Item
+        render={
+          <button
+            type="button"
+            aria-current={selected || undefined}
+            disabled={disabled}
+            onClick={onSelect}
+          />
+        }
+        className="min-w-0 flex-1 items-start text-left"
+        size="sm"
+        variant={selected ? "muted" : "outline"}
+      >
+        <Badge variant={marker.author === "agent" ? "default" : "secondary"}>
+          {marker.n}
+        </Badge>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span>
+            {marker.author === "agent" ? "Agent" : "Te"}
+            {label && ` · ${label}`}
+          </span>
+          <span className="wrap-anywhere">{marker.note}</span>
+          {marker.anchor?.text && (
+            <span className="wrap-anywhere text-muted-foreground">
+              {marker.anchor.text}
+            </span>
+          )}
+          {status &&
+            marker.width !== undefined &&
+            !sameWidth(marker.width, status.width) && (
+              <span className="text-muted-foreground">
+                {marker.width} px szélességen készült
+              </span>
+            )}
+          {status && !status.found.includes(marker.id) && (
+            <Badge variant="outline">Most nem látszik</Badge>
+          )}
+        </span>
+      </Item>
+      {marker.picture && (
+        <HtmlMarkPicture
+          number={marker.n}
+          picture={marker.picture}
+          disabled={disabled}
+        />
+      )}
+    </div>
+  )
+}
+
+export function HtmlMarkList({
+  panes,
+  marks,
+}: {
+  panes: HtmlMarkPane[]
+  marks: ReturnType<typeof useHtmlMarks>
+}) {
+  const headingId = useId()
+  const rows = panes
+    .flatMap((pane) =>
+      pane.marks
+        .filter((mark) => mark.anchor)
+        .map((marker) => ({ pane, marker }))
+    )
+    .sort((a, b) => a.marker.n - b.marker.n)
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId}>Jelölések</h2>
+      {rows.length ? (
+        <ItemGroup aria-labelledby={headingId}>
+          {rows.map(({ pane, marker }) => (
+            <MarkRow
+              key={marker.id}
+              marker={marker}
+              label={panes.length === 2 ? pane.label : undefined}
+              status={marks.statuses[pane.id]}
+              selected={marks.selectedId === marker.id}
+              disabled={marks.draft.saving}
+              onSelect={() => marks.select(pane.id, marker)}
+            />
+          ))}
+        </ItemGroup>
+      ) : (
+        <Empty className="items-start p-0 text-left">
+          <EmptyDescription>Nincs jelölés</EmptyDescription>
+        </Empty>
+      )}
+    </section>
+  )
+}

@@ -1,5 +1,10 @@
 import { expect, it } from "vitest"
-import { deskMarks, parseFrameMessage } from "./html-marks"
+import {
+  deskMarks,
+  offeredWidth,
+  parseFrameMessage,
+  sameWidth,
+} from "./html-marks"
 import type { Marker } from "./types"
 
 const rect = { x: 0.1, y: 0.25, w: 0.5, h: 0.75 }
@@ -17,6 +22,17 @@ const picture = {
   ...rect,
 }
 const pictureFailed = { desk: "picture-failed", request: 2 }
+
+it("treats page widths within one pixel as the same", () => {
+  expect(sameWidth(389, 390)).toBe(true)
+  expect(sameWidth(388, 390)).toBe(false)
+})
+
+it("finds the first offered width within one pixel", () => {
+  expect(offeredWidth(389, [390, 768, 1280])).toBe(390)
+  expect(offeredWidth(389, [390, 389])).toBe(390)
+  expect(offeredWidth(500, [390, 768, 1280])).toBeUndefined()
+})
 
 it("accepts a ready message", () => {
   expect(parseFrameMessage(ready)).toEqual(ready)
