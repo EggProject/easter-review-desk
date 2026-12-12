@@ -97,18 +97,15 @@ function frameBindings(
     marksVisible: visible,
     picking: draft.picking,
     onDraft: ({ anchor, width, view, x, y, w, h }) =>
-      draft.start(
-        {
-          paneId: pane.id,
-          label: pane.label,
-          location: pane.location,
-          anchor,
-          width,
-          view,
-          target: { selector: anchor.selector, x, y, w, h },
-        },
-        selection.getFrame(pane.id)
-      ),
+      draft.start({
+        paneId: pane.id,
+        label: pane.label,
+        location: pane.location,
+        anchor,
+        width,
+        view,
+        target: { selector: anchor.selector, x, y, w, h },
+      }),
     onDraftCancel: draft.cancel,
     onStatus: (status) => reportStatus(pane.id, status),
   }
@@ -127,7 +124,7 @@ export function useHtmlMarks(
     ...new Set(panes.flatMap(({ bundle }) => bundle.widths)),
   ].sort((a, b) => a - b)
   const selection = useMarkSelection()
-  const draft = useHtmlMarkDraft(review)
+  const draft = useHtmlMarkDraft(review, selection.getFrame)
   const { getFrame, width, selectedId, statuses, attachFrame } = selection
   const widthDisabled = draft.pending || draft.draft !== null
 

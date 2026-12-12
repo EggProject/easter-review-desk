@@ -66,6 +66,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 
 ## Tests and gates
 
+- Draft capture lifecycle rules live in `src/lib/mark-capture.ts`.
 - Pure logic lives in `src/lib` and has Vitest tests next to it (`*.test.ts`). Tests use no DOM, no
   network and no real clock.
 - A module may export a helper that only its own test file imports, when the test checks a rule that the public functions do not show on their own.
