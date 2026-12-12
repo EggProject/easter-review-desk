@@ -1,3 +1,5 @@
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { useCapture } from "./capture-provider"
 import { useId, type ReactNode, type Ref } from "react"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
@@ -16,6 +18,7 @@ export function HtmlMarkToolbar({
 }) {
   const switchId = useId()
   const { draft } = marks
+  const bridge = useCapture()
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -30,7 +33,7 @@ export function HtmlMarkToolbar({
             id={switchId}
             checked={marks.visible}
             onCheckedChange={marks.setVisible}
-            disabled={draft.saving}
+            disabled={draft.pending}
           />
           <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
         </Field>
@@ -38,13 +41,23 @@ export function HtmlMarkToolbar({
           ref={toggleRef}
           variant="outline"
           pressed={draft.drawing}
-          disabled={!draft.canDraw || draft.saving}
+          disabled={!draft.canDraw || draft.pending}
           onPressedChange={marks.changeDrawing}
         >
           Jelölés rajzolása
         </Toggle>
         {children}
       </div>
+      {bridge.state === "missing" && (
+        <Alert>
+          <AlertTitle>A jelöléshez bővítmény kell</AlertTitle>
+          <AlertDescription>
+            A Review Desk bővítmény készíti a jelölés képét. A prototípust a
+            bővítménnyel a docs/extension mappában futtatott npm install és npm
+            run open parancsokkal indíthatod.
+          </AlertDescription>
+        </Alert>
+      )}
       {draft.drawing && (
         <p className="text-sm text-muted-foreground">
           Kattints egy elemre, vagy húzz keretet a területre. Billentyűzettel a

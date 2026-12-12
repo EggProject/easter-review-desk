@@ -90,18 +90,25 @@ function frameBindings(
     width,
     marks: pane.marks,
     selectedId,
-    draft: draft.draft?.paneId === pane.id ? draft.draft.target : null,
+    draft:
+      draft.draft?.paneId === pane.id && !draft.pending
+        ? draft.draft.target
+        : null,
     marksVisible: visible,
     picking: draft.picking,
-    onDraft: ({ anchor, width, x, y, w, h }) =>
-      draft.start({
-        paneId: pane.id,
-        label: pane.label,
-        location: pane.location,
-        anchor,
-        width,
-        target: { selector: anchor.selector, x, y, w, h },
-      }),
+    onDraft: ({ anchor, width, view, x, y, w, h }) =>
+      draft.start(
+        {
+          paneId: pane.id,
+          label: pane.label,
+          location: pane.location,
+          anchor,
+          width,
+          view,
+          target: { selector: anchor.selector, x, y, w, h },
+        },
+        selection.getFrame(pane.id)
+      ),
     onDraftCancel: draft.cancel,
     onStatus: (status) => reportStatus(pane.id, status),
   }
@@ -122,7 +129,7 @@ export function useHtmlMarks(
   const selection = useMarkSelection()
   const draft = useHtmlMarkDraft(review)
   const { getFrame, width, selectedId, statuses, attachFrame } = selection
-  const widthDisabled = draft.saving || draft.draft !== null
+  const widthDisabled = draft.pending || draft.draft !== null
 
   function changeWidth(value: Width) {
     if (widthDisabled || value === width) return
@@ -131,7 +138,7 @@ export function useHtmlMarks(
 
   function selectionDisabled(offered: number | undefined) {
     return (
-      draft.saving ||
+      draft.pending ||
       (widthDisabled && offered !== undefined && offered !== width)
     )
   }
@@ -145,8 +152,7 @@ export function useHtmlMarks(
   function save() {
     const pane = panes.find(({ id }) => id === draft.draft?.paneId)
     if (!pane) return
-    const frame = getFrame(pane.id)
-    if (frame) void draft.save(frame, pane.bundle.widths)
+    draft.save(pane.bundle.widths)
   }
 
   return {

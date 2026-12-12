@@ -6,17 +6,9 @@ import { pageWithoutFrames, StubNode } from "./frame-test-page"
 
 const token = "0123456789abcdef0123456789abcdef"
 const whole = { x: 0, y: 0, w: 1, h: 1 }
-const capture = {
-  desk: "capture",
-  request: 2,
-  selector: "body",
-  ...whole,
-} as const
-const png = "data:image/png;base64,AAAA"
-
 function pickingPage() {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({ desk: "mode", picking: true })
   return Object.assign(page, {
     drafts: () => page.posted.filter(({ desk }) => desk === "draft"),
@@ -40,14 +32,14 @@ afterEach(() => {
 
 it("posts a ready message the desk accepts", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   expect(parseFrameMessage(page.posted[0], token)).toEqual({ desk: "ready" })
 })
 
 it("posts a zero width status that the desk rejects", () => {
   const page = pageWithoutFrames()
   Object.assign(window, { innerWidth: 0 })
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.draw()
   const status = page.posted.at(-1)
   expect(status).toEqual({ desk: "status", token, width: 0, found: [] })
@@ -57,7 +49,7 @@ it("posts a zero width status that the desk rejects", () => {
 it("reports which marks it found even when no animation frame comes", () => {
   const page = pageWithoutFrames()
   add(page.body, "summary")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   expect(page.posted).toEqual([{ desk: "ready", token }])
 
   page.send({
@@ -87,7 +79,7 @@ it("does not start a drag with the secondary button", () => {
 it("reveals a known mark and ignores an unknown mark", () => {
   const page = pageWithoutFrames()
   const target = add(page.body, "target")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -104,7 +96,7 @@ it("reveals a known mark and ignores an unknown mark", () => {
 it("reports hidden marks as found without drawing their boxes", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: false,
@@ -175,7 +167,7 @@ it("steps left right and up past nodes without a box", () => {
 
 it("reports the new width after a resize", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.draw()
   expect(page.posted.at(-1)).toMatchObject({ desk: "status", width: 390 })
 
@@ -220,12 +212,15 @@ it("posts one draft on release of the main button", () => {
   page.pointer("pointerdown")
   expect(page.drafts()).toEqual([])
   page.pointer("pointerup")
+  page.runFrame()
+  page.runFrame()
   expect(page.drafts()).toEqual([
     {
       desk: "draft",
       token,
       anchor: { selector: "body", text: "" },
       width: 390,
+      view: { x: 10 / 390, y: 20 / 600, w: 100 / 390, h: 40 / 600 },
       ...whole,
     },
   ])
@@ -245,6 +240,8 @@ it("keeps the active drag when another pointer or button is pressed", () => {
   expect(page.drafts()).toEqual([])
   expect(page.html.setPointerCapture.mock.calls).toEqual([[1]])
   page.pointer("pointerup", { clientX: 65, clientY: 45 })
+  page.runFrame()
+  page.runFrame()
   expect(page.drafts()).toMatchObject([{ x: 0.05, y: 0.125, w: 0.5, h: 0.5 }])
 })
 
@@ -252,11 +249,13 @@ it("marks the pointer outline after keyboard navigation", () => {
   const page = pageWithoutFrames()
   add(page.body, "first")
   page.hit = add(page.body, "hovered")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({ desk: "mode", picking: true })
   page.key("ArrowDown")
   page.pointer("pointermove")
   page.key("Enter")
+  page.runFrame()
+  page.runFrame()
   expect(page.posted.at(-1)).toMatchObject({
     desk: "draft",
     anchor: { selector: "#hovered" },
@@ -269,6 +268,8 @@ it("starts from the body after the outlined element is removed", () => {
   page.key("ArrowDown")
   page.body.replaceChildren()
   page.key("Enter")
+  page.runFrame()
+  page.runFrame()
   expect(page.drafts()).toMatchObject([{ anchor: { selector: "body" } }])
   page.draw()
   expect(page.shadow.children).toHaveLength(0)
@@ -280,7 +281,7 @@ it("steps to the first child with a box", () => {
   add(panel, "hidden", null)
   add(panel, "visible", { left: 10, top: 20, width: 43, height: 40 })
   page.active = panel
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({ desk: "mode", picking: true })
   page.key("ArrowDown")
   page.draw()
@@ -293,11 +294,13 @@ it("steps from the pointer outline even when another element has focus", () => {
   const panel = add(page.body, "panel")
   add(panel, "child")
   page.hit = panel
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({ desk: "mode", picking: true })
   page.pointer("pointermove")
   page.key("ArrowDown")
   page.key("Enter")
+  page.runFrame()
+  page.runFrame()
   expect(page.posted.at(-1)).toMatchObject({
     desk: "draft",
     anchor: { selector: "#child" },
@@ -310,7 +313,7 @@ it("clips saved marks and the draft while reporting fully clipped marks as found
   panel.computedStyle.overflowY = "auto"
   add(panel, "outside", { left: 120, top: 20, width: 100, height: 40 })
   add(panel, "partial", { left: 60, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -350,7 +353,7 @@ it("intersects every clipping ancestor below the body", () => {
   })
   inner.computedStyle.overflowY = "auto"
   add(inner, "target", { left: 10, top: 10, width: 120, height: 80 })
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -407,7 +410,7 @@ it.each([
       height: 40,
     })
     target.computedStyle.position = position
-    frameMarks(anchorCore(), undefined, token)
+    frameMarks(anchorCore(), token)
     page.send({
       desk: "marks",
       visible: true,
@@ -427,7 +430,7 @@ it("skips every clipper outside a fixed ancestor", () => {
   const parent = add(panel, "parent")
   parent.computedStyle.position = "fixed"
   add(parent, "target", { left: 60, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -445,7 +448,7 @@ it("skips a static clipper outside an absolutely positioned ancestor", () => {
   const parent = add(panel, "parent")
   parent.computedStyle.position = "absolute"
   add(parent, "target", { left: 60, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -456,134 +459,9 @@ it("skips a static clipper outside an absolutely positioned ancestor", () => {
   expect(page.shadow.children[0]?.style.cssText).toContain("width:100px")
 })
 
-it("calls the library with the viewport options", async () => {
-  const page = pageWithoutFrames()
-  const toPng = vi.fn().mockResolvedValue({ src: png })
-  frameMarks(anchorCore(), toPng, token)
-  page.send(capture)
-  await Promise.resolve()
-  expect(toPng).toHaveBeenCalledExactlyOnceWith(page.html, {
-    clip: "viewport",
-    scale: 1,
-    dpr: 1,
-    embedFonts: false,
-    exclude: ["script", "desk-marks-layer"],
-    excludeMode: "remove",
-  })
-})
-
-it("posts the viewport dimensions and image source", async () => {
-  const page = pageWithoutFrames()
-  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
-  page.send(capture)
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toMatchObject({
-    desk: "picture",
-    src: png,
-    width: 390,
-    height: 600,
-  })
-})
-
-it("accepts the maximum viewport dimensions", async () => {
-  const page = pageWithoutFrames()
-  page.html.clientWidth = 20000
-  page.html.clientHeight = 20000
-  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
-  page.send(capture)
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toMatchObject({
-    desk: "picture",
-    width: 20000,
-    height: 20000,
-  })
-})
-
-it.each([
-  {
-    name: "fully in view",
-    left: 30,
-    expected: { x: 30 / 390, y: 20 / 600, w: 100 / 390, h: 40 / 600 },
-  },
-  {
-    name: "partly outside the viewport",
-    left: 350,
-    expected: { x: 350 / 390, y: 20 / 600, w: 40 / 390, h: 40 / 600 },
-  },
-  {
-    name: "outside the viewport",
-    left: 400,
-    expected: { x: 0, y: 0, w: 0, h: 0 },
-  },
-])("places a mark $name", async ({ left, expected }) => {
-  const page = pageWithoutFrames()
-  add(page.body, "target", { left, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
-  page.send({ ...capture, selector: "#target" })
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toMatchObject({ desk: "picture", ...expected })
-})
-
-it.each([
-  {
-    name: "partly hidden",
-    left: 60,
-    expected: { x: 60 / 390, y: 20 / 600, w: 50 / 390, h: 40 / 600 },
-  },
-  { name: "fully hidden", left: 120, expected: { x: 0, y: 0, w: 0, h: 0 } },
-])("places a mark $name by a scrolled ancestor", async ({ left, expected }) => {
-  const page = pageWithoutFrames()
-  const panel = add(page.body, "panel")
-  panel.computedStyle.overflowY = "auto"
-  add(panel, "target", { left, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), vi.fn().mockResolvedValue({ src: png }), token)
-  page.send({ ...capture, selector: "#target" })
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toMatchObject({ desk: "picture", ...expected })
-})
-
-it.each(["clientWidth", "clientHeight"] as const)(
-  "rejects invalid viewport %s",
-  (dimension) => {
-    for (const value of [0, 20001]) {
-      const page = pageWithoutFrames()
-      page.html[dimension] = value
-      const toPng = vi.fn().mockResolvedValue({ src: png })
-      frameMarks(anchorCore(), toPng, token)
-      page.send(capture)
-      expect(toPng).not.toHaveBeenCalled()
-      expect(page.posted.at(-1)).toEqual({
-        desk: "picture-failed",
-        request: 2,
-        token,
-      })
-    }
-  }
-)
-
-it("accepts the exact data URL limit and rejects one more character", async () => {
-  const page = pageWithoutFrames()
-  const src = png.padEnd(6000000, "A")
-  const toPng = vi
-    .fn()
-    .mockResolvedValueOnce({ src })
-    .mockResolvedValueOnce({ src: src + "A" })
-  frameMarks(anchorCore(), toPng, token)
-  page.send(capture)
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toMatchObject({ desk: "picture", src })
-  page.send(capture)
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toEqual({
-    desk: "picture-failed",
-    request: 2,
-    token,
-  })
-})
-
 it("rejects untrusted events and keeps the original parent", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   const other = { postMessage: vi.fn() }
   window.parent = other as unknown as Window
   page.listeners.get("message")?.({
@@ -609,21 +487,10 @@ it("rejects untrusted events and keeps the original parent", () => {
   ).toBe(true)
 })
 
-it("waits for parsing and rejects capture before the body exists", () => {
-  const page = pageWithoutFrames()
-  Object.assign(document, { readyState: "loading", body: null })
-  frameMarks(anchorCore(), undefined, token)
-  expect(page.posted).toEqual([])
-  page.send(capture)
-  expect(page.posted).toEqual([{ desk: "picture-failed", request: 2, token }])
-  page.documentListeners.get("DOMContentLoaded")?.()
-  expect(page.posted.at(-1)).toEqual({ desk: "ready", token })
-})
-
 it("sets and restores touch action in marking mode", () => {
   const page = pageWithoutFrames()
   page.html.style.touchAction = "pan-x"
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({ desk: "mode", picking: true })
   expect(page.html.style.touchAction).toBe("none")
   page.send({ desk: "mode", picking: false })
@@ -634,7 +501,7 @@ it.each(["duplicate", "no box"])("does not draw a selector with %s", (kind) => {
   const page = pageWithoutFrames()
   add(page.body, "target", kind === "no box" ? null : undefined)
   if (kind === "duplicate") add(page.body, "target")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -650,49 +517,11 @@ it("normalizes and truncates draft anchor text", () => {
   const page = pickingPage()
   page.body.innerText = "first \n  second " + "x".repeat(210)
   page.key("Enter")
+  page.runFrame()
+  page.runFrame()
   expect(page.drafts()).toMatchObject([
     { anchor: { text: ("first second " + "x".repeat(210)).slice(0, 200) } },
   ])
-})
-
-it("reports a rejected picture", async () => {
-  const page = pageWithoutFrames()
-  frameMarks(
-    anchorCore(),
-    vi.fn().mockRejectedValue(new Error("failed")),
-    token
-  )
-  page.send(capture)
-  await Promise.resolve()
-  expect(page.posted.at(-1)).toEqual({
-    desk: "picture-failed",
-    request: 2,
-    token,
-  })
-})
-
-it("reports a picture failure for a missing element", () => {
-  const page = pageWithoutFrames()
-  const toPng = vi.fn().mockResolvedValue({ src: png })
-  frameMarks(anchorCore(), toPng, token)
-  page.send({ ...capture, selector: "#missing" })
-  expect(toPng).not.toHaveBeenCalled()
-  expect(page.posted.at(-1)).toEqual({
-    desk: "picture-failed",
-    request: 2,
-    token,
-  })
-})
-
-it("reports a picture failure without a picture library", () => {
-  const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
-  page.send(capture)
-  expect(page.posted.at(-1)).toEqual({
-    desk: "picture-failed",
-    request: 2,
-    token,
-  })
 })
 
 it.each(["keyup", "keypress"])(
@@ -718,7 +547,7 @@ it.each(["ctrlKey", "altKey", "metaKey"] as const)(
 it("draws selected borders and numbered badges", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -740,7 +569,7 @@ it("draws selected borders and numbered badges", () => {
 
 it("rejects a mark targeting the layer", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -757,7 +586,7 @@ it.each(["scroll", "resize observer", "mutation"])(
   (event) => {
     const page = pageWithoutFrames()
     const target = add(page.body, "target")
-    frameMarks(anchorCore(), undefined, token)
+    frameMarks(anchorCore(), token)
     page.send({
       desk: "marks",
       visible: true,
@@ -778,7 +607,7 @@ it.each(["scroll", "resize observer", "mutation"])(
 it.each(["transitionend", "animationend"])("redraws after %s", (event) => {
   const page = pageWithoutFrames()
   const target = add(page.body, "target")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -796,7 +625,7 @@ it.each(["transitionend", "animationend"])("redraws after %s", (event) => {
 it("posts status only when width or found marks change", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.send({
     desk: "marks",
     visible: true,
@@ -823,7 +652,7 @@ it("posts status only when width or found marks change", () => {
 
 it("cancels the timer after an animation frame draws", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.runFrame()
   const first = page.shadow.children
   page.draw()
@@ -832,7 +661,7 @@ it("cancels the timer after an animation frame draws", () => {
 
 it("cancels the animation frame after the timer draws", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.draw()
   const first = page.shadow.children
   page.runFrame()
@@ -841,7 +670,7 @@ it("cancels the animation frame after the timer draws", () => {
 
 it("requests only one frame while a redraw is pending", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), undefined, token)
+  frameMarks(anchorCore(), token)
   page.mutate()
   expect(page.frameRequests).toBe(1)
 })
@@ -869,6 +698,51 @@ it.each([
     })
     page.pointer("pointerdown", { clientX: 20, clientY: 30 })
     page.pointer("pointerup", { clientX: end, clientY: 50 })
+    page.runFrame()
+    page.runFrame()
     expect(page.drafts()).toMatchObject([{ anchor: { selector }, x, y, w, h }])
+  }
+)
+
+it("hides the layer until two frames pass and restores it on marks", () => {
+  const page = pickingPage()
+  const layer = page.html.children.find(
+    (node) => node.tagName === "desk-marks-layer"
+  )
+  page.key("Enter")
+  expect(layer?.style.opacity).toBe("0")
+  expect(page.drafts()).toEqual([])
+  page.runFrame()
+  expect(page.drafts()).toEqual([])
+  page.runFrame()
+  expect(page.drafts()).toHaveLength(1)
+  page.send({ desk: "marks", visible: true, marks: [], draft: null })
+  expect(layer?.style.opacity).toBe("")
+})
+
+it.each([
+  {
+    left: 30,
+    expected: { x: 30 / 390, y: 20 / 600, w: 100 / 390, h: 40 / 600 },
+  },
+  {
+    left: 340,
+    expected: { x: 340 / 390, y: 20 / 600, w: 50 / 390, h: 40 / 600 },
+  },
+  { left: 400, expected: { x: 0, y: 0, w: 0, h: 0 } },
+])(
+  "reports the visible part of a marked box at $left",
+  ({ left, expected }) => {
+    const page = pickingPage()
+    page.active = add(page.body, "target", {
+      left,
+      top: 20,
+      width: 100,
+      height: 40,
+    })
+    page.key("Enter")
+    page.runFrame()
+    page.runFrame()
+    expect(page.drafts()).toMatchObject([{ view: expected }])
   }
 )

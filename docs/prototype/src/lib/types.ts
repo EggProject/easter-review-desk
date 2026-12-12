@@ -78,7 +78,7 @@ export interface HtmlAnchor {
   text: string
 }
 
-/** A screenshot of the framed viewport as scrolled when the mark was saved. x, y, w and h place the visible part as fractions; w and h are 0 when none is in view. */
+/** A real screenshot of the visible part of the frame taken when the mark was made. x, y, w and h place the visible part as fractions; w and h are 0 when none is in view. */
 export interface MarkPicture {
   src: string
   width: number
@@ -116,7 +116,7 @@ export interface Marker {
   frameId?: string
   /** HTML pages: the element the rectangle is measured in. */
   anchor?: HtmlAnchor
-  /** HTML pages: what the page looked like when the person saved the mark. */
+  /** HTML pages: a real screenshot of the visible part of the frame taken when the mark was made. */
   picture?: MarkPicture
   /** Text reviews: the marked passage. The rectangle fields are then unused (0). */
   passage?: Passage

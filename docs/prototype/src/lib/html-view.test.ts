@@ -119,7 +119,7 @@ it("escapes every closing script prefix", () => {
   expect(escapeScriptText("</script> </SCRIPT")).toBe("<\\/script> <\\/SCRIPT")
 })
 
-it("runs the injected script in an isolated scope", async () => {
+it("runs the injected script in an isolated scope", () => {
   const page = pageWithoutFrames()
   const html = frameDocument("<!doctype html><body></body>")
   const script = html.slice(
@@ -150,7 +150,6 @@ it("runs the injected script in an isolated scope", async () => {
     MutationObserver
   )
   expect(document.currentScript?.remove).toHaveBeenCalled()
-  expect(window).not.toHaveProperty("snapdom")
   expect(page.posted).toEqual([{ desk: "ready", token }])
   page.send({
     desk: "marks",
@@ -171,21 +170,6 @@ it("runs the injected script in an isolated scope", async () => {
   })
   page.draw()
   expect(page.shadow.children).toHaveLength(1)
-
-  page.posted.length = 0
-  page.send({
-    desk: "capture",
-    request: 1,
-    selector: "body",
-    x: 0,
-    y: 0,
-    w: 1,
-    h: 1,
-  })
-  expect(page.posted).toEqual([])
-  await vi.waitFor(() =>
-    expect(page.posted).toEqual([{ desk: "picture-failed", request: 1, token }])
-  )
 })
 
 it("leaves an empty framed document empty", () => {

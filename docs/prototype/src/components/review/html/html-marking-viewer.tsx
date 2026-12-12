@@ -50,7 +50,7 @@ function useCancelMark(
   draft: ReturnType<typeof useHtmlMarks>["draft"],
   cancelRef?: RefObject<VariantMarkControls | null>
 ) {
-  const marking = draft.drawing || draft.saving
+  const marking = draft.drawing || draft.pending
   useScreenKeys(
     standalone && marking
       ? {

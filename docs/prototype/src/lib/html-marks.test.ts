@@ -3,10 +3,10 @@ import {
   deskMarks,
   frameMessagesToPost,
   offeredWidth,
+  pictureRect,
   parseFrameMessage as parse,
   frameToken,
   sameWidth,
-  updatePictureRequest,
 } from "./html-marks"
 import type { Marker } from "./types"
 
@@ -22,18 +22,8 @@ const rect = { x: 0.1, y: 0.25, w: 0.5, h: 0.75 }
 const anchor = { selector: "#summary", text: "Summary" }
 const ready = { desk: "ready" }
 const status = { desk: "status", width: 1280, found: ["mark-1"] }
-const draft = { desk: "draft", anchor, width: 1280, ...rect }
+const draft = { desk: "draft", anchor, width: 1280, view: rect, ...rect }
 const draftCancel = { desk: "draft-cancel" }
-const picture = {
-  desk: "picture",
-  request: 2,
-  src: "data:image/png;base64,AAAA",
-  width: 1280,
-  height: 720,
-  ...rect,
-} as const
-const pictureFailed = { desk: "picture-failed", request: 2 } as const
-
 describe("frameMessagesToPost", () => {
   const marks = JSON.stringify({
     desk: "marks",
@@ -85,57 +75,6 @@ describe("frameMessagesToPost", () => {
   })
 })
 
-it("resolves the waiting request with null when a new one starts", () => {
-  const first = { request: 1 }
-  const second = { request: 2 }
-  const started = updatePictureRequest(null, { desk: "start", pending: first })
-  expect(started).toEqual({ pending: first, resolution: null })
-  expect(
-    updatePictureRequest(started.pending, { desk: "start", pending: second })
-  ).toEqual({ pending: second, resolution: { pending: first, value: null } })
-})
-
-it("resolves a matching answer with the picture and clears the request", () => {
-  const pending = { request: 2 }
-  expect(updatePictureRequest(pending, picture)).toEqual({
-    pending: null,
-    resolution: {
-      pending,
-      value: {
-        src: picture.src,
-        width: picture.width,
-        height: picture.height,
-        ...rect,
-      },
-    },
-  })
-})
-
-it("ignores an answer with another request number", () => {
-  const pending = { request: 1 }
-  const next = updatePictureRequest(pending, picture)
-  expect(next.pending).toBe(pending)
-  expect(next.resolution).toBeNull()
-})
-
-it("resolves a matching picture failure with null", () => {
-  const pending = { request: 2 }
-  expect(updatePictureRequest(pending, pictureFailed)).toEqual({
-    pending: null,
-    resolution: { pending, value: null },
-  })
-})
-
-it("ignores an old timeout and resolves the current timeout with null", () => {
-  const pending = { request: 2 }
-  const next = updatePictureRequest(pending, { desk: "timeout", request: 1 })
-  expect(next.pending).toBe(pending)
-  expect(next.resolution).toBeNull()
-  expect(
-    updatePictureRequest(next.pending, { desk: "timeout", request: 2 })
-  ).toEqual({ pending: null, resolution: { pending, value: null } })
-})
-
 it("treats page widths within one pixel as the same", () => {
   expect(sameWidth(389, 390)).toBe(true)
   expect(sameWidth(388, 390)).toBe(false)
@@ -165,14 +104,6 @@ it("accepts a draft-cancel message", () => {
   expect(parseFrameMessage(draftCancel)).toEqual(draftCancel)
 })
 
-it("accepts a picture message", () => {
-  expect(parseFrameMessage(picture)).toEqual(picture)
-})
-
-it("accepts a picture-failed message", () => {
-  expect(parseFrameMessage(pictureFailed)).toEqual(pictureFailed)
-})
-
 it("refuses values without a recognized message shape", () => {
   for (const value of [
     undefined,
@@ -198,7 +129,7 @@ it("builds a fresh message with only known fields at each level", () => {
   expect(parsed).not.toBe(payload)
   expect(parsed?.desk === "draft" && parsed.anchor).not.toBe(payload.anchor)
 
-  for (const message of [ready, status, draftCancel, picture, pictureFailed]) {
+  for (const message of [ready, status, draftCancel]) {
     expect(parseFrameMessage({ ...message, extra: true })).toStrictEqual(
       message
     )
@@ -209,11 +140,6 @@ it("refuses missing, non-numeric and non-finite numeric fields", () => {
   const cases = [
     { message: status, fields: ["width"] },
     { message: draft, fields: ["width", "x", "y", "w", "h"] },
-    {
-      message: picture,
-      fields: ["width", "height", "request", "x", "y", "w", "h"],
-    },
-    { message: pictureFailed, fields: ["request"] },
   ]
   for (const { message, fields } of cases) {
     for (const field of fields) {
@@ -228,7 +154,7 @@ it("refuses missing, non-numeric and non-finite numeric fields", () => {
 })
 
 it("clamps each rectangle field independently to zero through one", () => {
-  for (const message of [draft, picture]) {
+  for (const message of [draft]) {
     expect(
       parseFrameMessage({ ...message, x: -0.5, y: 1.5, w: 2, h: -1 })
     ).toEqual({
@@ -252,16 +178,6 @@ it("requires integer page widths from one through ten thousand", () => {
         width,
       })
     }
-  }
-})
-
-it("requires an integer request in both picture responses", () => {
-  for (const message of [picture, pictureFailed]) {
-    expect(parseFrameMessage({ ...message, request: 1.5 })).toBeUndefined()
-    expect(parseFrameMessage({ ...message, request: -1 })).toEqual({
-      ...message,
-      request: -1,
-    })
   }
 })
 
@@ -325,40 +241,6 @@ it("requires each found ID to be a string of at most one hundred characters", ()
   }
 })
 
-it("requires a picture source string with the PNG data URL prefix", () => {
-  for (const src of [undefined, 1, "", "data:image/jpeg;base64,AAAA"]) {
-    expect(parseFrameMessage({ ...picture, src })).toBeUndefined()
-  }
-})
-
-it("limits the picture source to six million characters", () => {
-  const src = picture.src.padEnd(6000000, "A")
-  expect(parseFrameMessage({ ...picture, src })?.desk).toBe("picture")
-  expect(parseFrameMessage({ ...picture, src: src + "A" })).toBeUndefined()
-})
-
-it("requires integer picture dimensions from one through twenty thousand", () => {
-  for (const field of ["width", "height"]) {
-    for (const value of [0, 20001, 1.5]) {
-      expect(parseFrameMessage({ ...picture, [field]: value })).toBeUndefined()
-    }
-    for (const value of [1, 20000]) {
-      const valid = { ...picture, [field]: value }
-      expect(parseFrameMessage(valid)).toEqual(valid)
-    }
-  }
-})
-
-it("accepts a picture at all three limits at once", () => {
-  const maximum = {
-    ...picture,
-    width: 20000,
-    height: 20000,
-    src: picture.src.padEnd(6000000, "A"),
-  }
-  expect(parseFrameMessage(maximum)).toEqual(maximum)
-})
-
 it("projects anchored marks in ascending order and flags the selected mark", () => {
   const first: Marker = {
     id: "first",
@@ -390,14 +272,7 @@ it("projects anchored marks in ascending order and flags the selected mark", () 
 })
 
 it("requires the token on each message type", () => {
-  for (const message of [
-    ready,
-    status,
-    draft,
-    draftCancel,
-    picture,
-    pictureFailed,
-  ]) {
+  for (const message of [ready, status, draft, draftCancel]) {
     expect(parse({ ...message, token }, token)).toEqual(message)
     expect(parse(message, token)).toBeUndefined()
     expect(parse({ ...message, token: "other" }, token)).toBeUndefined()
@@ -406,4 +281,20 @@ it("requires the token on each message type", () => {
 
 it("formats bytes as lowercase hexadecimal", () => {
   expect(frameToken(new Uint8Array([0, 1, 15, 16, 255]))).toBe("00010f10ff")
+})
+
+it("converts the visible mark into cut picture fractions", () => {
+  const cut = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+  expect(pictureRect({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, cut)).toEqual({
+    x: 0.5,
+    y: 0.5,
+    w: 0.5,
+    h: 0.5,
+  })
+  expect(pictureRect({ x: 0, y: 0, w: 0.1, h: 0.1 }, cut)).toEqual({
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+  })
 })

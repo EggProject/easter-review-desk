@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef } from "react"
 import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import type { useHtmlMarkDraft } from "./use-html-mark-draft"
 
@@ -13,7 +13,7 @@ export function HtmlMarkForm({
   marking: ReturnType<typeof useHtmlMarkDraft>
   onSave(): void
 }) {
-  const { draft, note, setNote, saving, cancel } = marking
+  const { draft, note, setNote, pending, cancel } = marking
   const noteId = useId()
   const textarea = useRef<HTMLTextAreaElement>(null)
 
@@ -33,6 +33,31 @@ export function HtmlMarkForm({
       <p>
         {draft.label} · {draft.width} px
       </p>
+      {pending ? (
+        <Skeleton className="h-48 w-full" />
+      ) : (
+        draft.picture && (
+          <div className="relative overflow-hidden">
+            <img
+              src={draft.picture.src}
+              alt="A megjelölt HTML-oldal"
+              className="block w-full"
+            />
+            {draft.picture.w > 0 && draft.picture.h > 0 && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute border-2 border-destructive"
+                style={{
+                  left: `${draft.picture.x * 100}%`,
+                  top: `${draft.picture.y * 100}%`,
+                  width: `${draft.picture.w * 100}%`,
+                  height: `${draft.picture.h * 100}%`,
+                }}
+              />
+            )}
+          </div>
+        )
+      )}
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>
@@ -42,23 +67,15 @@ export function HtmlMarkForm({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             onKeyDown={(event) => cancelNoteOnEscape(event, cancel)}
-            disabled={saving}
+            disabled={pending}
           />
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving || !note.trim()}>
-          {saving && (
-            <Spinner data-icon="inline-start" aria-label="Kép készül" />
-          )}
+        <Button type="submit" disabled={pending || !note.trim()}>
           Mentés
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={cancel}
-          disabled={saving}
-        >
+        <Button type="button" variant="outline" onClick={cancel}>
           Mégse
         </Button>
       </div>

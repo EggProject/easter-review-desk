@@ -4,34 +4,12 @@ import {
   deskMarks,
   frameMessagesToPost,
   parseFrameMessage,
-  updatePictureRequest,
   type DeskMessage,
   type LastPostedFrameState,
-  type PictureRequestEvent,
 } from "@/lib/html-marks"
-import type { HtmlFrameHandle, HtmlFrameProps, Target } from "./html-frame"
-import type { MarkPicture } from "@/lib/types"
+import type { HtmlFrameHandle, HtmlFrameProps } from "./html-frame"
 
-type Pending = {
-  request: number
-  timer: ReturnType<typeof setTimeout>
-  resolve(value: MarkPicture | null): void
-}
-type PendingRef = RefObject<Pending | null>
 type FrameRef = RefObject<HTMLIFrameElement | null>
-
-function applyPictureRequest(
-  ref: PendingRef,
-  event: PictureRequestEvent<Pending>
-) {
-  const next = updatePictureRequest(ref.current, event)
-  ref.current = next.pending
-  if (next.resolution) {
-    const { pending, value } = next.resolution
-    clearTimeout(pending.timer)
-    pending.resolve(value)
-  }
-}
 
 function useAnswers(
   iframe: FrameRef,
@@ -39,7 +17,6 @@ function useAnswers(
   props: HtmlFrameProps,
   token: string
 ) {
-  const pending = useRef<Pending | null>(null)
   const { onDraft, onDraftCancel, onStatus } = props
   const latest = useRef({ onDraft, onDraftCancel, onStatus, sync })
   useEffect(() => {
@@ -56,50 +33,27 @@ function useAnswers(
         onStatus?.({ width: message.width, found: message.found })
       else if (message.desk === "draft") onDraft?.(message)
       else if (message.desk === "draft-cancel") onDraftCancel?.()
-      else if (message.desk === "picture" || message.desk === "picture-failed")
-        applyPictureRequest(pending, message)
     }
     window.addEventListener("message", receive)
     return () => window.removeEventListener("message", receive)
   }, [iframe, token])
-  useEffect(
-    () => () => {
-      if (pending.current) {
-        clearTimeout(pending.current.timer)
-        pending.current.resolve(null)
-        pending.current = null
-      }
-    },
-    [pending]
-  )
-  return pending
+  return
 }
 function useHandle(
   ref: Ref<HtmlFrameHandle> | undefined,
   iframe: FrameRef,
-  pending: PendingRef,
+  sync: (force?: boolean) => void,
   post: (message: DeskMessage) => void
 ) {
-  const counter = useRef(0)
   useImperativeHandle(
     ref,
     () => ({
       focus: () => iframe.current?.focus(),
       reveal: (id) => post({ desk: "reveal", id }),
-      capture: (target: Target) =>
-        new Promise((resolve) => {
-          const request = ++counter.current
-          const timer = setTimeout(() => {
-            applyPictureRequest(pending, { desk: "timeout", request })
-          }, 3000)
-          applyPictureRequest(pending, {
-            desk: "start",
-            pending: { request, timer, resolve },
-          })
-          post({ desk: "capture", request, ...target })
-        }),
+      element: () => iframe.current,
+      sync: () => sync(true),
     }),
-    [iframe, pending, post]
+    [iframe, post, sync]
   )
 }
 const emptyMarks: NonNullable<HtmlFrameProps["marks"]> = []
@@ -137,10 +91,10 @@ export function useHtmlFrame(props: HtmlFrameProps, token: string) {
     },
     [post, marks, selectedId, draft, marksVisible, picking]
   )
-  const pending = useAnswers(iframe, sync, props, token)
+  useAnswers(iframe, sync, props, token)
   useEffect(() => {
     sync()
   }, [sync])
-  useHandle(ref, iframe, pending, post)
+  useHandle(ref, iframe, sync, post)
   return { iframe, sync: () => sync() }
 }

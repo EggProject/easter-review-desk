@@ -66,7 +66,6 @@ export function VariantDialog(props: VariantDialogProps) {
   const { review, option, onSelect, onChange, onClose } = props
   const cancelRef = useRef<VariantMarkControls | null>(null)
   const { state, asking, leave } = useLeaveGuard()
-  const saving = state === "saving"
 
   const handleOpenChange: NonNullable<
     ComponentProps<typeof Dialog>["onOpenChange"]
@@ -110,7 +109,6 @@ export function VariantDialog(props: VariantDialogProps) {
         />
         <VariantContent review={review} option={option} cancelRef={cancelRef} />
         <VariantActions
-          saving={saving}
           canSelect={review.status === "waiting-user"}
           onClose={() => leave(onClose)}
           onSelect={() => leave(onSelect)}
@@ -121,22 +119,20 @@ export function VariantDialog(props: VariantDialogProps) {
 }
 
 function VariantActions({
-  saving,
   canSelect,
   onClose,
   onSelect,
 }: {
-  saving: boolean
   canSelect: boolean
   onClose(): void
   onSelect(): void
 }) {
   return (
     <DialogFooter>
-      <Button variant="outline" disabled={saving} onClick={onClose}>
+      <Button variant="outline" onClick={onClose}>
         Bezárás
       </Button>
-      <Button disabled={saving || !canSelect} onClick={onSelect}>
+      <Button disabled={!canSelect} onClick={onSelect}>
         Ezt választom
       </Button>
     </DialogFooter>

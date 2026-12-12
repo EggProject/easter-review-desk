@@ -1,5 +1,3 @@
-// The package exports do not list its browser build, so the import uses a relative path.
-import snapdomSource from "../../node_modules/@zumer/snapdom/dist/snapdom.js?raw"
 import { frameMarks } from "@/frame/frame-marks"
 import { anchorCore } from "./mark-anchor"
 import type { HtmlBundle } from "./types"
@@ -41,10 +39,7 @@ export function framedDocument(bundle: HtmlBundle, token: string): string {
   if (!document) return ""
   const script = `(function() {
     document.currentScript.remove();
-    ${snapdomSource}
-    const toPng = window.snapdom.toPng;
-    delete window.snapdom;
-    (${frameMarks.toString()})((${anchorCore.toString()})(), toPng, ${JSON.stringify(token)});
+    (${frameMarks.toString()})((${anchorCore.toString()})(), ${JSON.stringify(token)});
   })();`
   const added = `<script>${escapeScriptText(script)}</script>`
   const index = insertionIndex(document)

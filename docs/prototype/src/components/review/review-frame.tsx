@@ -24,7 +24,6 @@ function ReviewNavigation({
   neighbours: ReturnType<typeof neighbourWaitingIds>
   onOpen(id?: string): void
 }) {
-  const { state: guardState } = useLeaveGuard()
   const { prev, next, index, total } = neighbours
   if (index < 0)
     return (
@@ -33,11 +32,7 @@ function ReviewNavigation({
         className="flex items-center gap-2"
       >
         <span>{total} vár</span>
-        <Button
-          variant="outline"
-          disabled={!next || guardState === "saving"}
-          onClick={() => onOpen(next)}
-        >
+        <Button variant="outline" disabled={!next} onClick={() => onOpen(next)}>
           Következő váró
         </Button>
       </nav>
@@ -52,7 +47,7 @@ function ReviewNavigation({
         variant="outline"
         size="icon"
         aria-label="Előző váró"
-        disabled={!prev || guardState === "saving"}
+        disabled={!prev}
         onClick={() => onOpen(prev)}
       >
         <ChevronLeft data-icon="inline-start" />
@@ -64,7 +59,7 @@ function ReviewNavigation({
         variant="outline"
         size="icon"
         aria-label="Következő váró"
-        disabled={!next || guardState === "saving"}
+        disabled={!next}
         onClick={() => onOpen(next)}
       >
         <ChevronRight data-icon="inline-end" />
@@ -85,7 +80,6 @@ function ReviewHeader({
   onBack(): void
 }) {
   const { state } = useDesk()
-  const { state: guardState } = useLeaveGuard()
   const titleRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     titleRef.current?.focus()
@@ -95,11 +89,7 @@ function ReviewHeader({
     review.sessionId
   return (
     <header className="flex flex-wrap items-start gap-3 p-4">
-      <Button
-        variant="outline"
-        disabled={guardState === "saving"}
-        onClick={onBack}
-      >
+      <Button variant="outline" onClick={onBack}>
         <ArrowLeft data-icon="inline-start" /> Vissza
       </Button>
       <div className="flex min-w-0 flex-1 flex-col gap-2">

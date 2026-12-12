@@ -5,7 +5,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { useHtmlFrame } from "./use-html-frame"
 import { frameToken } from "@/lib/html-marks"
 import { framedDocument } from "@/lib/html-view"
-import type { HtmlAnchor, HtmlBundle, MarkPicture, Marker } from "@/lib/types"
+import type { HtmlAnchor, HtmlBundle, Marker } from "@/lib/types"
 
 export type Target = {
   selector: string
@@ -17,6 +17,7 @@ export type Target = {
 type Draft = {
   anchor: HtmlAnchor
   width: number
+  view: { x: number; y: number; w: number; h: number }
   x: number
   y: number
   w: number
@@ -25,7 +26,8 @@ type Draft = {
 export interface HtmlFrameHandle {
   focus(): void
   reveal(markId: string): void
-  capture(target: Target): Promise<MarkPicture | null>
+  element(): HTMLIFrameElement | null
+  sync(): void
 }
 export type HtmlFrameProps = {
   bundle: HtmlBundle

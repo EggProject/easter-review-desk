@@ -1,12 +1,7 @@
 import type { anchorCore, Box } from "@/lib/mark-anchor"
 import type { DeskMessage, FrameMessage } from "@/lib/html-marks"
-import type { snapdom } from "@zumer/snapdom"
 
-export function frameMarks(
-  core: ReturnType<typeof anchorCore>,
-  toPng: (typeof snapdom)["toPng"] | undefined,
-  token: string
-) {
+export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
   const parent = window.parent
   if (parent === window) return
   type Marks = Extract<DeskMessage, { desk: "marks" }>
@@ -181,12 +176,31 @@ export function frameMarks(
     const text =
       (element as HTMLElement).innerText?.replace(/\s+/g, " ").slice(0, 200) ??
       ""
-    post({
-      desk: "draft",
-      anchor: { selector: core.selectorFor(element, document.body), text },
-      width: window.innerWidth,
-      ...rect,
-    })
+    const marked = clippedRect(rect, element)
+    const width = window.innerWidth
+    const height = window.innerHeight
+    const view =
+      marked && core.intersect(marked, { left: 0, top: 0, width, height })
+    const fractions = view
+      ? {
+          x: view.left / width,
+          y: view.top / height,
+          w: view.width / width,
+          h: view.height / height,
+        }
+      : { x: 0, y: 0, w: 0, h: 0 }
+    layer.style.opacity = "0"
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        post({
+          desk: "draft",
+          anchor: { selector: core.selectorFor(element, document.body), text },
+          width,
+          view: fractions,
+          ...rect,
+        })
+      })
+    )
   }
   function finish() {
     if (!drag) return
@@ -292,57 +306,6 @@ export function frameMarks(
       schedule()
     }
   }
-  async function capture(message: Extract<DeskMessage, { desk: "capture" }>) {
-    if (!document.body) {
-      post({ desk: "picture-failed", request: message.request })
-      return
-    }
-    const element = find(message.selector)
-    const width = document.documentElement.clientWidth
-    const height = document.documentElement.clientHeight
-    if (
-      !toPng ||
-      !element ||
-      width < 1 ||
-      height < 1 ||
-      width > 20000 ||
-      height > 20000
-    ) {
-      post({ desk: "picture-failed", request: message.request })
-      return
-    }
-    const clipped = clippedRect(message, element)
-    const rect =
-      clipped && core.intersect(clipped, { left: 0, top: 0, width, height })
-    try {
-      const image = await toPng(document.documentElement, {
-        clip: "viewport",
-        scale: 1,
-        dpr: 1,
-        embedFonts: false,
-        exclude: ["script", "desk-marks-layer"],
-        excludeMode: "remove",
-      })
-      const src = image.src
-      if (src.length > 6000000) {
-        post({ desk: "picture-failed", request: message.request })
-        return
-      }
-      post({
-        desk: "picture",
-        request: message.request,
-        src,
-        width,
-        height,
-        x: rect ? rect.left / width : 0,
-        y: rect ? rect.top / height : 0,
-        w: rect ? rect.width / width : 0,
-        h: rect ? rect.height / height : 0,
-      })
-    } catch {
-      post({ desk: "picture-failed", request: message.request })
-    }
-  }
   for (const name of events)
     window.addEventListener(name, input, { capture: true, passive: false })
   window.addEventListener("message", (event: MessageEvent<DeskMessage>) => {
@@ -350,12 +313,13 @@ export function frameMarks(
     const message = event.data
     if (message.desk === "marks") {
       marks = message
+      layer.style.opacity = ""
       schedule()
     } else if (message.desk === "mode") mode(message.picking)
     else if (message.desk === "reveal") {
       const mark = marks.marks.find((item) => item.id === message.id)
       if (mark) find(mark.selector)?.scrollIntoView({ block: "center" })
-    } else if (message.desk === "capture") void capture(message)
+    }
   })
   document.addEventListener("scroll", schedule, true)
   document.addEventListener("transitionend", schedule, true)

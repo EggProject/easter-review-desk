@@ -1,4 +1,4 @@
-import type { HtmlAnchor, Marker, MarkPicture } from "./types"
+import type { HtmlAnchor, Marker } from "./types"
 
 export function sameWidth(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1
@@ -11,20 +11,12 @@ export function offeredWidth(
   return widths.find((item) => sameWidth(width, item))
 }
 
-type Rect = { x: number; y: number; w: number; h: number }
+export type Rect = { x: number; y: number; w: number; h: number }
 export type FrameMessage =
   | { desk: "ready" }
   | { desk: "status"; width: number; found: string[] }
-  | ({ desk: "draft"; anchor: HtmlAnchor; width: number } & Rect)
+  | ({ desk: "draft"; anchor: HtmlAnchor; width: number; view: Rect } & Rect)
   | { desk: "draft-cancel" }
-  | ({
-      desk: "picture"
-      request: number
-      src: string
-      width: number
-      height: number
-    } & Rect)
-  | { desk: "picture-failed"; request: number }
 
 export type DeskMessage =
   | {
@@ -40,7 +32,6 @@ export type DeskMessage =
     }
   | { desk: "mode"; picking: boolean }
   | { desk: "reveal"; id: string }
-  | ({ desk: "capture"; request: number; selector: string } & Rect)
 
 export type LastPostedFrameState = { marks?: string; picking?: boolean }
 
@@ -54,35 +45,6 @@ export function frameMessagesToPost(
     marks: force || serializedMarks !== last.marks,
     mode: force || picking !== last.picking,
   }
-}
-
-export type PictureRequestEvent<Pending> =
-  | { desk: "start"; pending: Pending }
-  | Extract<FrameMessage, { desk: "picture" | "picture-failed" }>
-  | { desk: "timeout"; request: number }
-
-export function updatePictureRequest<Pending extends { request: number }>(
-  pending: Pending | null,
-  event: PictureRequestEvent<Pending>
-): {
-  pending: Pending | null
-  resolution: { pending: Pending; value: MarkPicture | null } | null
-} {
-  if (event.desk === "start")
-    return {
-      pending: event.pending,
-      resolution: pending && { pending, value: null },
-    }
-
-  if (!pending || pending.request !== event.request)
-    return { pending, resolution: null }
-
-  let value: MarkPicture | null = null
-  if (event.desk === "picture") {
-    const { src, width, height, x, y, w, h } = event
-    value = { src, width, height, x, y, w, h }
-  }
-  return { pending: null, resolution: { pending, value } }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -146,7 +108,7 @@ export function parseFrameMessage(
   token: string
 ): FrameMessage | undefined {
   if (!isRecord(data) || data.token !== token) return
-  const { desk, width, request } = data
+  const { desk, width } = data
   switch (desk) {
     case "ready":
       return { desk }
@@ -160,32 +122,12 @@ export function parseFrameMessage(
       if (!isDimension(width, 10000)) return
       const anchor = readAnchor(data.anchor)
       const rect = readRect(data)
-      if (anchor && rect) return { desk, anchor, width, ...rect }
+      const view = isRecord(data.view) ? readRect(data.view) : undefined
+      if (anchor && rect && view) return { desk, anchor, width, view, ...rect }
       return
     }
     case "draft-cancel":
       return { desk }
-    case "picture": {
-      const { src, height } = data
-      if (
-        !isInteger(request) ||
-        !isDimension(width, 20000) ||
-        !isDimension(height, 20000)
-      )
-        return
-      if (
-        typeof src !== "string" ||
-        src.length > 6000000 ||
-        !src.startsWith("data:image/png;base64,")
-      )
-        return
-      const rect = readRect(data)
-      if (rect) return { desk, request, src, width, height, ...rect }
-      return
-    }
-    case "picture-failed":
-      if (isInteger(request)) return { desk, request }
-      return
     default:
       return
   }
@@ -213,4 +155,21 @@ export function deskMarks(
         : []
     )
     .sort((a, b) => a.n - b.n)
+}
+
+export function pictureRect(
+  view: Rect,
+  cut: { x: number; y: number; w: number; h: number }
+) {
+  const left = Math.max(view.x, cut.x)
+  const top = Math.max(view.y, cut.y)
+  const right = Math.min(view.x + view.w, cut.x + cut.w)
+  const bottom = Math.min(view.y + view.h, cut.y + cut.h)
+  if (right <= left || bottom <= top) return { x: 0, y: 0, w: 0, h: 0 }
+  return {
+    x: (left - cut.x) / cut.w,
+    y: (top - cut.y) / cut.h,
+    w: (right - left) / cut.w,
+    h: (bottom - top) / cut.h,
+  }
 }

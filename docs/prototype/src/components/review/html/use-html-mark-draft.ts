@@ -2,9 +2,10 @@ import { useReportDraft } from "@/components/review/leave-guard"
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
-import { offeredWidth } from "@/lib/html-marks"
-import type { HtmlPane, Review } from "@/lib/types"
+import { offeredWidth, pictureRect } from "@/lib/html-marks"
+import type { HtmlPane, MarkPicture, Review } from "@/lib/types"
 import type { HtmlFrameHandle, HtmlFrameProps, Target } from "./html-frame"
+import { useCapture } from "./capture-provider"
 
 export type MarkLocation = { sideId: HtmlPane["id"] } | { optionId: string }
 type FrameDraft = Parameters<NonNullable<HtmlFrameProps["onDraft"]>>[0]
@@ -15,43 +16,75 @@ type Draft = {
   width: number
   anchor: FrameDraft["anchor"]
   target: Target
+  view: FrameDraft["view"]
+  picture?: MarkPicture
 }
 
-function useMarkToggleFocus(drawing: boolean, saving: boolean) {
-  const toggleRef = useRef<HTMLButtonElement>(null)
-  const restoreFocus = useRef(false)
-  const attachToggle = useCallback((button: HTMLButtonElement | null) => {
-    toggleRef.current = button
-  }, [])
-  useLayoutEffect(() => {
-    if (!drawing && !saving && restoreFocus.current) {
-      restoreFocus.current = false
-      toggleRef.current?.focus()
-    }
-  }, [drawing, saving])
-  function requestRestore(restore: boolean) {
-    restoreFocus.current = restore
+function useCaptureDraft(picking: boolean) {
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [note, setNote] = useState("")
+  const active = useRef<object | null>(null)
+  const activeFrame = useRef<HtmlFrameHandle | null>(null)
+  const bridge = useCapture()
+  function clearDraft() {
+    active.current = null
+    activeFrame.current?.sync()
+    activeFrame.current = null
+    setDraft(null)
+    setNote("")
   }
-
-  return { attachToggle, requestRestore }
+  async function start(next: Draft, frame?: HtmlFrameHandle) {
+    const element = frame?.element()
+    if (!picking || active.current || !element) {
+      frame?.sync()
+      return
+    }
+    const request = {}
+    active.current = request
+    activeFrame.current = frame ?? null
+    setDraft(next)
+    const result = await bridge.capture(element)
+    frame?.sync()
+    if (active.current !== request) return
+    if (!result.ok) {
+      clearDraft()
+      toast.add({
+        title: "Nem sikerült képet készíteni",
+        description: result.error,
+        type: "warning",
+      })
+      return
+    }
+    active.current = null
+    setDraft({
+      ...next,
+      picture: {
+        src: result.src,
+        width: result.width,
+        height: result.height,
+        ...pictureRect(next.view, result.cut),
+      },
+    })
+  }
+  return { draft, note, setNote, clearDraft, start }
 }
 
-function useSaveMarker(reviewId: string) {
+function useSaveMarker(
+  review: Pick<Review, "id" | "status">,
+  draft: Draft | null,
+  note: string,
+  stop: (focus: boolean) => void
+) {
   const { dispatch, getState } = useDesk()
-  return async (
-    draft: Draft,
-    note: string,
-    frame: HtmlFrameHandle,
-    widths: number[]
-  ) => {
-    const { anchor, location, target, width } = draft
+  function save(widths: number[]) {
+    if (!draft?.picture || !note.trim()) return
+    const current = getState().reviews.find((item) => item.id === review.id)
+    if (current?.status !== "waiting-user") return
+    const { anchor, location, target, width, picture } = draft
     const { x, y, w, h } = target
-    const picture = await frame.capture(target)
-    const review = getState().reviews.find((item) => item.id === reviewId)
-    if (review?.status !== "waiting-user") return
     dispatch({
       type: "add-marker",
-      reviewId,
+      reviewId: review.id,
       marker: {
         ...location,
         anchor,
@@ -61,60 +94,47 @@ function useSaveMarker(reviewId: string) {
         w,
         h,
         note: note.trim(),
-        ...(picture === null ? {} : { picture }),
+        picture,
       },
     })
-    if (picture === null) {
-      toast.add({
-        title: "A jelölés kép nélkül mentődött",
-        description: "Az oldalról nem sikerült képet készíteni.",
-        type: "warning",
-      })
-    }
+    stop(true)
   }
+  return save
 }
 
 export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
   const [drawing, setDrawing] = useState(false)
-  const [draft, setDraft] = useState<Draft | null>(null)
-  const [note, setNote] = useState("")
-  const [saving, setSaving] = useState(false)
-  useReportDraft((saving && "saving") || (draft && "draft") || null)
-  const { attachToggle, requestRestore } = useMarkToggleFocus(drawing, saving)
-  const saveMarker = useSaveMarker(review.id)
-  const canDraw = review.status === "waiting-user"
-  const picking = canDraw && drawing && !saving
-  function clearDraft() {
-    setDraft(null)
-    setNote("")
-  }
-  function stop(restore: boolean) {
-    requestRestore(restore)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const restore = useRef(false)
+  const bridge = useCapture()
+  const canDraw = review.status === "waiting-user" && bridge.state === "ready"
+  const capture = useCaptureDraft(canDraw && drawing)
+  const { draft, note, setNote, clearDraft, start } = capture
+  const pending = !!draft && !draft.picture
+  const picking = canDraw && drawing && !pending
+  useReportDraft(draft ? "draft" : null)
+  useLayoutEffect(() => {
+    if (!drawing && restore.current) {
+      restore.current = false
+      toggle.current?.focus()
+    }
+  }, [drawing])
+  const attachToggle = useCallback((button: HTMLButtonElement | null) => {
+    toggle.current = button
+  }, [])
+  function stop(focus: boolean) {
+    restore.current = focus
     setDrawing(false)
     clearDraft()
   }
-
-  function changeDrawing(pressed: boolean, firstFrame?: HtmlFrameHandle) {
-    if (!canDraw || saving) return
+  function changeDrawing(pressed: boolean, frame?: HtmlFrameHandle) {
+    if (!canDraw || pending) return
     if (pressed) {
       setDrawing(true)
-      firstFrame?.focus()
+      frame?.focus()
     } else stop(false)
   }
-
-  function start(next: Draft) {
-    if (!picking) return
-    setDraft(next)
-  }
-
-  async function save(frame: HtmlFrameHandle, widths: number[]) {
-    if (!picking || !draft || !note.trim()) return
-    setSaving(true)
-    await saveMarker(draft, note, frame, widths)
-    stop(true)
-    setSaving(false)
-  }
-
+  const save = useSaveMarker(review, draft, note, stop)
   return {
     draft,
     note,
@@ -122,14 +142,14 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
     drawing: canDraw && drawing,
     picking,
     canDraw,
-    saving,
+    pending,
     attachToggle,
     changeDrawing,
     clearDraft,
     start,
     save,
     cancel() {
-      if (picking) stop(true)
+      stop(true)
     },
   }
 }

@@ -99,7 +99,7 @@ export function HtmlMarkList({
               status={marks.statuses[pane.id]}
               selected={marks.selectedId === marker.id}
               disabled={marks.selectionDisabled(marker)}
-              pictureDisabled={marks.draft.saving}
+              pictureDisabled={marks.draft.pending}
               onSelect={() => marks.select(pane.id, marker)}
             />
           ))}

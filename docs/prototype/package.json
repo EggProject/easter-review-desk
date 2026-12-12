@@ -18,7 +18,6 @@
     "@fontsource-variable/geist": "^5.3.1",
     "@tailwindcss/vite": "^4",
     "@videojs/react": "^10.9.0",
-    "@zumer/snapdom": "3.10.0",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",

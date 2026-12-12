@@ -1,3 +1,4 @@
+import { CaptureProvider } from "@/components/review/html/capture-provider"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { useState } from "react"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
@@ -40,15 +41,17 @@ function AppShell() {
 export function App() {
   return (
     <DeskProvider search={window.location.search}>
-      <LeaveGuardProvider>
-        <TooltipProvider>
-          <Toaster>
-            <InboxFilterProvider>
-              <AppShell />
-            </InboxFilterProvider>
-          </Toaster>
-        </TooltipProvider>
-      </LeaveGuardProvider>
+      <CaptureProvider>
+        <LeaveGuardProvider>
+          <TooltipProvider>
+            <Toaster>
+              <InboxFilterProvider>
+                <AppShell />
+              </InboxFilterProvider>
+            </Toaster>
+          </TooltipProvider>
+        </LeaveGuardProvider>
+      </CaptureProvider>
     </DeskProvider>
   )
 }

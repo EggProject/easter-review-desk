@@ -10,7 +10,7 @@ export class StubNode {
   textContent = ""
   parentElement: StubNode | null = null
   children: StubNode[] = []
-  style = { cssText: "", touchAction: "" }
+  style = { cssText: "", touchAction: "", opacity: "" }
   computedStyle = {
     position: "static",
     overflowX: "visible",
@@ -158,6 +158,7 @@ function setupGlobals(page: ReturnType<typeof makePageShape>) {
   vi.stubGlobal("window", {
     parent,
     innerWidth: 390,
+    innerHeight: 600,
     addEventListener: (name: string, listener: Listener) =>
       listeners.set(name, listener),
     removeEventListener: (name: string) => listeners.delete(name),
@@ -215,18 +216,18 @@ function query(node: StubNode, selector: string): StubNode[] {
 }
 
 function setupFrames(page: ReturnType<typeof makePageShape>) {
-  let pending: FrameRequestCallback | undefined
+  const pending = new Map<number, FrameRequestCallback>()
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     page.frameRequests += 1
-    pending = callback
+    pending.set(page.frameRequests, callback)
     return page.frameRequests
   })
-  vi.stubGlobal("cancelAnimationFrame", () => {
-    pending = undefined
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+    pending.delete(id)
   })
   page.runFrame = () => {
-    const callback = pending
-    pending = undefined
-    callback?.(0)
+    const callbacks = [...pending.values()]
+    pending.clear()
+    callbacks.forEach((callback) => callback(0))
   }
 }
