@@ -142,7 +142,6 @@ export interface Comment {
   text: string
   /** ISO time. */
   at: string
-  markerId?: string
 }
 
 /** One pass of the same review. The last round is the current one. */
@@ -267,7 +266,7 @@ export type DeskAction =
       optionId?: string
       note: string
     }
-  | { type: "add-comment"; reviewId: string; text: string; markerId?: string }
+  | { type: "add-comment"; reviewId: string; text: string }
   | {
       type: "add-marker"
       reviewId: string

@@ -250,14 +250,12 @@ it("decide stores the note trimmed", () => {
   expect(reviewFrom(result).rounds.at(-1)?.note).toBe("Megfelel.")
 })
 
-it("add-comment appends a numbered user comment with trimmed text, time and marker", () => {
+it("add-comment appends a numbered user comment with trimmed text and time", () => {
   const review = reviewFrom(sample)
-  const markerId = review.markers[0].id
   const result = apply(sample, {
     type: "add-comment",
     reviewId,
     text: "  Megnéztem. \n",
-    markerId,
   })
   const comments = reviewFrom(result).comments
   expect(comments.slice(0, -1).map(({ id }) => id)).toEqual(
@@ -268,7 +266,6 @@ it("add-comment appends a numbered user comment with trimmed text, time and mark
     author: "user",
     text: "Megnéztem.",
     at: sample.now,
-    markerId,
   })
 })
 
@@ -286,7 +283,6 @@ it("add-comment works on a decided review", () => {
   const updated = reviewFrom(result, id)
   expect(updated.status).toBe("decided")
   expect(updated.comments.at(-1)?.text).toBe("Jelzés")
-  expect(updated.comments.at(-1)).not.toHaveProperty("markerId")
 })
 
 it("add-marker appends a trimmed user marker numbered above the highest marker", () => {

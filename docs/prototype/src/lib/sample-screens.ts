@@ -40,7 +40,9 @@ const products = [
   ["Kávéscsésze, 2 db", "6 490 Ft"],
 ]
 const tints = ["#e6eee8", "#f3e8d9", "#e4edf0", "#eee5ef"]
-const variants: Record<SamplePage, string[]> = {
+export const SAMPLE_SCREEN_VARIANTS: Readonly<
+  Record<SamplePage, readonly string[]>
+> = {
   "product-grid": ["price-top", "price-bottom"],
   "checkout-contact": ["with-country", "without-country"],
   "checkout-shipping": ["spec", "result"],
@@ -532,9 +534,8 @@ export function renderSampleScreen(spec: {
   width: number
   variant: string
 }): { svg: string; height: number; regions: Record<string, Region> } {
-  const variant = variants[spec.page].includes(spec.variant)
-    ? spec.variant
-    : variants[spec.page][0]
+  const variants = SAMPLE_SCREEN_VARIANTS[spec.page]
+  const variant = variants.includes(spec.variant) ? spec.variant : variants[0]
   const drawing = drawers[spec.page](spec.width, variant)
   const regions: Record<string, Region> = {}
   for (const [name, box] of Object.entries(drawing.boxes ?? {})) {

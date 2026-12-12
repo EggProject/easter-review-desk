@@ -101,7 +101,6 @@ function addComment(
     author: "user",
     text,
     at: state.now,
-    ...(action.markerId === undefined ? {} : { markerId: action.markerId }),
   }
   return replaceReview(state, {
     ...review,

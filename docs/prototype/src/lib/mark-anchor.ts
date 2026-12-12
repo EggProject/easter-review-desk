@@ -28,6 +28,22 @@ export function anchorCore() {
     return index
   }
 
+  // The page's script resolves a selector in the whole document, so the search starts at its top.
+  function hasDuplicateId(element: AnchorNode, root: AnchorNode): boolean {
+    let top = root
+    while (top.parentElement) top = top.parentElement
+    const pending = [top]
+    let node = pending.pop()
+    while (node) {
+      if (node !== element && node.id === element.id) return true
+      for (let i = 0; i < node.children.length; i += 1) {
+        pending.push(node.children[i])
+      }
+      node = pending.pop()
+    }
+    return false
+  }
+
   function selectorFor(element: AnchorNode, root: AnchorNode): string {
     const path: string[] = []
     let node: AnchorNode | null = element
@@ -37,7 +53,7 @@ export function anchorCore() {
         path.unshift(tag)
         break
       }
-      if (/^[A-Za-z][\w-]*$/.test(node.id)) {
+      if (/^[A-Za-z][\w-]*$/.test(node.id) && !hasDuplicateId(node, root)) {
         path.unshift("#" + node.id)
         break
       }

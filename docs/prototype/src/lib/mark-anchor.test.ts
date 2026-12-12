@@ -1,4 +1,4 @@
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 import { anchorCore, type AnchorNode, type Box } from "./mark-anchor"
 
 interface Node extends AnchorNode {
@@ -45,6 +45,34 @@ it("ends the walk at a valid ID and appends lower-case indexed descendants", () 
   expect(selectorFor(button, root)).toBe(
     "#R_mug-2 > div:nth-of-type(2) > button:nth-of-type(1)"
   )
+})
+
+it("uses different indexed paths for the same ID in separate branches", () => {
+  const first = node("DIV", "shared")
+  const second = node("DIV", "shared")
+  const root = node("BODY", "", [first, node("SECTION", "", [second])])
+
+  expect(selectorFor(first, root)).toBe("body > div:nth-of-type(1)")
+  expect(selectorFor(second, root)).toBe(
+    "body > section:nth-of-type(1) > div:nth-of-type(1)"
+  )
+})
+
+it("uses the bare ID for a uniquely identified element", () => {
+  const { root, row } = tree()
+  expect(selectorFor(row, root)).toBe("#row-mug")
+})
+
+it("uses an indexed path when an element shares the root's ID", () => {
+  const { root, row } = tree()
+  row.id = root.id
+  expect(selectorFor(row, root)).toBe("body > li:nth-of-type(1)")
+})
+
+it("uses an indexed path when an element outside the root has the same ID", () => {
+  const { root, row, outside } = tree()
+  outside.children[1].id = row.id
+  expect(selectorFor(row, root)).toBe("body > li:nth-of-type(1)")
 })
 
 it("counts only earlier siblings with the same tag for nodes without valid IDs", () => {
@@ -138,9 +166,10 @@ it("allows one pixel of tolerance on each edge when looking for containment", ()
 
 it("returns the root when no box through the root contains the rectangle", () => {
   const { button, root, outside } = tree()
-  outside.box = box
-  expect(enclosing(button, box, boxOf, root)).toBe(root)
-  expect(enclosing(root, box, boxOf, root)).toBe(root)
+  const measure = vi.fn(boxOf)
+  expect(enclosing(button, box, measure, root)).toBe(root)
+  expect(enclosing(root, box, measure, root)).toBe(root)
+  expect(measure).not.toHaveBeenCalledWith(outside)
 })
 
 it("steps up to the parent", () => {

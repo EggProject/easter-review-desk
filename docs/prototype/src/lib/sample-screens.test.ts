@@ -2,23 +2,15 @@ import { expect, it } from "vitest"
 import {
   ADMIN_PAGES,
   renderSampleScreen,
+  SAMPLE_SCREEN_VARIANTS,
   type SamplePage,
 } from "./sample-screens"
-const pages: Record<SamplePage, string[]> = {
-  "product-grid": ["price-top", "price-bottom"],
-  "checkout-contact": ["with-country", "without-country"],
-  "checkout-shipping": ["spec", "result"],
-  cart: ["reference", "ours"],
-  carousel: ["current", "arrows-edge", "arrows-header", "dots"],
-  "audio-card": ["current", "play-overlay", "play-chip"],
-  "category-menu": ["default"],
-  "product-list": ["skeleton", "loaded"],
-  admin: ADMIN_PAGES.map((page) => page.id),
-  header: ["badge-teal", "badge-red"],
-}
-const specs = (Object.entries(pages) as [SamplePage, string[]][]).flatMap(
-  ([page, variants]) =>
-    variants.map((variant) => ({ page, variant, width: 390 }))
+const pages = Object.entries(SAMPLE_SCREEN_VARIANTS) as [
+  SamplePage,
+  readonly string[],
+][]
+const specs = pages.flatMap(([page, variants]) =>
+  variants.map((variant) => ({ page, variant, width: 390 }))
 )
 it("renders SVG for every page and variant", () => {
   for (const spec of specs) {
@@ -32,10 +24,7 @@ it("renders SVG for every page and variant", () => {
   }
 })
 it("renders distinct variants of each page", () => {
-  for (const [page, variants] of Object.entries(pages) as [
-    SamplePage,
-    string[],
-  ][])
+  for (const [page, variants] of pages)
     expect(
       new Set(
         variants.map(
@@ -81,10 +70,7 @@ it("makes the narrow grid taller", () => {
   )
 })
 it("falls back to the first variant", () => {
-  for (const [page, variants] of Object.entries(pages) as [
-    SamplePage,
-    string[],
-  ][])
+  for (const [page, variants] of pages)
     expect(
       renderSampleScreen({ page, variant: "unknown", width: 390 }).svg
     ).toBe(renderSampleScreen({ page, variant: variants[0], width: 390 }).svg)
