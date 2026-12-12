@@ -16,11 +16,6 @@ export function useBatchFrames(review: BatchReview) {
     setSelectedId(id)
   }
 
-  function changeWidth(value: number | "all") {
-    if (value !== width) setMarkingId(undefined)
-    setWidth(value)
-  }
-
   function setMarking(pressed: boolean) {
     if (pressed && selected) setSelectedId(selected.id)
     setMarkingId(pressed ? selected?.id : undefined)
@@ -33,7 +28,7 @@ export function useBatchFrames(review: BatchReview) {
     waiting,
     marking,
     select,
-    changeWidth,
+    setWidth,
     setMarking,
   }
 }

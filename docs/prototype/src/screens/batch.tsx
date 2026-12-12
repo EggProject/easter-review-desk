@@ -24,6 +24,7 @@ function useBatchViewer(
   const [editing, setEditing] = useState(false)
   useReportDraft(waiting && editing ? "draft" : null)
   const [note, setNote] = useState("")
+  const canChange = canChangeFrame(marking, editing)
   function closeNote() {
     setEditing(false)
     setNote("")
@@ -34,11 +35,11 @@ function useBatchViewer(
     focus.current?.focus()
   }
   function selectFromCard(id: string) {
-    if (canChangeFrame(marking, editing)) select(id)
+    if (canChange) select(id)
   }
   function verdict(value: "ok" | "change") {
     if (!selected || !waiting || marking) return
-    if (value === "ok" && !canChangeFrame(marking, editing)) return
+    if (value === "ok" && !canChange) return
     if (value === "change" && !note.trim()) return
     const next = nextOpenFrameId(frames, selected.id)
     dispatch({
@@ -59,10 +60,10 @@ function useBatchViewer(
   return {
     ...batch,
     ...{ editing, note, setNote, select, verdict, edit },
+    canChange,
     selectFromCard,
     setWidth: (value: number | "all") => {
-      batch.changeWidth(value)
-      closeNote()
+      if (canChange) batch.setWidth(value)
     },
     setMarking: batch.setMarking,
     cancel: () => {
@@ -77,8 +78,7 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   const viewer = useBatchViewer(review, focus)
   const wide = useMinWidth(900)
   function move(offset: number) {
-    if (!viewer.selected || !canChangeFrame(viewer.marking, viewer.editing))
-      return
+    if (!viewer.selected || !viewer.canChange) return
     const index = viewer.frames.findIndex(
       (frame) => frame.id === viewer.selected?.id
     )
@@ -103,6 +103,7 @@ export function BatchScreen({ review }: { review: BatchReview }) {
           review={review}
           width={viewer.width}
           onWidth={viewer.setWidth}
+          disabled={!viewer.canChange}
         />
         <BatchLayout
           review={review}
@@ -137,6 +138,7 @@ function BatchLayout({
       selectedId={viewer.selected?.id}
       onSelect={viewer.selectFromCard}
       wide={wide}
+      selectionDisabled={!viewer.canChange}
     />
   )
   const detail = (

@@ -111,7 +111,6 @@ function ImageViewer({ review }: { review: ImageReview }) {
         width={width}
         setWidth={(value) => {
           if (width === value) return
-          marks.clearDraft()
           marks.select(undefined)
           setWidth(value)
         }}
@@ -124,6 +123,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
         }}
         size={size}
         setSize={setSize}
+        draftOpen={marks.draft !== null}
         marks={marks}
       />
       <ImageDraft

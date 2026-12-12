@@ -1,9 +1,9 @@
-import { useRef, type RefObject } from "react"
+import { useRef, type ComponentProps, type RefObject } from "react"
 import { VariantHtml } from "@/components/review/html/variant-html"
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -24,15 +24,18 @@ function OptionSwitch({
   selectedId,
   onChange,
   cancelRef,
+  disabled,
 }: {
   options: Option[]
   selectedId: string
   onChange(id: string): void
   cancelRef: RefObject<VariantMarkControls | null>
+  disabled: boolean
 }) {
   return (
     <ToggleGroup
       aria-label="Változatok"
+      disabled={disabled}
       value={[selectedId]}
       onValueChange={(value) => {
         if (value[0] && !cancelRef.current?.isMarking()) onChange(value[0])
@@ -49,46 +52,48 @@ function OptionSwitch({
   )
 }
 
-export function VariantDialog({
-  review,
-  option,
-  onSelect,
-  onChange,
-  onClose,
-}: {
+type VariantDialogProps = {
   review: VariantsReview
   option: Option
+  /** The button that opened the dialog: the focus returns to it when the dialog closes. */
+  returnFocus: RefObject<HTMLElement | null>
   onSelect(): void
   onChange(id: string): void
   onClose(): void
-}) {
+}
+
+export function VariantDialog(props: VariantDialogProps) {
+  const { review, option, onSelect, onChange, onClose } = props
   const cancelRef = useRef<VariantMarkControls | null>(null)
+  const { state, asking, leave } = useLeaveGuard()
+  const saving = state === "saving"
+
+  const handleOpenChange: NonNullable<
+    ComponentProps<typeof Dialog>["onOpenChange"]
+  > = (open, details) => {
+    if (open) return
+    if (details.reason === "outside-press") {
+      details.cancel()
+      if (asking || (state === "free" && cancelRef.current?.isMarking())) return
+      leave(onClose)
+      return
+    }
+    if (
+      details.reason === "escape-key" &&
+      (asking || cancelRef.current?.cancel())
+    ) {
+      details.cancel()
+      return
+    }
+    onClose()
+  }
+
   return (
-    <Dialog
-      open
-      onOpenChange={(open, details) => {
-        if (
-          !open &&
-          details.reason === "escape-key" &&
-          cancelRef.current?.cancel()
-        ) {
-          details.cancel()
-          return
-        }
-        if (
-          !open &&
-          details.reason === "outside-press" &&
-          cancelRef.current?.isMarking()
-        ) {
-          details.cancel()
-          return
-        }
-        if (!open) onClose()
-      }}
-    >
+    <Dialog open onOpenChange={handleOpenChange}>
       <DialogContent
         className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl"
         showCloseButton={false}
+        finalFocus={props.returnFocus}
       >
         <DialogHeader>
           <DialogTitle>{option.label}</DialogTitle>
@@ -101,21 +106,40 @@ export function VariantDialog({
           selectedId={option.id}
           onChange={onChange}
           cancelRef={cancelRef}
+          disabled={state !== "free"}
         />
         <VariantContent review={review} option={option} cancelRef={cancelRef} />
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>
-            Bezárás
-          </DialogClose>
-          <Button
-            disabled={review.status !== "waiting-user"}
-            onClick={onSelect}
-          >
-            Ezt választom
-          </Button>
-        </DialogFooter>
+        <VariantActions
+          saving={saving}
+          canSelect={review.status === "waiting-user"}
+          onClose={() => leave(onClose)}
+          onSelect={() => leave(onSelect)}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+function VariantActions({
+  saving,
+  canSelect,
+  onClose,
+  onSelect,
+}: {
+  saving: boolean
+  canSelect: boolean
+  onClose(): void
+  onSelect(): void
+}) {
+  return (
+    <DialogFooter>
+      <Button variant="outline" disabled={saving} onClick={onClose}>
+        Bezárás
+      </Button>
+      <Button disabled={saving || !canSelect} onClick={onSelect}>
+        Ezt választom
+      </Button>
+    </DialogFooter>
   )
 }
 

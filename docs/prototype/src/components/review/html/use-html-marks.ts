@@ -107,6 +107,10 @@ function frameBindings(
   }
 }
 
+function widthForMark(marker: Marker, widths: number[]) {
+  if (marker.width !== undefined) return offeredWidth(marker.width, widths)
+}
+
 export function useHtmlMarks(
   review: Pick<Review, "id" | "status">,
   panes: HtmlMarkPane[]
@@ -118,21 +122,23 @@ export function useHtmlMarks(
   const selection = useMarkSelection()
   const draft = useHtmlMarkDraft(review)
   const { getFrame, width, selectedId, statuses, attachFrame } = selection
+  const widthDisabled = draft.saving || draft.draft !== null
 
   function changeWidth(value: Width) {
-    if (draft.saving || value === width) return
-    if (draft.draft) draft.clearDraft()
+    if (widthDisabled || value === width) return
     selection.changeWidth(value)
   }
 
+  function selectionDisabled(offered: number | undefined) {
+    return (
+      draft.saving ||
+      (widthDisabled && offered !== undefined && offered !== width)
+    )
+  }
+
   function select(paneId: string, marker: Marker) {
-    if (draft.saving) return
-    const offered =
-      marker.width === undefined
-        ? undefined
-        : offeredWidth(marker.width, widths)
-    if (offered !== undefined && offered !== width && draft.draft)
-      draft.clearDraft()
+    const offered = widthForMark(marker, widths)
+    if (selectionDisabled(offered)) return
     selection.select(paneId, marker.id, offered)
   }
 
@@ -149,6 +155,9 @@ export function useHtmlMarks(
     statuses,
     attachFrame,
     changeWidth,
+    widthDisabled,
+    selectionDisabled: (marker: Marker) =>
+      selectionDisabled(widthForMark(marker, widths)),
     select,
     widths,
     visible,

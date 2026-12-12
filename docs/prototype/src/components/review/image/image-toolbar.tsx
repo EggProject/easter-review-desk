@@ -18,6 +18,7 @@ type ToolbarProps = {
   setView(value: ImageView): void
   size: ImageSize
   setSize(value: ImageSize): void
+  draftOpen: boolean
   marks: Pick<
     ReturnType<typeof useImageMarks>,
     "visible" | "setVisible" | "drawing" | "toggleDrawing" | "canDraw"
@@ -57,6 +58,32 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
   )
 }
 
+function ImageWidth({
+  widths,
+  width,
+  setWidth,
+  draftOpen,
+}: Pick<ToolbarProps, "widths" | "width" | "setWidth" | "draftOpen">) {
+  return (
+    <ToggleGroup
+      aria-label="Szélesség"
+      disabled={draftOpen}
+      value={[String(width)]}
+      onValueChange={(values) => {
+        if (values[0]) setWidth(Number(values[0]))
+      }}
+      variant="outline"
+      className="flex-wrap"
+    >
+      {widths.map((item) => (
+        <ToggleGroupItem key={item} value={String(item)}>
+          {item} px
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+
 export function ImageToolbar({
   widths,
   width,
@@ -66,28 +93,16 @@ export function ImageToolbar({
   setView,
   size,
   setSize,
+  draftOpen,
   marks,
 }: ToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <ToggleGroup
-        aria-label="Szélesség"
-        value={[String(width)]}
-        onValueChange={(values) => {
-          if (values[0]) setWidth(Number(values[0]))
-        }}
-        variant="outline"
-        className="flex-wrap"
-      >
-        {widths.map((item) => (
-          <ToggleGroupItem key={item} value={String(item)}>
-            {item} px
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <ImageWidth {...{ widths, width, setWidth, draftOpen }} />
       {paired && (
         <ToggleGroup
           aria-label="Nézet"
+          disabled={draftOpen}
           value={[view]}
           onValueChange={(values) => {
             if (values[0]) setView(values[0] as ImageView)

@@ -23,7 +23,7 @@ export function HtmlMarkToolbar({
           widths={marks.widths}
           width={marks.width}
           onChange={marks.changeWidth}
-          disabled={draft.saving}
+          disabled={marks.widthDisabled}
         />
         <Field orientation="horizontal" className="w-auto">
           <Switch

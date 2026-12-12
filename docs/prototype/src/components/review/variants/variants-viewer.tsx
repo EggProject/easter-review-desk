@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlFrame } from "@/components/review/html/html-frame"
@@ -31,7 +31,7 @@ function OptionCard({
   selected: boolean
   disabled: boolean
   choose(): void
-  enlarge(): void
+  enlarge(button: HTMLElement): void
 }) {
   return (
     <Card>
@@ -81,7 +81,7 @@ function OptionCard({
         <Button
           variant="outline"
           aria-label={`${option.label} nagyítása`}
-          onClick={enlarge}
+          onClick={(event) => enlarge(event.currentTarget)}
         >
           Nagyítás
         </Button>
@@ -93,6 +93,7 @@ function OptionCard({
 export function VariantsViewer({ review }: { review: VariantsReview }) {
   const { optionId, setOptionId } = useReviewDraft()
   const [openId, setOpenId] = useState<string>()
+  const opener = useRef<HTMLElement | null>(null)
   const openOption = review.options.find((option) => option.id === openId)
   return (
     <div className="p-4">
@@ -123,7 +124,10 @@ export function VariantsViewer({ review }: { review: VariantsReview }) {
             selected={optionId === option.id}
             disabled={review.status !== "waiting-user"}
             choose={() => setOptionId(option.id)}
-            enlarge={() => setOpenId(option.id)}
+            enlarge={(button) => {
+              opener.current = button
+              setOpenId(option.id)
+            }}
           />
         ))}
       </div>
@@ -131,6 +135,7 @@ export function VariantsViewer({ review }: { review: VariantsReview }) {
         <VariantDialog
           review={review}
           option={openOption}
+          returnFocus={opener}
           onChange={setOpenId}
           onClose={() => setOpenId(undefined)}
           onSelect={() => {

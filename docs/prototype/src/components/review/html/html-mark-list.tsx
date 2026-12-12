@@ -15,17 +15,12 @@ type MarkRowProps = {
   status: Status
   selected: boolean
   disabled: boolean
+  pictureDisabled: boolean
   onSelect(): void
 }
 
-function MarkRow({
-  marker,
-  label,
-  status,
-  selected,
-  disabled,
-  onSelect,
-}: MarkRowProps) {
+function MarkRow(props: MarkRowProps) {
+  const { marker, label, status, selected, disabled, onSelect } = props
   return (
     <div role="listitem" className="flex items-start gap-2">
       <Item
@@ -35,6 +30,7 @@ function MarkRow({
             aria-current={selected || undefined}
             disabled={disabled}
             onClick={onSelect}
+            className="disabled:opacity-50"
           />
         }
         className="min-w-0 flex-1 items-start text-left"
@@ -71,7 +67,7 @@ function MarkRow({
         <HtmlMarkPicture
           number={marker.n}
           picture={marker.picture}
-          disabled={disabled}
+          disabled={props.pictureDisabled}
         />
       )}
     </div>
@@ -102,7 +98,8 @@ export function HtmlMarkList({
               label={panes.length === 2 ? pane.label : undefined}
               status={marks.statuses[pane.id]}
               selected={marks.selectedId === marker.id}
-              disabled={marks.draft.saving}
+              disabled={marks.selectionDisabled(marker)}
+              pictureDisabled={marks.draft.saving}
               onSelect={() => marks.select(pane.id, marker)}
             />
           ))}

@@ -32,15 +32,18 @@ export function BatchToolbar({
   review,
   width,
   onWidth,
+  disabled,
 }: {
   review: BatchReview
   width: number | "all"
   onWidth(width: number | "all"): void
+  disabled: boolean
 }) {
   return (
     <div className="flex flex-col gap-3">
       <ToggleGroup
         aria-label="Képszélesség"
+        disabled={disabled}
         value={[String(width)]}
         onValueChange={(value) => {
           if (value.length)
@@ -73,11 +76,13 @@ export function FrameGrid({
   selectedId,
   onSelect,
   wide,
+  selectionDisabled,
 }: {
   frames: Frame[]
   selectedId?: string
   onSelect(id: string): void
   wide: boolean
+  selectionDisabled: boolean
 }) {
   if (!frames.length)
     return (
@@ -109,6 +114,9 @@ export function FrameGrid({
                 variant={selectedId === frame.id ? "default" : "outline"}
                 aria-current={selectedId === frame.id || undefined}
                 aria-label={`${frame.page}, ${frame.shot.width} px kiválasztása`}
+                disabled={selectionDisabled && selectedId !== frame.id}
+                focusableWhenDisabled
+                className="aria-disabled:opacity-50"
               >
                 Kiválasztás
               </Button>

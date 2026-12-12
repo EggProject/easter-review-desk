@@ -47,11 +47,14 @@ function useTextWorkspace(
     layout === "side" && !draft
   )
   const waiting = review.status === "waiting-user"
+  function clearSelection() {
+    setSelection(null)
+    document.getSelection()?.removeAllRanges()
+  }
   function clearDraft() {
     setDraft(null)
     setNote("")
-    setSelection(null)
-    document.getSelection()?.removeAllRanges()
+    clearSelection()
   }
   function closeForm() {
     clearDraft()
@@ -70,7 +73,7 @@ function useTextWorkspace(
   return {
     draft,
     setDraft,
-    clearDraft,
+    clearSelection,
     form: { note, setNote, closeForm, save },
     selectedId,
     buttonRef,
@@ -95,7 +98,7 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
   const {
     draft,
     setDraft,
-    clearDraft,
+    clearSelection,
     form,
     selectedId,
     buttonRef,
@@ -113,8 +116,9 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
     <div ref={rootRef} className="flex min-w-0 flex-col gap-4 p-4">
       <TextControls
         layout={layout}
+        layoutDisabled={draft !== null}
         onLayout={(value) => {
-          if (value === "combined") clearDraft()
+          if (value === "combined") clearSelection()
           setLayout(value)
         }}
         stats={stats}

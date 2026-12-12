@@ -105,9 +105,15 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     pending.current = null
     setAsking(false)
   }
+  const confirmed = useRef<(() => void) | null>(null)
   function discard() {
-    const action = pending.current
+    confirmed.current = pending.current
     close()
+  }
+  // The action runs once the question has closed and given the focus back, so that a dialog the action closes can return the focus to its own opener.
+  function closed() {
+    const action = confirmed.current
+    confirmed.current = null
     action?.()
   }
   return (
@@ -116,6 +122,7 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       <LeaveDialog
         asking={asking}
         close={close}
+        closed={closed}
         discard={discard}
         opener={opener}
       />
@@ -126,11 +133,13 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
 function LeaveDialog({
   asking,
   close,
+  closed,
   discard,
   opener,
 }: {
   asking: boolean
   close(): void
+  closed(): void
   discard(): void
   opener: React.RefObject<HTMLElement | null>
 }) {
@@ -139,6 +148,9 @@ function LeaveDialog({
       open={asking}
       onOpenChange={(open) => {
         if (!open) close()
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) closed()
       }}
     >
       <AlertDialogContent

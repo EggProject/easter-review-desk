@@ -7,6 +7,7 @@ import type { Ref } from "react"
 export function TextControls({
   layout,
   onLayout,
+  layoutDisabled,
   stats,
   selection,
   enabled,
@@ -15,6 +16,7 @@ export function TextControls({
 }: {
   layout: "side" | "combined"
   onLayout(value: "side" | "combined"): void
+  layoutDisabled: boolean
   stats: { removed: number; added: number }
   selection: Passage | null
   enabled: boolean
@@ -25,6 +27,7 @@ export function TextControls({
     <div className="flex flex-wrap items-center gap-3">
       <ToggleGroup
         aria-label="Szövegnézet"
+        disabled={layoutDisabled}
         value={[layout]}
         onValueChange={(value) => {
           if (value[0] === "side" || value[0] === "combined") onLayout(value[0])

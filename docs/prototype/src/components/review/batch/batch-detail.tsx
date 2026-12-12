@@ -24,6 +24,7 @@ export function BatchDecision({ review }: { review: BatchReview }) {
         variant="outline"
         disabled={!open || state !== "free"}
         focusableWhenDisabled
+        className="aria-disabled:opacity-50"
         onClick={() =>
           dispatch({ type: "accept-remaining-frames", reviewId: review.id })
         }
