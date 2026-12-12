@@ -25,25 +25,20 @@ function DiffPart({ part }: { part: Parts[number] }) {
 
 type Segment = ReturnType<typeof passageSegments>[number]
 
-function segmentTag(type: Segment["type"]) {
-  if (type === "removed") return "del"
-  if (type === "added") return "ins"
-  return "span"
-}
-
 function SegmentText({ segment }: { segment: Segment }) {
-  const Tag = segmentTag(segment.type)
-  return (
-    <Tag
-      data-start={segment.start}
-      className={cn(
-        segment.type === "removed" && "bg-destructive/10",
-        segment.type === "added" && "bg-primary/10"
-      )}
-    >
-      {segment.text}
-    </Tag>
-  )
+  if (segment.type === "removed")
+    return (
+      <del data-start={segment.start} className="bg-destructive/10">
+        {segment.text}
+      </del>
+    )
+  if (segment.type === "added")
+    return (
+      <ins data-start={segment.start} className="bg-primary/10">
+        {segment.text}
+      </ins>
+    )
+  return <span data-start={segment.start}>{segment.text}</span>
 }
 
 function MarkedText({
