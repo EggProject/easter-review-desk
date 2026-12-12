@@ -9,7 +9,7 @@ import {
 } from "react"
 import {
   bridgeState,
-  cropOf,
+  captureGeometry,
   parseBridgeMessage,
   visibleBox,
   type Box,
@@ -66,37 +66,77 @@ function loadPicture(src: string): Promise<HTMLImageElement | null> {
   })
 }
 async function cutPicture(
-  frame: HTMLIFrameElement,
+  measurement: ReturnType<typeof frameBox>,
   answer: Extract<Answer, { reviewDesk: "captured" }>
 ): Promise<Capture> {
   const image = await loadPicture(answer.dataUrl)
   if (!image) return { ok: false, error: "image" }
-  const { box, visible } = frameBox(frame)
-  const crop = cropOf(visible, answer, image)
+  const geometry = captureGeometry(
+    measurement.box,
+    measurement.visible,
+    answer,
+    image
+  )
+  if (!geometry) return { ok: false, error: "empty" }
+  const { crop, width, height, cut } = geometry
   const canvas = document.createElement("canvas")
   canvas.width = crop.w
   canvas.height = crop.h
   const context = canvas.getContext("2d")
-  if (!context || !crop.w || !crop.h || !box.width || !box.height)
-    return { ok: false, error: "image" }
+  if (!context) return { ok: false, error: "image" }
   context.drawImage(image, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h)
   return {
     ok: true,
     src: canvas.toDataURL("image/png"),
-    width: visible.width,
-    height: visible.height,
-    cut: {
-      x: (visible.left - box.left) / box.width,
-      y: (visible.top - box.top) / box.height,
-      w: visible.width / box.width,
-      h: visible.height / box.height,
-    },
+    width,
+    height,
+    cut,
   }
 }
-export function CaptureProvider({ children }: { children: ReactNode }) {
+type Pending = Map<
+  string,
+  { receive: (answer: Answer) => void; timer: ReturnType<typeof setTimeout> }
+>
+
+function useCaptureRequest(pending: { current: Pending }) {
+  const capture = useCallback(
+    async (frame: HTMLIFrameElement): Promise<Capture> => {
+      const measurement = frameBox(frame)
+      const id = crypto.randomUUID()
+      const answer = await new Promise<Answer | null>((resolve) => {
+        const timer = setTimeout(() => {
+          pending.current.delete(id)
+          resolve(null)
+        }, 3000)
+        pending.current.set(id, {
+          timer,
+          receive: (value) => {
+            clearTimeout(timer)
+            pending.current.delete(id)
+            resolve(value)
+          },
+        })
+        window.postMessage(
+          { reviewDesk: "capture", id },
+          window.location.origin
+        )
+      })
+      if (!answer) return { ok: false, error: "timeout" }
+      if (answer.reviewDesk === "refused")
+        return { ok: false, error: "refused" }
+      if (answer.reviewDesk === "capture-failed")
+        return { ok: false, error: answer.error }
+      return cutPicture(measurement, answer)
+    },
+    [pending]
+  )
+  return capture
+}
+function useBridge(): Bridge {
   const [state, setState] = useState<BridgeState>("checking")
-  const pending = useRef(new Map<string, (answer: Answer) => void>())
+  const pending = useRef<Pending>(new Map())
   useEffect(() => {
+    const requests = pending.current
     const id = crypto.randomUUID()
     const timer = setTimeout(
       () => setState((value) => bridgeState(value, "timeout")),
@@ -114,45 +154,23 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         setState((value) => bridgeState(value, message.reviewDesk))
       }
       if (message.reviewDesk !== "ready")
-        pending.current.get(message.id)?.(message)
+        requests.get(message.id)?.receive(message)
     }
     window.addEventListener("message", receive)
     window.postMessage({ reviewDesk: "hello", id }, window.location.origin)
     return () => {
       clearTimeout(timer)
       window.removeEventListener("message", receive)
+      for (const entry of requests.values()) clearTimeout(entry.timer)
+      requests.clear()
     }
   }, [])
-  const capture = useCallback(
-    async (frame: HTMLIFrameElement): Promise<Capture> => {
-      const id = crypto.randomUUID()
-      const answer = await new Promise<Answer | null>((resolve) => {
-        const timer = setTimeout(() => {
-          pending.current.delete(id)
-          resolve(null)
-        }, 3000)
-        pending.current.set(id, (value) => {
-          clearTimeout(timer)
-          pending.current.delete(id)
-          resolve(value)
-        })
-        window.postMessage(
-          { reviewDesk: "capture", id },
-          window.location.origin
-        )
-      })
-      if (!answer) return { ok: false, error: "timeout" }
-      if (answer.reviewDesk === "refused")
-        return { ok: false, error: "refused" }
-      if (answer.reviewDesk === "capture-failed")
-        return { ok: false, error: answer.error }
-      return cutPicture(frame, answer)
-    },
-    []
-  )
-  return (
-    <Context.Provider value={{ state, capture }}>{children}</Context.Provider>
-  )
+  const capture = useCaptureRequest(pending)
+  return { state, capture }
+}
+export function CaptureProvider({ children }: { children: ReactNode }) {
+  const bridge = useBridge()
+  return <Context.Provider value={bridge}>{children}</Context.Provider>
 }
 export function useCapture() {
   const value = useContext(Context)

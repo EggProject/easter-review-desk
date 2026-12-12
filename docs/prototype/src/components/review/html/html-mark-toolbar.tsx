@@ -58,6 +58,16 @@ export function HtmlMarkToolbar({
           </AlertDescription>
         </Alert>
       )}
+      {bridge.state === "refused" && (
+        <Alert>
+          <AlertTitle>A bővítmény ezt a címet nem szolgálja ki</AlertTitle>
+          <AlertDescription>
+            A bővítmény csak a saját gépedről megnyitott címen készít képet.
+            Indítsd a prototípust a docs/extension mappában az npm run open
+            paranccsal.
+          </AlertDescription>
+        </Alert>
+      )}
       {draft.drawing && (
         <p className="text-sm text-muted-foreground">
           Kattints egy elemre, vagy húzz keretet a területre. Billentyűzettel a

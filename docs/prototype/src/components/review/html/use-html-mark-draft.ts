@@ -1,6 +1,7 @@
 import { useReportDraft } from "@/components/review/leave-guard"
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "@/components/ui/toast"
+import { captureErrorText } from "@/lib/capture-bridge"
 import { useDesk } from "@/lib/desk-context"
 import { offeredWidth, pictureRect } from "@/lib/html-marks"
 import type { HtmlPane, MarkPicture, Review } from "@/lib/types"
@@ -50,7 +51,7 @@ function useCaptureDraft(picking: boolean) {
       clearDraft()
       toast.add({
         title: "Nem sikerült képet készíteni",
-        description: result.error,
+        description: captureErrorText(result.error),
         type: "warning",
       })
       return

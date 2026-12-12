@@ -1,6 +1,8 @@
 import { expect, it } from "vitest"
 import {
   bridgeState,
+  captureGeometry,
+  captureErrorText,
   cropOf,
   parseBridgeMessage,
   visibleBox,
@@ -81,8 +83,108 @@ it("scales offsets and clamps crops", () => {
 })
 it("tracks hello answers and timeout", () => {
   expect(bridgeState("checking", "ready")).toBe("ready")
-  expect(bridgeState("checking", "refused")).toBe("missing")
+  expect(bridgeState("checking", "refused")).toBe("refused")
   expect(bridgeState("checking", "timeout")).toBe("missing")
   expect(bridgeState("missing", "ready")).toBe("ready")
   expect(bridgeState("ready", "timeout")).toBe("ready")
+})
+
+it("retains refusal until ready", () => {
+  expect(bridgeState("missing", "refused")).toBe("refused")
+  expect(bridgeState("refused", "timeout")).toBe("refused")
+  expect(bridgeState("refused", "ready")).toBe("ready")
+})
+
+it("rejects malformed envelopes", () => {
+  const captured = {
+    reviewDesk: "captured",
+    id: "a",
+    dataUrl: "data:image/png;base64,AA",
+    x: 0,
+    y: 0,
+    viewportWidth: 100,
+  }
+  for (const message of [
+    { reviewDesk: "refused", id: "a", extra: true },
+    { ...captured, extra: true },
+    { reviewDesk: "refused", id: "a".repeat(101) },
+    { ...captured, id: "a".repeat(101) },
+    Object.assign(Object.create({ id: "a" }), { reviewDesk: "refused" }),
+    Object.assign(Object.create({ x: 0 }), { ...captured, x: undefined }),
+    { ...captured, viewportWidth: -1 },
+    { ...captured, viewportWidth: NaN },
+    { ...captured, dataUrl: "data:image/jpeg;base64,AA" },
+    { reviewDesk: "ready", id: "a", version: 1 },
+  ])
+    expect(parseBridgeMessage(message)).toBeNull()
+  const inherited = Object.create({ x: 0 })
+  Object.assign(inherited, captured)
+  delete inherited.x
+  expect(parseBridgeMessage(inherited)).toBeNull()
+})
+
+it("clips vertically and through multiple boxes", () => {
+  const box = { left: 10, top: 10, width: 100, height: 100 }
+  expect(
+    visibleBox(box, [{ left: 0, top: 20, width: 200, height: 60 }])
+  ).toEqual({ left: 10, top: 20, width: 100, height: 60 })
+  expect(
+    visibleBox(box, [
+      { left: 20, top: 0, width: 70, height: 200 },
+      { left: 0, top: 30, width: 200, height: 50 },
+    ])
+  ).toEqual({ left: 20, top: 30, width: 70, height: 50 })
+  expect(visibleBox({ ...box, height: 0 }, [])).toEqual({ ...box, height: 0 })
+})
+
+it("keeps clamped crop and outline aligned", () => {
+  const box = { left: 10, top: 20, width: 100, height: 80 }
+  const picture = { naturalWidth: 150, naturalHeight: 120 }
+  for (const answer of [
+    { x: -30, y: -40, viewportWidth: 100 },
+    { x: 20, y: 20, viewportWidth: 100 },
+  ]) {
+    const result = captureGeometry(box, box, answer, picture)
+    expect(result).not.toBeNull()
+    if (!result) throw new Error("Missing crop")
+    const scale = 1.5
+    expect(result.cut.w * box.width).toBeCloseTo(result.crop.w / scale)
+    expect(result.cut.h * box.height).toBeCloseTo(result.crop.h / scale)
+    expect(result.cut.x * box.width).toBeCloseTo(
+      result.crop.x / scale - box.left - answer.x
+    )
+    expect(result.cut.y * box.height).toBeCloseTo(
+      result.crop.y / scale - box.top - answer.y
+    )
+    expect(result.width).toBeCloseTo(result.crop.w / scale)
+    expect(result.height).toBeCloseTo(result.crop.h / scale)
+  }
+})
+
+it("rejects empty crop or content box", () => {
+  const box = { left: 10, top: 20, width: 100, height: 80 }
+  const answer = { x: 0, y: 0, viewportWidth: 100 }
+  const picture = { naturalWidth: 100, naturalHeight: 100 }
+  expect(captureGeometry(box, { ...box, width: 0 }, answer, picture)).toBeNull()
+  expect(
+    captureGeometry(box, { ...box, height: 0 }, answer, picture)
+  ).toBeNull()
+  expect(captureGeometry({ ...box, width: 0 }, box, answer, picture)).toBeNull()
+  expect(
+    captureGeometry({ ...box, height: 0 }, box, answer, picture)
+  ).toBeNull()
+})
+
+it("translates capture failures", () => {
+  const messages = {
+    timeout: "A bővítmény nem válaszolt időben.",
+    refused: "A bővítmény ezt a címet nem szolgálja ki.",
+    empty: "A keretből most semmi nem látszik a képernyőn.",
+    image: "A képet nem sikerült feldolgozni.",
+    inactive: "A kép csak akkor készül el, ha ez a fül van elöl.",
+    busy: "Túl sok kép készül egyszerre. Próbáld újra.",
+    other: "A böngésző nem adott képet.",
+  }
+  for (const [code, text] of Object.entries(messages))
+    expect(captureErrorText(code)).toBe(text)
 })

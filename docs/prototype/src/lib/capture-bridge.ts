@@ -11,7 +11,7 @@ export type BridgeMessage =
       y: number
       viewportWidth: number
     }
-export type BridgeState = "checking" | "ready" | "missing"
+export type BridgeState = "checking" | "ready" | "missing" | "refused"
 export type BridgeEvent = "ready" | "refused" | "timeout"
 
 export function bridgeState(
@@ -19,23 +19,43 @@ export function bridgeState(
   event: BridgeEvent
 ): BridgeState {
   if (event === "ready") return "ready"
-  if (state === "checking") return "missing"
+  if (event === "refused" && (state === "checking" || state === "missing"))
+    return "refused"
+  if (event === "timeout" && state === "checking") return "missing"
   return state
 }
 
 export function parseBridgeMessage(data: unknown): BridgeMessage | null {
   if (typeof data !== "object" || data === null || Array.isArray(data))
     return null
+  const prototype = Object.getPrototypeOf(data)
+  if (prototype !== Object.prototype && prototype !== null) return null
   const value = data as Record<string, unknown>
-  if (typeof value.id !== "string") return null
+  if (typeof value.id !== "string" || value.id.length > 100) return null
+  const hasKeys = (...fields: string[]) => {
+    const keys = Reflect.ownKeys(value)
+    return (
+      keys.length === fields.length + 2 &&
+      ["reviewDesk", "id", ...fields].every((field) => keys.includes(field))
+    )
+  }
   const { id, reviewDesk } = value
-  if (reviewDesk === "refused") return { reviewDesk, id }
-  if (reviewDesk === "ready" && typeof value.version === "string")
+  if (reviewDesk === "refused" && hasKeys()) return { reviewDesk, id }
+  if (
+    reviewDesk === "ready" &&
+    hasKeys("version") &&
+    typeof value.version === "string"
+  )
     return { reviewDesk, id, version: value.version }
-  if (reviewDesk === "capture-failed" && typeof value.error === "string")
+  if (
+    reviewDesk === "capture-failed" &&
+    hasKeys("error") &&
+    typeof value.error === "string"
+  )
     return { reviewDesk, id, error: value.error }
   if (
     reviewDesk === "captured" &&
+    hasKeys("dataUrl", "x", "y", "viewportWidth") &&
     typeof value.dataUrl === "string" &&
     value.dataUrl.startsWith("data:image/png;base64,") &&
     typeof value.x === "number" &&
@@ -93,5 +113,51 @@ export function cropOf(
     y: top,
     w: Math.max(0, right - left),
     h: Math.max(0, bottom - top),
+  }
+}
+
+export function captureGeometry(
+  box: Box,
+  visible: Box,
+  answer: Pick<
+    Extract<BridgeMessage, { reviewDesk: "captured" }>,
+    "x" | "y" | "viewportWidth"
+  >,
+  picture: { naturalWidth: number; naturalHeight: number }
+) {
+  const crop = cropOf(visible, answer, picture)
+  if (!box.width || !box.height || !crop.w || !crop.h) return null
+  const scale = picture.naturalWidth / answer.viewportWidth
+  const width = crop.w / scale
+  const height = crop.h / scale
+  return {
+    crop,
+    width,
+    height,
+    cut: {
+      x: (crop.x / scale - box.left - answer.x) / box.width,
+      y: (crop.y / scale - box.top - answer.y) / box.height,
+      w: width / box.width,
+      h: height / box.height,
+    },
+  }
+}
+
+export function captureErrorText(error: string): string {
+  switch (error) {
+    case "timeout":
+      return "A bővítmény nem válaszolt időben."
+    case "refused":
+      return "A bővítmény ezt a címet nem szolgálja ki."
+    case "empty":
+      return "A keretből most semmi nem látszik a képernyőn."
+    case "image":
+      return "A képet nem sikerült feldolgozni."
+    case "inactive":
+      return "A kép csak akkor készül el, ha ez a fül van elöl."
+    case "busy":
+      return "Túl sok kép készül egyszerre. Próbáld újra."
+    default:
+      return "A böngésző nem adott képet."
   }
 }
