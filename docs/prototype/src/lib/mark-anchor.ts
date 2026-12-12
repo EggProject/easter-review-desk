@@ -74,6 +74,15 @@ export function anchorCore() {
     }
   }
 
+  function intersect(rect: Box, clip: Box): Box | null {
+    const left = Math.max(rect.left, clip.left)
+    const top = Math.max(rect.top, clip.top)
+    const right = Math.min(rect.left + rect.width, clip.left + clip.width)
+    const bottom = Math.min(rect.top + rect.height, clip.top + clip.height)
+    if (right <= left || bottom <= top) return null
+    return { left, top, width: right - left, height: bottom - top }
+  }
+
   function enclosing<T extends AnchorNode>(
     element: T,
     rect: Box,
@@ -112,5 +121,5 @@ export function anchorCore() {
     return element
   }
 
-  return { selectorFor, fractionsIn, rectIn, enclosing, step }
+  return { selectorFor, fractionsIn, rectIn, intersect, enclosing, step }
 }

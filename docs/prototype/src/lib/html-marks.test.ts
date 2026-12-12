@@ -237,6 +237,16 @@ it("requires integer picture dimensions from one through twenty thousand", () =>
   }
 })
 
+it("accepts a picture at all three limits at once", () => {
+  const maximum = {
+    ...picture,
+    width: 20000,
+    height: 20000,
+    src: picture.src.padEnd(6000000, "A"),
+  }
+  expect(parseFrameMessage(maximum)).toEqual(maximum)
+})
+
 it("projects anchored marks in ascending order and flags the selected mark", () => {
   const first: Marker = {
     id: "first",

@@ -59,6 +59,18 @@ it("uses index one for a selector node without a parent", () => {
 
 const box = { left: 10, top: 20, width: 80, height: 40 }
 
+it("intersects overlapping boxes and drops boxes that have no area in common", () => {
+  const { intersect } = anchorCore()
+  expect(intersect(box, { left: 50, top: 10, width: 80, height: 30 })).toEqual({
+    left: 50,
+    top: 20,
+    width: 40,
+    height: 20,
+  })
+  expect(intersect(box, { ...box, left: 90 })).toBeNull()
+  expect(intersect(box, { ...box, top: 61 })).toBeNull()
+})
+
 it("converts offsets and dimensions relative to the box", () => {
   expect(
     fractionsIn({ left: 30, top: 40, width: 40, height: 10 }, box)

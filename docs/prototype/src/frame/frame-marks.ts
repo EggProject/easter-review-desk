@@ -1,4 +1,4 @@
-import type { anchorCore } from "@/lib/mark-anchor"
+import type { anchorCore, Box } from "@/lib/mark-anchor"
 import type { DeskMessage, FrameMessage } from "@/lib/html-marks"
 import type { toPng as png } from "html-to-image"
 
@@ -18,7 +18,6 @@ export function frameMarks(
   let marks: Marks = { desk: "marks", marks: [], draft: null, visible: true }
   let picking = false
   let outline: Element | null = null
-  let keyboard: Element | null = null
   let drag: {
     id: number
     startX: number
@@ -69,12 +68,7 @@ export function frameMarks(
       return null
     }
   }
-  function box(
-    rect: { left: number; top: number; width: number; height: number },
-    selected: boolean,
-    dashed: boolean,
-    number?: number
-  ) {
+  function box(rect: Box, selected: boolean, dashed: boolean, number?: number) {
     const node = document.createElement("div")
     node.style.cssText = `position:fixed;box-sizing:border-box;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border:${selected ? 3 : 2}px ${dashed ? "dashed" : "solid"} #d32f2f;`
     if (number !== undefined) {
@@ -85,6 +79,45 @@ export function frameMarks(
       node.appendChild(badge)
     }
     shadow.appendChild(node)
+  }
+  function clippedRect(fractions: Rect, element: Element): Box | null {
+    let rect = core.rectIn(fractions, element.getBoundingClientRect())
+    const position = getComputedStyle(element).position
+    if (position === "fixed") return rect
+    let needsContainingBlock = position === "absolute"
+    for (
+      let ancestor = element.parentElement;
+      ancestor &&
+      ancestor !== document.body &&
+      ancestor !== document.documentElement;
+      ancestor = ancestor.parentElement
+    ) {
+      const style = getComputedStyle(ancestor)
+      if (style.position !== "static") needsContainingBlock = false
+      if (
+        !needsContainingBlock &&
+        (style.overflowX !== "visible" || style.overflowY !== "visible")
+      ) {
+        const intersection = core.intersect(
+          rect,
+          ancestor.getBoundingClientRect()
+        )
+        if (!intersection) return null
+        rect = intersection
+      }
+      if (style.position === "fixed") break
+      if (style.position === "absolute") needsContainingBlock = true
+    }
+    return rect
+  }
+  function outlinedElement() {
+    if (
+      outline &&
+      document.body.contains(outline) &&
+      outline.getClientRects().length
+    )
+      return outline
+    return null
   }
   // The rectangle of a drag in progress, or null while the pointer has moved less than a click allows.
   function draggedRect() {
@@ -109,27 +142,24 @@ export function frameMarks(
       const element = find(mark.selector)
       if (!element) continue
       found.push(mark.id)
-      if (marks.visible)
-        box(
-          core.rectIn(mark, element.getBoundingClientRect()),
-          mark.selected,
-          false,
-          mark.n
-        )
+      if (marks.visible) {
+        const rect = clippedRect(mark, element)
+        if (rect) box(rect, mark.selected, false, mark.n)
+      }
     }
     if (marks.draft) {
       const element = find(marks.draft.selector)
-      if (element)
-        box(
-          core.rectIn(marks.draft, element.getBoundingClientRect()),
-          true,
-          true
-        )
+      if (element) {
+        const rect = clippedRect(marks.draft, element)
+        if (rect) box(rect, true, true)
+      }
     }
     const dragged = draggedRect()
     if (dragged) box(dragged, false, true)
-    else if (picking && outline?.getClientRects().length)
-      box(outline.getBoundingClientRect(), false, true)
+    else if (picking) {
+      const current = outlinedElement()
+      if (current) box(current.getBoundingClientRect(), false, true)
+    }
     const status = JSON.stringify([window.innerWidth, [...found].sort()])
     if (status !== lastStatus) {
       lastStatus = status
@@ -174,6 +204,22 @@ export function frameMarks(
     )
     sendDraft(element, core.fractionsIn(rect, element.getBoundingClientRect()))
   }
+  function nextOutlined(
+    start: Element,
+    direction: Direction
+  ): Element | undefined {
+    if (direction === "ArrowDown")
+      return Array.from(start.children).find(
+        (child) => child.getClientRects().length
+      )
+    let next = start
+    while (true) {
+      const step = core.step(next, direction, document.body)
+      if (step === next) return
+      if (step.getClientRects().length) return step
+      next = step
+    }
+  }
   function key(event: KeyboardEvent) {
     if (event.ctrlKey || event.altKey || event.metaKey) return false
     const directions = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
@@ -186,20 +232,13 @@ export function frameMarks(
     if (event.type !== "keydown") return true
     const active = document.activeElement
     const start =
-      keyboard ??
+      outlinedElement() ??
       (active && document.body.contains(active) ? active : document.body)
     if (directions.includes(event.key)) {
-      let next = start
-      while (true) {
-        const step = core.step(next, event.key as Direction, document.body)
-        if (step === next) break
-        next = step
-        if (next.getClientRects().length) {
-          keyboard = next
-          outline = next
-          schedule()
-          break
-        }
+      const next = nextOutlined(start, event.key as Direction)
+      if (next) {
+        outline = next
+        schedule()
       }
     } else if (event.key === "Enter")
       sendDraft(start, { x: 0, y: 0, w: 1, h: 1 })
@@ -211,7 +250,9 @@ export function frameMarks(
     event.preventDefault()
     event.stopImmediatePropagation()
     if (!(event instanceof PointerEvent)) return
+    if (drag && drag.id !== event.pointerId) return
     if (event.type === "pointerdown") {
+      if (!event.isPrimary || event.button !== 0) return
       drag = {
         id: event.pointerId,
         startX: event.clientX,
@@ -220,21 +261,21 @@ export function frameMarks(
         y: event.clientY,
       }
       document.documentElement.setPointerCapture(event.pointerId)
-    }
-    if (event.type === "pointermove" || event.type === "pointerup") {
+    } else if (event.type === "pointermove" || event.type === "pointerup") {
       outline = target(event.clientX, event.clientY)
-      if (drag && drag.id === event.pointerId) {
+      if (drag) {
         drag.x = event.clientX
         drag.y = event.clientY
+        if (event.type === "pointerup") finish()
       }
       schedule()
-    }
-    if (
+    } else if (
       drag &&
-      drag.id === event.pointerId &&
-      ["pointerup", "pointercancel", "lostpointercapture"].includes(event.type)
-    )
-      finish()
+      (event.type === "pointercancel" || event.type === "lostpointercapture")
+    ) {
+      drag = null
+      schedule()
+    }
   }
   function mode(value: boolean) {
     if (picking === value) return
@@ -249,18 +290,17 @@ export function frameMarks(
       document.documentElement.style.touchAction = oldTouchAction
       drag = null
       outline = null
-      keyboard = null
       schedule()
     }
   }
   async function capture(message: Extract<DeskMessage, { desk: "capture" }>) {
     const element = find(message.selector)
-    if (!toPng || !element) {
+    const width = document.body.scrollWidth
+    const height = document.body.scrollHeight
+    if (!toPng || !element || width > 20000 || height > 20000) {
       post({ desk: "picture-failed", request: message.request })
       return
     }
-    const width = document.body.scrollWidth
-    const height = document.body.scrollHeight
     const body = document.body.getBoundingClientRect()
     const rect = core.rectIn(message, element.getBoundingClientRect())
     try {
@@ -269,8 +309,13 @@ export function frameMarks(
         skipFonts: true,
         width,
         height,
+        style: { margin: "0" },
         filter: (node) => node !== layer && node.tagName !== "SCRIPT",
       })
+      if (src.length > 6000000) {
+        post({ desk: "picture-failed", request: message.request })
+        return
+      }
       post({
         desk: "picture",
         request: message.request,

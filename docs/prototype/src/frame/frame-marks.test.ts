@@ -1,47 +1,35 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { anchorCore } from "@/lib/mark-anchor"
 import { frameMarks } from "./frame-marks"
+import { pageWithoutFrames, StubNode } from "./frame-test-page"
 
-type Listener = (event: { source: unknown; data: unknown }) => void
+const whole = { x: 0, y: 0, w: 1, h: 1 }
+const capture = {
+  desk: "capture",
+  request: 2,
+  selector: "body",
+  ...whole,
+} as const
+const png = "data:image/png;base64,AAAA"
 
-// A framed page that never gets an animation frame, the way a page that is off screen does not.
-function pageWithoutFrames(elements: Record<string, object[]> = {}) {
-  const posted: unknown[] = []
-  const listeners = new Map<string, Listener>()
-  const node = (): object => ({
-    style: {},
-    appendChild() {},
-    replaceChildren() {},
-    contains: () => false,
-    attachShadow: node,
-  })
-  const parent = { postMessage: (message: unknown) => posted.push(message) }
-  vi.stubGlobal("window", {
-    parent,
-    innerWidth: 390,
-    addEventListener: (name: string, listener: Listener) =>
-      listeners.set(name, listener),
-    setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
-  })
-  vi.stubGlobal("document", {
-    createElement: node,
-    documentElement: node(),
-    body: node(),
-    addEventListener() {},
-    querySelectorAll: (selector: string) => elements[selector] ?? [],
-  })
-  vi.stubGlobal("requestAnimationFrame", () => 1)
-  vi.stubGlobal("cancelAnimationFrame", () => {})
-  const Observer = class {
-    observe() {}
-  }
-  vi.stubGlobal("ResizeObserver", Observer)
-  vi.stubGlobal("MutationObserver", Observer)
+function pickingPage() {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), undefined)
+  page.send({ desk: "mode", picking: true })
   return {
-    posted,
-    send: (data: unknown) =>
-      listeners.get("message")?.({ source: parent, data }),
+    ...page,
+    drafts: () => page.posted.filter(({ desk }) => desk === "draft"),
   }
+}
+
+function add(parent: StubNode, id: string, box?: StubNode["box"]) {
+  const node = new StubNode("DIV", box)
+  node.id = id
+  return parent.appendChild(node)
+}
+
+function mark(selector: string, id: string) {
+  return { selector, id, n: 1, selected: false, ...whole }
 }
 
 afterEach(() => {
@@ -50,13 +38,8 @@ afterEach(() => {
 })
 
 it("reports which marks it found even when no animation frame comes", () => {
-  vi.useFakeTimers()
-  const box = { left: 10, top: 20, width: 100, height: 40 }
-  const summary = {
-    getClientRects: () => [box],
-    getBoundingClientRect: () => box,
-  }
-  const page = pageWithoutFrames({ "#summary": [summary] })
+  const page = pageWithoutFrames()
+  add(page.body, "summary")
   frameMarks(anchorCore(), undefined)
   expect(page.posted).toEqual([{ desk: "ready", width: 390 }])
 
@@ -64,34 +47,337 @@ it("reports which marks it found even when no animation frame comes", () => {
     desk: "marks",
     visible: true,
     draft: null,
-    marks: [
-      {
-        id: "m1",
-        n: 1,
-        selector: "#summary",
-        selected: false,
-        x: 0,
-        y: 0,
-        w: 1,
-        h: 1,
-      },
-      {
-        id: "m2",
-        n: 2,
-        selector: "#gone",
-        selected: false,
-        x: 0,
-        y: 0,
-        w: 1,
-        h: 1,
-      },
-    ],
+    marks: [mark("#summary", "m1"), mark("#gone", "m2")],
   })
-  vi.advanceTimersByTime(250)
+  page.draw()
 
   expect(page.posted.at(-1)).toEqual({
     desk: "status",
     width: 390,
     found: ["m1"],
   })
+})
+
+it("does not start a drag with the secondary button", () => {
+  const page = pickingPage()
+  page.pointer("pointerdown", { button: 2 })
+  page.pointer("pointerup", { button: 2 })
+  expect(page.html.setPointerCapture).not.toHaveBeenCalled()
+  expect(page.drafts()).toEqual([])
+})
+
+it("does not start a drag with a non-primary pointer", () => {
+  const page = pickingPage()
+  page.pointer("pointerdown", { pointerId: 2, isPrimary: false })
+  page.pointer("pointerup", { pointerId: 2, isPrimary: false })
+  expect(page.drafts()).toEqual([])
+  expect(page.html.setPointerCapture).not.toHaveBeenCalled()
+})
+
+it.each(["pointercancel", "lostpointercapture"])(
+  "drops a drag on %s and redraws",
+  (type) => {
+    const page = pickingPage()
+    page.pointer("pointerdown")
+    page.pointer("pointermove", { clientX: 45, clientY: 45 })
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain("width:30px")
+    page.pointer(type)
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain("width:100px")
+    expect(page.drafts()).toEqual([])
+    page.pointer("pointerup")
+    expect(page.drafts()).toEqual([])
+  }
+)
+
+it("posts one draft on release of the main button", () => {
+  const page = pickingPage()
+  page.pointer("pointerdown")
+  expect(page.drafts()).toEqual([])
+  page.pointer("pointerup")
+  expect(page.drafts()).toEqual([
+    {
+      desk: "draft",
+      anchor: { selector: "body", text: "" },
+      width: 390,
+      ...whole,
+    },
+  ])
+})
+
+it("keeps the active drag when another pointer or button is pressed", () => {
+  const page = pickingPage()
+  page.pointer("pointerdown")
+  page.pointer("pointerdown", { button: 2, clientX: 60 })
+  page.pointer("pointerdown", { pointerId: 2, isPrimary: false })
+  page.pointer("pointermove", { pointerId: 2, isPrimary: false, clientX: 60 })
+  page.pointer("pointerup", { pointerId: 2, isPrimary: false })
+  page.pointer("pointercancel", { pointerId: 2, isPrimary: false })
+  page.pointer("lostpointercapture", { pointerId: 2, isPrimary: false })
+  page.draw()
+  expect(page.shadow.children).toHaveLength(0)
+  expect(page.drafts()).toEqual([])
+  expect(page.html.setPointerCapture.mock.calls).toEqual([[1]])
+  page.pointer("pointerup", { clientX: 65, clientY: 45 })
+  expect(page.drafts()).toMatchObject([{ x: 0.05, y: 0.125, w: 0.5, h: 0.5 }])
+})
+
+it("marks the pointer outline after keyboard navigation", () => {
+  const page = pageWithoutFrames()
+  add(page.body, "first")
+  page.hit = add(page.body, "hovered")
+  frameMarks(anchorCore(), undefined)
+  page.send({ desk: "mode", picking: true })
+  page.key("ArrowDown")
+  page.pointer("pointermove")
+  page.key("Enter")
+  expect(page.posted.at(-1)).toMatchObject({
+    desk: "draft",
+    anchor: { selector: "#hovered" },
+  })
+})
+
+it("starts from the body after the outlined element is removed", () => {
+  const page = pickingPage()
+  add(page.body, "removed")
+  page.key("ArrowDown")
+  page.body.replaceChildren()
+  page.key("Enter")
+  expect(page.drafts()).toMatchObject([{ anchor: { selector: "body" } }])
+  page.draw()
+  expect(page.shadow.children).toHaveLength(0)
+})
+
+it("steps to the first child with a box", () => {
+  const page = pageWithoutFrames()
+  const panel = add(page.body, "panel")
+  add(panel, "hidden", null)
+  add(panel, "visible", { left: 10, top: 20, width: 43, height: 40 })
+  page.active = panel
+  frameMarks(anchorCore(), undefined)
+  page.send({ desk: "mode", picking: true })
+  page.key("ArrowDown")
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("width:43px")
+})
+
+it("steps from the pointer outline even when another element has focus", () => {
+  const page = pageWithoutFrames()
+  page.active = add(page.body, "focused")
+  const panel = add(page.body, "panel")
+  add(panel, "child")
+  page.hit = panel
+  frameMarks(anchorCore(), undefined)
+  page.send({ desk: "mode", picking: true })
+  page.pointer("pointermove")
+  page.key("ArrowDown")
+  page.key("Enter")
+  expect(page.posted.at(-1)).toMatchObject({
+    desk: "draft",
+    anchor: { selector: "#child" },
+  })
+})
+
+it("clips saved marks and the draft while reporting fully clipped marks as found", () => {
+  const page = pageWithoutFrames()
+  const panel = add(page.body, "panel")
+  panel.computedStyle.overflowY = "auto"
+  add(panel, "outside", { left: 120, top: 20, width: 100, height: 40 })
+  add(panel, "partial", { left: 60, top: 20, width: 100, height: 40 })
+  frameMarks(anchorCore(), undefined)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: { selector: "#partial", ...whole },
+    marks: [mark("#outside", "m1"), mark("#partial", "m2")],
+  })
+  page.draw()
+  expect(page.posted.at(-1)).toEqual({
+    desk: "status",
+    width: 390,
+    found: ["m1", "m2"],
+  })
+  const styles = page.shadow.children.map((node) => node.style.cssText)
+  expect(styles).toEqual([
+    expect.stringContaining("width:50px"),
+    expect.stringContaining("width:50px"),
+  ])
+})
+
+it("intersects every clipping ancestor below the body", () => {
+  const page = pageWithoutFrames()
+  page.body.box = { left: 0, top: 0, width: 10, height: 10 }
+  page.body.computedStyle.overflowY = "hidden"
+  const outer = add(page.body, "outer", {
+    left: 20,
+    top: 20,
+    width: 80,
+    height: 50,
+  })
+  outer.computedStyle.overflowX = "hidden"
+  const inner = add(outer, "inner", {
+    left: 10,
+    top: 30,
+    width: 100,
+    height: 50,
+  })
+  inner.computedStyle.overflowY = "auto"
+  add(inner, "target", { left: 10, top: 10, width: 120, height: 80 })
+  frameMarks(anchorCore(), undefined)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain(
+    "left:20px;top:30px;width:80px;height:40px;"
+  )
+})
+
+it.each([
+  {
+    position: "fixed",
+    parentPosition: "relative",
+    panelPosition: "relative",
+    width: 100,
+  },
+  {
+    position: "absolute",
+    parentPosition: "static",
+    panelPosition: "static",
+    width: 100,
+  },
+  {
+    position: "absolute",
+    parentPosition: "relative",
+    panelPosition: "static",
+    width: 50,
+  },
+  {
+    position: "absolute",
+    parentPosition: "static",
+    panelPosition: "relative",
+    width: 50,
+  },
+])(
+  "clips a mark with position $position through $parentPosition and $panelPosition ancestors",
+  ({ position, parentPosition, panelPosition, width }) => {
+    const page = pageWithoutFrames()
+    const panel = add(page.body, "panel")
+    panel.computedStyle = {
+      position: panelPosition,
+      overflowX: "hidden",
+      overflowY: "visible",
+    }
+    const parent = add(panel, "parent")
+    parent.computedStyle.position = parentPosition
+    const target = add(parent, "target", {
+      left: 60,
+      top: 20,
+      width: 100,
+      height: 40,
+    })
+    target.computedStyle.position = position
+    frameMarks(anchorCore(), undefined)
+    page.send({
+      desk: "marks",
+      visible: true,
+      draft: null,
+      marks: [mark("#target", "m1")],
+    })
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain(`width:${width}px`)
+  }
+)
+
+it("skips every clipper outside a fixed ancestor", () => {
+  const page = pageWithoutFrames()
+  const panel = add(page.body, "panel")
+  panel.computedStyle.overflowX = "hidden"
+  panel.computedStyle.position = "relative"
+  const parent = add(panel, "parent")
+  parent.computedStyle.position = "fixed"
+  add(parent, "target", { left: 60, top: 20, width: 100, height: 40 })
+  frameMarks(anchorCore(), undefined)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("width:100px")
+})
+
+it("skips a static clipper outside an absolutely positioned ancestor", () => {
+  const page = pageWithoutFrames()
+  const panel = add(page.body, "panel")
+  panel.computedStyle.overflowX = "hidden"
+  const parent = add(panel, "parent")
+  parent.computedStyle.position = "absolute"
+  add(parent, "target", { left: 60, top: 20, width: 100, height: 40 })
+  frameMarks(anchorCore(), undefined)
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [mark("#target", "m1")],
+  })
+  page.draw()
+  expect(page.shadow.children[0]?.style.cssText).toContain("width:100px")
+})
+
+it("captures the body with no margin and accepts the exact limits", async () => {
+  const page = pageWithoutFrames()
+  page.body.scrollWidth = 20000
+  page.body.scrollHeight = 20000
+  const src = png.padEnd(6000000, "A")
+  const toPng = vi.fn().mockResolvedValue(src)
+  frameMarks(anchorCore(), toPng)
+  page.send(capture)
+  await Promise.resolve()
+  expect(toPng).toHaveBeenCalledWith(
+    page.body,
+    expect.objectContaining({
+      style: { margin: "0" },
+      width: 20000,
+      height: 20000,
+    })
+  )
+  expect(page.posted.at(-1)).toMatchObject({
+    desk: "picture",
+    request: 2,
+    width: 20000,
+    height: 20000,
+  })
+  const picture = page.posted.at(-1)
+  expect(picture?.desk === "picture" && picture.src.length).toBe(6000000)
+})
+
+it.each(["scrollWidth", "scrollHeight"] as const)(
+  "rejects an oversized body %s before starting capture",
+  async (dimension) => {
+    const page = pageWithoutFrames()
+    page.body[dimension] = 20001
+    const toPng = vi.fn().mockResolvedValue(png)
+    frameMarks(anchorCore(), toPng)
+    page.send(capture)
+    await Promise.resolve()
+    expect(toPng).not.toHaveBeenCalled()
+    expect(page.posted.at(-1)).toEqual({ desk: "picture-failed", request: 2 })
+  }
+)
+
+it("reports a picture failure when the PNG data URL is too long", async () => {
+  const page = pageWithoutFrames()
+  const toPng = vi.fn().mockResolvedValue(png.padEnd(6000001, "A"))
+  frameMarks(anchorCore(), toPng)
+  page.send(capture)
+  await Promise.resolve()
+  const response = page.posted.at(-1)
+  expect(response?.desk).toBe("picture-failed")
+  expect(response).toEqual({ desk: "picture-failed", request: 2 })
 })
