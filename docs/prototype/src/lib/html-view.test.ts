@@ -1,6 +1,6 @@
-import { expect, it } from "vitest"
-import { frameMarks } from "@/frame/frame-marks"
-import { bundleDocument, framedDocument } from "./html-view"
+import { afterEach, expect, it, vi } from "vitest"
+import { pageWithoutFrames } from "@/frame/frame-test-page"
+import { bundleDocument, escapeScriptText, framedDocument } from "./html-view"
 import type { HtmlBundle } from "./types"
 
 function documentWith(files: HtmlBundle["files"]) {
@@ -74,34 +74,122 @@ it("preserves dollar tokens in embedded file content", () => {
   ).toBe('<script>const tokens = "$& $1"</script>')
 })
 
-it("adds standalone scripts after the page content", () => {
-  const bundle: HtmlBundle = {
-    id: "example",
-    flavor: "prototype",
-    entry: "index.html",
-    files: { "index.html": "<body><p>$&</p></body>" },
-    widths: [390],
-  }
-  const result = framedDocument(bundle)
-  expect(result.startsWith("<body><p>$&</p><script>")).toBe(true)
-  expect(result.endsWith("</script></body>")).toBe(true)
-  const scripts = [...result.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-  expect(scripts).toHaveLength(2)
-  for (const script of scripts)
-    expect(script[1].toLowerCase()).not.toContain("</script")
-  expect(typeof new Function("return (" + frameMarks.toString() + ")")()).toBe(
-    "function"
+const token = "0123456789abcdef0123456789abcdef"
+function frameDocument(html: string) {
+  return framedDocument(
+    {
+      id: "example",
+      flavor: "prototype",
+      entry: "index.html",
+      files: { "index.html": html },
+      widths: [390],
+    },
+    token
   )
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it.each([
+  ["<!doctype html><script>page()</script>", "<!doctype html>"],
+  [
+    "\uFEFF  <!-- heading -->\n<!DOCTYPE html><p>Text</p>",
+    "\uFEFF  <!-- heading -->\n<!DOCTYPE html>",
+  ],
+  ["<html><body>Text</body></html>", ""],
+  ["<!-- no doctype --> <p>Text</p><!-- <!doctype html> -->", ""],
+])("inserts the script at the document start", (html, prefix) => {
+  const result = frameDocument(html)
+  expect(result.startsWith(prefix + "<script>")).toBe(true)
+  expect(result.endsWith(html.slice(prefix.length))).toBe(true)
+  expect(result.match(/<script>/g)).toHaveLength(
+    html.includes("<script>") ? 2 : 1
+  )
+  expect(result).toContain(JSON.stringify(token))
+  if (html.includes("<script>"))
+    expect(result.indexOf("<script>")).toBeLessThan(
+      result.indexOf("<script>page()")
+    )
+})
+
+it("escapes every closing script prefix", () => {
+  expect(escapeScriptText("</script> </SCRIPT")).toBe("<\\/script> <\\/SCRIPT")
+})
+
+it("runs the injected script in an isolated scope", () => {
+  const page = pageWithoutFrames()
+  const html = frameDocument("<!doctype html><body></body>")
+  const script = html.slice(
+    html.indexOf("<script>") + 8,
+    html.indexOf("</script>")
+  )
+  const run = new Function(
+    "window",
+    "document",
+    "getComputedStyle",
+    "KeyboardEvent",
+    "PointerEvent",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "ResizeObserver",
+    "MutationObserver",
+    "exports",
+    "module",
+    "define",
+    script
+  )
+  run(
+    window,
+    document,
+    getComputedStyle,
+    KeyboardEvent,
+    PointerEvent,
+    requestAnimationFrame,
+    cancelAnimationFrame,
+    ResizeObserver,
+    MutationObserver,
+    {},
+    {},
+    Object.assign(() => {}, { amd: true })
+  )
+  expect(document.currentScript?.remove).toHaveBeenCalled()
+  expect(window).not.toHaveProperty("htmlToImage")
+  expect(page.posted).toEqual([{ desk: "ready", width: 390, token }])
+  page.send({
+    desk: "marks",
+    visible: true,
+    draft: null,
+    marks: [
+      {
+        id: "one",
+        n: 1,
+        selector: "body",
+        selected: false,
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+      },
+    ],
+  })
+  page.draw()
+  expect(page.shadow.children).toHaveLength(1)
 })
 
 it("leaves an empty framed document empty", () => {
   expect(
-    framedDocument({
-      id: "example",
-      flavor: "prototype",
-      entry: "missing",
-      files: {},
-      widths: [390],
-    })
+    framedDocument(
+      {
+        id: "example",
+        flavor: "prototype",
+        entry: "missing",
+        files: {},
+        widths: [390],
+      },
+      token
+    )
   ).toBe("")
 })

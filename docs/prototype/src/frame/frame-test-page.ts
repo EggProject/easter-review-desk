@@ -50,16 +50,29 @@ export class StubNode {
   }
 }
 
-class StubKey extends Event {
+class StubKey {
+  isTrusted = true
+  type = "keydown"
+  ctrlKey = false
+  altKey = false
+  metaKey = false
+  preventDefault() {}
+  stopImmediatePropagation() {}
   key: string
 
   constructor(key: string) {
-    super("keydown")
     this.key = key
   }
 }
 
-class StubPointer extends Event {
+class StubPointer {
+  isTrusted = true
+  type: string
+  preventDefault() {}
+  stopImmediatePropagation() {}
+  constructor(type: string) {
+    this.type = type
+  }
   pointerId = 1
   button = 0
   isPrimary = true
@@ -67,13 +80,14 @@ class StubPointer extends Event {
   clientY = 25
 }
 
-type Listener = (event: Event | { source: object; data: DeskMessage }) => void
+type Listener = (event: never) => void
 
 // The timer draws even when an off-screen frame gets no animation frames.
 export function pageWithoutFrames() {
   vi.useFakeTimers()
   const posted: FrameMessage[] = []
   const listeners = new Map<string, Listener>()
+  const documentListeners = new Map<string, () => void>()
   const html = new StubNode("HTML")
   const body = html.appendChild(new StubNode("BODY"))
   const shadow = new StubNode("SHADOW")
@@ -85,13 +99,22 @@ export function pageWithoutFrames() {
     html,
     shadow,
     posted,
+    parent,
+    listeners,
+    documentListeners,
     active: null as StubNode | null,
     hit: null as StubNode | null,
     send: (data: DeskMessage) =>
-      listeners.get("message")?.({ source: parent, data }),
-    key: (key: string) => listeners.get("keydown")?.(new StubKey(key)),
+      listeners.get("message")?.({
+        source: parent,
+        data,
+        isTrusted: true,
+      } as never),
+    key: (key: string) => listeners.get("keydown")?.(new StubKey(key) as never),
     pointer: (type: string, fields: Partial<StubPointer> = {}) =>
-      listeners.get(type)?.(Object.assign(new StubPointer(type), fields)),
+      listeners.get(type)?.(
+        Object.assign(new StubPointer(type), fields) as never
+      ),
     draw: () => vi.advanceTimersByTime(250),
   }
   vi.stubGlobal("window", {
@@ -107,10 +130,14 @@ export function pageWithoutFrames() {
       Object.assign(new StubNode(tag), { attachShadow: () => shadow }),
     documentElement: html,
     body,
+    readyState: "complete",
+    currentScript: { remove: vi.fn() },
     get activeElement() {
       return page.active
     },
-    addEventListener() {},
+    addEventListener(name: string, listener: () => void) {
+      documentListeners.set(name, listener)
+    },
     elementFromPoint: () => page.hit,
     querySelectorAll: (selector: string) => query(html, selector),
   })

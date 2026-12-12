@@ -1,8 +1,9 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import type { Ref } from "react"
 import { cn } from "cn"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { useHtmlFrame } from "./use-html-frame"
+import { frameToken } from "@/lib/html-marks"
 import { framedDocument } from "@/lib/html-view"
 import type { HtmlAnchor, HtmlBundle, MarkPicture, Marker } from "@/lib/types"
 
@@ -44,8 +45,11 @@ export type HtmlFrameProps = {
 }
 export function HtmlFrame(props: HtmlFrameProps) {
   const { bundle, title, width, className, tabIndex } = props
-  const { iframe, sync } = useHtmlFrame(props)
-  const srcDoc = useMemo(() => framedDocument(bundle), [bundle])
+  const [token] = useState(() =>
+    frameToken(crypto.getRandomValues(new Uint8Array(16)))
+  )
+  const { iframe, sync } = useHtmlFrame(props, token)
+  const srcDoc = useMemo(() => framedDocument(bundle, token), [bundle, token])
   return (
     <ScrollArea className="w-full">
       <div className={cn("w-fit border", width === "fit" && "w-full")}>

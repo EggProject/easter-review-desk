@@ -21,13 +21,27 @@ export function bundleDocument({ entry, files }: HtmlBundle): string {
   )
 }
 
-export function framedDocument(bundle: HtmlBundle): string {
+export function escapeScriptText(text: string): string {
+  return text.replace(/<\/(script)/gi, "<\\/$1")
+}
+
+function insertionIndex(document: string): number {
+  const prefix = /^(?:\uFEFF)?(?:\s|<!--[\s\S]*?-->)*<!doctype[^>]*>/i.exec(
+    document
+  )
+  return prefix ? prefix[0].length : 0
+}
+
+export function framedDocument(bundle: HtmlBundle, token: string): string {
   const document = bundleDocument(bundle)
   if (!document) return ""
-  const escape = (text: string) => text.replace(/<\/script/gi, "<\\/script")
-  const script = `(${frameMarks.toString()})((${anchorCore.toString()})(), self.htmlToImage && self.htmlToImage.toPng)`
-  const added = `<script>${escape(htmlToImage)}</script><script>${escape(script)}</script>`
-  const index = document.lastIndexOf("</body>")
-  if (index < 0) return document + added
+  const script = `(function() {
+    document.currentScript.remove();
+    const exports = {}, module = {}, define = undefined;
+    ${htmlToImage}
+    (${frameMarks.toString()})((${anchorCore.toString()})(), exports.toPng, ${JSON.stringify(token)});
+  })();`
+  const added = `<script>${escapeScriptText(script)}</script>`
+  const index = insertionIndex(document)
   return document.slice(0, index) + added + document.slice(index)
 }

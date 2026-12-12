@@ -4,9 +4,11 @@ import type { toPng as png } from "html-to-image"
 
 export function frameMarks(
   core: ReturnType<typeof anchorCore>,
-  toPng: typeof png | undefined
+  toPng: typeof png | undefined,
+  token: string
 ) {
-  if (window.parent === window) return
+  const parent = window.parent
+  if (parent === window) return
   type Marks = Extract<DeskMessage, { desk: "marks" }>
   type Rect = { x: number; y: number; w: number; h: number }
   type Direction = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight"
@@ -52,7 +54,7 @@ export function frameMarks(
   ]
   function post(message: FrameMessage) {
     // SHORTCUT: the prototype can be opened from a file, so the target origin is "*"; the real desk names its own origin.
-    window.parent.postMessage(message, "*")
+    parent.postMessage({ ...message, token }, "*")
   }
   function find(selector: string): Element | null {
     try {
@@ -113,7 +115,7 @@ export function frameMarks(
   function outlinedElement() {
     if (
       outline &&
-      document.body.contains(outline) &&
+      document.body?.contains(outline) &&
       outline.getClientRects().length
     )
       return outline
@@ -246,6 +248,7 @@ export function frameMarks(
     return true
   }
   function input(event: Event) {
+    if (!picking || !event.isTrusted || !document.body) return
     if (event instanceof KeyboardEvent && !key(event)) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -283,10 +286,7 @@ export function frameMarks(
     if (value) {
       oldTouchAction = document.documentElement.style.touchAction
       document.documentElement.style.touchAction = "none"
-      for (const name of events)
-        window.addEventListener(name, input, { capture: true, passive: false })
     } else {
-      for (const name of events) window.removeEventListener(name, input, true)
       document.documentElement.style.touchAction = oldTouchAction
       drag = null
       outline = null
@@ -294,6 +294,10 @@ export function frameMarks(
     }
   }
   async function capture(message: Extract<DeskMessage, { desk: "capture" }>) {
+    if (!document.body) {
+      post({ desk: "picture-failed", request: message.request })
+      return
+    }
     const element = find(message.selector)
     const width = document.body.scrollWidth
     const height = document.body.scrollHeight
@@ -331,8 +335,10 @@ export function frameMarks(
       post({ desk: "picture-failed", request: message.request })
     }
   }
+  for (const name of events)
+    window.addEventListener(name, input, { capture: true, passive: false })
   window.addEventListener("message", (event: MessageEvent<DeskMessage>) => {
-    if (event.source !== window.parent || !event.data) return
+    if (!event.isTrusted || event.source !== parent || !event.data) return
     const message = event.data
     if (message.desk === "marks") {
       marks = message
@@ -358,6 +364,9 @@ export function frameMarks(
     subtree: true,
     attributes: true,
   })
-  post({ desk: "ready", width: window.innerWidth })
+  const ready = () => post({ desk: "ready", width: window.innerWidth })
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", ready, { once: true })
+  else ready()
   schedule()
 }

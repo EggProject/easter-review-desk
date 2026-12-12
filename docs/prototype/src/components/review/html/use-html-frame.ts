@@ -16,13 +16,14 @@ function useAnswers(
   iframe: FrameRef,
   pending: PendingRef,
   sync: () => void,
-  props: HtmlFrameProps
+  props: HtmlFrameProps,
+  token: string
 ) {
   const { onDraft, onDraftCancel, onStatus } = props
   useEffect(() => {
     function receive(event: MessageEvent) {
       if (event.source !== iframe.current?.contentWindow) return
-      const message = parseFrameMessage(event.data)
+      const message = parseFrameMessage(event.data, token)
       if (!message) return
       if (message.desk === "ready") sync()
       else if (message.desk === "status")
@@ -45,7 +46,7 @@ function useAnswers(
     }
     window.addEventListener("message", receive)
     return () => window.removeEventListener("message", receive)
-  }, [iframe, pending, sync, onDraft, onDraftCancel, onStatus])
+  }, [iframe, pending, sync, onDraft, onDraftCancel, onStatus, token])
   useEffect(
     () => () => {
       if (pending.current) {
@@ -90,7 +91,7 @@ function useHandle(
   )
 }
 const emptyMarks: NonNullable<HtmlFrameProps["marks"]> = []
-export function useHtmlFrame(props: HtmlFrameProps) {
+export function useHtmlFrame(props: HtmlFrameProps, token: string) {
   const {
     ref,
     marks = emptyMarks,
@@ -116,7 +117,7 @@ export function useHtmlFrame(props: HtmlFrameProps) {
   useEffect(() => {
     sync()
   }, [sync])
-  useAnswers(iframe, pending, sync, props)
+  useAnswers(iframe, pending, sync, props, token)
   useHandle(ref, iframe, pending, post)
   return { iframe, sync }
 }

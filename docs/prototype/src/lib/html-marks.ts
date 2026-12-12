@@ -92,8 +92,17 @@ function readFound(value: unknown): string[] | undefined {
   return found
 }
 
-export function parseFrameMessage(data: unknown): FrameMessage | undefined {
-  if (!isRecord(data)) return
+export function frameToken(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    ""
+  )
+}
+
+export function parseFrameMessage(
+  data: unknown,
+  token: string
+): FrameMessage | undefined {
+  if (!isRecord(data) || data.token !== token) return
   const { desk, width, request } = data
   switch (desk) {
     case "ready":

@@ -2,10 +2,19 @@ import { expect, it } from "vitest"
 import {
   deskMarks,
   offeredWidth,
-  parseFrameMessage,
+  parseFrameMessage as parse,
+  frameToken,
   sameWidth,
 } from "./html-marks"
 import type { Marker } from "./types"
+
+const token = "0123456789abcdef0123456789abcdef"
+function parseFrameMessage(data: unknown) {
+  return parse(
+    typeof data === "object" && data !== null ? { ...data, token } : data,
+    token
+  )
+}
 
 const rect = { x: 0.1, y: 0.25, w: 0.5, h: 0.75 }
 const anchor = { selector: "#summary", text: "Summary" }
@@ -275,4 +284,23 @@ it("projects anchored marks in ascending order and flags the selected mark", () 
     false
   )
   expect(markers[0]).toBe(last)
+})
+
+it("requires the token on each message type", () => {
+  for (const message of [
+    ready,
+    status,
+    draft,
+    draftCancel,
+    picture,
+    pictureFailed,
+  ]) {
+    expect(parse({ ...message, token }, token)).toEqual(message)
+    expect(parse(message, token)).toBeUndefined()
+    expect(parse({ ...message, token: "other" }, token)).toBeUndefined()
+  }
+})
+
+it("formats bytes as lowercase hexadecimal", () => {
+  expect(frameToken(new Uint8Array([0, 1, 15, 16, 255]))).toBe("00010f10ff")
 })
