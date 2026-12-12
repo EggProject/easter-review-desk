@@ -1,0 +1,19 @@
+{
+  "name": "review-desk-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "wxt build",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "vitest run",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3",
+    "typescript": "~6.0.2",
+    "vite": "^8",
+    "vitest": "^5",
+    "wxt": "^0.21.5"
+  }
+}

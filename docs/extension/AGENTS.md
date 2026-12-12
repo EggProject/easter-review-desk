@@ -1,0 +1,15 @@
+# Review Desk extension conventions
+
+- Write code, comments, and tests in English. A comment explains why a decision
+  was made. Avoid em dashes, spaced en dashes, and double hyphens as punctuation.
+- Keep pure logic and its tests together in `lib/`. Keep service worker and
+  content script behavior testable with fake browser APIs, windows, and timers.
+  The files in `entrypoints/` only wire the WXT and browser APIs to that logic.
+- The message protocol in `lib/messages.ts` is the contract with
+  `docs/prototype/src/lib/capture-bridge.ts`. Preserve its directions and
+  fields when making changes.
+- Retain Chrome Manifest V3 and the loopback origin restrictions. The host
+  permission for all sites lets Chrome capture the viewport without a toolbar
+  action.
+- Run `npm run format:check`, `npm run typecheck`, `npm run test`,
+  `npm run build`, and `ls .output/chrome-mv3/manifest.json`.
