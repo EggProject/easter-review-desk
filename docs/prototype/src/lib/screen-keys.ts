@@ -27,19 +27,21 @@ export function keyWasHandled(
   return defaultPrevented && focus !== "disabled-button"
 }
 
+type ScreenKeyEvent = {
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  repeat: boolean
+}
+
 export function keyEventPasses({
   key,
   ctrlKey,
   metaKey,
   altKey,
   repeat,
-}: {
-  key: string
-  ctrlKey: boolean
-  metaKey: boolean
-  altKey: boolean
-  repeat: boolean
-}): boolean {
+}: ScreenKeyEvent): boolean {
   if (repeat || metaKey) return false
   if (altKey) return /^[^\p{L}\p{Nd}]$/u.test(key)
   return !ctrlKey
@@ -71,4 +73,27 @@ export function screenTakesKey(key: string, focus: KeyFocus): boolean {
   if (focus === "button" || focus === "disabled-button")
     return !BUTTON_KEYS.has(key)
   return true
+}
+
+export function screenKeyHandler({
+  taken,
+  defaultPrevented,
+  focus,
+  event,
+  modalOpen,
+  keys,
+}: {
+  taken: boolean
+  defaultPrevented: boolean
+  focus: KeyFocus
+  event: ScreenKeyEvent
+  modalOpen: boolean
+  keys: Record<string, () => void>
+}): (() => void) | undefined {
+  if (taken) return undefined
+  if (keyWasHandled(defaultPrevented, focus)) return undefined
+  if (!keyEventPasses(event)) return undefined
+  if (!screenTakesKey(event.key, focus)) return undefined
+  if (modalOpen) return undefined
+  return findKeyHandler(keys, event.key)
 }

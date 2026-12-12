@@ -1,10 +1,7 @@
 import { useEffect, useRef } from "react"
 import {
   classifyKeyFocus,
-  findKeyHandler,
-  keyEventPasses,
-  keyWasHandled,
-  screenTakesKey,
+  screenKeyHandler,
   type KeyFocus,
 } from "@/lib/screen-keys"
 
@@ -24,17 +21,21 @@ export function useScreenKeys(keys: Record<string, () => void>) {
   }, [keys])
   useEffect(() => {
     function handle(event: KeyboardEvent) {
+      const { key, ctrlKey, metaKey, altKey, repeat, defaultPrevented } = event
       const focus = keyFocus(event.target)
-      if (taken.has(event) || keyWasHandled(event.defaultPrevented, focus))
-        return
-      if (!keyEventPasses(event) || !screenTakesKey(event.key, focus)) return
-      if (
+      const modalOpen = Boolean(
         document.querySelector(
           '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="alert-dialog-content"]'
         )
       )
-        return
-      const handler = findKeyHandler(current.current, event.key)
+      const handler = screenKeyHandler({
+        taken: taken.has(event),
+        defaultPrevented,
+        focus,
+        event: { key, ctrlKey, metaKey, altKey, repeat },
+        modalOpen,
+        keys: current.current,
+      })
       if (handler) {
         taken.add(event)
         event.preventDefault()

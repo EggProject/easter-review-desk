@@ -2,9 +2,11 @@ import { useCallback, useEffect, useImperativeHandle, useRef } from "react"
 import type { Ref, RefObject } from "react"
 import {
   deskMarks,
+  frameMessagesToPost,
   parseFrameMessage,
   updatePictureRequest,
   type DeskMessage,
+  type LastPostedFrameState,
   type PictureRequestEvent,
 } from "@/lib/html-marks"
 import type { HtmlFrameHandle, HtmlFrameProps, Target } from "./html-frame"
@@ -111,7 +113,7 @@ export function useHtmlFrame(props: HtmlFrameProps, token: string) {
     picking = false,
   } = props
   const iframe = useRef<HTMLIFrameElement>(null)
-  const lastPosted = useRef<{ marks?: string; picking?: boolean }>({})
+  const lastPosted = useRef<LastPostedFrameState>({})
   const post = useCallback((message: DeskMessage) => {
     const page = iframe.current?.contentWindow
     if (!page) return false
@@ -128,12 +130,9 @@ export function useHtmlFrame(props: HtmlFrameProps, token: string) {
       }
       const serialized = JSON.stringify(message)
       const last = lastPosted.current
-      if ((force || serialized !== last.marks) && post(message))
-        last.marks = serialized
-      if (
-        (force || picking !== last.picking) &&
-        post({ desk: "mode", picking })
-      )
+      const messages = frameMessagesToPost(last, serialized, picking, force)
+      if (messages.marks && post(message)) last.marks = serialized
+      if (messages.mode && post({ desk: "mode", picking }))
         last.picking = picking
     },
     [post, marks, selectedId, draft, marksVisible, picking]

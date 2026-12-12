@@ -5,6 +5,7 @@ import {
   noteEscapeCancels,
   keyEventPasses,
   keyWasHandled,
+  screenKeyHandler,
   screenTakesKey,
 } from "./screen-keys"
 
@@ -15,6 +16,69 @@ const keyEvent = {
   altKey: false,
   repeat: false,
 }
+
+describe("screenKeyHandler", () => {
+  const handler = () => undefined
+  const input = {
+    taken: false,
+    defaultPrevented: false,
+    focus: "other",
+    event: { ...keyEvent, key: "J" },
+    modalOpen: false,
+    keys: { j: handler },
+  } as const
+
+  it("ignores an event taken by another listener", () => {
+    expect(screenKeyHandler({ ...input, taken: true })).toBeUndefined()
+    expect(
+      screenKeyHandler({
+        ...input,
+        taken: true,
+        defaultPrevented: true,
+        focus: "disabled-button",
+      })
+    ).toBeUndefined()
+  })
+
+  it("honors a prevented default except on a disabled button", () => {
+    const prevented = { ...input, defaultPrevented: true }
+    expect(screenKeyHandler(prevented)).toBeUndefined()
+    expect(screenKeyHandler({ ...prevented, focus: "disabled-button" })).toBe(
+      handler
+    )
+  })
+
+  it("ignores a key event that does not pass", () => {
+    expect(
+      screenKeyHandler({ ...input, event: { ...input.event, repeat: true } })
+    ).toBeUndefined()
+  })
+
+  it("ignores a key kept by the focused element", () => {
+    expect(screenKeyHandler({ ...input, focus: "field" })).toBeUndefined()
+  })
+
+  it("ignores a key while a modal is open", () => {
+    expect(screenKeyHandler({ ...input, modalOpen: true })).toBeUndefined()
+  })
+
+  it("returns undefined for a key without a screen handler", () => {
+    expect(
+      screenKeyHandler({ ...input, event: { ...input.event, key: "k" } })
+    ).toBeUndefined()
+  })
+
+  it("returns the screen handler regardless of key case", () => {
+    expect(screenKeyHandler(input)).toBe(handler)
+    expect(
+      screenKeyHandler({
+        ...input,
+        keys: { J: handler },
+        event: { ...input.event, key: "j" },
+      })
+    ).toBe(handler)
+  })
+})
 
 describe("keyEventPasses", () => {
   it("rejects repeating events", () => {

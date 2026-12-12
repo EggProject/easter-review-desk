@@ -1,6 +1,7 @@
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import {
   deskMarks,
+  frameMessagesToPost,
   offeredWidth,
   parseFrameMessage as parse,
   frameToken,
@@ -32,6 +33,57 @@ const picture = {
   ...rect,
 } as const
 const pictureFailed = { desk: "picture-failed", request: 2 } as const
+
+describe("frameMessagesToPost", () => {
+  const marks = JSON.stringify({
+    desk: "marks",
+    marks: [],
+    draft: null,
+    visible: true,
+  })
+  const last = { marks, picking: false }
+
+  it("posts both messages when neither has been posted", () => {
+    expect(frameMessagesToPost({}, marks, false, false)).toEqual({
+      marks: true,
+      mode: true,
+    })
+  })
+
+  it("posts nothing when both messages match the last posted values", () => {
+    expect(frameMessagesToPost(last, marks, false, false)).toEqual({
+      marks: false,
+      mode: false,
+    })
+  })
+
+  it("posts only marks when the marks message changes", () => {
+    const hidden = JSON.stringify({
+      desk: "marks",
+      marks: [],
+      draft: null,
+      visible: false,
+    })
+    expect(frameMessagesToPost(last, hidden, false, false)).toEqual({
+      marks: true,
+      mode: false,
+    })
+  })
+
+  it("posts only mode when picking changes", () => {
+    expect(frameMessagesToPost(last, marks, true, false)).toEqual({
+      marks: false,
+      mode: true,
+    })
+  })
+
+  it("posts both messages when forced", () => {
+    expect(frameMessagesToPost(last, marks, false, true)).toEqual({
+      marks: true,
+      mode: true,
+    })
+  })
+})
 
 it("resolves the waiting request with null when a new one starts", () => {
   const first = { request: 1 }

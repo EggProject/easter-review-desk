@@ -42,6 +42,20 @@ export type DeskMessage =
   | { desk: "reveal"; id: string }
   | ({ desk: "capture"; request: number; selector: string } & Rect)
 
+export type LastPostedFrameState = { marks?: string; picking?: boolean }
+
+export function frameMessagesToPost(
+  last: LastPostedFrameState,
+  serializedMarks: string,
+  picking: boolean,
+  force: boolean
+): { marks: boolean; mode: boolean } {
+  return {
+    marks: force || serializedMarks !== last.marks,
+    mode: force || picking !== last.picking,
+  }
+}
+
 export type PictureRequestEvent<Pending> =
   | { desk: "start"; pending: Pending }
   | Extract<FrameMessage, { desk: "picture" | "picture-failed" }>
