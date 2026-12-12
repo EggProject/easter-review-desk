@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
+import { parseFrameMessage } from "@/lib/html-marks"
 import { anchorCore } from "@/lib/mark-anchor"
 import { frameMarks } from "./frame-marks"
 import { pageWithoutFrames, StubNode } from "./frame-test-page"
@@ -38,11 +39,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it("posts a ready message the desk accepts while the frame has no width yet", () => {
+  const page = pageWithoutFrames()
+  Object.assign(window, { innerWidth: 0 })
+  frameMarks(anchorCore(), undefined, token)
+  expect(parseFrameMessage(page.posted[0], token)).toEqual({ desk: "ready" })
+})
+
 it("reports which marks it found even when no animation frame comes", () => {
   const page = pageWithoutFrames()
   add(page.body, "summary")
   frameMarks(anchorCore(), undefined, token)
-  expect(page.posted).toEqual([{ desk: "ready", width: 390, token }])
+  expect(page.posted).toEqual([{ desk: "ready", token }])
 
   page.send({
     desk: "marks",
@@ -426,5 +434,5 @@ it("waits for parsing and rejects capture before the body exists", () => {
   page.send(capture)
   expect(page.posted).toEqual([{ desk: "picture-failed", request: 2, token }])
   page.documentListeners.get("DOMContentLoaded")?.()
-  expect(page.posted.at(-1)).toEqual({ desk: "ready", width: 390, token })
+  expect(page.posted.at(-1)).toEqual({ desk: "ready", token })
 })

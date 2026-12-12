@@ -2,17 +2,19 @@ import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type { Passage, TextReview } from "@/lib/types"
 import { TextMarkList } from "./text-mark-list"
 
+function focusNote(element: HTMLTextAreaElement | null) {
+  element?.focus()
+}
+
 export function TextMarkArea({
   review,
   draft,
-  waiting,
   form,
   selectedId,
   selectMark,
 }: {
   review: TextReview
   draft: Passage | null
-  waiting: boolean
   form: {
     note: string
     setNote(value: string): void
@@ -24,9 +26,9 @@ export function TextMarkArea({
 }) {
   return (
     <>
-      {draft && waiting && (
+      {draft && (
         <PictureMarkForm
-          noteRef={(element) => element?.focus()}
+          noteRef={focusNote}
           note={form.note}
           setNote={form.setNote}
           onCancel={form.closeForm}

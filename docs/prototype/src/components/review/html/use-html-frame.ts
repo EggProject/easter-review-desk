@@ -14,18 +14,23 @@ type PendingRef = RefObject<Pending | null>
 type FrameRef = RefObject<HTMLIFrameElement | null>
 function useAnswers(
   iframe: FrameRef,
-  pending: PendingRef,
-  sync: () => void,
+  sync: (force?: boolean) => void,
   props: HtmlFrameProps,
   token: string
 ) {
+  const pending = useRef<Pending | null>(null)
   const { onDraft, onDraftCancel, onStatus } = props
+  const latest = useRef({ onDraft, onDraftCancel, onStatus, sync })
+  useEffect(() => {
+    latest.current = { onDraft, onDraftCancel, onStatus, sync }
+  }, [onDraft, onDraftCancel, onStatus, sync])
   useEffect(() => {
     function receive(event: MessageEvent) {
       if (event.source !== iframe.current?.contentWindow) return
       const message = parseFrameMessage(event.data, token)
       if (!message) return
-      if (message.desk === "ready") sync()
+      const { onDraft, onDraftCancel, onStatus, sync } = latest.current
+      if (message.desk === "ready") sync(true)
       else if (message.desk === "status")
         onStatus?.({ width: message.width, found: message.found })
       else if (message.desk === "draft") onDraft?.(message)
@@ -46,7 +51,7 @@ function useAnswers(
     }
     window.addEventListener("message", receive)
     return () => window.removeEventListener("message", receive)
-  }, [iframe, pending, sync, onDraft, onDraftCancel, onStatus, token])
+  }, [iframe, token])
   useEffect(
     () => () => {
       if (pending.current) {
@@ -57,6 +62,7 @@ function useAnswers(
     },
     [pending]
   )
+  return pending
 }
 function useHandle(
   ref: Ref<HtmlFrameHandle> | undefined,
@@ -101,23 +107,37 @@ export function useHtmlFrame(props: HtmlFrameProps, token: string) {
     picking = false,
   } = props
   const iframe = useRef<HTMLIFrameElement>(null)
-  const pending = useRef<Pending | null>(null)
+  const lastPosted = useRef<{ marks?: string; picking?: boolean }>({})
   const post = useCallback((message: DeskMessage) => {
-    iframe.current?.contentWindow?.postMessage(message, "*")
+    const page = iframe.current?.contentWindow
+    if (!page) return false
+    page.postMessage(message, "*")
+    return true
   }, [])
-  const sync = useCallback(() => {
-    post({
-      desk: "marks",
-      marks: deskMarks(marks, selectedId),
-      draft,
-      visible: marksVisible,
-    })
-    post({ desk: "mode", picking })
-  }, [post, marks, selectedId, draft, marksVisible, picking])
+  const sync = useCallback(
+    (force = false) => {
+      const message: DeskMessage = {
+        desk: "marks",
+        marks: deskMarks(marks, selectedId),
+        draft,
+        visible: marksVisible,
+      }
+      const serialized = JSON.stringify(message)
+      const last = lastPosted.current
+      if ((force || serialized !== last.marks) && post(message))
+        last.marks = serialized
+      if (
+        (force || picking !== last.picking) &&
+        post({ desk: "mode", picking })
+      )
+        last.picking = picking
+    },
+    [post, marks, selectedId, draft, marksVisible, picking]
+  )
+  const pending = useAnswers(iframe, sync, props, token)
   useEffect(() => {
     sync()
   }, [sync])
-  useAnswers(iframe, pending, sync, props, token)
   useHandle(ref, iframe, pending, post)
-  return { iframe, sync }
+  return { iframe, sync: () => sync() }
 }

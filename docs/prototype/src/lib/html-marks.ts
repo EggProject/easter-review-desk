@@ -13,7 +13,7 @@ export function offeredWidth(
 
 type Rect = { x: number; y: number; w: number; h: number }
 export type FrameMessage =
-  | { desk: "ready"; width: number }
+  | { desk: "ready" }
   | { desk: "status"; width: number; found: string[] }
   | ({ desk: "draft"; anchor: HtmlAnchor; width: number } & Rect)
   | { desk: "draft-cancel" }
@@ -106,8 +106,7 @@ export function parseFrameMessage(
   const { desk, width, request } = data
   switch (desk) {
     case "ready":
-      if (isDimension(width, 10000)) return { desk, width }
-      return
+      return { desk }
     case "status": {
       if (!isDimension(width, 10000)) return
       const found = readFound(data.found)

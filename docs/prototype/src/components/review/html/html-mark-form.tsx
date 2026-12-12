@@ -12,7 +12,7 @@ export function HtmlMarkForm({
   marking: ReturnType<typeof useHtmlMarkDraft>
   onSave(): void
 }) {
-  const { draft, note, setNote, saving, canDraw, cancel } = marking
+  const { draft, note, setNote, saving, cancel } = marking
   const noteId = useId()
   const textarea = useRef<HTMLTextAreaElement>(null)
 
@@ -21,7 +21,6 @@ export function HtmlMarkForm({
   }, [draft])
 
   if (!draft) return null
-  const disabled = saving || !canDraw
   return (
     <form
       className="flex max-w-lg flex-col gap-3"
@@ -41,12 +40,12 @@ export function HtmlMarkForm({
             id={noteId}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            disabled={disabled}
+            disabled={saving}
           />
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={disabled || !note.trim()}>
+        <Button type="submit" disabled={saving || !note.trim()}>
           {saving && (
             <Spinner data-icon="inline-start" aria-label="Kép készül" />
           )}
@@ -56,7 +55,7 @@ export function HtmlMarkForm({
           type="button"
           variant="outline"
           onClick={cancel}
-          disabled={disabled}
+          disabled={saving}
         >
           Mégse
         </Button>

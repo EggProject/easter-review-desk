@@ -364,7 +364,7 @@ export function frameMarks(
     subtree: true,
     attributes: true,
   })
-  const ready = () => post({ desk: "ready", width: window.innerWidth })
+  const ready = () => post({ desk: "ready" })
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", ready, { once: true })
   else ready()

@@ -44,16 +44,19 @@ function useTextWorkspace(
     layout === "side" && !draft
   )
   const waiting = review.status === "waiting-user"
-  function closeForm() {
+  function clearDraft() {
     setDraft(null)
     setNote("")
     setSelection(null)
     document.getSelection()?.removeAllRanges()
+  }
+  function closeForm() {
+    clearDraft()
     buttonRef.current?.focus()
   }
   const selectMark = useMarkNavigation(rootRef, setSelectedId, setLayout)
   function save() {
-    if (!draft || !waiting || !note.trim()) return
+    if (!draft || !note.trim()) return
     dispatch({
       type: "add-marker",
       reviewId: review.id,
@@ -64,6 +67,7 @@ function useTextWorkspace(
   return {
     draft,
     setDraft,
+    clearDraft,
     form: { note, setNote, closeForm, save },
     selectedId,
     buttonRef,
@@ -73,7 +77,6 @@ function useTextWorkspace(
     beforeRef,
     afterRef,
     selection,
-    setSelection,
     waiting,
     selectMark,
   }
@@ -89,6 +92,7 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
   const {
     draft,
     setDraft,
+    clearDraft,
     form,
     selectedId,
     buttonRef,
@@ -98,7 +102,6 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
     beforeRef,
     afterRef,
     selection,
-    setSelection,
     waiting,
     selectMark,
   } = useTextWorkspace(review, layout, setLayout)
@@ -107,11 +110,7 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
       <TextControls
         layout={layout}
         onLayout={(value) => {
-          if (value === "combined" && draft) form.closeForm()
-          if (value === "combined" && !draft) {
-            setSelection(null)
-            document.getSelection()?.removeAllRanges()
-          }
+          if (value === "combined") clearDraft()
           setLayout(value)
         }}
         stats={stats}
@@ -133,7 +132,6 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
         {...{
           review,
           draft,
-          waiting,
           form,
           selectedId,
           selectMark,

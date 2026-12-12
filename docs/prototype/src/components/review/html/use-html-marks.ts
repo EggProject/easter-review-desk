@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { offeredWidth, sameWidth } from "@/lib/html-marks"
 import type { HtmlBundle, Marker, Review } from "@/lib/types"
 import type { HtmlFrameHandle, HtmlFrameProps } from "./html-frame"
@@ -24,7 +24,6 @@ function useMarkSelection() {
   const pending = useRef<{ paneId: string; markId: string; width: number }>(
     null
   )
-
   useLayoutEffect(() => {
     const request = pending.current
     if (!request || width !== request.width) return
@@ -58,11 +57,13 @@ function useMarkSelection() {
   function reportStatus(paneId: string, status: PaneStatus) {
     setStatuses((current) => ({ ...current, [paneId]: status }))
   }
-
-  function attachFrame(paneId: string, frame: HtmlFrameHandle | null) {
-    if (frame) frames.current.set(paneId, frame)
-    else frames.current.delete(paneId)
-  }
+  const attachFrame = useCallback(
+    (paneId: string, frame: HtmlFrameHandle | null) => {
+      if (frame) frames.current.set(paneId, frame)
+      else frames.current.delete(paneId)
+    },
+    []
+  )
 
   return {
     width,
@@ -81,13 +82,12 @@ function frameBindings(
   selection: ReturnType<typeof useMarkSelection>,
   draft: ReturnType<typeof useHtmlMarkDraft>,
   visible: boolean
-): HtmlFrameProps {
-  const { attachFrame, width, selectedId, reportStatus } = selection
+): Omit<HtmlFrameProps, "ref"> {
+  const { width, selectedId, reportStatus } = selection
   return {
     bundle: pane.bundle,
     title: pane.label,
     width,
-    ref: (frame) => attachFrame(pane.id, frame),
     marks: pane.marks,
     selectedId,
     draft: draft.draft?.paneId === pane.id ? draft.draft.target : null,
@@ -121,7 +121,7 @@ export function useHtmlMarks(
 
   function changeWidth(value: Width) {
     if (draft.saving || value === width) return
-    if (draft.draft) draft.cancel()
+    if (draft.draft) draft.clearDraft()
     selection.changeWidth(value)
   }
 
@@ -132,7 +132,7 @@ export function useHtmlMarks(
         ? undefined
         : offeredWidth(marker.width, widths)
     if (offered !== undefined && offered !== width && draft.draft)
-      draft.cancel()
+      draft.clearDraft()
     selection.select(paneId, marker.id, offered)
   }
 

@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
+import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
 import { offeredWidth } from "@/lib/html-marks"
 import type { HtmlPane, Review } from "@/lib/types"
@@ -60,6 +61,13 @@ function useSaveMarker(reviewId: string) {
         ...(picture === null ? {} : { picture }),
       },
     })
+    if (picture === null) {
+      toast.add({
+        title: "A jelölés kép nélkül mentődött",
+        description: "Az oldalról nem sikerült képet készíteni.",
+        type: "warning",
+      })
+    }
   }
 }
 
@@ -72,12 +80,15 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
   const saveMarker = useSaveMarker(review.id)
   const canDraw = review.status === "waiting-user"
   const picking = canDraw && drawing && !saving
+  function clearDraft() {
+    setDraft(null)
+    setNote("")
+  }
 
   function stop(restore: boolean) {
     requestRestore(restore)
     setDrawing(false)
-    setDraft(null)
-    setNote("")
+    clearDraft()
   }
 
   function changeDrawing(pressed: boolean, firstFrame?: HtmlFrameHandle) {
@@ -102,10 +113,6 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
     setSaving(false)
   }
 
-  function cancel() {
-    if (picking) stop(true)
-  }
-
   return {
     draft,
     note,
@@ -116,8 +123,11 @@ export function useHtmlMarkDraft(review: Pick<Review, "id" | "status">) {
     saving,
     attachToggle,
     changeDrawing,
+    clearDraft,
     start,
     save,
-    cancel,
+    cancel() {
+      if (picking) stop(true)
+    },
   }
 }

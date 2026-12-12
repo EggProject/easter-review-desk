@@ -157,7 +157,7 @@ it("runs the injected script in an isolated scope", () => {
   )
   expect(document.currentScript?.remove).toHaveBeenCalled()
   expect(window).not.toHaveProperty("htmlToImage")
-  expect(page.posted).toEqual([{ desk: "ready", width: 390, token }])
+  expect(page.posted).toEqual([{ desk: "ready", token }])
   page.send({
     desk: "marks",
     visible: true,

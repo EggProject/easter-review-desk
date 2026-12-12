@@ -18,11 +18,28 @@ function textPlace(node: Node, offset: number): [Node, number] | null {
   return [child, atEnd ? (child.textContent?.length ?? 0) : 0]
 }
 
+function badgeBoundary(badge: Element, root: HTMLElement): number | null {
+  let previous: HTMLElement | undefined
+  for (const segment of root.querySelectorAll<HTMLElement>("[data-start]")) {
+    if (
+      badge.compareDocumentPosition(segment) & Node.DOCUMENT_POSITION_FOLLOWING
+    )
+      return Number(segment.dataset.start)
+    previous = segment
+  }
+  if (!previous) return null
+  return Number(previous.dataset.start) + (previous.textContent?.length ?? 0)
+}
+
 function readEnd(node: Node, offset: number, root: HTMLElement): number | null {
   const place = textPlace(node, offset)
   if (!place || !root.contains(place[0])) return null
   const element = place[0].parentElement
-  if (element?.closest('[data-slot="badge"]')) return null
+  const badge = element?.closest('[data-slot="badge"]')
+  if (badge) {
+    if (node.nodeType === Node.ELEMENT_NODE) return badgeBoundary(badge, root)
+    return null
+  }
   const segment = element?.closest<HTMLElement>("[data-start]")
   if (!segment || !root.contains(segment)) return null
   return Number(segment.dataset.start) + place[1]

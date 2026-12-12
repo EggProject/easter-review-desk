@@ -18,7 +18,7 @@ function parseFrameMessage(data: unknown) {
 
 const rect = { x: 0.1, y: 0.25, w: 0.5, h: 0.75 }
 const anchor = { selector: "#summary", text: "Summary" }
-const ready = { desk: "ready", width: 1280 }
+const ready = { desk: "ready" }
 const status = { desk: "status", width: 1280, found: ["mark-1"] }
 const draft = { desk: "draft", anchor, width: 1280, ...rect }
 const draftCancel = { desk: "draft-cancel" }
@@ -103,7 +103,6 @@ it("builds a fresh message with only known fields at each level", () => {
 
 it("refuses missing, non-numeric and non-finite numeric fields", () => {
   const cases = [
-    { message: ready, fields: ["width"] },
     { message: status, fields: ["width"] },
     { message: draft, fields: ["width", "x", "y", "w", "h"] },
     {
@@ -139,7 +138,7 @@ it("clamps each rectangle field independently to zero through one", () => {
 })
 
 it("requires integer page widths from one through ten thousand", () => {
-  for (const message of [ready, status, draft]) {
+  for (const message of [status, draft]) {
     for (const width of [0, 10001, 1280.5]) {
       expect(parseFrameMessage({ ...message, width })).toBeUndefined()
     }

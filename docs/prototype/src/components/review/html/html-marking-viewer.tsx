@@ -1,8 +1,9 @@
+import { useCallback } from "react"
 import { cn } from "cn"
 import { useMinWidth } from "@/hooks/use-min-width"
 import type { HtmlReview, VariantsReview } from "@/lib/types"
 import { HtmlBadge } from "./html-badge"
-import { HtmlFrame } from "./html-frame"
+import { HtmlFrame, type HtmlFrameHandle } from "./html-frame"
 import { HtmlMarkForm } from "./html-mark-form"
 import { HtmlMarkList } from "./html-mark-list"
 import { HtmlMarkToolbar } from "./html-mark-toolbar"
@@ -15,6 +16,29 @@ function PaneHeader({ pane }: { pane: HtmlMarkPane }) {
       <h2>{pane.label}</h2>
       <HtmlBadge bundle={pane.bundle} />
       <OpenInTabButton bundle={pane.bundle} label={pane.label} />
+    </div>
+  )
+}
+
+function MarkingPane({
+  pane,
+  marks,
+  standalone,
+}: {
+  pane: HtmlMarkPane
+  marks: ReturnType<typeof useHtmlMarks>
+  standalone: boolean
+}) {
+  const { attachFrame } = marks
+  const { id } = pane
+  const ref = useCallback(
+    (frame: HtmlFrameHandle | null) => attachFrame(id, frame),
+    [attachFrame, id]
+  )
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {standalone && <PaneHeader pane={pane} />}
+      <HtmlFrame {...marks.frameProps(pane)} ref={ref} />
     </div>
   )
 }
@@ -49,10 +73,12 @@ export function HtmlMarkingViewer({
         )}
       >
         {panes.map((pane) => (
-          <div key={pane.id} className="flex min-w-0 flex-col gap-2">
-            {standalone && <PaneHeader pane={pane} />}
-            <HtmlFrame {...marks.frameProps(pane)} />
-          </div>
+          <MarkingPane
+            key={pane.id}
+            pane={pane}
+            marks={marks}
+            standalone={standalone}
+          />
         ))}
       </div>
       <HtmlMarkForm marking={marks.draft} onSave={marks.save} />
