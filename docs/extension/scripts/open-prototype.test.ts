@@ -16,7 +16,8 @@ import { expect, test } from "vitest"
 const exec = promisify(execFile)
 const launcher = `import { main } from ${JSON.stringify(new URL("./open-prototype.ts", import.meta.url).href)}
 let remover
-if (process.env.FAKE_PROFILE_REMOVE_ERROR) {
+const { FAKE_SERVER_CLOSE_ERROR, FAKE_PROFILE_REMOVE_ERROR } = process.env
+if (FAKE_SERVER_CLOSE_ERROR || FAKE_PROFILE_REMOVE_ERROR) {
   const { Server } = await import("node:http")
   Server.prototype.listen = function () {
     Object.defineProperty(this, "listening", { value: true })
@@ -24,10 +25,17 @@ if (process.env.FAKE_PROFILE_REMOVE_ERROR) {
     return this
   }
   Server.prototype.address = () => ({ port: 8080 })
-  Server.prototype.close = (callback) => callback()
+  Server.prototype.close = (callback) => {
+    const error = FAKE_SERVER_CLOSE_ERROR
+      ? new Error(FAKE_SERVER_CLOSE_ERROR)
+      : undefined
+    callback(error)
+  }
   Server.prototype.closeAllConnections = () => {}
-  remover = async () => {
-    throw new Error(process.env.FAKE_PROFILE_REMOVE_ERROR)
+  if (FAKE_PROFILE_REMOVE_ERROR) {
+    remover = async () => {
+      throw new Error(FAKE_PROFILE_REMOVE_ERROR)
+    }
   }
 }
 process.exitCode = await main(process.argv[2], process.argv[3], remover)
@@ -127,6 +135,7 @@ type LaunchCase = {
   opened?: boolean
   stopped?: boolean
   reachedTarget?: boolean
+  closeError?: string
   removeError?: string
 }
 
@@ -179,6 +188,7 @@ async function runCase(
         CHROME_PATH: path("chrome"),
         FAKE_CHROME_MODE: scenario.mode,
         FAKE_CHROME_LOG: log,
+        FAKE_SERVER_CLOSE_ERROR: scenario.closeError,
         FAKE_PROFILE_REMOVE_ERROR: scenario.removeError,
       },
       timeout: 5000,
@@ -190,8 +200,8 @@ async function runCase(
   expect(result.code, scenario.mode + ": " + result.stderr).toBe(
     scenario.error ? 1 : 0
   )
-  if (scenario.removeError)
-    expect(result.stderr).toBe(scenario.removeError + "\n")
+  const cleanupError = scenario.closeError ?? scenario.removeError
+  if (cleanupError) expect(result.stderr).toBe(cleanupError + "\n")
   else if (scenario.error) expect(result.stderr).toContain(scenario.error)
   else expect(result.stderr).toBe("")
   if (!scenario.removeError) expect(await readdir(fixture.profiles)).toEqual([])
@@ -258,6 +268,24 @@ test("prints only the cleanup error message and exits with code 1", async () => 
       mode: "cleanup-error",
       error,
       removeError: error,
+      reachedTarget: true,
+    }
+    const events = await runCase(root, fixture, scenario)
+    expectChrome(events, fixture, scenario)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("reports a server close failure and removes the profile", async () => {
+  const root = await mkdtemp(join(tmpdir(), "review-desk-launch-test-"))
+  try {
+    const fixture = await setup(root)
+    const error = "Server close failed"
+    const scenario = {
+      mode: "cleanup-error",
+      error,
+      closeError: error,
       reachedTarget: true,
     }
     const events = await runCase(root, fixture, scenario)

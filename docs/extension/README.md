@@ -32,6 +32,8 @@ Chrome executable is elsewhere.
   `[::1]`) receive successful replies.
 - The app must be the top page of its tab. Requests from frames, including the
   HTML item's own sandboxed frame, are refused.
+- The extension only returns screenshots of the asking page's own tab, never
+  of another tab or window.
 - A capture is taken and returned only while the asking tab is in front in its
   window. A tab that fails the active-tab checks receives the error `inactive`.
 

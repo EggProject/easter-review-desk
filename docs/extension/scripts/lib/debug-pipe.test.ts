@@ -34,6 +34,17 @@ test("rejects a command with Chrome's error message", async () => {
   await expect(reply).rejects.toThrow("Target failed")
 })
 
+test("rejects an outstanding command when the pipe sends invalid JSON", async () => {
+  const reader = new PassThrough()
+  const send = debugPipe(new PassThrough(), reader)
+  const reply = send("Target.createTarget", {})
+  const rejection = expect(reply).rejects.toThrow(
+    new Error("Invalid Chrome debugging reply")
+  )
+  reader.write('not JSON\0{"id":1,"result":{}}\0')
+  await rejection
+})
+
 test("rejects outstanding and subsequent commands after the pipe ends", async () => {
   const reader = new PassThrough()
   const send = debugPipe(new PassThrough(), reader)

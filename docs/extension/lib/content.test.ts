@@ -45,6 +45,32 @@ test("posts refusal to an opaque document", async () => {
   expect(window.postMessage).toHaveBeenCalledExactlyOnceWith(reply, "*")
 })
 
+test.each([
+  {
+    request: hello,
+    reply: { reviewDesk: "ready", id: hello.id, version: "0.1.0" },
+  },
+  {
+    request: capture,
+    reply: {
+      reviewDesk: "captured",
+      id: capture.id,
+      dataUrl: "data:image/png;base64,abc",
+    },
+  },
+])(
+  "suppresses a $reply.reviewDesk reply on a disallowed origin",
+  async ({ request, reply }) => {
+    const { window, handle, sendMessage } = setup(
+      new FakeWindow("https://example.com")
+    )
+    sendMessage.mockResolvedValueOnce(reply)
+    await handle({ source: window, data: request })
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith(request)
+    expect(window.postMessage).not.toHaveBeenCalled()
+  }
+)
+
 test("leaves failed captures from disallowed origins silent", async () => {
   const { window, handle, sendMessage } = setup(
     new FakeWindow("https://example.com")
