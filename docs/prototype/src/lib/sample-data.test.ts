@@ -299,6 +299,9 @@ it("provides distinct dated submissions with valid assignments and visible marks
 })
 
 it("pins the submission pictures and measured mark boxes", () => {
+  // These values were measured on the sample pages rendered in a browser so each
+  // outline sits on the element its note refers to. Pin them so changes to the
+  // sample pages or the measurements are noticed.
   const cases: [string, SamplePage, string, number, number, number, number][] =
     [
       [

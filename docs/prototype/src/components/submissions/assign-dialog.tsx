@@ -108,11 +108,49 @@ function useAssignment(id: string) {
   }
 }
 
+function AssignmentFields({
+  id,
+  form,
+}: {
+  id: string
+  form: Pick<
+    ReturnType<typeof useAssignment>,
+    "state" | "session" | "issue" | "setSession" | "setIssue"
+  >
+}) {
+  return (
+    <FieldGroup>
+      <AssignmentSelect
+        id={`session-${id}`}
+        label="Munkamenet"
+        value={form.session}
+        onChange={form.setSession}
+        choices={form.state.sessions.map((item) => ({
+          value: item.id,
+          label: item.name,
+        }))}
+      />
+      <AssignmentSelect
+        id={`issue-${id}`}
+        label="Issue"
+        value={form.issue}
+        onChange={form.setIssue}
+        choices={form.state.issues.map((item) => ({
+          value: item.key,
+          label: `${item.key} · ${item.title}`,
+        }))}
+      />
+    </FieldGroup>
+  )
+}
+
 export function AssignDialog({
   id,
+  pageTitle,
   assignedHeading,
 }: {
   id: string
+  pageTitle: string
   assignedHeading: RefObject<HTMLHeadingElement | null>
 }) {
   const form = useAssignment(id)
@@ -122,7 +160,11 @@ export function AssignDialog({
       onOpenChange={form.changeOpen}
       onOpenChangeComplete={form.closeComplete}
     >
-      <DialogTrigger render={<Button />}>Hozzárendelés</DialogTrigger>
+      <DialogTrigger
+        render={<Button aria-label={`Hozzárendelés: ${pageTitle}`} />}
+      >
+        Hozzárendelés
+      </DialogTrigger>
       <DialogContent
         showCloseButton={false}
         finalFocus={() =>
@@ -132,31 +174,10 @@ export function AssignDialog({
         <DialogHeader>
           <DialogTitle>Mihez tartozik?</DialogTitle>
           <DialogDescription>
-            Válassz munkamenetet, issue-t vagy mindkettőt. Az egyik is elég.
+            {`Beküldés: ${pageTitle}. Válassz munkamenetet, issue-t vagy mindkettőt. Az egyik is elég.`}
           </DialogDescription>
         </DialogHeader>
-        <FieldGroup>
-          <AssignmentSelect
-            id={`session-${id}`}
-            label="Munkamenet"
-            value={form.session}
-            onChange={form.setSession}
-            choices={form.state.sessions.map((item) => ({
-              value: item.id,
-              label: item.name,
-            }))}
-          />
-          <AssignmentSelect
-            id={`issue-${id}`}
-            label="Issue"
-            value={form.issue}
-            onChange={form.setIssue}
-            choices={form.state.issues.map((item) => ({
-              value: item.key,
-              label: `${item.key} · ${item.title}`,
-            }))}
-          />
-        </FieldGroup>
+        <AssignmentFields id={id} form={form} />
         <DialogFooter>
           <Button variant="outline" onClick={() => form.changeOpen(false)}>
             Mégse

@@ -85,7 +85,11 @@ export function SubmissionCard({
             </Badge>
           ))
         ) : (
-          <AssignDialog id={submission.id} assignedHeading={assignedHeading} />
+          <AssignDialog
+            id={submission.id}
+            pageTitle={submission.pageTitle}
+            assignedHeading={assignedHeading}
+          />
         )}
       </CardFooter>
     </Card>
