@@ -46,12 +46,12 @@ function DecisionDetails({ decision }: { decision: Decision }) {
 
 export function DecisionSheet({
   decision,
-  row,
+  opener,
   open,
   onClose,
 }: {
   decision?: Decision
-  row?: HTMLTableRowElement
+  opener?: HTMLElement
   open: boolean
   onClose(): void
 }) {
@@ -64,7 +64,7 @@ export function DecisionSheet({
         if (!open) onClose()
       }}
     >
-      <SheetContent showCloseButton={false} finalFocus={() => row}>
+      <SheetContent showCloseButton={false} finalFocus={() => opener}>
         <SheetHeader className="pr-12">
           <SheetTitle>Döntés részletei</SheetTitle>
           <SheetDescription>

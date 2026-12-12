@@ -6,6 +6,7 @@ import {
   filterReviews,
   groupReviews,
   inboxGroups,
+  issueAfterClick,
   kindLabel,
   neighbourWaitingIds,
   normalizeText,
@@ -635,4 +636,15 @@ it("wordDiff ignores runs of whitespace and line breaks between words", () => {
   expect(wordDiff("  egy \t két \n szó ", "egy két szó")).toEqual([
     { type: "same", text: "egy két szó" },
   ])
+})
+
+it("issueAfterClick clears the chosen issue only on the waiting list", () => {
+  expect(issueAfterClick("SHOP-101", "SHOP-101", true)).toBeUndefined()
+  expect(issueAfterClick("SHOP-101", "SHOP-101", false)).toBe("SHOP-101")
+})
+
+it("issueAfterClick chooses another issue from any screen", () => {
+  expect(issueAfterClick(undefined, "SHOP-101", true)).toBe("SHOP-101")
+  expect(issueAfterClick("SHOP-102", "SHOP-101", true)).toBe("SHOP-101")
+  expect(issueAfterClick("SHOP-102", "SHOP-101", false)).toBe("SHOP-101")
 })

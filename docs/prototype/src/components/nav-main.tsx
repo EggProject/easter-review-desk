@@ -1,6 +1,6 @@
 import { Inbox, CheckCircle } from "lucide-react"
 import { useDesk } from "@/lib/desk-context"
-import { waitingCount } from "@/lib/review-logic"
+import { issueAfterClick, waitingCount } from "@/lib/review-logic"
 import { useInboxFilter } from "@/components/inbox-filter-context"
 import {
   SidebarGroup,
@@ -61,8 +61,11 @@ export function NavIssues() {
                 isActive={filter.issueKey === issue.key}
                 onClick={() => {
                   setFilter({
-                    issueKey:
-                      filter.issueKey === issue.key ? undefined : issue.key,
+                    issueKey: issueAfterClick(
+                      filter.issueKey,
+                      issue.key,
+                      state.screen.name === "inbox"
+                    ),
                   })
                   dispatch({ type: "open-screen", screen: { name: "inbox" } })
                 }}

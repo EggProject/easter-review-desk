@@ -87,11 +87,7 @@ export function HtmlMarkList({
 }) {
   const headingId = useId()
   const rows = panes
-    .flatMap((pane) =>
-      pane.marks
-        .filter((mark) => mark.anchor)
-        .map((marker) => ({ pane, marker }))
-    )
+    .flatMap((pane) => pane.marks.map((marker) => ({ pane, marker })))
     .sort((a, b) => a.marker.n - b.marker.n)
 
   return (

@@ -232,6 +232,20 @@ it("resolves every marker option ID to an option in its review", () => {
     }
   }
 })
+it("anchors every mark of an HTML page to an element", () => {
+  for (const review of reviews) {
+    const htmlOptions = review.options
+      .filter((option) => option.bundle)
+      .map((option) => option.id)
+    for (const marker of review.markers) {
+      const onPage =
+        review.kind === "html" ||
+        (marker.optionId !== undefined && htmlOptions.includes(marker.optionId))
+      if (onPage)
+        expect(marker.anchor, `${review.id} ${marker.id}`).toBeDefined()
+    }
+  }
+})
 it("keeps all marker rectangle edges within the unit box", () => {
   for (const review of reviews) {
     for (const { id, x, y, w, h } of review.markers) {

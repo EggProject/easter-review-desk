@@ -29,11 +29,8 @@ export function useImageMarks(
   }
 
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
-    setDraft((current) => {
-      if (!rect) return current
-      const next = draftAfterDrag(current, rect)
-      return next && { ...next, sideId }
-    })
+    if (!rect) return
+    setDraft((current) => ({ ...draftAfterDrag(current, rect), sideId }))
   }
 
   function setNote(note: string) {

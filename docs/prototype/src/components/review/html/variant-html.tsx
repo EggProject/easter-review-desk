@@ -22,9 +22,7 @@ export function VariantHtml({
           label: option.label,
           bundle: option.bundle,
           location: { optionId: option.id },
-          marks: markersOfOption(review, option.id).filter(
-            (mark) => mark.anchor
-          ),
+          marks: markersOfOption(review, option.id),
         },
       ]}
     />

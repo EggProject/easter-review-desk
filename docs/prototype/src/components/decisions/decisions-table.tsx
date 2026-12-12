@@ -1,4 +1,6 @@
+import { useRef } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import {
   Table,
@@ -12,7 +14,7 @@ import { useDesk } from "@/lib/desk-context"
 import { outcomeLabel, waitingLabel } from "@/lib/review-logic"
 import type { Decision } from "@/lib/types"
 
-type OpenDecision = (decision: Decision, row: HTMLTableRowElement) => void
+type OpenDecision = (decision: Decision, opener: HTMLElement) => void
 
 function DecisionRow({
   decision,
@@ -25,20 +27,23 @@ function DecisionRow({
   const sessionName =
     state.sessions.find((session) => session.id === decision.sessionId)?.name ??
     decision.sessionId
+  const opener = useRef<HTMLButtonElement>(null)
   return (
     <TableRow
-      tabIndex={0}
       className="cursor-pointer"
-      onClick={(event) => onOpen(decision, event.currentTarget)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault()
-          onOpen(decision, event.currentTarget)
-        }
+      onClick={() => {
+        if (opener.current) onOpen(decision, opener.current)
       }}
     >
       <TableCell>
-        <code>{decision.id}</code>
+        <Button
+          ref={opener}
+          variant="link"
+          size="sm"
+          aria-label={`${decision.id} részletei`}
+        >
+          <code>{decision.id}</code>
+        </Button>
       </TableCell>
       <TableCell>
         <div className="flex flex-col gap-1">

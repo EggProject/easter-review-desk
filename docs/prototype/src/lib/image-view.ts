@@ -48,6 +48,14 @@ export function rectFromDrag(start: Point, end: Point): Rect | null {
 
 export function draftAfterDrag(
   current: (Rect & { note: string }) | null,
+  rect: Rect
+): Rect & { note: string }
+export function draftAfterDrag(
+  current: (Rect & { note: string }) | null,
+  rect: Rect | null
+): (Rect & { note: string }) | null
+export function draftAfterDrag(
+  current: (Rect & { note: string }) | null,
   rect: Rect | null
 ): (Rect & { note: string }) | null {
   if (!rect) return current

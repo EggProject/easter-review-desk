@@ -196,6 +196,16 @@ export function inboxGroups(
   return groupReviews(sortReviews(rows, filter.order), filter.groupBy, state)
 }
 
+// A click on the chosen issue clears it only on the waiting list: from another screen the click
+// asks for that issue's list.
+export function issueAfterClick(
+  current: string | undefined,
+  clicked: string,
+  onInbox: boolean
+): string | undefined {
+  return onInbox && current === clicked ? undefined : clicked
+}
+
 function waitingReviews(state: DeskState): Review[] {
   return state.reviews.filter((review) => review.status === "waiting-user")
 }

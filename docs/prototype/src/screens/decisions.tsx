@@ -18,7 +18,7 @@ export function DecisionsScreen() {
   })
   const [selection, setSelection] = useState<{
     decision: Decision
-    row: HTMLTableRowElement
+    opener: HTMLElement
     open: boolean
   }>()
   const rows = filterDecisions(state.decisions, {
@@ -35,11 +35,13 @@ export function DecisionsScreen() {
       />
       <DecisionsTable
         rows={rows}
-        onOpen={(decision, row) => setSelection({ decision, row, open: true })}
+        onOpen={(decision, opener) =>
+          setSelection({ decision, opener, open: true })
+        }
       />
       <DecisionSheet
         decision={selection?.decision}
-        row={selection?.row}
+        opener={selection?.opener}
         open={selection?.open ?? false}
         onClose={() =>
           setSelection((current) => current && { ...current, open: false })
