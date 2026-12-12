@@ -1,0 +1,318 @@
+import type { anchorCore } from "@/lib/mark-anchor"
+import type { DeskMessage, FrameMessage } from "@/lib/html-marks"
+import type { toPng as png } from "html-to-image"
+
+export function frameMarks(
+  core: ReturnType<typeof anchorCore>,
+  toPng: typeof png | undefined
+) {
+  if (window.parent === window) return
+  type Marks = Extract<DeskMessage, { desk: "marks" }>
+  type Rect = { x: number; y: number; w: number; h: number }
+  type Direction = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight"
+  const layer = document.createElement("desk-marks-layer")
+  layer.style.cssText =
+    "position:fixed;inset:0;pointer-events:none;z-index:2147483647"
+  const shadow = layer.attachShadow({ mode: "closed" })
+  document.documentElement.appendChild(layer)
+  let marks: Marks = { desk: "marks", marks: [], draft: null, visible: true }
+  let picking = false
+  let outline: Element | null = null
+  let keyboard: Element | null = null
+  let drag: {
+    id: number
+    startX: number
+    startY: number
+    x: number
+    y: number
+  } | null = null
+  let frame = 0
+  let timer = 0
+  let lastStatus = ""
+  let oldTouchAction = ""
+  const events = [
+    "pointerdown",
+    "pointermove",
+    "pointerup",
+    "pointercancel",
+    "lostpointercapture",
+    "mousedown",
+    "mouseup",
+    "click",
+    "dblclick",
+    "auxclick",
+    "contextmenu",
+    "dragstart",
+    "selectstart",
+    "touchstart",
+    "touchmove",
+    "touchend",
+    "keydown",
+    "keyup",
+    "keypress",
+  ]
+  function post(message: FrameMessage) {
+    // SHORTCUT: the prototype can be opened from a file, so the target origin is "*"; the real desk names its own origin.
+    window.parent.postMessage(message, "*")
+  }
+  function find(selector: string): Element | null {
+    try {
+      const elements = document.querySelectorAll(selector)
+      const element = elements.length === 1 ? elements[0] : null
+      return element &&
+        element !== layer &&
+        !layer.contains(element) &&
+        element.getClientRects().length
+        ? element
+        : null
+    } catch {
+      return null
+    }
+  }
+  function box(
+    rect: { left: number; top: number; width: number; height: number },
+    selected: boolean,
+    dashed: boolean,
+    number?: number
+  ) {
+    const node = document.createElement("div")
+    node.style.cssText = `position:fixed;box-sizing:border-box;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border:${selected ? 3 : 2}px ${dashed ? "dashed" : "solid"} #d32f2f;`
+    if (number !== undefined) {
+      const badge = document.createElement("span")
+      badge.textContent = String(number)
+      badge.style.cssText =
+        "position:absolute;left:-2px;top:-2px;transform:translate(-50%,-50%);border-radius:50%;background:#d32f2f;color:white;font: bold 12px sans-serif;min-width:20px;height:20px;display:grid;place-items:center"
+      node.appendChild(badge)
+    }
+    shadow.appendChild(node)
+  }
+  // The rectangle of a drag in progress, or null while the pointer has moved less than a click allows.
+  function draggedRect() {
+    if (!drag) return null
+    const dx = drag.x - drag.startX
+    const dy = drag.y - drag.startY
+    if (Math.hypot(dx, dy) < 6) return null
+    return {
+      left: Math.min(drag.x, drag.startX),
+      top: Math.min(drag.y, drag.startY),
+      width: Math.abs(dx),
+      height: Math.abs(dy),
+    }
+  }
+  function draw() {
+    cancelAnimationFrame(frame)
+    clearTimeout(timer)
+    frame = 0
+    shadow.replaceChildren()
+    const found: string[] = []
+    for (const mark of marks.marks) {
+      const element = find(mark.selector)
+      if (!element) continue
+      found.push(mark.id)
+      if (marks.visible)
+        box(
+          core.rectIn(mark, element.getBoundingClientRect()),
+          mark.selected,
+          false,
+          mark.n
+        )
+    }
+    if (marks.draft) {
+      const element = find(marks.draft.selector)
+      if (element)
+        box(
+          core.rectIn(marks.draft, element.getBoundingClientRect()),
+          true,
+          true
+        )
+    }
+    const dragged = draggedRect()
+    if (dragged) box(dragged, false, true)
+    else if (picking && outline?.getClientRects().length)
+      box(outline.getBoundingClientRect(), false, true)
+    const status = JSON.stringify([window.innerWidth, [...found].sort()])
+    if (status !== lastStatus) {
+      lastStatus = status
+      post({ desk: "status", width: window.innerWidth, found })
+    }
+  }
+  // A framed page that is off screen gets no animation frames, so a timer keeps the status current there.
+  function schedule() {
+    if (frame) return
+    frame = requestAnimationFrame(draw)
+    timer = window.setTimeout(draw, 250)
+  }
+  function target(x: number, y: number): Element {
+    const element = document.elementFromPoint(x, y)
+    return element && document.body.contains(element) ? element : document.body
+  }
+  function sendDraft(element: Element, rect: Rect) {
+    const text =
+      (element as HTMLElement).innerText?.replace(/\s+/g, " ").slice(0, 200) ??
+      ""
+    post({
+      desk: "draft",
+      anchor: { selector: core.selectorFor(element, document.body), text },
+      width: window.innerWidth,
+      ...rect,
+    })
+  }
+  function finish() {
+    if (!drag) return
+    const current = drag
+    const rect = draggedRect()
+    drag = null
+    if (!rect) {
+      sendDraft(target(current.x, current.y), { x: 0, y: 0, w: 1, h: 1 })
+      return
+    }
+    const element = core.enclosing(
+      target(rect.left + rect.width / 2, rect.top + rect.height / 2),
+      rect,
+      (node) => node.getBoundingClientRect(),
+      document.body
+    )
+    sendDraft(element, core.fractionsIn(rect, element.getBoundingClientRect()))
+  }
+  function key(event: KeyboardEvent) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return false
+    const directions = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+    if (
+      !directions.includes(event.key) &&
+      event.key !== "Enter" &&
+      event.key !== "Escape"
+    )
+      return false
+    if (event.type !== "keydown") return true
+    const active = document.activeElement
+    const start =
+      keyboard ??
+      (active && document.body.contains(active) ? active : document.body)
+    if (directions.includes(event.key)) {
+      let next = start
+      while (true) {
+        const step = core.step(next, event.key as Direction, document.body)
+        if (step === next) break
+        next = step
+        if (next.getClientRects().length) {
+          keyboard = next
+          outline = next
+          schedule()
+          break
+        }
+      }
+    } else if (event.key === "Enter")
+      sendDraft(start, { x: 0, y: 0, w: 1, h: 1 })
+    else post({ desk: "draft-cancel" })
+    return true
+  }
+  function input(event: Event) {
+    if (event instanceof KeyboardEvent && !key(event)) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (!(event instanceof PointerEvent)) return
+    if (event.type === "pointerdown") {
+      drag = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        x: event.clientX,
+        y: event.clientY,
+      }
+      document.documentElement.setPointerCapture(event.pointerId)
+    }
+    if (event.type === "pointermove" || event.type === "pointerup") {
+      outline = target(event.clientX, event.clientY)
+      if (drag && drag.id === event.pointerId) {
+        drag.x = event.clientX
+        drag.y = event.clientY
+      }
+      schedule()
+    }
+    if (
+      drag &&
+      drag.id === event.pointerId &&
+      ["pointerup", "pointercancel", "lostpointercapture"].includes(event.type)
+    )
+      finish()
+  }
+  function mode(value: boolean) {
+    if (picking === value) return
+    picking = value
+    if (value) {
+      oldTouchAction = document.documentElement.style.touchAction
+      document.documentElement.style.touchAction = "none"
+      for (const name of events)
+        window.addEventListener(name, input, { capture: true, passive: false })
+    } else {
+      for (const name of events) window.removeEventListener(name, input, true)
+      document.documentElement.style.touchAction = oldTouchAction
+      drag = null
+      outline = null
+      keyboard = null
+      schedule()
+    }
+  }
+  async function capture(message: Extract<DeskMessage, { desk: "capture" }>) {
+    const element = find(message.selector)
+    if (!toPng || !element) {
+      post({ desk: "picture-failed", request: message.request })
+      return
+    }
+    const width = document.body.scrollWidth
+    const height = document.body.scrollHeight
+    const body = document.body.getBoundingClientRect()
+    const rect = core.rectIn(message, element.getBoundingClientRect())
+    try {
+      const src = await toPng(document.body, {
+        pixelRatio: 1,
+        skipFonts: true,
+        width,
+        height,
+        filter: (node) => node !== layer && node.tagName !== "SCRIPT",
+      })
+      post({
+        desk: "picture",
+        request: message.request,
+        src,
+        width,
+        height,
+        x: (rect.left - body.left) / width,
+        y: (rect.top - body.top) / height,
+        w: rect.width / width,
+        h: rect.height / height,
+      })
+    } catch {
+      post({ desk: "picture-failed", request: message.request })
+    }
+  }
+  window.addEventListener("message", (event: MessageEvent<DeskMessage>) => {
+    if (event.source !== window.parent || !event.data) return
+    const message = event.data
+    if (message.desk === "marks") {
+      marks = message
+      schedule()
+    } else if (message.desk === "mode") mode(message.picking)
+    else if (message.desk === "reveal") {
+      const mark = marks.marks.find((item) => item.id === message.id)
+      if (mark) find(mark.selector)?.scrollIntoView({ block: "center" })
+    } else if (message.desk === "capture") void capture(message)
+  })
+  document.addEventListener("scroll", schedule, true)
+  window.addEventListener("resize", schedule)
+  new ResizeObserver(schedule).observe(document.documentElement)
+  new MutationObserver((records) => {
+    if (
+      records.some(
+        (record) => record.target !== layer && !layer.contains(record.target)
+      )
+    )
+      schedule()
+  }).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+  })
+  post({ desk: "ready", width: window.innerWidth })
+  schedule()
+}

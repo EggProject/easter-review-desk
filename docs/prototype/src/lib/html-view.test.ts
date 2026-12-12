@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
-import { bundleDocument } from "./html-view"
+import { frameMarks } from "@/frame/frame-marks"
+import { bundleDocument, framedDocument } from "./html-view"
 import type { HtmlBundle } from "./types"
 
 function documentWith(files: HtmlBundle["files"]) {
@@ -71,4 +72,36 @@ it("preserves dollar tokens in embedded file content", () => {
       "app.js": 'const tokens = "$& $1"',
     })
   ).toBe('<script>const tokens = "$& $1"</script>')
+})
+
+it("adds standalone scripts after the page content", () => {
+  const bundle: HtmlBundle = {
+    id: "example",
+    flavor: "prototype",
+    entry: "index.html",
+    files: { "index.html": "<body><p>$&</p></body>" },
+    widths: [390],
+  }
+  const result = framedDocument(bundle)
+  expect(result.startsWith("<body><p>$&</p><script>")).toBe(true)
+  expect(result.endsWith("</script></body>")).toBe(true)
+  const scripts = [...result.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  expect(scripts).toHaveLength(2)
+  for (const script of scripts)
+    expect(script[1].toLowerCase()).not.toContain("</script")
+  expect(typeof new Function("return (" + frameMarks.toString() + ")")()).toBe(
+    "function"
+  )
+})
+
+it("leaves an empty framed document empty", () => {
+  expect(
+    framedDocument({
+      id: "example",
+      flavor: "prototype",
+      entry: "missing",
+      files: {},
+      widths: [390],
+    })
+  ).toBe("")
 })

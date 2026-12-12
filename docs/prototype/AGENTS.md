@@ -13,6 +13,8 @@ server, no network call and nothing is saved.
 - The app reads `window.location.search` once at start (`?review=<id>` or `?screen=decisions`) to choose the first screen.
 - One exception to the list above: the "Új fülön" button of an HTML item calls `window.open` on a blob URL. Where the framing page blocks new tabs the button opens nothing, and no fallback is written. In the real app the host opens the address the desk serves the files at.
 - One edit to a registry copy: `src/components/ui/sidebar.tsx` wraps its cookie write in `try`/`catch`, because a sandboxed frame can refuse cookies. Nothing reads that cookie.
+- One runtime dependency beyond the UI stack: `html-to-image` takes the picture of an HTML page when a mark is saved. Nothing in the browser renders a page to an image without asking the person for screen capture each time.
+- `src/frame/frame-marks.ts` and `anchorCore` in `src/lib/mark-anchor.ts` run inside the framed page of an HTML item, where they arrive as text (`toString()`). Each is one function that uses nothing from outside its own body. Inside the framed page `frame-marks.ts` adds its own event listeners and inline styles.
 - The screen that is shown is in-memory state (`DeskState.screen`).
 - Everything the app shows comes from `src/lib/sample-data.ts`. Nothing reads the real clock: the
   "current time" is `DeskState.now`.

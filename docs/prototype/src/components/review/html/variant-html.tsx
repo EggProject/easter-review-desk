@@ -1,5 +1,5 @@
 import { useState } from "react"
-import type { HtmlBundle } from "@/lib/types"
+import type { HtmlBundle, Marker } from "@/lib/types"
 import { HtmlFrame } from "./html-frame"
 import { HtmlWidthToggle } from "./html-width-toggle"
 import { OpenInTabButton } from "./open-in-tab"
@@ -7,9 +7,11 @@ import { OpenInTabButton } from "./open-in-tab"
 export function VariantHtml({
   bundle,
   title,
+  marks,
 }: {
   bundle: HtmlBundle
   title: string
+  marks?: Marker[]
 }) {
   const [width, setWidth] = useState<number | "fit">("fit")
   return (
@@ -22,7 +24,7 @@ export function VariantHtml({
         />
         <OpenInTabButton bundle={bundle} label={title} />
       </div>
-      <HtmlFrame bundle={bundle} title={title} width={width} />
+      <HtmlFrame bundle={bundle} title={title} width={width} marks={marks} />
     </div>
   )
 }

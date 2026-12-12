@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { markersOfOption } from "@/lib/mark-view"
 import type { Option, Shot, VariantsReview } from "@/lib/types"
 
 function Comparison({
@@ -145,6 +146,7 @@ function VariantContent({
       <VariantHtml
         key={option.id}
         bundle={option.bundle}
+        marks={markersOfOption(review, option.id).filter((mark) => mark.anchor)}
         title={option.label}
       />
     )

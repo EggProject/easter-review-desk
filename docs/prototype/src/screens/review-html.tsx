@@ -6,6 +6,7 @@ import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMinWidth } from "@/hooks/use-min-width"
+import { markersOfPane } from "@/lib/mark-view"
 import type { HtmlReview } from "@/lib/types"
 
 export function ReviewHtmlScreen({ review }: { review: HtmlReview }) {
@@ -36,6 +37,7 @@ export function ReviewHtmlScreen({ review }: { review: HtmlReview }) {
               </div>
               <HtmlFrame
                 bundle={pane.bundle}
+                marks={markersOfPane(review, pane.id)}
                 title={pane.label}
                 width={width}
               />

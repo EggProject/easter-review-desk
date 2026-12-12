@@ -13,17 +13,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import type { Option, VariantsReview } from "@/lib/types"
+import { markersOfOption } from "@/lib/mark-view"
+import type { Marker, Option, VariantsReview } from "@/lib/types"
 import { VariantDialog } from "./variant-dialog"
 
 function OptionCard({
   option,
+  marks,
   selected,
   disabled,
   choose,
   enlarge,
 }: {
   option: Option
+  marks: Marker[]
   selected: boolean
   disabled: boolean
   choose(): void
@@ -46,6 +49,7 @@ function OptionCard({
             <HtmlBadge bundle={option.bundle} />
             <HtmlFrame
               bundle={option.bundle}
+              marks={marks}
               title={option.label}
               width="fit"
               className="pointer-events-none h-[240px]"
@@ -107,6 +111,9 @@ export function VariantsViewer({ review }: { review: VariantsReview }) {
           <OptionCard
             key={option.id}
             option={option}
+            marks={markersOfOption(review, option.id).filter(
+              (mark) => mark.anchor
+            )}
             selected={optionId === option.id}
             disabled={review.status !== "waiting-user"}
             choose={() => setOptionId(option.id)}
