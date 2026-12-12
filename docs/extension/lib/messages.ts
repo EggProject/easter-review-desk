@@ -1,18 +1,14 @@
-import type { Offset, ViewportOffset } from "./offset"
-
 export type AppRequest = {
   reviewDesk: "hello" | "capture"
   id: string
 }
 
-export type FrameOffset = Offset & { reviewDesk: "offset"; id: string }
-export type RuntimeOffset = FrameOffset & ViewportOffset
-export type RuntimeRequest = AppRequest | RuntimeOffset
+export type RuntimeRequest = AppRequest
 
 export type AppReply =
   | { reviewDesk: "ready"; id: string; version: string }
   | { reviewDesk: "refused"; id: string }
-  | (ViewportOffset & { reviewDesk: "captured"; id: string; dataUrl: string })
+  | { reviewDesk: "captured"; id: string; dataUrl: string }
   | { reviewDesk: "capture-failed"; id: string; error: string }
 
 export type RuntimeReply = AppReply
@@ -34,14 +30,6 @@ function hasKeys(message: Record<string, unknown>, ...fields: string[]) {
   )
 }
 
-function hasOffset(message: Record<string, unknown>) {
-  return Number.isFinite(message.x) && Number.isFinite(message.y)
-}
-
-function hasViewportWidth(width: unknown) {
-  return typeof width === "number" && Number.isFinite(width) && width > 0
-}
-
 export function parseAppRequest(value: unknown): AppRequest | null {
   const message = envelope(value)
   if (!message || !hasKeys(message)) return null
@@ -51,23 +39,8 @@ export function parseAppRequest(value: unknown): AppRequest | null {
   return message as AppRequest
 }
 
-export function parseFrameOffset(value: unknown): FrameOffset | null {
-  const message = envelope(value)
-  if (!message || message.reviewDesk !== "offset") return null
-  if (!hasKeys(message, "x", "y") || !hasOffset(message)) return null
-  return message as FrameOffset
-}
-
 export function parseRuntimeRequest(value: unknown): RuntimeRequest | null {
-  const request = parseAppRequest(value)
-  if (request) return request
-  const message = envelope(value)
-  if (!message || message.reviewDesk !== "offset") return null
-  if (!hasKeys(message, "x", "y", "viewportWidth") || !hasOffset(message)) {
-    return null
-  }
-  if (!hasViewportWidth(message.viewportWidth)) return null
-  return message as RuntimeOffset
+  return parseAppRequest(value)
 }
 
 export function parseAppReply(value: unknown): AppReply | null {
@@ -84,9 +57,7 @@ export function parseAppReply(value: unknown): AppReply | null {
       break
     case "captured":
       if (
-        hasKeys(message, "x", "y", "viewportWidth", "dataUrl") &&
-        hasOffset(message) &&
-        hasViewportWidth(message.viewportWidth) &&
+        hasKeys(message, "dataUrl") &&
         typeof message.dataUrl === "string" &&
         message.dataUrl.startsWith("data:image/png;base64,")
       ) {

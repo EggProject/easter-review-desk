@@ -60,6 +60,10 @@ async function handle(request) {
     return
   }
   if (mode === "early") process.exit(0)
+  if (mode === "interrupt-before-open") {
+    process.kill(process.ppid, "SIGINT")
+    return
+  }
   if (mode === "target-error") {
     reply({ id, error: { message: "Target failed" } })
     return
@@ -129,6 +133,7 @@ type LaunchCase = {
 const cases: LaunchCase[] = [
   { mode: "normal", opened: true, reachedTarget: true },
   { mode: "SIGINT", opened: true, stopped: true, reachedTarget: true },
+  { mode: "interrupt-before-open", stopped: true, reachedTarget: true },
   { mode: "SIGTERM", opened: true, stopped: true, reachedTarget: true },
   {
     mode: "early",

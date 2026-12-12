@@ -10,8 +10,6 @@ export default defineContentScript({
   noScriptStartedPostMessage: true,
   main(ctx) {
     const handle = createContentHandler(window, browser.runtime)
-    ctx.addEventListener(window, "message", (event) => void handle(event), {
-      capture: true,
-    })
+    ctx.addEventListener(window, "message", (event) => void handle(event))
   },
 })

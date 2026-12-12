@@ -3,7 +3,6 @@ import {
   parseRuntimeRequest,
   type RuntimeReply,
 } from "./messages"
-import type { ViewportOffset } from "./offset"
 import { allowedOrigin } from "./origin"
 import { captureWait } from "./quota"
 
@@ -24,55 +23,11 @@ type Sender = {
   tab?: { id?: number; windowId?: number; active?: boolean }
 }
 
-const offsetLifetime = 1000
 const maxPlannedDelay = 2500
 const captureDeadline = 3000
 
-type OffsetSlot = {
-  offset?: ViewportOffset
-  timer: ReturnType<typeof setTimeout>
-  result: Promise<ViewportOffset | undefined>
-  resolve(offset: ViewportOffset | undefined): void
-}
-
-class Offsets {
-  private slots = new Map<string, OffsetSlot>()
-
-  private create(key: string) {
-    const { promise, resolve } = Promise.withResolvers<
-      ViewportOffset | undefined
-    >()
-    const timer = setTimeout(() => this.delete(key), offsetLifetime)
-    const slot = { result: promise, resolve, timer }
-    this.slots.set(key, slot)
-    return slot
-  }
-
-  store(key: string, offset: ViewportOffset) {
-    const slot: OffsetSlot = this.slots.get(key) ?? this.create(key)
-    if (slot.offset) return
-    slot.offset = offset
-    slot.resolve(offset)
-  }
-
-  async take(key: string) {
-    const slot = this.slots.get(key) ?? this.create(key)
-    const offset = await slot.result
-    clearTimeout(slot.timer)
-    return offset
-  }
-
-  delete(key: string) {
-    const slot = this.slots.get(key)
-    if (!slot) return
-    clearTimeout(slot.timer)
-    slot.resolve(undefined)
-    this.slots.delete(key)
-  }
-}
-
 class CaptureQuota {
-  private starts: number[] = []
+  private starts: { planned: number }[] = []
   private actualStarts: number[] = []
 
   remainingWait(planned: number) {
@@ -83,15 +38,19 @@ class CaptureQuota {
 
   reserve(arrived: number) {
     const now = performance.now()
-    const wait = Math.max(
-      captureWait(this.starts, now),
-      captureWait(this.actualStarts, now)
+    const wait = captureWait(
+      [...this.actualStarts, ...this.starts.map((start) => start.planned)],
+      now
     )
     const planned = now + wait
     if (planned - arrived > maxPlannedDelay) return
-    this.starts.push(planned)
-    if (this.starts.length > 2) this.starts.shift()
-    return planned
+    const reservation = { planned }
+    this.starts.push(reservation)
+    return reservation
+  }
+
+  release(reservation: { planned: number }) {
+    this.starts = this.starts.filter((start) => start !== reservation)
   }
 
   recordStart() {
@@ -110,14 +69,26 @@ type Capture = {
 async function capture(
   browser: CaptureBrowser,
   quota: CaptureQuota,
-  offsets: Offsets,
   request: Capture
 ): Promise<RuntimeReply> {
+  const { id, arrived } = request
+  const reservation = quota.reserve(arrived)
+  if (!reservation) return captureFailure(id, "busy")
+  try {
+    return await captureReserved(browser, quota, request, reservation)
+  } finally {
+    quota.release(reservation)
+  }
+}
+
+async function captureReserved(
+  browser: CaptureBrowser,
+  quota: CaptureQuota,
+  request: Capture,
+  reservation: { planned: number }
+): Promise<RuntimeReply> {
   const { id, tabId, windowId, arrived } = request
-  const offset = await offsets.take(`${tabId}:${id}`)
-  if (!offset) return captureFailure(id, "offset")
-  const planned = quota.reserve(arrived)
-  if (planned === undefined) return captureFailure(id, "busy")
+  const { planned } = reservation
   let wait = quota.remainingWait(planned)
   while (true) {
     if (wait > 0) {
@@ -133,6 +104,7 @@ async function capture(
     wait = quota.remainingWait(planned)
     if (wait === 0) break
   }
+  quota.release(reservation)
   quota.recordStart()
   const dataUrl = await browser.tabs.captureVisibleTab(windowId, {
     format: "png",
@@ -141,35 +113,23 @@ async function capture(
   if (!after.active || after.windowId !== windowId) {
     return captureFailure(id, "inactive")
   }
-  return { reviewDesk: "captured", id, dataUrl, ...offset }
+  return { reviewDesk: "captured", id, dataUrl }
 }
 
 export function createBackgroundHandler(browser: CaptureBrowser) {
-  const offsets = new Offsets()
   const quota = new CaptureQuota()
 
   return function handle(
     value: unknown,
     sender: Sender
-  ): RuntimeReply | Promise<RuntimeReply> | true | undefined {
+  ): RuntimeReply | Promise<RuntimeReply> | undefined {
     const arrived = performance.now()
     const request = parseRuntimeRequest(value)
     if (!request) return
     const { id, reviewDesk } = request
     const tabId = sender.tab?.id
-    const key = `${tabId}:${id}`
-
-    if (reviewDesk === "offset") {
-      if (sender.frameId === 0 && tabId !== undefined) {
-        const { x, y, viewportWidth } = request
-        offsets.store(key, { x, y, viewportWidth })
-      }
-      return true
-    }
-
     if (reviewDesk === "hello" && !sender.tab) return
-    if (!allowedOrigin(sender.origin)) {
-      if (reviewDesk === "capture") offsets.delete(key)
+    if (!allowedOrigin(sender.origin) || sender.frameId !== 0) {
       return { reviewDesk: "refused", id }
     }
     if (reviewDesk === "hello") {
@@ -181,15 +141,13 @@ export function createBackgroundHandler(browser: CaptureBrowser) {
     }
     const windowId = sender.tab?.windowId
     if (tabId === undefined || windowId === undefined) {
-      offsets.delete(key)
       return captureFailure(id, "tab")
     }
     if (!sender.tab?.active) {
-      offsets.delete(key)
       return captureFailure(id, "inactive")
     }
-    return capture(browser, quota, offsets, { id, tabId, windowId, arrived })
-      .catch((error: unknown) => captureFailure(id, error))
-      .finally(() => offsets.delete(key))
+    return capture(browser, quota, { id, tabId, windowId, arrived }).catch(
+      (error: unknown) => captureFailure(id, error)
+    )
   }
 }

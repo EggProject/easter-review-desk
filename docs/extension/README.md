@@ -30,30 +30,30 @@ Chrome executable is elsewhere.
 
 - Only pages on HTTP or HTTPS loopback origins (`127.0.0.1`, `localhost`, or
   `[::1]`) receive successful replies.
-- Capture requests from the HTML item's own sandboxed frame are refused.
+- The app must be the top page of its tab. Requests from frames, including the
+  HTML item's own sandboxed frame, are refused.
 - A capture is taken and returned only while the asking tab is in front in its
   window. A tab that fails the active-tab checks receives the error `inactive`.
-- A frame transformed or zoomed by its embedding page is unsupported.
 
 Chrome allows two captures per second. The extension spaces additional captures
 using a 1050 ms quota window. A capture planned to start more than 2500 ms after
 the request arrived receives the error `busy` without reserving a quota slot.
-A capture that reaches the app's 3000 ms timeout before it starts also receives
-`busy`. The all-sites host permission lets Chrome capture without requiring a
-click on the extension's toolbar icon.
+The service worker counts its 3000 ms deadline from when the request reaches it.
+The app's own 3000 ms timer starts a little earlier, when it posts the request,
+so the app can report a timeout while a capture still completes. The all-sites
+host permission lets Chrome capture without requiring a click on the
+extension's toolbar icon.
 
 The extension disables WXT's startup window message. WXT still dispatches a
 `CustomEvent` on `document` when the content script starts.
 
 ```mermaid
 flowchart TD
-    App[Prototype app] -->|Capture request| Content[App frame content script]
+    App[Prototype app] -->|Capture request| Content[App content script]
     Content -->|Capture request| Worker[Extension service worker]
-    Content -->|Pass offset upward when embedded| Parents[Parent frame content scripts]
-    Parents -->|Add each frame offset and report from the top frame| Worker
     Worker -->|Capture visible tab| Chrome[Chrome]
     Chrome -->|Viewport PNG| Worker
-    Worker -->|PNG and app frame offset| Content
+    Worker -->|PNG| Content
     Content -->|Reply to requesting page| App
     App -->|Crop to visible item frame| Mark[Mark picture]
 ```

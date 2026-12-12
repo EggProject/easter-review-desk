@@ -3,20 +3,13 @@ import { createBackgroundHandler } from "./background"
 
 const origin = "http://localhost:3000"
 const top = {
-  origin: "https://outer.example",
+  origin,
   frameId: 0,
   tab: { id: 7, windowId: 2, active: true },
 }
-const app = { ...top, origin, frameId: 2 }
+const app = top
 const dataUrl = "data:image/png;base64,abc"
-const offset = {
-  reviewDesk: "offset",
-  id: "mark",
-  x: 25,
-  y: 30,
-  viewportWidth: 1400,
-}
-const capture = { reviewDesk: "capture", id: offset.id }
+const capture = { reviewDesk: "capture", id: "mark" }
 const hello = { reviewDesk: "hello", id: "hello" }
 
 function setup() {
@@ -42,83 +35,40 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test("refuses disallowed origins and clears their capture offsets", async () => {
+test("refuses disallowed origins and frames", () => {
   const { handle, captureVisibleTab, getManifest } = setup()
-  handle(offset, top)
-  for (const denied of [undefined, "null", "https://example.com"]) {
-    expect(handle(hello, { ...app, origin: denied })).toEqual({
-      reviewDesk: "refused",
-      id: hello.id,
-    })
-    expect(handle(capture, { ...app, origin: denied })).toEqual({
-      reviewDesk: "refused",
-      id: capture.id,
-    })
+  for (const sender of [
+    { ...app, origin: undefined },
+    { ...app, origin: "null" },
+    { ...app, origin: "https://example.com" },
+    { ...app, frameId: 1 },
+  ]) {
+    for (const request of [hello, capture]) {
+      expect(handle(request, sender)).toEqual({
+        reviewDesk: "refused",
+        id: request.id,
+      })
+    }
   }
+  expect(captureVisibleTab).not.toHaveBeenCalled()
   expect(getManifest).not.toHaveBeenCalled()
   expect(handle(hello, app)).toEqual({
     reviewDesk: "ready",
     id: hello.id,
     version: "0.1.0",
   })
-  const result = handle(capture, app)
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(await result).toEqual({
-    reviewDesk: "capture-failed",
-    id: capture.id,
-    error: "offset",
-  })
-  expect(captureVisibleTab).not.toHaveBeenCalled()
 })
 
-test("uses the first offset from the matching tab and top frame", async () => {
-  const { handle, captureVisibleTab } = setup()
-  const result = handle(capture, app)
-  expect(handle({ ...offset, x: -1 }, app)).toBe(true)
-  handle({ ...offset, x: -2 }, { ...top, tab: { ...top.tab, id: 8 } })
-  handle({ ...offset, id: "another", x: -3 }, top)
-  await vi.advanceTimersByTimeAsync(999)
-  expect(captureVisibleTab).not.toHaveBeenCalled()
-  expect(handle(offset, top)).toBe(true)
-  handle({ ...offset, x: -4 }, top)
-  expect(await result).toEqual({
-    ...offset,
-    reviewDesk: "captured",
-    dataUrl,
-  })
-  expect(captureVisibleTab).toHaveBeenCalledExactlyOnceWith(2, {
-    format: "png",
-  })
-  const repeated = handle(capture, app)
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(await repeated).toEqual({
-    reviewDesk: "capture-failed",
-    id: capture.id,
-    error: "offset",
-  })
-})
-
-test("expires an unused offset and reports an unavailable tab", async () => {
-  const { handle, captureVisibleTab } = setup()
+test("reports an unavailable tab", () => {
+  const { handle } = setup()
   expect(handle(hello, { origin })).toBeUndefined()
-  expect(handle(offset, { origin, frameId: 0 })).toBe(true)
   for (const tab of [undefined, { id: 7 }]) {
-    expect(handle(capture, { origin, tab })).toEqual({
+    expect(handle(capture, { origin, frameId: 0, tab })).toEqual({
       reviewDesk: "capture-failed",
       id: capture.id,
       error: "tab",
     })
   }
-  handle(offset, top)
-  await vi.advanceTimersByTimeAsync(1000)
-  const result = handle(capture, app)
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(await result).toEqual({
-    reviewDesk: "capture-failed",
-    id: capture.id,
-    error: "offset",
-  })
-  expect(captureVisibleTab).not.toHaveBeenCalled()
 })
 
 test("reserves starts before waiting and reports Chrome capture errors", async () => {
@@ -127,7 +77,6 @@ test("reserves starts before waiting and reports Chrome capture errors", async (
   captureVisibleTab.mockRejectedValueOnce(new Error("Chrome rejected capture"))
   const requests = Array.from({ length: 5 }, (_, index) => {
     const id = String(index)
-    handle({ ...offset, id }, top)
     return handle({ ...capture, id }, app)
   })
   await vi.advanceTimersByTimeAsync(0)
@@ -138,17 +87,9 @@ test("reserves starts before waiting and reports Chrome capture errors", async (
     id: "0",
     error: "Chrome rejected capture",
   })
-  const repeated = handle({ ...capture, id: "0" }, app)
-  await vi.advanceTimersByTimeAsync(999)
+  await vi.advanceTimersByTimeAsync(1049)
   expect(captureVisibleTab).toHaveBeenCalledTimes(2)
   await vi.advanceTimersByTimeAsync(1)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
-  expect(await repeated).toEqual({
-    reviewDesk: "capture-failed",
-    id: "0",
-    error: "offset",
-  })
-  await vi.advanceTimersByTimeAsync(50)
   expect(captureVisibleTab).toHaveBeenCalledTimes(4)
   await vi.advanceTimersByTimeAsync(1049)
   expect(captureVisibleTab).toHaveBeenCalledTimes(4)
@@ -163,7 +104,6 @@ test("rechecks the quota when delayed timers wake at the same time", async () =>
   const { handle, captureVisibleTab } = setup()
   const requests = Array.from({ length: 5 }, (_, index) => {
     const id = String(index)
-    handle({ ...offset, id }, top)
     return handle({ ...capture, id }, app)
   })
   await vi.advanceTimersByTimeAsync(0)
@@ -183,14 +123,12 @@ function requestCapture(
   handle: ReturnType<typeof createBackgroundHandler>,
   id: string
 ) {
-  handle({ ...offset, id }, top)
   return handle({ ...capture, id }, app)
 }
 
 test("refuses inactive senders before asking Chrome", async () => {
   const { handle, get, captureVisibleTab } = setup()
   for (const active of [false, undefined]) {
-    handle(offset, top)
     expect(
       await handle(capture, { ...app, tab: { ...app.tab, active } })
     ).toEqual({
@@ -265,7 +203,6 @@ test("refuses the seventh simultaneous capture and recovers after the queue drai
   expect(captureVisibleTab).toHaveBeenCalledTimes(6)
   expect(await Promise.all(requests.slice(0, 6))).toEqual(
     Array.from({ length: 6 }, (_, index) => ({
-      ...offset,
       reviewDesk: "captured",
       id: String(index),
       dataUrl,
@@ -282,25 +219,26 @@ test("refuses the seventh simultaneous capture and recovers after the queue drai
   ])
 })
 
-test("counts the time spent waiting for the offset against the planned start", async () => {
-  const { handle, captureVisibleTab } = setup()
-  const result = Promise.resolve(handle(capture, app))
-  const answer = vi.fn()
-  void result.then(answer)
-  await vi.advanceTimersByTimeAsync(500)
-  const queued = Array.from({ length: 5 }, (_, index) =>
+test("releases reservations when queued captures become inactive", async () => {
+  const { handle, get, captureVisibleTab } = setup()
+  const requests = Array.from({ length: 4 }, (_, index) =>
     requestCapture(handle, String(index))
   )
-  handle(offset, top)
   await vi.advanceTimersByTimeAsync(0)
-  expect(answer).toHaveBeenCalledExactlyOnceWith({
-    reviewDesk: "capture-failed",
-    id: capture.id,
-    error: "busy",
-  })
-  await vi.advanceTimersByTimeAsync(2100)
-  await Promise.all(queued)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(5)
+  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
+  get.mockResolvedValue({ ...top.tab, active: false })
+  await vi.advanceTimersByTimeAsync(1050)
+  expect(await Promise.all(requests.slice(2))).toEqual([
+    { reviewDesk: "capture-failed", id: "2", error: "inactive" },
+    { reviewDesk: "capture-failed", id: "3", error: "inactive" },
+  ])
+  get.mockResolvedValue(top.tab)
+  await vi.advanceTimersByTimeAsync(50)
+  const next = requestCapture(handle, "next")
+  await vi.advanceTimersByTimeAsync(0)
+  expect(performance.now()).toBe(1100)
+  expect(captureVisibleTab).toHaveBeenCalledTimes(3)
+  expect(await next).toEqual({ reviewDesk: "captured", id: "next", dataUrl })
 })
 
 test("does not capture when the tab lookup runs past the app timeout", async () => {
