@@ -120,6 +120,11 @@ function BatchLayout({
   wide: boolean
   focus: RefObject<HTMLDivElement | null>
 }) {
+  const cancelMarkRef = useRef<(() => void) | null>(null)
+  const cancel = viewer.marking
+    ? () => cancelMarkRef.current?.()
+    : viewer.cancel
+  useScreenKeys(viewer.marking || viewer.editing ? { Escape: cancel } : {})
   const grid = (
     <FrameGrid
       frames={viewer.frames}
@@ -142,6 +147,7 @@ function BatchLayout({
           editing={viewer.editing}
           marking={viewer.marking}
           onMarking={viewer.setMarking}
+          cancelMarkRef={cancelMarkRef}
           note={viewer.note}
           onNote={viewer.setNote}
           onOk={() => viewer.verdict("ok")}

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
@@ -49,7 +49,11 @@ function Comparison({
   )
 }
 
-function useVariantMarks(review: VariantsReview, option: PictureOption) {
+function useVariantMarks(
+  review: VariantsReview,
+  option: PictureOption,
+  cancelRef: RefObject<(() => boolean) | null>
+) {
   const { dispatch } = useDesk()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const [drawing, setDrawing] = useState(false)
@@ -65,6 +69,16 @@ function useVariantMarks(review: VariantsReview, option: PictureOption) {
     setDrawing(false)
     toggleRef.current?.focus()
   }
+  useEffect(() => {
+    cancelRef.current = () => {
+      if (!active) return false
+      finish()
+      return true
+    }
+    return () => {
+      cancelRef.current = null
+    }
+  })
   function save() {
     if (!active || !draft?.note.trim()) return
     dispatch({
@@ -134,11 +148,13 @@ function VariantNotes({
 export function VariantPicture({
   review,
   option,
+  cancelRef,
 }: {
   review: VariantsReview
   option: PictureOption
+  cancelRef: RefObject<(() => boolean) | null>
 }) {
-  const state = useVariantMarks(review, option)
+  const state = useVariantMarks(review, option, cancelRef)
   const {
     toggleRef,
     setDrawing,

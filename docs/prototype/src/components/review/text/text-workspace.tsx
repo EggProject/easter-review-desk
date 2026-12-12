@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from "react"
+import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
 import { wordDiff } from "@/lib/review-logic"
 import { diffStats } from "@/lib/text-view"
@@ -105,6 +106,7 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
     waiting,
     selectMark,
   } = useTextWorkspace(review, layout, setLayout)
+  useScreenKeys(draft ? { Escape: form.closeForm } : {})
   return (
     <div ref={rootRef} className="flex min-w-0 flex-col gap-4 p-4">
       <TextControls

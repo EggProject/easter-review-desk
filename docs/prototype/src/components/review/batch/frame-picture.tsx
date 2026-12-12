@@ -1,4 +1,10 @@
-import { useRef, useState, type ReactNode } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
@@ -17,6 +23,7 @@ type FramePictureProps = {
   marking: boolean
   editing: boolean
   onMarking(pressed: boolean): void
+  cancelRef: RefObject<(() => void) | null>
   verdictButtons: ReactNode
   verdictNote: ReactNode
 }
@@ -30,6 +37,7 @@ function useFrameMarks({
   frame,
   marking,
   onMarking,
+  cancelRef,
 }: FramePictureProps) {
   const { dispatch } = useDesk()
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -38,12 +46,20 @@ function useFrameMarks({
   )
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfFrame(review, frame.id))
-
   function toggle(pressed: boolean) {
     setDraft(null)
     onMarking(pressed)
   }
-
+  function cancel() {
+    toggle(false)
+    toggleRef.current?.focus()
+  }
+  useEffect(() => {
+    cancelRef.current = cancel
+    return () => {
+      cancelRef.current = null
+    }
+  })
   function save() {
     if (!marking || !draft?.note.trim()) return
     dispatch({
@@ -54,15 +70,12 @@ function useFrameMarks({
     toggle(false)
     toggleRef.current?.focus()
   }
-
   function draw(rect: MarkerRect | null) {
     setDraft((current) => draftAfterDrag(current, rect))
   }
-
   function setNote(note: string) {
     setDraft((current) => current && { ...current, note })
   }
-
   return {
     toggleRef,
     draft,
@@ -70,12 +83,12 @@ function useFrameMarks({
     setSelectedId,
     marks,
     toggle,
+    cancel,
     save,
     draw,
     setNote,
   }
 }
-
 export function FramePicture(props: FramePictureProps) {
   const { review, frame, marking, editing, verdictButtons, verdictNote } = props
   const {
@@ -85,12 +98,12 @@ export function FramePicture(props: FramePictureProps) {
     setSelectedId,
     marks,
     toggle,
+    cancel,
     save,
     draw,
     setNote,
   } = useFrameMarks(props)
   const label = `${frame.page}, ${frame.shot.width} px`
-
   return (
     <>
       <div className="relative">
@@ -121,15 +134,11 @@ export function FramePicture(props: FramePictureProps) {
       )}
       {verdictNote}
       {marking && draft && (
-        <PictureMarkForm
-          noteRef={focusNote}
-          note={draft.note}
+        <FrameMarkForm
+          draft={draft}
           setNote={setNote}
-          onSave={save}
-          onCancel={() => {
-            toggle(false)
-            toggleRef.current?.focus()
-          }}
+          save={save}
+          cancel={cancel}
         />
       )}
       <PictureMarkList
@@ -139,5 +148,27 @@ export function FramePicture(props: FramePictureProps) {
         emptyText="Ehhez a képhez nincs jelölés"
       />
     </>
+  )
+}
+
+function FrameMarkForm({
+  draft,
+  setNote,
+  save,
+  cancel,
+}: {
+  draft: MarkerRect & { note: string }
+  setNote(note: string): void
+  save(): void
+  cancel(): void
+}) {
+  return (
+    <PictureMarkForm
+      noteRef={focusNote}
+      note={draft.note}
+      setNote={setNote}
+      onSave={save}
+      onCancel={cancel}
+    />
   )
 }

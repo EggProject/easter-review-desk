@@ -1,5 +1,6 @@
-import { useCallback } from "react"
+import { useCallback, useEffect, type RefObject } from "react"
 import { cn } from "cn"
+import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useMinWidth } from "@/hooks/use-min-width"
 import type { HtmlReview, VariantsReview } from "@/lib/types"
 import { HtmlBadge } from "./html-badge"
@@ -43,17 +44,39 @@ function MarkingPane({
   )
 }
 
+function useCancelMark(
+  standalone: boolean,
+  draft: ReturnType<typeof useHtmlMarks>["draft"],
+  cancelRef?: RefObject<(() => boolean) | null>
+) {
+  useScreenKeys(standalone && draft.picking ? { Escape: draft.cancel } : {})
+  useEffect(() => {
+    if (!cancelRef) return
+    cancelRef.current = () => {
+      if (!draft.picking) return false
+      draft.cancel()
+      return true
+    }
+    return () => {
+      cancelRef.current = null
+    }
+  })
+}
+
 export function HtmlMarkingViewer({
   review,
   panes,
+  cancelRef,
 }: {
   review: HtmlReview | VariantsReview
   panes: HtmlMarkPane[]
+  cancelRef?: RefObject<(() => boolean) | null>
 }) {
   const marks = useHtmlMarks(review, panes)
   const wide = useMinWidth(900)
   const standalone = review.kind === "html"
   const firstPane = panes[0]
+  useCancelMark(standalone, marks.draft, cancelRef)
   return (
     <div
       className={cn(

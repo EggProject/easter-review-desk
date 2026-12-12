@@ -1,3 +1,4 @@
+import type { RefObject } from "react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Kbd } from "@/components/ui/kbd"
@@ -48,6 +49,7 @@ type FrameDetailProps = {
   editing: boolean
   marking: boolean
   note: string
+  cancelMarkRef: RefObject<(() => void) | null>
   onMarking(pressed: boolean): void
   onNote(value: string): void
   onOk(): void
@@ -64,6 +66,7 @@ export function FrameDetail({
   marking,
   note,
   onMarking,
+  cancelMarkRef,
   onNote,
   onOk,
   onEdit,
@@ -83,6 +86,7 @@ export function FrameDetail({
         marking={marking}
         editing={editing}
         onMarking={onMarking}
+        cancelRef={cancelMarkRef}
         verdictButtons={
           <>
             <Button disabled={marking} onClick={onOk}>

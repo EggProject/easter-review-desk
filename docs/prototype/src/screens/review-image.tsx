@@ -10,6 +10,7 @@ import {
 import { ImageViews } from "@/components/review/image/image-views"
 import { ImageWarnings } from "@/components/review/image/image-warnings"
 import { useImageMarks } from "@/components/review/image/use-image-marks"
+import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { availableWidths, shotAt, startWidth } from "@/lib/image-view"
 import type { ImageReview, Side } from "@/lib/types"
 
@@ -76,12 +77,26 @@ function ImageList({
   )
 }
 
+function useCancelDrawing(
+  marks: ReturnType<typeof useImageMarks>,
+  viewerRef: React.RefObject<HTMLDivElement | null>
+) {
+  function cancel() {
+    marks.toggleDrawing(false)
+    viewerRef.current
+      ?.querySelector<HTMLButtonElement>("[data-image-draw-toggle]")
+      ?.focus()
+  }
+  useScreenKeys(marks.drawing ? { Escape: cancel } : {})
+}
+
 function ImageViewer({ review }: { review: ImageReview }) {
   const viewerRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(() => startWidth(review))
   const [view, setView] = useState<ImageView>("side")
   const [size, setSize] = useState<ImageSize>("fit")
   const marks = useImageMarks(review, width, view)
+  useCancelDrawing(marks, viewerRef)
   const sides = [...review.sides].sort((a, b) => a.id.localeCompare(b.id))
   const shownSides =
     view !== "side" &&

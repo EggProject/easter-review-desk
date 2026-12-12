@@ -1,4 +1,13 @@
-export type KeyFocus = "field" | "button" | "other"
+export type KeyFocus = "field" | "button" | "disabled-button" | "other"
+
+// A disabled button that keeps the focus prevents the default of every key but Tab and acts on
+// none, so there a prevented default does not mean that somebody handled the key.
+export function keyWasHandled(
+  defaultPrevented: boolean,
+  focus: KeyFocus
+): boolean {
+  return defaultPrevented && focus !== "disabled-button"
+}
 
 export function keyEventPasses({
   key,
@@ -41,6 +50,7 @@ const BUTTON_KEYS = new Set([
 // still work after a click on a button.
 export function screenTakesKey(key: string, focus: KeyFocus): boolean {
   if (focus === "field") return false
-  if (focus === "button") return !BUTTON_KEYS.has(key)
+  if (focus === "button" || focus === "disabled-button")
+    return !BUTTON_KEYS.has(key)
   return true
 }

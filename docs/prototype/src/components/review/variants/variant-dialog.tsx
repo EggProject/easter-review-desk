@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from "react"
 import { VariantHtml } from "@/components/review/html/variant-html"
 import { Button } from "@/components/ui/button"
 import {
@@ -54,10 +55,15 @@ export function VariantDialog({
   onChange(id: string): void
   onClose(): void
 }) {
+  const cancelRef = useRef<(() => boolean) | null>(null)
   return (
     <Dialog
       open
-      onOpenChange={(open) => {
+      onOpenChange={(open, details) => {
+        if (!open && details.reason === "escape-key" && cancelRef.current?.()) {
+          details.cancel()
+          return
+        }
         if (!open) onClose()
       }}
     >
@@ -76,7 +82,7 @@ export function VariantDialog({
           selectedId={option.id}
           onChange={onChange}
         />
-        <VariantContent review={review} option={option} />
+        <VariantContent review={review} option={option} cancelRef={cancelRef} />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
             Bezárás
@@ -96,15 +102,18 @@ export function VariantDialog({
 function VariantContent({
   review,
   option,
+  cancelRef,
 }: {
   review: VariantsReview
   option: Option
+  cancelRef: RefObject<(() => boolean) | null>
 }) {
   if (option.bundle) {
     return (
       <VariantHtml
         key={option.id}
         review={review}
+        cancelRef={cancelRef}
         option={{ ...option, bundle: option.bundle }}
       />
     )
@@ -114,6 +123,7 @@ function VariantContent({
       <VariantPicture
         key={option.id}
         review={review}
+        cancelRef={cancelRef}
         option={{ ...option, shot: option.shot }}
       />
     )

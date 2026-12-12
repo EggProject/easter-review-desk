@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { findKeyHandler, keyEventPasses, screenTakesKey } from "./screen-keys"
+import {
+  findKeyHandler,
+  keyEventPasses,
+  keyWasHandled,
+  screenTakesKey,
+} from "./screen-keys"
 
 const keyEvent = {
   key: "]",
@@ -80,5 +85,21 @@ describe("screenTakesKey", () => {
       "ArrowRight",
     ])
       expect(screenTakesKey(key, "button")).toBe(false)
+  })
+})
+
+describe("keyWasHandled", () => {
+  it("counts a prevented default as handled on a field, a button and elsewhere", () => {
+    for (const focus of ["field", "button", "other"] as const) {
+      expect(keyWasHandled(true, focus)).toBe(true)
+      expect(keyWasHandled(false, focus)).toBe(false)
+    }
+  })
+
+  it("does not count the default a disabled button prevents for every key", () => {
+    expect(keyWasHandled(true, "disabled-button")).toBe(false)
+    expect(screenTakesKey("Escape", "disabled-button")).toBe(true)
+    expect(screenTakesKey("j", "disabled-button")).toBe(true)
+    expect(screenTakesKey("Enter", "disabled-button")).toBe(false)
   })
 })

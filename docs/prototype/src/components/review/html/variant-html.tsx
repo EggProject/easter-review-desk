@@ -1,3 +1,4 @@
+import type { RefObject } from "react"
 import { markersOfOption } from "@/lib/mark-view"
 import type { HtmlBundle, Option, VariantsReview } from "@/lib/types"
 import { HtmlMarkingViewer } from "./html-marking-viewer"
@@ -5,13 +6,16 @@ import { HtmlMarkingViewer } from "./html-marking-viewer"
 export function VariantHtml({
   review,
   option,
+  cancelRef,
 }: {
   review: VariantsReview
   option: Option & { bundle: HtmlBundle }
+  cancelRef: RefObject<(() => boolean) | null>
 }) {
   return (
     <HtmlMarkingViewer
       review={review}
+      cancelRef={cancelRef}
       panes={[
         {
           id: option.id,
