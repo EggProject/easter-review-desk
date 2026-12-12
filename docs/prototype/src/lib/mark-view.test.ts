@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import {
+  shortQuote,
   pictureMarks,
   markersOfFrame,
   markersOfOption,
@@ -203,4 +204,9 @@ it("returns null for whitespace-only and empty selections", () => {
   expect(trimmedPassage(" \t ", "before", 0, 3)).toBeNull()
   expect(trimmedPassage("abc", "before", 2, 2)).toBeNull()
   expect(trimmedPassage("abc", "before", 5, 8)).toBeNull()
+})
+
+it("shortens only quotes longer than sixty characters", () => {
+  expect(shortQuote("a".repeat(60))).toBe("a".repeat(60))
+  expect(shortQuote("a".repeat(61))).toBe(`${"a".repeat(60)}…`)
 })

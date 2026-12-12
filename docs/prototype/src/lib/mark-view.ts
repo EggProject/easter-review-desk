@@ -101,3 +101,7 @@ export function trimmedPassage(
   const first = left + selection.length - selection.trimStart().length
   return { side, start: first, end: first + quote.length, quote }
 }
+
+export function shortQuote(quote: string): string {
+  return quote.length <= 60 ? quote : `${quote.slice(0, 60)}…`
+}

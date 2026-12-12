@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from "react"
+import { sideText, trimmedPassage } from "@/lib/mark-view"
+import type { wordDiff } from "@/lib/review-logic"
+import type { Passage } from "@/lib/types"
+
+type Parts = ReturnType<typeof wordDiff>
+
+function textPlace(node: Node, offset: number): [Node, number] | null {
+  if (node.nodeType === Node.TEXT_NODE) return [node, offset]
+  if (node.nodeType !== Node.ELEMENT_NODE || !node.childNodes.length)
+    return null
+  const atEnd = offset >= node.childNodes.length
+  let child = node.childNodes[atEnd ? node.childNodes.length - 1 : offset]
+  while (child && child.nodeType !== Node.TEXT_NODE) {
+    child = atEnd ? child.lastChild! : child.firstChild!
+  }
+  if (!child) return null
+  return [child, atEnd ? (child.textContent?.length ?? 0) : 0]
+}
+
+function readEnd(node: Node, offset: number, root: HTMLElement): number | null {
+  const place = textPlace(node, offset)
+  if (!place || !root.contains(place[0])) return null
+  const element = place[0].parentElement
+  if (element?.closest('[data-slot="badge"]')) return null
+  const segment = element?.closest<HTMLElement>("[data-start]")
+  if (!segment || !root.contains(segment)) return null
+  return Number(segment.dataset.start) + place[1]
+}
+
+export function usePassageSelection(parts: Parts, active: boolean) {
+  const beforeRef = useRef<HTMLParagraphElement>(null)
+  const afterRef = useRef<HTMLParagraphElement>(null)
+  const [selection, setSelection] = useState<Passage | null>(null)
+  const before = sideText(parts, "before")
+  const after = sideText(parts, "after")
+  useEffect(() => {
+    function update() {
+      if (!active) return
+      const selected = document.getSelection()
+      if (
+        !selected ||
+        selected.isCollapsed ||
+        !selected.anchorNode ||
+        !selected.focusNode
+      ) {
+        setSelection(null)
+        return
+      }
+      for (const [side, root, text] of [
+        ["before", beforeRef.current, before],
+        ["after", afterRef.current, after],
+      ] as const) {
+        if (!root) continue
+        const start = readEnd(selected.anchorNode, selected.anchorOffset, root)
+        const end = readEnd(selected.focusNode, selected.focusOffset, root)
+        if (start !== null && end !== null) {
+          setSelection(trimmedPassage(text, side, start, end))
+          return
+        }
+      }
+      setSelection(null)
+    }
+    document.addEventListener("selectionchange", update)
+    return () => document.removeEventListener("selectionchange", update)
+  }, [active, before, after])
+  return { beforeRef, afterRef, selection, setSelection }
+}
