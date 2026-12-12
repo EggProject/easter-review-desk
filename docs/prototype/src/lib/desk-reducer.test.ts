@@ -572,3 +572,20 @@ it("ignores an unknown issue", () => {
     issueKey: "missing",
   })
 })
+
+it("keeps the first assignment after a second assignment", () => {
+  const id = sample.submissions[0].id
+  const first = apply(sample, {
+    type: "assign-submission",
+    id,
+    sessionId: sample.sessions[0].id,
+  })
+  const second = apply(first, {
+    type: "assign-submission",
+    id,
+    issueKey: sample.issues[0].key,
+  })
+  expect(second).toBe(first)
+  expect(second.submissions[0].sessionId).toBe(sample.sessions[0].id)
+  expect(second.submissions[0].issueKey).toBeUndefined()
+})

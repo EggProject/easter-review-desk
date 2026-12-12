@@ -1111,7 +1111,7 @@ function sampleSubmissions(): Submission[] {
       sentAt: minutesAgo(25),
       marks: [
         {
-          picture: submissionPicture("cart", "ours", 0.06, 0.21, 0.87, 0.14),
+          picture: submissionPicture("cart", "ours", 0.69, 0.275, 0.19, 0.07),
           note: "A termék ára nehezen olvasható.",
         },
       ],
@@ -1126,10 +1126,10 @@ function sampleSubmissions(): Submission[] {
           picture: submissionPicture(
             "checkout-contact",
             "with-country",
-            0.06,
-            0.26,
-            0.8,
-            0.1
+            0.05,
+            0.238,
+            0.9,
+            0.12
           ),
           note: "Az e-mail mező címkéje túl közel van a mezőhöz.",
         },
@@ -1137,10 +1137,10 @@ function sampleSubmissions(): Submission[] {
           picture: submissionPicture(
             "checkout-shipping",
             "result",
-            0.06,
-            0.4,
-            0.85,
-            0.14
+            0.69,
+            0.465,
+            0.175,
+            0.09
           ),
           note: "A szállítási díj nem elég feltűnő.",
         },
@@ -1163,10 +1163,10 @@ function assignedSubmission(): Submission {
         picture: submissionPicture(
           "product-grid",
           "price-bottom",
-          0.05,
-          0.25,
-          0.4,
-          0.3
+          0.065,
+          0.268,
+          0.18,
+          0.031
         ),
         note: "A termékkártyán túl kicsi az ár.",
       },

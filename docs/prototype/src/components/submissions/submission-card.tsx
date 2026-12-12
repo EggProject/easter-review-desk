@@ -1,3 +1,4 @@
+import type { RefObject } from "react"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -13,7 +14,13 @@ import { waitingLabel } from "@/lib/review-logic"
 import { assignmentParts } from "@/lib/submission-view"
 import type { MarkPicture, Submission } from "@/lib/types"
 
-function SubmissionPicture({ picture }: { picture: MarkPicture }) {
+function SubmissionPicture({
+  picture,
+  alt,
+}: {
+  picture: MarkPicture
+  alt: string
+}) {
   return (
     <div className="relative min-w-0 overflow-hidden">
       <img
@@ -21,7 +28,7 @@ function SubmissionPicture({ picture }: { picture: MarkPicture }) {
         width={picture.width}
         height={picture.height}
         className="block h-auto w-full"
-        alt="A megjelölt oldal képe"
+        alt={alt}
       />
       <div
         aria-hidden="true"
@@ -37,7 +44,13 @@ function SubmissionPicture({ picture }: { picture: MarkPicture }) {
   )
 }
 
-export function SubmissionCard({ submission }: { submission: Submission }) {
+export function SubmissionCard({
+  submission,
+  assignedHeading,
+}: {
+  submission: Submission
+  assignedHeading: RefObject<HTMLHeadingElement | null>
+}) {
   const { state } = useDesk()
   const assigned =
     submission.sessionId !== undefined || submission.issueKey !== undefined
@@ -50,13 +63,16 @@ export function SubmissionCard({ submission }: { submission: Submission }) {
           {submission.pageUrl}
         </CardDescription>
         <CardDescription>
-          {waitingLabel(submission.sentAt, state.now)}
+          Beküldve: {waitingLabel(submission.sentAt, state.now)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-4">
         {submission.marks.map((mark, index) => (
           <figure key={index} className="flex w-full max-w-sm flex-col gap-2">
-            <SubmissionPicture picture={mark.picture} />
+            <SubmissionPicture
+              picture={mark.picture}
+              alt={`${submission.pageTitle}, ${index + 1}. jelölés képe`}
+            />
             <figcaption>{mark.note}</figcaption>
           </figure>
         ))}
@@ -69,7 +85,7 @@ export function SubmissionCard({ submission }: { submission: Submission }) {
             </Badge>
           ))
         ) : (
-          <AssignDialog id={submission.id} />
+          <AssignDialog id={submission.id} assignedHeading={assignedHeading} />
         )}
       </CardFooter>
     </Card>

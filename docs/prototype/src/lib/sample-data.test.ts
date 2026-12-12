@@ -297,3 +297,60 @@ it("provides distinct dated submissions with valid assignments and visible marks
     }
   }
 })
+
+it("pins the submission pictures and measured mark boxes", () => {
+  const cases: [string, SamplePage, string, number, number, number, number][] =
+    [
+      [
+        "A termék ára nehezen olvasható.",
+        "cart",
+        "ours",
+        0.69,
+        0.275,
+        0.19,
+        0.07,
+      ],
+      [
+        "Az e-mail mező címkéje túl közel van a mezőhöz.",
+        "checkout-contact",
+        "with-country",
+        0.05,
+        0.238,
+        0.9,
+        0.12,
+      ],
+      [
+        "A szállítási díj nem elég feltűnő.",
+        "checkout-shipping",
+        "result",
+        0.69,
+        0.465,
+        0.175,
+        0.09,
+      ],
+      [
+        "A termékkártyán túl kicsi az ár.",
+        "product-grid",
+        "price-bottom",
+        0.065,
+        0.268,
+        0.18,
+        0.031,
+      ],
+    ]
+  const marks = state.submissions.flatMap((item) => item.marks)
+  expect(marks).toHaveLength(cases.length)
+  for (const [note, page, variant, x, y, w, h] of cases) {
+    const picture = marks.find((mark) => mark.note === note)?.picture
+    const screen = renderSampleScreen({ page, variant, width: 390 })
+    expect(picture).toMatchObject({
+      src: svgToDataUrl(screen.svg),
+      width: 390,
+      height: screen.height,
+      x,
+      y,
+      w,
+      h,
+    })
+  }
+})

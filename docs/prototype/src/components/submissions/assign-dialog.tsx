@@ -1,8 +1,9 @@
-import { useState } from "react"
+import { useRef, useState, type RefObject } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -65,9 +66,10 @@ function AssignmentSelect({
   )
 }
 
-export function AssignDialog({ id }: { id: string }) {
+function useAssignment(id: string) {
   const { state, dispatch } = useDesk()
   const [open, setOpen] = useState(false)
+  const pending = useRef<{ sessionId?: string; issueKey?: string } | null>(null)
   const [session, setSession] = useState(none)
   const [issue, setIssue] = useState(none)
   function changeOpen(next: boolean) {
@@ -83,24 +85,63 @@ export function AssignDialog({ id }: { id: string }) {
       issueKey: issue === none ? undefined : issue,
     }
     const label = assignmentLabel(state, assignment)
+    pending.current = assignment
     changeOpen(false)
-    dispatch({ type: "assign-submission", id, ...assignment })
     toast.add({ title: "Beküldés hozzárendelve", description: label })
   }
+  function closeComplete(isOpen: boolean) {
+    if (!isOpen && pending.current) {
+      dispatch({ type: "assign-submission", id, ...pending.current })
+    }
+  }
+  return {
+    state,
+    open,
+    pending,
+    session,
+    issue,
+    setSession,
+    setIssue,
+    changeOpen,
+    save,
+    closeComplete,
+  }
+}
+
+export function AssignDialog({
+  id,
+  assignedHeading,
+}: {
+  id: string
+  assignedHeading: RefObject<HTMLHeadingElement | null>
+}) {
+  const form = useAssignment(id)
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog
+      open={form.open}
+      onOpenChange={form.changeOpen}
+      onOpenChangeComplete={form.closeComplete}
+    >
       <DialogTrigger render={<Button />}>Hozzárendelés</DialogTrigger>
-      <DialogContent showCloseButton={false}>
+      <DialogContent
+        showCloseButton={false}
+        finalFocus={() =>
+          form.pending.current ? assignedHeading.current : true
+        }
+      >
         <DialogHeader>
           <DialogTitle>Mihez tartozik?</DialogTitle>
+          <DialogDescription>
+            Válassz munkamenetet, issue-t vagy mindkettőt. Az egyik is elég.
+          </DialogDescription>
         </DialogHeader>
         <FieldGroup>
           <AssignmentSelect
             id={`session-${id}`}
             label="Munkamenet"
-            value={session}
-            onChange={setSession}
-            choices={state.sessions.map((item) => ({
+            value={form.session}
+            onChange={form.setSession}
+            choices={form.state.sessions.map((item) => ({
               value: item.id,
               label: item.name,
             }))}
@@ -108,19 +149,22 @@ export function AssignDialog({ id }: { id: string }) {
           <AssignmentSelect
             id={`issue-${id}`}
             label="Issue"
-            value={issue}
-            onChange={setIssue}
-            choices={state.issues.map((item) => ({
+            value={form.issue}
+            onChange={form.setIssue}
+            choices={form.state.issues.map((item) => ({
               value: item.key,
               label: `${item.key} · ${item.title}`,
             }))}
           />
         </FieldGroup>
         <DialogFooter>
-          <Button variant="outline" onClick={() => changeOpen(false)}>
+          <Button variant="outline" onClick={() => form.changeOpen(false)}>
             Mégse
           </Button>
-          <Button disabled={session === none && issue === none} onClick={save}>
+          <Button
+            disabled={form.session === none && form.issue === none}
+            onClick={form.save}
+          >
             Hozzárendelés
           </Button>
         </DialogFooter>

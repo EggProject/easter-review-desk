@@ -172,3 +172,17 @@ it("opens submissions from the screen parameter", () => {
     name: "submissions",
   })
 })
+
+it("prefers a review parameter over submissions", () => {
+  expect(
+    initialScreenFromSearch("?review=review&screen=submissions", state)
+  ).toEqual({
+    name: "review",
+    reviewId: "review",
+  })
+  expect(
+    initialScreenFromSearch("?review=missing&screen=submissions", state)
+  ).toEqual({
+    name: "inbox",
+  })
+})
