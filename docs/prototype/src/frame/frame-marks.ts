@@ -176,31 +176,35 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
     const text =
       (element as HTMLElement).innerText?.replace(/\s+/g, " ").slice(0, 200) ??
       ""
-    const marked = clippedRect(rect, element)
-    const width = window.innerWidth
-    const height = window.innerHeight
-    const view =
-      marked && core.intersect(marked, { left: 0, top: 0, width, height })
-    const fractions = view
-      ? {
-          x: view.left / width,
-          y: view.top / height,
-          w: view.width / width,
-          h: view.height / height,
-        }
-      : { x: 0, y: 0, w: 0, h: 0 }
+    const anchor = { selector: core.selectorFor(element, document.body), text }
     layer.style.opacity = "0"
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        post({
-          desk: "draft",
-          anchor: { selector: core.selectorFor(element, document.body), text },
-          width,
-          view: fractions,
-          ...rect,
-        })
-      })
-    )
+    let draftFrame = requestAnimationFrame(() => {
+      draftFrame = requestAnimationFrame(postDraft)
+    })
+    const draftTimer = window.setTimeout(postDraft, 250)
+
+    function postDraft() {
+      cancelAnimationFrame(draftFrame)
+      clearTimeout(draftTimer)
+      const width = window.innerWidth
+      if (width < 1) {
+        layer.style.opacity = ""
+        return
+      }
+      const height = window.innerHeight
+      const marked = clippedRect(rect, element)
+      const view =
+        marked && core.intersect(marked, { left: 0, top: 0, width, height })
+      const fractions = view
+        ? {
+            x: view.left / width,
+            y: view.top / height,
+            w: view.width / width,
+            h: view.height / height,
+          }
+        : { x: 0, y: 0, w: 0, h: 0 }
+      post({ desk: "draft", anchor, width, view: fractions, ...rect })
+    }
   }
   function finish() {
     if (!drag) return

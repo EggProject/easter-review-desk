@@ -720,6 +720,30 @@ it("hides the layer until two frames pass and restores it on marks", () => {
   expect(layer?.style.opacity).toBe("")
 })
 
+it.each(["click", "drag", "Enter"])(
+  "hides the layer before posting a draft from %s",
+  (input) => {
+    const page = pickingPage()
+    const layer = page.html.children.find(
+      (node) => node.tagName === "desk-marks-layer"
+    )
+    if (input === "Enter") {
+      page.key("Enter")
+    } else {
+      page.pointer("pointerdown")
+      page.pointer("pointerup", { clientX: input === "drag" ? 45 : 15 })
+    }
+
+    expect(layer?.style.opacity).toBe("0")
+    expect(page.drafts()).toEqual([])
+    page.runFrame()
+    expect(layer?.style.opacity).toBe("0")
+    expect(page.drafts()).toEqual([])
+    page.runFrame()
+    expect(page.drafts()).toHaveLength(1)
+  }
+)
+
 it.each([
   {
     left: 30,
@@ -746,3 +770,110 @@ it.each([
     expect(page.drafts()).toMatchObject([{ view: expected }])
   }
 )
+
+it.each([
+  {
+    edge: "top",
+    top: -10,
+    expected: { x: 10 / 390, y: 0, w: 100 / 390, h: 30 / 600 },
+  },
+  {
+    edge: "bottom",
+    top: 580,
+    expected: { x: 10 / 390, y: 580 / 600, w: 100 / 390, h: 20 / 600 },
+  },
+])("clips a draft view at the viewport $edge", ({ top, expected }) => {
+  const page = pickingPage()
+  page.active = add(page.body, "target", {
+    left: 10,
+    top,
+    width: 100,
+    height: 40,
+  })
+  page.key("Enter")
+  page.runFrame()
+  page.runFrame()
+  expect(page.drafts()).toMatchObject([{ view: expected }])
+})
+
+it("reports zero view fractions for a draft fully clipped by a scrolling ancestor", () => {
+  const page = pickingPage()
+  const panel = add(page.body, "panel")
+  panel.computedStyle.overflowY = "auto"
+  page.active = add(panel, "target", {
+    left: 10,
+    top: 70,
+    width: 100,
+    height: 40,
+  })
+  page.key("Enter")
+  page.runFrame()
+  page.runFrame()
+  expect(page.drafts()).toMatchObject([{ view: { x: 0, y: 0, w: 0, h: 0 } }])
+})
+
+it("measures the draft view and width at posting and keeps the click anchor", () => {
+  const page = pickingPage()
+  const target = add(page.body, "target")
+  target.innerText = "At click"
+  page.hit = target
+  page.pointer("pointerdown")
+  page.pointer("pointerup")
+  page.runFrame()
+
+  target.box = { left: 10, top: -10, width: 100, height: 40 }
+  target.id = "renamed"
+  target.innerText = "At post"
+  page.hit = page.body
+  page.scroll()
+  Object.assign(window, { innerWidth: 400 })
+  page.runFrame()
+
+  expect(page.drafts()).toEqual([
+    {
+      desk: "draft",
+      token,
+      anchor: { selector: "#target", text: "At click" },
+      width: 400,
+      view: { x: 10 / 400, y: 0, w: 100 / 400, h: 30 / 600 },
+      ...whole,
+    },
+  ])
+})
+
+it("posts only once when two animation frames precede the timer", () => {
+  const page = pickingPage()
+  page.key("Enter")
+  page.runFrame()
+  page.runFrame()
+  expect(page.drafts()).toHaveLength(1)
+  page.draw()
+  expect(page.drafts()).toHaveLength(1)
+})
+
+it.each([0, 1])("posts once at 250 ms after %i animation frames", (frames) => {
+  const page = pickingPage()
+  page.key("Enter")
+  vi.advanceTimersByTime(249)
+  if (frames === 1) page.runFrame()
+  expect(page.drafts()).toEqual([])
+  vi.advanceTimersByTime(1)
+  expect(page.drafts()).toHaveLength(1)
+  page.runFrame()
+  page.runFrame()
+  expect(page.drafts()).toHaveLength(1)
+})
+
+it("restores the layer without posting if the viewport becomes zero width", () => {
+  const page = pickingPage()
+  const layer = page.html.children.find(
+    (node) => node.tagName === "desk-marks-layer"
+  )
+  page.key("Enter")
+  expect(layer?.style.opacity).toBe("0")
+  Object.assign(window, { innerWidth: 0 })
+  page.runFrame()
+  page.runFrame()
+  expect(page.drafts()).toEqual([])
+  expect(layer?.style.opacity).toBe("")
+})

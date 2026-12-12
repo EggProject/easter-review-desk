@@ -145,6 +145,7 @@ function makePageShape(
       listeners.get(type)?.(event as never)
       return event
     },
+    scroll: () => documentListeners.get("scroll")?.(),
     draw: () => vi.advanceTimersByTime(250),
     frameRequests: 0,
     runFrame: () => {},

@@ -100,6 +100,29 @@ it("accepts a draft message", () => {
   expect(parseFrameMessage(draft)).toEqual(draft)
 })
 
+it("rejects a draft without a view", () => {
+  expect(
+    parseFrameMessage({ desk: "draft", anchor, width: draft.width, ...rect })
+  ).toBeUndefined()
+})
+
+it("rejects a draft with an array as its view", () => {
+  const view = Object.assign([], rect)
+  expect(parseFrameMessage({ ...draft, view })).toBeUndefined()
+})
+
+it("clamps finite draft view fractions outside zero through one", () => {
+  expect(
+    parseFrameMessage({ ...draft, view: { ...rect, x: -0.5, w: 1.5 } })
+  ).toEqual({ ...draft, view: { ...rect, x: 0, w: 1 } })
+})
+
+it("strips an extra field from the draft view", () => {
+  expect(
+    parseFrameMessage({ ...draft, view: { ...rect, extra: true } })
+  ).toStrictEqual(draft)
+})
+
 it("accepts a draft-cancel message", () => {
   expect(parseFrameMessage(draftCancel)).toEqual(draftCancel)
 })
