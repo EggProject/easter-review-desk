@@ -75,6 +75,14 @@ export function VariantDialog({
           details.cancel()
           return
         }
+        if (
+          !open &&
+          details.reason === "outside-press" &&
+          cancelRef.current?.isMarking()
+        ) {
+          details.cancel()
+          return
+        }
         if (!open) onClose()
       }}
     >

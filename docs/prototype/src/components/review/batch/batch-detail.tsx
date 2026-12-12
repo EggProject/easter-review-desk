@@ -21,6 +21,7 @@ export function BatchDecision({ review }: { review: BatchReview }) {
       <Button
         variant="outline"
         disabled={!open}
+        focusableWhenDisabled
         onClick={() =>
           dispatch({ type: "accept-remaining-frames", reviewId: review.id })
         }
@@ -90,7 +91,7 @@ export function FrameDetail({
         cancelRef={cancelMarkRef}
         verdictButtons={
           <>
-            <Button disabled={marking} onClick={onOk}>
+            <Button disabled={marking || editing} onClick={onOk}>
               Rendben <Kbd>A</Kbd>
             </Button>
             <Button variant="outline" disabled={marking} onClick={onEdit}>

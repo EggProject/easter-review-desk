@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react"
+import { useId, useRef, useState, type FormEvent } from "react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ export function ReviewComments({ review }: { review: Review }) {
   const { state, dispatch } = useDesk()
   const [text, setText] = useState("")
   const fieldId = useId()
+  const field = useRef<HTMLTextAreaElement>(null)
   const comments = [...review.comments].sort(
     (a, b) => Date.parse(a.at) - Date.parse(b.at)
   )
@@ -28,6 +29,7 @@ export function ReviewComments({ review }: { review: Review }) {
     if (!text.trim()) return
     dispatch({ type: "add-comment", reviewId: review.id, text })
     setText("")
+    field.current?.focus()
   }
 
   return (
@@ -57,6 +59,7 @@ export function ReviewComments({ review }: { review: Review }) {
           <Field>
             <FieldLabel htmlFor={fieldId}>Új megjegyzés</FieldLabel>
             <Textarea
+              ref={field}
               id={fieldId}
               value={text}
               onChange={(event) => setText(event.target.value)}

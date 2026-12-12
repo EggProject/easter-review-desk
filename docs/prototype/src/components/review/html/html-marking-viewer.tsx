@@ -45,13 +45,22 @@ function MarkingPane({
   )
 }
 
+function ignoreKey() {}
+
 function useCancelMark(
   standalone: boolean,
   draft: ReturnType<typeof useHtmlMarks>["draft"],
   cancelRef?: RefObject<VariantMarkControls | null>
 ) {
   const marking = draft.drawing || draft.saving
-  useScreenKeys(standalone && marking ? { Escape: draft.cancel } : {})
+  useScreenKeys(
+    standalone && marking
+      ? {
+          Escape: draft.cancel,
+          ...(draft.saving ? { "[": ignoreKey, "]": ignoreKey } : {}),
+        }
+      : {}
+  )
   useEffect(() => {
     if (!cancelRef) return
     cancelRef.current = {

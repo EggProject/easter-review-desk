@@ -17,8 +17,7 @@ export function useBatchFrames(review: BatchReview) {
   }
 
   function changeWidth(value: number | "all") {
-    const next = selectedFrame(visibleFrames(review, value), selectedId)
-    if (next?.id !== selected?.id) setMarkingId(undefined)
+    if (value !== width) setMarkingId(undefined)
     setWidth(value)
   }
 

@@ -112,6 +112,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
         setWidth={(value) => {
           if (width === value) return
           marks.clearDraft()
+          marks.select(undefined)
           setWidth(value)
         }}
         paired={sides.length === 2}

@@ -117,8 +117,7 @@ export function useHtmlMarks(
   ].sort((a, b) => a - b)
   const selection = useMarkSelection()
   const draft = useHtmlMarkDraft(review)
-  const { getFrame, ...shared } = selection
-  const { width } = shared
+  const { getFrame, width, selectedId, statuses, attachFrame } = selection
 
   function changeWidth(value: Width) {
     if (draft.saving || value === width) return
@@ -145,7 +144,10 @@ export function useHtmlMarks(
   }
 
   return {
-    ...shared,
+    width,
+    selectedId,
+    statuses,
+    attachFrame,
     changeWidth,
     select,
     widths,

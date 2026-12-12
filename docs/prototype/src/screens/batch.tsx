@@ -36,6 +36,7 @@ function useBatchViewer(
   }
   function verdict(value: "ok" | "change") {
     if (!selected || !waiting || marking) return
+    if (value === "ok" && !canChangeFrame(marking, editing)) return
     if (value === "change" && !note.trim()) return
     const next = nextOpenFrameId(frames, selected.id)
     dispatch({
@@ -85,9 +86,7 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   useScreenKeys({
     ArrowRight: () => move(1),
     ArrowLeft: () => move(-1),
-    a: () => {
-      if (!viewer.editing) viewer.verdict("ok")
-    },
+    a: () => viewer.verdict("ok"),
     x: viewer.edit,
   })
   return (
