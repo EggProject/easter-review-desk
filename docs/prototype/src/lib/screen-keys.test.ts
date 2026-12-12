@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  classifyKeyFocus,
   findKeyHandler,
+  noteEscapeCancels,
   keyEventPasses,
   keyWasHandled,
   screenTakesKey,
@@ -101,5 +103,58 @@ describe("keyWasHandled", () => {
     expect(screenTakesKey("Escape", "disabled-button")).toBe(true)
     expect(screenTakesKey("j", "disabled-button")).toBe(true)
     expect(screenTakesKey("Enter", "disabled-button")).toBe(false)
+  })
+})
+
+describe("noteEscapeCancels", () => {
+  it("cancels on Escape", () => {
+    expect(noteEscapeCancels("Escape", false)).toBe(true)
+  })
+
+  it("leaves other keys alone", () => {
+    expect(noteEscapeCancels("Enter", false)).toBe(false)
+  })
+
+  it("leaves Escape alone during composition", () => {
+    expect(noteEscapeCancels("Escape", true)).toBe(false)
+  })
+})
+
+describe("classifyKeyFocus", () => {
+  function classify(...matches: string[]) {
+    return classifyKeyFocus((selector) =>
+      selector.split(", ").some((part) => matches.includes(part))
+    )
+  }
+
+  it("classifies a text field before its surrounding widget", () => {
+    expect(classify("textarea", '[role="tablist"]')).toBe("field")
+  })
+
+  it("classifies menus and listboxes as fields", () => {
+    expect(classify('[role="menu"]')).toBe("field")
+    expect(classify('[role="listbox"]')).toBe("field")
+  })
+
+  it("classifies a disabled button before its surrounding widget", () => {
+    expect(classify('button[aria-disabled="true"]', '[role="tablist"]')).toBe(
+      "disabled-button"
+    )
+  })
+
+  it("classifies a button", () => {
+    expect(classify("button")).toBe("button")
+  })
+
+  it("classifies a tab as a button", () => {
+    expect(classify('[role="tablist"]', "button")).toBe("button")
+  })
+
+  it("classifies a radio as a button", () => {
+    expect(classify('[role="radiogroup"]')).toBe("button")
+  })
+
+  it("classifies anything else as other", () => {
+    expect(classify()).toBe("other")
   })
 })

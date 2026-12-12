@@ -1,4 +1,5 @@
 import { useId, type Ref } from "react"
+import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
@@ -36,6 +37,7 @@ export function PictureMarkForm({
             id={noteId}
             value={note}
             onChange={(event) => setNote(event.target.value)}
+            onKeyDown={(event) => cancelNoteOnEscape(event, onCancel)}
           />
         </Field>
       </FieldGroup>

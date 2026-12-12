@@ -1,5 +1,23 @@
 export type KeyFocus = "field" | "button" | "disabled-button" | "other"
 
+export function noteEscapeCancels(key: string, composing: boolean): boolean {
+  return key === "Escape" && !composing
+}
+
+export function classifyKeyFocus(
+  closest: (selector: string) => boolean
+): KeyFocus {
+  if (
+    closest(
+      'input, textarea, select, [contenteditable], [role="menu"], [role="listbox"]'
+    )
+  )
+    return "field"
+  if (closest('button[aria-disabled="true"]')) return "disabled-button"
+  if (closest('[role="tablist"], [role="radiogroup"], button')) return "button"
+  return "other"
+}
+
 // A disabled button that keeps the focus prevents the default of every key but Tab and acts on
 // none, so there a prevented default does not mean that somebody handled the key.
 export function keyWasHandled(

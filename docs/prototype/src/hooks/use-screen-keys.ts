@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import {
+  classifyKeyFocus,
   findKeyHandler,
   keyEventPasses,
   keyWasHandled,
@@ -13,15 +14,7 @@ const taken = new WeakSet<KeyboardEvent>()
 
 function keyFocus(target: EventTarget | null): KeyFocus {
   if (!(target instanceof Element)) return "other"
-  if (
-    target.closest(
-      'input, textarea, select, [contenteditable], [role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"]'
-    )
-  )
-    return "field"
-  if (target.closest('button[aria-disabled="true"]')) return "disabled-button"
-  if (target.closest("button")) return "button"
-  return "other"
+  return classifyKeyFocus((selector) => !!target.closest(selector))
 }
 
 export function useScreenKeys(keys: Record<string, () => void>) {

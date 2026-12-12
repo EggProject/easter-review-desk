@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "react"
+import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
@@ -40,6 +41,7 @@ export function HtmlMarkForm({
             id={noteId}
             value={note}
             onChange={(event) => setNote(event.target.value)}
+            onKeyDown={(event) => cancelNoteOnEscape(event, cancel)}
             disabled={saving}
           />
         </Field>

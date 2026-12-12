@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent } from "react"
+import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
@@ -17,6 +18,11 @@ export function VideoMarkerEditor({
   const { dispatch } = useDesk()
   const [note, setNote] = useState("")
   const fieldId = useId()
+  const textarea = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    textarea.current?.focus()
+  }, [])
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -38,10 +44,12 @@ export function VideoMarkerEditor({
           </FieldLabel>
           <p id={`${fieldId}-time`}>Jelölés ideje: {formatTime(time)}</p>
           <Textarea
+            ref={textarea}
             id={fieldId}
             aria-describedby={`${fieldId}-time`}
             value={note}
             onChange={(event) => setNote(event.target.value)}
+            onKeyDown={(event) => cancelNoteOnEscape(event, onClose)}
           />
         </Field>
       </FieldGroup>

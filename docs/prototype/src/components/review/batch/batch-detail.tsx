@@ -1,4 +1,5 @@
 import type { RefObject } from "react"
+import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Kbd } from "@/components/ui/kbd"
@@ -133,6 +134,7 @@ function NoteEditor({
           autoFocus
           value={note}
           onChange={(event) => onNote(event.target.value)}
+          onKeyDown={(event) => cancelNoteOnEscape(event, onCancel)}
         />
       </Field>
       <div className="flex gap-2">

@@ -8,6 +8,7 @@ import {
 } from "@/components/review/video/video-markers"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
+import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { VideoReview } from "@/lib/types"
 import {
   formatTime,
@@ -74,6 +75,13 @@ function VideoViewer({ review }: { review: VideoReview }) {
   const activeId = nearestTimeMarker(markers, recording.currentTime)?.id
   const canEdit = review.status === "waiting-user"
 
+  function closeMarker() {
+    setDraftTime(null)
+    markerButton.current?.focus()
+  }
+
+  useScreenKeys(draftTime !== null ? { Escape: closeMarker } : {})
+
   function startMarker() {
     if (!canEdit) return
     const time = recording.pauseAtCurrentTime()
@@ -105,10 +113,7 @@ function VideoViewer({ review }: { review: VideoReview }) {
         <VideoMarkerEditor
           reviewId={review.id}
           time={draftTime}
-          onClose={() => {
-            setDraftTime(null)
-            markerButton.current?.focus()
-          }}
+          onClose={closeMarker}
         />
       )}
       <VideoMarkerList
