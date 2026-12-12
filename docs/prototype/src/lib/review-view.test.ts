@@ -173,6 +173,12 @@ it("opens submissions from the screen parameter", () => {
   })
 })
 
+it("opens the inbox for an unknown screen parameter", () => {
+  expect(initialScreenFromSearch("?screen=foo", state)).toEqual({
+    name: "inbox",
+  })
+})
+
 it("prefers a review parameter over submissions", () => {
   expect(
     initialScreenFromSearch("?review=review&screen=submissions", state)

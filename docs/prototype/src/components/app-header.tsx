@@ -15,9 +15,10 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
-const screenTitles = {
+import type { Screen } from "@/lib/types"
+
+const screenTitles: Record<Exclude<Screen["name"], "review">, string> = {
   inbox: "Várakozók",
-  review: "Várakozók",
   decisions: "Döntések",
   submissions: "Beküldések",
 }

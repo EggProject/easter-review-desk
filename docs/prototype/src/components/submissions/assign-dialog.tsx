@@ -74,10 +74,6 @@ function useAssignment(id: string) {
   const [issue, setIssue] = useState(none)
   function changeOpen(next: boolean) {
     setOpen(next)
-    if (!next) {
-      setSession(none)
-      setIssue(none)
-    }
   }
   function save() {
     const assignment = {
@@ -92,6 +88,10 @@ function useAssignment(id: string) {
   function closeComplete(isOpen: boolean) {
     if (!isOpen && pending.current) {
       dispatch({ type: "assign-submission", id, ...pending.current })
+    }
+    if (!isOpen) {
+      setSession(none)
+      setIssue(none)
     }
   }
   return {
