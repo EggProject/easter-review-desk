@@ -7,6 +7,7 @@ import { useDesk } from "@/lib/desk-context"
 import { batchProgress } from "@/lib/review-logic"
 import type { BatchReview, Frame } from "@/lib/types"
 import { BatchProgress, Verdict } from "./batch-parts"
+import { FramePicture } from "./frame-picture"
 
 export function BatchDecision({ review }: { review: BatchReview }) {
   const { dispatch } = useDesk()
@@ -40,56 +41,70 @@ export function BatchDecision({ review }: { review: BatchReview }) {
   )
 }
 
-export function FrameDetail({
-  frame,
-  waiting,
-  editing,
-  note,
-  onNote,
-  onOk,
-  onEdit,
-  onSave,
-  onCancel,
-}: {
+type FrameDetailProps = {
+  review: BatchReview
   frame: Frame
   waiting: boolean
   editing: boolean
+  marking: boolean
   note: string
+  onMarking(pressed: boolean): void
   onNote(value: string): void
   onOk(): void
   onEdit(): void
   onSave(): void
   onCancel(): void
-}) {
+}
+
+export function FrameDetail({
+  review,
+  frame,
+  waiting,
+  editing,
+  marking,
+  note,
+  onMarking,
+  onNote,
+  onOk,
+  onEdit,
+  onSave,
+  onCancel,
+}: FrameDetailProps) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <h2>{frame.page}</h2>
       <p>{frame.shot.width} px</p>
       <Verdict frame={frame} />
       {frame.note && <p>{frame.note}</p>}
-      <img
-        src={frame.shot.src}
-        alt={`${frame.page}, ${frame.shot.width} px`}
-        className="w-full"
+      <FramePicture
+        key={frame.id}
+        review={review}
+        frame={frame}
+        marking={marking}
+        editing={editing}
+        onMarking={onMarking}
+        verdictButtons={
+          <>
+            <Button disabled={marking} onClick={onOk}>
+              Rendben <Kbd>A</Kbd>
+            </Button>
+            <Button variant="outline" disabled={marking} onClick={onEdit}>
+              Változtatás kell <Kbd>X</Kbd>
+            </Button>
+          </>
+        }
+        verdictNote={
+          waiting &&
+          editing && (
+            <NoteEditor
+              note={note}
+              onNote={onNote}
+              onSave={onSave}
+              onCancel={onCancel}
+            />
+          )
+        }
       />
-      {waiting && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={onOk}>
-            Rendben <Kbd>A</Kbd>
-          </Button>
-          <Button variant="outline" onClick={onEdit}>
-            Változtatás kell <Kbd>X</Kbd>
-          </Button>
-        </div>
-      )}
-      {waiting && editing && (
-        <NoteEditor
-          note={note}
-          onNote={onNote}
-          onSave={onSave}
-          onCancel={onCancel}
-        />
-      )}
     </div>
   )
 }

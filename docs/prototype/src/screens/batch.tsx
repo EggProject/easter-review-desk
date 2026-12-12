@@ -5,10 +5,11 @@ import {
   FrameDetail,
 } from "@/components/review/batch/batch-detail"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
+import { useBatchFrames } from "@/components/review/batch/use-batch-frames"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { nextOpenFrameId, selectedFrame, visibleFrames } from "@/lib/batch-view"
+import { nextOpenFrameId } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
 import type { BatchReview } from "@/lib/types"
 
@@ -17,24 +18,22 @@ function useBatchViewer(
   focus: RefObject<HTMLDivElement | null>
 ) {
   const { dispatch } = useDesk()
-  const [width, setWidth] = useState<number | "all">("all")
-  const [selectedId, setSelectedId] = useState<string>()
+  const batch = useBatchFrames(review)
+  const { frames, selected, waiting, marking } = batch
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState("")
-  const frames = visibleFrames(review, width)
-  const selected = selectedFrame(frames, selectedId)
-  const waiting = review.status === "waiting-user"
-  function close() {
+  function closeNote() {
     setEditing(false)
     setNote("")
   }
   function select(id: string) {
-    setSelectedId(id)
-    close()
+    batch.select(id)
+    closeNote()
     focus.current?.focus()
   }
   function verdict(value: "ok" | "change") {
-    if (!selected || !waiting || (value === "change" && !note.trim())) return
+    if (!selected || !waiting || marking) return
+    if (value === "change" && !note.trim()) return
     const next = nextOpenFrameId(frames, selected.id)
     dispatch({
       type: "set-frame-verdict",
@@ -43,26 +42,26 @@ function useBatchViewer(
       verdict: value,
       ...(value === "change" ? { note } : {}),
     })
-    setSelectedId(next ?? selected.id)
-    close()
-    focus.current?.focus()
+    select(next ?? selected.id)
   }
   function edit() {
-    if (!selected || !waiting) return
+    if (!selected || !waiting || marking) return
     setNote(selected.note ?? "")
     setEditing(true)
   }
   return {
-    ...{ width, frames, selected, waiting, editing, note, setNote },
+    ...batch,
+    ...{ editing, note, setNote, select, verdict, edit },
     setWidth: (value: number | "all") => {
-      setWidth(value)
-      close()
+      batch.changeWidth(value)
+      closeNote()
     },
-    select,
-    verdict,
-    edit,
+    setMarking: (pressed: boolean) => {
+      batch.setMarking(pressed)
+      focus.current?.focus()
+    },
     cancel: () => {
-      close()
+      closeNote()
       focus.current?.focus()
     },
   }
@@ -99,17 +98,24 @@ export function BatchScreen({ review }: { review: BatchReview }) {
           width={viewer.width}
           onWidth={viewer.setWidth}
         />
-        <BatchLayout viewer={viewer} wide={wide} focus={focus} />
+        <BatchLayout
+          review={review}
+          viewer={viewer}
+          wide={wide}
+          focus={focus}
+        />
       </div>
     </ReviewFrame>
   )
 }
 
 function BatchLayout({
+  review,
   viewer,
   wide,
   focus,
 }: {
+  review: BatchReview
   viewer: ReturnType<typeof useBatchViewer>
   wide: boolean
   focus: RefObject<HTMLDivElement | null>
@@ -130,9 +136,12 @@ function BatchLayout({
     >
       {viewer.selected && (
         <FrameDetail
+          review={review}
           frame={viewer.selected}
           waiting={viewer.waiting}
           editing={viewer.editing}
+          marking={viewer.marking}
+          onMarking={viewer.setMarking}
           note={viewer.note}
           onNote={viewer.setNote}
           onOk={() => viewer.verdict("ok")}
