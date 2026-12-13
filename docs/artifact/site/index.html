@@ -1495,7 +1495,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>A Chrome szabálya:</strong> egy bővítmény másodpercenként legfeljebb két képet kérhet. A harmadik hibát ad. <span class="src measured">igazolt</span> a <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/common/extensions/api/tabs.json">Chromium forrása</a> szerint, és <span class="src measured">mértük</span>.</li>
   <li><strong>A bővítmény nem állítja sorba a kéréseket.</strong> A harmadik kérés a Chrome hibáját kapja vissza, és a felület a fenti táblázat utolsó sorának mondatát írja ki. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> három egyszerre indított kérésből kettőre kép jött, a harmadik öt ezredmásodperc alatt a Chrome hibáját kapta. Egy másodperccel később megint két kép készült el.</li>
-  <li><strong>User story.</strong> Egy másodpercen belül háromszor jelölsz meg egy elemet, és kétszer visszavonod. A harmadik jelölésnél értesítést kapsz: „Nem sikerült képet készíteni”. A jelölő mód bekapcsolva marad. Egy másodperc múlva újra rákattintasz az elemre, és a kép elkészül.</li>
+  <li><strong>User story.</strong> Bekapcsolt jelölésnél fél másodperc alatt háromszor kattintasz a kosár plusz gombjára. Az első két kattintásra kép készül. A harmadikra nem: az űrlap bezárul, a félkész jelölés a beírt megjegyzéssel együtt eldobódik, és értesítést kapsz: „Nem sikerült képet készíteni”, alatta „A böngésző nem adott képet.” A jelölő mód bekapcsolva marad. Egy másodperc múlva újra rákattintasz a gombra, és megnyílik az űrlap a képpel. <span class="src measured">mértük</span> a prototípuson a valódi bővítménnyel.</li>
 </ul>
 
 <h2>Hogyan kerül a bővítmény a Chrome-ba</h2>
@@ -2445,8 +2445,8 @@ description: &gt;-
   <tr><td>Csippentős nagyításkor hogyan változik a mutató helye az egyes böngészőkben.</td><td>Egyik forrás sem írja le.</td><td>Érintőképernyőn nem mértük.</td></tr>
   <tr><td>A mutató elfogása megmarad, ha a húzás közben a mutató elhagyja a keretet.</td><td>A leírás nem tér ki a keret határára.</td><td><span class="src measured">mértük</span> utánzott egérrel: a kereten kívüli elengedésről a keret nem értesült, a félkész keret akkor dobódott el, amikor a mutató gomb nélkül visszatért a keretbe. Valódi egérrel nem mértük.</td></tr>
   <tr><td>A Storybook és a React DevTools az oldalon belül rajzol.</td><td>Mindkettő a projekt saját leírása vagy forráskódja.</td><td>A rajzoló réteg helye.</td></tr>
-  <tr><td>Az Agentation mezői, a Pastel szélességváltása és a Chrome DevTools Recorder több megnevezése.</td><td>Mindegyik a gyártó saját oldala.</td><td>A jelölés adatai és a szélesség jelzése.</td></tr>
-  <tr><td>A WCAG 2.2 húzásról szóló szabályának szövege.</td><td>Két W3C oldal írja, független harmadik nincs.</td><td>A billentyűzetes és a kattintós út.</td></tr>
+  <tr><td>Az Agentation mezői és a Pastel szélességváltása.</td><td>Mindegyik a gyártó saját oldala.</td><td>A jelölés adatai és a szélesség jelzése.</td></tr>
+  <tr><td>A WCAG 2.2 húzásról szóló szabályának szövege.</td><td>Két W3C oldal írja, független harmadik nincs.</td><td>A kattintós út.</td></tr>
 </table>
 </div>
 

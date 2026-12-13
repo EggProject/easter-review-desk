@@ -106,7 +106,7 @@
 <ul>
   <li><strong>A Chrome szabálya:</strong> egy bővítmény másodpercenként legfeljebb két képet kérhet. A harmadik hibát ad. <span class="src measured">igazolt</span> a <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/common/extensions/api/tabs.json">Chromium forrása</a> szerint, és <span class="src measured">mértük</span>.</li>
   <li><strong>A bővítmény nem állítja sorba a kéréseket.</strong> A harmadik kérés a Chrome hibáját kapja vissza, és a felület a fenti táblázat utolsó sorának mondatát írja ki. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> három egyszerre indított kérésből kettőre kép jött, a harmadik öt ezredmásodperc alatt a Chrome hibáját kapta. Egy másodperccel később megint két kép készült el.</li>
-  <li><strong>User story.</strong> Egy másodpercen belül háromszor jelölsz meg egy elemet, és kétszer visszavonod. A harmadik jelölésnél értesítést kapsz: „Nem sikerült képet készíteni”. A jelölő mód bekapcsolva marad. Egy másodperc múlva újra rákattintasz az elemre, és a kép elkészül.</li>
+  <li><strong>User story.</strong> Bekapcsolt jelölésnél fél másodperc alatt háromszor kattintasz a kosár plusz gombjára. Az első két kattintásra kép készül. A harmadikra nem: az űrlap bezárul, a félkész jelölés a beírt megjegyzéssel együtt eldobódik, és értesítést kapsz: „Nem sikerült képet készíteni”, alatta „A böngésző nem adott képet.” A jelölő mód bekapcsolva marad. Egy másodperc múlva újra rákattintasz a gombra, és megnyílik az űrlap a képpel. <span class="src measured">mértük</span> a prototípuson a valódi bővítménnyel.</li>
 </ul>
 
 <h2>Hogyan kerül a bővítmény a Chrome-ba</h2>
