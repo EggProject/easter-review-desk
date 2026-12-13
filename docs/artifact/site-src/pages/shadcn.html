@@ -1,0 +1,75 @@
+<h1>shadcn elemek</h1>
+<p class="lede">A felület shadcn elemekből épül, ez megszeghetetlen szabály: <span class="src asked">kérted</span> A komponensek forrása: <span class="src decided">döntötted</span> a hivatalos gyűjtemény és a Dice UI. Ez a lap megmutatja, melyik igényt mi szolgálja ki, és mit kell magunknak megírni.</p>
+
+<h2>A shadcn/ui állapota 2026 decemberében</h2>
+<div class="wide">
+<table>
+  <tr><th>Tény</th><th>Forrás</th></tr>
+  <tr><td>Az új projektek alapja a Base UI. A Radix továbbra is támogatott.</td><td><span class="src measured">igazolt</span> <a href="https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default">shadcn changelog</a>, a CLI és a theming oldal megerősíti.</td></tr>
+  <tr><td>Az új projektek Tailwind v4-gyel és React 19-cel indulnak.</td><td><span class="src measured">igazolt</span> <a href="https://ui.shadcn.com/docs/tailwind-v4">shadcn dokumentáció</a>, a tároló két package.json fájlja megerősíti.</td></tr>
+  <tr><td>A közösségi gyűjtemények a CLI-be vannak építve: <code>npx shadcn add @gyűjtemény/elem</code>.</td><td><span class="src measured">igazolt</span> <a href="https://ui.shadcn.com/docs/directory">shadcn directory</a>, 653 bejegyzés.</td></tr>
+  <tr><td>A shadcn-ui/ui tároló licence MIT, a legutóbbi kiadás 2026. december 4-i.</td><td><span class="src unverified">ellenőrizetlen</span> Egy forrás: a GitHub tároló.</td></tr>
+</table>
+</div>
+
+<h2>A váz: a hivatalos sidebar-07 blokk</h2>
+<p>Az oldalsávos alkalmazásvázat nem kell kitalálni. A hivatalos gyűjtemény tizenhat kész oldalsáv blokkot ad, ebből a <code>sidebar-07</code> az, amely ikonokra csukható. Telepítése: <code>npx shadcn add sidebar-07</code>. A prototípus ebből indul. <span class="src unverified">ellenőrizetlen</span> A blokkok listája egy forrásból jön (<a href="https://ui.shadcn.com/blocks/sidebar">shadcn blocks</a>), a telepítés a prototípusban lefutott.</p>
+
+<h2>Melyik igényt mi szolgálja ki</h2>
+<div class="wide">
+<table>
+  <tr><th>Igény</th><th>Kész elem</th><th>Honnan</th><th>Amit mi írunk hozzá</th></tr>
+  <tr><td>Alkalmazásváz, oldalsáv</td><td>Sidebar, Breadcrumb, Separator</td><td>hivatalos, <code>sidebar-07</code> blokk</td><td>A menüpontok és a számlálók.</td></tr>
+  <tr><td>Várólista előnézettel</td><td>Resizable, Item, Badge, Scroll Area, Empty</td><td>hivatalos</td><td>A sorok tartalma és a kijelölés billentyűkkel.</td></tr>
+  <tr><td>Szűrés, csoportosítás</td><td>Toggle Group, Dropdown Menu, Select, Input Group</td><td>hivatalos</td><td>A szűrés logikája.</td></tr>
+  <tr><td>Kereső bárhonnan</td><td>Command, Kbd, Dialog</td><td>hivatalos</td><td>A találatok összeállítása.</td></tr>
+  <tr><td>Két kép húzóval</td><td>Compare Slider</td><td>Dice UI</td><td>Semmit.</td></tr>
+  <tr><td>Két kép áttűnéssel</td><td>Slider</td><td>hivatalos</td><td>A két kép egymásra tétele és az átlátszóság állítása.</td></tr>
+  <tr><td>Két kép különbsége</td><td>nincs kész elem</td><td></td><td>A két kép egymásra tétele különbség módban.</td></tr>
+  <tr><td>Szélességváltó, nézetváltó</td><td>Toggle Group, Tabs</td><td>hivatalos</td><td>Semmit.</td></tr>
+  <tr><td>Jelölés a képen</td><td>Popover, Tooltip, Badge</td><td>hivatalos</td><td>A jelölőréteg: számozott keretek a kép arányában, új keret rajzolása egérrel.</td></tr>
+  <tr><td>Változatok rácsa, nagyítás</td><td>Card, Radio Group, Dialog</td><td>hivatalos</td><td>A rács elrendezése.</td></tr>
+  <tr><td>Két szöveg különbsége</td><td>nincs kész elem a két választott forrásban</td><td></td><td>Szavankénti összevetés és a kiemelés.</td></tr>
+  <tr><td>Videó, kockaléptetés</td><td>Media Player</td><td>Dice UI</td><td>Az időpontra mutató jelölések listája és az ugrás.</td></tr>
+  <tr><td>Döntés rögzítése</td><td>Field, Radio Group, Textarea, Button, Alert</td><td>hivatalos</td><td>A három kimenet feltételei.</td></tr>
+  <tr><td>Megjegyzések, körök</td><td>Tabs, Item, Avatar</td><td>hivatalos</td><td>Semmit.</td></tr>
+  <tr><td>Döntések listája</td><td>Table, Sheet, Select</td><td>hivatalos</td><td>A szűrés.</td></tr>
+  <tr><td>Értesítés a felületen</td><td>Toast</td><td>hivatalos</td><td>Semmit.</td></tr>
+  <tr><td>Sorozat rácsa</td><td>Card, Progress, Badge, Button Group</td><td>hivatalos</td><td>A lépkedés billentyűkkel és a „többi rendben” lépés.</td></tr>
+</table>
+</div>
+
+<h2>A két Dice UI elem</h2>
+<div class="wide">
+<table>
+  <tr><th>Elem</th><th>Mit ad</th><th>Telepítés</th><th>Forrás</th></tr>
+  <tr><td><a href="https://www.diceui.com/docs/components/compare-slider">Compare Slider</a></td><td>Előtte és utána kép elválasztó húzóval, vízszintesen vagy függőlegesen, saját fogantyúval és címkékkel.</td><td><code>npx shadcn add @diceui/compare-slider</code></td><td><span class="src unverified">ellenőrizetlen</span> A Dice UI saját oldala. A tároló licence MIT (GitHub).</td></tr>
+  <tr><td><a href="https://www.diceui.com/docs/components/media-player">Media Player</a></td><td>Összerakható vezérlők, lejátszási sebesség. Szüneteltetve a vessző és a pont billentyű egy kockát lép vissza és előre.</td><td><code>npx shadcn add @diceui/media-player</code></td><td><span class="src unverified">ellenőrizetlen</span> A Dice UI saját oldala. A telepítés és a build a prototípusban lefutott.</td></tr>
+</table>
+</div>
+
+<h2>Amire nem találtunk kész elemet</h2>
+<ul>
+  <li><strong>Áttűnés két kép között</strong> (az egyik kép átlátszósága állítható a másik fölött).</li>
+  <li><strong>Különbség nézet</strong> (csak az látszik, ami a két képen eltér).</li>
+  <li><strong>Összekapcsolt nagyítás és mozgatás</strong> két kép között.</li>
+  <li><strong>Mentett nézetek.</strong></li>
+</ul>
+<p><span class="src unverified">ellenőrizetlen</span> Ez a kutatás keresésein és az elolvasott oldalakon alapul, nem teljes körű átvizsgáláson. Az első kettőt a böngésző maga tudja néhány sor stílussal, ezért a prototípus megírja őket.</p>
+
+<h2>Amit megnéztünk, és nem használunk</h2>
+<p>A kutatás 23 gyűjteményt és blokkoldalt nézett át. A döntésed szerint a hivatalos gyűjtemény és a Dice UI a forrás, ezért a többi csak akkor jön szóba, ha egy igényre ez a kettő nem ad választ.</p>
+<div class="wide">
+<table>
+  <tr><th>Gyűjtemény</th><th>Mit adna</th><th>Miért nem most</th></tr>
+  <tr><td><a href="https://www.kibo-ui.com">Kibo UI</a></td><td>Comparison, Video Player, Image Zoom, Kanban.</td><td>Radixra épül, a prototípus Base UI-ra. A Compare Slider és a Media Player a Dice UI-ból megvan.</td></tr>
+  <tr><td><a href="https://drift-ui.dev/components/base/diff-viewer">drift-ui Diff Viewer</a></td><td>Osztott és egyesített szövegkülönbség szavankénti kiemeléssel.</td><td>A licence az oldalon nem szerepel. A szavankénti összevetés kevés saját kód.</td></tr>
+  <tr><td><a href="https://platejs.org">Plate</a></td><td>Szövegszerkesztő javaslat, megjegyzés és vita bővítménnyel.</td><td>Teljes szerkesztő. A terv szerint a szöveget nem szerkeszted, hanem két változat között döntesz.</td></tr>
+  <tr><td><a href="https://github.com/annotorious/annotorious">Annotorious</a></td><td>Képjelölés alakzatokkal.</td><td>Nem shadcn elem. A számozott keret a kép arányában kevés saját kód.</td></tr>
+  <tr><td><a href="https://table-cn.vercel.app">tablecn</a>, <a href="https://reui.io">ReUI</a></td><td>Adattábla szűrőkkel, szűrőépítő.</td><td>A Döntések listájához a hivatalos Table elég.</td></tr>
+  <tr><td><a href="https://www.shadcnblocks.com">shadcnblocks</a>, <a href="https://shadcnuikit.com">Shadcn UI Kit</a></td><td>Kész alkalmazásvázak, levelező elrendezések.</td><td>Részben fizetősek. A hivatalos <code>sidebar-07</code> blokk ugyanazt a vázat adja.</td></tr>
+</table>
+</div>
+
+<h2>Ami a prototípusban telepítve van</h2>
+<p>A prototípus a hivatalos gyűjteményből 42 komponenst, a Dice UI-ból kettőt tartalmaz, a forrásuk a <code>docs/prototype/src/components/ui</code> mappában áll. A stílus <code>base-nova</code>, az ikonok a lucide készletből jönnek.</p>

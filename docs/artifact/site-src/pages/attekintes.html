@@ -1,0 +1,94 @@
+<h1>Review Desk: egy hely, ahol az agent megmutat, te pedig döntesz</h1>
+<p class="lede">Terv egy MCP-hez, amelynek shadcn felületű appjában képeket, szövegeket és videókat lehet egymás mellett nézni, megjelölni, javaslatot elfogadni, és visszakeresni minden korábbi döntést.</p>
+
+<div class="tiles">
+  <div class="tile"><b>857</b><span>elemzett epizód a will-kosar fából</span></div>
+  <div class="tile"><b>193</b><span>epizódban te voltál az olvasó</span></div>
+  <div class="tile"><b>112</b><span>ebből csak szöveg írta le, hová nézz</span></div>
+  <div class="tile"><b>10 470</b><span>képernyőkép-hívás három nap alatt</span></div>
+</div>
+
+<h2>A gond egy mondatban</h2>
+<p>A will-kosar fában három nap alatt 1 koordinátor és 44 munkás több mint tízezer képernyőképet készített, de neked ezek fájlútvonalként, kérdés szövegébe írva érkeztek, és prózából kellett kitalálnod, melyik képen mit kell nézni.</p>
+
+<h2>A válasz egy mondatban</h2>
+<p>Egy MCP, amelynek az agent egyetlen hívással adja át a képeket, a kérdést és a javaslatait, az MCP pedig megnyit neked egy appot, ahol a két állapot egymás mellett van, a nézendő hely be van jelölve, és egy kattintással döntesz. Egyedül, helyben is fut, és egy közös szerverhez kapcsolva is, ahol minden session tételeit egy helyen látod.</p>
+
+<h2>Mit tartalmaz ez a terv</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Miért</h3>
+    <ul>
+      <li><a href="#meres">Amit mértünk</a>: a számok és a módszer.</li>
+      <li><a href="#kovetelmenyek">Követelmények</a>: mindegyik mellett a bizonyíték és a forrása.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Mit</h3>
+    <ul>
+      <li><a href="#user-storyk">User storyk</a>: ugyanaz a helyzet ma és az appal.</li>
+      <li><a href="#prototipus">Prototípus</a>: valódi shadcn build, nyomkodható.</li>
+      <li><a href="#kepernyok">Képernyők</a>: a kilenc képernyő egyenként.</li>
+      <li><a href="#rendezes">Rendezés és keresés</a>: hogyan találsz meg bármit.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Hogyan</h3>
+    <ul>
+      <li><a href="#architektura">Architektúra</a>: a két üzemmód, és mi hol fut.</li>
+      <li><a href="#eszkozok">MCP eszközök</a>: mit hív az agent.</li>
+      <li><a href="#folyamatok">Folyamatok</a>: egy tétel útja ábrákkal.</li>
+      <li><a href="#skill">Vékony skill</a>: amit az MCP maga szolgál ki.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Háttér</h3>
+    <ul>
+      <li><a href="#shadcn">shadcn elemek</a>: miből épül a felület.</li>
+      <li><a href="#elozmenyek">Előzmények</a>: mit tudnak a meglévő eszközök.</li>
+      <li><a href="#nyitott">Nyitott döntések</a>: ahol a te döntésed kell.</li>
+      <li><a href="#forrasok">Források</a>: mi igazolt és mi nem.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Honnan jön egy állítás</h2>
+<p>Minden követelmény és tervelem mellett egy címke mutatja a forrását.</p>
+<ul>
+  <li><span class="src asked">kérted</span> A kérésedben szó szerint benne volt.</li>
+  <li><span class="src decided">döntötted</span> Egy kérdésre adott válaszod.</li>
+  <li><span class="src measured">mértük</span> A will-kosar fa transcriptjeiből jön, hivatkozással.</li>
+  <li><span class="src measured">igazolt</span> Webes állítás elsődleges forrással és legalább két megerősítéssel. A linkek a <a href="#forrasok">Források</a> lapon állnak.</li>
+  <li><span class="src invented">mi találtuk ki</span> Javaslat, amit te még nem hagytál jóvá.</li>
+  <li><span class="src unverified">ellenőrizetlen</span> Nincs meg hozzá az elsődleges forrás és két megerősítés.</li>
+</ul>
+
+<h2>Amit már eldöntöttél</h2>
+<div class="wide">
+<table>
+  <tr><th>Kérdés</th><th>Döntésed</th></tr>
+  <tr><td>Hol jelenjen meg a felület?</td><td>Külön webappban az MCP mellett. Ne linket kapj, hanem egy app nyíljon meg, és abban láss minden eddigi döntést és várakozó tételt. A beszélgetésbe ágyazott nézet nem kell.</td></tr>
+  <tr><td>Melyik böngésző?</td><td>Csak a Chrome. A Review Desk bővítménye kötelező.</td></tr>
+  <tr><td>Mivel készüljön a HTML jelölés képe?</td><td>Chrome-bővítménnyel, minden oldalra szóló engedéllyel. A kép képernyőkép arról, amit látsz, a görgetősávval. A kijelölés pillanatában készül, a megjegyzést utána írod.</td></tr>
+  <tr><td>Küldhetsz-e be élő oldalról?</td><td>Igen: a bővítménnyel képet és megjegyzést a szerverre. Beküldéskor megadhatod, mihez tartozik. Ha nem adod meg, a nem hozzárendeltek közé kerül, ahonnan az agent vagy te rendeled hozzá.</td></tr>
+  <tr><td>Hol éljen a bővítmény kódja?</td><td>A <code>docs/extension</code> mappában.</td></tr>
+  <tr><td>Miből készüljön az elemzés?</td><td>Csak a will-kosar fából.</td></tr>
+  <tr><td>Milyen legyen a prototípus?</td><td>Valódi React és shadcn/ui build mintaadattal.</td></tr>
+  <tr><td>Hol legyen a terv?</td><td>Privát claude.ai artifact.</td></tr>
+  <tr><td>Melyik képernyők épüljenek meg?</td><td>Mind a hét: Várakozók, Képpár, Változatok, Szöveg, Videó, Sorozat, Döntések. A nyolcadik, a HTML oldal, a későbbi kérésedből jön.</td></tr>
+  <tr><td>Honnan jöhetnek kész komponensek?</td><td>A hivatalos shadcn és a Dice UI gyűjteményből.</td></tr>
+  <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Rendszerértesítés, a számláló nő, az ablak nem ugrik eléd.</td></tr>
+  <tr><td>Milyen üzemmódban fusson?</td><td>Kettőben, ugyanazzal az appal. Standalone: helyben tárol, nincs átjárás az MCP-k között. Szerver mód: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent.</td></tr>
+  <tr><td>Honnan tudja az MCP a szerver címét?</td><td>Indítási paraméterből. A szerver bárhová telepíthető.</td></tr>
+  <tr><td>Küldhet-e az agent HTML-t?</td><td>Igen: HTML mockupot és HTML prototípust, több fájlból, zipben. A felület keretben mutatja, és új fülön is megnyitható. Egy kérdéshez több HTML változat is jöhet, és két HTML egymás mellett is állhat régi és új állapotként.</td></tr>
+  <tr><td>Mi megy zipben?</td><td>Minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td></tr>
+  <tr><td>Hol éljen a projekt?</td><td>A <code>easter-review-desk-mcp</code> repóban, a prototípus a <code>docs/prototype</code> alatt. Amíg tervezünk, a <code>main</code> ágra megy minden.</td></tr>
+</table>
+</div>
+
+<h2>Ami ebben a körben nem készül</h2>
+<ul>
+  <li>MCP-szerver kód.</li>
+  <li>Linear issue és pull request.</li>
+  <li>Bármilyen változtatás a will-kosar fa fájljaiban vagy futó sessionjeiben.</li>
+</ul>

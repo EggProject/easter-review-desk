@@ -1,0 +1,203 @@
+<h1>Jelölések</h1>
+<p class="lede">Minden tételfajtán, ahol döntesz, te és az agent is rámutathattok egy helyre, és megjegyzést írhattok hozzá. Ez a lap leírja, hol mit lehet jelölni, hogyan marad a jelölés a helyén egy élő HTML oldalon, és mit kap belőle az agent.</p>
+
+<h2>Hol mit lehet jelölni</h2>
+<div class="wide">
+<table>
+  <tr><th>Tételfajta</th><th>Mi a jelölés</th><th>Ki jelöl</th><th>Forrás</th></tr>
+  <tr><td>Képpár és egy kép</td><td>Terület a képen, a kép arányában tárolva.</td><td>Az agent és te</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>Változatok</td><td>Terület a változat képén, vagy elem és terület a változat HTML oldalán.</td><td>Az agent és te</td><td rowspan="4"><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Sorozat</td><td>Terület a sorozat egy képén.</td><td>Az agent és te</td></tr>
+  <tr><td>Szöveg</td><td>Egy szövegrész, megjegyzéssel.</td><td>Az agent és te</td></tr>
+  <tr><td>HTML oldal</td><td>Az oldal egy eleme, vagy egy terület az elemen belül.</td><td>Az agent és te</td></tr>
+  <tr><td>Videó</td><td>Egy időpont.</td><td>Az agent és te</td><td><span class="src decided">döntötted</span> a videón marad az időpontos jelölés.</td></tr>
+</table>
+</div>
+<p>A sorozat egy képén a jelölés nem változtatja meg a kép minősítését: azt továbbra is a „Rendben” és a „Változtatás kell” gomb adja. <span class="src invented">mi találtuk ki</span></p>
+
+<h2>Jelölés HTML oldalon</h2>
+<p>A HTML tétel élő oldal: görög, átrendeződik más szélességen, és kattintásra megváltozik. Ezért a jelölés nem egy képernyőhelyhez, hanem az oldal egy eleméhez tartozik. Te és az agent is jelöltök rajta: <span class="src decided">döntötted</span> A megoldás webes forrásai a <a href="#forrasok">Források</a> lapon állnak.</p>
+<div class="wide">
+<table>
+  <tr><th>Szabály</th><th>Mit jelent</th><th>Honnan jön</th></tr>
+  <tr>
+    <td>A jelölés egy elemhez kötődik.</td>
+    <td>A jelölés megjegyzi az elem útvonalát az oldalon belül, és a téglalapot az elem dobozának arányában tárolja. Ha az elem elmozdul, megnő vagy más szélességen máshová kerül, a jelölés vele megy.</td>
+    <td>Három megjegyzéskezelő eszköz saját leírása: <a href="https://siteping.dev/docs/widget/anchoring">SitePing</a>, <a href="https://co-mment.com/docs/anchoring">co-mment</a>, <a href="https://sharedlayers.com/docs/on-your-page">SharedLayers</a>. Gyártói gyakorlat, nem szabvány.</td>
+  </tr>
+  <tr>
+    <td>A rajzoló réteg a kereten belül él.</td>
+    <td>A Review Desk egy kis szkriptet tesz a megjelenített oldalba. Ez rajzolja a számozott kereteket, ez követi a görgetést, és ez jelenti, mire mutatsz. A felülettel üzenetekben beszél.</td>
+    <td>Ugyanígy rajzol az oldalon belül a <a href="https://storybook.js.org/docs/essentials/highlight">Storybook kiemelője</a> és a React DevTools elemválasztója (a forráskódjuk szerint).</td>
+  </tr>
+  <tr>
+    <td>A homokozó marad.</td>
+    <td>A keret továbbra is csak szkriptet futtathat, a felülethez nem fér hozzá. A felület a keretből jövő üzenetet nem hiszi el vakon: ellenőrzi, melyik keretből jött, benne van-e a keret titkos jele, és a tartalmát szabályok szerint olvassa be.</td>
+    <td>A <a href="https://html.spec.whatwg.org/multipage/iframe-embed-object.html">HTML szabvány</a>, az <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe">MDN</a> és a <a href="https://web.dev/articles/sandboxed-iframes">web.dev</a> leírása a homokozós keretről.</td>
+  </tr>
+  <tr>
+    <td>A megjelenített oldal nem beszélhet a Review Desk nevében.</td>
+    <td>A Review Desk szkriptje a beágyazott dokumentum legelején áll, elsőként fut le, és utána eltávolítja magát az oldalból. Minden keret saját véletlen titkos jelet kap, a szkript ezt magánál tartja, az oldal saját szkriptje nem éri el. A felület eldobja azt az üzenetet, amelyben nincs ott a jel. Korlát: az oldal a saját tartalmát szabadon alakítja, ezért azt, hogy a képen mi látszik, befolyásolhatja.</td>
+    <td><span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján. <span class="src measured">mértük</span> az oldalból küldött, jel nélküli üzenetet a felület eldobta, az oldal a szkriptet nem látta.</td>
+  </tr>
+</table>
+</div>
+
+<h3>Így jelölsz</h3>
+<!--DIAGRAM:mark-html-->
+<p><strong>User story.</strong> Az agent elküldi a Zöldpolc kosár oldal kattintható prototípusát. Megnyitod 390 képpont szélesen, és a bögréből hármat teszel a kosárba.</p>
+<ol>
+  <li>Bekapcsolod a „Jelölés rajzolása” gombot. <strong>A program ekkor:</strong> a beágyazott oldal gombjai nem működnek tovább, az egér alatti elem kiemelődik.</li>
+  <li>Rákattintasz a „Tovább a pénztárhoz” gombra, és a jelölés az egész gomb. Vagy keretet húzol az összesítő alsó felére, és a jelölés az a terület. <span class="src decided">döntötted</span> kattintás és húzás is.</li>
+  <li>Billentyűzettel is megy: a nyilak lépnek az elemek között, az Enter megjelöli a kiemelt elemet, az Escape kilép a jelölésből, a tétel nyitva marad. <span class="src invented">mi találtuk ki</span> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2 húzásról szóló szabálya</a> és a Chrome DevTools elemfájának billentyűi alapján.</li>
+  <li><strong>A program ekkor:</strong> a bővítmény képernyőképet készít arról, amit a keretben éppen látsz (három bögrével), a görgetősávval együtt. <span class="src asked">kérted</span> a kép a kijelöléskor készüljön, és képernyőkép legyen.</li>
+  <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés piros keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
+  <li>Megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet az űrlapon láttál.</li>
+  <li>A jelölés megjelenik a listában a számával, a megjegyzéseddel és a „Kép” gombbal, az oldalon pedig számozott keretként.</li>
+</ol>
+
+<h3>Mi történik, ha az oldal megváltozik</h3>
+<!--DIAGRAM:mark-find-->
+<ul>
+  <li><strong>Az elem a helyén van:</strong> a jelölés rajta marad, akkor is, ha görgetsz, vagy az elem arrébb kerül.</li>
+  <li><strong>Az elem most nincs az oldalon:</strong> például megjelölted a kosár egyik sorát, aztán a mínusz gombbal kivetted a sort. A jelölés a keretben nem látszik, a listában megmarad „Most nem látszik” felirattal. Ha az elem visszakerül, a jelölés újra megjelenik. <span class="src decided">döntötted</span> elrejt és listáz.</li>
+  <li><strong>Az elem egy görgethető doboz látható részén kívül van:</strong> a keret csak a doboz látható részén rajzolódik ki, a kigörgetett elemé nem látszik. A lista jelzése ettől nem változik, mert az elem az oldalon van. <span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján.</li>
+  <li><strong>Más szélességen nézed:</strong> a jelölés az elemét követi, a listában pedig ott áll, melyik szélességen készült. A jelölésre kattintva a keret visszavált arra a szélességre. <span class="src invented">mi találtuk ki</span> a <a href="https://help.usepastel.com/en/articles/3670170-responsive-view">Pastel</a> és a co-mment leírása alapján.</li>
+  <li><strong>A kép nem változik:</strong> a kijelöléskor készült kép azt mutatja, amit akkor láttál, bármi történik utána az oldallal.</li>
+  <li><strong>Rögzített és ragadós elem:</strong> a kép képernyőkép, ezért az ablakhoz rögzített sáv és a görgetéskor megragadó sáv is ott áll rajta, ahol a kijelöléskor állt.</li>
+  <li><strong>Amíg a kép készül:</strong> az űrlap helyén váz látszik, a megjegyzés mezője és a „Mentés” nem nyomható, a szélességváltó és a jelöléslista sorai tiltva vannak. A „Mégse” és az Escape eldobja a jelölést, a később megérkező kép nem kerül sehová. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+</ul>
+
+<h3>A prototípus és a terv különbsége</h3>
+<ul>
+  <li><strong>Az elem megtalálása.</strong> A terv szerint a Review Desk több jelből keresi meg az elemet: az útvonalából, és ha az nem talál, a szerepéből és a szövegéből. A prototípus csak az útvonalat használja. <span class="src invented">mi találtuk ki</span> a <a href="https://developer.chrome.com/docs/devtools/recorder/reference">Chrome DevTools Recorder</a> és a Hypothesis kliens mintájára, amelyek egy helyhez több megnevezést mentenek.</li>
+  <li><strong>Az „Új fülön” megnyitott oldalon nincs jelölés.</strong> Ott nincs felület, amely tárolná.</li>
+  <li><strong>Több oldalból álló csomag.</strong> A terv szerint a jelölés azt is megjegyzi, a csomag melyik oldalán készült. A prototípus mintái egyoldalasak. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>A változatok kártyáin csak látszik a jelölés.</strong> Jelölni a „Nagyítás” ablakában lehet.</li>
+</ul>
+
+<h2>Nagyított ablak, görgetés, skálázás</h2>
+<p>A böngészőablak nagyítása nem mozdítja el a jelölést. A jelölés a beágyazott oldalon belül, az oldal saját mértékegységében mér, és az elemhez képest arányt tárol. Ettől a nagyítás kiesik a számításból.</p>
+<p>A mérés a lefordított prototípuson készült, fej nélküli Chrome 158-ban, a böngésző saját nagyítási beállításával (ugyanaz, amit a Ctrl és a plusz állít). A felület csak Chrome-ban támogatott.</p>
+<div class="wide">
+<table>
+  <tr><th>Helyzet</th><th>Mi történik a jelöléssel</th><th>Honnan tudjuk</th></tr>
+  <tr><td>Böngésző-nagyítás (Ctrl és plusz)</td><td>A helyén marad. A kattintás helye és az elem doboza ugyanabban az egységben mér, a nagyítás mindkettőt együtt változtatja.</td><td>A <a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a> és az <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio">MDN</a> leírása. <span class="src measured">mértük</span> Chrome 158-ban a böngésző saját nagyításával, 67, 90, 110, 125, 150, 200 és 300 százalékon: a jelölés kerete és az elem doboza között a legnagyobb eltérés 0,03 képpont volt.</td></tr>
+  <tr><td>Csippentős nagyítás</td><td>A helyén marad. A keretnek nincs saját nagyított nézete, a kereten belüli mérés nem változik.</td><td>Az <a href="https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport">MDN</a>, egy <a href="https://github.com/w3c/csswg-drafts/issues/8434">CSS munkacsoport-jegy</a> és egy Chromium commit. <span class="src measured">mértük</span> utánzott kétszeres csippentéssel a kereten belül a nagyítás értéke 1 maradt, a jelölés a helyén állt. <span class="src unverified">ellenőrizetlen</span> valódi érintőképernyőn nem mértük.</td></tr>
+  <tr><td>Görgetés az oldalon vagy egy belső dobozban</td><td>A keret az elemmel együtt mozog.</td><td>A szkript a kereten belül figyeli a görgetést, a belső dobozokét is (<a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a>). <span class="src measured">mértük</span> görgetés után az eltérés 0 képpont.</td></tr>
+  <tr><td>A keret „Illesztés” szélességen áll, és nagyítasz</td><td>A keret keskenyebb lesz, az oldal átrendeződhet. A jelölés az elemével megy, és azt a szélességet rögzíti, amelyet a kereten belül mért.</td><td><span class="src measured">mértük</span> 150 százalékon az „Illesztés” keret 770 helyett 445 képpont széles lett, az oldal átrendeződött, a jelölés az elemén maradt. Tört arányú nagyításnál az oldal egy képponttal keskenyebbnek mérheti magát (390 helyett 389), ezt a felület ugyanannak a szélességnek veszi.</td></tr>
+  <tr><td>A felület maga van CSS-ből nagyítva</td><td>A helyén marad.</td><td><span class="src measured">mértük</span> 1,3-szoros nagyítással a legnagyobb eltérés 0,02 képpont.</td></tr>
+  <tr><td>A húzást a kereten kívül engeded el</td><td>Ha a keret nem értesül az elengedésről, a félkész keret eldobódik, amikor a mutató gomb nélkül visszatér a keretbe, és nem lesz belőle jelölés. Ugyanez történik, ha a böngésző megszakítja a húzást.</td><td><span class="src measured">mértük</span> utánzott egérrel: a kereten kívüli elengedésről a keret nem értesült. <span class="src unverified">ellenőrizetlen</span> valódi egérrel nem mértük, hogy a keret az elengedéskor értesül-e, ekkor a jelölés már az elengedéskor elkészülne.</td></tr>
+  <tr><td>Böngésző-nagyítás és CSS-ből nagyított felület együtt</td><td>A helyén marad, amíg a keret látszik. Ilyenkor a keret könnyen a látható terület alá kerül, lásd a következő sort.</td><td><span class="src measured">mértük</span> 150 százalékos böngésző-nagyítással és 1,3-szoros CSS nagyítással: a látható kereten az eltérés 0 képpont, a látható terület alatt álló kereten a rajz 0,4 másodperc után még a régi helyén állt, 2,9 másodperc után a helyén volt.</td></tr>
+  <tr><td>A keret kigördül a képernyőről</td><td>A böngésző ilyenkor nem ad képkockát a keretnek, ezért a rajz megáll. A szkript időzítővel is frissít, így a lista (például a „Most nem látszik” jelzés) ilyenkor is követi az oldalt, és a rajz helyreáll, amint a keret újra látszik.</td><td>A <a href="https://chromium.googlesource.com/chromium/src/+/HEAD/third_party/blink/renderer/core/frame/">Chromium forrásának leírása</a>, a <a href="https://chromestatus.com/feature/5175574929080320">Chrome Platform Status</a> és a <a href="https://learn.microsoft.com/en-us/deployedge/edge-learnmore-iframe-throttling-display">Microsoft Learn</a>. <span class="src measured">mértük</span> időzítő nélkül a lista 1,5 másodperc után sem frissült, időzítővel igen.</td></tr>
+</table>
+</div>
+
+<h2>A jelölés képe</h2>
+<ul>
+  <li><strong>Mit mutat:</strong> képernyőképet arról, amit a keretben a kijelölés pillanatában látsz, a görgetősávokkal. Ha az oldalon vagy egy belső dobozban görgettél, a kép görgetve mutatja, a piros keret pedig azon van, amit megjelöltél. <span class="src asked">kérted</span></li>
+  <li><strong>Mikor készül:</strong> a kijelöléskor, még a megjegyzés előtt. <span class="src asked">kérted</span></li>
+  <li><strong>Mi készíti:</strong> a Review Desk Chrome-bővítménye. A fül valódi képét kéri el a Chrome-tól, a felület pedig kivágja belőle a keret látható részét. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak. <span class="src decided">döntötted</span></li>
+  <li><strong>User story:</strong> egy hosszú terméklista saját görgetősávos dobozban áll. Legörgetsz benne a huszadik sorig, és megjelölöd. A képen a doboz a 18. és a 22. sor között áll, a doboz és az oldal görgetősávja is látszik, a piros keret a huszadik soron van. <span class="src measured">mértük</span></li>
+  <li><strong>Ami nincs a képen:</strong> a jelölések számozott keretei és az egér alatti kiemelés. A beágyazott oldal szkriptje a kép idejére elrejti a saját rajzát, a megjelölt területet a kép fölé rajzolt piros keret mutatja. <span class="src measured">mértük</span></li>
+  <li><strong>Ha a megjelölt elemnek csak egy része látszik,</strong> a piros keret a látható részén van.</li>
+  <li><strong>Ha a keret egy része nincs a képernyődön,</strong> mert a Review Desk ablakát elgörgetted, a kép csak a keret látható részét mutatja. A kép azt rögzíti, amit látsz. <span class="src measured">mértük</span> a felül és alul levágott kereten a megjelölt terület és a piros keret helye egyezett.</li>
+  <li><strong>Nagyítás:</strong> 150 százalékos böngésző-nagyításon a kép képpontban másfélszer akkora, a megjelölt terület és a piros keret helye egyezik. <span class="src measured">mértük</span></li>
+  <li><strong>Ha a kép nem készül el:</strong> a jelölés eldobódik, a jelölő mód bekapcsolva marad, és értesítés jelenik meg: „Nem sikerült képet készíteni”, alatta egy mondattal az okról. Kép nélkül nem mentődik jelölés. Az okok listája a <a href="#bovitmeny">Bővítmény</a> lapon áll. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>Bővítmény nélkül</strong> a HTML tételen nem indul jelölés, a felület kiírja: „A jelöléshez bővítmény kell”. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Amit nem mértünk:</strong> valódi ablak valódi kattintással, és a macOS eltűnő görgetősávja. <span class="src unverified">ellenőrizetlen</span></li>
+</ul>
+
+<h2>Jelölés a változat képén és a sorozat képén</h2>
+<p>A képpár jelölő részei (a számozott keretek, a húzás, a megjegyzés mezője, a lista) közösek, a változat és a sorozat ugyanezeket használja.</p>
+<ul>
+  <li><strong>Mindhárom helyen:</strong> húzás után a megjegyzés mezője kapja a fókuszt. Egy kattintás a képre megtartja a félkész keretet, egy új húzás megtartja a beírt megjegyzést. A „Mégse” kikapcsolja a jelölést, és a fókusz a „Jelölés rajzolása” gombra kerül. <span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján.</li>
+  <li><strong>Változat kártyája:</strong> a változat képén a jelölések rajzként látszanak, a számukkal.</li>
+  <li><strong>Változat nagyítva:</strong> a „Jelölés rajzolása” gomb a húzót a változat önálló képére cseréli. Ezen húzol keretet, és írsz hozzá megjegyzést. A húzós összevetésen jelölés nem látszik, a lista alatta igen. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Változatváltás az ablakban:</strong> amíg egy jelölés félkész, a változatváltó le van tiltva, hogy a félkész keret és a beírt megjegyzés ne vesszen el. <span class="src decided">döntötted</span> ami ugyanazon a panelen cserélne, az le van tiltva.</li>
+  <li><strong>Az ablak bezárása:</strong> a „Bezárás”, az „Ezt választom” és az ablak mellé kattintás félkész jelölés mellett megkérdezi, eldobod-e. Bekapcsolt jelölés mellett, amíg semmit nem rajzoltál, a mellé kattintás nem zárja be az ablakot. <span class="src decided">döntötted</span> a megerősítő ablakot. <span class="src measured">mértük</span></li>
+  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Jelölés rajzolása” gomb a „Rendben” és a „Változtatás kell” mellett áll. Jelölés közben az <kbd>A</kbd> és az <kbd>X</kbd> nem csinál semmit, és a két gomb nem nyomható, hogy ne legyen egyszerre két megjegyzésmező. A „Változtatás kell” megjegyzésének írása közben a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Sorozat, másik kép:</strong> amíg a jelölés be van kapcsolva, vagy a „Változtatás kell” megjegyzését írod, a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a 26 kártyából 25 gombja volt letiltva.</li>
+  <li><strong>Sorozat, szélességszűrő:</strong> ugyanekkor a szűrő is le van tiltva, mert a kijelölt kép a szűrés után már nem ugyanaz lenne. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Képpár, másik szélesség és nézet:</strong> félkész jelölés mellett a szélesség és a „Nézet” választója le van tiltva. Kész jelölések mellett szélességet váltva a kiválasztott jelölés kijelölése megszűnik, mert a jelölés a másik szélesség képéhez tartozik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>HTML oldal, másik szélesség:</strong> félkész jelölés mellett a szélesség választója le van tiltva, és a jelöléslista sorai sem nyomhatók, mert egy sor a saját szélességére váltana. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Szöveg, másik nézet:</strong> félkész jelölés mellett a „Szövegnézet” választója le van tiltva. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Sorozat, mentés után:</strong> a fókusz a „Jelölés rajzolása” gombra kerül vissza. Innen az <kbd>A</kbd> és az <kbd>X</kbd> azonnal működik. A nyilak akkor léptetnek, ha a fókusz nem gombon áll.</li>
+  <li><strong>Lezárt tétel:</strong> a jelölések látszanak, újat rajzolni nem lehet.</li>
+</ul>
+<p>A működést a lefordított prototípuson mértük: az agent jelölése a megadott helyen ült, a húzott keret a húzás helyén mentődött. <span class="src measured">mértük</span></p>
+
+<h2>Kilépés félkész jelölés vagy megjegyzés mellett</h2>
+<p><strong>User story.</strong> A kosár oldalon megjelölöd a plusz gombot, és beírod a megjegyzés felét. Közben az oldalsávban a „Döntések” menüpontra kattintasz. Megjelenik egy kérdés: „Eldobod a félkész megjegyzést?”. A „Maradok” gombbal a tételnél maradsz, a szöveged megvan, és a fókusz oda kerül vissza, ahol volt. Az „Eldobom” gombbal a felület átvált a döntések listájára.</p>
+<p>Egy szabály dönt arról, mi történik: az számít, hol van a vezérlő, és mit csinálna. Ami másik képernyőre visz, az előbb megkérdez. Ami ugyanazon a panelen cserélné le azt, amin éppen dolgozol, az le van tiltva. <span class="src decided">döntötted</span></p>
+<!--DIAGRAM:leave-guard-->
+<div class="wide">
+<table>
+  <tr><th>Mit nyomsz</th><th>Félkész jelölés vagy megjegyzés mellett</th></tr>
+  <tr><td>Ami másik képernyőre visz: az oldalsáv menüpontjai és issue-sorai, a frissen érkezett tételek, a parancspaletta, a „Vissza” gomb, a fejléc léptetői, a <kbd>[</kbd> és a <kbd>]</kbd></td><td>Megerősítő kérdés.</td></tr>
+  <tr><td>A döntés gombjai az oldalpanelen, a sorozatnál az „A többi rendben” és a „Lezárás”</td><td>Le vannak tiltva.</td></tr>
+  <tr><td>A nagyított változat-ablak „Bezárás” és „Ezt választom” gombja, és az ablak mellé kattintás</td><td>Megerősítő kérdés az ablak fölött.</td></tr>
+  <tr><td>Ami ugyanazon a panelen cserélne: változatváltó, másik képkártya, szélesség, nézet</td><td>Le van tiltva.</td></tr>
+</table>
+</div>
+<ul>
+  <li><strong>Mi számít félkésznek:</strong> ha a jelölés vagy a megjegyzés űrlapja a képernyőn van. A HTML jelölés már akkor is, amikor a képe még készül. A bekapcsolt jelölő mód, amíg semmit nem rajzoltál vagy jelöltél ki, nem az.</li>
+  <li><strong>A parancspaletta</strong> nyitva marad a kérdés alatt. A „Maradok” után a fókusz a paletta keresőjében áll, a paletta bezárása után a megjegyzés mezőjében. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>A nagyított ablak</strong> az „Eldobom” után bezárul, és a fókusz arra a „Nagyítás” gombra kerül, amellyel megnyitottad. <span class="src measured">mértük</span></li>
+  <li><strong>Ugyanarra a képernyőre váltás</strong> (például a „Várakozók” menüpont a várakozók listáján) nem kérdez. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>A kérdés szövege:</strong> „Eldobod a félkész megjegyzést?”, alatta „A beírt megjegyzés és a jelölés nem mentődik.”, a két gomb „Maradok” és „Eldobom”. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>A sorozat letiltott gombjai</strong> (a „Kiválasztás” és az „A többi rendben”) és a szöveg nézetválasztója halványabbak, és a billentyűzettel elérhetők maradnak, hogy a fókusz ne ugorjon el róluk. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>A videó megjegyzésűrlapja és a sorozat „Változtatás kell” megjegyzése</strong> ugyanígy félkésznek számít.</li>
+  <li><strong>Amit a szabály nem véd:</strong> az oldalpanel döntési megjegyzése és a hozzászólás mezője. Ezekről a <a href="#nyitott">Nyitott döntések</a> lap kérdez.</li>
+</ul>
+<p><span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a nagyított ablak nézőjében.</p>
+
+<h2>Az Escape és a félkész jelölés</h2>
+<p><strong>User story.</strong> A kosár oldalon bekapcsolod a jelölést, megjelölöd a plusz gombot, és elkezded írni a megjegyzést. Meggondolod magad, és megnyomod az Escape billentyűt.</p>
+<ul>
+  <li><strong>Amíg van mit visszavonni</strong> (bekapcsolt jelölés, nyitott megjegyzésmező, a sorozat megjegyzés-szerkesztője), az Escape azt vonja vissza, és a tétel nyitva marad. A fókusz a jelölés gombjára kerül.</li>
+  <li><strong>Ha nincs mit visszavonni,</strong> az Escape visszavisz a listára.</li>
+  <li><strong>A jelölés megjegyzésmezőjében állva</strong> az Escape ugyanazt teszi, mint a „Mégse” gomb: a jelölés kikapcsol, a beírt megjegyzés eldobódik. Ugyanez igaz a sorozat „Változtatás kell” megjegyzésére és a videó jelölésének megjegyzésére.</li>
+  <li><strong>A hozzászólás, a döntés megjegyzése és a kereső mezőjében</strong> az Escape nem csinál semmit.</li>
+  <li><strong>A videónál</strong> nyitott megjegyzésűrlap mellett az Escape az űrlapot zárja be, és a fókusz a „Jelölés ide” gombra kerül. Az űrlap megnyitásakor a megjegyzés mezője kapja a fókuszt.</li>
+  <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
+  <li><strong>A megerősítő kérdésben</strong> az Escape csak a kérdést zárja be, ugyanúgy, mint a „Maradok” gomb.</li>
+  <li><strong>Ha a fókusz egy fülön vagy egy választógombon áll,</strong> az Escape és a többi billentyű ugyanúgy működik, a nyilak, az Enter és a szóköz a fülé, illetve a választógombé marad.</li>
+  <li><strong>A beágyazott HTML oldalon belül</strong> állva az Escape kilép a jelölésből.</li>
+</ul>
+<p><span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján: enélkül egy Escape a félkész jelölést szó nélkül eldobná. <span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a videó nézőjében, valamint a nagyított ablak két fajtájában.</p>
+
+<h2>Jelölés szövegen</h2>
+<ol>
+  <li>Az „Egymás mellett” nézetben kijelölsz egy szövegrészt az egyik oldalon, ahogy bármely weboldalon. A gomb mellett megjelenik az idézet eleje.</li>
+  <li>Megnyomod a „Kijelölés megjelölése” gombot, megjegyzést írsz, és mented.</li>
+  <li>A szövegrész kiemelve marad a számával, a listában pedig ott az idézet és a megjegyzés. A lista egy sorára kattintva a szövegrész erősebb kiemelést kap.</li>
+</ol>
+<ul>
+  <li><strong>Mi számít kijelölésnek:</strong> amelynek mindkét vége ugyanabban a szövegben van. A két szövegen átnyúló kijelöléssel a gomb nem nyomható. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Szóköz a szélén:</strong> a jelölés a kijelölés elejéről és végéről levágja a szóközt.</li>
+  <li><strong>Billentyűzet:</strong> a Shift és a nyilak a meglévő kijelölést bővítik, a felület követi. Egérkattintás nélkül, tisztán billentyűzetről nem indul kijelölés. Ez nyitott pont.</li>
+  <li><strong>Szám előtt végződő kijelölés:</strong> ha a kijelölés vége egy jelölés száma elé esik, a kijelölés a szám előtti szövegnél ér véget, és megjelölhető. <span class="src measured">mértük</span></li>
+  <li><strong>„Egyben” nézet:</strong> itt nincs jelölés. Egy sor jelzi, hogy a jelölések az „Egymás mellett” nézetben látszanak. <span class="src invented">mi találtuk ki</span></li>
+</ul>
+<p>Mérve a lefordított prototípuson: egérrel kijelölt szövegrészből jelölés lett, a jelölés száma nem került az idézetbe, a két szövegen átnyúló kijelölést a felület nem fogadta el. <span class="src measured">mértük</span></p>
+<p>A jelölés a szövegrész helyét és magát az idézetet is tárolja. Ezt a két megnevezést a <a href="https://www.w3.org/TR/annotation-model/">W3C Web Annotation adatmodell</a> is így írja le. <span class="src invented">mi találtuk ki</span> a szabvány alapján.</p>
+
+<h2>Mit kap az agent egy jelölésedből</h2>
+<div class="wide">
+<table>
+  <tr><th>Hol jelöltél</th><th>Amit az agent megkap</th></tr>
+  <tr><td>Képen</td><td>A megjegyzés, melyik kép (oldal és szélesség, változat vagy a sorozat képe), a terület a kép arányában, és a kivágott részlet útvonala.</td></tr>
+  <tr><td>Szövegen</td><td>A megjegyzés, melyik oldal, az idézet és a helye.</td></tr>
+  <tr><td>Videón</td><td>A megjegyzés és az időpont.</td></tr>
+  <tr><td>HTML oldalon</td><td>A megjegyzés, az elem útvonala és szövege, a terület az elem arányában, a szélesség, és a kijelöléskor készült képernyőkép útvonala a jelölés helyével.</td></tr>
+</table>
+</div>
+<p>A HTML jelölés adatai azt a mintát követik, amelyet az <a href="https://www.agentation.com/schema">Agentation</a> használ, amikor egy ember oldalon tett megjegyzését kódoló agentnek adja át: elemútvonal, szöveg, doboz és megjegyzés. <span class="src invented">mi találtuk ki</span></p>
+<p>Az agent a saját jelölését ugyanígy küldi: HTML oldalon az elem útvonalát és egy mondatot ad meg, szövegen az idézetet, képen a területet. A mezőket az <a href="#eszkozok">MCP eszközök</a> lap írja le.</p>
+
+<h2>Ami nincs benne</h2>
+<ul>
+  <li><strong>Terület a videó képkockáján.</strong> <span class="src decided">döntötted</span></li>
+  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése kijelölés nélkül.</strong> Ez nyitott: a <a href="#nyitott">Nyitott döntések</a> lapon áll.</li>
+</ul>

@@ -1,0 +1,70 @@
+<h1>Követelmények</h1>
+<p class="lede">Minden sor mellett áll, honnan jön. Az epizódazonosítók (például C4-E24) az elemzés jegyzőkönyvére mutatnak: a betű és a szám az elemzett egység, az E utáni szám az epizód sorszáma.</p>
+
+<h2>A. Amit az embernek tudnia kell</h2>
+<div class="wide">
+<table>
+  <tr><th>#</th><th>Követelmény</th><th>Forrás</th><th>Bizonyíték</th></tr>
+  <tr><td class="mono">A1</td><td>Egy app nyílik meg, nem linkeket kapsz.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A2</td><td>Az appban látod az összes eddigi döntést és minden várakozó tételt.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A3</td><td>Képeket, szövegeket és médiát hasonlítasz össze egy felületen.</td><td><span class="src asked">kérted</span></td><td>Az eredeti kérés. A fában 9 helyzetfajta fordult elő.</td></tr>
+  <tr><td class="mono">A4</td><td>A kép a kérdés mellett látszik, megnyitás nélkül.</td><td><span class="src measured">mértük</span></td><td>C4-E24, C6: 21 kérdés szövegében állt képútvonal. 142 kérdés érkezett olyan csatornán, amely képet nem mutat.</td></tr>
+  <tr><td class="mono">A5</td><td>A nézendő hely be van jelölve a képen, számozva, mondattal.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span></td><td>Az eredeti kérés. 193-ból 156 epizódban nem volt jelölés.</td></tr>
+  <tr><td class="mono">A6</td><td>Te is tudsz a képre jelölni és megjegyzést írni.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span></td><td>27 képet csatoltál, többet saját jelöléssel (C5-E13, C5-E56). C7-E18: a csatolt képed nem jutott el a munkáshoz.</td></tr>
+  <tr><td class="mono">A7</td><td>Javaslatot fogadsz el egy kattintással, megjegyzéssel is.</td><td><span class="src asked">kérted</span></td><td>Az eredeti kérés.</td></tr>
+  <tr><td class="mono">A8</td><td>A döntésnek három kimenete van: elfogadva, elfogadva változtatással, elutasítva.</td><td><span class="src measured">mértük</span></td><td>A fában a döntések visszatérő formája: egy javaslat elfogadása felsorolt változtatásokkal.</td></tr>
+  <tr><td class="mono">A9</td><td>Két képet négy módon nézel: egymás mellett, húzóval, áttűnéssel, különbségként.</td><td><span class="src invented">mi találtuk ki</span></td><td>A GitHub képösszehasonlítója három módot ad (egymás mellett, húzó, áttűnés). A különbség mód a vizuális tesztelő eszközök szokása.</td></tr>
+  <tr><td class="mono">A10</td><td>Egy tétel több szélességet visz, és egy kattintással váltasz köztük.</td><td><span class="src measured">mértük</span></td><td>143 epizód szólt több szélességről. A munkások jellemzően 8 szélességet fényképeztek (320 és 1920 között).</td></tr>
+  <tr><td class="mono">A11</td><td>Sok hasonló képet egyben nézel át, és a maradékot egy gombbal hagyod jóvá.</td><td><span class="src measured">mértük</span></td><td>C6-E25 és társai: 13 admin mockup egyesével kérdezve. C7-E16: a képek addigra át voltak nézve.</td></tr>
+  <tr><td class="mono">A12</td><td>Egy tétel egy kérdést visz.</td><td><span class="src measured">mértük</span></td><td>C4-E18, C5-E50: egy kérdés több dolgot kérdezett egyszerre, és nem lehetett rá válaszolni.</td></tr>
+  <tr><td class="mono">A13</td><td>A korábbi körök a tételen maradnak, és látszik, mit mondtál rájuk.</td><td><span class="src measured">mértük</span></td><td>C6-E02, C7-E20, C7-E23: elutasított változatot kaptál újra. W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>
+  <tr><td class="mono">A14</td><td>A videó időpontra mutató jelölésekkel nézhető.</td><td><span class="src measured">mértük</span></td><td>19 videós epizód. C3-E52, W22a-E01: a videót kockákra szedték, hogy nézhető legyen.</td></tr>
+  <tr><td class="mono">A15</td><td>Két szöveg különbsége szavanként kiemelve látszik.</td><td><span class="src measured">mértük</span></td><td>44 szöveges epizód. W23-E15: két díjszöveg eltérését egy mondat jelentette.</td></tr>
+  <tr><td class="mono">A16</td><td>Rendezés, keresés és csoportosítás túltervezés nélkül.</td><td><span class="src decided">döntötted</span></td><td>A szempontokat a terv választja. A javaslat a <a href="#rendezes">Rendezés és keresés</a> lapon van.</td></tr>
+  <tr><td class="mono">A17</td><td>Új tételnél rendszerértesítést kapsz, az ablak nem ugrik eléd.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A18</td><td>A felület shadcn elemekből épül.</td><td><span class="src asked">kérted</span></td><td>Az eredeti kérés. Megszeghetetlen szabály.</td></tr>
+  <tr><td class="mono">A19</td><td>HTML mockupot és HTML prototípust is átnézel: az app keretben mutatja, és új fülön is megnyitható.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A20</td><td>Egy kérdéshez több HTML változat is érkezhet, és választasz közülük.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A21</td><td>Két HTML állapot egymás mellett látszik, régi és új állapotként.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A22</td><td>Szerver módban egy helyen, rendezve látod minden MCP tételeit és döntéseit.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A23</td><td>Jelölni mindenhol lehet, ahol döntesz: képpáron, változatokon, a sorozat képein, szövegen, HTML oldalon. A videón a jelölés időpontra mutat.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
+  <tr><td class="mono">A24</td><td>HTML oldalon te és az agent is jelöltök.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A25</td><td>HTML oldalon kattintással egy elemet, húzással egy területet jelölsz.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A26</td><td>Ha a megjelölt elem eltűnik az oldalról, a jelölés a keretben nem látszik, a listában megmarad.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A27</td><td>A HTML jelölés mentésekor kép készül az oldal akkori állapotáról, és a jelöléssel együtt megmarad.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A28</td><td>A jelölés a helyén marad nagyított böngészőablakban, görgetéskor és más szélességen.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben.</td></tr>
+</table>
+</div>
+
+<h2>B. Amit az agentnek tudnia kell</h2>
+<div class="wide">
+<table>
+  <tr><th>#</th><th>Követelmény</th><th>Forrás</th><th>Bizonyíték</th></tr>
+  <tr><td class="mono">B1</td><td>Az agent egy hívással ad át képet, kérdést, javaslatokat és jelöléseket.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span></td><td>Az eredeti kérés. W23-E04: képenként méretellenőrzés, feltöltési kérés, curl és beágyazás, kommentenként 7 és 15 közötti alkalommal.</td></tr>
+  <tr><td class="mono">B2</td><td>A fájlt az MCP tárolja, az agent csak egy fájl vagy egy zip útvonalát adja meg.</td><td><span class="src asked">kérted</span></td><td>Az eredeti kérés.</td></tr>
+  <tr><td class="mono">B3</td><td>Az agent a döntésedet a jelöléseiddel és megjegyzéseiddel együtt kapja vissza, közvetítő nélkül.</td><td><span class="src measured">mértük</span></td><td>W22a-E11, W23-E04, W27-E18: a reakciód a koordinátoron át, prózában, döntésszámokkal érkezett a munkáshoz.</td></tr>
+  <tr><td class="mono">B4</td><td>Az agent le tudja kérdezni a korábbi döntéseket, mielőtt kérdez.</td><td><span class="src measured">mértük</span></td><td>C7-E17, C7-E23: már megválaszolt kérdés újra. C6-E01: a döntés kézi másolása három helyre.</td></tr>
+  <tr><td class="mono">B5</td><td>A szerver ellenőrzi a kép valós szélességét, és jelzi az eltérést.</td><td><span class="src measured">mértük</span></td><td>C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek, amelyek csak megnyitáskor derültek ki.</td></tr>
+  <tr><td class="mono">B6</td><td>A szerver jelzi, ha a kép régebbi a kódnál, amit mutat.</td><td><span class="src measured">mértük</span></td><td>C2-E04, C5-E19, C7-E05, WB1-E02: elavult képernyőképek.</td></tr>
+  <tr><td class="mono">B7</td><td>Több session küld egyszerre, és mindegyik a saját tételeire kap választ.</td><td><span class="src measured">mértük</span></td><td>44 munkás és 1 koordinátor dolgozott egyszerre.</td></tr>
+  <tr><td class="mono">B8</td><td>Az MCP egy vékony skillt szolgál ki, amely megmondja az agentnek, hogyan használja.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben, a mi-artifacts MCP mintájára.</td></tr>
+  <tr><td class="mono">B10</td><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td><td><span class="src decided">döntötted</span> <span class="src asked">kérted</span></td><td>Döntés és kérés a terv készítése közben.</td></tr>
+  <tr><td class="mono">B11</td><td>Az MCP két üzemmódban fut, és mindkettőben ugyanaz az app indul. Standalone: helyben tárol, nincs átjárás az MCP-k között. Szerver mód: minden MCP egy állandóan futó szerverhez kapcsolódik, és a felületet a szerver szolgálja ki.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben.</td></tr>
+  <tr><td class="mono">B12</td><td>Szerver módban az MCP indítási paraméterben kapja meg a szerver címét. A szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">B13</td><td>A zipet kicsomagolás előtt ellenőrizni kell: egy fájl sem kerülhet a célmappán kívülre, nincs benne hivatkozás, a mérete korlátos.</td><td><span class="src invented">mi találtuk ki</span></td><td>A zip kívülről érkező adat. Szerver módban a szerver egy másik gép feltöltését csomagolja ki.</td></tr>
+  <tr><td class="mono">B14</td><td>A beküldött HTML oldal elkülönítve fut: a szkriptje nem éri el a tételeidet és a döntéseidet.</td><td><span class="src invented">mi találtuk ki</span></td><td>A HTML-t egy agent írja, és a te böngésződben fut, ugyanott, ahol döntesz.</td></tr>
+  <tr><td class="mono">B15</td><td>A felület a beágyazott oldalból jövő üzenetet nem hiszi el vakon: ellenőrzi, melyik keretből jött, és a tartalmát szabályok szerint, méretkorláttal olvassa be.</td><td><span class="src invented">mi találtuk ki</span></td><td>A HTML-t egy agent írja, és a szkriptje ugyanazon a csatornán üzenhet, mint a jelölést rajzoló szkript. A <a href="https://web.dev/articles/sandboxed-iframes">web.dev</a> ugyanezt kéri a homokozós keret üzeneteire.</td></tr>
+  <tr><td class="mono">B16</td><td>Az agent HTML oldalon az elem útvonalával és egy mondattal jelöl, szövegen idézettel, képen területtel.</td><td><span class="src invented">mi találtuk ki</span></td><td>A <a href="#jelolesek">Jelölések</a> lap írja le. A HTML jelölés mezői az <a href="https://www.agentation.com/schema">Agentation</a> mintáját követik.</td></tr>
+  <tr><td class="mono">B17</td><td>Az agent a HTML oldalon tett jelölésedhez megkapja a kijelöléskor készült képernyőkép útvonalát és a jelölés helyét a képen.</td><td><span class="src invented">mi találtuk ki</span></td><td>Az A27 kép nélkül az agent csak az elem útvonalát látná, azt nem, milyen állapotban volt az oldal.</td></tr>
+  <tr><td class="mono">B9</td><td>Az agent képként is megkapja az összerakott nézetet, hogy ne kelljen maga összeraknia.</td><td><span class="src invented">mi találtuk ki</span></td><td>C5-E44, W22a-E04, W23-E04, W27-E05: az agentek HTML oldalt írtak, hogy két képet egymás mellé tegyenek.</td></tr>
+</table>
+</div>
+
+<h2>C. Amit a terv szándékosan nem tartalmaz</h2>
+<ul>
+  <li><strong>Képernyőkép készítése.</strong> A fában erre a böngésző MCP-k szolgáltak, ez megmarad. A Review Desk a kész képet veszi át. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Automatikus ítélet a képről.</strong> A szerver mér (szélesség, kor), de nem dönti el, jó-e a kép. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Linear helyettesítése.</strong> A döntés azonosítója és a kép hivatkozható, de az issue-k a Linearben maradnak. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Élő cím beágyazása.</strong> A HTML tétel zipben érkezik, nem egy futó fejlesztői szerver címeként. Így a döntésnapló azt mutatja, amit a döntéskor láttál, akkor is, ha a kód azóta változott. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Mappák és kategóriafa.</strong> A rendezés adatokból jön (issue, session, fajta), nem kézi besorolásból. <span class="src invented">mi találtuk ki</span></li>
+</ul>

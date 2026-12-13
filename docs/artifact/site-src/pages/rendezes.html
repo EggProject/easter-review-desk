@@ -1,0 +1,56 @@
+<h1>Rendezés és keresés</h1>
+<p class="lede">Mi alapján lehet rendezni, keresni és csoportosítani, túltervezés nélkül. A szempontokat a terv választja: <span class="src decided">döntötted</span> Ez a lap a javaslat: <span class="src invented">mi találtuk ki</span>.</p>
+
+<h2>Az elv</h2>
+<p>Semmit nem kell kézzel besorolnod. Minden szempont olyan adatból jön, amelyet az agent a beküldéskor amúgy is megad, vagy amelyet a program maga tud.</p>
+
+<h2>Az öt szempont</h2>
+<div class="wide">
+<table>
+  <tr><th>Szempont</th><th>Honnan jön</th><th>Mire jó</th><th>Hol használod</th></tr>
+  <tr><td><strong>Állapot</strong></td><td>A program vezeti.</td><td>Mi vár rád, mi vár az agentre, mi dőlt el.</td><td>A Várakozók induló nézete: csak ami rád vár. Egy kapcsolóval váltasz.</td></tr>
+  <tr><td><strong>Issue</strong></td><td>Az agent adja meg a beküldéskor.</td><td>Egy feladat összes tétele és döntése egy helyen.</td><td>A Várakozók induló csoportosítása. Az oldalsávban issue-nként látod, hány tétel vár.</td></tr>
+  <tr><td><strong>Session</strong></td><td>Az MCP jelenti be induláskor.</td><td>Melyik munkás vagy koordinátor kérdez.</td><td>Csoportosítás és szűrés. A soron mindig látszik.</td></tr>
+  <tr><td><strong>Fajta</strong></td><td>Az agent adja meg: képpár, változatok, szöveg, videó, sorozat, HTML oldal.</td><td>Egyszerre nézed át az egyforma munkát, például minden szöveget.</td><td>Csoportosítás és szűrés.</td></tr>
+  <tr><td><strong>Idő</strong></td><td>A program méri.</td><td>Mi vár a legrégebben.</td><td>Az induló sorrend: a legrégebb óta várakozó elöl.</td></tr>
+</table>
+</div>
+
+<p><strong>A két üzemmód.</strong> Szerver módban a lista minden session tételeit mutatja, ezért ott a Session és az Issue szerinti csoportosítás adja a rendet. <span class="src asked">kérted</span> Standalone módban az app egyetlen MCP tételeit mutatja, a Session szempont ott egyetlen értéket vesz fel.</p>
+
+<h2>Címkék</h2>
+<p>Az agent szabad címkéket adhat a tételhez (például „mobil”, „pénztár”). A címkére keresni lehet, de nincs címkekezelő, címkeszín vagy címkefa. Ha a gyakorlatban kiderül, hogy egy címkére rendszeresen szűrnél, abból lehet később szűrő.</p>
+
+<h2>Keresés</h2>
+<ul>
+  <li><strong>A listában:</strong> a Várakozók keresője a címben, a kérdésben, az oldal nevében, az issue kulcsban és a címkékben keres. A Döntések keresője az azonosítóban, a tétel címében, a választott javaslatban és a megjegyzésedben.</li>
+  <li><strong>Bárhonnan:</strong> a <kbd>⌘K</kbd> billentyűvel nyíló kereső egyszerre keres a tételek és a döntések között, és bármelyik képernyőre elvisz.</li>
+  <li><strong>Ékezet és kis-nagybetű nem számít.</strong> Az „ar” megtalálja az „Ár” szót.</li>
+</ul>
+<p><strong>User story.</strong> Eszedbe jut, hogy a nyílról már döntöttél valamit. Megnyomod a <kbd>⌘K</kbd> billentyűt, beírod: „nyíl”. A találatok között ott a várakozó tétel és a korábbi elutasításod a megjegyzéseddel: „A sor alatti nyíl magasságot foglal, ez így nem jó”.</p>
+
+<h2>Billentyűk</h2>
+<div class="wide">
+<table>
+  <tr><th>Billentyű</th><th>Hol</th><th>Mit csinál</th></tr>
+  <tr><td><kbd>J</kbd> vagy <kbd>↓</kbd>, <kbd>K</kbd> vagy <kbd>↑</kbd></td><td>Várakozók</td><td>Következő és előző sor.</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Várakozók</td><td>Megnyitja a kijelölt tételt.</td></tr>
+  <tr><td><kbd>[</kbd> és <kbd>]</kbd></td><td>Tétel</td><td>Előző és következő várakozó tétel.</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Tétel</td><td>Vissza a listához.</td></tr>
+  <tr><td><kbd>A</kbd> és <kbd>X</kbd></td><td>Sorozat</td><td>Rendben, illetve változtatás kell.</td></tr>
+  <tr><td><kbd>⌘K</kbd> vagy <kbd>Ctrl K</kbd></td><td>Mindenhol</td><td>Kereső.</td></tr>
+</table>
+</div>
+<p>A minta a vizuális átnéző és a várólistás eszközöké: az Argos, a Chromatic és a Linear is egy-egy billentyűre teszi a lépést és a döntést. <span class="src unverified">ellenőrizetlen</span> Mindegyik csak a gyártó saját oldalán áll, a részletek az <a href="#elozmenyek">Előzmények</a> lapon vannak.</p>
+
+<h2>Ami szándékosan nincs</h2>
+<div class="wide">
+<table>
+  <tr><th>Nincs</th><th>Miért</th></tr>
+  <tr><td>Mappák és kategóriafa</td><td>Kézi besorolást kérne tőled minden tételnél. Az issue ugyanezt adja kézi munka nélkül.</td></tr>
+  <tr><td>Mentett nézetek</td><td>Öt szempont van, a beállítás két kattintás. Ha kiderül, hogy ugyanazt a szűrést naponta beállítod, akkor érdemes.</td></tr>
+  <tr><td>Prioritás és kézi sorrend</td><td>Nem kérted, és a követelmények között sincs ilyen. A „legrégebb óta vár” sorrend ad egy alapsorrendet.</td></tr>
+  <tr><td>Tábla nézet oszlopokkal</td><td>A tételnek négy állapota van, ezek közül egyben van dolgod. Egy lista elég.</td></tr>
+  <tr><td>Olvasott és olvasatlan jelzés</td><td>Egy tétel addig vár rád, amíg nem döntöttél. Ez az egyetlen állapot, ami számít.</td></tr>
+</table>
+</div>

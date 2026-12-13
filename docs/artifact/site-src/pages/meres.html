@@ -1,0 +1,97 @@
+<h1>Amit mértünk</h1>
+<p class="lede">A will-kosar session-fa 2026. december 9. és 11. közötti transcriptjei: 1 koordinátor és 44 munkás, összesen kb. 3,3 GB JSONL.</p>
+
+<h2>A nyers számok</h2>
+<p>Ezeket egy szkript számolta meg közvetlenül a transcriptekből, nem becslés. <span class="src measured">mértük</span></p>
+<div class="tiles">
+  <div class="tile"><b>10 470</b><span>képernyőkép-hívás</span></div>
+  <div class="tile"><b>6 161</b><span>médiafájl-olvasás</span></div>
+  <div class="tile"><b>2 515</b><span>médiafájl-írás</span></div>
+  <div class="tile"><b>2 714</b><span>kép került egy agent kontextusába</span></div>
+  <div class="tile"><b>165</b><span>neked feltett strukturált kérdés</span></div>
+  <div class="tile"><b>255</b><span>általad írt üzenet</span></div>
+  <div class="tile"><b>27</b><span>általad csatolt kép</span></div>
+  <div class="tile"><b>442</b><span>médiaművelet Linearben</span></div>
+</div>
+
+<h2>Az epizódok</h2>
+<p>Egy epizód egy olyan alkalom, amikor valaki médiát vagy szöveget kapott átnézésre vagy összehasonlításra. Elemző modellek olvasták végig a kivonatokat, és 857 epizódot jegyeztek fel azonos sémával. <span class="src measured">mértük</span></p>
+
+<h3>Mit hasonlítottak össze (mind a 857 epizód)</h3>
+<div class="bars" role="img" aria-label="Epizódok fajta szerint: előtte és utána 234, terv és megvalósítás 154, több szélesség 143, egy kép átnézése 96, változatok 84, szöveg 44, referencia és a miénk 34, videó 19, egyéb 49.">
+  <div class="bar"><span>Előtte és utána</span><i style="width:100%"></i><b>234</b></div>
+  <div class="bar"><span>Terv és megvalósítás</span><i style="width:66%"></i><b>154</b></div>
+  <div class="bar"><span>Több szélesség</span><i style="width:61%"></i><b>143</b></div>
+  <div class="bar"><span>Egy kép átnézése</span><i style="width:41%"></i><b>96</b></div>
+  <div class="bar"><span>Változatok (A, B, C)</span><i style="width:36%"></i><b>84</b></div>
+  <div class="bar"><span>Szöveg szöveggel</span><i style="width:19%"></i><b>44</b></div>
+  <div class="bar"><span>Referencia és a miénk</span><i style="width:15%"></i><b>34</b></div>
+  <div class="bar"><span>Videó</span><i style="width:8%"></i><b>19</b></div>
+  <div class="bar"><span>Egyéb</span><i style="width:21%"></i><b>49</b></div>
+</div>
+
+<h3>Ki volt az olvasó</h3>
+<div class="bars" role="img" aria-label="Az olvasó: koordinátor 376, munkás 284, te 193 epizódban.">
+  <div class="bar"><span>Koordinátor</span><i style="width:100%"></i><b>376</b></div>
+  <div class="bar"><span>Munkás</span><i style="width:76%"></i><b>284</b></div>
+  <div class="bar"><span>Te</span><i class="alt" style="width:51%"></i><b>193</b></div>
+</div>
+<p>A felület követelményei a te 193 epizódodból jönnek. A 660 agentek közötti epizód külön, másodlagos lelet: azt mutatja, hogy az agenteknek is egyenként kell megnyitniuk a képeket, és prózában adják tovább, hol a hiba.</p>
+
+<h2>A te 193 epizódod</h2>
+
+<h3>Hogyan jutott el hozzád</h3>
+<div class="bars" role="img" aria-label="A neked szóló epizódok csatornája: strukturált kérdés 142, Linear komment 18, terminál útvonal 12, közvetített üzenet 4, egyéb 17.">
+  <div class="bar"><span>Strukturált kérdés</span><i class="alt" style="width:100%"></i><b>142</b></div>
+  <div class="bar"><span>Linear komment</span><i class="alt" style="width:13%"></i><b>18</b></div>
+  <div class="bar"><span>Útvonal a terminálban</span><i class="alt" style="width:8%"></i><b>12</b></div>
+  <div class="bar"><span>Közvetített üzenet</span><i class="alt" style="width:3%"></i><b>4</b></div>
+  <div class="bar"><span>Egyéb</span><i class="alt" style="width:12%"></i><b>17</b></div>
+</div>
+<p>A strukturált kérdés szöveget tud mutatni, képet nem. A képek ezért útvonalként álltak a kérdés szövegében, és neked kellett egyenként megnyitnod őket a kérdésen kívül.</p>
+
+<h3>Mi mutatta meg, hová nézz</h3>
+<div class="bars" role="img" aria-label="A nézendő hely jelölése a neked szóló epizódokban: csak szöveges leírás 112, semmi 44, bejelölt kép 24, kivágás 7, egyéb 5.">
+  <div class="bar"><span>Csak szöveges leírás</span><i class="alt" style="width:100%"></i><b>112</b></div>
+  <div class="bar"><span>Semmi</span><i class="alt" style="width:39%"></i><b>44</b></div>
+  <div class="bar"><span>Bejelölt kép</span><i class="alt" style="width:21%"></i><b>24</b></div>
+  <div class="bar"><span>Kivágott részlet</span><i class="alt" style="width:6%"></i><b>7</b></div>
+  <div class="bar"><span>Egyéb</span><i class="alt" style="width:4%"></i><b>5</b></div>
+</div>
+<p>A 193-ból 156 esetben (81%) nem volt jelölés a képen. A 24 bejelölt képet az agent kézzel rajzolta: HTML oldalt írt piros kerettel, és azt fényképezte le újra.</p>
+
+<h3>Mit hasonlítottál össze</h3>
+<div class="bars" role="img" aria-label="A neked szóló epizódok fajtái: változatok 39, egy kép 34, előtte és utána 28, terv és megvalósítás 27, szöveg 25, referencia 11, több szélesség 9, videó 7, egyéb 13.">
+  <div class="bar"><span>Változatok (A, B, C)</span><i class="alt" style="width:100%"></i><b>39</b></div>
+  <div class="bar"><span>Egy kép átnézése</span><i class="alt" style="width:87%"></i><b>34</b></div>
+  <div class="bar"><span>Előtte és utána</span><i class="alt" style="width:72%"></i><b>28</b></div>
+  <div class="bar"><span>Terv és megvalósítás</span><i class="alt" style="width:69%"></i><b>27</b></div>
+  <div class="bar"><span>Szöveg szöveggel</span><i class="alt" style="width:64%"></i><b>25</b></div>
+  <div class="bar"><span>Referencia és a miénk</span><i class="alt" style="width:28%"></i><b>11</b></div>
+  <div class="bar"><span>Több szélesség</span><i class="alt" style="width:23%"></i><b>9</b></div>
+  <div class="bar"><span>Videó</span><i class="alt" style="width:18%"></i><b>7</b></div>
+  <div class="bar"><span>Egyéb</span><i class="alt" style="width:33%"></i><b>13</b></div>
+</div>
+<p>A 193 epizódból 62-nél jegyeztek fel fennakadást: nem értetted a kérdést, hiányzott a kép, rossz helyet mutattak, vagy újra el kellett mondanod valamit.</p>
+
+<h2>Amit az agentek kézzel csináltak, és a szervernek kellene</h2>
+<div class="wide">
+<table>
+  <tr><th>Megfigyelés</th><th>Példa a fából</th></tr>
+  <tr><td>Két állapot egy képre: HTML oldal írása, majd újrafényképezés.</td><td>Egy munkás hat issue-hoz 18 összerakott képet renderelt, egyetlen 1440-es képet 14-szer vett fel újra.</td></tr>
+  <tr><td>Minden kép külön olvasás.</td><td>Egy 9 perces videódhoz kb. 50 képolvasás kellett kockánként.</td></tr>
+  <tr><td>Rossz szélességű kép, amit csak megnyitva vettek észre.</td><td>A 320-nak nevezett képek 400, majd 256 képpont szélesek voltak.</td></tr>
+  <tr><td>Régi kép az új kód mellett.</td><td>A koordinátor fájlidőket vetett össze a builddel, és új képeket kért.</td></tr>
+  <tr><td>Csak a minta került megnézésre.</td><td>78 képből 6, 120-ból 1, 30-ból 3.</td></tr>
+  <tr><td>A döntésed kézi másolása.</td><td>Ugyanaz a döntés bekerült a döntésnaplóba, egy üzenetbe és egy Linear kommentbe.</td></tr>
+  <tr><td>Helyi útvonal a Linear kommentben kép helyett.</td><td>„Összehasonlító kép a munkás gépén”</td></tr>
+</table>
+</div>
+
+<h2>A módszer és a korlátai</h2>
+<ul>
+  <li>A 3,3 GB transcriptből egy szkript 5,3 MB kivonatot készített: emberi üzenetek, kérdések és válaszok, médiaműveletek, üzenetváltások, időbélyeggel.</li>
+  <li>A kivonatokat 24 egységre bontva elemző modellek olvasták végig, és minden epizódot azonos mezőkkel jegyeztek fel. Egy ellenőrző szkript mérte, hogy az idézett sorok lefedik-e az egységet.</li>
+  <li>Az epizódok besorolása (fajta, olvasó, jelölés) modell ítélete, nem gépi számlálás. A nyers számok fent gépi számlálások.</li>
+  <li>A „hány kör kellett” mezőt az elemzők csak 179 epizódnál töltötték ki, ezért abból nem közlünk arányt.</li>
+</ul>

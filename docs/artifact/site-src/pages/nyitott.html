@@ -1,0 +1,165 @@
+<h1>Nyitott döntések</h1>
+<p class="lede">Ahol a te döntésed kell. Mindegyiknél ott az ajánlás és az oka. Amíg nem döntesz, a terv az ajánlást követi, és semmi nem épül meg belőle.</p>
+
+<h2>Amit neked kell eldöntened</h2>
+
+<div class="card">
+  <h3>1. Saját építés vagy egy meglévő eszköz átvétele</h3>
+  <p><strong>Ajánlás:</strong> saját építés.</p>
+  <ul>
+    <li><strong>Miért:</strong> az <a href="#elozmenyek">Előzmények</a> táblázatának tizenkét sora közül egyik sem ad együtt képösszevetést, agent által tett jelölést, videót, várólistát és döntéslistát. A felületre vonatkozó shadcn szabályod is saját felületet kíván.</li>
+    <li><strong>A másik út:</strong> a Plannotator átvétele és bővítése (Apache 2.0 vagy MIT licenc, van várólistája és több sessiont kezel). Ellene szól: nincs benne képösszevetés, a felülete nem shadcn, és a bővítés egy idegen kódbázis megismerésével kezdődik.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>2. Hogyan jusson vissza a döntésed az agenthez</h3>
+  <p><strong>Ajánlás:</strong> várakozó eszközhívás haladásjelzéssel, mellette lekérdező eszköz tartaléknak.</p>
+  <ul>
+    <li><strong>Miért:</strong> minden Claude Code verzióban működik, nem kell hozzá kísérleti kapcsoló, és az agent ugyanabban a hívásban kapja meg a választ, amelyben kérdezett.</li>
+    <li><strong>Ára:</strong> amíg vár, az a session nem dolgozik máson, hacsak a hívás két perc után háttérbe nem kerül. <span class="src unverified">ellenőrizetlen</span></li>
+  </ul>
+  <div class="wide">
+  <table>
+    <tr><th>Másik út</th><th>Mit adna</th><th>Miért nem ez az első</th><th>Forrás</th></tr>
+    <tr><td>MCP tasks</td><td>A hívás azonnal visszatér, a válasz később érkezik, a session közben dolgozik.</td><td>Claude Code 2.1.304 vagy újabb kell hozzá, és az új protokollváltozat. A stdio szerver leáll, amikor a session kilép. Az első megvalósítási lépésben érdemes kimérni, mert ha megbízható, ez a jobb.</td><td><span class="src measured">igazolt</span></td></tr>
+    <tr><td>Channels</td><td>A szerver maga tol eseményt a futó sessionbe.</td><td>Kutatási előzetes, külön kapcsolóval és engedélylistával. A szintaxisa változhat.</td><td><span class="src measured">igazolt</span></td></tr>
+    <tr><td>A kör lezárása, majd üzenet</td><td>Az agent befejezi a kört, a döntés később új üzenetként érkezik.</td><td>Így dolgozik a Plannotator. Egy forrás írja le, a működését nem mértük.</td><td><span class="src unverified">ellenőrizetlen</span></td></tr>
+    <tr><td>Üzenet a session saját csatornáján</td><td>Az MCP közvetlenül a sessionnek ír.</td><td>Nem tudni, megkapja-e egy MCP szerver a session címét.</td><td><span class="src unverified">ellenőrizetlen</span></td></tr>
+    <tr><td>Csak lekérdezés</td><td>A legegyszerűbb.</td><td>Az agentnek kell észben tartania, hogy rákérdezzen, és addig nem tudja, hogy válaszoltál.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>3. Kerüljön-e a döntés magától a Linearbe</h3>
+  <p><strong>Ajánlás:</strong> első körben nem. A döntés azonosítója hivatkozható, és az agent írja be oda, ahová kell.</p>
+  <ul>
+    <li><strong>Miért:</strong> a fában 442 Linear médiaművelet volt, tehát az igény valós. De az automatikus írás egy külső rendszerbe külön engedélyt és külön hibakezelést kér, és a terv enélkül is teljes.</li>
+    <li><strong>A másik út:</strong> a döntés rögzítésekor a szerver megjegyzést ír az issue-ra a képpel és a döntéssel.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>4. Meddig őrizze meg a képeket</h3>
+  <p><strong>Ajánlás:</strong> a döntéseket korlátlan ideig, a képeket addig, amíg kézzel nem törlöd. A beállítások között egy „régebbi, mint 90 nap” takarítás legyen, amelyet te indítasz.</p>
+  <ul>
+    <li><strong>Miért:</strong> a fában három nap alatt 2 515 médiafájl készült. Ez sok, de a döntés a kép nélkül keveset ér, ha később vissza akarod nézni, mit hagytál jóvá.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>5. Hogyan települjön az MCP</h3>
+  <p><strong>Ajánlás:</strong> Claude Code pluginként, ahogy a mi-artifacts.</p>
+  <ul>
+    <li><strong>Miért:</strong> a plugin egy lépésben köti be az MCP-t minden sessionbe, és a skill az MCP-vel együtt frissül. Szerver módban a szerver címe a plugin beállításából kerül az indítási paraméterbe.</li>
+    <li><strong>A másik út:</strong> projektenként egy sor a <code>.mcp.json</code> fájlban, a szerver címével.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>6. Standalone módban meddig él a tároló</h3>
+  <p>Standalone módban az MCP helyben ment, és nincs átjárás az MCP-k között. Nincs eldöntve, hogy egy később induló MCP megnyithatja-e egy korábbi tárolóját. Amíg nem döntesz, a terv a szigorúbb olvasatot követi: minden MCP-indítás saját tárolót kap.</p>
+  <p><strong>User story.</strong> Hétfőn egy session három döntést kér tőled a kosár oldalról. Kedden új sessiont indítasz ugyanabban a projektben, és az agent megkérdezi a <code>decisions_search</code> eszközt, döntöttél-e már a kosár oldalról.</p>
+  <div class="wide">
+  <table>
+    <tr><th>Lehetőség</th><th>Mit kap a keddi session</th><th>Ára</th></tr>
+    <tr><td><strong>Indításonként saját tároló</strong> (a terv most ezt követi)</td><td>Semmit. A hétfői döntések a lemezen vannak, de senki nem nyitja meg őket.</td><td>A B4 követelmény (az agent lekérdezi a korábbi döntéseket) standalone módban csak egy sessionön belül teljesül.</td></tr>
+    <tr><td><strong>Projektmappánként egy tároló</strong> (ajánlás)</td><td>A három hétfői döntést.</td><td>Ha két session egyszerre fut ugyanabban a projektmappában, ugyanazt a tárolót látják. Ez átjárás, amit standalone módban nem kértél.</td></tr>
+  </table>
+  </div>
+  <p><strong>Ajánlás:</strong> projektmappánként egy tároló, mert különben a döntéseid a session végével elérhetetlenné válnak. Ha a teljes elkülönítés fontosabb, marad az indításonkénti tároló, és a közös emlékezetre a szerver mód való. <span class="src invented">mi találtuk ki</span></p>
+</div>
+
+<div class="card">
+  <h3>7. Szerver módban ki léphet be</h3>
+  <p>A szerver bárhová telepíthető. Egy hálózaton elérhető szerver a képernyőképeidet és a döntéseidet tárolja, ezért belépés nélkül nem maradhat.</p>
+  <p><strong>Ajánlás:</strong></p>
+  <ul>
+    <li><strong>Az MCP kulccsal lép be.</strong> A kulcsot környezeti változóból olvassa, nem az indítási paraméterből, mert a paraméterek a gép folyamatlistájában látszanak. A szerver címe indítási paraméter marad. <span class="src decided">döntötted</span></li>
+    <li><strong>A böngésző egyszer lép be,</strong> és utána a szerver megjegyzi.</li>
+    <li><strong>A helyi gépen kívül csak titkosított kapcsolaton szolgál ki.</strong></li>
+    <li><strong>Egy emberrel számol:</strong> te vagy az egyetlen, aki dönt. Több ember és jogosultsági szintek nincsenek a tervben.</li>
+  </ul>
+  <p><strong>A másik út:</strong> a szerver elé a saját belépési rendszeredet teszed, és a szerver maga nem kérdez. <span class="src invented">mi találtuk ki</span></p>
+</div>
+
+<div class="card">
+  <h3>8. A zip határértékei</h3>
+  <p><strong>Ajánlás:</strong> induló értéknek 100 MB kicsomagolt méret és 1 000 fájl, a szerver beállításában állítható.</p>
+  <ul>
+    <li><strong>Miért kell határ:</strong> egy kis zip kicsomagolva megtöltheti a lemezt.</li>
+    <li><strong>Miért ennyi:</strong> becslés, nem mérés. Egy lefordított HTML prototípus jellemzően néhány száz fájl, egy rövid képernyőfelvétel tíz MB-os nagyságrend. <span class="src invented">mi találtuk ki</span></li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>9. Jelölés billentyűzettel képen és szövegen</h3>
+  <p><strong>Ajánlás:</strong> az MCP megépítésekor készüljön el, a prototípusban nincs benne.</p>
+  <ul>
+    <li><strong>Mi megy ma:</strong> HTML oldalon a nyilakkal és az Enterrel is lehet jelölni. Képre területet rajzolni csak egérrel vagy érintéssel lehet, szövegrészt megjelölni csak kijelöléssel.</li>
+    <li><strong>Miért számít:</strong> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2</a> azt kéri, hogy ami húzással megy, az húzás nélkül is elérhető legyen.</li>
+    <li><strong>Egy lehetséges út:</strong> képen a keret négy sarkát nyilakkal lehet mozgatni, szövegen a változott részek egyenként megjelölhetők. <span class="src invented">mi találtuk ki</span></li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>10. Számítson-e a jelöléshez mentett szöveg az elem megtalálásakor</h3>
+  <p><strong>Ajánlás:</strong> a prototípusban maradjon így, az MCP-ben a szöveg tartalék legyen, ne kizáró ok.</p>
+  <ul>
+    <li><strong>Mi megy ma:</strong> a HTML jelölés az elem útvonalát követi. Az elem mentett szövegét a felület nem veti össze a mostanival. Ha az oldal úgy rendeződik át, hogy az útvonal egy másik elemre mutat, a jelölés arra kerül.</li>
+    <li><strong>A másik út:</strong> ha a mentett és a mostani szöveg eltér, a jelölés „Most nem látszik” jelzést kap.</li>
+    <li><strong>Ami ellene szól:</strong> a mintában az agent 1-es jelölése a kosár végösszegén ül, amelynek a szövege minden mennyiségváltásnál megváltozik. Szigorú összevetéssel ez a jelölés az első kattintás után eltűnne.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>11. Minden szélességen látsszon-e egy HTML jelölés</h3>
+  <p><strong>Ajánlás:</strong> maradjon így: a jelölés minden szélességen követi az elemét.</p>
+  <ul>
+    <li><strong>Mi megy ma:</strong> a 390 képponton tett jelölés 1280 képponton is ott van az elemén, a listában pedig ott áll, melyik szélességen készült.</li>
+    <li><strong>A másik út:</strong> a jelölés csak azon a szélességen látszik, amelyen készült.</li>
+    <li><strong>Mit jelent ez neked:</strong> ha a megjegyzésed csak a mobil nézetre igaz („ez a gomb mobilon lelóg”), a széles nézetben is ott lesz a kerete.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>12. Sorozat: hová kerüljön a fókusz egy jelölés mentése után</h3>
+  <p><strong>Ajánlás:</strong> maradjon a „Jelölés rajzolása” gombon, ahogy a képpárnál és a változatnál.</p>
+  <ul>
+    <li><strong>Mi megy ma:</strong> mentés vagy „Mégse” után a fókusz a gombra kerül. Innen az <kbd>A</kbd> és az <kbd>X</kbd> azonnal működik, a nyilak viszont nem léptetnek másik képre, amíg a fókusz gombon áll.</li>
+    <li><strong>A másik út:</strong> a fókusz a kép részletére kerül, így a nyilak azonnal léptetnek. Ekkor a billentyűzettel dolgozó ember a következő jelöléshez újra meg kell keresse a gombot.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>13. Számítson-e félkésznek az oldalpanel döntési megjegyzése és a hozzászólás</h3>
+  <p><strong>Ajánlás:</strong> igen, ugyanaz a megerősítő kérdés védje, mint a jelölés megjegyzését.</p>
+  <ul>
+    <li><strong>Mi megy ma:</strong> a jelölés és a sorozat megjegyzése félkésznek számít, ezért másik képernyőre váltás előtt a felület megkérdezi, eldobod-e. Az oldalpanel „Megjegyzés vagy kért változtatás” mezője és a „Megjegyzések” fül „Új megjegyzés” mezője nem számít annak: a beírt szöveg kérdés nélkül elvész, ha másik tételre lépsz. <span class="src measured">mértük</span> a döntés megjegyzésén.</li>
+    <li><strong>User story:</strong> a kosár oldal tételénél beírsz két mondatot a döntés megjegyzésébe, aztán megnyomod a <kbd>]</kbd> billentyűt, hogy megnézd a következő tételt. A felület átlép, és amikor visszajössz, a két mondat nincs meg.</li>
+    <li><strong>A másik út:</strong> marad így, mert a döntési megjegyzés rövid, és a kérdés minden tételváltásnál megjelenne, amint egy betűt beírtál.</li>
+  </ul>
+</div>
+
+<h2>Amit az első megvalósítási lépésben ki kell mérni</h2>
+<p>Ezek nem a te döntéseid, hanem olyan feltételezések, amelyekre a terv épít, de nincs mögöttük elég forrás. Ha bármelyik megbukik, visszahozzuk neked a tartalék úttal.</p>
+<div class="wide">
+<table>
+  <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
+  <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
+  <tr><td>A várakozó hívás haladásjelzéssel órákig életben marad.</td><td>Egy próbahívás 45 percig vár, 20 másodpercenként jelez.</td><td>MCP tasks, vagy rövidebb várakozás lekérdezéssel.</td></tr>
+  <tr><td>Szerver módban az MCP az időkorlátoknál ugyanúgy stdio szervernek számít.</td><td>Ugyanaz a próbahívás szerver módban.</td><td>Az MCP maga jelez haladást, nem a szerver jelzését adja tovább.</td></tr>
+  <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
+  <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket és a belépés adatait a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely semmit nem tud a belépésről.</td></tr>
+  <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett, mindkét üzemmódban.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>
+  <tr><td>Megállapítható, hogy egy kép régebbi a kódnál.</td><td>A kép fájlidejét és a megadott commit idejét vetjük össze valódi képeken.</td><td>Az agent maga jelzi a kép commitját, a program csak azt mutatja, eltér-e a mostanitól.</td></tr>
+</table>
+</div>
+
+<h2>Ami a repóban még hiányzik</h2>
+<ul>
+  <li><strong>A prototípus tesztjei nem futnak automatikusan.</strong> A <code>docs/prototype</code> négy kapuja (típusellenőrzés, lint, teszt, build) kézzel fut. A repóban nincs beállítva folyamatos ellenőrzés. Ha a prototípusból termék lesz, ez az első lépés.</li>
+  <li><strong>A böngészőben mért viselkedésnek nincs a repóban futó tesztje.</strong> A prototípus tesztjei böngésző nélkül futnak, ezért a fókusz, a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte. Ha a prototípusból termék lesz, ezekből böngészős teszt kell.</li>
+  <li><strong>A prototípus mintaadattal fut.</strong> Semmit nem tárol és semmivel nem beszél. A gombok a memóriában lévő állapotot változtatják, az oldal újratöltése visszaállít mindent.</li>
+</ul>

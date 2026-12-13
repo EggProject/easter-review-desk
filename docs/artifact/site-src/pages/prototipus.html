@@ -1,0 +1,75 @@
+<h1>Prototípus</h1>
+<p class="lede">Valódi React alkalmazás valódi shadcn elemekből, mintaadattal. Nyomkodható: a gombok, a billentyűk, a szűrők és a döntések működnek. Ezt döntötted: <span class="src decided">döntötted</span> valódi React és shadcn/ui build mintaadattal.</p>
+
+<p class="btnrow"><button class="btn" id="proto-full" type="button">Teljes képernyő</button> <a class="btn" id="proto-tab" href="proto/index.html" target="_blank" rel="noopener">Megnyitás külön fülön</a></p>
+<iframe class="protoframe" id="proto-frame" src="proto/index.html" title="Review Desk prototípus" loading="lazy"></iframe>
+<p>Ha a keret üres marad, a prototípus forrása a repóban van, a <code>docs/prototype</code> mappában. Ott az <code>npm run build</code> parancs egyetlen <code>dist/index.html</code> fájlt készít, amely böngészőben megnyitható.</p>
+<div class="card">
+  <h3>A HTML oldal jelöléséhez a bővítmény kell</h3>
+  <p>Ebben a keretben és a fájlként megnyitott prototípusban a HTML oldal „Jelölés rajzolása” gombja le van tiltva, és a felület kiírja, hogy a jelöléshez bővítmény kell. Minden más működik.</p>
+  <p>A jelölés kipróbálásához a repóban:</p>
+  <ol>
+    <li>a <code>docs/prototype</code> mappában: <code>npm install</code>, majd <code>npm run build</code>,</li>
+    <li>a <code>docs/extension</code> mappában: <code>npm install</code>, majd <code>npm run open</code>.</li>
+  </ol>
+  <p>Külön Chrome-ablak nyílik a bővítménnyel és a prototípussal. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</p>
+</div>
+
+<h2>Mit érdemes kipróbálni</h2>
+<ol>
+  <li><strong>Várakozók.</strong> A <kbd>J</kbd> és <kbd>K</kbd> billentyűvel lépkedj a sorok között, jobbra az előnézet követ. Váltsd a csoportosítást Issue-ról Session-re. Írd a keresőbe: „nyíl”.</li>
+  <li><strong>Képpár.</strong> Nyisd meg a „Termékkártya: az ár helye” tételt. Válts szélességet, majd nézetet: Húzó, Áttűnés, Különbség. Vidd az egeret a számozott jelölésekre.</li>
+  <li><strong>Saját jelölés.</strong> Ugyanott kapcsold be a „Jelölés rajzolása” gombot, húzz keretet a képre, és írj hozzá egy mondatot.</li>
+  <li><strong>Figyelmeztetés.</strong> A „Pénztár 1. lépés” tételnél a 390-es szélességen a kép fölött látod, hogy a kép elavult, és a szélessége eltér a megadottól.</li>
+  <li><strong>Döntés.</strong> Válassz javaslatot, írj megjegyzést, és nyomd meg az „Elfogadom változtatással” gombot. Az app a következő várakozó tételre lép, a döntés pedig megjelenik a Döntések között.</li>
+  <li><strong>Változatok.</strong> A „Lapozó nyíl a termék-körhintán” tételnél három változat áll a mostani állapot mellett. A „Nagyítás” gombbal a változatot a mostani állapottal veted össze. A „Körök” fülön ott az első kör az elutasítással.</li>
+  <li><strong>Szöveg.</strong> A „Szállítási díj szövege a pénztárban” tételnél a két szöveg eltérése szavanként kiemelve látszik.</li>
+  <li><strong>Videó.</strong> A „Profil oldal: betöltés közbeni ugrás” tételnél kattints egy időpontra mutató jelölésre, és léptess kockánként.</li>
+  <li><strong>Sorozat.</strong> Az „Admin oldalak” tételnél az <kbd>A</kbd> és <kbd>X</kbd> billentyűvel jelöld a képeket, majd próbáld ki „A többi rendben” és a „Lezárás” gombot.</li>
+  <li><strong>HTML oldal.</strong> A „Kosár oldal: kattintható prototípus” tételnél a kosár oldal keretben él: a plusz és mínusz gomb állítja a mennyiséget és az összeget. Válts szélességet 390-re. A „Kosár oldal: régi és új” tételnél két keret áll egymás mellett.</li>
+  <li><strong>HTML változatok.</strong> A „Kosár oldal: hol legyen az összesítő” tételnél három HTML változat közül választasz, a „Nagyítás” gomb teljes méretben mutatja őket.</li>
+  <li><strong>Jelölés HTML oldalon.</strong> Ehhez a bővítmény kell: az <code>npm run open</code> paranccsal megnyitott ablakban próbáld. A „Kosár oldal: kattintható prototípus” tételnél kapcsold be a „Jelölés rajzolása” gombot. Kattints a kötény sorának plusz gombjára, vagy húzz területet bárhol. A kép abban a pillanatban elkészül, és megjelenik a megjegyzés űrlapján: azt mutatja, amit a keretben láttál, a görgetősávval együtt. Utána írd meg a megjegyzést, és mentsd. A listában a „Kép” gomb újra megmutatja a képet. Ezután a kötény mínusz gombjával vedd ki a sort: a jelölésed a listában „Most nem látszik” jelzést kap.</li>
+  <li><strong>Jelölés változat képén.</strong> A „Lapozó nyíl a termék-körhintán” tételnél a „Nyilak a cím sorában” kártyán látszik az agent 1-es jelölése. A „Nagyítás” ablakában a „Jelölés rajzolása” gombbal húzz keretet a képre.</li>
+  <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél kattints az első képre: rajta az agent jelölése. A „Jelölés rajzolása” gombbal húzz keretet, és figyeld meg, hogy közben az <kbd>A</kbd> és az <kbd>X</kbd> nem jelöli meg a képet.</li>
+  <li><strong>Jelölés szövegen.</strong> A „Szállítási díj szövege a pénztárban” tételnél jelölj ki egérrel néhány szót az egyik szövegben, nyomd meg a „Kijelölés megjelölése” gombot, és írj hozzá megjegyzést.</li>
+  <li><strong>Escape jelölés közben.</strong> Bármelyik jelölésnél nyomd meg az Escape billentyűt, akár a megjegyzés mezőjében állva: a jelölés kikapcsol, a tétel nyitva marad. A következő Escape visz vissza a listára.</li>
+  <li><strong>Hozzászólás küldése.</strong> Az oldalsó panel „Megjegyzések” fülén írj egy hozzászólást, és küldd el: a fókusz a mezőben marad, a következőt azonnal írhatod.</li>
+  <li><strong>Félkész megjegyzés a sorozatnál.</strong> Az „Admin oldalak” tételnél nyomd meg az <kbd>X</kbd> billentyűt, és írj be valamit: a többi képkártya „Kiválasztás” gombja, a szélességszűrő, az „A többi rendben” és a „Lezárás” gomb le van tiltva, amíg nem mentesz, vagy a „Mégse” gombbal ki nem lépsz.</li>
+  <li><strong>Kilépés félkész jelölés mellett.</strong> Bármelyik jelölésnél írd be a megjegyzés felét, majd kattints az oldalsávban a „Döntések” menüpontra, vagy nyomd meg a <kbd>]</kbd> billentyűt: a felület megkérdezi, eldobod-e a félkész megjegyzést. A „Maradok” gombbal minden megmarad.</li>
+  <li><strong>Beküldések.</strong> Az oldalsáv „Beküldések” menüpontján két csoport áll: „Nem hozzárendelt” és „Hozzárendelt”. Egy nem hozzárendelt beküldésnél nyomd meg a „Hozzárendelés” gombot, és válassz munkamenetet vagy issue-t: a beküldés átkerül a másik csoportba, a menüpont számlálója eggyel csökken.</li>
+  <li><strong>Új tétel érkezése.</strong> Az oldalsáv alján az „Új tétel érkezése (demó)” gomb azt mutatja, mi történik, ha nyitott ablak mellett érkezik tétel: értesítés jelenik meg, a számláló nő, a képernyő nem vált.</li>
+  <li><strong>Kereső.</strong> A <kbd>⌘K</kbd> vagy <kbd>Ctrl K</kbd> bárhonnan megnyitja. Tételek és döntések között egyszerre keres.</li>
+  <li><strong>Sötét mód.</strong> Az oldalsáv alján válthatsz világos, sötét és rendszer szerinti megjelenés között.</li>
+</ol>
+
+<h2>Mi valódi benne, és mi nem</h2>
+<div class="wide">
+<table>
+  <tr><th>Valódi</th><th>Minta vagy hiányzik</th></tr>
+  <tr>
+    <td>
+      <ul>
+        <li>A felület: a hivatalos shadcn elemek és a két Dice UI elem.</li>
+        <li>A viselkedés: szűrés, csoportosítás, keresés, billentyűk, döntés, sorozat lezárása.</li>
+        <li>A jelölés minden tételfajtán: terület képen, elem vagy terület élő HTML oldalon, szövegrész, időpont a videón.</li>
+        <li>A HTML oldal jelölésekor a képernyőkép valóban elkészül: a bővítmény lefényképezi a fület, a felület ebből vágja ki a keret látható részét.</li>
+        <li>A bővítmény: valódi Chrome-bővítmény a <code>docs/extension</code> mappában, az indítóparancsával együtt.</li>
+        <li>Az egyfájlos build: az egész prototípus egyetlen HTML fájl.</li>
+      </ul>
+    </td>
+    <td>
+      <ul>
+        <li>Az adat: tizenhat kitalált tétel egy kitalált webáruházról. A képek rajzolt vázlatok, nem képernyőképek. A HTML tételek oldala három rövid fájl, amelyet a prototípus maga tartalmaz.</li>
+        <li>Nincs zip és nincs feltöltés. A HTML tétel fájljai a mintaadatban állnak.</li>
+        <li>Nincs üzemmód. A prototípusban nincs szerver, ezért a standalone és a szerver mód különbsége itt nem látszik, csak a terv lapjain.</li>
+        <li>Az „Új fülön” gomb a prototípus önállóan megnyitott fájljában nyit fület. Ebben a keretben a claude.ai tilthatja a felugró ablakot, ilyenkor a gomb nem csinál semmit. <span class="src unverified">ellenőrizetlen</span></li>
+        <li>Nincs szerver. Semmi nem tárolódik, az oldal újratöltése mindent visszaállít, a jelöléseidet és a hozzájuk készült képeket is.</li>
+        <li>Nincs MCP. Az új tétel érkezését egy gomb játssza el.</li>
+        <li>A beküldések mintaadatok. Élő oldalról beküldeni a prototípusból nem lehet, mert nincs szerver, amely fogadná.</li>
+        <li>Az idő áll: a mintaadat egy rögzített pillanatot mutat.</li>
+        <li>Az adatszerkezet két mezőjét a prototípus felülete nem használja: a session szerepét (<code>Session.role</code>: koordinátor vagy munkás) és a HTML csomag azonosítóját (<code>HtmlBundle.id</code>). A mintaadatban ki vannak töltve, és az adatszerkezetben maradnak. <span class="src decided">döntötted</span></li>
+      </ul>
+    </td>
+  </tr>
+</table>
+</div>

@@ -1,0 +1,113 @@
+<h1>Képernyők</h1>
+<p class="lede">A kilenc képernyő egyenként: mire való, miből épül, és melyik megfigyelés indokolja. A képek a lefordított prototípusról készültek, mintaadattal. Élőben a <a href="#prototipus">Prototípus</a> lapon próbálhatod ki.</p>
+
+<h2>1. Várakozók</h2>
+<figure><img src="img/varakozok.png" alt="A Várakozók képernyő: balra oldalsáv, középen issue szerint csoportosított lista, jobbra a kijelölt tétel előnézete." loading="lazy"><figcaption>Minden, ami rád vár, issue szerint csoportosítva. Jobbra a kijelölt tétel előnézete a javaslatokkal.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> egy helyen látod, mi vár rád, melyik sessiontől, mióta. Innen nyitsz meg egy tételt.</li>
+  <li><strong>Amit a sor mutat:</strong> a képek kicsiben, a cím, a kérdés, a fajta, az issue, a session, mióta vár, hányadik kör, és figyelmeztetés, ha a kép elavult vagy a szélessége eltér.</li>
+  <li><strong>shadcn elemek:</strong> Sidebar (a <code>sidebar-07</code> blokk), Resizable, Item, Badge, Toggle Group, Dropdown Menu, Select, Input Group, Empty, Kbd.</li>
+  <li><strong>Miért:</strong> <span class="src decided">döntötted</span> az appban látszik minden eddigi döntés és minden várakozó tétel. <span class="src measured">mértük</span> 142 kérdés érkezett olyan csatornán, amely képet nem mutat.</li>
+</ul>
+<figure><img src="img/kereso.png" alt="A kereső párbeszédablaka a nyíl szóra adott találatokkal: tételek és döntések." loading="lazy"><figcaption>A <kbd>⌘K</kbd> kereső egyszerre keres a tételek és a döntések között.</figcaption></figure>
+
+<h2>2. Képpár</h2>
+<figure><img src="img/keppar.png" alt="A Képpár képernyő: a két állapot egymás mellett, számozott jelölésekkel, jobbra a döntés panelje." loading="lazy"><figcaption>Előtte és utána egymás mellett, az agent két számozott jelölésével. Jobbra a kérdés, a javaslatok és a három döntési gomb.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> két állapot összevetése. Négy tételfajta használja: előtte és utána, terv és megvalósítás, referencia és a miénk, és az egyetlen kép.</li>
+  <li><strong>Négy nézet:</strong> egymás mellett, húzóval, áttűnéssel, különbségként.</li>
+  <li><strong>Szélességváltó:</strong> egy tétel több szélességet visz, egy kattintással váltasz.</li>
+  <li><strong>Jelölések:</strong> az agent számozott keretei egy-egy mondattal. Te is rajzolhatsz keretet, és írhatsz hozzá.</li>
+  <li><strong>shadcn elemek:</strong> Toggle Group, Compare Slider (Dice UI), Slider, Switch, Tooltip, Badge, Alert, Scroll Area.</li>
+  <li><strong>Miért:</strong> <span class="src asked">kérted</span> a nézendő hely be van jelölve a képen. <span class="src measured">mértük</span> 234 előtte és utána, 154 terv és megvalósítás epizód. 143 epizód szólt több szélességről.</li>
+</ul>
+<div class="grid2">
+  <figure><img src="img/keppar-huzo.png" alt="A Képpár képernyő húzó nézetben: a két kép egymáson, függőleges elválasztóval." loading="lazy"><figcaption>Húzó: az elválasztót húzva az egyik kép a másik helyére lép.</figcaption></figure>
+  <figure><img src="img/keppar-kulonbseg.png" alt="A Képpár képernyő különbség nézetben: fekete alapon csak az eltérő részek világosak." loading="lazy"><figcaption>Különbség: ami egyezik, fekete. Ami eltér, világos.</figcaption></figure>
+</div>
+<figure><img src="img/figyelmeztetes.png" alt="A Képpár képernyő két figyelmeztetéssel a képek fölött: elavult kép és eltérő szélesség." loading="lazy"><figcaption>A szerver mért: a 390-nek jelölt kép 400 képpont széles, és régebbi a kódnál. Ezt a kép fölött látod, nem megnyitás után derül ki.</figcaption></figure>
+
+<h2>3. Változatok</h2>
+<figure><img src="img/valtozatok.png" alt="A Változatok képernyő: a mostani állapot és három változat kártyákon, a javasolt megjelölve." loading="lazy"><figcaption>A mostani állapot és a három változat egymás mellett. A javasolt változat meg van jelölve.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> több javaslat közül választasz. Egy kártyán választhatsz, vagy nagyítva a mostani állapottal vetheted össze.</li>
+  <li><strong>shadcn elemek:</strong> Card, Badge, Button, Dialog, Compare Slider (Dice UI), Radio Group.</li>
+  <li><strong>Miért:</strong> <span class="src measured">mértük</span> 84 epizódban kaptál több változatot. A lapozó nyílnál a változatok képútvonalként érkeztek a kérdés szövegében, és elutasított változatot is kaptál újra.</li>
+</ul>
+<figure><img src="img/jeloles-valtozat.png" alt="Egy változat nagyítva, bekapcsolt jelöléssel: a változat képe önállóan, rajta az agent számozott jelölése és egy frissen húzott keret, alatta a megjegyzés mezője." loading="lazy"><figcaption>Jelölés a változat képén: a „Jelölés rajzolása” gomb a húzót a változat képére cseréli, a keret alá megjegyzést írsz. Részletek a <a href="#jelolesek">Jelölések</a> lapon.</figcaption></figure>
+<figure><img src="img/valtozatok-nagyitas.png" alt="Egy változat nagyítva, húzóval összevetve a mostani állapottal." loading="lazy"><figcaption>Nagyítás: a kiválasztott változat a mostani állapottal, húzóval.</figcaption></figure>
+
+<h2>4. Szöveg</h2>
+<figure><img src="img/szoveg.png" alt="A Szöveg képernyő: a jelenlegi és a javasolt szöveg egymás mellett, a törölt és hozzáadott szavak kiemelve." loading="lazy"><figcaption>A két szöveg egymás mellett. A törölt szavak áthúzva, a hozzáadottak kiemelve.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> két szövegváltozat közül döntesz, és szavanként látod, mi változott.</li>
+  <li><strong>Jelölések:</strong> egy szövegrészt kijelölsz, és megjegyzést írsz hozzá. Az agent ugyanígy mutat rá egy részre.</li>
+  <li><strong>shadcn elemek:</strong> Card, Toggle Group, Button, Badge, Item, Textarea. A szavankénti összevetés saját kód.</li>
+  <li><strong>Miért:</strong> <span class="src measured">mértük</span> 44 szöveges epizód. Két díjszöveg eltérését egy mondat jelentette, a két szöveg nélkül.</li>
+</ul>
+
+<figure><img src="img/jeloles-szoveg.png" alt="A Szöveg képernyő jelölés közben: a gomb alatt a kijelölt mondat idézete, a javasolt szövegben az agent számozott jelölése, alul a megjegyzés mezője és a jelölések listája." loading="lazy"><figcaption>Jelölés szövegen: a kijelölt részhez megjegyzést írsz. Az agent 1-es jelölése a javasolt szövegben áll.</figcaption></figure>
+
+<h2>5. Videó</h2>
+<figure><img src="img/video.png" alt="A Videó képernyő: lejátszó, alatta időpontra mutató jelölések listája." loading="lazy"><figcaption>A felvétel az agent két, időpontra mutató jelölésével. A jelölésre kattintva a felvétel odaugrik.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> mozgást, betöltést, áttűnést nézel. A jelölés időpontra mutat, a felvétel kockánként léptethető, és te is tehetsz jelölést egy pillanatra.</li>
+  <li><strong>shadcn elemek:</strong> Media Player (Dice UI), Button, Item, Badge, Textarea.</li>
+  <li><strong>Miért:</strong> <span class="src measured">mértük</span> 19 videós epizód. A koordinátor a videót kockákra szedte, mert másként nem tudta megnézni.</li>
+</ul>
+
+<h2>6. Sorozat</h2>
+<figure><img src="img/sorozat.png" alt="A Sorozat képernyő: balra képek rácsa jelzésekkel, jobbra a kijelölt kép nagyban, alatta a Rendben és a Változtatás kell gomb." loading="lazy"><figcaption>26 kép egy tételben. Balra a rács a jelzésekkel, jobbra a kijelölt kép. Fent a haladás.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> sok hasonló képet nézel át gyorsan. Képenként jelzel, a maradékot egy gombbal hagyod jóvá, és egy döntéssel zárod le.</li>
+  <li><strong>Billentyűk:</strong> a nyilak lépnek, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell.</li>
+  <li><strong>Jelölések:</strong> a kijelölt képen te és az agent is megjelölhettek egy területet. A jelölés a kép minősítését nem változtatja meg.</li>
+  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Toggle, Button, Textarea, Kbd.</li>
+  <li><strong>Miért:</strong> <span class="src measured">mértük</span> 13 admin mockup érkezett egyenként kérdezve, pedig a képek addigra át voltak nézve.</li>
+</ul>
+
+<figure><img src="img/jeloles-sorozat.png" alt="A Sorozat képernyő az első képpel: a képen az agent számozott jelölése, alatta a Rendben, a Változtatás kell és a Jelölés rajzolása gomb, majd a jelölések listája." loading="lazy"><figcaption>Jelölés a sorozat egy képén: az agent a heti oszlopdiagramra mutat. A „Jelölés rajzolása” gombbal te is húzhatsz keretet.</figcaption></figure>
+
+<h2>7. Döntések</h2>
+<figure><img src="img/dontesek.png" alt="A Döntések képernyő: táblázat azonosítóval, kimenettel, tétellel, issue-val, sessionnel, idővel és megjegyzéssel." loading="lazy"><figcaption>Minden eddigi döntés azonosítóval, a megjegyzéseddel, kereshetően.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> visszakeresed, mit döntöttél és mit írtál hozzá. Az agent ugyanezt a listát éri el a <code>decisions_search</code> eszközzel.</li>
+  <li><strong>shadcn elemek:</strong> Table, Badge, Select, Toggle Group, Input Group, Sheet.</li>
+  <li><strong>Miért:</strong> <span class="src decided">döntötted</span> az appban látszik minden eddigi döntés. <span class="src measured">mértük</span> a döntéseid három helyen éltek, és már megválaszolt kérdés érkezett újra.</li>
+</ul>
+<figure><img src="img/dontes-reszlet.png" alt="Egy döntés részletei oldalsó panelen: azonosító, kimenet, megjegyzés, a tétel kérdése és képe." loading="lazy"><figcaption>Egy sorra kattintva a teljes döntés: a megjegyzés, a tétel kérdése és a kép, amelyről döntöttél.</figcaption></figure>
+
+<h2>8. HTML oldal</h2>
+<figure><img src="img/html.png" alt="A HTML oldal képernyő: a beküldött kosár oldal keretben, fölötte szélességváltó, HTML prototípus jelvény és Új fülön gomb, jobbra a döntés panelje." loading="lazy"><figcaption>Egy kattintható HTML prototípus keretben. Fölötte a szélességváltó és az „Új fülön” gomb, jobbra a kérdés és a döntés.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> HTML mockupot és HTML prototípust nézel át. A keretben az oldal él: kattinthatsz benne, és azt látod, amit a böngésző mutatna.</li>
+  <li><strong>Szélességváltó:</strong> „Illesztés”, vagy a beküldő által megadott szélességek egyike. A keret arra a szélességre áll, az oldal pedig úgy rendeződik, ahogy azon a képernyőn tenné.</li>
+  <li><strong>Új fülön:</strong> a gomb az oldalt saját böngészőfülön nyitja meg, a tétel a helyén marad.</li>
+  <li><strong>Jelvény:</strong> „HTML mockup” vagy „HTML prototípus”, ahogy a beküldő megjelölte.</li>
+  <li><strong>Jelölések:</strong> az oldal egy elemére kattintasz, vagy területet húzol, és megjegyzést írsz hozzá. A kijelöléskor a bővítmény képernyőképet készít arról, amit látsz. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</li>
+  <li><strong>shadcn elemek:</strong> Toggle Group, Toggle, Badge, Button, Dialog, Item, Textarea, Scroll Area. A keret a böngésző saját <code>iframe</code> eleme, homokozóval.</li>
+  <li><strong>Miért:</strong> <span class="src asked">kérted</span> a felület keretben mutatja, és új fülön is megnyitható. <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a diagramok nem voltak interaktívak. Ez a képen nem látszik.</li>
+</ul>
+<figure><img src="img/jeloles-html.png" alt="A HTML oldal képernyő egy kattintás után: a keret alatt a kosár oldal képe piros kerettel a megjelölt gombon, alatta a megjegyzés mezője a Mentés és a Mégse gombbal." loading="lazy"><figcaption>Jelölés élő HTML oldalon: a kiemelt elemre kattintva elkészül a kép, alatta megnyílik a megjegyzés mezője. A képen piros keret mutatja a megjelölt gombot.</figcaption></figure>
+<figure><img src="img/jeloles-html-kep.png" alt="Párbeszédablak a jelölés képével: a kosár oldal a kijelölés pillanatában, a plusz gombon a jelölés piros kerete." loading="lazy"><figcaption>A „Kép” gomb a kijelöléskor készült képet mutatja: azt, amit a keretben láttál, rajta a jelölés piros keretével. Ez a kosár oldal nem görög, ezért a képen nincs görgetősáv. Görgetett oldalról készült kép a <a href="#bovitmeny">Bővítmény</a> lapon áll.</figcaption></figure>
+<figure><img src="img/html-ket-allapot.png" alt="Két HTML oldal egymás mellett két keretben: balra a régi, jobbra az új kosár oldal." loading="lazy"><figcaption>Régi és új egymás mellett, mindkettő él. Egy szélességváltó állítja mindkét keretet.</figcaption></figure>
+<figure><img src="img/html-valtozatok.png" alt="A Változatok képernyő három HTML változattal: minden kártyán egy kis keret az oldallal és egy HTML mockup jelvény." loading="lazy"><figcaption>Több HTML változat egy kérdéshez. A kártyán az oldal kicsiben látszik, a „Nagyítás” gomb teljes méretben, szélességváltóval mutatja.</figcaption></figure>
+<p>A két utóbbi alak: <span class="src decided">döntötted</span> több HTML változat egy kérdéshez, és két HTML egymás mellett régi és új állapotként.</p>
+
+<h2>9. Beküldések</h2>
+<figure><img src="img/bekuldesek.png" alt="A Beküldések képernyő: fent a nem hozzárendelt beküldések kártyái az oldal címével, a megjelölt képpel és a megjegyzéssel, lent a hozzárendeltek." loading="lazy"><figcaption>Az élő oldalról beküldött jelölések két csoportban. A menüpont számlálója a nem hozzárendelteket mutatja.</figcaption></figure>
+<ul>
+  <li><strong>Mire való:</strong> itt látod, amit a bővítménnyel élő oldalról küldtél be, és itt rendeled hozzá munkamenethez vagy issue-hoz azt, aminél ezt a beküldéskor üresen hagytad. Az agent ugyanezt a <code>submissions_list</code> és a <code>submission_assign</code> eszközzel éri el.</li>
+  <li><strong>Kártya:</strong> az oldal címe és webcíme, a beküldés ideje, jelölésenként a kép a piros kerettel és a megjegyzés.</li>
+  <li><strong>Hozzárendelés:</strong> a gomb ablakot nyit két választómezővel. Elég az egyiket kitölteni. Mentés után a beküldés átkerül a „Hozzárendelt” csoportba, és a billentyűzet fókusza a csoport címére kerül. A „Mégse” a megnyitó gombra viszi vissza. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>shadcn elemek:</strong> Card, Badge, Dialog, Field, Select, Button, Empty.</li>
+  <li><strong>Miért:</strong> <span class="src asked">kérted</span> hogy élő oldalról is beküldhess képet és megjegyzést, és ha nem állítod be, mihez megy, kerüljön egy nem hozzárendelt csoportba, amelyet az agent vagy te a felületen utólag hozzárendelhetsz. A képernyő elrendezése: <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>A prototípusban:</strong> a három beküldés mintaadat. A beküldés folyamata a <a href="#bovitmeny">Bővítmény</a> lapon áll.</li>
+</ul>
+<figure><img src="img/bekuldesek-hozzarendeles.png" alt="A hozzárendelés ablaka: Mihez tartozik? címmel, egy Munkamenet és egy Issue választómezővel, Mégse és Hozzárendelés gombbal." loading="lazy"><figcaption>A hozzárendelés ablaka. A „Hozzárendelés” gomb addig le van tiltva, amíg egyik mező sincs kitöltve.</figcaption></figure>
+
+<h2>Sötét mód és keskeny képernyő</h2>
+<div class="grid2">
+  <figure><img src="img/varakozok-sotet.png" alt="A Várakozók képernyő sötét módban." loading="lazy"><figcaption>Sötét mód. A felület a rendszer beállítását követi, vagy kézzel váltod.</figcaption></figure>
+  <figure><img src="img/keppar-mobil.png" alt="A Képpár képernyő keskeny képernyőn: a döntés panelje a kép alatt." loading="lazy"><figcaption>Keskeny képernyőn a döntés panelje a kép alá kerül.</figcaption></figure>
+</div>

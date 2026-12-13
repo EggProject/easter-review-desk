@@ -1,0 +1,199 @@
+<h1>Vékony skill</h1>
+<p class="lede">Az MCP maga szolgálja ki azt a rövid útmutatót, amelyből az agent megtudja, mikor és hogyan használja. A minta a mi-artifacts MCP: <span class="src asked">kérted</span></p>
+
+<h2>Hogyan jut el az agenthez</h2>
+<p>A minta a mi-artifacts szerveré, ott ez így működik, és a Review Desk ugyanezt követi:</p>
+<ol>
+  <li>A szerver a csatlakozáskor egy rövid utasítást ad a sessionnek: mielőtt bármelyik eszközt hívnád, olvasd el a <code>skill://review-desk/SKILL.md</code> erőforrást.</li>
+  <li>Az agent az MCP erőforrás-olvasásával kéri le. A cím nem szerepel a szerver erőforráslistájában, közvetlenül kell olvasni.</li>
+  <li>Ha az agent nem tudja elolvasni, megmondja neked az okát, és nem hívja az eszközöket.</li>
+</ol>
+<p>A skill ezért mindig a szerver verziójával együtt frissül, és nem kell külön telepíteni vagy másolni.</p>
+
+<h2>Miért vékony</h2>
+<ul>
+  <li><strong>A korlátok az eszközök leírásában állnak, nem a skillben.</strong> Hogy mekkora zip küldhető és honnan olvashat az MCP, azt az eszköz leírása mondja, a beállított értékkel. A skill ezeket nem ismétli, így nem avulhat el.</li>
+  <li><strong>Az üzemmód nem szerepel a skillben.</strong> Az agent ugyanazokat az eszközöket hívja standalone és szerver módban, ezért a skillnek nem kell tudnia, melyikben fut.</li>
+  <li><strong>A skill azt mondja meg, amit az eszköz leírása nem tud:</strong> mikor küldj, mit ne kérdezz újra, hogyan olvasd a választ.</li>
+</ul>
+
+<h2>Az eljárás</h2>
+<!--DIAGRAM:skill-->
+
+<h2>A skill tervezett szövege</h2>
+<p>Az agent angolul kapja, a magyar fordítása alatta áll. Ez a tervezet: <span class="src invented">mi találtuk ki</span>, a szabályok mellett áll, melyik megfigyelésből jön.</p>
+<pre><code>---
+name: review-desk
+description: &gt;-
+  Shows pictures, texts, videos and HTML pages to the user in the Review
+  Desk app and returns the user's decision, comments and marks, with the
+  tools of the server that serves this skill. Use when the user has to look
+  at something and decide: a before and after, a result against its design,
+  variants to choose from, a text change, a recording, an HTML mockup or
+  prototype, or many pictures at once.
+---
+# review-desk
+
+## When to use
+- The user has to see something to decide: use review_send, never a file
+  path, a link or a description in a question.
+- You are about to ask the user something they may have answered before:
+  use decisions_search first.
+
+## What the words mean
+- Review: one question to the user with the media it is about.
+- Round: one version of a review. A fix goes into a new round of the same
+  review, never into a new review.
+- Decision: the user's answer to a round: accepted, accepted with changes,
+  or rejected. Only the user makes one.
+- Mark: a numbered place with one sentence: an area on a picture, an
+  element or an area on an HTML page, a quoted passage in a text, or a
+  time in a video. You make marks to show where to look. The user makes
+  marks to show what is wrong.
+
+## Procedure
+1. Search first. Call decisions_search with the page or element name. If a
+   decision already answers your question, follow it and do not ask again.
+2. One review, one question. If you have two questions, send two reviews.
+3. Hand over the media as one upload. One file of at most 2 MB goes by its
+   path. More than one file, or a file over 2 MB, goes in one zip that you
+   make, and the call names each file by its path inside the zip. Give the
+   width each picture was taken at and the commit it shows.
+4. An HTML mockup or prototype always goes in a zip, with its entry file
+   and everything that file loads. Do not send a link to a running server,
+   and do not send a screenshot of a page the user has to click through.
+5. Mark where to look. Every picture, HTML page and text the user has to
+   judge gets at least one mark with one sentence that says what changed
+   there. On a picture give the area, on an HTML page the path of the
+   element, in a text the quoted passage, in a video the time.
+6. Offer options. Say in one sentence what each one means, and flag the one
+   you recommend.
+7. Many similar pictures go into one batch review, not into many reviews.
+8. Read the warnings in the result. A width mismatch or a stale picture
+   means the picture is wrong: retake it and send a new round.
+9. Wait with review_wait. When it returns a decision, read the note word by
+   word and open every cropped mark the user made.
+10. After changes requested: fix, retake, and send a new round to the same
+   review with one sentence that says what changed.
+11. Cite the decision id wherever you record why something is the way it is.
+
+## Pitfalls
+- A rejected option comes back. The rounds of a review hold what the user
+  refused. Read them before you propose again.
+- A side by side made by hand. Do not build an HTML page or a collage to
+  compare two pictures. Send both and let the app compare them.
+- An upload refused. More than one file without a zip, or a name in the
+  call that is not in the zip, creates nothing. Fix the zip or the name and
+  send again.
+- Asking while a review waits. If review_wait returned "still waiting", do
+  not ask the same thing in the chat. Go on with other work and use
+  review_get later.
+
+## Verification
+- After review_send: the result has an id and no warnings.
+- After a decision: review_get shows the decision id you cite.
+</code></pre>
+
+<h2>A skill szövege magyarul</h2>
+<p>Az agent az angol szöveget kapja, az az érvényes. Ez a magyar változat annak a fordítása, mondatról mondatra, és csak arra való, hogy ellenőrizni tudd. Az eszközök neve és a skill neve a fordításban is angol, mert az agent így hívja őket.</p>
+<pre><code>---
+name: review-desk
+description: &gt;-
+  Képeket, szövegeket, videókat és HTML oldalakat mutat a usernek a Review
+  Desk appban, és visszaadja a user döntését, megjegyzéseit és jelöléseit,
+  annak a szervernek az eszközeivel, amely ezt a skillt kiszolgálja. Akkor
+  használd, ha a usernek meg kell néznie valamit, és döntenie kell: egy
+  előtte és utána állapotot, egy eredményt a tervével szemben, változatokat,
+  amelyek közül választ, egy szövegváltozást, egy felvételt, egy HTML
+  mockupot vagy prototípust, vagy sok képet egyszerre.
+---
+# review-desk
+
+## Mikor használd
+- A usernek látnia kell valamit ahhoz, hogy döntsön: használd a review_send
+  eszközt, soha ne fájlútvonalat, linket vagy leírást írj egy kérdésbe.
+- Olyat készülsz kérdezni a usertől, amire talán már válaszolt: előbb
+  használd a decisions_search eszközt.
+
+## Mit jelentenek a szavak
+- Tétel (review): egy kérdés a usernek, azzal a médiával, amelyről szól.
+- Kör (round): egy tétel egy változata. A javítás ugyanannak a tételnek egy
+  új körébe megy, soha nem új tételbe.
+- Döntés (decision): a user válasza egy körre: elfogadva, elfogadva
+  változtatással, vagy elutasítva. Döntést csak a user hoz.
+- Jelölés (mark): egy számozott hely egy mondattal: egy terület egy képen,
+  egy elem vagy egy terület egy HTML oldalon, egy idézett szövegrész egy
+  szövegben, vagy egy időpont egy videóban. Te azért jelölsz, hogy
+  megmutasd, hová kell nézni. A user azért jelöl, hogy megmutassa, mi a
+  hiba.
+
+## Eljárás
+1. Előbb keress. Hívd a decisions_search eszközt az oldal vagy az elem
+   nevével. Ha egy döntés már megválaszolja a kérdésedet, kövesd, és ne
+   kérdezz újra.
+2. Egy tétel, egy kérdés. Ha két kérdésed van, két tételt küldj.
+3. A médiát egy feltöltésként add át. Egyetlen, legfeljebb 2 MB-os fájl az
+   útvonalával megy. Egynél több fájl, vagy egy 2 MB-nál nagyobb fájl egy
+   zipben megy, amelyet te készítesz, és a hívás minden fájlt a zipen
+   belüli útvonalával nevez meg. Add meg, milyen szélességen készült az
+   egyes kép, és melyik commitot mutatja.
+4. A HTML mockup vagy prototípus mindig zipben megy, a belépő fájljával és
+   mindennel, amit az a fájl betölt. Ne küldj linket egy futó szerverre, és
+   ne küldj képernyőképet olyan oldalról, amelyet a usernek végig kell
+   kattintania.
+5. Jelöld meg, hová kell nézni. Minden kép, HTML oldal és szöveg, amelyet
+   a usernek meg kell ítélnie, legalább egy jelölést kap, egy mondattal,
+   amely megmondja, mi változott ott. Képen a területet add meg, HTML
+   oldalon az elem útvonalát, szövegben az idézett szövegrészt, videóban
+   az időpontot.
+6. Adj lehetőségeket. Egy mondatban mondd meg, mit jelent mindegyik, és
+   jelöld meg azt, amelyiket ajánlod.
+7. Sok hasonló kép egy sorozat tételbe megy, nem sok külön tételbe.
+8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése vagy
+   egy elavult kép azt jelenti, hogy a kép hibás: készítsd el újra, és
+   küldj új kört.
+9. Várj a review_wait eszközzel. Amikor döntést ad vissza, olvasd el a
+   megjegyzést szóról szóra, és nyisd meg a user minden jelölésének
+   kivágott képét.
+10. Kért változtatás után: javíts, készíts új képet, és küldj új kört
+   ugyanahhoz a tételhez, egy mondattal, amely megmondja, mi változott.
+11. Hivatkozz a döntés azonosítójára mindenhol, ahol rögzíted, miért olyan
+   valami, amilyen.
+
+## Buktatók
+- Visszajön egy elutasított lehetőség. A tétel körei őrzik, mit utasított
+  el a user. Olvasd el őket, mielőtt újra javasolsz.
+- Kézzel összerakott összehasonlítás. Ne építs HTML oldalt vagy kollázst
+  két kép összehasonlításához. Küldd el mindkettőt, és hagyd, hogy az app
+  hasonlítsa össze őket.
+- Visszautasított feltöltés. Egynél több fájl zip nélkül, vagy a hívásban
+  egy olyan név, amely nincs a zipben, semmit nem hoz létre. Javítsd a
+  zipet vagy a nevet, és küldd újra.
+- Kérdezés, miközben egy tétel vár. Ha a review_wait azt adta vissza, hogy
+  „still waiting” (még vár), ne kérdezd meg ugyanazt a chatben. Haladj más
+  munkával, és később használd a review_get eszközt.
+
+## Ellenőrzés
+- A review_send után: az eredményben van azonosító, és nincs
+  figyelmeztetés.
+- Döntés után: a review_get azt a döntésazonosítót mutatja, amelyre
+  hivatkozol.
+</code></pre>
+
+<h2>Melyik szabály honnan jön</h2>
+<div class="wide">
+<table>
+  <tr><th>Szabály</th><th>Megfigyelés a will-kosar fából</th></tr>
+  <tr><td>Előbb keress a döntések között.</td><td><span class="src measured">mértük</span> C7-E17, C7-E23: már megválaszolt kérdés érkezett újra.</td></tr>
+  <tr><td>Egy tétel egy kérdés.</td><td><span class="src measured">mértük</span> C4-E18, C5-E50: egy kérdés több dolgot kérdezett egyszerre.</td></tr>
+  <tr><td>Több fájl vagy 2 MB fölött zip.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>A HTML mindig zipben megy, nem linkként és nem képként.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a működése a képen nem látszott.</td></tr>
+  <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
+  <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
+  <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
+  <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
+  <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>
+  <tr><td>Olvasd el a korábbi köröket.</td><td><span class="src measured">mértük</span> C6-E02, C7-E20: elutasított változatot kaptál újra.</td></tr>
+  <tr><td>Ne rakj össze kézzel összehasonlító oldalt.</td><td><span class="src measured">mértük</span> C5-E44, W22a-E04, W23-E04, W27-E05: az agentek HTML oldalt írtak két kép egymás mellé tételéhez.</td></tr>
+</table>
+</div>

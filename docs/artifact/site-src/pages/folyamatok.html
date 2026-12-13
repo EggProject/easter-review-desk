@@ -1,0 +1,79 @@
+<h1>Folyamatok</h1>
+<p class="lede">Egy tétel útja a beküldéstől a döntésig, lépésenként. Mindenhol az áll, mit csinál a program, és mit csinálsz te. A folyamatok javaslatok: <span class="src invented">mi találtuk ki</span> a követelményekből. Az ábrákon a „Review Desk” standalone módban az MCP, szerver módban az MCP és mögötte a szerver. Ahol a két üzemmód eltér, ott külön áll.</p>
+
+<h2>1. Az agent beküld egy tételt</h2>
+<!--DIAGRAM:send-->
+<p><strong>User story.</strong> A 27-es munkás elkészül a termékkártya új elrendezésével, és öt szélességen lefényképezi a régit és az újat.</p>
+<ol>
+  <li>A tíz kép egynél több fájl, ezért a munkás egy zipbe teszi őket.</li>
+  <li>A munkás meghívja a <code>review_send</code> eszközt: a kérdés „Az új elrendezésben az ár a kártya alján áll. Elfogadod?”, a zip útvonala, két oldal öt-öt képpel, két javaslat, két jelölés.</li>
+  <li>A Review Desk ellenőrzi és kicsomagolja a zipet, megméri a tíz képet, és visszaadja: a 390-es kép rendben, korábbi döntés ugyanerről az oldalról: „Az ár rossz helyen van, nem csak a mérete a gond”.</li>
+  <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. Ha nyitva van, értesítést kapsz, és a Várakozók számlálója eggyel nő. Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
+  <li>A munkás meghívja a <code>review_wait</code> eszközt, és vár.</li>
+</ol>
+
+<h2>2. Döntesz, és az agent megkapja</h2>
+<!--DIAGRAM:wait-->
+<p><strong>User story.</strong> Megnyitod a tételt a Várakozók listából.</p>
+<ol>
+  <li>A két állapotot egymás mellett látod, a két jelöléssel. A szélességváltón átkattintasz 1280-ra.</li>
+  <li>Egérrel keretet húzol a Kosárba gomb köré, és beírod: „a gomb lóg ki a kártyából ezen a szélességen”.</li>
+  <li>Kiválasztod az „Elfogadom az újat” javaslatot, a megjegyzésbe ezt írod: „mehet, de a gombot javítsd 1280-on”, és megnyomod az „Elfogadom változtatással” gombot.</li>
+  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, kivágja a keretezett részletet, és a munkás várakozó hívása visszatér.</li>
+  <li><strong>A munkás ezt kapja:</strong> a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
+  <li><strong>Te közben:</strong> a következő várakozó tételen vagy, az app magától odalépett.</li>
+  <li>A munkás javít, újra fényképez, és új kört küld ugyanarra a tételre: „a gomb 1280-on a kártyán belül van”. A tétel újra rád vár, a Körök alatt ott az előző kör a megjegyzéseddel.</li>
+</ol>
+
+<p><strong>Ami az üzemmódtól függ.</strong> Standalone módban a zipet az MCP csomagolja ki helyben, és az ablak ennek az egy sessionnek a tételeit mutatja. Szerver módban az MCP feltölti a zipet a szervernek, és a tétel a közös listára kerül a többi session tételei mellé. A fájl útját az <a href="#eszkozok">MCP eszközök</a> lap ábrája mutatja.</p>
+
+<h2>3. A tétel állapotai</h2>
+<!--DIAGRAM:status-->
+<ul>
+  <li><strong>Rád vár.</strong> A Várakozók listában van. Az agent vár, vagy mással halad.</li>
+  <li><strong>Az agentre vár.</strong> Változtatást kértél vagy elutasítottad. A tétel lekerül a listádról, amíg az agent új kört nem küld.</li>
+  <li><strong>Eldöntve.</strong> Elfogadtad. A Döntések között megtalálod.</li>
+  <li><strong>Felülírva.</strong> Az agent visszavonta, mert már nem időszerű, például egy másik tétel váltotta fel. A körei és a döntései megmaradnak.</li>
+</ul>
+<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent pedig megkapja a kérdésedet, és megjegyzéssel vagy jelöléssel válaszol.</p>
+
+<h2>4. Sorozat átnézése</h2>
+<!--DIAGRAM:batch-->
+<p><strong>User story.</strong> A 22-es munkás 13 admin oldalt küld két szélességen, egy tételben.</p>
+<ol>
+  <li>Megnyitod a sorozatot. A 26 kép rácsban áll, mindegyik alatt az oldal neve és a szélesség.</li>
+  <li>A nyíl billentyűkkel lépsz. Ami jó, arra <kbd>A</kbd> billentyűt nyomsz.</li>
+  <li>A Rendelések oldal mobil képénél <kbd>X</kbd> billentyűt nyomsz, és beírod: „a táblázat kilóg jobbra”.</li>
+  <li>Hat kép után úgy látod, a többi rendben lesz. Megnyomod a „A többi rendben” gombot, majd a „Lezárás” gombot.</li>
+  <li><strong>A program ekkor:</strong> egy döntést rögzít: „25 rendben, 1 változtatás kell”, a megjegyzéseddel és az oldal nevével.</li>
+  <li><strong>A munkás ezt kapja:</strong> egy választ a 26 képre, benne azt az egyet, amelyen dolgoznia kell.</li>
+</ol>
+
+<h2>5. HTML tétel megnyitása</h2>
+<!--DIAGRAM:html-open-->
+<p><strong>User story.</strong> A 22-es munkás elkészíti a Rendelések admin oldal kattintható mockupját: egy <code>index.html</code>, egy stíluslap, egy szkript és három kép. Zipbe teszi, és HTML tételként küldi be.</p>
+<ol>
+  <li>Megnyitod a tételt. A mockup keretben jelenik meg a tétel közepén, fölötte szélességváltó: 390, 768, 1280.</li>
+  <li>A keretben rákattintasz egy rendelésre, és a mockup megmutatja a részleteit. A keret alatt a tétel a helyén marad a kérdéssel és a javaslatokkal.</li>
+  <li>Megnyomod az „Új fülön” gombot. A mockup saját böngészőfülön nyílik meg teljes szélességben, a Review Desk ablaka a tételen marad.</li>
+  <li>Visszalépsz, a szélességváltón 390-re váltasz, bekapcsolod a „Jelölés rajzolása” gombot, és rákattintasz a kilógó szűrőre. <strong>A program ekkor:</strong> a bővítmény képernyőképet készít arról, amit a keretben látsz. Beírod: „a szűrő 390-en kilóg”, és mented.</li>
+  <li>Megnyomod az „Elfogadom változtatással” gombot.</li>
+  <li><strong>A munkás ezt kapja:</strong> a döntést, a megjegyzésedet, a megjelölt elem útvonalát és a kijelöléskor készült kép útvonalát.</li>
+</ol>
+<p>A jelölés menetét és azt, mi történik, ha az oldal megváltozik, a <a href="#jelolesek">Jelölések</a> lap írja le.</p>
+
+<h2>6. Ha valami nem megy</h2>
+<div class="wide">
+<table>
+  <tr><th>Mi történik</th><th>Mit csinál a program</th><th>Mit csinálsz te</th></tr>
+  <tr><td>Az agent olyan fájlt küld, amely nem olvasható.</td><td>A hívás hibát ad vissza az útvonallal, tétel nem jön létre.</td><td>Semmit, te ebből nem látsz semmit.</td></tr>
+  <tr><td>Az agent több fájlt vagy 2 MB fölötti fájlt küld zip nélkül.</td><td>A hívás hibát ad vissza: zipben kell átadni. Tétel nem jön létre.</td><td>Semmit.</td></tr>
+  <tr><td>A zip megbukik az ellenőrzésen, például egy fájlja a célmappán kívülre mutat.</td><td>A hívás hibát ad vissza a fájl nevével és a szabállyal. Semmi nem csomagolódik ki, tétel nem jön létre.</td><td>Semmit.</td></tr>
+  <tr><td>Szerver módban a szerver nem érhető el.</td><td>Az eszközök hibát adnak az okkal. Az MCP nem vált át magától standalone módra.</td><td>Az agent megmondja neked, hogy a szerver nem érhető el. Elindítod vagy kijavítod a címét.</td></tr>
+  <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
+  <tr><td>Az agent várakozása megszakad, mielőtt döntenél.</td><td>A tétel megmarad, rád vár tovább. A döntésed a tárolóba kerül.</td><td>Döntesz, amikor ráérsz. Az agent a következő lekérdezésnél megkapja.</td></tr>
+  <tr><td>A session véget ér, mielőtt döntenél, szerver módban.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. A döntés a Döntések között lesz, és egy új session a kereséssel megtalálja.</td></tr>
+  <tr><td>A session véget ér, mielőtt döntenél, standalone módban.</td><td>Az MCP a sessionnel együtt leáll, így a nyitott ablak mögött már nincs, ami mentsen. A tároló a lemezen megmarad. Hogy egy következő session megnyitja-e, az <a href="#nyitott">nyitott döntés</a>.</td><td>Az ablak jelzi, hogy a session véget ért, és ebben az ablakban már nem tudsz dönteni.</td></tr>
+  <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
+</table>
+</div>

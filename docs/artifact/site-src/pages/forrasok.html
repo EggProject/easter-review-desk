@@ -1,0 +1,136 @@
+<h1>Források</h1>
+<p class="lede">Mi áll igazolt forráson, és mi nem. Egy webes állítás akkor igazolt, ha van elsődleges forrása és legalább két megerősítése. Ami ennél kevesebb, az ellenőrizetlen, akkor is, ha valószínű.</p>
+
+<h2>A mérés forrása</h2>
+<ul>
+  <li><strong>A will-kosar fa transcriptjei.</strong> 1 koordinátor és 44 munkás session, három nap munkája. A számok a <a href="#meres">Amit mértünk</a> lapon állnak, a módszerrel együtt.</li>
+  <li><strong>Gépi számlálás.</strong> A képernyőkép-hívások, médiaolvasások és kérdések száma a transcriptek szerkezetéből jön, értelmezés nélkül.</li>
+  <li><strong>Epizódok.</strong> A 857 epizódot elemző agentek jelölték ki és címkézték. A címkézés ítélet, nem mérés: egy másik elemző néhány epizódot máshová sorolna.</li>
+</ul>
+
+<h2>Igazolt webes állítások</h2>
+<div class="wide">
+<table>
+  <tr><th>Állítás</th><th>Elsődleges forrás</th><th>Megerősítés</th></tr>
+  <tr><td>A Chromium <code>--app</code> kapcsolója címsor és fülek nélküli ablakot nyit.</td><td><a href="https://chromium.googlesource.com/chromium/src/+/553894d54a291d71ac341a8740965940239eb329/chrome/app/resources/manpage.1.in">Chromium kézikönyvoldal</a></td><td><a href="https://github.com/chromium/chromium/blob/main/chrome/common/chrome_switches.h">kapcsolók forrása</a>, <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/browser/ui/startup/startup_browser_creator.cc">indító forrása</a></td></tr>
+  <tr><td>Egy helyi címről kiszolgált oldal telepíthető webappként, saját ablakkal.</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable">MDN</a></td><td><a href="https://web.dev/articles/install-criteria">web.dev</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/display">MDN manifest</a></td></tr>
+  <tr><td>Az MCP szerver kérheti, hogy a kliens megerősítés után nyisson meg egy címet.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation">MCP specifikáció</a>, <a href="https://code.claude.com/docs/en/hooks">hooks dokumentáció</a></td></tr>
+  <tr><td>A haladásjelzés újraindítja a tétlenségi órát.</td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress">MCP specifikáció</a></td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a>, <a href="https://code.claude.com/docs/en/env-vars">környezeti változók</a></td></tr>
+  <tr><td>Az MCP tasks a Claude Code 2.1.304-es változatától érhető el.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://modelcontextprotocol.io/extensions/client-matrix">kliens táblázat</a>, <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks">MCP specifikáció</a></td></tr>
+  <tr><td>A channels kutatási előzetes.</td><td><a href="https://code.claude.com/docs/en/channels-reference">channels referencia</a></td><td><a href="https://code.claude.com/docs/en/channels">channels</a>, <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a></td></tr>
+  <tr><td>A helyi HTTP szerver csak a helyi hurokcímen figyeljen, és ellenőrizze a kérés eredetét.</td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">MCP specifikáció</a></td><td><a href="https://github.com/tiagomoraes/huske/blob/develop/docs/adr/0001-http-only-mcp-daemon.md">Huske</a>, <a href="https://github.com/getledric/ledric/blob/main/docs/remote-mcp.md">Ledric</a></td></tr>
+  <tr><td>Sessionönkénti stdio belépő egy tovább futó közös szerver előtt: használatban lévő minta. A három projektben a szerver ugyanazon a gépen fut.</td><td><a href="https://github.com/getledric/ledric/blob/main/docs/remote-mcp.md">Ledric</a></td><td><a href="https://github.com/Daichi-Kudo/mcp-session-manager/blob/master/README.md">mcp-session-manager</a>, <a href="https://github.com/mrosnerr/open-zk-kb/pull/155">open-zk-kb</a></td></tr>
+  <tr><td>A SQLite WAL módjában az olvasó és az író nem akasztja meg egymást, egy gépen.</td><td><a href="https://www.sqlite.org/wal.html">SQLite</a></td><td><a href="https://sqlite.org/lockingv3.html">SQLite zárolás</a>, <a href="https://github.com/tiagomoraes/huske/blob/develop/docs/adr/0001-http-only-mcp-daemon.md">Huske</a></td></tr>
+  <tr><td>A shadcn/ui új projektjei Base UI-ra, Tailwind v4-re és React 19-re épülnek.</td><td><a href="https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default">changelog</a>, <a href="https://ui.shadcn.com/docs/tailwind-v4">Tailwind v4 oldal</a></td><td><a href="https://ui.shadcn.com/docs/cli">CLI</a>, <a href="https://github.com/shadcn-ui/ui/blob/main/apps/v4/package.json">package.json</a></td></tr>
+</table>
+</div>
+
+<h2>Ellenőrizetlen állítások, amelyekre a terv épít</h2>
+<div class="wide">
+<table>
+  <tr><th>Állítás</th><th>Mi hiányzik</th><th>Hol számít</th></tr>
+  <tr><td>Tétlenségi korlát: 30 perc stdio, 5 perc hálózati szervernél. Két perc után háttérbe kerül a hívás.</td><td>Két Anthropic oldal írja, független forrás nincs. Verzió nincs megadva.</td><td>A várakozó hívás.</td></tr>
+  <tr><td>A Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td><td>Egyik oldal sem mondja ki, sem azt, hogy igen, sem azt, hogy nem.</td><td>Az ablaknyitás.</td></tr>
+  <tr><td>Szerver módban az MCP az időkorlátoknál stdio szervernek számít.</td><td>Következtetés, nem forrás.</td><td>A várakozó hívás szerver módban.</td></tr>
+  <tr><td>A szerver meg tudja különböztetni a Claude Code sessionöket.</td><td>A protokoll ad azonosítót, de nincs leírva, hogyan felel meg a Claude Code saját session azonosítójának.</td><td>Több session.</td></tr>
+  <tr><td>A beküldött HTML homokozóval elkülöníthető úgy, hogy keretben és új fülön se érje el a Review Desk adatait.</td><td>A keretre a homokozó elkülönítése igazolt, a forrásai lent, a jelölés forrásai között állnak. Az új fülön megnyitott oldalra forrást nem kerestünk, a terv kimérendőként kezeli.</td><td>HTML tétel, védelem.</td></tr>
+  <tr><td>A Plannotator a kört lezárva, későbbi üzenetben juttatja el a döntést.</td><td>A projekt saját dokumentációja az egyetlen forrás.</td><td>A visszacsatolás másik útja.</td></tr>
+  <tr><td>Az <a href="#elozmenyek">Előzmények</a> lap minden mintája és a lefedettségi táblázat.</td><td>Mindegyik csak a gyártó vagy a projekt saját oldalán áll.</td><td>A saját építés melletti érv.</td></tr>
+  <tr><td>A Dice UI két elemének képességei és licence.</td><td>A Dice UI oldala és a GitHub tároló. A telepítés és a build a prototípusban lefutott.</td><td>Képpár és Videó képernyő.</td></tr>
+  <tr><td>Nincs kész shadcn elem áttűnésre, különbség nézetre és összekapcsolt nagyításra.</td><td>Hiányt keresésekkel nem lehet bizonyítani.</td><td>Mit írunk magunk.</td></tr>
+</table>
+</div>
+
+<h2>A két üzemmód, a zip szabály és a HTML tétel forrása</h2>
+<p>Ezek nem a will-kosar fából jönnek, hanem a terv készítése közben született kérések és döntések. A <a href="#kovetelmenyek">Követelmények</a> lap A19 és A22 közötti, valamint B10 és B12 közötti sorai tartoznak ide.</p>
+<div class="wide">
+<table>
+  <tr><th>Mit</th><th>Hogyan került a tervbe</th></tr>
+  <tr><td>HTML mockup és HTML prototípus, zipben, keretben, új fülön nyithatóan.</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>Standalone és szerver mód, ugyanazzal az appal.</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>A szerver címe indítási paraméter, a szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Több HTML változat egy kérdéshez, és két HTML egymás mellett.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mindez a terv lapjaira és a prototípusba is bekerül. Az üzemmód a prototípusban nem látszik, mert ott nincs szerver.</td><td><span class="src decided">döntötted</span></td></tr>
+</table>
+</div>
+
+<h2>A jelölés forrásai</h2>
+<p>A jelölésről szóló döntések a <a href="#kovetelmenyek">Követelmények</a> lap A23 és A28 közötti soraiban állnak. A megoldás a <a href="#jelolesek">Jelölések</a> lapon áll.</p>
+<div class="wide">
+<table>
+  <tr><th>Mit</th><th>Hogyan került a tervbe</th></tr>
+  <tr><td>HTML oldalon te és az agent is jelöltök, és a megoldásnak a weben kell utánanézni.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Kattintás egy elemre és terület húzása is.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az eltűnt elem jelölése a keretben nem látszik, a listában megmarad.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Jelölés mindenhol, ahol dönteni lehet: változatok, sorozat, szöveg, HTML oldal. A videón marad az időpont.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td></tr>
+  <tr><td>A jelölés képe a kijelölés pillanatában készül arról, amit látsz, a görgetősávval együtt. A megjegyzést utána írod.</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>A képet Chrome-bővítmény készíti, minden oldalra szóló engedéllyel. Csak a Chrome támogatott, a bővítmény kötelező.</td><td><span class="src decided">döntötted</span> A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</td></tr>
+  <tr><td>A prototípus a terv oldaláról külön fülön is megnyitható.</td><td><span class="src asked">kérted</span></td></tr>
+</table>
+</div>
+
+<h3>Igazolt állítások a jelöléshez</h3>
+<div class="wide">
+<table>
+  <tr><th>Állítás</th><th>Elsődleges forrás</th><th>Megerősítés</th></tr>
+  <tr><td>A homokozós keret <code>allow-same-origin</code> nélkül saját, elkülönített eredetet kap. A két kulcsszó együtt kijátszhatóvá teszi a homokozót.</td><td><a href="https://html.spec.whatwg.org/multipage/iframe-embed-object.html">HTML szabvány</a></td><td><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe">MDN</a>, <a href="https://web.dev/articles/sandboxed-iframes">web.dev</a></td></tr>
+  <tr><td>A böngésző-nagyítás megváltoztatja a <code>devicePixelRatio</code> értékét, a csippentős nagyítás nem.</td><td><a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a></td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio">MDN</a>, <a href="https://github.com/w3c/csswg-drafts/issues/417">CSS munkacsoport, 417-es jegy</a></td></tr>
+  <tr><td>Böngésző-nagyításkor az ablak szélessége CSS képpontban kisebb lesz, ezért a szélességtől függő stílusok újraszámolódnak.</td><td><a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a></td><td><a href="https://github.com/w3c/csswg-drafts/issues/417">CSS munkacsoport, 417-es jegy</a>, <a href="https://www.quirksmode.org/blog/archives/2013/12/desktop_media_q_1.html">QuirksBlog</a></td></tr>
+  <tr><td>A mutató helye (<code>clientX</code>, <code>clientY</code>) és az elem doboza (<code>getBoundingClientRect</code>) ugyanabban az egységben, ugyanahhoz a nézethez képest mér.</td><td><a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a></td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/clientX">MDN: clientX</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect">MDN: getBoundingClientRect</a></td></tr>
+  <tr><td>Csippentős nagyításkor a látható nézet zsugorodik, az elrendezés nézete nem változik.</td><td><a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a></td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport">MDN</a>, <a href="https://quirksmode.org/mobile/viewports2.html">QuirksMode</a></td></tr>
+  <tr><td>A beágyazott keret nem látja a külső oldal csippentős nagyítását: a kereten belül a látható nézet mindig az elrendezés nézete.</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport">MDN</a></td><td><a href="https://github.com/w3c/csswg-drafts/issues/8434">CSS munkacsoport, 8434-es jegy</a>, <a href="https://github.com/chromium/chromium/commit/80d65c770257b8f4947c0fc1c1029640bcc0b25e">Chromium commit</a></td></tr>
+  <tr><td>Egy belső doboz görgetése nem buborékol fel, de a dokumentumon elfogó módban figyelő kód megkapja.</td><td><a href="https://drafts.csswg.org/cssom-view/">CSSOM View szabvány</a></td><td><a href="https://github.com/mdn/content/issues/3048">MDN tartalomjegy</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener">MDN: addEventListener</a></td></tr>
+  <tr><td>Három megjegyzéskezelő eszköz a jelölést egy elemhez köti, és a helyét az elem dobozának arányában tárolja. Ez gyártói gyakorlat: mindhárom forrás a saját eszközét írja le, semleges összevetés nincs.</td><td><a href="https://siteping.dev/docs/widget/anchoring">SitePing</a></td><td><a href="https://co-mment.com/docs/anchoring">co-mment</a>, <a href="https://sharedlayers.com/docs/on-your-page">SharedLayers</a></td></tr>
+  <tr><td>A képernyőn kívüli, más eredetű keret nem kap képkockát (<code>requestAnimationFrame</code>), és a méretfigyelője sem fut. A szkriptje tovább fut.</td><td><a href="https://chromium.googlesource.com/chromium/src/+/HEAD/third_party/blink/renderer/core/frame/">Chromium forrásának leírása</a></td><td><a href="https://chromestatus.com/feature/5175574929080320">Chrome Platform Status</a>, <a href="https://learn.microsoft.com/en-us/deployedge/edge-learnmore-iframe-throttling-display">Microsoft Learn</a></td></tr>
+  <tr><td>A W3C Web Annotation adatmodell egy szövegrészt a helyével és az idézetével is megnevezhet.</td><td><a href="https://www.w3.org/TR/annotation-model/">W3C ajánlás</a></td><td><a href="https://www.w3.org/TR/annotation-vocab/">W3C szótár</a>, <a href="https://web.hypothes.is/blog/fuzzy-anchoring/">Hypothesis</a></td></tr>
+</table>
+</div>
+
+<h3>Ellenőrizetlen állítások a jelöléshez</h3>
+<div class="wide">
+<table>
+  <tr><th>Állítás</th><th>Mi hiányzik</th><th>Mit tettünk, hol számít</th></tr>
+  <tr><td>Hogyan viselkedik a jelölés egy keretben, ha a böngészőablak nagyítva van.</td><td>Egyik forrás sem mért keretet nagyított ablakban. A szabályokból következik, hogy a helyén marad.</td><td><span class="src measured">mértük</span> Chrome 158-ban, a böngésző saját nagyításával 67 és 300 százalék között a jelölés a helyén maradt.</td></tr>
+  <tr><td>A homokozós keretből jövő üzenet eredete a <code>null</code> szöveg.</td><td>Csak a web.dev írja le.</td><td><span class="src measured">mértük</span> Chrome 158-ban a keretben és a felületen is ezt az értéket olvastuk ki.</td></tr>
+  <tr><td>A fülről készült kép tartalmazza a homokozós keret képpontjait.</td><td>Forrás nincs rá.</td><td><span class="src measured">mértük</span> Chrome 158-ban a kép az egész látható fület mutatja, a keret tartalmával és a görgetősávokkal.</td></tr>
+  <tr><td>Csippentős nagyításkor hogyan változik a mutató helye az egyes böngészőkben.</td><td>Egyik forrás sem írja le.</td><td>Érintőképernyőn nem mértük.</td></tr>
+  <tr><td>A mutató elfogása megmarad, ha a húzás közben a mutató elhagyja a keretet.</td><td>A leírás nem tér ki a keret határára.</td><td><span class="src measured">mértük</span> utánzott egérrel: a kereten kívüli elengedésről a keret nem értesült, a félkész keret akkor dobódott el, amikor a mutató gomb nélkül visszatért a keretbe. Valódi egérrel nem mértük.</td></tr>
+  <tr><td>A Storybook és a React DevTools az oldalon belül rajzol.</td><td>Mindkettő a projekt saját leírása vagy forráskódja.</td><td>A rajzoló réteg helye.</td></tr>
+  <tr><td>Az Agentation mezői, a Pastel szélességváltása és a Chrome DevTools Recorder több megnevezése.</td><td>Mindegyik a gyártó saját oldala.</td><td>A jelölés adatai és a szélesség jelzése.</td></tr>
+  <tr><td>A WCAG 2.2 húzásról szóló szabályának szövege.</td><td>Két W3C oldal írja, független harmadik nincs.</td><td>A billentyűzetes és a kattintós út.</td></tr>
+</table>
+</div>
+
+<h2>Amit a prototípuson mértünk</h2>
+<ul>
+  <li><strong>A shadcn elemek települnek és lefordulnak.</strong> A hivatalos gyűjtemény 42 eleme, a <code>sidebar-07</code> blokk és a két Dice UI elem a <code>docs/prototype</code> mappában áll, a típusellenőrzés, a lint, a tesztek és a build zöld.</li>
+  <li><strong>Az egész app egyetlen HTML fájllá fordul.</strong> A build kimenete egy önálló fájl, hálózati kérés nélkül. Így a prototípus egyetlen fájlként adható át és nyitható meg.</li>
+  <li><strong>A felület megjelenését a prototípus képernyőképei mutatják</strong> a <a href="#kepernyok">Képernyők</a> lapon. Ezek a lefordított prototípusról készültek, nem rajzok.</li>
+  <li><strong>A jelölés képe a fülről készül, a kijelölés pillanatában.</strong> A lefordított prototípuson és a bővítménnyel, fej nélküli Chrome 158-ban mértük. A kosár oldal görgetett listájának 20. sorát megjelölve a kép már a megjegyzés beírása előtt megjelent az űrlapon. A kép 390 × 699 képpontos, a keret látható részét mutatja a lista és az oldal görgetősávjával. A sor a keretben 92 / 40 képpontnál állt, a képen 92 / 39-nél, a jelölés kerete 92 / 40-nél. 150 százalékos nagyításon a kép 585 × 563 képpontos, a sor és a keret eltérése 1 képponton belül maradt. A folyamat a <a href="#bovitmeny">Bővítmény</a> lapon áll.</li>
+  <li><strong>Az agent jelölései a helyükön maradnak nagyított ablakban.</strong> A lefordított prototípuson, fej nélküli Chrome 158-ban, a böngésző saját nagyításával 67, 90, 110, 125, 150, 200 és 300 százalékon mértük: „Illesztés”, 390 és 1280 képpont szélességen, görgetés után és az oldal megváltozása után a legnagyobb eltérés 0,03 képpont.</li>
+  <li><strong>A jelölést rajzoló szkript önállóan fut a tömörített buildben.</strong> A szkript szövegként kerül a homokozós keretbe, és ott a jelölések megjelennek.</li>
+  <li><strong>A képernyőn kívüli keret nem kap képkockát.</strong> A keretet a képernyőn kívülre tolva a rajz nem frissült, amíg a szkript csak képkockára várt. Időzítővel frissül.</li>
+  <li><strong>A saját jelölés működik nagyított ablakban is.</strong> 90, 100, 150 és 200 százalékon kattintással megjelöltünk egy gombot a 390 képpont széles oldalon: a beágyazott oldal saját gombja közben nem működött, a mentett jelölés 0 képpont eltéréssel ült az elemen.</li>
+  <li><strong>Húzás, billentyűzet, eltűnő elem.</strong> A húzott terület az összesítőhöz kötődött. A nyilakkal és az Enterrel jelölés készült, az Escape kilépett a jelölésből. A megjelölt sor kivétele után a jelölés a listában „Most nem látszik” jelzést kapott. A szélesség váltása és az ablak szűkítése nem töltötte újra az oldalt: a kosár mennyiségei megmaradtak.</li>
+  <li><strong>Jelölés a változat képén.</strong> A „Lapozó nyíl a termék-körhintán” tétel kártyáján az agent jelölése rajzként látszik. A „Nagyítás” ablakában a „Jelölés rajzolása” gomb a húzót az önálló képre cseréli, az agent jelölése a megadott helyen ült (a kép arányában 0,939 / 0,158), a húzott keret a húzás helyén mentődött (0,1 / 0,3 / 0,3 / 0,4). Változatot váltva a gomb kikapcsolt, a vázlat eltűnt.</li>
+  <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél jelölés közben az <kbd>A</kbd> és az <kbd>X</kbd> billentyű nem jelölte meg a képet, a megjegyzésbe írt „a” betű a szövegbe került. Mentés után a jelölés a húzás helyén állt, a fókusz a „Jelölés rajzolása” gombra került. Jelölés közben és nyitott megjegyzés-szerkesztő mellett a nyilak nem léptek másik képre, képkártyára kattintva a jelölés kikapcsolt. „A többi rendben” után a nyitott szerkesztő ugyanazon a képen maradt.</li>
+  <li><strong>Jelölés szövegen.</strong> A „Szállítási díj szövege” tételnél egérrel kijelölt szövegrészből jelölés lett az idézettel. A Shift és a nyíl billentyű a meglévő kijelölést bővítette, a felület követte. A két szövegen átnyúló kijelölést a felület nem fogadta el, a jelölés száma nem került az idézetbe. A szegmensekből visszaolvasott két szöveg betűre egyezett az eredetivel.</li>
+  <li><strong>Az oldal nem beszélhet a Review Desk nevében.</strong> A beágyazott oldalból küldött, titkos jel nélküli vázlat- és állapotüzenetet a felület eldobta: űrlap nem nyílt, a lista nem változott. Az oldal a saját szkriptjei között nem látta a Review Desk szkriptjét. A beágyazott oldal keretéből indított képkérésre a bővítmény elutasító választ adott.</li>
+  <li><strong>Betöltéskor a jelölések megérkeznek az oldalra.</strong> Első betöltéskor a beágyazott oldal még szélesség nélkül jelzi, hogy kész. A felület erre elküldi a jelöléseket, gépelés közben pedig nem küld újra semmit: tíz leütés alatt nulla üzenet ment az oldalnak.</li>
+  <li><strong>Az Escape előbb a jelölést vonja vissza.</strong> A képpár, a sorozat, a HTML oldal és a szöveg nézőjében, valamint a változat nagyított ablakában (képpel és HTML oldallal) az első Escape a jelölést kapcsolta ki, a tétel, illetve az ablak nyitva maradt, a második Escape lépett ki. A megjegyzés mezőjében állva is: a képpár, a szöveg, a HTML oldal és a sorozat nézőjében (a jelölés és a „Változtatás kell” megjegyzésénél egyaránt) az Escape a „Mégse” gombbal egyezően zárt.</li>
+  <li><strong>Videó.</strong> A „Jelölés ide” gomb után a megjegyzés mezője kapta a fókuszt. Nyitott űrlap mellett az Escape az űrlapot zárta be, a tétel nyitva maradt, a fókusz a „Jelölés ide” gombra került.</li>
+  <li><strong>Billentyűk fülön és választógombon.</strong> Az oldalsó panel fülén és a döntés választógombján álló fókusznál az Escape visszavitt a listára.</li>
+  <li><strong>Képkártya és változatváltó jelölés közben.</strong> A sorozatnál nyitott megjegyzés-szerkesztő és nyitott jelölés mellett egy másik képkártyára kattintva a kijelölt kép, a keret és a beírt szöveg megmaradt. A nagyított ablakban rajzolás közben a változatváltó nem váltott, a szöveg megmaradt.</li>
+  <li><strong>Második elem a HTML oldalon.</strong> Beírt megjegyzés mellett másik elemre kattintva a szöveg megmaradt.</li>
+  <li><strong>Rögzített elem a képen.</strong> A kosár rögzített összesítőjének gombján, 390 képpont szélesen, görgetés nélkül és 40 képpont görgetéssel a jelölés a képen a gomb helyén ült (az eltérés a kép magasságának 0 ezreléke).</li>
+  <li><strong>Amíg a kép készül.</strong> Lassított képkészítéssel mértük: az űrlapon a kép helyén váz látszott, a megjegyzés mezője és a „Mentés” gomb le volt tiltva, a jelölés kapcsolója és a szélességváltó is. A „Döntések” menüpontra kattintva megerősítő kérdés jelent meg. A „Mégse” eldobta a vázlatot, a később megérkező kép nem jelent meg sehol.</li>
+  <li><strong>Döntés sora és az oldalsáv szűrője.</strong> A Döntések táblázatában a sor első cellájának gombja Enterrel és szóközzel megnyitotta a részleteket, bezárás után a fókusz a gombra került vissza. Az oldalsáv kiválasztott issue-jára egy tétel képernyőjéről kattintva a lista az issue szűrőjével jelent meg, a listán újra rákattintva a szűrő törlődött.</li>
+  <li><strong>A félkész megjegyzés megmarad.</strong> A képre kattintva a keret és a beírt szöveg megmaradt, új húzás után a szöveg megmaradt, a képpár, a változat és a sorozat nézőjében egyaránt. A HTML oldalon szélességet váltva a vázlat eltűnt, a jelölés bekapcsolva maradt.</li>
+  <li><strong>Öt további eset.</strong> A sorozatnál nyitott megjegyzés-szerkesztő mellett a „Rendben” gomb letiltva állt, a beírt szöveg megmaradt. A szélességszűrő váltása kikapcsolta a jelölést. A nagyított ablak mellé kattintva jelölés közben az ablak nyitva maradt, a megjegyzés megvolt. Hozzászólás küldése után a fókusz a hozzászólás mezőjében állt. A képpárnál szélességet váltva nem maradt kiválasztott jelölés.</li>
+  <li><strong>Görgetett doboz és ragadós sáv a képen.</strong> Egy oldalon belüli görgethető dobozban megjelölt sor és egy 200 képponttal görgetett oldal ragadós sávja a képen ugyanott állt, ahol a jelölés kerete (a kép magasságának 5, illetve 0 százalékánál).</li>
+  <li><strong>Megjegyzésnyitó szöveg egy szkriptben.</strong> Egy önálló HTML fájlon mértük Chrome 158-ban: ha egy beágyazott szkript szövegként tartalmazza a <code>&lt;!--</code> és a <code>&lt;script</code> jelet, a szkript eleme nem zárul le, és az utána álló bekezdés nem jelenik meg. A jel átírásával a bekezdés megjelent. A prototípus a beágyazott szkriptekben ezt a jelet is átírja.</li>
+  <li><strong>Ha nem készül kép.</strong> A képkivágás hibáját előidézve értesítés jelent meg, a vázlat eltűnt, a jelölés bekapcsolva maradt, és az oldalon a jelölések újra látszottak.</li>
+  <li><strong>Böngésző-nagyítás és CSS nagyítás együtt.</strong> 150 százalékos böngésző-nagyítás és 1,3-szoros CSS nagyítás mellett a látható kereten a jelölés 0 képpont eltéréssel ült. A látható terület alá került kereten a rajz 0,4 másodperc után még a régi helyén állt, 2,9 másodperc után a helyén volt.</li>
+  <li><strong>A képnéző a közös részekkel ugyanúgy működik.</strong> A képpár jelölésének rajzolása, mentése és kiválasztása a közös részekre átállás után is ugyanazt adta.</li>
+</ul>

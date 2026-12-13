@@ -1,0 +1,157 @@
+<h1>Bővítmény</h1>
+<p class="lede">A Review Desk Chrome-bővítménye két dolgot ad. Valódi képernyőképet készít, amikor egy HTML tételen megjelölsz valamit. És élő oldalról is beküldhetsz vele képet és megjegyzést a szerverre. A bővítmény kötelező, és csak a Chrome támogatott.</p>
+
+<h2>Amit eldöntöttél</h2>
+<div class="wide">
+<table>
+  <tr><th>Kérdés</th><th>Döntésed</th></tr>
+  <tr><td>Mivel készüljön a jelölés képe?</td><td>Chrome-bővítménnyel, minden oldalra szóló engedéllyel. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mit mutasson a kép?</td><td>Képernyőképet arról, amit látsz, a görgetősávval. <span class="src asked">kérted</span></td></tr>
+  <tr><td>Mikor készüljön a kép?</td><td>A kijelölés pillanatában. A megjegyzést utána írod. <span class="src asked">kérted</span></td></tr>
+  <tr><td>Melyik böngésző, és kell-e a bővítmény?</td><td>Csak a Chrome támogatott, és a bővítmény kötelező. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Küldhetsz-e be élő oldalról?</td><td>Igen, képet és megjegyzést a szerverre. Beküldéskor megadhatod, mihez tartozik, de nem kötelező. Ami nincs megadva, a nem hozzárendeltek közé kerül. Onnan az agent vagy te rendeled hozzá. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mi készül el ebből most?</td><td>A terv és a prototípus. A prototípus bővítménye az app jelöléseinek képét készíti. Az élő oldali jelölés és beküldés a terv része, makettel. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Hol éljen a kód?</td><td>A <code>docs/extension</code> mappában. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Legyen-e indítóparancs?</td><td>Igen: külön Chrome-ablakot nyit, betölti a bővítményt, és megnyitja a prototípust. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Hogyan kerül a bővítmény a mindennapi Chrome-odba?</td><td>Egy előre megírt cua-driver szkripttel, amely elemre kattint, nem képernyő-koordinátára. <span class="src decided">döntötted</span> A szkript később készül, ebben a körben nincs megírva.</td></tr>
+</table>
+</div>
+
+<h2>Miért bővítmény készíti a képet</h2>
+<ul>
+  <li><strong>Egy weboldal nem tud képernyőképet készíteni engedélykérés nélkül.</strong> A böngésző saját képernyőrögzítője minden képnél megkérdez, és megosztás-sávot tesz ki.</li>
+  <li><strong>Az oldalon belül rajzoló könyvtár nem képernyőkép.</strong> Újrarajzolja az oldalt, és a görgetősáv nincs rajta. A prototípus korábban ilyet használt, ezt váltja le a bővítmény.</li>
+  <li><strong>A bővítmény a fül valódi képét kapja meg.</strong> A Chrome <code>captureVisibleTab</code> hívása azt adja vissza, ami a fülön látszik, a görgetősávokkal együtt, extra sáv nélkül. Te mutattál rá, hogy a GoFullPage bővítmény is így dolgozik.</li>
+  <li><strong>Engedély:</strong> a hívás kattintás nélkül csak a minden oldalra szóló engedéllyel megy. <span class="src measured">mértük</span> egyetlen címre szóló engedéllyel a Chrome ezt a hibát adta: „Either the '&lt;all_urls&gt;' or 'activeTab' permission is required.” Ugyanezt írja az <a href="https://github.com/teKsafari/toolbar">open-toolbar</a> forráskódja és a <a href="https://developer.chrome.com/docs/extensions/reference/api/tabs">Chrome dokumentációja</a>.</li>
+</ul>
+
+<h2>1. A jelölés képe a felületen</h2>
+<!--DIAGRAM:mark-html-->
+<p><strong>User story.</strong> Az agent elküldi a Zöldpolc kosár oldal kattintható prototípusát. Megnyitod 390 képpont szélesen. Az oldal tetején egy terméklista áll saját görgetősávval, legörgetsz benne a huszadik sorig.</p>
+<ol>
+  <li>Bekapcsolod a „Jelölés rajzolása” gombot, és rákattintasz a huszadik sorra.</li>
+  <li><strong>A program ekkor:</strong> a beágyazott oldal szkriptje elrejti a saját rajzát, a felület képet kér a bővítménytől, a bővítmény lefényképezi a fület, a felület pedig kivágja belőle a keret látható részét.</li>
+  <li>A megjegyzés űrlapja már a képpel jelenik meg. A képen a lista a 18. és a 22. sor között áll, a lista és az oldal görgetősávja is látszik, a piros keret a huszadik soron van.</li>
+  <li>Megírod a megjegyzést, és megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet a kijelöléskor láttál. Új kép nem készül.</li>
+</ol>
+<figure><img src="img/bovitmeny-jeloles-kep.png" alt="A megjelölt HTML oldal képe: egy görgethető terméklista a huszadik sorral, a lista és az oldal görgetősávjával." loading="lazy"><figcaption>A bővítmény képe a prototípusból: azt mutatja, amit a keretben láttál, a két görgetősávval. A rajzoló réteg kerete nincs rajta.</figcaption></figure>
+<ul>
+  <li><strong>Amíg a kép készül:</strong> az űrlap helyén váz látszik, a megjegyzés mezője és a „Mentés” nem nyomható. A félkész jelölés ilyenkor is félkésznek számít: a döntés gombjai tiltva vannak, a másik képernyőre vivő vezérlő előbb megkérdez. A „Mégse” eldobja a jelölést, a később megérkező kép nem kerül sehová.</li>
+  <li><strong>Ha a kép nem készül el:</strong> a jelölés eldobódik, a jelölő mód bekapcsolva marad, és értesítés jelenik meg: „Nem sikerült képet készíteni”. Az értesítés egy mondatban megmondja az okot. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Bővítmény nélkül:</strong> a HTML tételen a „Jelölés rajzolása” gomb nem nyomható, és a felület kiírja: „A jelöléshez bővítmény kell”. A meglévő jelölések látszanak, a kép, a szöveg, a videó és a sorozat jelölése ugyanúgy működik.</li>
+  <li><strong>Ha a bővítmény megvan, de a felület címét nem szolgálja ki:</strong> a gomb ugyanúgy nem nyomható, a felirat viszont más: „A bővítmény ezt a címet nem szolgálja ki”, alatta azzal, hogy a prototípust az indítóparanccsal kell megnyitni. <span class="src invented">mi találtuk ki</span></li>
+</ul>
+<div class="wide">
+<table>
+  <tr><th>Miért nem készült kép</th><th>Mit ír ki az értesítés</th></tr>
+  <tr><td>A bővítmény három másodpercen belül nem válaszolt.</td><td>„A bővítmény nem válaszolt időben.”</td></tr>
+  <tr><td>A bővítmény a felület címét nem szolgálja ki.</td><td>„A bővítmény ezt a címet nem szolgálja ki.”</td></tr>
+  <tr><td>A keretből semmi nem látszik a képernyőn.</td><td>„A keretből most semmi nem látszik a képernyőn.”</td></tr>
+  <tr><td>A kapott képet nem lehet betölteni vagy kivágni.</td><td>„A képet nem sikerült feldolgozni.”</td></tr>
+  <tr><td>A felület füle nincs elöl az ablakában.</td><td>„A kép csak akkor készül el, ha ez a fül van elöl.”</td></tr>
+  <tr><td>Túl sok kép vár egyszerre.</td><td>„Túl sok kép készül egyszerre. Próbáld újra.”</td></tr>
+  <tr><td>Bármi más, például a Chrome hibát adott.</td><td>„A böngésző nem adott képet.”</td></tr>
+</table>
+</div>
+<p>A hét mondat: <span class="src invented">mi találtuk ki</span></p>
+<div class="wide">
+<table>
+  <tr><th>Mit mértünk a prototípuson a valódi bővítménnyel</th><th>Eredmény</th></tr>
+  <tr><td>A kép megvan, mielőtt megjegyzést írnál.</td><td>Igen. Egy kép körülbelül 40 ezredmásodperc alatt készült el.</td></tr>
+  <tr><td>A megjelölt sor helye a képen és a keretben.</td><td>Egyezik: 92 képponttal a keret teteje alatt, mindkét helyen.</td></tr>
+  <tr><td>150 százalékos böngésző-nagyítás.</td><td>A kép 585 képpont széles a 390 képpontos keretről, a sor és a piros keret helye egyezik.</td></tr>
+  <tr><td>Két HTML egymás mellett, jelölés a második oldalon.</td><td>A megjelölt terület és a piros keret egyezik.</td></tr>
+  <tr><td>A változat nagyított ablaka.</td><td>A megjelölt terület és a piros keret egyezik.</td></tr>
+  <tr><td>A keret félig kilóg a felület látható részéből.</td><td>A kép csak a látható részt mutatja, a megjelölt terület és a piros keret egyezik.</td></tr>
+  <tr><td>Lassú kép (négy másik kép vár előtte), közben „Mégse”.</td><td>A jelölés eldobódott, a később megérkező kép nem jelent meg.</td></tr>
+  <tr><td>Bővítmény nélkül.</td><td>A gomb tiltva, a felirat megjelent, kattintásra nem lett jelölés.</td></tr>
+</table>
+</div>
+<p><span class="src measured">mértük</span> fej nélküli Chrome 158-ban, macOS-en, a lefordított prototípuson és a lefordított bővítménnyel. Valódi ablakban, kézzel nem mértük: ezt az indítóparanccsal te tudod kipróbálni.</p>
+
+<h2>2. Beküldés élő oldalról</h2>
+<p>Ez a rész terv. A prototípus bővítményében nincs benne, mert a prototípusnak nincs szervere.</p>
+<!--DIAGRAM:ext-live-->
+<p><strong>User story.</strong> A webáruház élő oldalán böngészel, és észreveszed, hogy a kosár ikon számlálója lelóg a fejlécről. Nincs nyitva hozzá tétel a Review Deskben.</p>
+<ol>
+  <li>Megnyitod a bővítmény oldalpaneljét a Chrome eszköztáráról.</li>
+  <li>Bekapcsolod a jelölést, és rákattintasz a számlálóra. Ugyanúgy jelölsz, mint a felületen: elemre kattintasz, vagy területet húzol.</li>
+  <li><strong>A program ekkor:</strong> a bővítmény lefényképezi, amit látsz, és a kép megjelenik a panelen.</li>
+  <li>Megjegyzést írsz: „a számláló lelóg a fejlécről”. Ha kell, további jelölést teszel ugyanarra az oldalra.</li>
+  <li>Megadhatod, mihez tartozik: melyik munkamenethez, melyik issue-hoz. Most nem tudod, ezért üresen hagyod.</li>
+  <li>Megnyomod a „Beküldés” gombot. <strong>A program ekkor:</strong> a bővítmény elküldi a szervernek az oldal címét, a képeket és a megjegyzéseket. A beküldés a „Nem hozzárendelt” csoportba kerül.</li>
+  <li>Később a felület „Beküldések” képernyőjén hozzárendeled a SHOP-101 issue-hoz. Vagy az agent kérdezi le a nem hozzárendelteket, és ő rendeli hozzá.</li>
+</ol>
+<figure><img src="img/bovitmeny-elo-oldal.png" alt="Makett: balra egy webáruház kosár oldala, a fejlécről lelógó számlálón piros kerettel. Jobbra a bővítmény oldalpanelje a jelölés képével, a megjegyzéssel, két nem kötelező választómezővel és a Beküldés gombbal." loading="lazy"><figcaption>Makett az 5. lépésről, a prototípus shadcn elemeiből. Balra az élő oldal a jelöléssel, jobbra a bővítmény oldalpanelje. A panel elrendezése: <span class="src invented">mi találtuk ki</span></figcaption></figure>
+<!--DIAGRAM:submission-assign-->
+<ul>
+  <li><strong>Mihez rendelhető:</strong> ahhoz, amihez egy tétel a tervben ma is tartozik: munkamenethez és issue-hoz. Az oldal címét a bővítmény maga tölti ki.</li>
+  <li><strong>Egy beküldés több jelölést is vihet</strong> ugyanarról az oldalról. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Csak szerver módban:</strong> standalone módban nincs szerver, amelyhez a bővítmény kapcsolódhatna. <span class="src decided">döntötted</span> a teljes folyamat jóváhagyásakor.</li>
+  <li><strong>A panel a Chrome oldalpanelje,</strong> shadcn elemekből. A felugró ablak erre nem jó, mert az első oldalkattintásra bezárul. <span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/extensions/develop/ui/add-popup">Chrome dokumentációja</a>, az <a href="https://developer.chrome.com/docs/extensions/reference/api/action">action leírása</a> és az <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/user_interface/Popups">MDN</a> szerint. Az oldalpanel rendes bővítményoldal, és nyitva marad, amíg az oldalon kattintasz. <span class="src unverified">ellenőrizetlen</span> Két forrás írja, mindkettő a Chrome csapaté: a <a href="https://developer.chrome.com/docs/extensions/reference/api/sidePanel">leírás</a> és a <a href="https://developer.chrome.com/blog/extension-side-panel-launch">bejelentés</a>.</li>
+  <li><strong>Amit az élő oldalon nem lehet lefényképezni:</strong> a Chrome saját oldalait, a Chrome boltot és más bővítmények oldalait. <span class="src measured">igazolt</span> a <a href="https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/permissions/permissions_data.cc">Chromium forrása</a> szerint.</li>
+</ul>
+<p><span class="src measured">mértük</span> egy eldobható próbával, hogy a lánc végigmegy: élő oldal, bővítmény, kép, beküldés egy helyi szerverre. A szerver megkapta az oldal címét, a megjegyzést és a képet.</p>
+
+<h2>Kiben bízik a bővítmény</h2>
+<p>A bővítmény minden oldal képét le tudja fényképezni, ezért négy szabály dönt arról, kinek készít képet. <span class="src invented">mi találtuk ki</span></p>
+<div class="wide">
+<table>
+  <tr><th>Szabály</th><th>Mit véd</th><th>Mérés</th></tr>
+  <tr><td>Csak a Review Desk felületének címéről jövő kérésre válaszol. A prototípusban ez a gép helyi címe.</td><td>Egy idegen weboldal nem kérhet képet a képernyődről.</td><td><span class="src measured">mértük</span> a felület kérésére kép jött.</td></tr>
+  <tr><td>Csak annak a fülnek készít képet, amelyik elöl van az ablakában. Ezt a kérés érkezésekor, közvetlenül a kép előtt és a kép után is megnézi.</td><td>Egy háttérben nyitva hagyott helyi oldal nem kaphatja meg annak a fülnek a képét, amelyet éppen nézel.</td><td><span class="src measured">mértük</span> elöl lévő fülről kép jött. Háttérben lévő fülről, miközben egy másik oldal volt elöl, hiba jött kép nélkül.</td></tr>
+  <tr><td>Csak a fül saját oldalának válaszol. Keretből jövő kérést elutasít, a tétel keretéből jövőt is.</td><td>Egy beküldött HTML oldal szkriptje nem kérhet képet, és egy idegen oldal sem kérhet képet úgy, hogy a felületet keretbe teszi.</td><td><span class="src measured">mértük</span> a tétel keretéből és egy homokozós keretből indított kérésre is elutasítás jött.</td></tr>
+  <tr><td>Élő oldalon csak a bővítmény saját panelje indíthat képet és beküldést. A szerver címe a bővítmény beállításából jön.</td><td>Egy élő oldal nem küldhet be a nevedben, és nem irányíthatja máshová a beküldést.</td><td>Terv, a prototípusban nincs.</td></tr>
+</table>
+</div>
+
+<h2>Korlát: két kép másodpercenként</h2>
+<ul>
+  <li><strong>A Chrome szabálya:</strong> egy bővítmény másodpercenként legfeljebb két képet kérhet. A harmadik hibát ad. <span class="src measured">igazolt</span> a <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/common/extensions/api/tabs.json">Chromium forrása</a> szerint, és <span class="src measured">mértük</span>.</li>
+  <li><strong>A bővítmény sorba állítja a kéréseket,</strong> így a harmadik kép nem hibát ad, csak később készül el. Két kép után 1050 ezredmásodpercet vár, mert a Chrome a saját óráján számol. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> öt egyszerre indított kérésből mind az öt kép elkészült: kettő azonnal, kettő körülbelül 1,1 másodperc múlva, az ötödik 2,1 másodperc múlva.</li>
+  <li><strong>A sor nem nőhet akármeddig.</strong> A felület három másodpercig vár egy képre. Ha egy kép csak a kérés után több mint 2,5 másodperccel indulhatna, a bővítmény nem állítja sorba, hanem azonnal hibát ad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> hét egyszerre indított kérésből hat kép készült el, a hetedik azonnal hibát kapott. Miután a sor kiürült, a következő kérésre megint kép jött.</li>
+</ul>
+
+<h2>Hogyan kerül a bővítmény a Chrome-ba</h2>
+<!--DIAGRAM:ext-install-->
+<div class="wide">
+<table>
+  <tr><th>Út</th><th>Mit kell tenned</th><th>Forrás</th></tr>
+  <tr><td>Az MCP által nyitott ablak</td><td>Semmit. Az MCP saját profillal indítja a Chrome-ot, és minden indításkor betölti a bővítményt.</td><td><span class="src measured">mértük</span> a betöltés így működik. Ugyanazt a profilt betöltés nélkül újraindítva a bővítmény nincs ott, ezért kell minden indításkor.</td></tr>
+  <tr><td>A mindennapi Chrome-od, kézzel</td><td>A bővítmények oldalán bekapcsolod a fejlesztői módot, és a „Kicsomagolt bővítmény betöltése” gombbal kiválasztod a mappát.</td><td><span class="src unverified">ellenőrizetlen</span> A Chrome fejlesztői dokumentációja írja le, megerősítést nem gyűjtöttünk, és kézzel nem próbáltuk.</td></tr>
+  <tr><td>A mindennapi Chrome-od, szkripttel</td><td>Egy előre megírt cua-driver szkript kattintja végig ugyanezt, elemre mutatva.</td><td><span class="src decided">döntötted</span> A szkript később készül.</td></tr>
+  <tr><td>Chrome bolt, nem listázott tétel</td><td>A linkjéről telepíted. A bolt átnézi, és a minden oldalra szóló engedély miatt az átnézés tovább tarthat.</td><td><span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/webstore/review-process">bolt átnézési leírása</a> szerint.</td></tr>
+</table>
+</div>
+<p>Parancssorból a mindennapi Chrome-profilba nem lehet bővítményt telepíteni. A <code>--load-extension</code> kapcsolót a márkás Chrome figyelmen kívül hagyja. <span class="src measured">mértük</span> friss profillal a kapcsoló nem töltötte be a bővítményt.</p>
+
+<h2>Az indítóparancs</h2>
+<p><strong>User story.</strong> Ki akarod próbálni a prototípust a bővítménnyel, telepítés nélkül.</p>
+<ol>
+  <li>A <code>docs/prototype</code> mappában lefuttatod: <code>npm install</code>, majd <code>npm run build</code>.</li>
+  <li>A <code>docs/extension</code> mappában lefuttatod: <code>npm install</code>, majd <code>npm run open</code>.</li>
+  <li><strong>A program ekkor:</strong> lefordítja a bővítményt, a gép helyi címén kiszolgálja a prototípust, külön Chrome-ablakot nyit saját, ideiglenes profillal, betölti a bővítményt, és megnyitja a prototípust.</li>
+  <li>A megnyílt ablakban a „Kosár oldal: kattintható prototípus” tételnél jelölsz, és a kép elkészül.</li>
+  <li>Kilépsz ebből a Chrome-ból, vagy a terminálban megnyomod a <kbd>Ctrl</kbd> és a <kbd>C</kbd> billentyűt. <strong>A program ekkor:</strong> leállítja a kiszolgálást, törli az ideiglenes profilt, és 0 kóddal kilép.</li>
+</ol>
+<p><span class="src measured">mértük</span> a parancsot a valódi Chrome 158-cal, fej nélkül futtatva: a megnyitott lapon a bővítmény válaszolt és képet adott, a Chrome bezárása és a megszakítás után is 0 kóddal lépett ki, és az ideiglenes profil mappája eltűnt. Látható ablakkal nem próbáltuk.</p>
+<p>A prototípus fájlként vagy egy másik gép címéről megnyitva is működik, de ott a HTML tétel jelölése tiltva van, mert a bővítmény csak a gép helyi címéről jövő kérésre válaszol. A sima megjegyzés ott is menthető. <span class="src measured">mértük</span></p>
+
+<h2>Miből épül</h2>
+<div class="wide">
+<table>
+  <tr><th>Rész</th><th>Választás</th><th>Forrás</th></tr>
+  <tr><td>Keretrendszer</td><td>WXT (MIT licenc). A prototípus bővítménye ezzel épül.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban. <span class="src measured">igazolt</span> él és karbantartott: <a href="https://github.com/wxt-dev/wxt">tároló</a>, <a href="https://www.npmjs.com/package/wxt">npm</a>, <a href="https://github.com/wxt-dev/wxt/releases">kiadások</a>.</td></tr>
+  <tr><td>A bővítmény felülete</td><td>A Chrome oldalpanelje, shadcn elemekből.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban.</td></tr>
+  <tr><td>Jelölés az élő oldalon</td><td>A prototípus meglévő jelölője: ugyanaz a szkript, amely a tétel keretében rajzol.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban.</td></tr>
+  <tr><td>Minta, amelyből tanultunk</td><td>Az <a href="https://github.com/teKsafari/toolbar">open-toolbar</a> ugyanezt a láncot járja végig: jelölés, kép a fülről, beküldés saját szerverre. Alapnak nem jó, mert a felülete nem shadcn.</td><td>A projekt saját tárolója, egy forrás.</td></tr>
+</table>
+</div>
+
+<h2>Amit nem mértünk</h2>
+<ul>
+  <li><strong>Valódi Chrome-ablak, valódi kattintás.</strong> Minden mérés fej nélküli Chrome-ban készült. <span class="src unverified">ellenőrizetlen</span></li>
+  <li><strong>A macOS eltűnő görgetősávja.</strong> Érintőpaddal a sáv csak görgetés közben látszik. A kép azt mutatja, ami a képernyőn van, tehát ilyenkor a sáv a képen sincs ott. <span class="src unverified">ellenőrizetlen</span></li>
+  <li><strong>A kézzel betöltött bővítmény sorsa Chrome-frissítés után.</strong> Két külső oldal állítja, hogy a Chrome kikapcsolhatja. Elsődleges forrást nem találtunk. <span class="src unverified">ellenőrizetlen</span></li>
+  <li><strong>Más böngésző.</strong> Csak a Chrome támogatott, másban nem mértünk.</li>
+</ul>

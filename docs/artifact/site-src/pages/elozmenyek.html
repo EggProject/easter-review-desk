@@ -1,0 +1,60 @@
+<h1>Előzmények</h1>
+<p class="lede">Mit tudnak a meglévő eszközök, és miből tanul a terv. Két rész: minták bevált termékekből, és olyan eszközök, amelyek már ma agent és ember közé állnak.</p>
+
+<p><span class="src unverified">ellenőrizetlen</span> Ezen a lapon minden állítás a gyártó vagy a projekt saját oldaláról jön, független megerősítés nélkül. A „nem” a táblázatban azt jelenti, hogy az elolvasott oldal nem említi, nem azt, hogy bizonyítottan nincs.</p>
+
+<h2>Minták, amelyeket a terv átvesz</h2>
+<div class="wide">
+<table>
+  <tr><th>Minta</th><th>Hol láttuk</th><th>Hol van a tervben</th></tr>
+  <tr><td>Két kép három módon: egymás mellett, húzóval, áttűnéssel.</td><td><a href="https://docs.github.com/en/repositories/working-with-files/using-files/working-with-non-code-files">GitHub képösszehasonlító</a></td><td>Képpár képernyő, nézetváltó.</td></tr>
+  <tr><td>Kiemelt különbség, amely ki-be kapcsolható.</td><td><a href="https://www.chromatic.com/docs/review/">Chromatic</a>, <a href="https://argos-ci.com/docs/review-changes">Argos</a></td><td>Képpár képernyő, különbség mód.</td></tr>
+  <tr><td>Elfogadás és elutasítás egy billentyűvel, lépés a nyilakkal.</td><td><a href="https://www.chromatic.com/docs/quickstart/">Chromatic</a>, <a href="https://argos-ci.com/docs/review-changes">Argos</a></td><td>Sorozat képernyő: <kbd>A</kbd> és <kbd>X</kbd>.</td></tr>
+  <tr><td>Egyforma változások egy sorba vonva, egy döntéssel jóváhagyva.</td><td><a href="https://argos-ci.com/docs/review-changes">Argos</a>, <a href="https://www.browserstack.com/docs/percy/visual-testing-workflows/view-percy-build-results/snapshot-grouping-with-matching-diffs">Percy</a></td><td>Sorozat képernyő: „A többi rendben”.</td></tr>
+  <tr><td>Egy elfogadott kép nem kér új jóváhagyást, amíg nem változik.</td><td><a href="https://www.chromatic.com/docs/quickstart/">Chromatic</a>, <a href="https://www.browserstack.com/docs/percy/visual-testing-workflows/view-percy-build-results/approval">Percy</a></td><td>A korábbi döntést a szerver visszaadja beküldéskor.</td></tr>
+  <tr><td>Megjegyzés egy pontra vagy kijelölt területre.</td><td><a href="https://help.figma.com/hc/en-us/articles/360041068574-Guide-to-comments-in-Figma">Figma</a></td><td>Jelölés rajzolása a képen.</td></tr>
+  <tr><td>Számozott jelölés, amely a megjegyzését emeli ki.</td><td><a href="https://www.markup.io/blog/markup-anything/">MarkUp.io</a>, <a href="https://help.ziflow.com/hc/en-us/articles/30725362495252-Review-proofs">Ziflow</a></td><td>A jelölések számozása és listája.</td></tr>
+  <tr><td>Időpontra mutató megjegyzés videón.</td><td><a href="https://help.frame.io/en/articles/9105251-commenting-on-your-media">Frame.io</a></td><td>Videó képernyő.</td></tr>
+  <tr><td>Döntési lista: elfogadva, elfogadva változtatással, változtatás kell.</td><td><a href="https://help.ziflow.com/hc/en-us/articles/30725362495252-Review-proofs">Ziflow</a></td><td>A döntés három kimenete.</td></tr>
+  <tr><td>Figyelmeztetés, ha újabb változat létezik annál, amit nézel.</td><td><a href="https://vercel.com/docs/comments">Vercel előnézeti megjegyzések</a></td><td>Elavult kép jelzése.</td></tr>
+  <tr><td>Várólista egy billentyűs lépésekkel, <kbd>J</kbd> és <kbd>K</kbd> a mozgás.</td><td><a href="https://linear.app/docs/triage">Linear Triage</a>, <a href="https://linear.app/docs/inbox">Linear Inbox</a></td><td>Várakozók képernyő.</td></tr>
+  <tr><td>Javaslat, amelyet a gazdája egy kattintással elfogad vagy elutasít.</td><td><a href="https://support.google.com/docs/answer/6033474">Google Docs</a>, <a href="https://www.notion.com/help/suggested-edits">Notion</a></td><td>Szöveg képernyő, javaslatok.</td></tr>
+  <tr><td>Kereső és gyorsműveletek egy párbeszédablakban.</td><td><a href="https://ui.shadcn.com/docs/components/command">shadcn Command</a></td><td>A <kbd>⌘K</kbd> kereső.</td></tr>
+</table>
+</div>
+
+<h2>Eszközök agent és ember között</h2>
+<div class="wide">
+<table>
+  <tr><th>Eszköz</th><th>Kép összevetés</th><th>Szöveg összevetés</th><th>Videó</th><th>Az agent jelöl</th><th>Javaslat elfogadása</th><th>Döntések listája</th><th>Várólista</th><th>Több session</th></tr>
+  <tr><td><a href="https://github.com/langchain-ai/agent-inbox">Agent Inbox</a> (archivált)</td><td>nem</td><td>részben</td><td>nem</td><td>nem</td><td>részben</td><td>nem</td><td>igen</td><td>részben</td></tr>
+  <tr><td><a href="https://github.com/backnotprop/plannotator">Plannotator</a></td><td>nem</td><td>igen</td><td>nem</td><td>nem</td><td>részben</td><td>nem</td><td>igen</td><td>igen</td></tr>
+  <tr><td><a href="https://www.agentation.com/mcp">Agentation</a></td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>igen</td><td>igen</td></tr>
+  <tr><td><a href="https://github.com/noopstudios/interactive-feedback-mcp">interactive-feedback-mcp</a></td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td></tr>
+  <tr><td><a href="https://github.com/Minidoracat/mcp-feedback-enhanced">mcp-feedback-enhanced</a></td><td>részben</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>nem</td><td>nem</td></tr>
+  <tr><td><a href="https://github.com/humanlayer/humanlayer">HumanLayer</a></td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>részben</td><td>igen</td></tr>
+  <tr><td><a href="https://github.com/heyderekj/revisemy">ReviseMy</a></td><td>részben</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>részben</td><td>nem</td><td>nem</td></tr>
+  <tr><td><a href="https://github.com/ClickerMonkey/hitloop">hitloop</a></td><td>nem</td><td>részben</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>igen</td><td>nem</td></tr>
+  <tr><td><a href="https://github.com/arvoreeducacao/screenbook">screenbook</a></td><td>igen</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>igen</td><td>nem</td><td>részben</td></tr>
+  <tr><td><a href="https://github.com/flucas96/ui-review">ui-review</a></td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>igen</td><td>igen</td></tr>
+  <tr><td><a href="https://github.com/SpaceParrots/nit">nit</a></td><td>részben</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>részben</td><td>igen</td><td>részben</td></tr>
+  <tr><td>Képösszehasonlító MCP szerverek (öt darab)</td><td>igen, az agentnek</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td><td>nem</td></tr>
+</table>
+</div>
+
+<h2>Amit ebből a terv tanul</h2>
+<ul>
+  <li><strong>Két oszlop üres.</strong> Egyik elolvasott oldal sem ír videó átnézésről, és arról sem, hogy az agent maga jelölne meg helyet azon a képen, amelyet az ember néz. A will-kosar fában mindkettőre volt igény.</li>
+  <li><strong>A legközelebbi rokonok fele-fele megoldások.</strong> A screenbook tud képet összevetni és döntést megőrizni, de nincs várólistája. A Plannotator tud várólistát és több sessiont, de képet nem vet össze.</li>
+  <li><strong>A válasz visszajuttatására két iskola van.</strong> Az Agentation és a hitloop várakozó eszközhívást használ (300 másodperc, illetve 15 perc felső határral). A Plannotator a Claude Code újabb verzióiban lezárja a kört, és a döntést később üzenetként juttatja el.</li>
+  <li><strong>A képösszehasonlító MCP szerverek az agentnek mérnek, nem neked mutatnak.</strong> Különbségképet és számot adnak vissza az agentnek. Emberi átnéző felületről egyik oldala sem ír.</li>
+</ul>
+<p>Ezért a javaslat a saját építés. Az átvétel lehetősége és az érvei a <a href="#nyitott">Nyitott döntések</a> lapon állnak.</p>
+
+<h2>Amit a kutatás nem ért el</h2>
+<ul>
+  <li>A Playwright jelentés képösszehasonlító nézete: az elolvasott két dokumentációs oldal nem írja le.</li>
+  <li>A Happo átnéző felülete: az oldal nem volt elérhető.</li>
+  <li>A Lost Pixel és a Pastel: nem találtunk olvasható termékleírást.</li>
+  <li>A ReviseMy, a hitloop, a screenbook, a ui-review és a nit licence: az elolvasott szövegben nem szerepel.</li>
+</ul>
