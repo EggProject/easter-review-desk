@@ -204,7 +204,7 @@
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje eléri a döntéseidet</strong></td>
-    <td>A csomag külön címről megy ki, és a szerver a válasz fejlécében is homokozót kér (<code>Content-Security-Policy: sandbox</code>). Így az oldal keretben és új fülön megnyitva is elkülönítve fut. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
+    <td>A csomag külön címről megy ki, és a szerver a válasz fejlécében is homokozót kér (<code>Content-Security-Policy: sandbox</code>). A fejléc ugyanazt engedi, mint a keret: a szkript futhat, saját eredetet az oldal nem kap. Így az oldal keretben és új fülön megnyitva is elkülönítve fut. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
     <td><span class="src invented">mi találtuk ki</span> <span class="src measured">igazolt</span> a keret homokozója, és az is, hogy a keret homokozója egyedül nem véd, ha az oldalt külön fülön nyitod meg: ezért kell a külön cím és a fejléc. A HTML szabvány, az MDN és a web.dev írja le.</td>
   </tr>
   <tr>
