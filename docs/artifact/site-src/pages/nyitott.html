@@ -1,5 +1,5 @@
 <h1>Nyitott döntések</h1>
-<p class="lede">Jelenleg nincs nyitott döntés. Ez a lap azt sorolja fel, ami eldőlt, azt, amit az első megvalósítási lépésben ki kell mérni, és azt, ami a repóból még hiányzik.</p>
+<p class="lede">Jelenleg nincs nyitott döntés. Ez a lap azt sorolja fel, ami eldőlt, és azt, ami a repóból még hiányzik.</p>
 
 <h2>Ami eldőlt</h2>
 <div class="wide">
@@ -17,21 +17,9 @@
   <tr><td>Hogyan találja meg a felület egy HTML jelölés elemét a futó oldalon?</td><td>Az elem útvonala alapján, minden szélességen. Az elem mentett szövegét nem veti össze a mostanival. Ha az útvonal nem talál elemet, az oldalon nincs keret, a listában „Most nem látszik” áll, és a jelölés mentett képe megmarad.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Védi-e a felület a döntés megjegyzésének és a hozzászólásnak a félkész szövegét?</td><td>Igen. Mielőtt másik képernyőre lépsz, megkérdez. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mi történik, ha a sorozat egy megjelölt képére „Rendben” jelzést adsz?</td><td>A felület megkérdezi, törlöd-e a kép megjegyzését és a saját jelöléseidet. Igenre törlődnek, és a kép „Rendben” lesz.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Jelzi-e a szerver, ha egy kép régebbi a kódnál, amit mutat?</td><td>Nem. A kép frissessége az agent felelőssége: a skill kimondja, hogy ha egy kép régebbi a kódnál, az agent jelzi a kérdésben.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
-</table>
-</div>
-
-<h2>Amit az első megvalósítási lépésben ki kell mérni</h2>
-<p>Ezek olyan feltételezések, amelyekre a terv épít, de nincs mögöttük elég forrás. Ha bármelyik megbukik, a tartalék úttal együtt visszakerül hozzád.</p>
-<div class="wide">
-<table>
-  <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
-  <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
-  <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
-  <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely nem éri el a felület adatait.</td></tr>
-  <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>
-  <tr><td>Megállapítható, hogy egy kép régebbi a kódnál.</td><td>A kép fájlidejét és a megadott commit idejét vetjük össze valódi képeken.</td><td>Az agent maga jelzi a kép commitját, a program csak azt mutatja, eltér-e a mostanitól.</td></tr>
 </table>
 </div>
 

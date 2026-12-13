@@ -68,8 +68,10 @@ description: &gt;-
 6. Offer options. Say in one sentence what each one means, and flag the one
    you recommend.
 7. Many similar pictures go into one batch review, not into many reviews.
-8. Read the warnings in the result. A width mismatch or a stale picture
-   means the picture is wrong: retake it and send a new round.
+8. Read the warnings in the result. A width mismatch means the picture is
+   wrong: retake it and send a new round. Nothing checks how old a picture
+   is: that is your job. Take each picture from the code you ask about,
+   and if a picture is older than that code, say so in the question.
 9. Follow the review. Right after review_send, call review_follow with the
    review id. It returns at once, so go on with other work. The user's
    answer arrives by itself as the result of that call. When it arrives,
@@ -90,9 +92,6 @@ description: &gt;-
   ask the same thing in the chat, and do not call review_get in a loop.
 - A comment without a decision. The follow ends with the user's comment.
   Answer with review_annotate and call review_follow again.
-- Following from a subagent. In a subagent review_follow can hold the
-  call until the user answers. Use review_get there unless you mean to
-  wait.
 
 ## Verification
 - After review_send: the result has an id and no warnings.
@@ -154,9 +153,11 @@ description: &gt;-
 6. Adj lehetőségeket. Egy mondatban mondd meg, mit jelent mindegyik, és
    jelöld meg azt, amelyiket ajánlod.
 7. Sok hasonló kép egy sorozat tételbe megy, nem sok külön tételbe.
-8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése vagy
-   egy elavult kép azt jelenti, hogy a kép hibás: készítsd el újra, és
-   küldj új kört.
+8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése azt
+   jelenti, hogy a kép hibás: készítsd el újra, és küldj új kört. Azt, hogy
+   egy kép mennyire friss, semmi nem ellenőrzi: ez a te dolgod. Minden
+   képet abból a kódból készíts, amelyről kérdezel, és ha egy kép régebbi
+   annál a kódnál, mondd meg a kérdésben.
 9. Kövesd a tételt. Közvetlenül a review_send után hívd a review_follow
    eszközt a tétel azonosítójával. Azonnal visszatér, ezért haladj más
    munkával. A user válasza magától megérkezik ennek a hívásnak az
@@ -182,9 +183,6 @@ description: &gt;-
 - Megjegyzés döntés nélkül. A követés a user megjegyzésével zárul.
   Válaszolj a review_annotate eszközzel, és hívd újra a review_follow
   eszközt.
-- Követés subagentből. Subagentben a review_follow addig tarthatja a
-  hívást, amíg a user nem válaszol. Ott a review_get eszközt használd,
-  hacsak nem várni akarsz.
 
 ## Ellenőrzés
 - A review_send után: az eredményben van azonosító, és nincs
@@ -204,8 +202,8 @@ description: &gt;-
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
   <tr><td>Kövesd a tételt a <code>review_follow</code> eszközzel, ne várj, és ne kérdezgess.</td><td><span class="src decided">döntötted</span></td></tr>
-  <tr><td>Subagentben a követés a válaszig tarthatja a hívást.</td><td><span class="src unverified">ellenőrizetlen</span> A Claude Code dokumentációja írja így, két független megerősítés nélkül. A forrása a <a href="#forrasok">Források</a> lapon áll.</td></tr>
   <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
+  <tr><td>A kép frissessége az agent dolga, és ha a kép régebbi a kódnál, jelzi.</td><td><span class="src decided">döntötted</span> <span class="src measured">mértük</span> C2-E04, C5-E19, C7-E05, WB1-E02: elavult képernyőképek.</td></tr>
   <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
   <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>
   <tr><td>Olvasd el a korábbi köröket.</td><td><span class="src measured">mértük</span> C6-E02, C7-E20: elutasított változatot kaptál újra.</td></tr>

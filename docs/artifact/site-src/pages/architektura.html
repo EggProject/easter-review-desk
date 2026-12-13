@@ -53,8 +53,8 @@
   <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja. Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén.</td>
-    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut.</td>
+    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
+    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja.</td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
@@ -79,12 +79,12 @@
   <tr>
     <td><strong>Ablaknyitó</strong></td>
     <td>Az MCP keret nélküli böngészőablakot nyit a szerver címén (Chromium <code>--app</code> mód).</td>
-    <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td>
+    <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. A Claude Code dokumentációja szerint a helyi MCP a homokozón kívül fut, a te jogaiddal, tehát ablakot is nyithat. <span class="src unverified">ellenőrizetlen</span> ezt csak a dokumentáció írja, független megerősítést nem gyűjtöttünk.</td>
   </tr>
   <tr>
     <td><strong>Értesítő</strong></td>
-    <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak vagy a helyi MCP adja.</td>
-    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src unverified">ellenőrizetlen</span> A módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</td>
+    <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak adja a böngésző értesítésével, a háttérből is. Ehhez egyszer engedélyezned kell az ablakban, és a szerver címének <code>localhost</code> vagy HTTPS címnek kell lennie. Sima <code>http</code> címen, másik gépről a böngésző nem ad értesítést, ott csak a számláló nő.</td>
+    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src measured">igazolt</span> a böngésző értesítése és a feltétele: az MDN, a W3C és a web.dev szerint. <span class="src invented">mi találtuk ki</span> hogy az MCP saját értesítése nem készül.</td>
   </tr>
 </table>
 </div>
@@ -204,8 +204,8 @@
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje eléri a döntéseidet</strong></td>
-    <td>A csomag elkülönített címről és homokozóban fut, keretben és új fülön is. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
-    <td><span class="src invented">mi találtuk ki</span> A keret homokozója <span class="src measured">igazolt</span>: a HTML szabvány, az MDN és a web.dev írja le. Az új fülön megnyitott oldal elkülönítése <span class="src unverified">ellenőrizetlen</span>, az első megvalósítási lépésben ki kell mérni.</td>
+    <td>A csomag külön címről megy ki, és a szerver a válasz fejlécében is homokozót kér (<code>Content-Security-Policy: sandbox</code>). Így az oldal keretben és új fülön megnyitva is elkülönítve fut. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
+    <td><span class="src invented">mi találtuk ki</span> <span class="src measured">igazolt</span> a keret homokozója, és az is, hogy a keret homokozója egyedül nem véd, ha az oldalt külön fülön nyitod meg: ezért kell a külön cím és a fejléc. A HTML szabvány, az MDN és a web.dev írja le.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje hamis jelölést küld a felületnek</strong></td>

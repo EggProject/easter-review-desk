@@ -114,10 +114,10 @@ flowchart TD
     N -->|nem| W(["Hiba: melyik név hiányzik a zipből. Semmi nem jön létre"])
     N -->|igen| C{"Van review_id?"}
     C -->|nem| D["Új tétel jön létre, 1. kör"]
-    C -->|igen| E{"A tétel létezik, és ennek a sessionnek a tétele?"}
+    C -->|igen| E{"A tétel létezik?"}
     E -->|nem| Y(["Hiba az okkal"])
     E -->|igen| F["Új kör ugyanazon a tételen, az állapot újra: rád vár"]
-    D --> G["Mérés: a képek valós szélessége, magassága, a fájl kora"]
+    D --> G["Mérés: a képek valós szélessége és magassága"]
     F --> G
     G --> H["Korábbi döntések keresése"]
     H --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, megnyílt-e az ablak"])
@@ -127,7 +127,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["review_follow hívás"] --> B{"A tétel létezik, és ennek a sessionnek a tétele?"}
+    A["review_follow hívás"] --> B{"A tétel létezik?"}
     B -->|nem| X(["Hiba az okkal"])
     B -->|igen| C{"Van válaszod, amelyet az agent még nem kapott meg?"}
     C -->|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])

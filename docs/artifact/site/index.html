@@ -178,7 +178,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <ul>
       <li><a href="#shadcn">shadcn elemek</a>: miből épül a felület.</li>
       <li><a href="#elozmenyek">Előzmények</a>: mit tudnak a meglévő eszközök.</li>
-      <li><a href="#nyitott">Nyitott döntések</a>: ami eldőlt, és amit még ki kell mérni.</li>
+      <li><a href="#nyitott">Nyitott döntések</a>: ami eldőlt, és ami a repóból még hiányzik.</li>
       <li><a href="#forrasok">Források</a>: mi igazolt és mi nem.</li>
     </ul>
   </div>
@@ -410,7 +410,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">B3</td><td>Az agent a döntésedet a jelöléseiddel és megjegyzéseiddel együtt kapja vissza, közvetítő nélkül.</td><td><span class="src measured">mértük</span></td><td>W22a-E11, W23-E04, W27-E18: a reakciód a koordinátoron át, prózában, döntésszámokkal érkezett a munkáshoz.</td></tr>
   <tr><td class="mono">B4</td><td>Az agent le tudja kérdezni a korábbi döntéseket, mielőtt kérdez.</td><td><span class="src measured">mértük</span></td><td>C7-E17, C7-E23: már megválaszolt kérdés újra. C6-E01: a döntés kézi másolása három helyre.</td></tr>
   <tr><td class="mono">B5</td><td>A szerver ellenőrzi a kép valós szélességét, és jelzi az eltérést.</td><td><span class="src measured">mértük</span></td><td>C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek, amelyek csak megnyitáskor derültek ki.</td></tr>
-  <tr><td class="mono">B6</td><td>A szerver jelzi, ha a kép régebbi a kódnál, amit mutat.</td><td><span class="src measured">mértük</span></td><td>C2-E04, C5-E19, C7-E05, WB1-E02: elavult képernyőképek.</td></tr>
+  <tr><td class="mono">B6</td><td>A kép frissessége az agent felelőssége: ha egy kép régebbi a kódnál, amit mutat, az agent jelzi a kérdésben. A szerver ezt nem vizsgálja.</td><td><span class="src decided">döntötted</span></td><td>C2-E04, C5-E19, C7-E05, WB1-E02: elavult képernyőképek.</td></tr>
   <tr><td class="mono">B7</td><td>Több session küld egyszerre, és mindegyik a saját tételeire kap választ.</td><td><span class="src measured">mértük</span></td><td>44 munkás és 1 koordinátor dolgozott egyszerre.</td></tr>
   <tr><td class="mono">B8</td><td>Az MCP egy vékony skillt szolgál ki, amely megmondja az agentnek, hogyan használja.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben, a mi-artifacts MCP mintájára.</td></tr>
   <tr><td class="mono">B10</td><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td><td><span class="src decided">döntötted</span> <span class="src asked">kérted</span></td><td>Döntés és kérés a terv készítése közben.</td></tr>
@@ -573,7 +573,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Várakozók.</strong> A <kbd>J</kbd> és <kbd>K</kbd> billentyűvel lépkedj a sorok között, jobbra az előnézet követ. Váltsd a csoportosítást Issue-ról Session-re. Írd a keresőbe: „nyíl”.</li>
   <li><strong>Képpár.</strong> Nyisd meg a „Termékkártya: az ár helye” tételt. Válts szélességet, majd nézetet: Húzó, Áttűnés, Különbség. Vidd az egeret a számozott jelölésekre.</li>
   <li><strong>Saját jelölés.</strong> Ugyanott kapcsold be a „Jelölés rajzolása” gombot, húzz keretet a képre, és írj hozzá egy mondatot. A megjegyzés mezője alatt, a „Mentés” gomb mellett válassz színt: a keret és a jelölés száma ezzel a színnel jelenik meg.</li>
-  <li><strong>Figyelmeztetés.</strong> A „Pénztár 1. lépés” tételnél a 390-es szélességen a kép fölött látod, hogy a kép elavult, és a szélessége eltér a megadottól.</li>
+  <li><strong>Figyelmeztetés.</strong> A „Pénztár 1. lépés” tételnél a 390-es szélességen a kép fölött látod, hogy a szélessége eltér a megadottól.</li>
   <li><strong>Döntés.</strong> Válassz javaslatot, írj megjegyzést, és nyomd meg az „Elfogadom változtatással” gombot. Az app a következő várakozó tételre lép, a döntés pedig megjelenik a Döntések között.</li>
   <li><strong>Változatok.</strong> A „Lapozó nyíl a termék-körhintán” tételnél három változat áll a mostani állapot mellett. A „Nagyítás” gombbal a változatot a mostani állapottal veted össze. A „Körök” fülön ott az első kör az elutasítással.</li>
   <li><strong>Szöveg.</strong> A „Szállítási díj szövege a pénztárban” tételnél a két szöveg eltérése szavanként kiemelve látszik.</li>
@@ -640,7 +640,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <figure><img src="img/varakozok.png" alt="A Várakozók képernyő: balra oldalsáv, középen issue szerint csoportosított lista, jobbra a kijelölt tétel előnézete." loading="lazy"><figcaption>Minden, ami rád vár, issue szerint csoportosítva. Jobbra a kijelölt tétel előnézete a javaslatokkal.</figcaption></figure>
 <ul>
   <li><strong>Mire való:</strong> egy helyen látod, mi vár rád, melyik sessiontől, mióta. Innen nyitsz meg egy tételt.</li>
-  <li><strong>Amit a sor mutat:</strong> a képek kicsiben, a cím, a kérdés, a fajta, az issue, a session, mióta vár, hányadik kör, és figyelmeztetés, ha a kép elavult vagy a szélessége eltér.</li>
+  <li><strong>Amit a sor mutat:</strong> a képek kicsiben, a cím, a kérdés, a fajta, az issue, a session, mióta vár, hányadik kör, és figyelmeztetés, ha a kép szélessége eltér.</li>
   <li><strong>shadcn elemek:</strong> Sidebar (a <code>sidebar-07</code> blokk), Resizable, Item, Badge, Toggle Group, Dropdown Menu, Select, Input Group, Empty, Kbd.</li>
   <li><strong>Miért:</strong> <span class="src decided">döntötted</span> az appban látszik minden eddigi döntés és minden várakozó tétel. <span class="src measured">mértük</span> 142 kérdés érkezett olyan csatornán, amely képet nem mutat.</li>
 </ul>
@@ -663,7 +663,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <figure><img src="img/keppar-huzo.png" alt="A Képpár képernyő húzó nézetben: a két kép egymáson, függőleges elválasztóval." loading="lazy"><figcaption>Húzó: az elválasztót húzva az egyik kép a másik helyére lép.</figcaption></figure>
   <figure><img src="img/keppar-kulonbseg.png" alt="A Képpár képernyő különbség nézetben: fekete alapon csak az eltérő részek világosak." loading="lazy"><figcaption>Különbség: ami egyezik, fekete. Ami eltér, világos.</figcaption></figure>
 </div>
-<figure><img src="img/figyelmeztetes.png" alt="A Képpár képernyő két figyelmeztetéssel a képek fölött: elavult kép és eltérő szélesség." loading="lazy"><figcaption>A szerver mért: a 390-nek jelölt kép 400 képpont széles, és régebbi a kódnál. Ezt a kép fölött látod, nem megnyitás után derül ki.</figcaption></figure>
+<figure><img src="img/figyelmeztetes.png" alt="A Képpár képernyő figyelmeztetéssel a képek fölött: eltérő szélesség." loading="lazy"><figcaption>A szerver mért: a 390-nek jelölt kép 400 képpont széles. Ezt a kép fölött látod, nem megnyitás után derül ki.</figcaption></figure>
 
 <h2>3. Változatok</h2>
 <figure><img src="img/valtozatok.png" alt="A Változatok képernyő: a mostani állapot és három változat kártyákon, a javasolt megjelölve." loading="lazy"><figcaption>A mostani állapot és a három változat egymás mellett. A javasolt változat meg van jelölve.</figcaption></figure>
@@ -1167,8 +1167,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja. Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén.</td>
-    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut.</td>
+    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
+    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja.</td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
@@ -1193,12 +1193,12 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr>
     <td><strong>Ablaknyitó</strong></td>
     <td>Az MCP keret nélküli böngészőablakot nyit a szerver címén (Chromium <code>--app</code> mód).</td>
-    <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td>
+    <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. A Claude Code dokumentációja szerint a helyi MCP a homokozón kívül fut, a te jogaiddal, tehát ablakot is nyithat. <span class="src unverified">ellenőrizetlen</span> ezt csak a dokumentáció írja, független megerősítést nem gyűjtöttünk.</td>
   </tr>
   <tr>
     <td><strong>Értesítő</strong></td>
-    <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak vagy a helyi MCP adja.</td>
-    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src unverified">ellenőrizetlen</span> A módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</td>
+    <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak adja a böngésző értesítésével, a háttérből is. Ehhez egyszer engedélyezned kell az ablakban, és a szerver címének <code>localhost</code> vagy HTTPS címnek kell lennie. Sima <code>http</code> címen, másik gépről a böngésző nem ad értesítést, ott csak a számláló nő.</td>
+    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src measured">igazolt</span> a böngésző értesítése és a feltétele: az MDN, a W3C és a web.dev szerint. <span class="src invented">mi találtuk ki</span> hogy az MCP saját értesítése nem készül.</td>
   </tr>
 </table>
 </div>
@@ -1325,8 +1325,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje eléri a döntéseidet</strong></td>
-    <td>A csomag elkülönített címről és homokozóban fut, keretben és új fülön is. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
-    <td><span class="src invented">mi találtuk ki</span> A keret homokozója <span class="src measured">igazolt</span>: a HTML szabvány, az MDN és a web.dev írja le. Az új fülön megnyitott oldal elkülönítése <span class="src unverified">ellenőrizetlen</span>, az első megvalósítási lépésben ki kell mérni.</td>
+    <td>A csomag külön címről megy ki, és a szerver a válasz fejlécében is homokozót kér (<code>Content-Security-Policy: sandbox</code>). Így az oldal keretben és új fülön megnyitva is elkülönítve fut. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
+    <td><span class="src invented">mi találtuk ki</span> <span class="src measured">igazolt</span> a keret homokozója, és az is, hogy a keret homokozója egyedül nem véd, ha az oldalt külön fülön nyitod meg: ezért kell a külön cím és a fejléc. A HTML szabvány, az MDN és a web.dev írja le.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje hamis jelölést küld a felületnek</strong></td>
@@ -1570,7 +1570,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
-  <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B6, B10, A12, A19</td></tr>
+  <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B10, A12, A19</td></tr>
   <tr><td><code>review_follow</code></td><td>Követi a beküldött tételt: a hívás azonnal visszatér, a válaszod pedig magától megérkezik az agenthez.</td><td>B3, B18</td></tr>
   <tr><td><code>review_get</code></td><td>Kiolvassa egy tétel vagy a session összes tételének állását. Azonnal visszatér.</td><td>B3, B7</td></tr>
   <tr><td><code>review_annotate</code></td><td>Jelölést vagy megjegyzést tesz egy meglévő tételre új kör nélkül.</td><td>A5</td></tr>
@@ -1642,10 +1642,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     N --&gt;|nem| W(["Hiba: melyik név hiányzik a zipből. Semmi nem jön létre"])
     N --&gt;|igen| C{"Van review_id?"}
     C --&gt;|nem| D["Új tétel jön létre, 1. kör"]
-    C --&gt;|igen| E{"A tétel létezik, és ennek a sessionnek a tétele?"}
+    C --&gt;|igen| E{"A tétel létezik?"}
     E --&gt;|nem| Y(["Hiba az okkal"])
     E --&gt;|igen| F["Új kör ugyanazon a tételen, az állapot újra: rád vár"]
-    D --&gt; G["Mérés: a képek valós szélessége, magassága, a fájl kora"]
+    D --&gt; G["Mérés: a képek valós szélessége és magassága"]
     F --&gt; G
     G --&gt; H["Korábbi döntések keresése"]
     H --&gt; I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, megnyílt-e az ablak"])</pre></div>
@@ -1664,7 +1664,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>Zip szabály.</strong> Több fájl vagy 2 MB fölötti fájl zip nélkül hibát ad.</li>
   <li><strong>Szélesség.</strong> Megméri a kép valós szélességét. Ha eltér a megadottól, figyelmeztet: „320-nak jelölve, 400 képpontnak mérve”. A tétel létrejön, de a figyelmeztetést te is látod a kép fölött.</li>
-  <li><strong>Kor.</strong> Jelzi, ha a kép régebbi annál a commitnál, amelyet mutatnia kellene. A mérés módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
   <li><strong>Korábbi döntés.</strong> Ha ugyanarról az oldalról már döntöttél, a döntést visszaadja, hogy az agent ne kérdezze meg újra.</li>
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
 </ul>
@@ -1672,7 +1671,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <h2>review_follow</h2>
 <p>Az agent ezzel követi a beküldött tételt. A hívás azonnal visszatér, és a válaszod (döntés, vagy döntés nélkül írt megjegyzés) magától megérkezik az agenthez. Az MCP szabvány Tasks kiegészítésére épül. <span class="src decided">döntötted</span> a Tasks utat. Az eszköz neve és a szabályai: <span class="src invented">mi találtuk ki</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["review_follow hívás"] --&gt; B{"A tétel létezik, és ennek a sessionnek a tétele?"}
+    A["review_follow hívás"] --&gt; B{"A tétel létezik?"}
     B --&gt;|nem| X(["Hiba az okkal"])
     B --&gt;|igen| C{"Van válaszod, amelyet az agent még nem kapott meg?"}
     C --&gt;|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])
@@ -1699,7 +1698,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
   <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
   <li><strong>Hosszú várakozás:</strong> a követésnek nincs időkorlátja. A Claude Code órák múlva is követi a feladatot. <span class="src measured">igazolt</span></li>
-  <li><strong>Subagent:</strong> a Claude Code dokumentációja szerint terminálban a fő beszélgetésből indított, nem elágaztatott subagent megvárja a feladattá vált hívás eredményét, tehát ott a hívás a válaszodig tarthat. Más subagent hívása nem lehet feladat, ott az eszköz azonnal visszaadja a tétel állását. Subagent ezért a <code>review_get</code> eszközt használja, ha nem akar várni. <span class="src unverified">ellenőrizetlen</span> hogy a várakozás meddig tart: egy független leírás időkorlátos várakozást ír, amely után az eredmény a fő beszélgetéshez megy. A szabály mindkét esetben ugyanaz.</li>
   <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
 </ul>
 
@@ -1721,7 +1719,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>review_get</h2>
-<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: subagentben, új sessionben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
+<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: új sessionben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["review_get hívás"] --&gt; B{"Van tétel azonosító?"}
     B --&gt;|nincs| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
@@ -2027,8 +2025,10 @@ description: &gt;-
 6. Offer options. Say in one sentence what each one means, and flag the one
    you recommend.
 7. Many similar pictures go into one batch review, not into many reviews.
-8. Read the warnings in the result. A width mismatch or a stale picture
-   means the picture is wrong: retake it and send a new round.
+8. Read the warnings in the result. A width mismatch means the picture is
+   wrong: retake it and send a new round. Nothing checks how old a picture
+   is: that is your job. Take each picture from the code you ask about,
+   and if a picture is older than that code, say so in the question.
 9. Follow the review. Right after review_send, call review_follow with the
    review id. It returns at once, so go on with other work. The user's
    answer arrives by itself as the result of that call. When it arrives,
@@ -2049,9 +2049,6 @@ description: &gt;-
   ask the same thing in the chat, and do not call review_get in a loop.
 - A comment without a decision. The follow ends with the user's comment.
   Answer with review_annotate and call review_follow again.
-- Following from a subagent. In a subagent review_follow can hold the
-  call until the user answers. Use review_get there unless you mean to
-  wait.
 
 ## Verification
 - After review_send: the result has an id and no warnings.
@@ -2113,9 +2110,11 @@ description: &gt;-
 6. Adj lehetőségeket. Egy mondatban mondd meg, mit jelent mindegyik, és
    jelöld meg azt, amelyiket ajánlod.
 7. Sok hasonló kép egy sorozat tételbe megy, nem sok külön tételbe.
-8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése vagy
-   egy elavult kép azt jelenti, hogy a kép hibás: készítsd el újra, és
-   küldj új kört.
+8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése azt
+   jelenti, hogy a kép hibás: készítsd el újra, és küldj új kört. Azt, hogy
+   egy kép mennyire friss, semmi nem ellenőrzi: ez a te dolgod. Minden
+   képet abból a kódból készíts, amelyről kérdezel, és ha egy kép régebbi
+   annál a kódnál, mondd meg a kérdésben.
 9. Kövesd a tételt. Közvetlenül a review_send után hívd a review_follow
    eszközt a tétel azonosítójával. Azonnal visszatér, ezért haladj más
    munkával. A user válasza magától megérkezik ennek a hívásnak az
@@ -2141,9 +2140,6 @@ description: &gt;-
 - Megjegyzés döntés nélkül. A követés a user megjegyzésével zárul.
   Válaszolj a review_annotate eszközzel, és hívd újra a review_follow
   eszközt.
-- Követés subagentből. Subagentben a review_follow addig tarthatja a
-  hívást, amíg a user nem válaszol. Ott a review_get eszközt használd,
-  hacsak nem várni akarsz.
 
 ## Ellenőrzés
 - A review_send után: az eredményben van azonosító, és nincs
@@ -2163,8 +2159,8 @@ description: &gt;-
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
   <tr><td>Kövesd a tételt a <code>review_follow</code> eszközzel, ne várj, és ne kérdezgess.</td><td><span class="src decided">döntötted</span></td></tr>
-  <tr><td>Subagentben a követés a válaszig tarthatja a hívást.</td><td><span class="src unverified">ellenőrizetlen</span> A Claude Code dokumentációja írja így, két független megerősítés nélkül. A forrása a <a href="#forrasok">Források</a> lapon áll.</td></tr>
   <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
+  <tr><td>A kép frissessége az agent dolga, és ha a kép régebbi a kódnál, jelzi.</td><td><span class="src decided">döntötted</span> <span class="src measured">mértük</span> C2-E04, C5-E19, C7-E05, WB1-E02: elavult képernyőképek.</td></tr>
   <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
   <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>
   <tr><td>Olvasd el a korábbi köröket.</td><td><span class="src measured">mértük</span> C6-E02, C7-E20: elutasított változatot kaptál újra.</td></tr>
@@ -2271,7 +2267,6 @@ description: &gt;-
   <tr><td>Számozott jelölés, amely a megjegyzését emeli ki.</td><td><a href="https://www.markup.io/blog/markup-anything/">MarkUp.io</a>, <a href="https://help.ziflow.com/hc/en-us/articles/30725362495252-Review-proofs">Ziflow</a></td><td>A jelölések számozása és listája.</td></tr>
   <tr><td>Időpontra mutató megjegyzés videón.</td><td><a href="https://help.frame.io/en/articles/9105251-commenting-on-your-media">Frame.io</a></td><td>Videó képernyő.</td></tr>
   <tr><td>Döntési lista: elfogadva, elfogadva változtatással, változtatás kell.</td><td><a href="https://help.ziflow.com/hc/en-us/articles/30725362495252-Review-proofs">Ziflow</a></td><td>A döntés három kimenete.</td></tr>
-  <tr><td>Figyelmeztetés, ha újabb változat létezik annál, amit nézel.</td><td><a href="https://vercel.com/docs/comments">Vercel előnézeti megjegyzések</a></td><td>Elavult kép jelzése.</td></tr>
   <tr><td>Várólista egy billentyűs lépésekkel, <kbd>J</kbd> és <kbd>K</kbd> a mozgás.</td><td><a href="https://linear.app/docs/triage">Linear Triage</a>, <a href="https://linear.app/docs/inbox">Linear Inbox</a></td><td>Várakozók képernyő.</td></tr>
   <tr><td>Javaslat, amelyet a gazdája egy kattintással elfogad vagy elutasít.</td><td><a href="https://support.google.com/docs/answer/6033474">Google Docs</a>, <a href="https://www.notion.com/help/suggested-edits">Notion</a></td><td>Szöveg képernyő, javaslatok.</td></tr>
   <tr><td>Kereső és gyorsműveletek egy párbeszédablakban.</td><td><a href="https://ui.shadcn.com/docs/components/command">shadcn Command</a></td><td>A <kbd>⌘K</kbd> kereső.</td></tr>
@@ -2317,7 +2312,7 @@ description: &gt;-
 </section>
 <section id="nyitott">
 <h1>Nyitott döntések</h1>
-<p class="lede">Jelenleg nincs nyitott döntés. Ez a lap azt sorolja fel, ami eldőlt, azt, amit az első megvalósítási lépésben ki kell mérni, és azt, ami a repóból még hiányzik.</p>
+<p class="lede">Jelenleg nincs nyitott döntés. Ez a lap azt sorolja fel, ami eldőlt, és azt, ami a repóból még hiányzik.</p>
 
 <h2>Ami eldőlt</h2>
 <div class="wide">
@@ -2335,21 +2330,9 @@ description: &gt;-
   <tr><td>Hogyan találja meg a felület egy HTML jelölés elemét a futó oldalon?</td><td>Az elem útvonala alapján, minden szélességen. Az elem mentett szövegét nem veti össze a mostanival. Ha az útvonal nem talál elemet, az oldalon nincs keret, a listában „Most nem látszik” áll, és a jelölés mentett képe megmarad.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Védi-e a felület a döntés megjegyzésének és a hozzászólásnak a félkész szövegét?</td><td>Igen. Mielőtt másik képernyőre lépsz, megkérdez. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mi történik, ha a sorozat egy megjelölt képére „Rendben” jelzést adsz?</td><td>A felület megkérdezi, törlöd-e a kép megjegyzését és a saját jelöléseidet. Igenre törlődnek, és a kép „Rendben” lesz.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Jelzi-e a szerver, ha egy kép régebbi a kódnál, amit mutat?</td><td>Nem. A kép frissessége az agent felelőssége: a skill kimondja, hogy ha egy kép régebbi a kódnál, az agent jelzi a kérdésben.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
-</table>
-</div>
-
-<h2>Amit az első megvalósítási lépésben ki kell mérni</h2>
-<p>Ezek olyan feltételezések, amelyekre a terv épít, de nincs mögöttük elég forrás. Ha bármelyik megbukik, a tartalék úttal együtt visszakerül hozzád.</p>
-<div class="wide">
-<table>
-  <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
-  <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
-  <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
-  <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely nem éri el a felület adatait.</td></tr>
-  <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>
-  <tr><td>Megállapítható, hogy egy kép régebbi a kódnál.</td><td>A kép fájlidejét és a megadott commit idejét vetjük össze valódi képeken.</td><td>Az agent maga jelzi a kép commitját, a program csak azt mutatja, eltér-e a mostanitól.</td></tr>
 </table>
 </div>
 
@@ -2387,6 +2370,9 @@ description: &gt;-
   <tr><td>Ha ugyanazt a sessiont interaktívan folytatod, a Claude Code újra követi a feladatot, amint a szerver csatlakozott, és Claude megkapja az eredményt, ha a szerver még ismeri a feladatot. A szerver nevének és kapcsolati beállításainak változatlannak kell maradnia. Új session, elágaztatott session és egyszeri, nem interaktív folytatás nem követi a feladatot.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://workerkit.ai/blog/claude-code-mcp-tasks">WorkerKit</a>, <a href="https://bettertoken.ai/en/blog/claude-code-mcp-tasks/">BetterToken</a>, <a href="https://dev.to/piekwerk/mcp-tasks-landed-in-claude-code-a-tool-call-can-now-outlive-your-session-and-6-config-decisions-2l5k">Piekwerk írása</a></td></tr>
   <tr><td>A helyben futó MCP folyamata leáll, amikor a Claude Code kilép. A feladata csak akkor marad meg, ha a munka a folyamaton kívül él.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://max.nardit.com/articles/mcp-tasks-elicitations-claude-code">Max Nardit írása</a>, <a href="https://workerkit.ai/blog/claude-code-mcp-tasks">WorkerKit</a>, <a href="https://agentpatterns.ai/tools/claude/mcp-tasks-background/">AgentPatterns</a></td></tr>
   <tr><td>MCP feladathoz a dokumentáció szerint a Claude Code 2.1.304-es, a változásnapló szerint a 2.1.319-es változata kell. A 2.1.319-es mindkét szövegnek megfelel.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a>, <a href="https://code.claude.com/docs/en/changelog">a Claude Code változásnaplója</a></td><td><a href="https://workerkit.ai/blog/claude-code-mcp-tasks">WorkerKit</a> a 2.1.304-es számot írja, <a href="https://agentpatterns.ai/tools/claude/mcp-tasks-background/">AgentPatterns</a> leírja az eltérést</td></tr>
+  <tr><td>A Claude Code a helyben futó MCP környezetébe teszi a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). <code>claude --continue</code> után az érték eltérhet a beszélgetés azonosítójától. A 2026-07-28-as protokoll maga nem ad session azonosítót.</td><td><a href="https://code.claude.com/docs/en/env-vars">Claude Code környezeti változók</a></td><td><a href="https://github.com/anthropics/claude-code/issues/41836">41836-os hibajegy</a>, <a href="https://github.com/anthropics/claude-code/issues/64412">64412-es hibajegy</a></td></tr>
+  <tr><td>A keret homokozója nem véd, ha a beküldött oldalt külön fülön nyitják meg. Az ilyen tartalmat külön címről kell kiszolgálni, és a válasz <code>Content-Security-Policy: sandbox</code> fejléce a dokumentumot ott is homokozóba teszi.</td><td><a href="https://html.spec.whatwg.org/multipage/iframe-embed-object.html">HTML szabvány</a></td><td><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe">MDN iframe</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/sandbox">MDN fejléc</a>, <a href="https://web.dev/articles/sandboxed-iframes">web.dev</a></td></tr>
+  <tr><td>Egy nyitott oldal a háttérből is adhat rendszerértesítést, ha engedélyt kapott. Ehhez biztonságos környezet kell: HTTPS vagy <code>localhost</code> cím. Sima <code>http</code> címen, másik gépről az értesítés nem érhető el.</td><td><a href="https://www.w3.org/TR/secure-contexts/">W3C biztonságos környezet</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API">MDN értesítések</a></td><td><a href="https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts">MDN biztonságos környezet</a>, <a href="https://web.dev/articles/when-to-use-local-https">web.dev</a></td></tr>
   <tr><td>A shadcn/ui új projektjei Base UI-ra, Tailwind v4-re és React 19-re épülnek.</td><td><a href="https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default">changelog</a>, <a href="https://ui.shadcn.com/docs/tailwind-v4">Tailwind v4 oldal</a></td><td><a href="https://ui.shadcn.com/docs/cli">CLI</a>, <a href="https://github.com/shadcn-ui/ui/blob/main/apps/v4/package.json">package.json</a></td></tr>
 </table>
 </div>
@@ -2395,11 +2381,8 @@ description: &gt;-
 <div class="wide">
 <table>
   <tr><th>Állítás</th><th>Mi hiányzik</th><th>Hol számít</th></tr>
-  <tr><td>A Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td><td>Egyik oldal sem mondja ki, sem azt, hogy igen, sem azt, hogy nem.</td><td>Az ablaknyitás.</td></tr>
-  <tr><td>A szerver meg tudja különböztetni a Claude Code sessionöket.</td><td>A protokoll ad azonosítót, de nincs leírva, hogyan felel meg a Claude Code saját session azonosítójának.</td><td>Több session.</td></tr>
-  <tr><td>A beküldött HTML homokozóval elkülöníthető úgy, hogy keretben és új fülön se érje el a Review Desk adatait.</td><td>A keretre a homokozó elkülönítése igazolt, a forrásai lent, a jelölés forrásai között állnak. Az új fülön megnyitott oldalra forrást nem kerestünk, a terv kimérendőként kezeli.</td><td>HTML tétel, védelem.</td></tr>
+  <tr><td>A Claude Code alól indított MCP akadály nélkül nyithat ablakot.</td><td>A <a href="https://code.claude.com/docs/en/sandboxing">Claude Code dokumentáció</a> három lapja írja, hogy a helyi MCP a homokozón kívül fut, a te jogaiddal. Független megerősítést nem gyűjtöttünk.</td><td>Az ablaknyitás.</td></tr>
   <tr><td>Egy helyben futó MCP feladata a session folytatása után tovább követhető, ha a feladat állapota egy távoli szerveren él.</td><td>A két fele külön igazolt: a folytatott session újra követi a feladatot, ha a szerver ismeri, és a helyben futó MCP folyamata kilépéskor leáll. A kettő együtt a terv felépítéséből következik. Ilyen felállásról mérést senki nem közölt.</td><td>Követés a session vége után.</td></tr>
-  <tr><td>Terminálban a subagent megvárja a feladattá vált hívás eredményét, a 2.1.331-es változattól.</td><td>A Claude Code dokumentációja írja, a változásnapló 2.1.331-es része nem említi. Egy <a href="https://changelogs.core-directive.com/v/2.1.331/e/mcp-task-questions-are-surfaced-to-the-user">független leírás a 2.1.331-es kiadásról</a> időkorlátos várakozást ír, amely után az eredmény a fő beszélgetéshez megy. A dokumentáció ilyet csak a felhőben futó sessionre ír. Két másik független írás még azt az állapotot rögzíti, amikor subagent hívása nem lehetett feladat.</td><td>A skill buktatója, a <code>review_follow</code> leírása. A szabály, hogy subagent a <code>review_get</code> eszközt használja, mindkét olvasat mellett áll.</td></tr>
   <tr><td>A Plannotator a kört lezárva, későbbi üzenetben juttatja el a döntést.</td><td>A projekt saját dokumentációja az egyetlen forrás.</td><td>Az Előzmények lap összevetése.</td></tr>
   <tr><td>Az <a href="#elozmenyek">Előzmények</a> lap minden mintája és a lefedettségi táblázat.</td><td>Mindegyik csak a gyártó vagy a projekt saját oldalán áll.</td><td>A saját építés melletti érv.</td></tr>
   <tr><td>A Dice UI két elemének képességei és licence.</td><td>A Dice UI oldala és a GitHub tároló. A telepítés és a build a prototípusban lefutott.</td><td>Képpár és Videó képernyő.</td></tr>

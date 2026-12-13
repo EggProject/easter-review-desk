@@ -4,7 +4,7 @@
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
-  <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B6, B10, A12, A19</td></tr>
+  <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B10, A12, A19</td></tr>
   <tr><td><code>review_follow</code></td><td>Követi a beküldött tételt: a hívás azonnal visszatér, a válaszod pedig magától megérkezik az agenthez.</td><td>B3, B18</td></tr>
   <tr><td><code>review_get</code></td><td>Kiolvassa egy tétel vagy a session összes tételének állását. Azonnal visszatér.</td><td>B3, B7</td></tr>
   <tr><td><code>review_annotate</code></td><td>Jelölést vagy megjegyzést tesz egy meglévő tételre új kör nélkül.</td><td>A5</td></tr>
@@ -76,7 +76,6 @@
 <ul>
   <li><strong>Zip szabály.</strong> Több fájl vagy 2 MB fölötti fájl zip nélkül hibát ad.</li>
   <li><strong>Szélesség.</strong> Megméri a kép valós szélességét. Ha eltér a megadottól, figyelmeztet: „320-nak jelölve, 400 képpontnak mérve”. A tétel létrejön, de a figyelmeztetést te is látod a kép fölött.</li>
-  <li><strong>Kor.</strong> Jelzi, ha a kép régebbi annál a commitnál, amelyet mutatnia kellene. A mérés módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
   <li><strong>Korábbi döntés.</strong> Ha ugyanarról az oldalról már döntöttél, a döntést visszaadja, hogy az agent ne kérdezze meg újra.</li>
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
 </ul>
@@ -100,7 +99,6 @@
   <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
   <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
   <li><strong>Hosszú várakozás:</strong> a követésnek nincs időkorlátja. A Claude Code órák múlva is követi a feladatot. <span class="src measured">igazolt</span></li>
-  <li><strong>Subagent:</strong> a Claude Code dokumentációja szerint terminálban a fő beszélgetésből indított, nem elágaztatott subagent megvárja a feladattá vált hívás eredményét, tehát ott a hívás a válaszodig tarthat. Más subagent hívása nem lehet feladat, ott az eszköz azonnal visszaadja a tétel állását. Subagent ezért a <code>review_get</code> eszközt használja, ha nem akar várni. <span class="src unverified">ellenőrizetlen</span> hogy a várakozás meddig tart: egy független leírás időkorlátos várakozást ír, amely után az eredmény a fő beszélgetéshez megy. A szabály mindkét esetben ugyanaz.</li>
   <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
 </ul>
 
@@ -115,7 +113,7 @@
 </ul>
 
 <h2>review_get</h2>
-<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: subagentben, új sessionben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
+<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: új sessionben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
 <!--DIAGRAM:tool-get-->
 <p><strong>Amit visszaad, ha döntöttél:</strong></p>
 <ul>
