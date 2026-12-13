@@ -4,6 +4,7 @@ import { useId, type ReactNode, type Ref } from "react"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
+import { markControls } from "@/lib/mark-view"
 import { HtmlWidthToggle } from "./html-width-toggle"
 import type { useHtmlMarks } from "./use-html-marks"
 
@@ -19,6 +20,12 @@ export function HtmlMarkToolbar({
   const switchId = useId()
   const { draft } = marks
   const bridge = useCapture()
+  const controls = markControls({
+    showable: true,
+    markable: draft.canDraw,
+    visible: marks.visible,
+    drawing: draft.drawing,
+  })
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -33,7 +40,7 @@ export function HtmlMarkToolbar({
             id={switchId}
             checked={marks.visible}
             onCheckedChange={marks.setVisible}
-            disabled={draft.pending}
+            disabled={draft.pending || !controls.canToggleVisible}
           />
           <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
         </Field>
@@ -41,7 +48,7 @@ export function HtmlMarkToolbar({
           ref={toggleRef}
           variant="outline"
           pressed={draft.drawing}
-          disabled={!draft.canDraw || draft.pending}
+          disabled={!controls.canDraw || draft.pending}
           onPressedChange={marks.changeDrawing}
         >
           Jelölés rajzolása

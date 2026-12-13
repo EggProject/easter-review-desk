@@ -26,7 +26,12 @@ The submissions screen shows sample data of what the extension would send; sendi
   "current time" is `DeskState.now`.
 - `src/lib/types.ts` is the contract between the files. Change it only when the task says so.
 - A change of screen goes through `openScreen` of the leave guard (`src/components/review/leave-guard.tsx`), never through a direct `open-screen` dispatch; the decision recorder is the one exception. What a control does besides opening the screen goes into `openScreen`'s second argument, so it runs only when the screen really opens. A component that holds a half-written mark or note reports it with `useReportDraft`.
-- The batch review panel lists decided pictures under the close button, and a row selects its picture and opens the note of a picture that needs a change.
+- The batch review panel lists decided pictures under the close button. A row shows a thumbnail that opens the picture in a dialog, and its `Vissza a szerkesztőbe` button selects the picture and opens the note of a picture that needs a change.
+- The pictures of a batch review stand in one column. The picture in the editor is never drawn wider than it was captured.
+- A mark form scrolls its colour picker and buttons into view when it opens. The form of an HTML mark does it only once its picture has loaded, because the page is photographed as it stands and scrolling earlier cuts the picture.
+- A tooltip opens when its button gets the focus from the keyboard, and Escape closes an open tooltip before any screen key acts. After a drawing is cancelled with Escape on an image pair, the next Escape therefore closes the tooltip of `Jelölés rajzolása`, and the one after that leaves the screen.
+- `markControls` in `src/lib/mark-view.ts` decides which of the two mark controls of a viewer can act. A control that cannot act is disabled, never hidden.
+- The picture area of an image pair scrolls sideways only. The review's own scroll area scrolls it up and down.
 
 ## Components
 
@@ -50,7 +55,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 
 ## Rules the shadcn skill enforces
 
-- `className` is for layout only. Never override a component's colours or typography, except the number badge of a mark.
+- `className` is for layout only. Never override a component's colours or typography, except the number badge of a mark and the avatar of the agent.
 - Semantic tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`). No raw
   colours such as `bg-blue-500`, no manual `dark:` colour overrides.
 - No `space-x-*` or `space-y-*`: use `flex` with `gap-*`. `size-*` when width equals height.

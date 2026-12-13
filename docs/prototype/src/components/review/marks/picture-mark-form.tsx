@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
 
+// A form that opens under a tall picture would leave its colour picker and buttons below the fold.
+function revealForm(node: HTMLFormElement | null) {
+  node?.scrollIntoView({ block: "nearest" })
+}
+
 export function PictureMarkForm({
   heading,
   noteRef,
@@ -28,7 +33,8 @@ export function PictureMarkForm({
   const noteId = useId()
   return (
     <form
-      className="flex flex-col gap-3"
+      ref={revealForm}
+      className="flex scroll-mb-4 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         onSave()

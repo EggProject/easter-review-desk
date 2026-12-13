@@ -183,7 +183,9 @@ function BatchLayout({
   return (
     <div
       className={cn(
-        wide ? "grid min-h-0 flex-1 grid-cols-2 gap-4" : "flex flex-col gap-4"
+        wide
+          ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4"
+          : "flex flex-col gap-4"
       )}
     >
       {grid}

@@ -8,7 +8,7 @@ import {
   CompareSliderLabel,
 } from "@/components/ui/compare-slider"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Slider } from "@/components/ui/slider"
 import { shotAt } from "@/lib/image-view"
 import type { Shot, Side } from "@/lib/types"
@@ -216,5 +216,11 @@ export function ImageViews({
         size={size}
       />
     )
-  return <ScrollArea className="h-[60vh] w-full">{content}</ScrollArea>
+  // Only sideways: the review's own scroll area scrolls the pictures up and down.
+  return (
+    <ScrollArea className="w-full">
+      {content}
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
 }

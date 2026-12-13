@@ -94,7 +94,7 @@ export function FrameGrid({
     )
   return (
     <ScrollArea className={cn(wide ? "h-full min-h-0" : "max-h-96")}>
-      <div className="grid grid-cols-2 gap-3 p-1">
+      <div className="flex flex-col gap-3 p-1">
         {frames.map((frame) => (
           <Card key={frame.id} size="sm" onClick={() => onSelect(frame.id)}>
             <CardHeader>

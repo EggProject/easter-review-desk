@@ -1,9 +1,14 @@
-import { useId } from "react"
+import { useId, type ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import type { useImageMarks } from "./use-image-marks"
 
 export type ImageView = "side" | "slider" | "fade" | "difference"
@@ -21,8 +26,32 @@ type ToolbarProps = {
   draftOpen: boolean
   marks: Pick<
     ReturnType<typeof useImageMarks>,
-    "visible" | "setVisible" | "drawing" | "toggleDrawing" | "canDraw"
+    | "visible"
+    | "setVisible"
+    | "drawing"
+    | "toggleDrawing"
+    | "canDraw"
+    | "canToggleVisible"
   >
+}
+
+function Option({
+  value,
+  hint,
+  children,
+}: {
+  value: string
+  hint: string
+  children: ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<ToggleGroupItem value={value} />}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{hint}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
@@ -30,23 +59,42 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
   return (
     <>
       <Field orientation="horizontal" className="w-auto">
-        <Switch
-          id={switchId}
-          checked={marks.visible}
-          onCheckedChange={marks.setVisible}
-          disabled={view !== "side"}
-        />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Switch
+                id={switchId}
+                checked={marks.visible}
+                onCheckedChange={marks.setVisible}
+                disabled={!marks.canToggleVisible}
+              />
+            }
+          />
+          <TooltipContent>
+            Megmutatja vagy elrejti a képre rajzolt jelöléseket. Rajzolni csak
+            látható jelölések mellett lehet.
+          </TooltipContent>
+        </Tooltip>
         <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
       </Field>
-      <Toggle
-        data-image-draw-toggle
-        variant="outline"
-        pressed={marks.drawing}
-        onPressedChange={marks.toggleDrawing}
-        disabled={!marks.canDraw}
-      >
-        Jelölés rajzolása
-      </Toggle>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Toggle
+              data-image-draw-toggle
+              variant="outline"
+              pressed={marks.drawing}
+              onPressedChange={marks.toggleDrawing}
+              disabled={!marks.canDraw}
+            />
+          }
+        >
+          Jelölés rajzolása
+        </TooltipTrigger>
+        <TooltipContent>
+          Húzz keretet a képre, és írd mellé, mit látsz ott.
+        </TooltipContent>
+      </Tooltip>
       {view !== "side" && (
         <Alert>
           <AlertDescription>
@@ -76,9 +124,13 @@ function ImageWidth({
       className="flex-wrap"
     >
       {widths.map((item) => (
-        <ToggleGroupItem key={item} value={String(item)}>
+        <Option
+          key={item}
+          value={String(item)}
+          hint={`A ${item} képpont széles képernyőn készült képek.`}
+        >
           {item} px
-        </ToggleGroupItem>
+        </Option>
       ))}
     </ToggleGroup>
   )
@@ -110,10 +162,27 @@ export function ImageToolbar({
           variant="outline"
           className="flex-wrap"
         >
-          <ToggleGroupItem value="side">Egymás mellett</ToggleGroupItem>
-          <ToggleGroupItem value="slider">Húzó</ToggleGroupItem>
-          <ToggleGroupItem value="fade">Áttűnés</ToggleGroupItem>
-          <ToggleGroupItem value="difference">Különbség</ToggleGroupItem>
+          <Option value="side" hint="A két kép egymás mellett áll.">
+            Egymás mellett
+          </Option>
+          <Option
+            value="slider"
+            hint="A két kép egymáson van, a fogantyú húzásával váltasz köztük."
+          >
+            Húzó
+          </Option>
+          <Option
+            value="fade"
+            hint="A két kép egymáson van, a csúszkával állítod, melyik mennyire látszik."
+          >
+            Áttűnés
+          </Option>
+          <Option
+            value="difference"
+            hint="Csak az eltérés látszik: ami egyezik, fekete, ami eltér, világos."
+          >
+            Különbség
+          </Option>
         </ToggleGroup>
       )}
       <ToggleGroup
@@ -125,9 +194,18 @@ export function ImageToolbar({
         variant="outline"
         className="flex-wrap"
       >
-        <ToggleGroupItem value="fit">Illesztés</ToggleGroupItem>
-        <ToggleGroupItem value="100">100%</ToggleGroupItem>
-        <ToggleGroupItem value="200">200%</ToggleGroupItem>
+        <Option
+          value="fit"
+          hint="A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb. Keskeny képnél ezért marad mellette üres hely."
+        >
+          Illesztés
+        </Option>
+        <Option value="100" hint="A kép az eredeti méretében látszik.">
+          100%
+        </Option>
+        <Option value="200" hint="A kép kétszeres méretben látszik.">
+          200%
+        </Option>
       </ToggleGroup>
       <MarkControls view={view} marks={marks} />
     </div>

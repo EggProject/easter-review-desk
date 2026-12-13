@@ -118,7 +118,7 @@ export function FramePicture(props: FramePictureProps) {
   const label = `${frame.page}, ${frame.shot.width} px`
   return (
     <>
-      <div className="relative">
+      <div className="relative" style={{ maxWidth: frame.shot.width }}>
         <img src={frame.shot.src} alt={label} className="block w-full" />
         <PictureMarkOverlay
           marks={marks}

@@ -3,6 +3,7 @@ import { useState } from "react"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { useDesk } from "@/lib/desk-context"
 import { draftAfterDrag, markersFor } from "@/lib/image-view"
+import { markControls } from "@/lib/mark-view"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import type { MarkColor, ImageReview, Side } from "@/lib/types"
 import type { ImageView } from "./image-toolbar"
@@ -23,7 +24,12 @@ export function useImageMarks(
   const [drawing, setDrawing] = useState(false)
   const [selectedId, select] = useState<string>()
   const [draft, setDraft] = useState<MarkerDraft | null>(null)
-  const canDraw = view === "side" && review.status === "waiting-user"
+  const { canDraw, canToggleVisible } = markControls({
+    showable: view === "side",
+    markable: review.status === "waiting-user",
+    visible,
+    drawing,
+  })
   useReportDraft(canDraw && drawing && draft ? "draft" : null)
 
   function clearDraft() {
@@ -68,6 +74,7 @@ export function useImageMarks(
     drawing,
     toggleDrawing,
     canDraw,
+    canToggleVisible,
     selectedId,
     select,
     draft,

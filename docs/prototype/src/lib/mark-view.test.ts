@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import {
+  markControls,
   shortQuote,
   pictureMarks,
   markersOfFrame,
@@ -209,4 +210,38 @@ it("returns null for whitespace-only and empty selections", () => {
 it("shortens only quotes longer than sixty characters", () => {
   expect(shortQuote("a".repeat(60))).toBe("a".repeat(60))
   expect(shortQuote("a".repeat(61))).toBe(`${"a".repeat(60)}…`)
+})
+
+const free = { showable: true, markable: true, visible: true, drawing: false }
+
+it("lets a markable view draw and hide marks", () => {
+  expect(markControls(free)).toEqual({ canDraw: true, canToggleVisible: true })
+})
+
+it("turns drawing off while the marks are hidden", () => {
+  expect(markControls({ ...free, visible: false })).toEqual({
+    canDraw: false,
+    canToggleVisible: true,
+  })
+})
+
+it("keeps the marks shown while one is drawn", () => {
+  expect(markControls({ ...free, drawing: true })).toEqual({
+    canDraw: true,
+    canToggleVisible: false,
+  })
+})
+
+it("turns both mark controls off in a view that shows no marks", () => {
+  expect(markControls({ ...free, showable: false })).toEqual({
+    canDraw: false,
+    canToggleVisible: false,
+  })
+})
+
+it("turns drawing off when the person may not add a mark", () => {
+  expect(markControls({ ...free, markable: false })).toEqual({
+    canDraw: false,
+    canToggleVisible: true,
+  })
 })

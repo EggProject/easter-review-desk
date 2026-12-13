@@ -1,9 +1,65 @@
 import { useId } from "react"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Empty, EmptyDescription } from "@/components/ui/empty"
-import { Item, ItemGroup } from "@/components/ui/item"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { decidedFrames } from "@/lib/batch-view"
 import type { BatchReview, Frame } from "@/lib/types"
 import { Verdict } from "./batch-parts"
+
+function FrameThumbnail({ frame }: { frame: Frame }) {
+  const label = `${frame.page}, ${frame.shot.width} px`
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={<button type="button" aria-label={`${label} nagyítása`} />}
+        className="block w-20 overflow-hidden rounded-sm border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <img
+          src={frame.shot.src}
+          alt=""
+          className="block max-h-24 w-full object-cover object-top"
+        />
+      </DialogTrigger>
+      <DialogContent
+        className="max-h-[90dvh] p-0 sm:max-w-4xl"
+        showCloseButton={false}
+      >
+        <ScrollArea className="max-h-[inherit] min-w-0 *:data-[slot=scroll-area-viewport]:max-h-[inherit]">
+          <div className="grid gap-4 p-4">
+            <DialogHeader className="flex-row items-center justify-between gap-3">
+              <DialogTitle>{label}</DialogTitle>
+              <DialogClose render={<Button variant="outline" />}>
+                Bezárás
+              </DialogClose>
+            </DialogHeader>
+            <img
+              src={frame.shot.src}
+              alt={label}
+              className="block h-auto w-full"
+              style={{ maxWidth: frame.shot.width }}
+            />
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 export function DecidedFrames({
   review,
@@ -24,30 +80,38 @@ export function DecidedFrames({
       {decided.length ? (
         <ItemGroup role="list" aria-labelledby={headingId}>
           {decided.map((frame) => (
-            <div role="listitem" key={frame.id}>
-              <Item
-                render={
-                  <button
-                    type="button"
-                    aria-current={selectedId === frame.id || undefined}
-                    aria-disabled={selectionDisabled || undefined}
-                    onClick={() => onSelect(frame)}
-                  />
-                }
-                className="items-start text-left aria-disabled:opacity-50"
-                size="sm"
-                variant={selectedId === frame.id ? "muted" : "outline"}
-              >
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span>{frame.page}</span>
-                  <span>{frame.shot.width} px</span>
-                  <Verdict frame={frame} />
-                  {frame.note && (
-                    <span className="wrap-anywhere">{frame.note}</span>
-                  )}
-                </span>
-              </Item>
-            </div>
+            <Item
+              role="listitem"
+              key={frame.id}
+              className="items-start"
+              size="sm"
+              variant={selectedId === frame.id ? "muted" : "outline"}
+            >
+              <ItemMedia>
+                <FrameThumbnail frame={frame} />
+              </ItemMedia>
+              <ItemContent className="min-w-24 items-start">
+                <ItemTitle>
+                  {frame.page} · {frame.shot.width} px
+                </ItemTitle>
+                <Verdict frame={frame} />
+                {frame.note && <p className="wrap-anywhere">{frame.note}</p>}
+              </ItemContent>
+              <ItemActions>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-current={selectedId === frame.id || undefined}
+                  aria-label={`${frame.page}, ${frame.shot.width} px vissza a szerkesztőbe`}
+                  disabled={selectionDisabled}
+                  focusableWhenDisabled
+                  className="aria-disabled:opacity-50"
+                  onClick={() => onSelect(frame)}
+                >
+                  Vissza a szerkesztőbe
+                </Button>
+              </ItemActions>
+            </Item>
           ))}
         </ItemGroup>
       ) : (

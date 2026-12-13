@@ -19,6 +19,7 @@ export function HtmlMarkForm({
   const { draft, note, setNote, color, setColor, pending, cancel } = marking
   const noteId = useId()
   const textarea = useRef<HTMLTextAreaElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     if (draft) textarea.current?.focus()
@@ -50,6 +51,10 @@ export function HtmlMarkForm({
               src={draft.picture.src}
               alt="A megjelölt HTML-oldal"
               className="block w-full"
+              // Only now: the page is photographed as it stands, and the picture makes the form taller.
+              onLoad={() =>
+                actions.current?.scrollIntoView({ block: "nearest" })
+              }
             />
             {draft.picture.w > 0 && draft.picture.h > 0 && (
               <div
@@ -82,7 +87,10 @@ export function HtmlMarkForm({
           />
         </Field>
       </FieldGroup>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div
+        ref={actions}
+        className="flex scroll-mb-4 flex-wrap items-center gap-x-4 gap-y-3"
+      >
         <MarkColorPicker color={color} onChange={setColor} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={pending || !note.trim()}>
