@@ -133,8 +133,12 @@
   <li><strong>Változat nagyítva:</strong> a „Jelölés rajzolása” gomb a húzót a változat önálló képére cseréli. Ezen húzol keretet, és írsz hozzá megjegyzést. A húzós összevetésen jelölés nem látszik, a lista alatta igen. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Változatváltás az ablakban:</strong> amíg egy jelölés félkész, a változatváltó le van tiltva, hogy a félkész keret és a beírt megjegyzés ne vesszen el. <span class="src decided">döntötted</span> ami ugyanazon a panelen cserélne, az le van tiltva.</li>
   <li><strong>Az ablak bezárása:</strong> a „Bezárás”, az „Ezt választom” és az ablak mellé kattintás félkész jelölés mellett megkérdezi, eldobod-e. Bekapcsolt jelölés mellett, amíg semmit nem rajzoltál, a mellé kattintás nem zárja be az ablakot. <span class="src decided">döntötted</span> a megerősítő ablakot. <span class="src measured">mértük</span></li>
-  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a megjegyzés űrlapját a színválasztóval, és amíg az űrlap nyitva van, a képre keret húzható. <span class="src asked">kérted</span> <span class="src decided">döntötted</span> Nyitott űrlap mellett a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Sorozat, másik kép:</strong> amíg a megjegyzés űrlapja nyitva van, a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a 26 kártyából 25 gombja volt letiltva.</li>
+  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a jelölés űrlapját az alak- és a színválasztóval, és amíg az űrlap nyitva van, a képre keret húzható. A keret már húzás közben a választott színnel és alakkal rajzolódik, a mentéshez keret kell. <span class="src asked">kérted</span> <span class="src measured">mértük</span> Mentés után a kép a szerkesztőben marad, hogy újabb keretet húzhass. <span class="src asked">kérted</span> Nyitott űrlap mellett a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Sorozat, másik kép:</strong> amíg valami félkész (nyitott jelölésűrlap, szerkesztés alatt álló jelölés vagy el nem mentett képmegjegyzés), a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Sorozat, megjegyzés az egész képhez:</strong> külön mezőben áll a jelölések listája alatt, saját „Megjegyzés mentése” gombbal, és nem része a jelölés űrlapjának. Mentéskor a kép „Változtatás kell” jelzést kap, és a szerkesztőben marad. <span class="src asked">kérted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Alak:</strong> a képre és a megállított videóra rajzolt jelölés téglalap vagy kör. Az alakot a színnel együtt a rajzolás előtt választod, és később is átállíthatod. <span class="src asked">kérted</span></li>
+  <li><strong>Saját jelölés szerkesztése:</strong> minden jelöléslistában a saját jelölésed sorában ceruza gomb áll. Ezzel a jelölés szövege átírható, a képre rajzolt jelölésnél a szín és az alak, a HTML oldal jelölésénél a szín is. Az agent jelölései nem szerkeszthetők. <span class="src asked">kérted</span> a szerkesztést. <span class="src invented">mi találtuk ki</span>, hogy minden listában működik, és hogy az agent jelölése nem írható át. <span class="src measured">mértük</span></li>
+  <li><strong>Videó:</strong> a „Jelölés ide” gomb megállítja a felvételt, és amíg az űrlap nyitva van, a megállított képre keret húzható. A keret nem kötelező. A mentett keret annál a pillanatnál látszik a képen, amelyiknél készült. <span class="src asked">kérted</span> <span class="src measured">mértük</span></li>
   <li><strong>Sorozat, szélességszűrő:</strong> ugyanekkor a szűrő is le van tiltva, mert a kijelölt kép a szűrés után már nem ugyanaz lenne. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Képpár, másik szélesség és nézet:</strong> félkész jelölés mellett a szélesség és a „Nézet” választója le van tiltva. Kész jelölések mellett szélességet váltva a kiválasztott jelölés kijelölése megszűnik, mert a jelölés a másik szélesség képéhez tartozik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>HTML oldal, másik szélesség:</strong> félkész jelölés mellett a szélesség választója le van tiltva, és a jelöléslista sorai sem nyomhatók, mert egy sor a saját szélességére váltana. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
@@ -158,7 +162,7 @@
 </table>
 </div>
 <ul>
-  <li><strong>Mi számít félkésznek:</strong> ha a jelölés vagy a megjegyzés űrlapja a képernyőn van. A HTML jelölés már akkor is, amikor a képe még készül. A bekapcsolt jelölő mód, amíg semmit nem rajzoltál vagy jelöltél ki, nem az.</li>
+  <li><strong>Mi számít félkésznek:</strong> ha a jelölés vagy a megjegyzés űrlapja a képernyőn van. A HTML jelölés már akkor is, amikor a képe még készül. Egy saját jelölés átírása is, amíg a szerkesztője nyitva van, és a sorozat képmegjegyzése, amíg a beírt szöveg nincs mentve. A bekapcsolt jelölő mód, amíg semmit nem rajzoltál vagy jelöltél ki, nem az.</li>
   <li><strong>A parancspaletta</strong> nyitva marad a kérdés alatt. A „Maradok” után a fókusz a paletta keresőjében áll, a paletta bezárása után a megjegyzés mezőjében. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>A nagyított ablak</strong> az „Eldobom” után bezárul, és a fókusz arra a „Nagyítás” gombra kerül, amellyel megnyitottad. <span class="src measured">mértük</span></li>
   <li><strong>Ugyanarra a képernyőre váltás</strong> (például a „Várakozók” menüpont a várakozók listáján) nem kérdez. <span class="src invented">mi találtuk ki</span></li>
@@ -176,7 +180,7 @@
   <li><strong>Ha nincs mit visszavonni,</strong> az Escape visszavisz a listára.</li>
   <li><strong>A jelölés megjegyzésmezőjében állva</strong> az Escape ugyanazt teszi, mint a „Mégse” gomb: a jelölés kikapcsol, a beírt megjegyzés eldobódik. Ugyanez igaz a sorozat megjegyzésűrlapjára és a videó jelölésének megjegyzésére.</li>
   <li><strong>A hozzászólás, a döntés megjegyzése és a kereső mezőjében</strong> az Escape nem csinál semmit.</li>
-  <li><strong>A videónál</strong> nyitott megjegyzésűrlap mellett az Escape az űrlapot zárja be, és a fókusz a „Jelölés ide” gombra kerül. Az űrlap megnyitásakor a megjegyzés mezője kapja a fókuszt.</li>
+  <li><strong>A videónál</strong> nyitott megjegyzésűrlap mellett az Escape az űrlapot zárja be, és a fókusz a „Jelölés ide” gombra kerül. Az űrlap megnyitásakor a megjegyzés mezője kapja a fókuszt, és egy keret húzása után is oda kerül vissza.</li>
   <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
   <li><strong>A megerősítő kérdésben</strong> az Escape csak a kérdést zárja be, ugyanúgy, mint a „Maradok” gomb.</li>
   <li><strong>Ha a fókusz egy fülön vagy egy választógombon áll,</strong> az Escape és a többi billentyű ugyanúgy működik, a nyilak, az Enter és a szóköz a fülé, illetve a választógombé marad.</li>
@@ -186,8 +190,8 @@
 
 <h2>Jelölés szövegen</h2>
 <ol>
-  <li>Az „Egymás mellett” nézetben kijelölsz egy szövegrészt az egyik oldalon, ahogy bármely weboldalon. A gomb mellett megjelenik az idézet eleje.</li>
-  <li>Megnyomod a „Kijelölés megjelölése” gombot, megjegyzést írsz, és mented.</li>
+  <li>Az „Egymás mellett” nézetben kijelölsz egy szövegrészt az egyik oldalon, ahogy bármely weboldalon. A kijelölés fölött megjelenik a „Megjelölés” gomb.</li>
+  <li>Megnyomod a gombot vagy az <kbd>M</kbd> billentyűt, megjegyzést írsz, és mented.</li>
   <li>A szövegrész kiemelve marad a számával, a listában pedig ott az idézet és a megjegyzés. A lista egy sorára kattintva a szövegrész erősebb kiemelést kap.</li>
 </ol>
 <ul>
