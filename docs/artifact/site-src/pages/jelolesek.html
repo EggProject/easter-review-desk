@@ -15,6 +15,23 @@
 </div>
 <p>A sorozat egy képén a jelölés nem változtatja meg a kép minősítését: azt továbbra is a „Rendben” és a „Változtatás kell” gomb adja. <span class="src invented">mi találtuk ki</span></p>
 
+<h2>A jelölés színe</h2>
+<p>A képre és a HTML oldalra rajzolt jelölésnek színe van. A szín a keretet, a jelölés számát és a jelöléslista sorának számát is színezi, így egy pillantásra látszik, melyik keret melyik megjegyzéshez tartozik.</p>
+<div class="wide">
+<table>
+  <tr><th>Szabály</th><th>Mit jelent</th><th>Forrás</th></tr>
+  <tr><td>Öt szín van.</td><td>Piros, kék, zöld, sárga és lila.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az alapszín a kék.</td><td>A szín nélkül érkező jelölés kék, és minden új jelölésed kékről indul.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Rajzonként átállíthatod.</td><td>A megjegyzés űrlapján „A jelölés színe” címke alatt öt kirakott színes gomb áll. Mindig pontosan egy van benyomva. Menü vagy felugró ablak nincs.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az agent is megadhatja.</td><td>A <code>markers</code> mező jelölésenként vihet egy <code>color</code> értéket az öt szín egyikével.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Szöveg- és videójelölésnek nincs színe.</td><td>A szövegrész kiemelése és a videó időpontja a mostani megjelenésével marad.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+  <tr><td>A félkész HTML jelölés szaggatott kerete kék.</td><td>A választott szín a megjegyzés űrlapján álló képen és a mentett jelölésen látszik.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+  <tr><td>A színek a téma változói.</td><td>Az öt szín a felület globális stíluslapjában áll, ugyanott, ahol a téma többi színe, ezért egy helyen átírható. A megjelenített oldal szkriptje nem látja ezt a stíluslapot, ezért saját táblát tart ugyanezekkel az értékekkel, és egy teszt megbukik, ha a kettő eltér.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+</table>
+</div>
+<figure><img src="img/jeloles-szin.png" alt="A Képpár képernyő jelölés közben: a megjegyzés mezője alatt A jelölés színe címke öt színes gombbal, a zöld van benyomva, a képen a félkész keret zöld." loading="lazy"><figcaption>A gyorsválasztó a megjegyzés űrlapján. A zöld gomb van benyomva, a képen a félkész keret is zöld, a korábbi jelölések kékek.</figcaption></figure>
+<p><strong>User story.</strong> A munkás a kosár oldal prototípusát küldi, és az összesítő dobozát lilával jelöli: „Figyeld meg, hogyan változik a végösszeg.” Megnyitod, a pénztár gombjára kattintasz, a megjegyzés űrlapján megnyomod a sárga gombot, és beírod: „ez a gomb mobilon lelóg”. Mentés után a keretben és a listában két külön szín áll: a lila az agent kérdése, a sárga a te észrevételed. <span class="src measured">mértük</span> a prototípusban a szín a képen, a listában és a megjelenített oldalon egyezik.</p>
+
 <h2>Jelölés HTML oldalon</h2>
 <p>A HTML tétel élő oldal: görög, átrendeződik más szélességen, és kattintásra megváltozik. Ezért a jelölés nem egy képernyőhelyhez, hanem az oldal egy eleméhez tartozik. Te és az agent is jelöltök rajta: <span class="src decided">döntötted</span> A megoldás webes forrásai a <a href="#forrasok">Források</a> lapon állnak.</p>
 <div class="wide">
@@ -51,7 +68,7 @@
   <li>Rákattintasz a „Tovább a pénztárhoz” gombra, és a jelölés az egész gomb. Vagy keretet húzol az összesítő alsó felére, és a jelölés az a terület. <span class="src decided">döntötted</span> kattintás és húzás is.</li>
   <li>Billentyűzettel is megy: a nyilak lépnek az elemek között, az Enter megjelöli a kiemelt elemet, az Escape kilép a jelölésből, a tétel nyitva marad. <span class="src invented">mi találtuk ki</span> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2 húzásról szóló szabálya</a> és a Chrome DevTools elemfájának billentyűi alapján.</li>
   <li><strong>A program ekkor:</strong> a bővítmény képernyőképet készít arról, amit a keretben éppen látsz (három bögrével), a görgetősávval együtt. <span class="src asked">kérted</span> a kép a kijelöléskor készüljön, és képernyőkép legyen.</li>
-  <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés piros keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
+  <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés színes keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
   <li>Megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet az űrlapon láttál.</li>
   <li>A jelölés megjelenik a listában a számával, a megjegyzéseddel és a „Kép” gombbal, az oldalon pedig számozott keretként.</li>
 </ol>
@@ -95,14 +112,14 @@
 
 <h2>A jelölés képe</h2>
 <ul>
-  <li><strong>Mit mutat:</strong> képernyőképet arról, amit a keretben a kijelölés pillanatában látsz, a görgetősávokkal. Ha az oldalon vagy egy belső dobozban görgettél, a kép görgetve mutatja, a piros keret pedig azon van, amit megjelöltél. <span class="src asked">kérted</span></li>
+  <li><strong>Mit mutat:</strong> képernyőképet arról, amit a keretben a kijelölés pillanatában látsz, a görgetősávokkal. Ha az oldalon vagy egy belső dobozban görgettél, a kép görgetve mutatja, a színes keret pedig azon van, amit megjelöltél. <span class="src asked">kérted</span></li>
   <li><strong>Mikor készül:</strong> a kijelöléskor, még a megjegyzés előtt. <span class="src asked">kérted</span></li>
   <li><strong>Mi készíti:</strong> a Review Desk Chrome-bővítménye. A fül valódi képét kéri el a Chrome-tól, a felület pedig kivágja belőle a keret látható részét. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak. <span class="src decided">döntötted</span></li>
-  <li><strong>User story:</strong> egy hosszú terméklista saját görgetősávos dobozban áll. Legörgetsz benne a huszadik sorig, és megjelölöd. A képen a doboz a 18. és a 22. sor között áll, a doboz és az oldal görgetősávja is látszik, a piros keret a huszadik soron van. <span class="src measured">mértük</span></li>
-  <li><strong>Ami nincs a képen:</strong> a jelölések számozott keretei és az egér alatti kiemelés. A beágyazott oldal szkriptje a kép idejére elrejti a saját rajzát, a megjelölt területet a kép fölé rajzolt piros keret mutatja. <span class="src measured">mértük</span></li>
-  <li><strong>Ha a megjelölt elemnek csak egy része látszik,</strong> a piros keret a látható részén van.</li>
-  <li><strong>Ha a keret egy része nincs a képernyődön,</strong> mert a Review Desk ablakát elgörgetted, a kép csak a keret látható részét mutatja. A kép azt rögzíti, amit látsz. <span class="src measured">mértük</span> a felül és alul levágott kereten a megjelölt terület és a piros keret helye egyezett.</li>
-  <li><strong>Nagyítás:</strong> 150 százalékos böngésző-nagyításon a kép képpontban másfélszer akkora, a megjelölt terület és a piros keret helye egyezik. <span class="src measured">mértük</span></li>
+  <li><strong>User story:</strong> egy hosszú terméklista saját görgetősávos dobozban áll. Legörgetsz benne a huszadik sorig, és megjelölöd. A képen a doboz a 18. és a 22. sor között áll, a doboz és az oldal görgetősávja is látszik, a színes keret a huszadik soron van. <span class="src measured">mértük</span></li>
+  <li><strong>Ami nincs a képen:</strong> a jelölések számozott keretei és az egér alatti kiemelés. A beágyazott oldal szkriptje a kép idejére elrejti a saját rajzát, a megjelölt területet a kép fölé rajzolt színes keret mutatja. <span class="src measured">mértük</span></li>
+  <li><strong>Ha a megjelölt elemnek csak egy része látszik,</strong> a színes keret a látható részén van.</li>
+  <li><strong>Ha a keret egy része nincs a képernyődön,</strong> mert a Review Desk ablakát elgörgetted, a kép csak a keret látható részét mutatja. A kép azt rögzíti, amit látsz. <span class="src measured">mértük</span> a felül és alul levágott kereten a megjelölt terület és a színes keret helye egyezett.</li>
+  <li><strong>Nagyítás:</strong> 150 százalékos böngésző-nagyításon a kép képpontban másfélszer akkora, a megjelölt terület és a színes keret helye egyezik. <span class="src measured">mértük</span></li>
   <li><strong>Ha a kép nem készül el:</strong> a jelölés eldobódik, a jelölő mód bekapcsolva marad, és értesítés jelenik meg: „Nem sikerült képet készíteni”, alatta egy mondattal az okról. Kép nélkül nem mentődik jelölés. Az okok listája a <a href="#bovitmeny">Bővítmény</a> lapon áll. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>Bővítmény nélkül</strong> a HTML tételen nem indul jelölés, a felület kiírja: „A jelöléshez bővítmény kell”. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Amit nem mértünk:</strong> valódi ablak valódi kattintással, és a macOS eltűnő görgetősávja. <span class="src unverified">ellenőrizetlen</span></li>

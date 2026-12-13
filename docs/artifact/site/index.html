@@ -362,6 +362,11 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">A26</td><td>Ha a megjelölt elem eltűnik az oldalról, a jelölés a keretben nem látszik, a listában megmarad.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
   <tr><td class="mono">A27</td><td>A HTML jelölés mentésekor kép készül az oldal akkori állapotáról, és a jelöléssel együtt megmarad.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a terv készítése közben.</td></tr>
   <tr><td class="mono">A28</td><td>A jelölés a helyén marad nagyított böngészőablakban, görgetéskor és más szélességen.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben.</td></tr>
+  <tr><td class="mono">A29</td><td>A képre és a HTML oldalra rajzolt jelölésnek színe van. Az alapszín a kék, öt szín közül rajzonként választasz egy kirakott gyorsválasztóval, és az agent is megadhatja a színt.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a prototípus kipróbálása után. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
+  <tr><td class="mono">A30</td><td>A sorozat „Lezárás” gombja alatt látszik minden átnézett kép, és onnan egy kép visszatehető a szerkesztőbe.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A31</td><td>Minden görgethető terület a shadcn görgetőjét használja. A böngésző saját görgetősávja csak a megjelenített HTML oldalon belül marad.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A32</td><td>A felület témája a shadcn kék témája. A színek globális, témázható változók, a stílus Tailwind.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A33</td><td>A gombok billentyűjelzése a shadcn Kbd elemével készül, a shadcn dokumentációjának mintája szerint.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
 </table>
 </div>
 
@@ -544,13 +549,13 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ol>
   <li><strong>Várakozók.</strong> A <kbd>J</kbd> és <kbd>K</kbd> billentyűvel lépkedj a sorok között, jobbra az előnézet követ. Váltsd a csoportosítást Issue-ról Session-re. Írd a keresőbe: „nyíl”.</li>
   <li><strong>Képpár.</strong> Nyisd meg a „Termékkártya: az ár helye” tételt. Válts szélességet, majd nézetet: Húzó, Áttűnés, Különbség. Vidd az egeret a számozott jelölésekre.</li>
-  <li><strong>Saját jelölés.</strong> Ugyanott kapcsold be a „Jelölés rajzolása” gombot, húzz keretet a képre, és írj hozzá egy mondatot.</li>
+  <li><strong>Saját jelölés.</strong> Ugyanott kapcsold be a „Jelölés rajzolása” gombot, húzz keretet a képre, és írj hozzá egy mondatot. Az űrlapon „A jelölés színe” alatt válassz színt: a keret és a jelölés száma ezzel a színnel jelenik meg.</li>
   <li><strong>Figyelmeztetés.</strong> A „Pénztár 1. lépés” tételnél a 390-es szélességen a kép fölött látod, hogy a kép elavult, és a szélessége eltér a megadottól.</li>
   <li><strong>Döntés.</strong> Válassz javaslatot, írj megjegyzést, és nyomd meg az „Elfogadom változtatással” gombot. Az app a következő várakozó tételre lép, a döntés pedig megjelenik a Döntések között.</li>
   <li><strong>Változatok.</strong> A „Lapozó nyíl a termék-körhintán” tételnél három változat áll a mostani állapot mellett. A „Nagyítás” gombbal a változatot a mostani állapottal veted össze. A „Körök” fülön ott az első kör az elutasítással.</li>
   <li><strong>Szöveg.</strong> A „Szállítási díj szövege a pénztárban” tételnél a két szöveg eltérése szavanként kiemelve látszik.</li>
   <li><strong>Videó.</strong> A „Profil oldal: betöltés közbeni ugrás” tételnél kattints egy időpontra mutató jelölésre, és léptess kockánként.</li>
-  <li><strong>Sorozat.</strong> Az „Admin oldalak” tételnél az <kbd>A</kbd> és <kbd>X</kbd> billentyűvel jelöld a képeket, majd próbáld ki „A többi rendben” és a „Lezárás” gombot.</li>
+  <li><strong>Sorozat.</strong> Az „Admin oldalak” tételnél az <kbd>A</kbd> és <kbd>X</kbd> billentyűvel jelöld a képeket, majd próbáld ki „A többi rendben” és a „Lezárás” gombot. A „Lezárás” alatt az „Átnézett képek” listában kattints egy sorra: a kép újra kijelölődik, a „Változtatás kell” képnél a megjegyzésed is megnyílik.</li>
   <li><strong>HTML oldal.</strong> A „Kosár oldal: kattintható prototípus” tételnél a kosár oldal keretben él: a plusz és mínusz gomb állítja a mennyiséget és az összeget. Válts szélességet 390-re. A „Kosár oldal: régi és új” tételnél két keret áll egymás mellett.</li>
   <li><strong>HTML változatok.</strong> A „Kosár oldal: hol legyen az összesítő” tételnél három HTML változat közül választasz, a „Nagyítás” gomb teljes méretben mutatja őket.</li>
   <li><strong>Jelölés HTML oldalon.</strong> Ehhez a bővítmény kell: az <code>npm run open</code> paranccsal megnyitott ablakban próbáld. A „Kosár oldal: kattintható prototípus” tételnél kapcsold be a „Jelölés rajzolása” gombot. Kattints a kötény sorának plusz gombjára, vagy húzz területet bárhol. A kép abban a pillanatban elkészül, és megjelenik a megjegyzés űrlapján: azt mutatja, amit a keretben láttál, a görgetősávval együtt. Utána írd meg a megjegyzést, és mentsd. A listában a „Kép” gomb újra megmutatja a képet. Ezután a kötény mínusz gombjával vedd ki a sort: a jelölésed a listában „Most nem látszik” jelzést kap.</li>
@@ -665,9 +670,13 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Mire való:</strong> sok hasonló képet nézel át gyorsan. Képenként jelzel, a maradékot egy gombbal hagyod jóvá, és egy döntéssel zárod le.</li>
   <li><strong>Billentyűk:</strong> a nyilak lépnek, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell.</li>
   <li><strong>Jelölések:</strong> a kijelölt képen te és az agent is megjelölhettek egy területet. A jelölés a kép minősítését nem változtatja meg.</li>
-  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Toggle, Button, Textarea, Kbd.</li>
+  <li><strong>Átnézett képek:</strong> a jobb oldali panelen a „Lezárás” gomb alatt lista áll minden képről, amelyet már minősítettél, a „Rendben” képekről is. Egy sor az oldal nevét, a szélességet, a minősítést és a megjegyzésedet mutatja. Egy sorra kattintva a kép újra kijelölődik. Ha a kép „Változtatás kell” jelzést kapott, a megjegyzés szerkesztője is megnyílik a mentett szöveggel. <span class="src asked">kérted</span></li>
+  <li><strong>User story:</strong> a tizenkettedik képnél eszedbe jut, hogy a „Termék szerkesztése” 1440 képpontos képénél pontatlanul írtad le a hibát. A listában rákattintasz a sorára: a kép kijelölődik, a szerkesztőben ott a mentett megjegyzés, kijavítod és mented. Ha közben a szélességszűrő 390 képponton állt, a szűrő visszaáll „Mind” állásba, hogy a kép látsszon. <span class="src measured">mértük</span></li>
+  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Toggle, Button, Textarea, Kbd, Item, Tooltip, Scroll Area.</li>
   <li><strong>Miért:</strong> <span class="src measured">mértük</span> 13 admin mockup érkezett egyenként kérdezve, pedig a képek addigra át voltak nézve.</li>
 </ul>
+
+<figure><img src="img/sorozat-atnezett.png" alt="A Sorozat képernyő: jobbra a Lezárás gomb alatt az Átnézett képek listája öt sorral, az utolsó sor Változtatás kell jelzéssel és megjegyzéssel. Középen a kép alatt nyitva a megjegyzés szerkesztője a mentett szöveggel." loading="lazy"><figcaption>Az „Átnézett képek” lista a „Lezárás” gomb alatt. A „Termék szerkesztése” sorára kattintva a kép kijelölődött, és a megjegyzése megnyílt szerkesztésre.</figcaption></figure>
 
 <figure><img src="img/jeloles-sorozat.png" alt="A Sorozat képernyő az első képpel: a képen az agent számozott jelölése, alatta a Rendben, a Változtatás kell és a Jelölés rajzolása gomb, majd a jelölések listája." loading="lazy"><figcaption>Jelölés a sorozat egy képén: az agent a heti oszlopdiagramra mutat. A „Jelölés rajzolása” gombbal te is húzhatsz keretet.</figcaption></figure>
 
@@ -691,8 +700,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>shadcn elemek:</strong> Toggle Group, Toggle, Badge, Button, Dialog, Item, Textarea, Scroll Area. A keret a böngésző saját <code>iframe</code> eleme, homokozóval.</li>
   <li><strong>Miért:</strong> <span class="src asked">kérted</span> a felület keretben mutatja, és új fülön is megnyitható. <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a diagramok nem voltak interaktívak. Ez a képen nem látszik.</li>
 </ul>
-<figure><img src="img/jeloles-html.png" alt="A HTML oldal képernyő egy kattintás után: a keret alatt a kosár oldal képe piros kerettel a megjelölt gombon, alatta a megjegyzés mezője a Mentés és a Mégse gombbal." loading="lazy"><figcaption>Jelölés élő HTML oldalon: a kiemelt elemre kattintva elkészül a kép, alatta megnyílik a megjegyzés mezője. A képen piros keret mutatja a megjelölt gombot.</figcaption></figure>
-<figure><img src="img/jeloles-html-kep.png" alt="Párbeszédablak a jelölés képével: a kosár oldal a kijelölés pillanatában, a plusz gombon a jelölés piros kerete." loading="lazy"><figcaption>A „Kép” gomb a kijelöléskor készült képet mutatja: azt, amit a keretben láttál, rajta a jelölés piros keretével. Ez a kosár oldal nem görög, ezért a képen nincs görgetősáv. Görgetett oldalról készült kép a <a href="#bovitmeny">Bővítmény</a> lapon áll.</figcaption></figure>
+<figure><img src="img/jeloles-html.png" alt="A HTML oldal képernyő egy kattintás után: a keret alatt a kosár oldal képe színes kerettel a megjelölt gombon, alatta a megjegyzés mezője, a jelölés színének öt gombja, majd a Mentés és a Mégse gomb." loading="lazy"><figcaption>Jelölés élő HTML oldalon: a kiemelt elemre kattintva elkészül a kép, alatta megnyílik a megjegyzés mezője. A képen színes keret mutatja a megjelölt gombot.</figcaption></figure>
+<figure><img src="img/jeloles-html-kep.png" alt="Párbeszédablak a jelölés képével: a kosár oldal a kijelölés pillanatában, a plusz gombon a jelölés színes kerete." loading="lazy"><figcaption>A „Kép” gomb a kijelöléskor készült képet mutatja: azt, amit a keretben láttál, rajta a jelölés színes keretével. Ez a kosár oldal nem görög, ezért a képen nincs görgetősáv. Görgetett oldalról készült kép a <a href="#bovitmeny">Bővítmény</a> lapon áll.</figcaption></figure>
 <figure><img src="img/html-ket-allapot.png" alt="Két HTML oldal egymás mellett két keretben: balra a régi, jobbra az új kosár oldal." loading="lazy"><figcaption>Régi és új egymás mellett, mindkettő él. Egy szélességváltó állítja mindkét keretet.</figcaption></figure>
 <figure><img src="img/html-valtozatok.png" alt="A Változatok képernyő három HTML változattal: minden kártyán egy kis keret az oldallal és egy HTML mockup jelvény." loading="lazy"><figcaption>Több HTML változat egy kérdéshez. A kártyán az oldal kicsiben látszik, a „Nagyítás” gomb teljes méretben, szélességváltóval mutatja.</figcaption></figure>
 <p>A két utóbbi alak: <span class="src decided">döntötted</span> több HTML változat egy kérdéshez, és két HTML egymás mellett régi és új állapotként.</p>
@@ -701,7 +710,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <figure><img src="img/bekuldesek.png" alt="A Beküldések képernyő: fent a nem hozzárendelt beküldések kártyái az oldal címével, a megjelölt képpel és a megjegyzéssel, lent a hozzárendeltek." loading="lazy"><figcaption>Az élő oldalról beküldött jelölések két csoportban. A menüpont számlálója a nem hozzárendelteket mutatja.</figcaption></figure>
 <ul>
   <li><strong>Mire való:</strong> itt látod, amit a bővítménnyel élő oldalról küldtél be, és itt rendeled hozzá munkamenethez vagy issue-hoz azt, aminél ezt a beküldéskor üresen hagytad. Az agent ugyanezt a <code>submissions_list</code> és a <code>submission_assign</code> eszközzel éri el.</li>
-  <li><strong>Kártya:</strong> az oldal címe és webcíme, a beküldés ideje, jelölésenként a kép a piros kerettel és a megjegyzés.</li>
+  <li><strong>Kártya:</strong> az oldal címe és webcíme, a beküldés ideje, jelölésenként a kép a jelölés keretével és a megjegyzés.</li>
   <li><strong>Hozzárendelés:</strong> a gomb ablakot nyit két választómezővel. Elég az egyiket kitölteni. Mentés után a beküldés átkerül a „Hozzárendelt” csoportba, és a billentyűzet fókusza a csoport címére kerül. A „Mégse” a megnyitó gombra viszi vissza. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>shadcn elemek:</strong> Card, Badge, Dialog, Field, Select, Button, Empty.</li>
   <li><strong>Miért:</strong> <span class="src asked">kérted</span> hogy élő oldalról is beküldhess képet és megjegyzést, és ha nem állítod be, mihez megy, kerüljön egy nem hozzárendelt csoportba, amelyet az agent vagy te a felületen utólag hozzárendelhetsz. A képernyő elrendezése: <span class="src invented">mi találtuk ki</span></li>
@@ -733,6 +742,23 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </table>
 </div>
 <p>A sorozat egy képén a jelölés nem változtatja meg a kép minősítését: azt továbbra is a „Rendben” és a „Változtatás kell” gomb adja. <span class="src invented">mi találtuk ki</span></p>
+
+<h2>A jelölés színe</h2>
+<p>A képre és a HTML oldalra rajzolt jelölésnek színe van. A szín a keretet, a jelölés számát és a jelöléslista sorának számát is színezi, így egy pillantásra látszik, melyik keret melyik megjegyzéshez tartozik.</p>
+<div class="wide">
+<table>
+  <tr><th>Szabály</th><th>Mit jelent</th><th>Forrás</th></tr>
+  <tr><td>Öt szín van.</td><td>Piros, kék, zöld, sárga és lila.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az alapszín a kék.</td><td>A szín nélkül érkező jelölés kék, és minden új jelölésed kékről indul.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Rajzonként átállíthatod.</td><td>A megjegyzés űrlapján „A jelölés színe” címke alatt öt kirakott színes gomb áll. Mindig pontosan egy van benyomva. Menü vagy felugró ablak nincs.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az agent is megadhatja.</td><td>A <code>markers</code> mező jelölésenként vihet egy <code>color</code> értéket az öt szín egyikével.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Szöveg- és videójelölésnek nincs színe.</td><td>A szövegrész kiemelése és a videó időpontja a mostani megjelenésével marad.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+  <tr><td>A félkész HTML jelölés szaggatott kerete kék.</td><td>A választott szín a megjegyzés űrlapján álló képen és a mentett jelölésen látszik.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+  <tr><td>A színek a téma változói.</td><td>Az öt szín a felület globális stíluslapjában áll, ugyanott, ahol a téma többi színe, ezért egy helyen átírható. A megjelenített oldal szkriptje nem látja ezt a stíluslapot, ezért saját táblát tart ugyanezekkel az értékekkel, és egy teszt megbukik, ha a kettő eltér.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
+</table>
+</div>
+<figure><img src="img/jeloles-szin.png" alt="A Képpár képernyő jelölés közben: a megjegyzés mezője alatt A jelölés színe címke öt színes gombbal, a zöld van benyomva, a képen a félkész keret zöld." loading="lazy"><figcaption>A gyorsválasztó a megjegyzés űrlapján. A zöld gomb van benyomva, a képen a félkész keret is zöld, a korábbi jelölések kékek.</figcaption></figure>
+<p><strong>User story.</strong> A munkás a kosár oldal prototípusát küldi, és az összesítő dobozát lilával jelöli: „Figyeld meg, hogyan változik a végösszeg.” Megnyitod, a pénztár gombjára kattintasz, a megjegyzés űrlapján megnyomod a sárga gombot, és beírod: „ez a gomb mobilon lelóg”. Mentés után a keretben és a listában két külön szín áll: a lila az agent kérdése, a sárga a te észrevételed. <span class="src measured">mértük</span> a prototípusban a szín a képen, a listában és a megjelenített oldalon egyezik.</p>
 
 <h2>Jelölés HTML oldalon</h2>
 <p>A HTML tétel élő oldal: görög, átrendeződik más szélességen, és kattintásra megváltozik. Ezért a jelölés nem egy képernyőhelyhez, hanem az oldal egy eleméhez tartozik. Te és az agent is jelöltök rajta: <span class="src decided">döntötted</span> A megoldás webes forrásai a <a href="#forrasok">Források</a> lapon állnak.</p>
@@ -794,7 +820,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>Rákattintasz a „Tovább a pénztárhoz” gombra, és a jelölés az egész gomb. Vagy keretet húzol az összesítő alsó felére, és a jelölés az a terület. <span class="src decided">döntötted</span> kattintás és húzás is.</li>
   <li>Billentyűzettel is megy: a nyilak lépnek az elemek között, az Enter megjelöli a kiemelt elemet, az Escape kilép a jelölésből, a tétel nyitva marad. <span class="src invented">mi találtuk ki</span> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2 húzásról szóló szabálya</a> és a Chrome DevTools elemfájának billentyűi alapján.</li>
   <li><strong>A program ekkor:</strong> a bővítmény képernyőképet készít arról, amit a keretben éppen látsz (három bögrével), a görgetősávval együtt. <span class="src asked">kérted</span> a kép a kijelöléskor készüljön, és képernyőkép legyen.</li>
-  <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés piros keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
+  <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés színes keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
   <li>Megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet az űrlapon láttál.</li>
   <li>A jelölés megjelenik a listában a számával, a megjegyzéseddel és a „Kép” gombbal, az oldalon pedig számozott keretként.</li>
 </ol>
@@ -846,14 +872,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>A jelölés képe</h2>
 <ul>
-  <li><strong>Mit mutat:</strong> képernyőképet arról, amit a keretben a kijelölés pillanatában látsz, a görgetősávokkal. Ha az oldalon vagy egy belső dobozban görgettél, a kép görgetve mutatja, a piros keret pedig azon van, amit megjelöltél. <span class="src asked">kérted</span></li>
+  <li><strong>Mit mutat:</strong> képernyőképet arról, amit a keretben a kijelölés pillanatában látsz, a görgetősávokkal. Ha az oldalon vagy egy belső dobozban görgettél, a kép görgetve mutatja, a színes keret pedig azon van, amit megjelöltél. <span class="src asked">kérted</span></li>
   <li><strong>Mikor készül:</strong> a kijelöléskor, még a megjegyzés előtt. <span class="src asked">kérted</span></li>
   <li><strong>Mi készíti:</strong> a Review Desk Chrome-bővítménye. A fül valódi képét kéri el a Chrome-tól, a felület pedig kivágja belőle a keret látható részét. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak. <span class="src decided">döntötted</span></li>
-  <li><strong>User story:</strong> egy hosszú terméklista saját görgetősávos dobozban áll. Legörgetsz benne a huszadik sorig, és megjelölöd. A képen a doboz a 18. és a 22. sor között áll, a doboz és az oldal görgetősávja is látszik, a piros keret a huszadik soron van. <span class="src measured">mértük</span></li>
-  <li><strong>Ami nincs a képen:</strong> a jelölések számozott keretei és az egér alatti kiemelés. A beágyazott oldal szkriptje a kép idejére elrejti a saját rajzát, a megjelölt területet a kép fölé rajzolt piros keret mutatja. <span class="src measured">mértük</span></li>
-  <li><strong>Ha a megjelölt elemnek csak egy része látszik,</strong> a piros keret a látható részén van.</li>
-  <li><strong>Ha a keret egy része nincs a képernyődön,</strong> mert a Review Desk ablakát elgörgetted, a kép csak a keret látható részét mutatja. A kép azt rögzíti, amit látsz. <span class="src measured">mértük</span> a felül és alul levágott kereten a megjelölt terület és a piros keret helye egyezett.</li>
-  <li><strong>Nagyítás:</strong> 150 százalékos böngésző-nagyításon a kép képpontban másfélszer akkora, a megjelölt terület és a piros keret helye egyezik. <span class="src measured">mértük</span></li>
+  <li><strong>User story:</strong> egy hosszú terméklista saját görgetősávos dobozban áll. Legörgetsz benne a huszadik sorig, és megjelölöd. A képen a doboz a 18. és a 22. sor között áll, a doboz és az oldal görgetősávja is látszik, a színes keret a huszadik soron van. <span class="src measured">mértük</span></li>
+  <li><strong>Ami nincs a képen:</strong> a jelölések számozott keretei és az egér alatti kiemelés. A beágyazott oldal szkriptje a kép idejére elrejti a saját rajzát, a megjelölt területet a kép fölé rajzolt színes keret mutatja. <span class="src measured">mértük</span></li>
+  <li><strong>Ha a megjelölt elemnek csak egy része látszik,</strong> a színes keret a látható részén van.</li>
+  <li><strong>Ha a keret egy része nincs a képernyődön,</strong> mert a Review Desk ablakát elgörgetted, a kép csak a keret látható részét mutatja. A kép azt rögzíti, amit látsz. <span class="src measured">mértük</span> a felül és alul levágott kereten a megjelölt terület és a színes keret helye egyezett.</li>
+  <li><strong>Nagyítás:</strong> 150 százalékos böngésző-nagyításon a kép képpontban másfélszer akkora, a megjelölt terület és a színes keret helye egyezik. <span class="src measured">mértük</span></li>
   <li><strong>Ha a kép nem készül el:</strong> a jelölés eldobódik, a jelölő mód bekapcsolva marad, és értesítés jelenik meg: „Nem sikerült képet készíteni”, alatta egy mondattal az okról. Kép nélkül nem mentődik jelölés. Az okok listája a <a href="#bovitmeny">Bővítmény</a> lapon áll. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>Bővítmény nélkül</strong> a HTML tételen nem indul jelölés, a felület kiírja: „A jelöléshez bővítmény kell”. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Amit nem mértünk:</strong> valódi ablak valódi kattintással, és a macOS eltűnő görgetősávja. <span class="src unverified">ellenőrizetlen</span></li>
@@ -1314,7 +1340,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ol>
   <li>Bekapcsolod a „Jelölés rajzolása” gombot, és rákattintasz a huszadik sorra.</li>
   <li><strong>A program ekkor:</strong> a beágyazott oldal szkriptje elrejti a saját rajzát, a felület képet kér a bővítménytől, a bővítmény lefényképezi a fület, a felület pedig kivágja belőle a keret látható részét.</li>
-  <li>A megjegyzés űrlapja már a képpel jelenik meg. A képen a lista a 18. és a 22. sor között áll, a lista és az oldal görgetősávja is látszik, a piros keret a huszadik soron van.</li>
+  <li>A megjegyzés űrlapja már a képpel jelenik meg. A képen a lista a 18. és a 22. sor között áll, a lista és az oldal görgetősávja is látszik, a színes keret a huszadik soron van.</li>
   <li>Megírod a megjegyzést, és megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet a kijelöléskor láttál. Új kép nem készül.</li>
 </ol>
 <figure><img src="img/bovitmeny-jeloles-kep.png" alt="A megjelölt HTML oldal képe: egy görgethető terméklista a huszadik sorral, a lista és az oldal görgetősávjával." loading="lazy"><figcaption>A bővítmény képe a prototípusból: azt mutatja, amit a keretben láttál, a két görgetősávval. A rajzoló réteg kerete nincs rajta.</figcaption></figure>
@@ -1342,10 +1368,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><th>Mit mértünk a prototípuson a valódi bővítménnyel</th><th>Eredmény</th></tr>
   <tr><td>A kép megvan, mielőtt megjegyzést írnál.</td><td>Igen. Egy kép körülbelül 40 ezredmásodperc alatt készült el.</td></tr>
   <tr><td>A megjelölt sor helye a képen és a keretben.</td><td>Egyezik: 92 képponttal a keret teteje alatt, mindkét helyen.</td></tr>
-  <tr><td>150 százalékos böngésző-nagyítás.</td><td>A kép 585 képpont széles a 390 képpontos keretről, a sor és a piros keret helye egyezik.</td></tr>
-  <tr><td>Két HTML egymás mellett, jelölés a második oldalon.</td><td>A megjelölt terület és a piros keret egyezik.</td></tr>
-  <tr><td>A változat nagyított ablaka.</td><td>A megjelölt terület és a piros keret egyezik.</td></tr>
-  <tr><td>A keret félig kilóg a felület látható részéből.</td><td>A kép csak a látható részt mutatja, a megjelölt terület és a piros keret egyezik.</td></tr>
+  <tr><td>150 százalékos böngésző-nagyítás.</td><td>A kép 585 képpont széles a 390 képpontos keretről, a sor és a színes keret helye egyezik.</td></tr>
+  <tr><td>Két HTML egymás mellett, jelölés a második oldalon.</td><td>A megjelölt terület és a színes keret egyezik.</td></tr>
+  <tr><td>A változat nagyított ablaka.</td><td>A megjelölt terület és a színes keret egyezik.</td></tr>
+  <tr><td>A keret félig kilóg a felület látható részéből.</td><td>A kép csak a látható részt mutatja, a megjelölt terület és a színes keret egyezik.</td></tr>
   <tr><td>Lassú kép (négy másik kép vár előtte), közben „Mégse”.</td><td>A jelölés eldobódott, a később megérkező kép nem jelent meg.</td></tr>
   <tr><td>Bővítmény nélkül.</td><td>A gomb tiltva, a felirat megjelent, kattintásra nem lett jelölés.</td></tr>
 </table>
@@ -1376,7 +1402,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>Megnyomod a „Beküldés” gombot. <strong>A program ekkor:</strong> a bővítmény elküldi a szervernek az oldal címét, a képeket és a megjegyzéseket. A beküldés a „Nem hozzárendelt” csoportba kerül.</li>
   <li>Később a felület „Beküldések” képernyőjén hozzárendeled a SHOP-101 issue-hoz. Vagy az agent kérdezi le a nem hozzárendelteket, és ő rendeli hozzá.</li>
 </ol>
-<figure><img src="img/bovitmeny-elo-oldal.png" alt="Makett: balra egy webáruház kosár oldala, a fejlécről lelógó számlálón piros kerettel. Jobbra a bővítmény oldalpanelje a jelölés képével, a megjegyzéssel, két nem kötelező választómezővel és a Beküldés gombbal." loading="lazy"><figcaption>Makett az 5. lépésről, a prototípus shadcn elemeiből. Balra az élő oldal a jelöléssel, jobbra a bővítmény oldalpanelje. A panel elrendezése: <span class="src invented">mi találtuk ki</span></figcaption></figure>
+<figure><img src="img/bovitmeny-elo-oldal.png" alt="Makett: balra egy webáruház kosár oldala, a fejlécről lelógó számlálón a jelölés keretével. Jobbra a bővítmény oldalpanelje a jelölés képével, a megjegyzéssel, két nem kötelező választómezővel és a Beküldés gombbal." loading="lazy"><figcaption>Makett az 5. lépésről, a prototípus shadcn elemeiből. Balra az élő oldal a jelöléssel, jobbra a bővítmény oldalpanelje. A panel elrendezése: <span class="src invented">mi találtuk ki</span></figcaption></figure>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["Egy beküldés a Nem hozzárendelt csoportban áll"] --&gt; B{"Ki rendeli hozzá?"}
     B --&gt;|te| C["A Beküldések képernyőn megnyomod a Hozzárendelés gombot"]
@@ -1534,7 +1560,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td><code>issue</code>, <code>page</code>, <code>tags</code></td><td>Mihez tartozik: issue kulcs, az oldal vagy elem neve, szabad címkék. Ezekből lesz a csoportosítás és a keresés.</td></tr>
   <tr><td><code>sides</code></td><td>Képpárnál a két oldal neve és képei. Minden kép: a fájl neve a zipben, a szélesség, amelyen készült, és a commit, amelyről készült.</td></tr>
   <tr><td><code>options</code></td><td>A javaslatok: név, egy mondat arról, mit jelent, opcionálisan saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e.</td></tr>
-  <tr><td><code>markers</code></td><td>Számozott jelölések, egy mondattal arról, mit kell ott nézni. Képen: melyik kép (oldal és szélesség, változat vagy a sorozat képe) és a terület a kép arányában. Szövegen: melyik oldal és az idézet. Videón: időpont. HTML oldalon: az elem útvonala az oldalon belül, opcionálisan egy terület az elem arányában. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
+  <tr><td><code>markers</code></td><td>Számozott jelölések, egy mondattal arról, mit kell ott nézni. Képen: melyik kép (oldal és szélesség, változat vagy a sorozat képe) és a terület a kép arányában. Szövegen: melyik oldal és az idézet. Videón: időpont. HTML oldalon: az elem útvonala az oldalon belül, opcionálisan egy terület az elem arányában. Képen és HTML oldalon a jelölés színt is kaphat (<code>color</code>: <code>red</code>, <code>blue</code>, <code>green</code>, <code>yellow</code> vagy <code>purple</code>), szín nélkül kék. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
   <tr><td><code>before</code>, <code>after</code></td><td>Szövegnél a két szöveg.</td></tr>
   <tr><td><code>frames</code></td><td>Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.</td></tr>
   <tr><td><code>html</code></td><td>HTML oldalnál: mockup vagy prototípus, egy vagy két állapot (mindegyik: név, a mappája a zipben, a belépő fájl neve), és a szélességek, amelyeken az app a keretet felkínálja.</td></tr>
@@ -2035,7 +2061,7 @@ description: &gt;-
   <tr><td>Két kép áttűnéssel</td><td>Slider</td><td>hivatalos</td><td>A két kép egymásra tétele és az átlátszóság állítása.</td></tr>
   <tr><td>Két kép különbsége</td><td>nincs kész elem</td><td></td><td>A két kép egymásra tétele különbség módban.</td></tr>
   <tr><td>Szélességváltó, nézetváltó</td><td>Toggle Group, Tabs</td><td>hivatalos</td><td>Semmit.</td></tr>
-  <tr><td>Jelölés a képen</td><td>Popover, Tooltip, Badge</td><td>hivatalos</td><td>A jelölőréteg: számozott keretek a kép arányában, új keret rajzolása egérrel.</td></tr>
+  <tr><td>Jelölés a képen</td><td>Popover, Tooltip, Badge, Toggle Group, Field</td><td>hivatalos</td><td>A jelölőréteg: számozott keretek a kép arányában, új keret rajzolása egérrel. A jelölés színét öt gombos gyorsválasztó adja.</td></tr>
   <tr><td>Változatok rácsa, nagyítás</td><td>Card, Radio Group, Dialog</td><td>hivatalos</td><td>A rács elrendezése.</td></tr>
   <tr><td>Két szöveg különbsége</td><td>nincs kész elem a két választott forrásban</td><td></td><td>Szavankénti összevetés és a kiemelés.</td></tr>
   <tr><td>Videó, kockaléptetés</td><td>Media Player</td><td>Dice UI</td><td>Az időpontra mutató jelölések listája és az ugrás.</td></tr>
