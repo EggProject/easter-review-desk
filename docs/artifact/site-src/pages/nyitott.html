@@ -28,8 +28,6 @@
 <table>
   <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
   <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
-  <tr><td>A helyben futó MCP feladatának eredménye órák múlva is megérkezik az agenthez.</td><td>Egy próba MCP feladattal válaszol, és egy óra múlva zárja le, miközben a session dolgozik.</td><td>Az agent a <code>review_get</code> eszközzel olvassa ki a döntést.</td></tr>
-  <tr><td>A folytatott session tovább követi a feladatot.</td><td>A sessiont bezárjuk, a döntés megszületik, a sessiont folytatjuk.</td><td>Az agent a folytatás után a <code>review_get</code> eszközzel olvassa ki a döntést.</td></tr>
   <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
   <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely nem éri el a felület adatait.</td></tr>
   <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>

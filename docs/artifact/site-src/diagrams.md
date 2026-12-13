@@ -140,6 +140,19 @@ flowchart TD
     E -->|valaki leállítja a feladatot| H(["A követés megszűnik, a tétel rád vár tovább"])
 ```
 
+## follow-resume
+
+```mermaid
+flowchart TD
+    A["Kilépsz a Claude Code-ból, a tétel rád vár"] --> B["Az MCP folyamata leáll, a tétel és a feladat a szerveren marad"]
+    B --> C["Döntesz a Review Deskben"]
+    C --> D{"Hogyan folytatod?"}
+    D -->|"ugyanaz a session, interaktívan"| E["Az MCP újraindul, a Claude Code újra rákérdez a feladatra"]
+    E --> F(["Az agent megkapja a döntésedet"])
+    D -->|"új session, elágaztatott session vagy egyszeri futás"| G["A feladatot senki nem követi"]
+    G --> H(["Az agent a review_get eszközzel olvassa ki a döntést"])
+```
+
 ## tool-get
 
 ```mermaid

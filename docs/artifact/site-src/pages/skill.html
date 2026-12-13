@@ -90,8 +90,9 @@ description: &gt;-
   ask the same thing in the chat, and do not call review_get in a loop.
 - A comment without a decision. The follow ends with the user's comment.
   Answer with review_annotate and call review_follow again.
-- Following from a subagent. In a subagent review_follow holds the call
-  until the user answers. Use review_get there unless you mean to wait.
+- Following from a subagent. In a subagent review_follow can hold the
+  call until the user answers. Use review_get there unless you mean to
+  wait.
 
 ## Verification
 - After review_send: the result has an id and no warnings.
@@ -181,9 +182,9 @@ description: &gt;-
 - Megjegyzés döntés nélkül. A követés a user megjegyzésével zárul.
   Válaszolj a review_annotate eszközzel, és hívd újra a review_follow
   eszközt.
-- Követés subagentből. Subagentben a review_follow addig tartja a hívást,
-  amíg a user nem válaszol. Ott a review_get eszközt használd, hacsak nem
-  várni akarsz.
+- Követés subagentből. Subagentben a review_follow addig tarthatja a
+  hívást, amíg a user nem válaszol. Ott a review_get eszközt használd,
+  hacsak nem várni akarsz.
 
 ## Ellenőrzés
 - A review_send után: az eredményben van azonosító, és nincs
@@ -203,7 +204,7 @@ description: &gt;-
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
   <tr><td>Kövesd a tételt a <code>review_follow</code> eszközzel, ne várj, és ne kérdezgess.</td><td><span class="src decided">döntötted</span></td></tr>
-  <tr><td>Subagentben a követés a válaszig tartja a hívást.</td><td>A Claude Code dokumentációja írja így, a forrása a <a href="#forrasok">Források</a> lapon áll.</td></tr>
+  <tr><td>Subagentben a követés a válaszig tarthatja a hívást.</td><td><span class="src unverified">ellenőrizetlen</span> A Claude Code dokumentációja írja így, két független megerősítés nélkül. A forrása a <a href="#forrasok">Források</a> lapon áll.</td></tr>
   <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
   <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
   <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>

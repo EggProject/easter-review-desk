@@ -99,13 +99,23 @@
 <ul>
   <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
   <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
-  <li><strong>Subagent:</strong> a Claude Code dokumentációja szerint a subagent megvárja a feladattá vált hívás eredményét, tehát ott a hívás a válaszodig tart. Subagent ezért a <code>review_get</code> eszközt használja, ha nem akar várni.</li>
-  <li><strong>Session vége:</strong> a tétel és a döntés a szerveren megmarad. A folytatott session ugyanarra a feladatra kérdez rá, és az MCP a szerverről válaszol. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code egy helyben futó MCP feladatát a folytatás után tovább követi, ezt az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
+  <li><strong>Hosszú várakozás:</strong> a követésnek nincs időkorlátja. A Claude Code órák múlva is követi a feladatot. <span class="src measured">igazolt</span></li>
+  <li><strong>Subagent:</strong> a Claude Code dokumentációja szerint terminálban a fő beszélgetésből indított, nem elágaztatott subagent megvárja a feladattá vált hívás eredményét, tehát ott a hívás a válaszodig tarthat. Más subagent hívása nem lehet feladat, ott az eszköz azonnal visszaadja a tétel állását. Subagent ezért a <code>review_get</code> eszközt használja, ha nem akar várni. <span class="src unverified">ellenőrizetlen</span> hogy a várakozás meddig tart: egy független leírás időkorlátos várakozást ír, amely után az eredmény a fő beszélgetéshez megy. A szabály mindkét esetben ugyanaz.</li>
   <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
 </ul>
 
+<h3>Ha a session véget ér, mielőtt döntenél</h3>
+<p>A tétel és a döntés a szerveren megmarad. A Claude Code kilépéskor leállítja az MCP folyamatát, a feladat viszont a szerveren él, ezért a követés folytatható.</p>
+<!--DIAGRAM:follow-resume-->
+<p><strong>User story.</strong> A 27-es munkás követi a termékkártya tételét, te pedig estére kilépsz a Claude Code-ból. Reggel a Review Deskben megnyomod az „Elfogadom” gombot, utána a terminálban a <code>claude --continue</code> paranccsal folytatod a sessiont. Az MCP újraindul, a Claude Code rákérdez a feladatra, és a munkás megkapja a döntésedet.</p>
+<ul>
+  <li><strong>Ugyanaz a session, interaktívan</strong> (<code>claude --resume</code>, <code>claude --continue</code> vagy <code>/resume</code>): a Claude Code újra követi a feladatot, és az agent megkapja a közben született döntést. <span class="src measured">igazolt</span> a folytatás szabálya. <span class="src invented">mi találtuk ki</span> hogy a feladat a szerveren él, ezért éli túl az MCP folyamatának leállását.</li>
+  <li><strong>Feltétel:</strong> az MCP neve és a szerver címe a <code>.mcp.json</code> fájlban ugyanaz, mint a kilépés előtt. <span class="src measured">igazolt</span></li>
+  <li><strong>Új session, elágaztatott session, egyszeri nem interaktív folytatás:</strong> ezek nem követik tovább a feladatot. Az agent a <code>review_get</code> eszközzel olvassa ki a döntést. <span class="src measured">igazolt</span></li>
+</ul>
+
 <h2>review_get</h2>
-<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: subagentben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
+<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: subagentben, új sessionben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
 <!--DIAGRAM:tool-get-->
 <p><strong>Amit visszaad, ha döntöttél:</strong></p>
 <ul>

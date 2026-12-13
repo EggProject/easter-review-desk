@@ -124,8 +124,8 @@
   </tr>
   <tr>
     <td><strong>Claude Code</strong></td>
-    <td>2.1.304 vagy újabb, terminálban.</td>
-    <td><span class="src measured">igazolt</span> hogy a Claude Code követi a feladatot: a dokumentációja és két független írás szerint. <span class="src unverified">ellenőrizetlen</span> a változatszám, azt csak a dokumentáció írja.</td>
+    <td>Naprakész Claude Code, terminálban. A fő beszélgetés hívása a dokumentáció szerint a 2.1.304-es, a változásnapló szerint a 2.1.319-es változattól lehet feladat. A 2.1.319-es mindkét szövegnek megfelel.</td>
+    <td><span class="src measured">igazolt</span> hogy a Claude Code követi a feladatot, és hogy a két szám eltér: a dokumentáció, a változásnapló és két független írás szerint.</td>
   </tr>
   <tr>
     <td><strong>Tartalék út régebbi változatokra</strong></td>
@@ -141,6 +141,21 @@
     <td><strong>Élettartam</strong></td>
     <td>Nincs lejárat, mert a szerver semmit nem töröl.</td>
     <td><span class="src invented">mi találtuk ki</span> A szabvány megengedi a lejárat nélküli feladatot.</td>
+  </tr>
+  <tr>
+    <td><strong>Időkorlát</strong></td>
+    <td>Nincs. A háttérben követett feladatot a Claude Code órák múlva is követi, és nem dobja el attól, hogy az élettartama lejárt.</td>
+    <td><span class="src measured">igazolt</span> a Claude Code dokumentációja és három független írás szerint.</td>
+  </tr>
+  <tr>
+    <td><strong>Folytatott session</strong></td>
+    <td>A Claude Code kilépéskor leállítja az MCP folyamatát. Ha ugyanazt a sessiont interaktívan folytatod, az MCP újraindul, és a Claude Code újra rákérdez a feladatra. Ehhez az újraindult MCP-nek meg kell válaszolnia azt az azonosítót, amelyet egy korábbi folyamata adott ki, és az MCP neve és a szerver címe a <code>.mcp.json</code> fájlban nem változhat a kilépés és a folytatás között.</td>
+    <td><span class="src measured">igazolt</span> a folytatás szabálya, és az, hogy a helyben futó MCP folyamata kilépéskor leáll. <span class="src invented">mi találtuk ki</span> hogy a feladat azért éli ezt túl, mert a szerveren él. Ilyen felállásról mérést senki nem közölt.</td>
+  </tr>
+  <tr>
+    <td><strong>Ahol a követés nem folytatódik</strong></td>
+    <td>Új sessionben, elágaztatott sessionben és egyszeri, nem interaktív folytatásban. Ott az agent a <code>review_get</code> eszközzel olvassa ki a döntést.</td>
+    <td><span class="src measured">igazolt</span> a Claude Code dokumentációja és három független írás szerint.</td>
   </tr>
   <tr>
     <td><strong>Kérdezési köz</strong></td>
