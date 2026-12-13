@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { VariantPicture } from "./variant-picture"
 import type { Option, VariantsReview } from "@/lib/types"
@@ -62,14 +63,14 @@ type VariantDialogProps = {
   onClose(): void
 }
 
+type OpenChange = NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]>
+
 export function VariantDialog(props: VariantDialogProps) {
   const { review, option, onSelect, onChange, onClose } = props
   const cancelRef = useRef<VariantMarkControls | null>(null)
   const { state, asking, leave } = useLeaveGuard()
 
-  const handleOpenChange: NonNullable<
-    ComponentProps<typeof Dialog>["onOpenChange"]
-  > = (open, details) => {
+  const handleOpenChange: OpenChange = (open, details) => {
     if (open) return
     if (details.reason === "outside-press") {
       details.cancel()
@@ -86,33 +87,40 @@ export function VariantDialog(props: VariantDialogProps) {
     }
     onClose()
   }
-
   return (
     <Dialog open onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl"
+        className="max-h-[90dvh] p-0 sm:max-w-4xl"
         showCloseButton={false}
         finalFocus={props.returnFocus}
       >
-        <DialogHeader>
-          <DialogTitle>{option.label}</DialogTitle>
-          <DialogDescription>
-            Válassz változatot az összehasonlításhoz.
-          </DialogDescription>
-        </DialogHeader>
-        <OptionSwitch
-          options={review.options}
-          selectedId={option.id}
-          onChange={onChange}
-          cancelRef={cancelRef}
-          disabled={state !== "free"}
-        />
-        <VariantContent review={review} option={option} cancelRef={cancelRef} />
-        <VariantActions
-          canSelect={review.status === "waiting-user"}
-          onClose={() => leave(onClose)}
-          onSelect={() => leave(onSelect)}
-        />
+        <ScrollArea className="max-h-[inherit] min-w-0 *:data-[slot=scroll-area-viewport]:max-h-[inherit]">
+          <div className="grid gap-4 p-4">
+            <DialogHeader>
+              <DialogTitle>{option.label}</DialogTitle>
+              <DialogDescription>
+                Válassz változatot az összehasonlításhoz.
+              </DialogDescription>
+            </DialogHeader>
+            <OptionSwitch
+              options={review.options}
+              selectedId={option.id}
+              onChange={onChange}
+              cancelRef={cancelRef}
+              disabled={state !== "free"}
+            />
+            <VariantContent
+              review={review}
+              option={option}
+              cancelRef={cancelRef}
+            />
+            <VariantActions
+              canSelect={review.status === "waiting-user"}
+              onClose={() => leave(onClose)}
+              onSelect={() => leave(onSelect)}
+            />
+          </div>
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   )

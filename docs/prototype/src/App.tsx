@@ -3,6 +3,7 @@ import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { useState } from "react"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/toast"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
@@ -31,9 +32,14 @@ function AppShell() {
   return (
     <SidebarProvider>
       <AppSidebar onHelp={() => setHelpOpen(true)} />
-      <SidebarInset>
-        <AppHeader onSearch={() => setSearchOpen(true)} />
-        {screen}
+      <SidebarInset className="h-dvh min-w-0">
+        <ScrollArea className="h-full">
+          {/* relative: a visually hidden text is absolutely positioned, and must scroll with this content */}
+          <div className="relative flex min-h-full flex-col">
+            <AppHeader onSearch={() => setSearchOpen(true)} />
+            {screen}
+          </div>
+        </ScrollArea>
       </SidebarInset>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <KeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} />

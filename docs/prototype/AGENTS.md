@@ -37,6 +37,15 @@ The submissions screen shows sample data of what the extension would send; sendi
 - Base UI composes with the `render` prop (`<DialogTrigger render={<Button />}>`), never `asChild`.
   A custom component passed to `render` must forward its ref and every prop to its DOM element.
 - Toasts use `toast.add(...)` from `@/components/ui/toast`.
+- Every scrolling area in the app uses `ScrollArea`. Native scrollbars may appear only inside
+  registry copies and the framed item page.
+- Show a shortcut inside an outline button with
+  `<Button variant="outline">Label{" "}<Kbd data-icon="inline-end" className="translate-x-0.5">Key</Kbd></Button>`.
+  For a filled button, use
+  `<Tooltip><TooltipTrigger render={<Button />}>Label</TooltipTrigger><TooltipContent>Label{" "}<Kbd>Key</Kbd></TooltipContent></Tooltip>`.
+  Wherever `Kbd` shows Enter, use
+  `<Kbd><span aria-hidden="true">⏎</span><span className="sr-only">Enter</span></Kbd>`
+  with the applicable props.
 
 ## Rules the shadcn skill enforces
 

@@ -5,6 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Kbd } from "@/components/ui/kbd"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { useRecordDecision } from "@/components/review/use-record-decision"
 import { useDesk } from "@/lib/desk-context"
 import { batchProgress } from "@/lib/review-logic"
@@ -93,14 +98,12 @@ export function FrameDetail({
         onMarking={onMarking}
         cancelRef={cancelMarkRef}
         verdictButtons={
-          <>
-            <Button disabled={marking || editing} onClick={onOk}>
-              Rendben <Kbd>A</Kbd>
-            </Button>
-            <Button variant="outline" disabled={marking} onClick={onEdit}>
-              Változtatás kell <Kbd>X</Kbd>
-            </Button>
-          </>
+          <FrameVerdictButtons
+            marking={marking}
+            editing={editing}
+            onOk={onOk}
+            onEdit={onEdit}
+          />
         }
         verdictNote={
           waiting &&
@@ -115,6 +118,34 @@ export function FrameDetail({
         }
       />
     </div>
+  )
+}
+
+function FrameVerdictButtons({
+  marking,
+  editing,
+  onOk,
+  onEdit,
+}: Pick<FrameDetailProps, "marking" | "editing" | "onOk" | "onEdit">) {
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger
+          render={<Button disabled={marking || editing} onClick={onOk} />}
+        >
+          Rendben
+        </TooltipTrigger>
+        <TooltipContent>
+          Rendben <Kbd>A</Kbd>
+        </TooltipContent>
+      </Tooltip>
+      <Button variant="outline" disabled={marking} onClick={onEdit}>
+        Változtatás kell{" "}
+        <Kbd data-icon="inline-end" className="translate-x-0.5">
+          X
+        </Kbd>
+      </Button>
+    </>
   )
 }
 

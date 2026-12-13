@@ -2,6 +2,7 @@ import { useRef } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import {
   Table,
   TableBody,
@@ -103,13 +104,23 @@ export function DecisionsTable({
     )
 
   return (
-    <Table>
-      <DecisionsHeader />
-      <TableBody>
-        {rows.map((decision) => (
-          <DecisionRow key={decision.id} decision={decision} onOpen={onOpen} />
-        ))}
-      </TableBody>
-    </Table>
+    <ScrollArea>
+      {/* w-max: the table gets its full width here, so the scroll area scrolls it, not the table's own container */}
+      <div className="w-max min-w-full">
+        <Table>
+          <DecisionsHeader />
+          <TableBody>
+            {rows.map((decision) => (
+              <DecisionRow
+                key={decision.id}
+                decision={decision}
+                onOpen={onOpen}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }

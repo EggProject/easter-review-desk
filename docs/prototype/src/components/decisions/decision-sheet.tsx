@@ -2,6 +2,7 @@ import { useLeaveGuard } from "@/components/review/leave-guard"
 import { X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Sheet,
   SheetClose,
@@ -22,26 +23,28 @@ function DecisionDetails({ decision }: { decision: Decision }) {
   const shot = review && reviewThumbs(review, 1)[0]
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">{outcomeLabel(decision.outcome)}</Badge>
-        <span>{decision.optionLabel}</span>
+    <ScrollArea className="min-h-0">
+      <div className="flex flex-col gap-3 px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{outcomeLabel(decision.outcome)}</Badge>
+          <span>{decision.optionLabel}</span>
+        </div>
+        {decision.note && (
+          <p className="break-words whitespace-pre-wrap">{decision.note}</p>
+        )}
+        <div className="flex flex-col gap-1">
+          <h2>{review?.title ?? decision.reviewTitle}</h2>
+          {review && <p>{review.question}</p>}
+        </div>
+        {shot && (
+          <img
+            src={shot.src}
+            alt={`${shot.width} px széles képernyőkép`}
+            className="w-full rounded-md"
+          />
+        )}
       </div>
-      {decision.note && (
-        <p className="break-words whitespace-pre-wrap">{decision.note}</p>
-      )}
-      <div className="flex flex-col gap-1">
-        <h2>{review?.title ?? decision.reviewTitle}</h2>
-        {review && <p>{review.question}</p>}
-      </div>
-      {shot && (
-        <img
-          src={shot.src}
-          alt={`${shot.width} px széles képernyőkép`}
-          className="w-full rounded-md"
-        />
-      )}
-    </div>
+    </ScrollArea>
   )
 }
 

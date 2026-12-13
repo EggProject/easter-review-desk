@@ -9,6 +9,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
@@ -171,6 +172,9 @@ function ReviewLayout({
   viewer: ReactNode
   panel: ReactNode
 }) {
+  const scrollClass = wide
+    ? "h-full"
+    : "*:data-[slot=scroll-area-viewport]:overflow-visible!"
   return (
     <div className="min-h-0 flex-1">
       <ResizablePanelGroup
@@ -185,9 +189,10 @@ function ReviewLayout({
           minSize="28%"
           className={cn(!wide && "w-full flex-none! overflow-visible!")}
         >
-          <div className={cn("flex flex-col", wide && "h-full overflow-auto")}>
-            {viewer}
-          </div>
+          <ScrollArea className={scrollClass}>
+            <div className="flex flex-col">{viewer}</div>
+            {wide && <ScrollBar orientation="horizontal" />}
+          </ScrollArea>
         </ResizablePanel>
         <ResizableHandle
           withHandle
@@ -199,7 +204,7 @@ function ReviewLayout({
           minSize="210px"
           className={cn(!wide && "w-full flex-none! overflow-visible!")}
         >
-          <div className={cn(wide && "h-full overflow-y-auto")}>{panel}</div>
+          <ScrollArea className={scrollClass}>{panel}</ScrollArea>
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

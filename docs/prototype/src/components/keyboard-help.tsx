@@ -35,7 +35,16 @@ export function KeyboardHelp({
           {shortcuts.map(([key, label]) => (
             <li className="flex items-center justify-between gap-4" key={key}>
               <span>{label}</span>
-              <Kbd>{key}</Kbd>
+              <Kbd>
+                {key === "Enter" ? (
+                  <>
+                    <span aria-hidden="true">⏎</span>
+                    <span className="sr-only">Enter</span>
+                  </>
+                ) : (
+                  key
+                )}
+              </Kbd>
             </li>
           ))}
         </ul>

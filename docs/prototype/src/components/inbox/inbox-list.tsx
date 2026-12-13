@@ -17,6 +17,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { Kbd } from "@/components/ui/kbd"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { reviewThumbs } from "@/lib/review-view"
 import type { groupReviews } from "@/lib/review-logic"
 import type { Review } from "@/lib/types"
@@ -155,34 +156,40 @@ export function InboxList({
       className="flex h-full min-w-0 flex-col gap-3 p-4"
     >
       <InboxToolbar searchRef={searchRef} />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        {!groups.length && <InboxEmpty searchRef={searchRef} />}
-        {groups.map((group) => (
-          <section key={group.key} className="flex flex-col gap-1">
-            {group.label && (
-              <h2>
-                {group.label} ({group.reviews.length})
-              </h2>
-            )}
-            <ItemGroup role="group">
-              {group.reviews.map((review) => (
-                <InboxRow
-                  key={review.id}
-                  review={review}
-                  selected={review.id === selectedId}
-                  {...actions}
-                />
-              ))}
-            </ItemGroup>
-          </section>
-        ))}
-      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="flex flex-col gap-3">
+          {!groups.length && <InboxEmpty searchRef={searchRef} />}
+          {groups.map((group) => (
+            <section key={group.key} className="flex flex-col gap-1">
+              {group.label && (
+                <h2>
+                  {group.label} ({group.reviews.length})
+                </h2>
+              )}
+              <ItemGroup role="group">
+                {group.reviews.map((review) => (
+                  <InboxRow
+                    key={review.id}
+                    review={review}
+                    selected={review.id === selectedId}
+                    {...actions}
+                  />
+                ))}
+              </ItemGroup>
+            </section>
+          ))}
+        </div>
+      </ScrollArea>
       <div className="flex flex-wrap items-center gap-1">
         <Kbd>J</Kbd>
         <Kbd>↓</Kbd> Következő
         <Kbd>K</Kbd>
         <Kbd>↑</Kbd> Előző
-        <Kbd>Enter</Kbd> Megnyitás
+        <Kbd>
+          <span aria-hidden="true">⏎</span>
+          <span className="sr-only">Enter</span>
+        </Kbd>{" "}
+        Megnyitás
       </div>
     </section>
   )
