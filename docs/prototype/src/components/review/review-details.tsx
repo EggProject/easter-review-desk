@@ -131,7 +131,7 @@ export function ReviewRounds({ review }: { review: Review }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 border-b py-2 last:border-b-0">
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="wrap-anywhere">{children}</dd>
     </div>
@@ -143,7 +143,7 @@ export function ReviewFacts({ review }: { review: Review }) {
   const issue = state.issues.find((item) => item.key === review.issueKey)
   const session = state.sessions.find((item) => item.id === review.sessionId)
   return (
-    <dl className="flex flex-col">
+    <dl className="flex flex-col gap-3">
       <Fact label="Issue">
         {review.issueKey}
         {issue && ` · ${issue.title}`}

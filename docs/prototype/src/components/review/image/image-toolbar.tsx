@@ -77,7 +77,13 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
         </Tooltip>
         <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
       </Field>
-      <Tooltip>
+      {/* The focus returns to this toggle when a drawing ends. A tooltip opened by that focus
+          would take the next Escape, which has to leave the screen. */}
+      <Tooltip
+        onOpenChange={(open, details) => {
+          if (open && details.reason === "trigger-focus") details.cancel()
+        }}
+      >
         <TooltipTrigger
           render={
             <Toggle

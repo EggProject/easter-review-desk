@@ -29,7 +29,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 - The batch review panel lists decided pictures under the close button. A row shows a thumbnail that opens the picture in a dialog, and its `Vissza a szerkesztőbe` button selects the picture and opens the note of a picture that needs a change.
 - The pictures of a batch review stand in one column. The picture in the editor is never drawn wider than it was captured.
 - A mark form scrolls its colour picker and buttons into view when it opens. The form of an HTML mark does it only once its picture has loaded, because the page is photographed as it stands and scrolling earlier cuts the picture.
-- A tooltip opens when its button gets the focus from the keyboard, and Escape closes an open tooltip before any screen key acts. After a drawing is cancelled with Escape on an image pair, the next Escape therefore closes the tooltip of `Jelölés rajzolása`, and the one after that leaves the screen.
+- The tooltip of `Jelölés rajzolása` on an image pair opens on hover only. The focus returns to that toggle when a drawing ends, and a tooltip opened by that focus would take the next Escape, which has to leave the screen.
 - `markControls` in `src/lib/mark-view.ts` decides which of the two mark controls of a viewer can act. A control that cannot act is disabled, never hidden.
 - The picture area of an image pair scrolls sideways only. The review's own scroll area scrolls it up and down.
 
