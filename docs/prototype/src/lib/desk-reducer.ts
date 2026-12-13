@@ -157,6 +157,37 @@ function updateMarker(
   })
 }
 
+function deleteMarker(
+  state: DeskState,
+  action: Action<"delete-marker">
+): DeskState {
+  const review = findReview(state, action.reviewId)
+  if (review?.status !== "waiting-user") return state
+
+  const current = review.markers.find((marker) => marker.id === action.markerId)
+  // The agent's marks are what the person answers, so only the person's own can go.
+  if (current?.author !== "user") return state
+
+  const markers = review.markers.filter((marker) => marker.id !== current.id)
+  const without = { ...review, markers }
+  if (without.kind !== "batch") return replaceReview(state, without)
+  // A picture asks for a change through its note or the person's marks. With neither left it is unreviewed again.
+  const marksLeft = markers.some(
+    (marker) => marker.frameId === current.frameId && marker.author === "user"
+  )
+  return replaceReview(state, {
+    ...without,
+    frames: without.frames.map((frame) => {
+      if (frame.id !== current.frameId || frame.verdict !== "change")
+        return frame
+      if (marksLeft || frame.note) return frame
+      const open: Frame = { ...frame }
+      delete open.verdict
+      return open
+    }),
+  })
+}
+
 function setFrameVerdict(
   state: DeskState,
   action: Action<"set-frame-verdict">
@@ -179,7 +210,15 @@ function setFrameVerdict(
     }
     return updated
   })
-  return replaceReview(state, { ...review, frames })
+  // A picture marked as fine asks for nothing: the person's marks on it go with its note.
+  const markers =
+    action.verdict === "ok"
+      ? review.markers.filter(
+          (marker) =>
+            marker.frameId !== action.frameId || marker.author !== "user"
+        )
+      : review.markers
+  return replaceReview(state, { ...review, frames, markers })
 }
 
 function acceptRemainingFrames(
@@ -286,6 +325,8 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
       return addMarker(state, action)
     case "update-marker":
       return updateMarker(state, action)
+    case "delete-marker":
+      return deleteMarker(state, action)
     case "set-frame-verdict":
       return setFrameVerdict(state, action)
     case "accept-remaining-frames":

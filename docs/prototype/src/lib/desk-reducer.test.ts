@@ -747,3 +747,94 @@ it("update-marker on a decided review returns the same state", () => {
     note: "más",
   })
 })
+
+it("delete-marker removes the person's own mark and keeps the others", () => {
+  const { state, added } = withUserMarker()
+  const result = apply(state, {
+    type: "delete-marker",
+    reviewId,
+    markerId: added.id,
+  })
+  expect(reviewFrom(result).markers).toEqual(reviewFrom(sample).markers)
+})
+
+it("delete-marker ignores an unknown mark, a mark of the agent and a decided review", () => {
+  const { state } = withUserMarker()
+  const agent = reviewFrom(state).markers.find(
+    (item) => item.author === "agent"
+  )!
+  for (const markerId of ["missing", agent.id])
+    expect(
+      deskReducer(state, { type: "delete-marker", reviewId, markerId })
+    ).toBe(state)
+  expectIgnored({
+    type: "delete-marker",
+    reviewId: "r-checkout3",
+    markerId: "any",
+  })
+})
+
+function withFrameMarks(count: number) {
+  const frameId = batchFrom(sample).frames[0].id
+  let state: DeskState = sample
+  for (let index = 0; index < count; index++)
+    state = apply(state, {
+      type: "add-marker",
+      reviewId: batchId,
+      marker: { ...marker, frameId },
+    })
+  const own = batchFrom(state).markers.filter(
+    (item) => item.frameId === frameId && item.author === "user"
+  )
+  return { state, frameId, own }
+}
+
+it("delete-marker of the last own mark of a picture without a note makes the picture unreviewed again", () => {
+  const { state, own } = withFrameMarks(1)
+  const result = apply(state, {
+    type: "delete-marker",
+    reviewId: batchId,
+    markerId: own[0].id,
+  })
+  expect(batchFrom(result).frames[0]).not.toHaveProperty("verdict")
+  expect(batchFrom(result).frames[0].id).toBe(batchFrom(sample).frames[0].id)
+})
+
+it("delete-marker keeps the verdict of a picture that still has a mark or a note", () => {
+  const two = withFrameMarks(2)
+  const oneLeft = apply(two.state, {
+    type: "delete-marker",
+    reviewId: batchId,
+    markerId: two.own[0].id,
+  })
+  expect(batchFrom(oneLeft).frames[0].verdict).toBe("change")
+
+  const noted = apply(withFrameNote(), {
+    type: "add-marker",
+    reviewId: batchId,
+    marker: { ...marker, frameId: two.frameId },
+  })
+  const added = batchFrom(noted).markers.at(-1)!
+  const noteLeft = apply(noted, {
+    type: "delete-marker",
+    reviewId: batchId,
+    markerId: added.id,
+  })
+  expect(batchFrom(noteLeft).frames[0]).toMatchObject({
+    verdict: "change",
+    note: "régi",
+  })
+})
+
+it("set-frame-verdict ok removes the person's marks of that picture and keeps every other mark", () => {
+  const { state, frameId, own } = withFrameMarks(2)
+  const result = apply(state, {
+    type: "set-frame-verdict",
+    reviewId: batchId,
+    frameId,
+    verdict: "ok",
+  })
+  expect(own).toHaveLength(2)
+  expect(batchFrom(result).markers).toEqual(batchFrom(sample).markers)
+  expect(batchFrom(result).frames[0].verdict).toBe("ok")
+})

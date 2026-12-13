@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react"
-import { Pencil } from "lucide-react"
+import { Pencil, Trash2 } from "lucide-react"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,6 +46,43 @@ export function EditMarkButton({
         <Pencil data-icon="inline-start" />
       </TooltipTrigger>
       <TooltipContent>Szerkesztés</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Deletes at once: a mark is one line of text, and drawing it again is the only way to move it. */
+export function DeleteMarkButton({
+  reviewId,
+  marker,
+  disabled,
+}: {
+  reviewId: string
+  marker: Marker
+  disabled: boolean
+}) {
+  const { dispatch } = useDesk()
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${marker.n}. jelölés törlése`}
+            disabled={disabled}
+            onClick={() =>
+              dispatch({
+                type: "delete-marker",
+                reviewId,
+                markerId: marker.id,
+              })
+            }
+          />
+        }
+      >
+        <Trash2 data-icon="inline-start" />
+      </TooltipTrigger>
+      <TooltipContent>Törlés</TooltipContent>
     </Tooltip>
   )
 }

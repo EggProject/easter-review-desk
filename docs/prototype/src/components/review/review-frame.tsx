@@ -30,6 +30,7 @@ import { lowerPanelTarget } from "@/lib/review-view"
 import type { Review } from "@/lib/types"
 import { ReviewDraftProvider } from "./review-draft"
 import { LowerPanelContext } from "./review-lower-panel"
+import { MaximizedContext } from "./review-maximized"
 import { ReviewSidePanel } from "./review-side-panel"
 
 function ReviewNavigation({
@@ -198,7 +199,11 @@ export function ReviewFrame({
         >
           <ReviewLayout
             wide={wide}
-            viewer={children}
+            viewer={
+              <MaximizedContext.Provider value={maximized}>
+                {children}
+              </MaximizedContext.Provider>
+            }
             panel={
               <ReviewSidePanel review={review} decisionSlot={decisionSlot} />
             }

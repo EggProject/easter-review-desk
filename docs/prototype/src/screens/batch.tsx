@@ -6,9 +6,11 @@ import {
   FrameDetail,
 } from "@/components/review/batch/batch-detail"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
+import { OkQuestion } from "@/components/review/batch/ok-question"
 import { useBatchFrames } from "@/components/review/batch/use-batch-frames"
 import { useMarkEditing } from "@/components/review/marks/mark-editor"
 import { ReviewFrame } from "@/components/review/review-frame"
+import { useMaximized } from "@/components/review/review-maximized"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
@@ -16,7 +18,13 @@ import type {
   MarkerRect,
   MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
-import { nextOpenFrameId, openFrames } from "@/lib/batch-view"
+import {
+  batchChrome,
+  nextOpenFrameId,
+  okQuestion,
+  openFrames,
+  ownWork,
+} from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import type { BatchReview, Frame } from "@/lib/types"
@@ -36,6 +44,8 @@ function useBatchViewer(
   const [note, setNote] = useState("")
   const [pen, setPen] = useState(startPen)
   const [rect, setRect] = useState<MarkerRect | null>(null)
+  // The text stays while the question closes, after its answer has already deleted what it names.
+  const [ask, setAsk] = useState({ open: false, question: "" })
   // A half-written mark, note or edit anywhere on the screen keeps its picture in the editor.
   const canChange = guard.state === "free"
   function closeForm() {
@@ -49,8 +59,8 @@ function useBatchViewer(
     closeForm()
     focus.current?.focus()
   }
-  function accept() {
-    if (!selected || !waiting || !canChange) return
+  function markFine() {
+    if (!selected) return
     const next = nextOpenFrameId(frames, selected.id)
     dispatch({
       type: "set-frame-verdict",
@@ -59,6 +69,12 @@ function useBatchViewer(
       verdict: "ok",
     })
     select(next ?? selected.id)
+  }
+  function accept() {
+    if (!selected || !waiting || !canChange) return
+    const question = okQuestion(ownWork(review, selected.id))
+    if (question) setAsk({ open: true, question })
+    else markFine()
   }
   function save() {
     if (!selected || !waiting || !editing || !rect || !note.trim()) return
@@ -73,7 +89,12 @@ function useBatchViewer(
   return {
     ...batch,
     ...{ editing, note, setNote, pen, setPen, rect, setRect },
-    ...{ select, accept, save },
+    ...{ select, accept, save, ask },
+    closeAsk: () => setAsk((current) => ({ ...current, open: false })),
+    confirmAsk: () => {
+      setAsk((current) => ({ ...current, open: false }))
+      markFine()
+    },
     list: openFrames(frames, selected?.id),
     canChange,
     edit: () => {
@@ -131,20 +152,14 @@ export function BatchScreen({ review }: { review: BatchReview }) {
         ) : undefined
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-        <BatchToolbar
-          review={review}
-          width={viewer.width}
-          onWidth={viewer.setWidth}
-          disabled={!viewer.canChange}
-        />
-        <BatchLayout
-          review={review}
-          viewer={viewer}
-          wide={wide}
-          focus={focus}
-        />
-      </div>
+      <BatchLayout review={review} viewer={viewer} wide={wide} focus={focus} />
+      <OkQuestion
+        open={viewer.ask.open}
+        question={viewer.ask.question}
+        focusAfter={() => focus.current}
+        onClose={viewer.closeAsk}
+        onConfirm={viewer.confirmAsk}
+      />
     </ReviewFrame>
   )
 }
@@ -163,6 +178,8 @@ function BatchLayout({
   useScreenKeys(viewer.editing ? { Escape: viewer.cancel } : {})
   // Held here and not in the list: the list is made anew for every picture, and a key handler added that late would act after the screen's own Escape.
   const markEditing = useMarkEditing()
+  const chrome = batchChrome(useMaximized())
+  const columns = wide && chrome.list
   const grid = (
     <FrameGrid
       frames={viewer.list}
@@ -173,7 +190,14 @@ function BatchLayout({
     />
   )
   const detail = (
-    <ScrollArea className={cn("min-w-0", wide ? "h-full" : "order-first")}>
+    <ScrollArea
+      className={cn(
+        "min-w-0",
+        columns && "h-full",
+        wide && !chrome.list && "min-h-0 flex-1",
+        !wide && "order-first"
+      )}
+    >
       <div
         ref={focus}
         tabIndex={-1}
@@ -204,15 +228,26 @@ function BatchLayout({
     </ScrollArea>
   )
   return (
-    <div
-      className={cn(
-        wide
-          ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] grid-rows-[minmax(0,1fr)] gap-4"
-          : "flex flex-col gap-4"
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+      {chrome.toolbar && (
+        <BatchToolbar
+          review={review}
+          width={viewer.width}
+          onWidth={viewer.setWidth}
+          disabled={!viewer.canChange}
+        />
       )}
-    >
-      {grid}
-      {detail}
+      <div
+        className={cn(
+          columns
+            ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] grid-rows-[minmax(0,1fr)] gap-4"
+            : "flex flex-col gap-4",
+          wide && !chrome.list && "min-h-0 flex-1"
+        )}
+      >
+        {chrome.list && grid}
+        {detail}
+      </div>
     </div>
   )
 }

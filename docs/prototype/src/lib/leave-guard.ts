@@ -1,9 +1,13 @@
 export type GuardState = "free" | "draft"
-export type DraftReport = Exclude<GuardState, "free"> | null
+/**
+ * What a component holds half-written. A "draft" locks the controls around it until it is saved or
+ * dropped. A "note" is typed next to the buttons that send it, so it locks nothing. Both ask before
+ * the screen changes.
+ */
+export type DraftReport = "draft" | "note" | null
 
-export function leaveResult(state: GuardState): "go" | "ask" {
-  if (state === "draft") return "ask"
-  return "go"
+export function leaveResult(reports: Iterable<DraftReport>): "go" | "ask" {
+  return Array.from(reports).some((report) => report !== null) ? "ask" : "go"
 }
 
 export function combineReports(reports: Iterable<DraftReport>): GuardState {

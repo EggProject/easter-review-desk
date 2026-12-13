@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Bot, Info } from "lucide-react"
 import { cn } from "cn"
+import { useReportDraft } from "@/components/review/leave-guard"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -43,6 +44,7 @@ function AuthorAvatar({ author }: { author: Comment["author"] }) {
 export function ReviewComments({ review }: { review: Review }) {
   const { state, dispatch } = useDesk()
   const [text, setText] = useState("")
+  useReportDraft(text.trim() ? "note" : null)
   const fieldId = useId()
   const field = useRef<HTMLTextAreaElement>(null)
   const comments = [...review.comments].sort(

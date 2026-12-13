@@ -306,6 +306,7 @@ export type DeskAction =
       color?: MarkColor
       shape?: MarkShape
     }
+  | { type: "delete-marker"; reviewId: string; markerId: string }
   | {
       type: "set-frame-verdict"
       reviewId: string

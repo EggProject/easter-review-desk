@@ -2,6 +2,7 @@ import { useId } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Item, ItemGroup } from "@/components/ui/item"
 import {
+  DeleteMarkButton,
   EditMarkButton,
   MarkEditor,
   useMarkEditing,
@@ -70,11 +71,18 @@ export function TextMarkList({
                 </span>
               </Item>
               {editable && mark.author === "user" && (
-                <EditMarkButton
-                  marker={mark}
-                  disabled={editingId !== undefined}
-                  onEdit={() => setEditingId(mark.id)}
-                />
+                <>
+                  <EditMarkButton
+                    marker={mark}
+                    disabled={editingId !== undefined}
+                    onEdit={() => setEditingId(mark.id)}
+                  />
+                  <DeleteMarkButton
+                    reviewId={review.id}
+                    marker={mark}
+                    disabled={editingId !== undefined}
+                  />
+                </>
               )}
             </div>
           )

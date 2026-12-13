@@ -4,7 +4,12 @@ import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { markColorClasses, markerColor } from "@/lib/mark-colors"
 import type { Marker } from "@/lib/types"
-import { EditMarkButton, MarkEditor, useMarkEditing } from "./mark-editor"
+import {
+  DeleteMarkButton,
+  EditMarkButton,
+  MarkEditor,
+  useMarkEditing,
+} from "./mark-editor"
 
 function MarkRow({
   marker,
@@ -17,7 +22,7 @@ function MarkRow({
   label?: string
   selected: boolean
   onSelect(): void
-  edit?: { disabled: boolean; open(): void }
+  edit?: { reviewId: string; disabled: boolean; open(): void }
 }) {
   return (
     <div role="listitem" className="flex items-start gap-2">
@@ -45,11 +50,18 @@ function MarkRow({
         </span>
       </Item>
       {edit && marker.author === "user" && (
-        <EditMarkButton
-          marker={marker}
-          disabled={edit.disabled}
-          onEdit={edit.open}
-        />
+        <>
+          <EditMarkButton
+            marker={marker}
+            disabled={edit.disabled}
+            onEdit={edit.open}
+          />
+          <DeleteMarkButton
+            reviewId={edit.reviewId}
+            marker={marker}
+            disabled={edit.disabled}
+          />
+        </>
       )}
     </div>
   )
@@ -101,6 +113,7 @@ export function PictureMarkList({
                 edit={
                   editReviewId
                     ? {
+                        reviewId: editReviewId,
                         disabled: editingId !== undefined,
                         open: () => setEditingId(marker.id),
                       }

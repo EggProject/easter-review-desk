@@ -5,6 +5,7 @@ import { Item, ItemGroup } from "@/components/ui/item"
 import { sameWidth } from "@/lib/html-marks"
 import { markColorClasses, markerColor } from "@/lib/mark-colors"
 import {
+  DeleteMarkButton,
   EditMarkButton,
   MarkEditor,
   useMarkEditing,
@@ -23,7 +24,7 @@ type MarkRowProps = {
   disabled: boolean
   pictureDisabled: boolean
   onSelect(): void
-  edit?: { disabled: boolean; open(): void }
+  edit?: { reviewId: string; disabled: boolean; open(): void }
 }
 
 function MarkRow(props: MarkRowProps) {
@@ -71,11 +72,18 @@ function MarkRow(props: MarkRowProps) {
         </span>
       </Item>
       {props.edit && marker.author === "user" && (
-        <EditMarkButton
-          marker={marker}
-          disabled={props.edit.disabled}
-          onEdit={props.edit.open}
-        />
+        <>
+          <EditMarkButton
+            marker={marker}
+            disabled={props.edit.disabled}
+            onEdit={props.edit.open}
+          />
+          <DeleteMarkButton
+            reviewId={props.edit.reviewId}
+            marker={marker}
+            disabled={props.edit.disabled}
+          />
+        </>
       )}
       {marker.picture && (
         <HtmlMarkPicture
@@ -133,6 +141,7 @@ export function HtmlMarkList({
                 edit={
                   editReviewId
                     ? {
+                        reviewId: editReviewId,
                         disabled: editingId !== undefined,
                         open: () => setEditingId(marker.id),
                       }

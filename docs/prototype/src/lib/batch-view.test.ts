@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { initialDeskState } from "./sample-data"
 import {
+  batchChrome,
   batchWidths,
   openFrames,
   decidedFrames,
   nextOpenFrameId,
+  okQuestion,
+  ownWork,
   selectedFrame,
   visibleFrames,
 } from "./batch-view"
@@ -114,4 +117,41 @@ describe("batch view", () => {
     expect(selectedFrame([first, second])).toBe(first)
     expect(selectedFrame([])).toBeUndefined()
   })
+})
+
+it("batchChrome leaves the picture in the editor alone in full screen", () => {
+  expect(batchChrome(false)).toEqual({ toolbar: true, list: true })
+  expect(batchChrome(true)).toEqual({ toolbar: false, list: false })
+})
+
+it("ownWork counts the note and the person's own marks of one picture", () => {
+  const [first, second] = review.frames
+  const own = { x: 0, y: 0, w: 1, h: 1, n: 90, note: "jel" }
+  const marked: BatchReview = {
+    ...review,
+    frames: [{ ...first, note: "szöveg" }, second, ...review.frames.slice(2)],
+    markers: [
+      ...review.markers,
+      { ...own, id: "a", author: "user", frameId: first.id },
+      { ...own, id: "b", author: "user", frameId: first.id },
+      { ...own, id: "c", author: "agent", frameId: first.id },
+      { ...own, id: "d", author: "user", frameId: second.id },
+    ],
+  }
+  expect(ownWork(marked, first.id)).toEqual({ note: true, marks: 2 })
+  expect(ownWork(marked, second.id)).toEqual({ note: false, marks: 1 })
+  expect(ownWork(review, "missing")).toEqual({ note: false, marks: 0 })
+})
+
+it("okQuestion asks only when marking the picture as fine would delete something", () => {
+  expect(okQuestion({ note: false, marks: 0 })).toBeUndefined()
+  expect(okQuestion({ note: true, marks: 0 })).toBe(
+    "Törlöd a kép megjegyzését?"
+  )
+  expect(okQuestion({ note: false, marks: 2 })).toBe(
+    "Törlöd a kép 2 jelölését?"
+  )
+  expect(okQuestion({ note: true, marks: 1 })).toBe(
+    "Törlöd a kép megjegyzését és 1 jelölését?"
+  )
 })

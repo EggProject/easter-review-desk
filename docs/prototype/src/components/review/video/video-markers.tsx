@@ -5,6 +5,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { Separator } from "@/components/ui/separator"
 import {
+  DeleteMarkButton,
   EditMarkButton,
   MarkEditor,
   useMarkEditing,
@@ -126,11 +127,18 @@ export function VideoMarkerList({
                   </span>
                 </Item>
                 {editReviewId && marker.author === "user" && (
-                  <EditMarkButton
-                    marker={marker}
-                    disabled={editingId !== undefined}
-                    onEdit={() => setEditingId(marker.id)}
-                  />
+                  <>
+                    <EditMarkButton
+                      marker={marker}
+                      disabled={editingId !== undefined}
+                      onEdit={() => setEditingId(marker.id)}
+                    />
+                    <DeleteMarkButton
+                      reviewId={editReviewId}
+                      marker={marker}
+                      disabled={editingId !== undefined}
+                    />
+                  </>
                 )}
               </div>
             )

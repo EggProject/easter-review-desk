@@ -45,3 +45,29 @@ export function selectedFrame(
     frames[0]
   )
 }
+
+/** In full screen a batch shows the picture in the editor alone: no filter row and no list of pictures. */
+export function batchChrome(maximized: boolean) {
+  return { toolbar: !maximized, list: !maximized }
+}
+
+/** What the person wrote on one picture of a batch: its note and their own marks. */
+export function ownWork(review: BatchReview, frameId: string) {
+  return {
+    note: Boolean(review.frames.find((frame) => frame.id === frameId)?.note),
+    marks: review.markers.filter(
+      (marker) => marker.frameId === frameId && marker.author === "user"
+    ).length,
+  }
+}
+
+/** The question before a picture with a note or marks is marked as fine. Nothing to delete, nothing to ask. */
+export function okQuestion(
+  work: ReturnType<typeof ownWork>
+): string | undefined {
+  const parts = [
+    ...(work.note ? ["megjegyzését"] : []),
+    ...(work.marks ? [`${work.marks} jelölését`] : []),
+  ]
+  return parts.length ? `Törlöd a kép ${parts.join(" és ")}?` : undefined
+}

@@ -1,4 +1,4 @@
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import { useLeaveGuard, useReportDraft } from "@/components/review/leave-guard"
 import { useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -121,6 +121,8 @@ function DecisionButtons({
 
 function DecisionForm({ review }: { review: Review }) {
   const [note, setNote] = useState("")
+  // Asks before the screen changes, and locks nothing: the buttons under the field send this note.
+  useReportDraft(note.trim() ? "note" : null)
   const noteId = useId()
   const { optionId } = useReviewDraft()
   const record = useRecordDecision()

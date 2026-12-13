@@ -40,6 +40,7 @@ function createStore() {
       }
     },
     snapshot: () => combineReports(reports.values()),
+    reports: () => reports.values(),
     report(id: string, value: DraftReport) {
       if (value === null) reports.delete(id)
       else reports.set(id, value)
@@ -86,7 +87,7 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   }, [])
   const leave = useCallback(
     (action: () => void) => {
-      const result = leaveResult(store.snapshot())
+      const result = leaveResult(store.reports())
       if (result === "go") action()
       if (result === "ask") {
         pending.current = action
