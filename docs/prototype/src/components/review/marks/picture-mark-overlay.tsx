@@ -195,6 +195,7 @@ export function PictureMarkOverlay({
       )}
       {draft && drawing && (
         <div
+          data-mark-draft
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute outline-2 -outline-offset-2",

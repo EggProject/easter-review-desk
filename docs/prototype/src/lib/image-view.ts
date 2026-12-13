@@ -72,3 +72,12 @@ export function formScrollShift(tops: {
 }): number {
   return tops.aboveBottom > tops.viewTop ? tops.belowTop - tops.formTop : 0
 }
+
+// How far the pictures slide down so that a frame drawn where the form now stands shows under it,
+// with the same gap the form keeps from the pictures.
+export function frameUncoverShift(tops: {
+  frameTop: number
+  formBottom: number
+}): number {
+  return Math.max(0, tops.formBottom + 16 - tops.frameTop)
+}

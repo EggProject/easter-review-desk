@@ -123,9 +123,14 @@ function addMarker(state: DeskState, action: Action<"add-marker">): DeskState {
     n,
     author: "user",
   }
+  const marked = { ...review, markers: [...review.markers, marker] }
+  if (marked.kind !== "batch") return replaceReview(state, marked)
+  // A frame drawn on a picture of a batch says the picture needs a change. The picture keeps its own note.
   return replaceReview(state, {
-    ...review,
-    markers: [...review.markers, marker],
+    ...marked,
+    frames: marked.frames.map((frame) =>
+      frame.id === marker.frameId ? { ...frame, verdict: "change" } : frame
+    ),
   })
 }
 

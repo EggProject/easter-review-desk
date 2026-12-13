@@ -319,6 +319,48 @@ it("add-marker on a review without markers gives n 1", () => {
   })
 })
 
+it("add-marker on a picture of a batch marks the picture as needing a change", () => {
+  const frame = batchFrom(sample).frames[0]
+  const result = apply(sample, {
+    type: "add-marker",
+    reviewId: batchId,
+    marker: { ...marker, frameId: frame.id },
+  })
+  const frames = batchFrom(result).frames
+  expect(frames[0]).toEqual({ ...frame, verdict: "change" })
+  expect(frames.slice(1)).toEqual(batchFrom(sample).frames.slice(1))
+  expect(batchFrom(result).markers.at(-1)).toMatchObject({
+    frameId: frame.id,
+    note: "jel",
+  })
+})
+
+it("add-marker on a picture of a batch keeps the note of the picture", () => {
+  const state = withFrameNote()
+  const frame = batchFrom(state).frames[0]
+  const result = apply(state, {
+    type: "add-marker",
+    reviewId: batchId,
+    marker: { ...marker, frameId: frame.id },
+  })
+  expect(batchFrom(result).frames[0]).toEqual(frame)
+})
+
+it("add-marker on a picture marked as fine turns it into needing a change", () => {
+  const batch = batchFrom(sample)
+  const [first, ...rest] = batch.frames
+  const state = withReview({
+    ...batch,
+    frames: [{ ...first, verdict: "ok" }, ...rest],
+  })
+  const result = apply(state, {
+    type: "add-marker",
+    reviewId: batchId,
+    marker: { ...marker, frameId: first.id },
+  })
+  expect(batchFrom(result).frames[0].verdict).toBe("change")
+})
+
 it("add-marker on a decided review returns the same state", () => {
   expectIgnored({ type: "add-marker", reviewId: "r-checkout3", marker })
 })

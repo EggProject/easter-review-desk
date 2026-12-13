@@ -3,6 +3,7 @@ import {
   availableWidths,
   draftAfterDrag,
   formScrollShift,
+  frameUncoverShift,
   markersFor,
   rectFromDrag,
   shotAt,
@@ -141,4 +142,13 @@ it("leaves the scroll alone once the toolbar above the form is out of the view",
       belowTop: -200,
     })
   ).toBe(0)
+})
+
+it("slides a frame the form would cover to just under the form", () => {
+  expect(frameUncoverShift({ frameTop: 158, formBottom: 331 })).toBe(189)
+})
+
+it("leaves a frame that already stands under the form where it is", () => {
+  expect(frameUncoverShift({ frameTop: 347, formBottom: 331 })).toBe(0)
+  expect(frameUncoverShift({ frameTop: 405, formBottom: 331 })).toBe(0)
 })

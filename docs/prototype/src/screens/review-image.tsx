@@ -15,12 +15,14 @@ import { useScreenKeys } from "@/hooks/use-screen-keys"
 import {
   availableWidths,
   formScrollShift,
+  frameUncoverShift,
   shotAt,
   startWidth,
 } from "@/lib/image-view"
 import type { ImageReview, Side } from "@/lib/types"
 
-// Scrolls the one case the browser's scroll anchoring leaves out, see `formScrollShift`.
+// Scrolls the one case the browser's scroll anchoring leaves out, see `formScrollShift`. Then slides the
+// pictures down when the form would cover the frame it belongs to, see `frameUncoverShift`.
 function keepViewStill(card: HTMLDivElement | null) {
   const above = card?.previousElementSibling
   const below = card?.nextElementSibling
@@ -39,6 +41,12 @@ function keepViewStill(card: HTMLDivElement | null) {
       belowTop: below.getBoundingClientRect().top,
     })
   scroller.scrollTop += shift()
+  const frame = card.parentElement?.querySelector("[data-mark-draft]")
+  if (frame)
+    scroller.scrollTop -= frameUncoverShift({
+      frameTop: frame.getBoundingClientRect().top,
+      formBottom: card.getBoundingClientRect().bottom,
+    })
   return () => {
     scroller.scrollTop -= shift()
   }

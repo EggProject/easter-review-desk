@@ -10,9 +10,11 @@ import { useBatchFrames } from "@/components/review/batch/use-batch-frames"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { canChangeFrame, nextOpenFrameId } from "@/lib/batch-view"
+import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
+import { frameChangeAction, nextOpenFrameId } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
-import type { BatchReview, Frame } from "@/lib/types"
+import { defaultMarkColor } from "@/lib/mark-colors"
+import type { BatchReview, Frame, MarkColor } from "@/lib/types"
 
 function useBatchViewer(
   review: BatchReview,
@@ -20,54 +22,68 @@ function useBatchViewer(
 ) {
   const { dispatch } = useDesk()
   const batch = useBatchFrames(review)
-  const { frames, selected, waiting, marking } = batch
+  const { frames, selected, waiting } = batch
   const [editing, setEditing] = useState(false)
   useReportDraft(waiting && editing ? "draft" : null)
   const [note, setNote] = useState("")
-  const canChange = canChangeFrame(marking, editing)
-  function closeNote() {
+  const [color, setColor] = useState<MarkColor>(defaultMarkColor)
+  const [rect, setRect] = useState<MarkerRect | null>(null)
+  const canChange = !editing
+  function closeForm() {
     setEditing(false)
     setNote("")
+    setColor(defaultMarkColor)
+    setRect(null)
   }
   function select(id: string) {
     batch.select(id)
-    closeNote()
+    closeForm()
     focus.current?.focus()
   }
   function selectFromCard(id: string) {
     if (canChange) select(id)
   }
-  function verdict(value: "ok" | "change") {
-    if (!selected || !waiting || marking) return
-    if (value === "ok" && !canChange) return
-    if (value === "change" && !note.trim()) return
+  function accept() {
+    if (!selected || !waiting || editing) return
     const next = nextOpenFrameId(frames, selected.id)
     dispatch({
       type: "set-frame-verdict",
       reviewId: review.id,
       frameId: selected.id,
-      verdict: value,
-      ...(value === "change" ? { note } : {}),
+      verdict: "ok",
     })
     select(next ?? selected.id)
   }
+  function save() {
+    if (!selected || !waiting || !editing) return
+    const action = frameChangeAction(review.id, selected.id, {
+      note,
+      color,
+      rect,
+    })
+    if (!action) return
+    const next = nextOpenFrameId(frames, selected.id)
+    dispatch(action)
+    // A note on the whole picture finishes it. A frame may be one of several, so the picture stays.
+    select(rect ? selected.id : (next ?? selected.id))
+  }
   function edit(frame: Frame | undefined = selected) {
-    if (!frame || !waiting || marking || editing) return
+    if (!frame || !waiting || editing) return
     batch.select(frame.id)
     setNote(frame.note ?? "")
     setEditing(true)
   }
   return {
     ...batch,
-    ...{ editing, note, setNote, select, verdict, edit },
+    ...{ editing, note, setNote, color, setColor, rect, setRect },
+    ...{ select, accept, save, edit },
     canChange,
     selectFromCard,
     setWidth: (value: number | "all") => {
       if (canChange) batch.setWidth(value)
     },
-    setMarking: batch.setMarking,
     cancel: () => {
-      closeNote()
+      closeForm()
       focus.current?.focus()
     },
   }
@@ -95,7 +111,7 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   useScreenKeys({
     ArrowRight: () => move(1),
     ArrowLeft: () => move(-1),
-    a: () => viewer.verdict("ok"),
+    a: viewer.accept,
     x: () => viewer.edit(),
   })
   return (
@@ -141,11 +157,7 @@ function BatchLayout({
   wide: boolean
   focus: RefObject<HTMLDivElement | null>
 }) {
-  const cancelMarkRef = useRef<(() => void) | null>(null)
-  const cancel = viewer.marking
-    ? () => cancelMarkRef.current?.()
-    : viewer.cancel
-  useScreenKeys(viewer.marking || viewer.editing ? { Escape: cancel } : {})
+  useScreenKeys(viewer.editing ? { Escape: viewer.cancel } : {})
   const grid = (
     <FrameGrid
       frames={viewer.frames}
@@ -167,14 +179,15 @@ function BatchLayout({
           frame={viewer.selected}
           waiting={viewer.waiting}
           editing={viewer.editing}
-          marking={viewer.marking}
-          onMarking={viewer.setMarking}
-          cancelMarkRef={cancelMarkRef}
           note={viewer.note}
+          color={viewer.color}
+          rect={viewer.rect}
           onNote={viewer.setNote}
-          onOk={() => viewer.verdict("ok")}
+          onColor={viewer.setColor}
+          onDraw={viewer.setRect}
+          onOk={viewer.accept}
           onEdit={() => viewer.edit()}
-          onSave={() => viewer.verdict("change")}
+          onSave={viewer.save}
           onCancel={viewer.cancel}
         />
       )}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { initialDeskState } from "./sample-data"
 import {
   batchWidths,
-  canChangeFrame,
+  frameChangeAction,
   decidedFrames,
   nextOpenFrameId,
   selectedFrame,
@@ -40,20 +40,41 @@ describe("batch view", () => {
     ]
     expect(decidedFrames({ ...review, frames })).toEqual([frames[0], frames[2]])
   })
-  it("allows frame changes when neither marking nor editing", () => {
-    expect(canChangeFrame(false, false)).toBe(true)
+  it("saves a note without a frame as the note of the picture", () => {
+    expect(
+      frameChangeAction("r", "f", {
+        note: " lelóg ",
+        color: "blue",
+        rect: null,
+      })
+    ).toEqual({
+      type: "set-frame-verdict",
+      reviewId: "r",
+      frameId: "f",
+      verdict: "change",
+      note: " lelóg ",
+    })
   })
 
-  it("blocks frame changes while marking", () => {
-    expect(canChangeFrame(true, false)).toBe(false)
+  it("saves a note with a frame as a mark of that frame in the chosen colour", () => {
+    const rect = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 }
+    expect(
+      frameChangeAction("r", "f", { note: "itt", color: "green", rect })
+    ).toEqual({
+      type: "add-marker",
+      reviewId: "r",
+      marker: { ...rect, note: "itt", color: "green", frameId: "f" },
+    })
   })
 
-  it("blocks frame changes while editing a verdict note", () => {
-    expect(canChangeFrame(false, true)).toBe(false)
-  })
-
-  it("blocks frame changes when both flags are set", () => {
-    expect(canChangeFrame(true, true)).toBe(false)
+  it("saves nothing while the note is blank, with or without a frame", () => {
+    const rect = { x: 0, y: 0, w: 1, h: 1 }
+    expect(
+      frameChangeAction("r", "f", { note: " ", color: "blue", rect: null })
+    ).toBeNull()
+    expect(
+      frameChangeAction("r", "f", { note: "", color: "blue", rect })
+    ).toBeNull()
   })
 
   it("returns distinct widths in ascending order", () => {

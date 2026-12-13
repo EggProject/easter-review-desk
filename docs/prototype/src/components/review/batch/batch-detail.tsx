@@ -1,10 +1,9 @@
 import { useLeaveGuard } from "@/components/review/leave-guard"
-import type { RefObject } from "react"
-import { cancelNoteOnEscape } from "@/components/review/note-escape"
+import { useCallback, useRef } from "react"
+import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
+import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Kbd } from "@/components/ui/kbd"
-import { Textarea } from "@/components/ui/textarea"
 import {
   Tooltip,
   TooltipContent,
@@ -13,7 +12,7 @@ import {
 import { useRecordDecision } from "@/components/review/use-record-decision"
 import { useDesk } from "@/lib/desk-context"
 import { batchProgress } from "@/lib/review-logic"
-import type { BatchReview, Frame } from "@/lib/types"
+import type { BatchReview, Frame, MarkColor } from "@/lib/types"
 import { BatchProgress, Verdict } from "./batch-parts"
 import { FramePicture } from "./frame-picture"
 import { DecidedFrames } from "./decided-frames"
@@ -74,11 +73,12 @@ type FrameDetailProps = {
   frame: Frame
   waiting: boolean
   editing: boolean
-  marking: boolean
   note: string
-  cancelMarkRef: RefObject<(() => void) | null>
-  onMarking(pressed: boolean): void
+  color: MarkColor
+  rect: MarkerRect | null
   onNote(value: string): void
+  onColor(color: MarkColor): void
+  onDraw(rect: MarkerRect): void
   onOk(): void
   onEdit(): void
   onSave(): void
@@ -90,16 +90,22 @@ export function FrameDetail({
   frame,
   waiting,
   editing,
-  marking,
   note,
-  onMarking,
-  cancelMarkRef,
+  color,
+  rect,
   onNote,
+  onColor,
+  onDraw,
   onOk,
   onEdit,
   onSave,
   onCancel,
 }: FrameDetailProps) {
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  const attachNote = useCallback((node: HTMLTextAreaElement | null) => {
+    noteRef.current = node
+    node?.focus()
+  }, [])
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <h2>{frame.page}</h2>
@@ -110,24 +116,26 @@ export function FrameDetail({
         key={frame.id}
         review={review}
         frame={frame}
-        marking={marking}
         editing={editing}
-        onMarking={onMarking}
-        cancelRef={cancelMarkRef}
-        verdictButtons={
-          <FrameVerdictButtons
-            marking={marking}
-            editing={editing}
-            onOk={onOk}
-            onEdit={onEdit}
-          />
+        draft={rect && { ...rect, color }}
+        onDraw={(next) => {
+          if (next) onDraw(next)
+          // The drag took the focus off the note, and the person goes on typing.
+          noteRef.current?.focus()
+        }}
+        buttons={
+          <FrameVerdictButtons editing={editing} onOk={onOk} onEdit={onEdit} />
         }
-        verdictNote={
+        form={
           waiting &&
           editing && (
-            <NoteEditor
+            <PictureMarkForm
+              label={rect ? undefined : "Mi a gond ezen a képen?"}
+              noteRef={attachNote}
               note={note}
-              onNote={onNote}
+              setNote={onNote}
+              color={color}
+              setColor={onColor}
               onSave={onSave}
               onCancel={onCancel}
             />
@@ -139,64 +147,26 @@ export function FrameDetail({
 }
 
 function FrameVerdictButtons({
-  marking,
   editing,
   onOk,
   onEdit,
-}: Pick<FrameDetailProps, "marking" | "editing" | "onOk" | "onEdit">) {
+}: Pick<FrameDetailProps, "editing" | "onOk" | "onEdit">) {
   return (
     <>
       <Tooltip>
-        <TooltipTrigger
-          render={<Button disabled={marking || editing} onClick={onOk} />}
-        >
+        <TooltipTrigger render={<Button disabled={editing} onClick={onOk} />}>
           Rendben
         </TooltipTrigger>
         <TooltipContent>
           Rendben <Kbd>A</Kbd>
         </TooltipContent>
       </Tooltip>
-      <Button variant="outline" disabled={marking} onClick={onEdit}>
-        Változtatás kell{" "}
+      <Button variant="outline" onClick={onEdit}>
+        Változtatni{" "}
         <Kbd data-icon="inline-end" className="translate-x-0.5">
           X
         </Kbd>
       </Button>
     </>
-  )
-}
-
-function NoteEditor({
-  note,
-  onNote,
-  onSave,
-  onCancel,
-}: {
-  note: string
-  onNote(value: string): void
-  onSave(): void
-  onCancel(): void
-}) {
-  return (
-    <FieldGroup>
-      <Field>
-        <FieldLabel htmlFor="batch-note">Mi a gond ezen a képen?</FieldLabel>
-        <Textarea
-          id="batch-note"
-          autoFocus
-          value={note}
-          onChange={(event) => onNote(event.target.value)}
-          onKeyDown={(event) => cancelNoteOnEscape(event, onCancel)}
-        />
-      </Field>
-      <div className="flex gap-2">
-        <Button disabled={!note.trim()} onClick={onSave}>
-          Mentés
-        </Button>
-        <Button variant="outline" onClick={onCancel}>
-          Mégse
-        </Button>
-      </div>
-    </FieldGroup>
   )
 }
