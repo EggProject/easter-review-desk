@@ -22,6 +22,7 @@ import {
 import { useDesk } from "@/lib/desk-context"
 import {
   combineReports,
+  focusToReturn,
   leaveResult,
   type DraftReport,
   type GuardState,
@@ -75,16 +76,27 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   const [asking, setAsking] = useState(false)
   const pending = useRef<(() => void) | null>(null)
   const opener = useRef<HTMLElement | null>(null)
+  const lastFocus = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) lastFocus.current = event.target
+    }
+    document.addEventListener("focusin", remember)
+    return () => document.removeEventListener("focusin", remember)
+  }, [])
   const leave = useCallback(
     (action: () => void) => {
       const result = leaveResult(store.snapshot())
       if (result === "go") action()
       if (result === "ask") {
         pending.current = action
-        opener.current =
+        opener.current = focusToReturn(
           document.activeElement instanceof HTMLElement
             ? document.activeElement
-            : null
+            : null,
+          document.body,
+          lastFocus.current
+        )
         setAsking(true)
       }
     },

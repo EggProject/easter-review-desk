@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { combineReports, leaveResult } from "./leave-guard"
+import { combineReports, focusToReturn, leaveResult } from "./leave-guard"
 
 describe("leave guard", () => {
   it("leaves immediately when free", () => {
@@ -14,4 +14,14 @@ describe("leave guard", () => {
   it("combines a draft", () => {
     expect(combineReports(["draft"])).toBe("draft")
   })
+})
+
+it("focusToReturn keeps the focused element, and falls back when a press outside moved the focus to the body", () => {
+  const body = { name: "body" }
+  const field = { name: "field" }
+  const button = { name: "button" }
+  expect(focusToReturn(button, body, field)).toBe(button)
+  expect(focusToReturn(body, body, field)).toBe(field)
+  expect(focusToReturn(null, body, field)).toBe(field)
+  expect(focusToReturn(body, body, null)).toBeNull()
 })

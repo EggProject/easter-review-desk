@@ -109,7 +109,8 @@ function ReviewHeader({
       <Button variant="outline" onClick={onBack}>
         <ArrowLeft data-icon="inline-start" /> Vissza
       </Button>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      {/* The minimum width sends the buttons to a row of their own before a word of the title runs under them. */}
+      <div className="flex min-w-32 flex-1 flex-col gap-2">
         <h1 ref={titleRef} tabIndex={-1} className="outline-none">
           {review.title}
         </h1>

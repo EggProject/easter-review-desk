@@ -11,3 +11,15 @@ export function combineReports(reports: Iterable<DraftReport>): GuardState {
   if (values.includes("draft")) return "draft"
   return "free"
 }
+
+/**
+ * Where the focus returns when the person stays. A press outside a dialog has already moved the
+ * focus to the page body by the time the question opens, so the element that had it last counts.
+ */
+export function focusToReturn<T>(
+  active: T | null,
+  body: T,
+  last: T | null
+): T | null {
+  return active && active !== body ? active : last
+}
