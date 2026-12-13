@@ -16,7 +16,6 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
   if (parent === window) return
   type Marks = Extract<DeskMessage, { desk: "marks" }>
   type Rect = { x: number; y: number; w: number; h: number }
-  type Direction = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight"
   const layer = document.createElement("desk-marks-layer")
   layer.style.cssText =
     "position:fixed;inset:0;pointer-events:none;z-index:2147483647"
@@ -242,45 +241,11 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
     )
     sendDraft(element, core.fractionsIn(rect, element.getBoundingClientRect()))
   }
-  function nextOutlined(
-    start: Element,
-    direction: Direction
-  ): Element | undefined {
-    if (direction === "ArrowDown")
-      return Array.from(start.children).find(
-        (child) => child.getClientRects().length
-      )
-    let next = start
-    while (true) {
-      const step = core.step(next, direction, document.body)
-      if (step === next) return
-      if (step.getClientRects().length) return step
-      next = step
-    }
-  }
+  // Escape leaves marking while the focus is inside the framed page. Every other key stays with the page.
   function key(event: KeyboardEvent) {
     if (event.ctrlKey || event.altKey || event.metaKey) return false
-    const directions = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
-    if (
-      !directions.includes(event.key) &&
-      event.key !== "Enter" &&
-      event.key !== "Escape"
-    )
-      return false
-    if (event.type !== "keydown") return true
-    const active = document.activeElement
-    const start =
-      outlinedElement() ??
-      (active && document.body.contains(active) ? active : document.body)
-    if (directions.includes(event.key)) {
-      const next = nextOutlined(start, event.key as Direction)
-      if (next) {
-        outline = next
-        schedule()
-      }
-    } else if (event.key === "Enter")
-      sendDraft(start, { x: 0, y: 0, w: 1, h: 1 })
-    else post({ desk: "draft-cancel" })
+    if (event.key !== "Escape") return false
+    if (event.type === "keydown") post({ desk: "draft-cancel" })
     return true
   }
   function input(event: Event) {

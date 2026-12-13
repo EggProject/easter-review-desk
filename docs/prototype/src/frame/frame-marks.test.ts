@@ -17,6 +17,11 @@ function pickingPage() {
   })
 }
 
+function click(page: ReturnType<typeof pickingPage>) {
+  page.pointer("pointerdown")
+  page.pointer("pointerup")
+}
+
 function add(parent: StubNode, id: string, box?: StubNode["box"]) {
   const node = new StubNode("DIV", box)
   node.id = id
@@ -127,45 +132,26 @@ it("removes the outline and releases input when picking ends", () => {
   page.draw()
   expect(page.shadow.children).toHaveLength(0)
   expect(page.pointer("pointerdown").preventDefault).not.toHaveBeenCalled()
-  expect(page.key("Enter").preventDefault).not.toHaveBeenCalled()
+  expect(page.key("Escape").preventDefault).not.toHaveBeenCalled()
+  expect(page.posted.some(({ desk }) => desk === "draft-cancel")).toBe(false)
   expect(page.drafts()).toEqual([])
 })
 
-it("steps left right and up past nodes without a box", () => {
-  const page = pickingPage()
-  const panel = add(page.body, "panel", {
-    left: 40,
-    top: 20,
-    width: 100,
-    height: 40,
-  })
-  const group = add(panel, "group", null)
-  add(group, "previous", { left: 10, top: 20, width: 10, height: 40 })
-  add(group, "hidden-left", null)
-  page.active = add(group, "start", {
-    left: 20,
-    top: 20,
-    width: 10,
-    height: 40,
-  })
-  add(group, "hidden-right", null)
-  add(group, "next", { left: 30, top: 20, width: 10, height: 40 })
-
-  page.key("ArrowLeft")
-  page.draw()
-  expect(page.shadow.children[0]?.style.cssText).toContain("left:10px;")
-
-  page.key("ArrowRight")
-  page.draw()
-  expect(page.shadow.children[0]?.style.cssText).toContain("left:20px;")
-  page.key("ArrowRight")
-  page.draw()
-  expect(page.shadow.children[0]?.style.cssText).toContain("left:30px;")
-
-  page.key("ArrowUp")
-  page.draw()
-  expect(page.shadow.children[0]?.style.cssText).toContain("left:40px;")
-})
+it.each(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "])(
+  "leaves the %s key to the page while picking",
+  (name) => {
+    const page = pickingPage()
+    page.hit = add(page.body, "target")
+    page.pointer("pointermove")
+    const count = page.posted.length
+    for (const type of ["keydown", "keypress", "keyup"])
+      expect(page.key(name, type).preventDefault).not.toHaveBeenCalled()
+    expect(page.posted).toHaveLength(count)
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain("width:100px")
+    expect(page.drafts()).toEqual([])
+  }
+)
 
 it("reports the new width after a resize", () => {
   const page = pageWithoutFrames()
@@ -247,66 +233,16 @@ it("keeps the active drag when another pointer or button is pressed", () => {
   expect(page.drafts()).toMatchObject([{ x: 0.05, y: 0.125, w: 0.5, h: 0.5 }])
 })
 
-it("marks the pointer outline after keyboard navigation", () => {
-  const page = pageWithoutFrames()
-  add(page.body, "first")
-  page.hit = add(page.body, "hovered")
-  frameMarks(anchorCore(), token)
-  page.send({ desk: "mode", picking: true })
-  page.key("ArrowDown")
-  page.pointer("pointermove")
-  page.key("Enter")
-  page.runFrame()
-  page.runFrame()
-  expect(page.posted.at(-1)).toMatchObject({
-    desk: "draft",
-    anchor: { selector: "#hovered" },
-  })
-})
-
-it("starts from the body after the outlined element is removed", () => {
+it("drops the outline after the outlined element is removed", () => {
   const page = pickingPage()
-  add(page.body, "removed")
-  page.key("ArrowDown")
+  page.hit = add(page.body, "removed")
+  page.pointer("pointermove")
+  page.draw()
+  expect(page.shadow.children).toHaveLength(1)
   page.body.replaceChildren()
-  page.key("Enter")
-  page.runFrame()
-  page.runFrame()
-  expect(page.drafts()).toMatchObject([{ anchor: { selector: "body" } }])
+  page.mutate()
   page.draw()
   expect(page.shadow.children).toHaveLength(0)
-})
-
-it("steps to the first child with a box", () => {
-  const page = pageWithoutFrames()
-  const panel = add(page.body, "panel")
-  add(panel, "hidden", null)
-  add(panel, "visible", { left: 10, top: 20, width: 43, height: 40 })
-  page.active = panel
-  frameMarks(anchorCore(), token)
-  page.send({ desk: "mode", picking: true })
-  page.key("ArrowDown")
-  page.draw()
-  expect(page.shadow.children[0]?.style.cssText).toContain("width:43px")
-})
-
-it("steps from the pointer outline even when another element has focus", () => {
-  const page = pageWithoutFrames()
-  page.active = add(page.body, "focused")
-  const panel = add(page.body, "panel")
-  add(panel, "child")
-  page.hit = panel
-  frameMarks(anchorCore(), token)
-  page.send({ desk: "mode", picking: true })
-  page.pointer("pointermove")
-  page.key("ArrowDown")
-  page.key("Enter")
-  page.runFrame()
-  page.runFrame()
-  expect(page.posted.at(-1)).toMatchObject({
-    desk: "draft",
-    anchor: { selector: "#child" },
-  })
 })
 
 it("clips saved marks and the draft while reporting fully clipped marks as found", () => {
@@ -518,7 +454,7 @@ it.each(["duplicate", "no box"])("does not draw a selector with %s", (kind) => {
 it("normalizes and truncates draft anchor text", () => {
   const page = pickingPage()
   page.body.innerText = "first \n  second " + "x".repeat(210)
-  page.key("Enter")
+  click(page)
   page.runFrame()
   page.runFrame()
   expect(page.drafts()).toMatchObject([
@@ -526,23 +462,23 @@ it("normalizes and truncates draft anchor text", () => {
   ])
 })
 
-it.each(["keyup", "keypress"])(
-  "swallows %s without posting a draft",
-  (type) => {
-    const page = pickingPage()
-    expect(page.key("Enter", type).preventDefault).toHaveBeenCalledOnce()
-    expect(page.drafts()).toEqual([])
-  }
-)
+it("takes every Escape event and cancels once", () => {
+  const page = pickingPage()
+  const count = page.posted.length
+  for (const type of ["keydown", "keypress", "keyup"])
+    expect(page.key("Escape", type).preventDefault).toHaveBeenCalledOnce()
+  expect(page.posted.slice(count)).toEqual([{ desk: "draft-cancel", token }])
+})
 
 it.each(["ctrlKey", "altKey", "metaKey"] as const)(
-  "leaves %s keys alone",
+  "leaves Escape with %s alone",
   (modifier) => {
     const page = pickingPage()
+    const count = page.posted.length
     expect(
-      page.key("Enter", "keydown", { [modifier]: true }).preventDefault
+      page.key("Escape", "keydown", { [modifier]: true }).preventDefault
     ).not.toHaveBeenCalled()
-    expect(page.drafts()).toEqual([])
+    expect(page.posted).toHaveLength(count)
   }
 )
 
@@ -711,7 +647,7 @@ it("hides the layer until two frames pass and restores it on marks", () => {
   const layer = page.html.children.find(
     (node) => node.tagName === "desk-marks-layer"
   )
-  page.key("Enter")
+  click(page)
   expect(layer?.style.opacity).toBe("0")
   expect(page.drafts()).toEqual([])
   page.runFrame()
@@ -722,19 +658,15 @@ it("hides the layer until two frames pass and restores it on marks", () => {
   expect(layer?.style.opacity).toBe("")
 })
 
-it.each(["click", "drag", "Enter"])(
+it.each(["click", "drag"])(
   "hides the layer before posting a draft from %s",
   (input) => {
     const page = pickingPage()
     const layer = page.html.children.find(
       (node) => node.tagName === "desk-marks-layer"
     )
-    if (input === "Enter") {
-      page.key("Enter")
-    } else {
-      page.pointer("pointerdown")
-      page.pointer("pointerup", { clientX: input === "drag" ? 45 : 15 })
-    }
+    page.pointer("pointerdown")
+    page.pointer("pointerup", { clientX: input === "drag" ? 45 : 15 })
 
     expect(layer?.style.opacity).toBe("0")
     expect(page.drafts()).toEqual([])
@@ -760,13 +692,13 @@ it.each([
   "reports the visible part of a marked box at $left",
   ({ left, expected }) => {
     const page = pickingPage()
-    page.active = add(page.body, "target", {
+    page.hit = add(page.body, "target", {
       left,
       top: 20,
       width: 100,
       height: 40,
     })
-    page.key("Enter")
+    click(page)
     page.runFrame()
     page.runFrame()
     expect(page.drafts()).toMatchObject([{ view: expected }])
@@ -786,13 +718,13 @@ it.each([
   },
 ])("clips a draft view at the viewport $edge", ({ top, expected }) => {
   const page = pickingPage()
-  page.active = add(page.body, "target", {
+  page.hit = add(page.body, "target", {
     left: 10,
     top,
     width: 100,
     height: 40,
   })
-  page.key("Enter")
+  click(page)
   page.runFrame()
   page.runFrame()
   expect(page.drafts()).toMatchObject([{ view: expected }])
@@ -802,13 +734,13 @@ it("reports zero view fractions for a draft fully clipped by a scrolling ancesto
   const page = pickingPage()
   const panel = add(page.body, "panel")
   panel.computedStyle.overflowY = "auto"
-  page.active = add(panel, "target", {
+  page.hit = add(panel, "target", {
     left: 10,
     top: 70,
     width: 100,
     height: 40,
   })
-  page.key("Enter")
+  click(page)
   page.runFrame()
   page.runFrame()
   expect(page.drafts()).toMatchObject([{ view: { x: 0, y: 0, w: 0, h: 0 } }])
@@ -845,7 +777,7 @@ it("measures the draft view and width at posting and keeps the click anchor", ()
 
 it("posts only once when two animation frames precede the timer", () => {
   const page = pickingPage()
-  page.key("Enter")
+  click(page)
   page.runFrame()
   page.runFrame()
   expect(page.drafts()).toHaveLength(1)
@@ -855,7 +787,7 @@ it("posts only once when two animation frames precede the timer", () => {
 
 it.each([0, 1])("posts once at 250 ms after %i animation frames", (frames) => {
   const page = pickingPage()
-  page.key("Enter")
+  click(page)
   vi.advanceTimersByTime(249)
   if (frames === 1) page.runFrame()
   expect(page.drafts()).toEqual([])
@@ -871,7 +803,7 @@ it("restores the layer without posting if the viewport becomes zero width", () =
   const layer = page.html.children.find(
     (node) => node.tagName === "desk-marks-layer"
   )
-  page.key("Enter")
+  click(page)
   expect(layer?.style.opacity).toBe("0")
   Object.assign(window, { innerWidth: 0 })
   page.runFrame()

@@ -13,7 +13,6 @@ export interface Box {
 }
 
 type Fractions = { x: number; y: number; w: number; h: number }
-type Direction = "ArrowUp" | "ArrowLeft" | "ArrowRight"
 
 export function anchorCore() {
   function typeIndex(element: AnchorNode): number {
@@ -121,19 +120,5 @@ export function anchorCore() {
     return root
   }
 
-  function step<T extends AnchorNode>(element: T, key: Direction, root: T): T {
-    if (element === root || !element.parentElement) return element
-    const parent = element.parentElement as T
-    if (key === "ArrowUp") return parent
-    const siblings = parent.children
-    for (let i = 0; i < siblings.length; i += 1) {
-      if (siblings[i] === element) {
-        const offset = key === "ArrowLeft" ? -1 : 1
-        return (siblings[i + offset] as T | undefined) ?? element
-      }
-    }
-    return element
-  }
-
-  return { selectorFor, fractionsIn, rectIn, intersect, enclosing, step }
+  return { selectorFor, fractionsIn, rectIn, intersect, enclosing }
 }

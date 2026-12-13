@@ -46,7 +46,7 @@ it("ignores a second answer for an already answered id", () => {
   requests.receive({
     reviewDesk: "capture-failed",
     id: answer.id,
-    error: "busy",
+    error: "inactive",
   })
 
   expect(settle).toHaveBeenCalledExactlyOnceWith(answer)

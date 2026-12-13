@@ -147,8 +147,6 @@ export function captureErrorText(error: string): string {
       return "A képet nem sikerült feldolgozni."
     case "inactive":
       return "A kép csak akkor készül el, ha ez a fül van elöl."
-    case "busy":
-      return "Túl sok kép készül egyszerre. Próbáld újra."
     default:
       return "A böngésző nem adott képet."
   }

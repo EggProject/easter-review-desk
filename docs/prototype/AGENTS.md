@@ -15,7 +15,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 - The app reads `window.location.search` once at start (`?review=<id>` or `?screen=decisions` or `?screen=submissions`) to choose the first screen.
 - One exception to the list above: the "Új fülön" button of an HTML item calls `window.open` on a blob URL. Where the framing page blocks new tabs the button opens nothing, and no fallback is written. In the real app the host opens the address the desk serves the files at.
 - One edit to a registry copy: `src/components/ui/sidebar.tsx` wraps its cookie write in `try`/`catch`, because a sandboxed frame can refuse cookies. Nothing reads that cookie.
-- An overlay over the frame is part of the picture. Capture failure codes are `timeout`, `refused`, `empty`, `image`, `inactive` and `busy`.
+- An overlay over the frame is part of the picture. Capture failure codes are `timeout`, `refused`, `empty`, `image` and `inactive`.
 - The capture bridge protocol is the contract with `docs/extension`. The prototype may post messages to its own window for it, and marking an HTML item needs the extension.
 - The bridge compares incoming origins with the document's origin and keeps request bookkeeping in `src/lib/capture-requests.ts`. The extension refuses a capture request that does not come from the top page of its tab. Request IDs come from `crypto.getRandomValues` because `crypto.randomUUID` exists only in a secure context.
 - The framed page hides its mark layer before sending a draft. It measures the visible area and viewport width when posting, on the second animation frame or after 250 ms, whichever comes first. If the width is below one pixel, it restores the layer and skips the draft.

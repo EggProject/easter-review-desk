@@ -67,7 +67,7 @@ it("routes capture failure to request bookkeeping", () => {
   const message = {
     reviewDesk: "capture-failed" as const,
     id: "hello",
-    error: "busy",
+    error: "inactive",
   }
   expect(routeBridgeMessage(message, "hello")).toEqual({
     hello: undefined,
@@ -259,7 +259,6 @@ it("translates capture failures", () => {
     empty: "A keretből most semmi nem látszik a képernyőn.",
     image: "A képet nem sikerült feldolgozni.",
     inactive: "A kép csak akkor készül el, ha ez a fül van elöl.",
-    busy: "Túl sok kép készül egyszerre. Próbáld újra.",
     other: "A böngésző nem adott képet.",
   }
   for (const [code, text] of Object.entries(messages))

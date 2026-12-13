@@ -127,7 +127,6 @@ function makePageShape(
     parent,
     listeners,
     documentListeners,
-    active: null as StubNode | null,
     hit: null as StubNode | null,
     send: (data: DeskMessage) =>
       listeners.get("message")?.({
@@ -172,9 +171,6 @@ function setupGlobals(page: ReturnType<typeof makePageShape>) {
     body,
     readyState: "complete",
     currentScript: { remove: vi.fn() },
-    get activeElement() {
-      return page.active
-    },
     addEventListener(name: string, listener: () => void) {
       documentListeners.set(name, listener)
     },

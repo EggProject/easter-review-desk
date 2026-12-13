@@ -77,8 +77,7 @@ export function HtmlMarkToolbar({
       )}
       {draft.drawing && (
         <p className="text-sm text-muted-foreground">
-          Kattints egy elemre, vagy húzz keretet a területre. Billentyűzettel a
-          nyilak lépnek az elemek között, az Enter megjelöli, az Escape kilép.
+          Kattints egy elemre, vagy húzz keretet a területre. Az Escape kilép.
         </p>
       )}
     </>

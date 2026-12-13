@@ -30,7 +30,7 @@ function tree() {
   return { button, second, first, label, row, root, outside }
 }
 
-const { selectorFor, fractionsIn, rectIn, enclosing, step } = anchorCore()
+const { selectorFor, fractionsIn, rectIn, enclosing } = anchorCore()
 
 it("ends the selector at the requested root and uses its tag even with an ID", () => {
   const { root, row } = tree()
@@ -170,34 +170,6 @@ it("returns the root when no box through the root contains the rectangle", () =>
   expect(enclosing(button, box, measure, root)).toBe(root)
   expect(enclosing(root, box, measure, root)).toBe(root)
   expect(measure).not.toHaveBeenCalledWith(outside)
-})
-
-it("steps up to the parent", () => {
-  const { button, second, root } = tree()
-  expect(step(button, "ArrowUp", root)).toBe(second)
-})
-
-it("steps left to the previous sibling", () => {
-  const { second, label, root } = tree()
-  expect(step(second, "ArrowLeft", root)).toBe(label)
-})
-
-it("steps right to the next sibling", () => {
-  const { first, label, root } = tree()
-  expect(step(first, "ArrowRight", root)).toBe(label)
-})
-
-it("keeps the element in place when the requested node is missing", () => {
-  const { first, second, root } = tree()
-  expect(step(first, "ArrowLeft", root)).toBe(first)
-  expect(step(second, "ArrowRight", root)).toBe(second)
-})
-
-it("prevents upward and sideways navigation from the root", () => {
-  const { root } = tree()
-  expect(step(root, "ArrowUp", root)).toBe(root)
-  expect(step(root, "ArrowLeft", root)).toBe(root)
-  expect(step(root, "ArrowRight", root)).toBe(root)
 })
 
 it("can reconstruct the anchor functions from the exported function's source", () => {
