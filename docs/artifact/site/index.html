@@ -367,6 +367,12 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">A31</td><td>Minden görgethető terület a shadcn görgetőjét használja. A böngésző saját görgetősávja csak a megjelenített HTML oldalon belül marad.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
   <tr><td class="mono">A32</td><td>A felület témája a shadcn kék témája. A színek globális, témázható változók, a stílus Tailwind.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a prototípus kipróbálása után.</td></tr>
   <tr><td class="mono">A33</td><td>A gombok billentyűjelzése a shadcn Kbd elemével készül, a shadcn dokumentációjának mintája szerint.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A34</td><td>A sorozat képei balra egy oszlopban állnak. Az átnézett képek sorában ott a kép kicsinyített mása, amely nagyítható, és külön gomb teszi vissza a képet a szerkesztőbe.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A35</td><td>Egy jelölés űrlapja megnyitáskor látótérbe kerül a színválasztójával és a gombjaival együtt.</td><td><span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>A sorozat képe alatt az űrlap alja a képernyő alá nyílt, ezért a színválasztó nem látszott. Az űrlap görgetése a megoldás erre.</td></tr>
+  <tr><td class="mono">A36</td><td>A megjegyzéseknél az agent robot ikont kap. A köröknél látszik, mit küldött az agent, és mit döntöttél te. A tétel adatai soronként, címke és érték oszlopban állnak.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A37</td><td>A Képpár képernyőn egyetlen függőleges görgető van.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span></td><td>Két függőleges görgetősáv állt egymás mellett. A képek területe ezért csak oldalra görög. <span class="src invented">mi találtuk ki</span></td></tr>
+  <tr><td class="mono">A38</td><td>A Képpár eszköztárának minden gombja buborékban mondja el, mit csinál.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
+  <tr><td class="mono">A39</td><td>Az egymást kizáró állások tiltva látszanak: rejtett jelölések mellett nem lehet rajzolni, rajzolás közben a jelölések nem rejthetők el.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span></td><td>Rejtett jelölések mellett a mentett jelölés nem jelent meg a képen és a megjelenített HTML oldalon sem. Más egymást kizáró állást a mérés nem talált.</td></tr>
 </table>
 </div>
 
@@ -434,7 +440,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <h4>Az appal</h4>
   <ol>
     <li>A munkás egy sorozatot küld: 26 kép, mindegyiken az oldal neve és a szélesség.</li>
-    <li>A Sorozat képernyőn rácsban látod mindet. A nyíl billentyűkkel lépsz, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell, ilyenkor egy mondatot írsz hozzá.</li>
+    <li>A Sorozat képernyőn egy oszlopban látod mindet. A nyíl billentyűkkel lépsz, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell, ilyenkor egy mondatot írsz hozzá.</li>
     <li>Kettőnél jelzel hibát, aztán megnyomod „A többi rendben” gombot.</li>
     <li>Egy döntés születik: „24 rendben, 2 változtatás kell”, a két megjegyzéseddel. A munkás ezt egyben kapja meg.</li>
   </ol>
@@ -555,7 +561,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Változatok.</strong> A „Lapozó nyíl a termék-körhintán” tételnél három változat áll a mostani állapot mellett. A „Nagyítás” gombbal a változatot a mostani állapottal veted össze. A „Körök” fülön ott az első kör az elutasítással.</li>
   <li><strong>Szöveg.</strong> A „Szállítási díj szövege a pénztárban” tételnél a két szöveg eltérése szavanként kiemelve látszik.</li>
   <li><strong>Videó.</strong> A „Profil oldal: betöltés közbeni ugrás” tételnél kattints egy időpontra mutató jelölésre, és léptess kockánként.</li>
-  <li><strong>Sorozat.</strong> Az „Admin oldalak” tételnél az <kbd>A</kbd> és <kbd>X</kbd> billentyűvel jelöld a képeket, majd próbáld ki „A többi rendben” és a „Lezárás” gombot. A „Lezárás” alatt az „Átnézett képek” listában kattints egy sorra: a kép újra kijelölődik, a „Változtatás kell” képnél a megjegyzésed is megnyílik.</li>
+  <li><strong>Sorozat.</strong> Az „Admin oldalak” tételnél az <kbd>A</kbd> és <kbd>X</kbd> billentyűvel jelöld a képeket, majd próbáld ki „A többi rendben” és a „Lezárás” gombot. A „Lezárás” alatt az „Átnézett képek” listában kattints egy kis képre a nagyításhoz, vagy nyomd meg egy sor „Vissza a szerkesztőbe” gombját: a kép újra kijelölődik, a „Változtatás kell” képnél a megjegyzésed is megnyílik.</li>
   <li><strong>HTML oldal.</strong> A „Kosár oldal: kattintható prototípus” tételnél a kosár oldal keretben él: a plusz és mínusz gomb állítja a mennyiséget és az összeget. Válts szélességet 390-re. A „Kosár oldal: régi és új” tételnél két keret áll egymás mellett.</li>
   <li><strong>HTML változatok.</strong> A „Kosár oldal: hol legyen az összesítő” tételnél három HTML változat közül választasz, a „Nagyítás” gomb teljes méretben mutatja őket.</li>
   <li><strong>Jelölés HTML oldalon.</strong> Ehhez a bővítmény kell: az <code>npm run open</code> paranccsal megnyitott ablakban próbáld. A „Kosár oldal: kattintható prototípus” tételnél kapcsold be a „Jelölés rajzolása” gombot. Kattints a kötény sorának plusz gombjára, vagy húzz területet bárhol. A kép abban a pillanatban elkészül, és megjelenik a megjegyzés űrlapján: azt mutatja, amit a keretben láttál, a görgetősávval együtt. Utána írd meg a megjegyzést, és mentsd. A listában a „Kép” gomb újra megmutatja a képet. Ezután a kötény mínusz gombjával vedd ki a sort: a jelölésed a listában „Most nem látszik” jelzést kap.</li>
@@ -626,6 +632,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Négy nézet:</strong> egymás mellett, húzóval, áttűnéssel, különbségként.</li>
   <li><strong>Szélességváltó:</strong> egy tétel több szélességet visz, egy kattintással váltasz.</li>
   <li><strong>Jelölések:</strong> az agent számozott keretei egy-egy mondattal. Te is rajzolhatsz keretet, és írhatsz hozzá.</li>
+  <li><strong>Eszköztár:</strong> minden gomb buborékban mondja el, mit csinál. Az „Illesztés” a képet a helyhez igazítja, de az eredeti méreténél nem nagyítja nagyobbra, ezért keskeny képnél üres hely marad mellette. Rejtett jelölések mellett a „Jelölés rajzolása” gomb tiltva van, rajzolás közben pedig a „Jelölések” kapcsoló. <span class="src asked">kérted</span> A buborék billentyűzetről is megjelenik, amikor a fókusz a gombra kerül, és az Escape ilyenkor előbb a buborékot zárja be. <span class="src measured">mértük</span></li>
+  <li><strong>Görgetés:</strong> fel és le a tétel egyetlen görgetője visz. <span class="src asked">kérted</span> A képek területe csak oldalra görög, ha a kép szélesebb a helynél. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>shadcn elemek:</strong> Toggle Group, Compare Slider (Dice UI), Slider, Switch, Tooltip, Badge, Alert, Scroll Area.</li>
   <li><strong>Miért:</strong> <span class="src asked">kérted</span> a nézendő hely be van jelölve a képen. <span class="src measured">mértük</span> 234 előtte és utána, 154 terv és megvalósítás epizód. 143 epizód szólt több szélességről.</li>
 </ul>
@@ -665,18 +673,19 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>6. Sorozat</h2>
-<figure><img src="img/sorozat.png" alt="A Sorozat képernyő: balra képek rácsa jelzésekkel, jobbra a kijelölt kép nagyban, alatta a Rendben és a Változtatás kell gomb." loading="lazy"><figcaption>26 kép egy tételben. Balra a rács a jelzésekkel, jobbra a kijelölt kép. Fent a haladás.</figcaption></figure>
+<figure><img src="img/sorozat.png" alt="A Sorozat képernyő: balra a képek egy oszlopban a jelzésekkel, középen a kijelölt kép az eredeti méretében, alatta a Rendben és a Változtatás kell gomb." loading="lazy"><figcaption>26 kép egy tételben. Balra a képek egy oszlopban a jelzésekkel, középen a kijelölt kép. Fent a haladás.</figcaption></figure>
 <ul>
   <li><strong>Mire való:</strong> sok hasonló képet nézel át gyorsan. Képenként jelzel, a maradékot egy gombbal hagyod jóvá, és egy döntéssel zárod le.</li>
   <li><strong>Billentyűk:</strong> a nyilak lépnek, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell.</li>
   <li><strong>Jelölések:</strong> a kijelölt képen te és az agent is megjelölhettek egy területet. A jelölés a kép minősítését nem változtatja meg.</li>
-  <li><strong>Átnézett képek:</strong> a jobb oldali panelen a „Lezárás” gomb alatt lista áll minden képről, amelyet már minősítettél, a „Rendben” képekről is. Egy sor az oldal nevét, a szélességet, a minősítést és a megjegyzésedet mutatja. Egy sorra kattintva a kép újra kijelölődik. Ha a kép „Változtatás kell” jelzést kapott, a megjegyzés szerkesztője is megnyílik a mentett szöveggel. <span class="src asked">kérted</span></li>
-  <li><strong>User story:</strong> a tizenkettedik képnél eszedbe jut, hogy a „Termék szerkesztése” 1440 képpontos képénél pontatlanul írtad le a hibát. A listában rákattintasz a sorára: a kép kijelölődik, a szerkesztőben ott a mentett megjegyzés, kijavítod és mented. Ha közben a szélességszűrő 390 képponton állt, a szűrő visszaáll „Mind” állásba, hogy a kép látsszon. <span class="src measured">mértük</span></li>
-  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Toggle, Button, Textarea, Kbd, Item, Tooltip, Scroll Area.</li>
+  <li><strong>Átnézett képek:</strong> a jobb oldali panelen a „Lezárás” gomb alatt lista áll minden képről, amelyet már minősítettél, a „Rendben” képekről is. Egy sor a kép kicsinyített mását, az oldal nevét, a szélességet, a minősítést és a megjegyzésedet mutatja. A kis képre kattintva a kép nagyban megnyílik, így látod, melyik sorról van szó. A sor „Vissza a szerkesztőbe” gombjával a kép újra kijelölődik. Ha a kép „Változtatás kell” jelzést kapott, a megjegyzés szerkesztője is megnyílik a mentett szöveggel. <span class="src asked">kérted</span></li>
+  <li><strong>User story:</strong> a tizenkettedik képnél eszedbe jut, hogy a „Termék szerkesztése” 1440 képpontos képénél pontatlanul írtad le a hibát. A listában megnyomod a sorában a „Vissza a szerkesztőbe” gombot: a kép kijelölődik, a szerkesztőben ott a mentett megjegyzés, kijavítod és mented. Ha közben a szélességszűrő 390 képponton állt, a szűrő visszaáll „Mind” állásba, hogy a kép látsszon. <span class="src measured">mértük</span></li>
+  <li><strong>Elrendezés:</strong> balra a képek egy oszlopban állnak. <span class="src asked">kérted</span> A kijelölt kép legfeljebb akkora, amekkorának készült, ezért a gombok és a megjegyzés űrlapja a kép alatt látótérben marad. Amikor megnyílik egy jelölés űrlapja, a nézet odagördül, hogy a színválasztó és a „Mentés” gomb is látsszon. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> 1440 és 2000 képpont széles ablakban a rajzolás után mindkettő látszik.</li>
+  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Toggle, Button, Textarea, Kbd, Item, Dialog, Tooltip, Scroll Area.</li>
   <li><strong>Miért:</strong> <span class="src measured">mértük</span> 13 admin mockup érkezett egyenként kérdezve, pedig a képek addigra át voltak nézve.</li>
 </ul>
 
-<figure><img src="img/sorozat-atnezett.png" alt="A Sorozat képernyő: jobbra a Lezárás gomb alatt az Átnézett képek listája öt sorral, az utolsó sor Változtatás kell jelzéssel és megjegyzéssel. Középen a kép alatt nyitva a megjegyzés szerkesztője a mentett szöveggel." loading="lazy"><figcaption>Az „Átnézett képek” lista a „Lezárás” gomb alatt. A „Termék szerkesztése” sorára kattintva a kép kijelölődött, és a megjegyzése megnyílt szerkesztésre.</figcaption></figure>
+<figure><img src="img/sorozat-atnezett.png" alt="A Sorozat képernyő: jobbra a Lezárás gomb alatt az Átnézett képek listája öt sorral, minden sorban a kép kicsinyített mása és a Vissza a szerkesztőbe gomb, az utolsó sor Változtatás kell jelzéssel és megjegyzéssel. Középen a kép alatt nyitva a megjegyzés szerkesztője a mentett szöveggel." loading="lazy"><figcaption>Az „Átnézett képek” lista a „Lezárás” gomb alatt. A „Termék szerkesztése” sor „Vissza a szerkesztőbe” gombjával a kép kijelölődött, és a megjegyzése megnyílt szerkesztésre.</figcaption></figure>
 
 <figure><img src="img/jeloles-sorozat.png" alt="A Sorozat képernyő az első képpel: a képen az agent számozott jelölése, alatta a Rendben, a Változtatás kell és a Jelölés rajzolása gomb, majd a jelölések listája." loading="lazy"><figcaption>Jelölés a sorozat egy képén: az agent a heti oszlopdiagramra mutat. A „Jelölés rajzolása” gombbal te is húzhatsz keretet.</figcaption></figure>
 
@@ -1771,7 +1780,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     H --&gt; I(["Egy döntés születik: hány rendben, hány változtatás, a megjegyzéseiddel"])</pre></div>
 <p><strong>User story.</strong> A 22-es munkás 13 admin oldalt küld két szélességen, egy tételben.</p>
 <ol>
-  <li>Megnyitod a sorozatot. A 26 kép rácsban áll, mindegyik alatt az oldal neve és a szélesség.</li>
+  <li>Megnyitod a sorozatot. A 26 kép balra egy oszlopban áll, mindegyik fölött az oldal neve és a szélesség.</li>
   <li>A nyíl billentyűkkel lépsz. Ami jó, arra <kbd>A</kbd> billentyűt nyomsz.</li>
   <li>A Rendelések oldal mobil képénél <kbd>X</kbd> billentyűt nyomsz, és beírod: „a táblázat kilóg jobbra”.</li>
   <li>Hat kép után úgy látod, a többi rendben lesz. Megnyomod a „A többi rendben” gombot, majd a „Lezárás” gombot.</li>
@@ -2069,7 +2078,7 @@ description: &gt;-
   <tr><td>Megjegyzések, körök</td><td>Tabs, Item, Avatar</td><td>hivatalos</td><td>Semmit.</td></tr>
   <tr><td>Döntések listája</td><td>Table, Sheet, Select</td><td>hivatalos</td><td>A szűrés.</td></tr>
   <tr><td>Értesítés a felületen</td><td>Toast</td><td>hivatalos</td><td>Semmit.</td></tr>
-  <tr><td>Sorozat rácsa</td><td>Card, Progress, Badge, Button Group</td><td>hivatalos</td><td>A lépkedés billentyűkkel és a „többi rendben” lépés.</td></tr>
+  <tr><td>Sorozat képlistája és az átnézett képek</td><td>Card, Progress, Badge, Button Group, Item, Dialog</td><td>hivatalos</td><td>A lépkedés billentyűkkel és a „többi rendben” lépés.</td></tr>
 </table>
 </div>
 
