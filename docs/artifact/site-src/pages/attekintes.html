@@ -35,7 +35,7 @@
   <div class="card">
     <h3>Hogyan</h3>
     <ul>
-      <li><a href="#architektura">Architektúra</a>: a két üzemmód, és mi hol fut.</li>
+      <li><a href="#architektura">Architektúra</a>: a szerver, az MCP, és mi hol fut.</li>
       <li><a href="#eszkozok">MCP eszközök</a>: mit hív az agent.</li>
       <li><a href="#folyamatok">Folyamatok</a>: egy tétel útja ábrákkal.</li>
       <li><a href="#skill">Vékony skill</a>: amit az MCP maga szolgál ki.</li>
@@ -46,7 +46,7 @@
     <ul>
       <li><a href="#shadcn">shadcn elemek</a>: miből épül a felület.</li>
       <li><a href="#elozmenyek">Előzmények</a>: mit tudnak a meglévő eszközök.</li>
-      <li><a href="#nyitott">Nyitott döntések</a>: ahol a te döntésed kell.</li>
+      <li><a href="#nyitott">Nyitott döntések</a>: ami eldőlt, és amit még ki kell mérni.</li>
       <li><a href="#forrasok">Források</a>: mi igazolt és mi nem.</li>
     </ul>
   </div>
@@ -78,7 +78,9 @@
   <tr><td>Melyik képernyők épüljenek meg?</td><td>Mind a hét: Várakozók, Képpár, Változatok, Szöveg, Videó, Sorozat, Döntések. A nyolcadik, a HTML oldal, a későbbi kérésedből jön.</td></tr>
   <tr><td>Honnan jöhetnek kész komponensek?</td><td>A hivatalos shadcn és a Dice UI gyűjteményből.</td></tr>
   <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Rendszerértesítés, a számláló nő, az ablak nem ugrik eléd.</td></tr>
-  <tr><td>Milyen üzemmódban fusson?</td><td>Kettőben, ugyanazzal az appal. Standalone: helyben tárol, nincs átjárás az MCP-k között. Szerver mód: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent.</td></tr>
+  <tr><td>Milyen üzemmódban fusson?</td><td>Csak szerver módban: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent. Szerver nélküli mód nincs.</td></tr>
+  <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon. Az agent nem vár a válaszodra: a beküldés azonnal visszatér, és az agent lekérdezi, döntöttél-e.</td></tr>
+  <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut.</td></tr>
   <tr><td>Honnan tudja az MCP a szerver címét?</td><td>Indítási paraméterből. A szerver bárhová telepíthető.</td></tr>
   <tr><td>Küldhet-e az agent HTML-t?</td><td>Igen: HTML mockupot és HTML prototípust, több fájlból, zipben. A felület keretben mutatja, és új fülön is megnyitható. Egy kérdéshez több HTML változat is jöhet, és két HTML egymás mellett is állhat régi és új állapotként.</td></tr>
   <tr><td>Mi megy zipben?</td><td>Minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td></tr>

@@ -7,13 +7,12 @@ Each `## name` section holds one mermaid block. `build.py` puts it where a page 
 ```mermaid
 flowchart TD
     A["A session elindul, a Claude Code elindítja a Review Desk MCP-t"] --> B{"Kapott szervercímet indítási paraméterben?"}
-    B -->|nem| C["Standalone: megnyitja a saját helyi tárolóját, és a gép helyi címén szolgálja ki a felületet"]
-    C --> H(["Az eszközök hívhatók"])
-    B -->|igen| D["Szerver mód: kapcsolódik a megadott szerverhez"]
-    D --> E{"A szerver elérhető, és beengedi?"}
-    E -->|nem| F(["Az eszközök hibát adnak az okkal. Nem vált át magától standalone módra"])
+    B -->|nem| F(["Az eszközök hibát adnak: hiányzik a szerver címe"])
+    B -->|igen| D["Kapcsolódik a megadott szerverhez"]
+    D --> E{"A szerver elérhető?"}
+    E -->|nem| X(["Az eszközök hibát adnak az okkal"])
     E -->|igen| G["Bejelenti a sessiont: név, mappa, szerep"]
-    G --> H
+    G --> H(["Az eszközök hívhatók"])
 ```
 
 ## send
@@ -38,7 +37,7 @@ sequenceDiagram
     end
 ```
 
-## wait
+## answer
 
 ```mermaid
 sequenceDiagram
@@ -46,14 +45,16 @@ sequenceDiagram
     participant RD as Review Desk
     participant AP as App ablak
     participant TE as Te
-    AG->>RD: review_wait (tétel azonosító)
-    loop amíg nincs válasz
-        RD-->>AG: haladásjelzés (vár, mióta)
-    end
+    AG->>RD: review_send (kérdés, fájl, javaslatok, jelölések)
+    RD-->>AG: azonosító, azonnal
+    AG->>AG: dolgozik tovább máson
+    AG->>RD: review_get (tétel azonosító)
+    RD-->>AG: még rád vár
     TE->>AP: jelölést rajzol, megjegyzést ír
     TE->>AP: Elfogadom változtatással
     AP->>RD: döntés mentése
     RD->>RD: a jelölt részletek kivágása képként
+    AG->>RD: review_get (tétel azonosító)
     RD-->>AG: döntés, megjegyzések, jelölések a kivágott képek útvonalával
     AG->>AG: dolgozik a változtatáson
     AG->>RD: review_send ugyanarra a tételre (új kör)
@@ -79,10 +80,15 @@ flowchart TD
 flowchart TD
     A["Megnyitod a sorozatot: 26 kép egy oszlopban"] --> B["Lépsz a képek között a nyíl billentyűkkel"]
     B --> C{"Rendben van a kép?"}
-    C -->|igen, A billentyű| D["A kép zöld jelet kap"]
+    C -->|igen, A billentyű| Q{"Van a képen saját jelölésed vagy megjegyzésed?"}
+    Q -->|nincs| D["A kép zöld jelet kap"]
+    Q -->|van| R["Kérdés: törlöd a kép megjegyzését és a jelöléseidet?"]
+    R -->|Törlöm| D
+    R -->|Mégse| K["Minden marad, a kép jelzése nem változik"]
     C -->|nem, X billentyű| E["Keretet húzol a hibára, és megjegyzést írsz hozzá, vagy az egész képhez írsz megjegyzést"]
     D --> F{"Van még jelöletlen kép?"}
     E --> F
+    K --> F
     F -->|igen, és nézni akarod| B
     F -->|igen, de a többi jó| G["A többi rendben gomb"]
     F -->|nem| H["Lezárás gomb"]
@@ -111,31 +117,27 @@ flowchart TD
     H --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, megnyílt-e az ablak"])
 ```
 
-## tool-wait
+## tool-get
 
 ```mermaid
 flowchart TD
-    A["review_wait hívás"] --> B{"Van már új válasz a tételen?"}
-    B -->|igen| R(["Azonnal visszaadja"])
-    B -->|nem| C["Vár, és rendszeresen haladásjelzést küld"]
-    C --> D{"Mi történik?"}
-    D -->|döntesz| R
-    D -->|megjegyzést írsz döntés nélkül| R
-    D -->|az agent megszakítja, vagy lejár az idő| T(["Visszaadja: még vár. Az agent később review_get hívással kérdez rá"])
+    A["review_get hívás"] --> B{"Van tétel azonosító?"}
+    B -->|nincs| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
+    B -->|van| C{"A tétel létezik?"}
+    C -->|nem| X(["Hiba az okkal"])
+    C -->|igen| D{"Döntöttél már?"}
+    D -->|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések a kivágott képek útvonalával"])
+    D -->|nem| T(["Azonnal visszaadja: még rád vár, a döntés nélkül írt megjegyzéseiddel"])
 ```
 
 ## tool-open
 
 ```mermaid
 flowchart TD
-    A["desk_open hívás"] --> M{"Melyik üzemmód?"}
-    M -->|standalone| L["A cím az MCP saját helyi címe"]
-    M -->|szerver mód| R["A cím a szerver címe"]
-    L --> D{"Nyitva van már az önálló ablak?"}
-    R --> D
+    A["desk_open hívás"] --> D{"Nyitva van már az önálló ablak?"}
     D -->|igen| E(["Az ablak a kért tételre vált, és előre jön"])
     D -->|nem| F{"Van Chrome a gépen?"}
-    F -->|igen| G(["Keret nélküli Chrome-ablak nyílik a kért tételen, a bővítménnyel"])
+    F -->|igen| G(["Keret nélküli Chrome-ablak nyílik a szerver címén, a kért tételen, a bővítménnyel"])
     F -->|nem| H(["Hiba: a Review Desk felülete Chrome-ot kíván"])
 ```
 
@@ -152,27 +154,14 @@ flowchart TD
     E --> F{"Figyelmeztetést adott vissza?"}
     F -->|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
     G --> F
-    F -->|nem| H["review_wait"]
-    H --> I{"Mit kaptál?"}
+    F -->|nem| H["Nem vársz a válaszra, mással haladsz"]
+    H --> N["review_get, amikor szükséged van a döntésre"]
+    N --> I{"Mit kaptál?"}
+    I -->|a user még nem döntött| H
     I -->|elfogadva| J(["Kész, a döntés azonosítóját leírod, ahol hivatkozni kell rá"])
     I -->|változtatás vagy elutasítás| K["A megjegyzések és a kivágott jelölések szerint dolgozol"]
     K --> L["review_send ugyanarra a tételre, a változás egy mondatával"]
     L --> F
-    I -->|még vár| M(["Mással haladsz, később review_get"])
-```
-
-## arch-standalone
-
-```mermaid
-flowchart LR
-    A1["Claude Code session A"] --> M1["Review Desk MCP A"]
-    M1 --> S1[("A tárolója: SQLite és médiamappa")]
-    M1 --> W1["A app ablaka: csak A tételei"]
-    A2["Claude Code session B"] --> M2["Review Desk MCP B"]
-    M2 --> S2[("B tárolója: SQLite és médiamappa")]
-    M2 --> W2["B app ablaka: csak B tételei"]
-    W1 --> U(["Te"])
-    W2 --> U
 ```
 
 ## arch-server
@@ -200,14 +189,11 @@ flowchart LR
 flowchart TD
     A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --> B{"Az útvonal engedélyezett mappában van, és olvasható?"}
     B -->|nem| X(["Hiba az útvonallal. Semmi nem jön létre"])
-    B -->|igen| C{"Melyik üzemmód?"}
-    C -->|standalone| D["Az MCP ellenőrzi a zipet, kicsomagolja, és a saját tárolójába teszi"]
-    C -->|szerver mód| E["Az MCP feltölti a szervernek"]
-    E --> F["A szerver ellenőrzi a zipet, kicsomagolja, és a közös tárolóba teszi"]
-    D --> G{"A zip átment az ellenőrzésen?"}
-    F --> G
+    B -->|igen| E["Az MCP feltölti a szervernek"]
+    E --> F["A szerver ellenőrzi a zipet"]
+    F --> G{"A zip átment az ellenőrzésen?"}
     G -->|nem| Y(["Hiba az okkal: melyik fájl, melyik szabály. Semmi nem jön létre"])
-    G -->|igen| H(["A fájlok a tárolóban vannak, a tétel létrejöhet"])
+    G -->|igen| H(["A szerver kicsomagolja, a fájlok a közös tárolóban vannak, a tétel létrejöhet"])
 ```
 
 ## html-open
@@ -268,12 +254,16 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Megnyomsz egy vezérlőt, miközben egy jelölés vagy megjegyzés félkész"] --> B{"Hová visz a vezérlő?"}
+    A["Megnyomsz egy vezérlőt, miközben valami félkész"] --> K{"Mi félkész?"}
+    K -->|"jelölés, vagy a jelölés megjegyzése"| B{"Hová visz a vezérlő?"}
+    K -->|"a döntés megjegyzése, vagy egy hozzászólás"| N{"Hová visz a vezérlő?"}
     B -->|ugyanazon a panelen cserélne| C(["Le van tiltva, nem nyomható"])
     B -->|döntést rögzítene| C
-    B -->|másik képernyőre vinne, vagy bezárná a nagyított ablakot| F["Kérdés: Eldobod a félkész megjegyzést?"]
-    F -->|Maradok, vagy Escape| G(["Minden marad, a fókusz visszakerül oda, ahol volt"])
-    F -->|Eldobom| H(["A félkész jelölés eldobódik, a vezérlő megteszi, amit kértél"])
+    B -->|"másik képernyőre vinne, vagy bezárná a nagyított ablakot"| F["Kérdés: Eldobod a félkész megjegyzést?"]
+    N -->|"ugyanazon a képernyőn marad, vagy döntést rögzít"| M(["Működik, a beírt szöveg megmarad, a döntés magával viszi a megjegyzést"])
+    N -->|másik képernyőre vinne| F
+    F -->|"Maradok, vagy Escape"| G(["Minden marad, a fókusz visszakerül oda, ahol volt"])
+    F -->|Eldobom| H(["A félkész szöveg és jelölés eldobódik, a vezérlő megteszi, amit kértél"])
 ```
 
 ## ext-live

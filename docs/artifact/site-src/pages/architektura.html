@@ -1,120 +1,98 @@
 <h1>Architektúra</h1>
-<p class="lede">Ugyanaz az app két üzemmódban fut. Standalone módban minden MCP helyben tárol, és nincs átjárás az MCP-k között. Szerver módban minden MCP egy állandóan futó szerverhez kapcsolódik, a felületet a szerver szolgálja ki, és ott egy helyen látsz mindent. A két üzemmódot te adtad meg. Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
+<p class="lede">Egy állandóan futó szerver tárol mindent, és ő szolgálja ki a felületet. Minden session MCP-je ehhez a szerverhez kapcsolódik, így egy helyen látod minden session tételét és döntését. Szerver nélküli, helyben tároló mód nincs. <span class="src decided">döntötted</span> Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
 
-<h2>A két üzemmód</h2>
+<h2>A felépítés</h2>
+<!--DIAGRAM:arch-server-->
 <div class="wide">
 <table>
-  <tr><th>Kérdés</th><th>Standalone</th><th>Szerver mód</th><th>Forrás</th></tr>
+  <tr><th>Kérdés</th><th>Válasz</th><th>Forrás</th></tr>
   <tr>
     <td><strong>Ki tárol?</strong></td>
-    <td>Az MCP, helyben.</td>
     <td>Egy állandóan futó szerver.</td>
     <td><span class="src asked">kérted</span></td>
   </tr>
   <tr>
     <td><strong>Mit látsz az appban?</strong></td>
-    <td>Annak az egy MCP-nek a tételeit és döntéseit.</td>
     <td>Minden MCP tételét és döntését egy helyen.</td>
     <td><span class="src asked">kérted</span></td>
   </tr>
   <tr>
     <td><strong>Ki szolgálja ki a felületet?</strong></td>
-    <td>Az MCP, a gép helyi címén.</td>
     <td>A szerver. Az MCP csak megnyitja.</td>
-    <td>A szerver mód oszlopa: <span class="src asked">kérted</span> A standalone oszlop: <span class="src invented">mi találtuk ki</span></td>
-  </tr>
-  <tr>
-    <td><strong>Melyik app indul?</strong></td>
-    <td colspan="2">Ugyanaz az app.</td>
     <td><span class="src asked">kérted</span></td>
   </tr>
   <tr>
     <td><strong>Honnan tudja az MCP a szerver címét?</strong></td>
-    <td>Nem kap címet.</td>
     <td>Indítási paraméterben kapja meg.</td>
-    <td><span class="src decided">döntötted</span> Hogy a paraméter hiánya jelenti a standalone módot: <span class="src invented">mi találtuk ki</span></td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Hol fut a szerver?</strong></td>
-    <td>Nincs szerver.</td>
     <td>Bárhol, ahová telepíted.</td>
     <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Hogyan jut el a fájl a tárolóba?</strong></td>
-    <td>Az MCP a megadott útvonalról olvassa be.</td>
     <td>Az MCP feltölti a szervernek, mert a szerver nem látja a géped fájljait.</td>
-    <td><span class="src invented">mi találtuk ki</span> A szerver mód következménye.</td>
+    <td><span class="src invented">mi találtuk ki</span> A szerver következménye.</td>
+  </tr>
+  <tr>
+    <td><strong>Van szerver nélküli üzemmód?</strong></td>
+    <td>Nincs.</td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
 </table>
 </div>
 
-<h3>Standalone</h3>
-<!--DIAGRAM:arch-standalone-->
-<h3>Szerver mód</h3>
-<!--DIAGRAM:arch-server-->
-
 <h3>Mit jelent ez több session mellett</h3>
-<p><strong>User story.</strong> A will-kosar fában 1 koordinátor és 44 munkás küldött egyszerre. <span class="src measured">mértük</span></p>
-<ul>
-  <li><strong>Standalone módban</strong> ez 45 MCP, 45 tároló és 45 külön lista. A 27-es munkás appjában a 27-es munkás tételei állnak, a 22-esé a sajátjában. Egy közös várólistát és egy közös döntéslistát ez az üzemmód nem ad.</li>
-  <li><strong>Szerver módban</strong> a 45 MCP ugyanahhoz a szerverhez kapcsolódik. Egy ablakot nyitsz, és abban issue, session és fajta szerint csoportosítva látod mind a 45 session tételeit.</li>
-</ul>
-<p>Az A2 követelmény (az appban látszik minden eddigi döntés és minden várakozó tétel) több session mellett ezért szerver módban teljesül. Standalone módban egy sessionre teljesül.</p>
+<p><strong>User story.</strong> A will-kosar fában 1 koordinátor és 44 munkás küldött egyszerre. <span class="src measured">mértük</span> A 45 MCP ugyanahhoz a szerverhez kapcsolódik. Egy ablakot nyitsz, és abban issue, session és fajta szerint csoportosítva látod mind a 45 session tételeit. Így teljesül az A2 követelmény: az appban látszik minden eddigi döntés és minden várakozó tétel.</p>
 
 <h2>A részek</h2>
 <div class="wide">
 <table>
-  <tr><th>Rész</th><th>Standalone</th><th>Szerver mód</th><th>Min áll</th></tr>
+  <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja. Fogadja az agent hívásait, tárol, kiszolgálja a felületet, megnyitja az ablakot, értesít.</td>
     <td>A Claude Code sessionönként indítja. Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén.</td>
     <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut.</td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
-    <td>Nincs.</td>
     <td>Egy folyamat, amely a sessionöktől függetlenül fut. Tárol, kiszolgálja a felületet, és élőben frissíti a nyitott ablakot.</td>
     <td><span class="src asked">kérted</span></td>
   </tr>
   <tr>
     <td><strong>Tároló</strong></td>
-    <td>Egy SQLite adatbázis és egy médiamappa a gépeden, MCP-nként külön. Hogy pontosan hol, az <a href="#nyitott">nyitott döntés</a>.</td>
-    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. A médiafájl neve a tartalmának lenyomata, így ugyanaz a kép egyszer tárolódik.</td>
-    <td><span class="src measured">igazolt</span> A SQLite WAL módja egy gépen engedi, hogy olvasás és írás ne akassza meg egymást. Mindkét módban egy folyamat ír.</td>
+    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. A médiafájl neve a tartalmának lenyomata, így ugyanaz a kép egyszer tárolódik. Semmi nem törlődik magától.</td>
+    <td><span class="src measured">igazolt</span> A SQLite WAL módja egy gépen engedi, hogy olvasás és írás ne akassza meg egymást. Egy folyamat ír.</td>
   </tr>
   <tr>
     <td><strong>Felület</strong></td>
-    <td colspan="2">Egy React alkalmazás shadcn elemekből, külön webappként az MCP mellett. A tároló oldal címéről tölt Chrome-ban, és élőben frissül.</td>
+    <td>Egy React alkalmazás shadcn elemekből, külön webappként az MCP mellett. A szerver címéről tölt Chrome-ban, és élőben frissül.</td>
     <td><span class="src decided">döntötted</span> külön webapp az MCP mellett, a beszélgetésbe ágyazott nézet nem kell. Csak a Chrome támogatott.</td>
   </tr>
   <tr>
     <td><strong>Bővítmény</strong></td>
-    <td>Chrome-bővítmény, amely a HTML tétel jelölésekor képernyőképet készít arról, amit látsz.</td>
-    <td>Ugyanez, és élő oldalról is beküld képet és megjegyzést a szerverre.</td>
+    <td>Chrome-bővítmény, amely a HTML tétel jelölésekor képernyőképet készít arról, amit látsz, és élő oldalról is beküld képet és megjegyzést a szerverre.</td>
     <td><span class="src decided">döntötted</span> a bővítményt, a minden oldalra szóló engedélyét, és hogy kötelező. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</td>
   </tr>
   <tr>
     <td><strong>Ablaknyitó</strong></td>
-    <td>Az MCP keret nélküli böngészőablakot nyit a saját helyi címén (Chromium <code>--app</code> mód).</td>
-    <td>Az MCP ugyanilyen ablakot nyit a szerver címén.</td>
+    <td>Az MCP keret nélküli böngészőablakot nyit a szerver címén (Chromium <code>--app</code> mód).</td>
     <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td>
   </tr>
   <tr>
     <td><strong>Értesítő</strong></td>
-    <td>Az MCP küld rendszerértesítést, ha az ablak már nyitva van.</td>
     <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak vagy a helyi MCP adja.</td>
-    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src unverified">ellenőrizetlen</span> A módja nyitott, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</td>
+    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src unverified">ellenőrizetlen</span> A módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</td>
   </tr>
 </table>
 </div>
 
 <h2>Az MCP indulása</h2>
 <!--DIAGRAM:start-->
-<p><strong>User story, szerver mód.</strong> A szervert egyszer telepíted oda, ahová akarod. A Claude Code beállításában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, az eszközök hibát adnak az okkal, és az MCP nem vált át magától standalone módra, mert akkor a tételeid egy része egy olyan tárolóba kerülne, amelyet a közös listán nem látsz.</p>
-<p><strong>User story, standalone.</strong> Az MCP-t paraméter nélkül kötöd be. Az első <code>review_send</code> hívásnál megnyílik az ablak ennek az egy sessionnek a tételeivel.</p>
-<p>A paraméter neve és az, hogy az MCP nem vált át magától: <span class="src invented">mi találtuk ki</span>.</p>
+<p><strong>User story.</strong> A szervert egyszer telepíted oda, ahová akarod. A projekt <code>.mcp.json</code> fájljában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, vagy a cím hiányzik, az eszközök hibát adnak az okkal.</p>
+<p>A paraméter neve és a hiba szövege: <span class="src invented">mi találtuk ki</span>. Külön telepítőcsomag nem készül.</p>
 
 <h2>Hol jelenik meg a felület</h2>
 <p>A felület külön webapp, amelyet az MCP egy Chrome-ablakban nyit meg. A beszélgetésbe ágyazott nézet nincs. <span class="src decided">döntötted</span></p>
@@ -125,83 +103,69 @@
 </ul>
 
 <h2>Hogyan jut vissza a döntésed az agenthez</h2>
-<p>Az agent a <code>review_wait</code> hívásban vár. Az MCP közben rendszeresen haladásjelzést küld, ettől a hívás nem jár le. Amikor döntesz, a hívás visszatér a döntéssel. Szerver módban az MCP a szervertől kapja meg a döntést, és ugyanígy adja tovább. A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon van.</p>
-<div class="wide">
-<table>
-  <tr><th>Állítás</th><th>Forrás</th></tr>
-  <tr><td>A haladásjelzés újraindítja a Claude Code tétlenségi óráját.</td><td><span class="src measured">igazolt</span> MCP specifikáció és két Claude Code dokumentációs oldal.</td></tr>
-  <tr><td>Tétlenségi korlát: 30 perc stdio szervernél, 5 perc hálózati szervernél. A teljes hívás korlátja körülbelül 28 óra.</td><td><span class="src unverified">ellenőrizetlen</span> Két Anthropic oldal írja, független harmadik forrás nincs.</td></tr>
-  <tr><td>Két percnél tovább tartó hívást a Claude Code háttérfeladattá tesz, és az agent közben tovább dolgozik.</td><td><span class="src unverified">ellenőrizetlen</span> Ugyanaz a két oldal.</td></tr>
-  <tr><td>Az MCP a Claude Code felől mindkét üzemmódban stdio szerver, ezért szerver módban is a 30 perces korlát érvényes rá.</td><td><span class="src unverified">ellenőrizetlen</span> Következtetés, nem forrás.</td></tr>
-</table>
-</div>
-<p>A blokkoló várakozás az ajánlás, mert ma minden Claude Code verzióban működik, és nem kell hozzá kísérleti kapcsoló. A többi járható út a <a href="#nyitott">Nyitott döntések</a> lapon áll, mindegyik a feltételével.</p>
+<p>Az agent nem vár a válaszodra. A <code>review_send</code> azonnal visszatér a tétel azonosítójával, és az agent dolgozik tovább. Olyan hívás, amely a döntésedig nyitva marad, nincs: a felület arra való, hogy ne kelljen rögtön válaszolnod. <span class="src decided">döntötted</span></p>
+<ul>
+  <li><strong>A döntésed a szerveren vár.</strong> Akkor is megmarad, ha a session közben véget ér.</li>
+  <li><strong>Az agent kérdez rá.</strong> Amikor szüksége van a válaszra, a <code>review_get</code> eszközzel megnézi, döntöttél-e. Hogy mikor néz rá, azt az agent dönti el.</li>
+  <li><strong>Amit kap:</strong> a döntést, a megjegyzésedet és a jelöléseidet a kivágott képek útvonalával.</li>
+</ul>
+<p>A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon van.</p>
 
 <h2>HTML tétel megjelenítése</h2>
-<p>A HTML mockup és a HTML prototípus több fájlból áll, és zipben érkezik. A felület keretben mutatja, és új fülön is megnyitható: <span class="src asked">kérted</span> Mindkét üzemmódban ugyanúgy megy:</p>
+<p>A HTML mockup és a HTML prototípus több fájlból áll, és zipben érkezik. A felület keretben mutatja, és új fülön is megnyitható: <span class="src asked">kérted</span></p>
 <ul>
-  <li><strong>Keretben:</strong> a kicsomagolt csomag a tároló oldal egy elkülönített címéről töltődik egy homokozós keretbe.</li>
+  <li><strong>Keretben:</strong> a kicsomagolt csomag a szerver egy elkülönített címéről töltődik egy homokozós keretbe.</li>
   <li><strong>Új fülön:</strong> az „Új fülön” gomb ugyanezt a címet nyitja meg böngészőfülön.</li>
 </ul>
 <p>A cím elkülönítése: <span class="src invented">mi találtuk ki</span></p>
 
 <h3>A jelölést rajzoló szkript</h3>
-<p>A keretben megjelenő oldalba a Review Desk egy saját szkriptet tesz: ez rajzolja a jelöléseket, és ez követi a görgetést. A jelölés képét nem ez készíti, hanem a bővítmény, a kijelölés pillanatában. A szkript csak a keretben megnyitott oldalba kerül, a homokozó ugyanaz marad, és a felülettel üzenetekben beszél. Az „Új fülön” megnyitott oldalban nincs. Önálló ablakban a tároló teszi a kiszolgált oldalba, a prototípusban a felület. <span class="src invented">mi találtuk ki</span> A forrásai és a működése a <a href="#jelolesek">Jelölések</a> lapon állnak.</p>
+<p>A keretben megjelenő oldalba a Review Desk egy saját szkriptet tesz: ez rajzolja a jelöléseket, és ez követi a görgetést. A jelölés képét nem ez készíti, hanem a bővítmény, a kijelölés pillanatában. A szkript csak a keretben megnyitott oldalba kerül, a homokozó ugyanaz marad, és a felülettel üzenetekben beszél. Az „Új fülön” megnyitott oldalban nincs. A szerver teszi a kiszolgált oldalba, a prototípusban a felület. <span class="src invented">mi találtuk ki</span> A forrásai és a működése a <a href="#jelolesek">Jelölések</a> lapon állnak.</p>
 
 <h2>Védelem</h2>
+<p>A szerver nem kér belépést, és nem védi magát a hálózat felől: a saját rendszereidben fut, a hozzáférést az a hálózat adja, ahová teszed. <span class="src decided">döntötted</span> Ami megmarad, az a beküldött tartalom és a bővítmény elkülönítése.</p>
 <div class="wide">
 <table>
-  <tr><th>Mi ellen</th><th>Standalone</th><th>Szerver mód</th><th>Forrás</th></tr>
+  <tr><th>Mi ellen</th><th>Mit csinál a terv</th><th>Forrás</th></tr>
   <tr>
     <td><strong>Más gép eléri a tételeidet</strong></td>
-    <td>Az MCP a helyi hurokcímen figyel, nem a hálózaton.</td>
-    <td>A szerver a hálózaton van, ezért belépést és titkosított kapcsolatot kér. A belépés módja <a href="#nyitott">nyitott döntés</a>.</td>
-    <td><span class="src measured">igazolt</span> Az MCP specifikáció a helyi hurokcímet írja elő helyi szervernek. A szerver mód sora: <span class="src invented">mi találtuk ki</span></td>
-  </tr>
-  <tr>
-    <td><strong>Egy weboldal a böngésződből szól hozzá</strong></td>
-    <td>Az MCP ellenőrzi, honnan jön a kérés, és titkos kulcsot kér, amelyet csak a saját ablaka ismer.</td>
-    <td>A szerver ellenőrzi, honnan jön a kérés, és csak belépett böngészőt szolgál ki.</td>
-    <td><span class="src measured">igazolt</span> Az előírás a specifikációban, a megoldás két nyílt projektben.</td>
+    <td>Semmit. Belépés, kulcs és a kérés forrásának ellenőrzése nincs a tervben.</td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Az agent olyan fájlt küld be, amelyet nem kellene</strong></td>
-    <td colspan="2">Az MCP csak engedélyezett mappákból olvas. Szerver módban is az MCP olvas, a szerver útvonalat soha nem kap, csak a feltöltött fájlt.</td>
+    <td>Az MCP csak engedélyezett mappákból olvas. A szerver útvonalat soha nem kap, csak a feltöltött fájlt.</td>
     <td><span class="src invented">mi találtuk ki</span></td>
   </tr>
   <tr>
-    <td><strong>Egy zip kárt tesz kicsomagoláskor</strong></td>
-    <td>Az MCP ellenőrzi kicsomagolás előtt.</td>
-    <td>A szerver ellenőrzi kicsomagolás előtt, mert nem bízhat abban, amit egy MCP feltölt.</td>
+    <td><strong>Egy zip a célmappán kívülre ír kicsomagoláskor</strong></td>
+    <td>A szerver ellenőrzi kicsomagolás előtt. Méretkorlát nincs.</td>
     <td><span class="src invented">mi találtuk ki</span> A szabályok az <a href="#eszkozok">MCP eszközök</a> lapon állnak.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje eléri a döntéseidet</strong></td>
-    <td colspan="2">A csomag elkülönített címről és homokozóban fut, keretben és új fülön is. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
+    <td>A csomag elkülönített címről és homokozóban fut, keretben és új fülön is. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
     <td><span class="src invented">mi találtuk ki</span> A keret homokozója <span class="src measured">igazolt</span>: a HTML szabvány, az MDN és a web.dev írja le. Az új fülön megnyitott oldal elkülönítése <span class="src unverified">ellenőrizetlen</span>, az első megvalósítási lépésben ki kell mérni.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje hamis jelölést küld a felületnek</strong></td>
-    <td colspan="2">A felület csak a saját keretéből fogad üzenetet, a tartalmát szabályok szerint és méretkorláttal olvassa be, és a jelölést csak a te „Mentés” gombod menti el. A keretből jövő üzenet nem dönthet és nem menthet a nevedben.</td>
+    <td>A felület csak a saját keretéből fogad üzenetet, a tartalmát szabályok szerint és méretkorláttal olvassa be, és a jelölést csak a te „Mentés” gombod menti el. A keretből jövő üzenet nem dönthet és nem menthet a nevedben.</td>
     <td><span class="src invented">mi találtuk ki</span> A web.dev ugyanezt kéri a homokozós keret üzeneteire. A prototípus így működik.</td>
   </tr>
   <tr>
     <td><strong>Egy idegen weboldal képet kér a bővítménytől a képernyődről</strong></td>
-    <td colspan="2">A bővítmény csak a Review Desk felületének címéről jövő kérésre készít képet. Minden más oldal elutasítást kap.</td>
+    <td>A bővítmény csak a Review Desk felületének címéről jövő kérésre készít képet. Minden más oldal elutasítást kap.</td>
     <td><span class="src invented">mi találtuk ki</span> A mérése a <a href="#bovitmeny">Bővítmény</a> lapon áll.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje kér képet a bővítménytől</strong></td>
-    <td colspan="2">A tétel keretéből jövő kérést a bővítmény elutasítja, mert a homokozós keret feladója nem a felület címe.</td>
+    <td>A tétel keretéből jövő kérést a bővítmény elutasítja, mert a homokozós keret feladója nem a felület címe.</td>
     <td><span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a homokozós keretből indított kérés feladója megkülönböztethető a felületétől.</td>
   </tr>
   <tr>
     <td><strong>Egy élő oldal a nevedben küld be a szerverre</strong></td>
-    <td>Nincs beküldés.</td>
     <td>Élő oldalon csak a bővítmény saját felülete indíthat képet és beküldést. A szerver címe a bővítmény beállításából jön, az oldal nem adhatja meg.</td>
     <td><span class="src invented">mi találtuk ki</span></td>
   </tr>
 </table>
 </div>
-
-

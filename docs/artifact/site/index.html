@@ -167,7 +167,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <div class="card">
     <h3>Hogyan</h3>
     <ul>
-      <li><a href="#architektura">Architektúra</a>: a két üzemmód, és mi hol fut.</li>
+      <li><a href="#architektura">Architektúra</a>: a szerver, az MCP, és mi hol fut.</li>
       <li><a href="#eszkozok">MCP eszközök</a>: mit hív az agent.</li>
       <li><a href="#folyamatok">Folyamatok</a>: egy tétel útja ábrákkal.</li>
       <li><a href="#skill">Vékony skill</a>: amit az MCP maga szolgál ki.</li>
@@ -178,7 +178,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <ul>
       <li><a href="#shadcn">shadcn elemek</a>: miből épül a felület.</li>
       <li><a href="#elozmenyek">Előzmények</a>: mit tudnak a meglévő eszközök.</li>
-      <li><a href="#nyitott">Nyitott döntések</a>: ahol a te döntésed kell.</li>
+      <li><a href="#nyitott">Nyitott döntések</a>: ami eldőlt, és amit még ki kell mérni.</li>
       <li><a href="#forrasok">Források</a>: mi igazolt és mi nem.</li>
     </ul>
   </div>
@@ -210,7 +210,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Melyik képernyők épüljenek meg?</td><td>Mind a hét: Várakozók, Képpár, Változatok, Szöveg, Videó, Sorozat, Döntések. A nyolcadik, a HTML oldal, a későbbi kérésedből jön.</td></tr>
   <tr><td>Honnan jöhetnek kész komponensek?</td><td>A hivatalos shadcn és a Dice UI gyűjteményből.</td></tr>
   <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Rendszerértesítés, a számláló nő, az ablak nem ugrik eléd.</td></tr>
-  <tr><td>Milyen üzemmódban fusson?</td><td>Kettőben, ugyanazzal az appal. Standalone: helyben tárol, nincs átjárás az MCP-k között. Szerver mód: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent.</td></tr>
+  <tr><td>Milyen üzemmódban fusson?</td><td>Csak szerver módban: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent. Szerver nélküli mód nincs.</td></tr>
+  <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon. Az agent nem vár a válaszodra: a beküldés azonnal visszatér, és az agent lekérdezi, döntöttél-e.</td></tr>
+  <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut.</td></tr>
   <tr><td>Honnan tudja az MCP a szerver címét?</td><td>Indítási paraméterből. A szerver bárhová telepíthető.</td></tr>
   <tr><td>Küldhet-e az agent HTML-t?</td><td>Igen: HTML mockupot és HTML prototípust, több fájlból, zipben. A felület keretben mutatja, és új fülön is megnyitható. Egy kérdéshez több HTML változat is jöhet, és két HTML egymás mellett is állhat régi és új állapotként.</td></tr>
   <tr><td>Mi megy zipben?</td><td>Minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td></tr>
@@ -391,6 +393,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">A55</td><td>Minden tétel nézője az egész ablakra nyitható, és onnan egy gombbal vagy az <kbd>Esc</kbd> billentyűvel visszazárható.</td><td><span class="src asked">kérted</span> <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>A képek kicsik voltak a zsúfolt elrendezésben. Kérés volt a teljes képernyő. A mi döntésünk, hogy az ablakot tölti ki, nem a monitort.</td></tr>
   <tr><td class="mono">A56</td><td>A képpár és a kétoldalas HTML tétel két oldala egymás alatt is megjeleníthető.</td><td><span class="src asked">kérted</span> <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>Két össze nem függő kép egymás mellett túl kicsi volt. A mi döntésünk, hogy a kétoldalas HTML tétel is megkapja ezt a nézetet.</td></tr>
   <tr><td class="mono">A57</td><td>A Szöveg képernyőn a törölt szavak piros, a hozzáadottak zöld háttérrel állnak, a szöveg nem lóg le a kártyáról, és a megjelölés gombja a kijelölés fölött jelenik meg.</td><td><span class="src asked">kérted</span> <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>A kiemelés alig látszott, a kártya alján a szöveg lelógott, a kijelölés idézete a gomb mellett tördelődött. A mi döntésünk a kijelölés fölötti gomb.</td></tr>
+  <tr><td class="mono">A58</td><td>A saját jelölés minden jelöléslistában törölhető egy gombbal, megerősítő kérdés nélkül. Az agent jelölése nem törölhető.</td><td><span class="src decided">döntötted</span> <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>A mentett jelölést nem lehetett eltávolítani. A mi döntésünk: ha a sorozat egy képén nem marad saját jelölés és megjegyzés, a „Változtatás kell” jelzés lekerül róla.</td></tr>
+  <tr><td class="mono">A59</td><td>A sorozat teljes képernyőn csak a szerkesztőben lévő képet mutatja a gombjaival, a jelöléslistával és a megjegyzés mezőjével. Másik képre a nyíl billentyűk lépnek.</td><td><span class="src decided">döntötted</span> <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>Teljes képernyőn a bal képlista megmaradt, és a kép kicsi maradt. A mi döntésünk, hogy a szűrő és a haladás sem látszik.</td></tr>
+  <tr><td class="mono">A60</td><td>Ha a sorozat egy képén saját jelölés vagy megjegyzés van, a „Rendben” előbb megkérdezi, törlöd-e őket. Igenre törlődnek, és a kép „Rendben” lesz. Nemre minden marad.</td><td><span class="src decided">döntötted</span> <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></td><td>A „Rendben” kérdés nélkül törölte a kép megjegyzését. A mi döntésünk a kérdés szövege és a két gomb neve.</td></tr>
+  <tr><td class="mono">A61</td><td>A döntés megjegyzésének és a hozzászólásnak a félkész szövege mellett a felület megkérdez, mielőtt másik képernyőre lépsz. A panel gombjai közben működnek.</td><td><span class="src decided">döntötted</span> <span class="src measured">mértük</span></td><td>A félkész szöveg képernyőváltáskor kérdés nélkül elveszett.</td></tr>
 </table>
 </div>
 
@@ -407,13 +413,15 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">B7</td><td>Több session küld egyszerre, és mindegyik a saját tételeire kap választ.</td><td><span class="src measured">mértük</span></td><td>44 munkás és 1 koordinátor dolgozott egyszerre.</td></tr>
   <tr><td class="mono">B8</td><td>Az MCP egy vékony skillt szolgál ki, amely megmondja az agentnek, hogyan használja.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben, a mi-artifacts MCP mintájára.</td></tr>
   <tr><td class="mono">B10</td><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td><td><span class="src decided">döntötted</span> <span class="src asked">kérted</span></td><td>Döntés és kérés a terv készítése közben.</td></tr>
-  <tr><td class="mono">B11</td><td>Az MCP két üzemmódban fut, és mindkettőben ugyanaz az app indul. Standalone: helyben tárol, nincs átjárás az MCP-k között. Szerver mód: minden MCP egy állandóan futó szerverhez kapcsolódik, és a felületet a szerver szolgálja ki.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben.</td></tr>
-  <tr><td class="mono">B12</td><td>Szerver módban az MCP indítási paraméterben kapja meg a szerver címét. A szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
-  <tr><td class="mono">B13</td><td>A zipet kicsomagolás előtt ellenőrizni kell: egy fájl sem kerülhet a célmappán kívülre, nincs benne hivatkozás, a mérete korlátos.</td><td><span class="src invented">mi találtuk ki</span></td><td>A zip kívülről érkező adat. Szerver módban a szerver egy másik gép feltöltését csomagolja ki.</td></tr>
+  <tr><td class="mono">B11</td><td>Minden MCP egy állandóan futó szerverhez kapcsolódik, amely tárol, és kiszolgálja a felületet. Szerver nélküli mód nincs.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">B12</td><td>Az MCP indítási paraméterben kapja meg a szerver címét. A szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
+  <tr><td class="mono">B13</td><td>A zipet kicsomagolás előtt ellenőrizni kell: egy fájl sem kerülhet a célmappán kívülre, nincs benne hivatkozás. Méretkorlát nincs.</td><td><span class="src invented">mi találtuk ki</span></td><td>A zip kívülről érkező adat: a szerver egy másik gép feltöltését csomagolja ki.</td></tr>
   <tr><td class="mono">B14</td><td>A beküldött HTML oldal elkülönítve fut: a szkriptje nem éri el a tételeidet és a döntéseidet.</td><td><span class="src invented">mi találtuk ki</span></td><td>A HTML-t egy agent írja, és a te böngésződben fut, ugyanott, ahol döntesz.</td></tr>
   <tr><td class="mono">B15</td><td>A felület a beágyazott oldalból jövő üzenetet nem hiszi el vakon: ellenőrzi, melyik keretből jött, és a tartalmát szabályok szerint, méretkorláttal olvassa be.</td><td><span class="src invented">mi találtuk ki</span></td><td>A HTML-t egy agent írja, és a szkriptje ugyanazon a csatornán üzenhet, mint a jelölést rajzoló szkript. A <a href="https://web.dev/articles/sandboxed-iframes">web.dev</a> ugyanezt kéri a homokozós keret üzeneteire.</td></tr>
   <tr><td class="mono">B16</td><td>Az agent HTML oldalon az elem útvonalával és egy mondattal jelöl, szövegen idézettel, képen területtel.</td><td><span class="src invented">mi találtuk ki</span></td><td>A <a href="#jelolesek">Jelölések</a> lap írja le. A HTML jelölés mezői az <a href="https://www.agentation.com/schema">Agentation</a> mintáját követik.</td></tr>
   <tr><td class="mono">B17</td><td>Az agent a HTML oldalon tett jelölésedhez megkapja a kijelöléskor készült képernyőkép útvonalát és a jelölés helyét a képen.</td><td><span class="src invented">mi találtuk ki</span></td><td>Az A27 kép nélkül az agent csak az elem útvonalát látná, azt nem, milyen állapotban volt az oldal.</td></tr>
+  <tr><td class="mono">B18</td><td>Az agent nem vár a döntésedre: a beküldés azonnal visszatér, és az agent lekérdezéssel kapja meg a döntést.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: nem kell rögtön válaszolnod, a felület erre való.</td></tr>
+  <tr><td class="mono">B19</td><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a szerver a saját rendszereidben fut.</td></tr>
   <tr><td class="mono">B9</td><td>Az agent képként is megkapja az összerakott nézetet, hogy ne kelljen maga összeraknia.</td><td><span class="src invented">mi találtuk ki</span></td><td>C5-E44, W22a-E04, W23-E04, W27-E05: az agentek HTML oldalt írtak, hogy két képet egymás mellé tegyenek.</td></tr>
 </table>
 </div>
@@ -444,7 +452,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <li>Rendszerértesítést kapsz: „Lapozó nyíl a termék-körhintán, munkás 27”. Az ablak a helyén marad.</li>
     <li>A Változatok képernyőn a négy kép egymás mellett áll, a javasolt jelölve. Rákattintasz a B-re, a mostani állapottal húzóval összeveted.</li>
     <li>Beírod: „a sor alatt magasságot foglal”, és az „Egyik sem jó” gombot nyomod.</li>
-    <li>A munkás a döntésedet a megjegyzéseddel együtt kapja vissza abban a hívásban, amelyben várt rá. A koordinátor nem mesél át semmit.</li>
+    <li>A munkás a döntésedet a megjegyzéseddel együtt kapja meg, amikor rákérdez. A koordinátor nem mesél át semmit.</li>
     <li>A második kör ugyanarra a tételre érkezik. A „Körök” alatt ott az első kör az elutasításoddal, így te is, a munkás is látja, mi nem volt jó.</li>
   </ol>
 </div>
@@ -535,19 +543,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <li>Az „Új fülön” gombbal a mockupot saját böngészőfülön is megnyitod, teljes méretben.</li>
     <li>Bekapcsolod a „Jelölés rajzolása” gombot, rákattintasz a felső diagramra. A bővítmény ekkor képernyőképet készít arról, amit látsz. Ezt írod hozzá: „ez nem reagál az egérre”.</li>
     <li>Megjegyzést írsz: „a diagramok legyenek interaktívak, a layout jó”, és az „Elfogadom változtatással” gombot nyomod.</li>
-    <li>A munkás a döntésedet, a megjegyzésedet és a jelölésedet abban a hívásban kapja meg, amelyben várt rá: tudja, melyik diagramról beszélsz, és látja a képen, amit te láttál.</li>
+    <li>A munkás a döntésedet, a megjegyzésedet és a jelölésedet a lekérdezésére kapja meg: tudja, melyik diagramról beszélsz, és látja a képen, amit te láttál.</li>
   </ol>
-</div>
-
-<h2>Melyik story melyik üzemmódban igaz</h2>
-<div class="wide">
-<table>
-  <tr><th>Story</th><th>Standalone</th><th>Szerver mód</th></tr>
-  <tr><td>1, 3, 4, 6, 7</td><td>Igaz. Egy session küld, és ugyanaz kapja a választ.</td><td>Igaz.</td></tr>
-  <tr><td>2. Tizenhárom admin mockup</td><td>Igaz.</td><td>Igaz.</td></tr>
-  <tr><td>5. A lista, amely nem érkezik meg</td><td>Részben. Az app annak az egy sessionnek a tételeit és döntéseit mutatja. A 44 munkás és a koordinátor tételei 45 külön listán állnak.</td><td>Igaz. Egy lista van, minden session tételeivel és döntéseivel.</td></tr>
-  <tr><td>1. story 6. lépése: a munkás látja a korábbi elutasítást</td><td>Igaz, ha ugyanaz a session küldi a második kört.</td><td>Igaz akkor is, ha a második kört egy másik session küldi.</td></tr>
-</table>
 </div>
 <div class="pager"><a href="#kovetelmenyek">← Követelmények</a><a href="#prototipus">Prototípus →</a></div>
 </section>
@@ -618,7 +615,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
       <ul>
         <li>Az adat: tizenhat kitalált tétel egy kitalált webáruházról. A képek rajzolt vázlatok, nem képernyőképek. A HTML tételek oldala három rövid fájl, amelyet a prototípus maga tartalmaz.</li>
         <li>Nincs zip és nincs feltöltés. A HTML tétel fájljai a mintaadatban állnak.</li>
-        <li>Nincs üzemmód. A prototípusban nincs szerver, ezért a standalone és a szerver mód különbsége itt nem látszik, csak a terv lapjain.</li>
         <li>Az „Új fülön” gomb a prototípus önállóan megnyitott fájljában nyit fület. Ebben a keretben a claude.ai tilthatja a felugró ablakot, ilyenkor a gomb nem csinál semmit. <span class="src unverified">ellenőrizetlen</span></li>
         <li>Nincs szerver. Semmi nem tárolódik, az oldal újratöltése mindent visszaállít, a jelöléseidet és a hozzájuk készült képeket is.</li>
         <li>Nincs MCP. Az új tétel érkezését egy gomb játssza el.</li>
@@ -635,7 +631,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <section id="kepernyok">
 <h1>Képernyők</h1>
 <p class="lede">A kilenc képernyő egyenként: mire való, miből épül, és melyik megfigyelés indokolja. A képek a lefordított prototípusról készültek, mintaadattal. Élőben a <a href="#prototipus">Prototípus</a> lapon próbálhatod ki.</p>
-<p><strong>Teljes képernyő:</strong> minden tétel fejlécében áll egy gomb, amely a tétel nézőjét az egész ablakra nyitja. Ilyenkor az oldalsáv, a fejléc és a döntés panelje nem látszik, a képek több helyet kapnak. A félkész jelölés megmarad. Kilépni a „Kilépés a teljes képernyőből” gombbal vagy az <kbd>Esc</kbd> billentyűvel lehet, és a tétel nyitva marad. <span class="src asked">kérted</span> <span class="src invented">mi találtuk ki</span>, hogy a néző az ablakot tölti ki, nem a monitort. <span class="src measured">mértük</span></p>
+<p><strong>Teljes képernyő:</strong> minden tétel fejlécében áll egy gomb, amely a tétel nézőjét az egész ablakra nyitja. Ilyenkor az oldalsáv, a fejléc és a döntés panelje nem látszik, a képek több helyet kapnak. A félkész jelölés megmarad. Kilépni a „Kilépés a teljes képernyőből” gombbal vagy az <kbd>Esc</kbd> billentyűvel lehet, és a tétel nyitva marad. <span class="src asked">kérted</span> <span class="src invented">mi találtuk ki</span>, hogy a néző az ablakot tölti ki, nem a monitort. <span class="src measured">mértük</span> A sorozatnál teljes képernyőn csak a szerkesztőben lévő kép látszik, a részletei a „6. Sorozat” szakaszban állnak.</p>
 <p><strong>Összecsukott oldalsáv:</strong> ikonokra csukva az oldalsáv csak a három képernyő ikonját mutatja, mindegyiket buborékkal. <span class="src asked">kérted</span> <span class="src measured">mértük</span></p>
 
 <h2>1. Várakozók</h2>
@@ -703,6 +699,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Billentyűk:</strong> a nyilak lépnek, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatni: megnyitja a jelölés űrlapját. A billentyű a gombján is ott áll.</li>
   <li><strong>Változtatni:</strong> a kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a jelölés űrlapját az alak- és a színválasztóval, az alapszín a kék, az alap alak a téglalap. Keretet húzol a képre, megjegyzést írsz hozzá, és mented. A keret már húzás közben a választott színnel és alakkal rajzolódik. Mentéskor a kép „Változtatás kell” jelzést kap, és a szerkesztőben marad. <span class="src asked">kérted</span> <span class="src decided">döntötted</span> <span class="src measured">mértük</span> A mentéshez keret kell, mert a keret nélküli megjegyzésnek saját mezője van. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Megjegyzés az egész képhez:</strong> a jelölések listája alatt külön mező áll, saját mentéssel. Ide az kerül, ami nem egy kerethez tartozik. Egy képnek lehet saját megjegyzése és több keretes jelölése is. <span class="src asked">kérted</span> Mentéskor a kép „Változtatás kell” jelzést kap, és a szerkesztőben marad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>„Rendben” megjelölt képen:</strong> ha a képen saját jelölésed vagy megjegyzésed van, a „Rendben” előbb megkérdezi: „Törlöd a kép megjegyzését és 1 jelölését?”. A „Törlöm” gombbal mindkettő törlődik, a kép „Rendben” lesz, és a szerkesztő továbblép. A „Mégse” gombbal minden marad. Az agent jelölései megmaradnak. <span class="src decided">döntötted</span> A kérdés szövege és a két gomb neve: <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>Jelölés törlése:</strong> a jelölések listájában a saját jelölésed sorában a ceruza mellett törlés gomb áll. A jelölés azonnal törlődik. <span class="src decided">döntötted</span> Ha a képen nem marad saját jelölés és megjegyzés, a kép újra átnézetlen. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>Teljes képernyő:</strong> a sorozatnál csak a szerkesztőben lévő kép látszik, alatta a „Rendben” és a „Változtatni” gomb, a jelölések listája és a kép megjegyzésének mezője. A kép az ablak teljes szélességét megkapja, de legfeljebb akkora, amekkorának készült. Másik képre a nyíl billentyűkkel lépsz, rajzolni és menteni ugyanúgy lehet. <span class="src decided">döntötted</span> A képlista mellett a szélességszűrő és a haladás sem látszik. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>Az agent jelölései:</strong> a kijelölt képen az agent számozott keretei is látszanak, a kép alatti listában a megjegyzésükkel.</li>
   <li><strong>Átnézett képek:</strong> a jobb oldali panelen a „Lezárás” gomb alatt lista áll minden képről, amelyet már minősítettél, a „Rendben” képekről is. Egy sor a kép kicsinyített mását, az oldal nevét, a szélességet, a minősítést és a megjegyzésedet mutatja. A kis képre kattintva a kép nagyban megnyílik, így látod, melyik sorról van szó. A sor „Vissza a szerkesztőbe” gombjával a kép újra kijelölődik, a megjegyzése és a jelölései ott szerkeszthetők. <span class="src asked">kérted</span></li>
   <li><strong>User story:</strong> a tizenkettedik képnél eszedbe jut, hogy a „Termék szerkesztése” 1440 képpontos képénél pontatlanul írtad le a hibát. A listában megnyomod a sorában a „Vissza a szerkesztőbe” gombot: a kép kijelölődik, a mentett megjegyzés ott áll a „Megjegyzés az egész képhez” mezőben, kijavítod és mented. Ha közben a szélességszűrő 390 képponton állt, a szűrő visszaáll „Mind” állásba, hogy a kép látsszon. <span class="src measured">mértük</span></li>
@@ -711,7 +710,11 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Miért:</strong> <span class="src measured">mértük</span> 13 admin mockup érkezett egyenként kérdezve, pedig a képek addigra át voltak nézve.</li>
 </ul>
 
-<figure><img src="img/sorozat-atnezett.png" alt="A Sorozat képernyő: jobbra a Lezárás gomb alatt az Átnézett képek listája, minden sorban a kép kicsinyített mása és a Vissza a szerkesztőbe gomb. Középen a kijelölt képen egy zöld kör jelölés, alatta a jelölések listája a ceruza gombbal és a kép megjegyzésének mezője a mentett szöveggel." loading="lazy"><figcaption>Az „Átnézett képek” lista a „Lezárás” gomb alatt. A „Termék szerkesztése” képen egy kör alakú jelölés áll, alatta a jelölés sora a ceruza gombbal, majd az egész képhez tartozó megjegyzés a saját mezőjében.</figcaption></figure>
+<figure><img src="img/sorozat-atnezett.png" alt="A Sorozat képernyő: jobbra a Lezárás gomb alatt az Átnézett képek listája, minden sorban a kép kicsinyített mása és a Vissza a szerkesztőbe gomb. Középen a kijelölt képen egy zöld kör jelölés, alatta a jelölések listája a ceruza és a törlés gombbal és a kép megjegyzésének mezője a mentett szöveggel." loading="lazy"><figcaption>Az „Átnézett képek” lista a „Lezárás” gomb alatt. A „Termék szerkesztése” képen egy kör alakú jelölés áll, alatta a jelölés sora a ceruza és a törlés gombbal, majd az egész képhez tartozó megjegyzés a saját mezőjében.</figcaption></figure>
+
+<figure><img src="img/sorozat-teljes.png" alt="A Sorozat teljes képernyőn: csak a Termék szerkesztése 390 képpontos képe látszik egy kék jelöléssel, alatta a Rendben és a Változtatni gomb, a jelölések listája a ceruza és a törlés gombbal, majd a kép megjegyzésének mezője. Jobbra fent a Kilépés a teljes képernyőből gomb." loading="lazy"><figcaption>A sorozat teljes képernyőn: csak a szerkesztőben lévő kép, a gombjai, a jelölések listája és a kép megjegyzése. A jelölés sorában a ceruza mellett ott a törlés gomb.</figcaption></figure>
+
+<figure><img src="img/sorozat-rendben-kerdes.png" alt="Megerősítő kérdés a Sorozat képernyő fölött: Törlöd a kép megjegyzését és 1 jelölését? Alatta: A kép Rendben jelzést kap. Az agent jelölései megmaradnak. Két gomb: Mégse és Törlöm." loading="lazy"><figcaption>A „Rendben” egy megjelölt, megjegyzéssel ellátott képen előbb megkérdez.</figcaption></figure>
 
 <figure><img src="img/jeloles-sorozat.png" alt="A Sorozat képernyő az első képpel: a képen az agent számozott jelölése, alatta a Rendben és a Változtatni gomb a billentyűjükkel, majd a jelölések listája." loading="lazy"><figcaption>Jelölés a sorozat egy képén: az agent a heti oszlopdiagramra mutat. A „Változtatni” gombbal te is húzhatsz keretet, és írhatsz hozzá megjegyzést.</figcaption></figure>
 
@@ -936,6 +939,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Sorozat, megjegyzés az egész képhez:</strong> külön mezőben áll a jelölések listája alatt, saját „Megjegyzés mentése” gombbal, és nem része a jelölés űrlapjának. <span class="src asked">kérted</span> Mentéskor a kép „Változtatás kell” jelzést kap, és a szerkesztőben marad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>Alak:</strong> a képre és a megállított videóra rajzolt jelölés téglalap vagy kör. Az alakot a színnel együtt a rajzolás előtt választod, és később is átállíthatod. <span class="src asked">kérted</span></li>
   <li><strong>Saját jelölés szerkesztése:</strong> minden jelöléslistában a saját jelölésed sorában ceruza gomb áll. Ezzel a jelölés szövege átírható, a képre rajzolt jelölésnél a szín és az alak, a HTML oldal jelölésénél a szín is. Az agent jelölései nem szerkeszthetők. <span class="src asked">kérted</span> a szerkesztést. <span class="src invented">mi találtuk ki</span>, hogy minden listában működik, és hogy az agent jelölése nem írható át. <span class="src measured">mértük</span></li>
+  <li><strong>Saját jelölés törlése:</strong> a ceruza mellett törlés gomb áll. A jelölés azonnal törlődik, megerősítő kérdés nélkül. HTML oldalon a futó oldalról a keret is eltűnik, szövegen a kiemelés. Az agent jelölései nem törölhetők. <span class="src decided">döntötted</span> Ha a sorozat egy képén nem marad saját jelölés és megjegyzés, a kép „Változtatás kell” jelzése lekerül, és a kép újra átnézetlen. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> képpáron, sorozaton, szövegen, videón és HTML oldalon.</li>
+  <li><strong>Sorozat, „Rendben” megjelölt képen:</strong> ha a képen saját jelölésed vagy megjegyzésed van, a „Rendben” előbb megkérdezi, törlöd-e őket. A „Törlöm” gombbal törlődnek, és a kép „Rendben” lesz. A „Mégse” gombbal minden marad. Az agent jelölései megmaradnak. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Videó:</strong> a „Jelölés ide” gomb megállítja a felvételt, és amíg az űrlap nyitva van, a megállított képre keret húzható. A keret nem kötelező. A mentett keret annál a pillanatnál látszik a képen, amelyiknél készült. <span class="src asked">kérted</span> <span class="src measured">mértük</span></li>
   <li><strong>Képpár, másik szélesség és nézet:</strong> félkész jelölés mellett a szélesség és a „Nézet” választója le van tiltva. Kész jelölések mellett szélességet váltva a kiválasztott jelölés kijelölése megszűnik, mert a jelölés a másik szélesség képéhez tartozik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>HTML oldal, másik szélesség:</strong> félkész jelölés mellett a szélesség választója le van tiltva, és a jelöléslista sorai sem nyomhatók, mert egy sor a saját szélességére váltana. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
@@ -949,19 +954,23 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <p><strong>User story.</strong> A kosár oldalon megjelölöd a plusz gombot, és beírod a megjegyzés felét. Közben az oldalsávban a „Döntések” menüpontra kattintasz. Megjelenik egy kérdés: „Eldobod a félkész megjegyzést?”. A „Maradok” gombbal a tételnél maradsz, a szöveged megvan, és a fókusz oda kerül vissza, ahol volt. Az „Eldobom” gombbal a felület átvált a döntések listájára.</p>
 <p>Egy szabály dönt arról, mi történik: az számít, hol van a vezérlő, és mit csinálna. Ami másik képernyőre visz, az előbb megkérdez. Ami ugyanazon a panelen cserélné le azt, amin éppen dolgozol, az le van tiltva. <span class="src decided">döntötted</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["Megnyomsz egy vezérlőt, miközben egy jelölés vagy megjegyzés félkész"] --&gt; B{"Hová visz a vezérlő?"}
+    A["Megnyomsz egy vezérlőt, miközben valami félkész"] --&gt; K{"Mi félkész?"}
+    K --&gt;|"jelölés, vagy a jelölés megjegyzése"| B{"Hová visz a vezérlő?"}
+    K --&gt;|"a döntés megjegyzése, vagy egy hozzászólás"| N{"Hová visz a vezérlő?"}
     B --&gt;|ugyanazon a panelen cserélne| C(["Le van tiltva, nem nyomható"])
     B --&gt;|döntést rögzítene| C
-    B --&gt;|másik képernyőre vinne, vagy bezárná a nagyított ablakot| F["Kérdés: Eldobod a félkész megjegyzést?"]
-    F --&gt;|Maradok, vagy Escape| G(["Minden marad, a fókusz visszakerül oda, ahol volt"])
-    F --&gt;|Eldobom| H(["A félkész jelölés eldobódik, a vezérlő megteszi, amit kértél"])</pre></div>
+    B --&gt;|"másik képernyőre vinne, vagy bezárná a nagyított ablakot"| F["Kérdés: Eldobod a félkész megjegyzést?"]
+    N --&gt;|"ugyanazon a képernyőn marad, vagy döntést rögzít"| M(["Működik, a beírt szöveg megmarad, a döntés magával viszi a megjegyzést"])
+    N --&gt;|másik képernyőre vinne| F
+    F --&gt;|"Maradok, vagy Escape"| G(["Minden marad, a fókusz visszakerül oda, ahol volt"])
+    F --&gt;|Eldobom| H(["A félkész szöveg és jelölés eldobódik, a vezérlő megteszi, amit kértél"])</pre></div>
 <div class="wide">
 <table>
-  <tr><th>Mit nyomsz</th><th>Félkész jelölés vagy megjegyzés mellett</th></tr>
-  <tr><td>Ami másik képernyőre visz: az oldalsáv menüpontjai és issue-sorai, a frissen érkezett tételek, a parancspaletta, a „Vissza” gomb, a fejléc léptetői, a <kbd>[</kbd> és a <kbd>]</kbd></td><td>Megerősítő kérdés.</td></tr>
-  <tr><td>A döntés gombjai az oldalpanelen, a sorozatnál az „A többi rendben” és a „Lezárás”</td><td>Le vannak tiltva.</td></tr>
-  <tr><td>A nagyított változat-ablak „Bezárás” és „Ezt választom” gombja, és az ablak mellé kattintás</td><td>Megerősítő kérdés az ablak fölött.</td></tr>
-  <tr><td>Ami ugyanazon a panelen cserélne: változatváltó, másik képkártya, szélesség, nézet</td><td>Le van tiltva.</td></tr>
+  <tr><th>Mit nyomsz</th><th>Félkész jelölés vagy a jelölés megjegyzése mellett</th><th>A döntés félkész megjegyzése vagy félkész hozzászólás mellett</th></tr>
+  <tr><td>Ami másik képernyőre visz: az oldalsáv menüpontjai és issue-sorai, a frissen érkezett tételek, a parancspaletta, a „Vissza” gomb, a fejléc léptetői, a <kbd>[</kbd> és a <kbd>]</kbd></td><td>Megerősítő kérdés.</td><td>Megerősítő kérdés.</td></tr>
+  <tr><td>A döntés gombjai az oldalpanelen, a sorozatnál az „A többi rendben” és a „Lezárás”</td><td>Le vannak tiltva.</td><td>Működnek. A döntés magával viszi a megjegyzést.</td></tr>
+  <tr><td>A nagyított változat-ablak „Bezárás” és „Ezt választom” gombja, és az ablak mellé kattintás</td><td>Megerősítő kérdés az ablak fölött.</td><td>Kérdés nélkül működik, a beírt szöveg az ablak alatt megmarad.</td></tr>
+  <tr><td>Ami ugyanazon a panelen cserélne: változatváltó, másik képkártya, szélesség, nézet</td><td>Le van tiltva.</td><td>Működik.</td></tr>
 </table>
 </div>
 <ul>
@@ -972,7 +981,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>A kérdés szövege:</strong> „Eldobod a félkész megjegyzést?”, alatta „A beírt megjegyzés és a jelölés nem mentődik.”, a két gomb „Maradok” és „Eldobom”. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A sorozat letiltott gombjai</strong> (a „Kiválasztás” és az „A többi rendben”) és a szöveg nézetválasztója halványabbak, és a billentyűzettel elérhetők maradnak, hogy a fókusz ne ugorjon el róluk. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A videó megjegyzésűrlapja és a sorozat megjegyzésűrlapja</strong> ugyanígy félkésznek számít.</li>
-  <li><strong>Amit a szabály nem véd:</strong> az oldalpanel döntési megjegyzése és a hozzászólás mezője. Ezekről a <a href="#nyitott">Nyitott döntések</a> lap kérdez.</li>
+  <li><strong>A döntés megjegyzése és a hozzászólás</strong> félkész szövege semmit nem tilt le, mert a mezője mellett állnak a gombok, amelyek elküldik. Képernyőváltás előtt ugyanaz a kérdés védi, mint a jelölést. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
 </ul>
 <p><span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a nagyított ablak nézőjében.</p>
 
@@ -1000,7 +1009,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>Mi számít kijelölésnek:</strong> amelynek mindkét vége ugyanabban a szövegben van. A két szövegen átnyúló kijelöléssel a gomb nem nyomható. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Szóköz a szélén:</strong> a jelölés a kijelölés elejéről és végéről levágja a szóközt.</li>
-  <li><strong>Billentyűzet:</strong> a Shift és a nyilak a meglévő kijelölést bővítik, a felület követi. Egérkattintás nélkül, tisztán billentyűzetről nem indul kijelölés. Ez nyitott pont.</li>
+  <li><strong>Billentyűzet:</strong> a Shift és a nyilak a meglévő kijelölést bővítik, a felület követi. Egérkattintás nélkül, tisztán billentyűzetről nem indul kijelölés: a jelöléshez egér kell. <span class="src decided">döntötted</span></li>
   <li><strong>Szám előtt végződő kijelölés:</strong> ha a kijelölés vége egy jelölés száma elé esik, a kijelölés a szám előtti szövegnél ér véget, és megjelölhető. <span class="src measured">mértük</span></li>
   <li><strong>„Egyben” nézet:</strong> itt nincs jelölés. Egy sor jelzi, hogy a jelölések az „Egymás mellett” nézetben látszanak. <span class="src invented">mi találtuk ki</span></li>
 </ul>
@@ -1022,8 +1031,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>Ami nincs benne</h2>
 <ul>
-  <li><strong>Terület a videó képkockáján.</strong> <span class="src decided">döntötted</span></li>
-  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése kijelölés nélkül.</strong> Ez nyitott: a <a href="#nyitott">Nyitott döntések</a> lapon áll.</li>
+  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése egér nélkül.</strong> A jelöléshez egér kell. <span class="src decided">döntötted</span></li>
+  <li><strong>Mentett HTML jelölés áthelyezése.</strong> A beküldött oldal változhat, ezért a jelölés helye nem írható át: törlöd, és újra megjelölöd. A szövege és a színe átírható. <span class="src decided">döntötted</span></li>
 </ul>
 <div class="pager"><a href="#kepernyok">← Képernyők</a><a href="#rendezes">Rendezés és keresés →</a></div>
 </section>
@@ -1046,7 +1055,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </table>
 </div>
 
-<p><strong>A két üzemmód.</strong> Szerver módban a lista minden session tételeit mutatja, ezért ott a Session és az Issue szerinti csoportosítás adja a rendet. <span class="src asked">kérted</span> Standalone módban az app egyetlen MCP tételeit mutatja, a Session szempont ott egyetlen értéket vesz fel.</p>
+<p><strong>Több session.</strong> A lista minden session tételeit mutatja, ezért a Session és az Issue szerinti csoportosítás adja a rendet. <span class="src asked">kérted</span></p>
 
 <h2>Címkék</h2>
 <p>Az agent szabad címkéket adhat a tételhez (például „mobil”, „pénztár”). A címkére keresni lehet, de nincs címkekezelő, címkeszín vagy címkefa. Ha a gyakorlatban kiderül, hogy egy címkére rendszeresen szűrnél, abból lehet később szűrő.</p>
@@ -1089,67 +1098,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </section>
 <section id="architektura">
 <h1>Architektúra</h1>
-<p class="lede">Ugyanaz az app két üzemmódban fut. Standalone módban minden MCP helyben tárol, és nincs átjárás az MCP-k között. Szerver módban minden MCP egy állandóan futó szerverhez kapcsolódik, a felületet a szerver szolgálja ki, és ott egy helyen látsz mindent. A két üzemmódot te adtad meg. Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
+<p class="lede">Egy állandóan futó szerver tárol mindent, és ő szolgálja ki a felületet. Minden session MCP-je ehhez a szerverhez kapcsolódik, így egy helyen látod minden session tételét és döntését. Szerver nélküli, helyben tároló mód nincs. <span class="src decided">döntötted</span> Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
 
-<h2>A két üzemmód</h2>
-<div class="wide">
-<table>
-  <tr><th>Kérdés</th><th>Standalone</th><th>Szerver mód</th><th>Forrás</th></tr>
-  <tr>
-    <td><strong>Ki tárol?</strong></td>
-    <td>Az MCP, helyben.</td>
-    <td>Egy állandóan futó szerver.</td>
-    <td><span class="src asked">kérted</span></td>
-  </tr>
-  <tr>
-    <td><strong>Mit látsz az appban?</strong></td>
-    <td>Annak az egy MCP-nek a tételeit és döntéseit.</td>
-    <td>Minden MCP tételét és döntését egy helyen.</td>
-    <td><span class="src asked">kérted</span></td>
-  </tr>
-  <tr>
-    <td><strong>Ki szolgálja ki a felületet?</strong></td>
-    <td>Az MCP, a gép helyi címén.</td>
-    <td>A szerver. Az MCP csak megnyitja.</td>
-    <td>A szerver mód oszlopa: <span class="src asked">kérted</span> A standalone oszlop: <span class="src invented">mi találtuk ki</span></td>
-  </tr>
-  <tr>
-    <td><strong>Melyik app indul?</strong></td>
-    <td colspan="2">Ugyanaz az app.</td>
-    <td><span class="src asked">kérted</span></td>
-  </tr>
-  <tr>
-    <td><strong>Honnan tudja az MCP a szerver címét?</strong></td>
-    <td>Nem kap címet.</td>
-    <td>Indítási paraméterben kapja meg.</td>
-    <td><span class="src decided">döntötted</span> Hogy a paraméter hiánya jelenti a standalone módot: <span class="src invented">mi találtuk ki</span></td>
-  </tr>
-  <tr>
-    <td><strong>Hol fut a szerver?</strong></td>
-    <td>Nincs szerver.</td>
-    <td>Bárhol, ahová telepíted.</td>
-    <td><span class="src decided">döntötted</span></td>
-  </tr>
-  <tr>
-    <td><strong>Hogyan jut el a fájl a tárolóba?</strong></td>
-    <td>Az MCP a megadott útvonalról olvassa be.</td>
-    <td>Az MCP feltölti a szervernek, mert a szerver nem látja a géped fájljait.</td>
-    <td><span class="src invented">mi találtuk ki</span> A szerver mód következménye.</td>
-  </tr>
-</table>
-</div>
-
-<h3>Standalone</h3>
-<div class="diagram"><pre class="mermaid">flowchart LR
-    A1["Claude Code session A"] --&gt; M1["Review Desk MCP A"]
-    M1 --&gt; S1[("A tárolója: SQLite és médiamappa")]
-    M1 --&gt; W1["A app ablaka: csak A tételei"]
-    A2["Claude Code session B"] --&gt; M2["Review Desk MCP B"]
-    M2 --&gt; S2[("B tárolója: SQLite és médiamappa")]
-    M2 --&gt; W2["B app ablaka: csak B tételei"]
-    W1 --&gt; U(["Te"])
-    W2 --&gt; U</pre></div>
-<h3>Szerver mód</h3>
+<h2>A felépítés</h2>
 <div class="diagram"><pre class="mermaid">flowchart LR
     A1["Claude Code session A"] --&gt; M1["Review Desk MCP A"]
     A2["Claude Code session B"] --&gt; M2["Review Desk MCP B"]
@@ -1164,59 +1115,88 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     EX --&gt;|"élő oldalról: kép és megjegyzés"| SV
     W --&gt; U(["Te"])
     EX --&gt; U</pre></div>
+<div class="wide">
+<table>
+  <tr><th>Kérdés</th><th>Válasz</th><th>Forrás</th></tr>
+  <tr>
+    <td><strong>Ki tárol?</strong></td>
+    <td>Egy állandóan futó szerver.</td>
+    <td><span class="src asked">kérted</span></td>
+  </tr>
+  <tr>
+    <td><strong>Mit látsz az appban?</strong></td>
+    <td>Minden MCP tételét és döntését egy helyen.</td>
+    <td><span class="src asked">kérted</span></td>
+  </tr>
+  <tr>
+    <td><strong>Ki szolgálja ki a felületet?</strong></td>
+    <td>A szerver. Az MCP csak megnyitja.</td>
+    <td><span class="src asked">kérted</span></td>
+  </tr>
+  <tr>
+    <td><strong>Honnan tudja az MCP a szerver címét?</strong></td>
+    <td>Indítási paraméterben kapja meg.</td>
+    <td><span class="src decided">döntötted</span></td>
+  </tr>
+  <tr>
+    <td><strong>Hol fut a szerver?</strong></td>
+    <td>Bárhol, ahová telepíted.</td>
+    <td><span class="src decided">döntötted</span></td>
+  </tr>
+  <tr>
+    <td><strong>Hogyan jut el a fájl a tárolóba?</strong></td>
+    <td>Az MCP feltölti a szervernek, mert a szerver nem látja a géped fájljait.</td>
+    <td><span class="src invented">mi találtuk ki</span> A szerver következménye.</td>
+  </tr>
+  <tr>
+    <td><strong>Van szerver nélküli üzemmód?</strong></td>
+    <td>Nincs.</td>
+    <td><span class="src decided">döntötted</span></td>
+  </tr>
+</table>
+</div>
 
 <h3>Mit jelent ez több session mellett</h3>
-<p><strong>User story.</strong> A will-kosar fában 1 koordinátor és 44 munkás küldött egyszerre. <span class="src measured">mértük</span></p>
-<ul>
-  <li><strong>Standalone módban</strong> ez 45 MCP, 45 tároló és 45 külön lista. A 27-es munkás appjában a 27-es munkás tételei állnak, a 22-esé a sajátjában. Egy közös várólistát és egy közös döntéslistát ez az üzemmód nem ad.</li>
-  <li><strong>Szerver módban</strong> a 45 MCP ugyanahhoz a szerverhez kapcsolódik. Egy ablakot nyitsz, és abban issue, session és fajta szerint csoportosítva látod mind a 45 session tételeit.</li>
-</ul>
-<p>Az A2 követelmény (az appban látszik minden eddigi döntés és minden várakozó tétel) több session mellett ezért szerver módban teljesül. Standalone módban egy sessionre teljesül.</p>
+<p><strong>User story.</strong> A will-kosar fában 1 koordinátor és 44 munkás küldött egyszerre. <span class="src measured">mértük</span> A 45 MCP ugyanahhoz a szerverhez kapcsolódik. Egy ablakot nyitsz, és abban issue, session és fajta szerint csoportosítva látod mind a 45 session tételeit. Így teljesül az A2 követelmény: az appban látszik minden eddigi döntés és minden várakozó tétel.</p>
 
 <h2>A részek</h2>
 <div class="wide">
 <table>
-  <tr><th>Rész</th><th>Standalone</th><th>Szerver mód</th><th>Min áll</th></tr>
+  <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja. Fogadja az agent hívásait, tárol, kiszolgálja a felületet, megnyitja az ablakot, értesít.</td>
     <td>A Claude Code sessionönként indítja. Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén.</td>
     <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut.</td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
-    <td>Nincs.</td>
     <td>Egy folyamat, amely a sessionöktől függetlenül fut. Tárol, kiszolgálja a felületet, és élőben frissíti a nyitott ablakot.</td>
     <td><span class="src asked">kérted</span></td>
   </tr>
   <tr>
     <td><strong>Tároló</strong></td>
-    <td>Egy SQLite adatbázis és egy médiamappa a gépeden, MCP-nként külön. Hogy pontosan hol, az <a href="#nyitott">nyitott döntés</a>.</td>
-    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. A médiafájl neve a tartalmának lenyomata, így ugyanaz a kép egyszer tárolódik.</td>
-    <td><span class="src measured">igazolt</span> A SQLite WAL módja egy gépen engedi, hogy olvasás és írás ne akassza meg egymást. Mindkét módban egy folyamat ír.</td>
+    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. A médiafájl neve a tartalmának lenyomata, így ugyanaz a kép egyszer tárolódik. Semmi nem törlődik magától.</td>
+    <td><span class="src measured">igazolt</span> A SQLite WAL módja egy gépen engedi, hogy olvasás és írás ne akassza meg egymást. Egy folyamat ír.</td>
   </tr>
   <tr>
     <td><strong>Felület</strong></td>
-    <td colspan="2">Egy React alkalmazás shadcn elemekből, külön webappként az MCP mellett. A tároló oldal címéről tölt Chrome-ban, és élőben frissül.</td>
+    <td>Egy React alkalmazás shadcn elemekből, külön webappként az MCP mellett. A szerver címéről tölt Chrome-ban, és élőben frissül.</td>
     <td><span class="src decided">döntötted</span> külön webapp az MCP mellett, a beszélgetésbe ágyazott nézet nem kell. Csak a Chrome támogatott.</td>
   </tr>
   <tr>
     <td><strong>Bővítmény</strong></td>
-    <td>Chrome-bővítmény, amely a HTML tétel jelölésekor képernyőképet készít arról, amit látsz.</td>
-    <td>Ugyanez, és élő oldalról is beküld képet és megjegyzést a szerverre.</td>
+    <td>Chrome-bővítmény, amely a HTML tétel jelölésekor képernyőképet készít arról, amit látsz, és élő oldalról is beküld képet és megjegyzést a szerverre.</td>
     <td><span class="src decided">döntötted</span> a bővítményt, a minden oldalra szóló engedélyét, és hogy kötelező. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</td>
   </tr>
   <tr>
     <td><strong>Ablaknyitó</strong></td>
-    <td>Az MCP keret nélküli böngészőablakot nyit a saját helyi címén (Chromium <code>--app</code> mód).</td>
-    <td>Az MCP ugyanilyen ablakot nyit a szerver címén.</td>
+    <td>Az MCP keret nélküli böngészőablakot nyit a szerver címén (Chromium <code>--app</code> mód).</td>
     <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td>
   </tr>
   <tr>
     <td><strong>Értesítő</strong></td>
-    <td>Az MCP küld rendszerértesítést, ha az ablak már nyitva van.</td>
     <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak vagy a helyi MCP adja.</td>
-    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src unverified">ellenőrizetlen</span> A módja nyitott, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</td>
+    <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src unverified">ellenőrizetlen</span> A módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</td>
   </tr>
 </table>
 </div>
@@ -1224,16 +1204,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <h2>Az MCP indulása</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["A session elindul, a Claude Code elindítja a Review Desk MCP-t"] --&gt; B{"Kapott szervercímet indítási paraméterben?"}
-    B --&gt;|nem| C["Standalone: megnyitja a saját helyi tárolóját, és a gép helyi címén szolgálja ki a felületet"]
-    C --&gt; H(["Az eszközök hívhatók"])
-    B --&gt;|igen| D["Szerver mód: kapcsolódik a megadott szerverhez"]
-    D --&gt; E{"A szerver elérhető, és beengedi?"}
-    E --&gt;|nem| F(["Az eszközök hibát adnak az okkal. Nem vált át magától standalone módra"])
+    B --&gt;|nem| F(["Az eszközök hibát adnak: hiányzik a szerver címe"])
+    B --&gt;|igen| D["Kapcsolódik a megadott szerverhez"]
+    D --&gt; E{"A szerver elérhető?"}
+    E --&gt;|nem| X(["Az eszközök hibát adnak az okkal"])
     E --&gt;|igen| G["Bejelenti a sessiont: név, mappa, szerep"]
-    G --&gt; H</pre></div>
-<p><strong>User story, szerver mód.</strong> A szervert egyszer telepíted oda, ahová akarod. A Claude Code beállításában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, az eszközök hibát adnak az okkal, és az MCP nem vált át magától standalone módra, mert akkor a tételeid egy része egy olyan tárolóba kerülne, amelyet a közös listán nem látsz.</p>
-<p><strong>User story, standalone.</strong> Az MCP-t paraméter nélkül kötöd be. Az első <code>review_send</code> hívásnál megnyílik az ablak ennek az egy sessionnek a tételeivel.</p>
-<p>A paraméter neve és az, hogy az MCP nem vált át magától: <span class="src invented">mi találtuk ki</span>.</p>
+    G --&gt; H(["Az eszközök hívhatók"])</pre></div>
+<p><strong>User story.</strong> A szervert egyszer telepíted oda, ahová akarod. A projekt <code>.mcp.json</code> fájljában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, vagy a cím hiányzik, az eszközök hibát adnak az okkal.</p>
+<p>A paraméter neve és a hiba szövege: <span class="src invented">mi találtuk ki</span>. Külön telepítőcsomag nem készül.</p>
 
 <h2>Hol jelenik meg a felület</h2>
 <p>A felület külön webapp, amelyet az MCP egy Chrome-ablakban nyit meg. A beszélgetésbe ágyazott nézet nincs. <span class="src decided">döntötted</span></p>
@@ -1244,79 +1222,67 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>Hogyan jut vissza a döntésed az agenthez</h2>
-<p>Az agent a <code>review_wait</code> hívásban vár. Az MCP közben rendszeresen haladásjelzést küld, ettől a hívás nem jár le. Amikor döntesz, a hívás visszatér a döntéssel. Szerver módban az MCP a szervertől kapja meg a döntést, és ugyanígy adja tovább. A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon van.</p>
-<div class="wide">
-<table>
-  <tr><th>Állítás</th><th>Forrás</th></tr>
-  <tr><td>A haladásjelzés újraindítja a Claude Code tétlenségi óráját.</td><td><span class="src measured">igazolt</span> MCP specifikáció és két Claude Code dokumentációs oldal.</td></tr>
-  <tr><td>Tétlenségi korlát: 30 perc stdio szervernél, 5 perc hálózati szervernél. A teljes hívás korlátja körülbelül 28 óra.</td><td><span class="src unverified">ellenőrizetlen</span> Két Anthropic oldal írja, független harmadik forrás nincs.</td></tr>
-  <tr><td>Két percnél tovább tartó hívást a Claude Code háttérfeladattá tesz, és az agent közben tovább dolgozik.</td><td><span class="src unverified">ellenőrizetlen</span> Ugyanaz a két oldal.</td></tr>
-  <tr><td>Az MCP a Claude Code felől mindkét üzemmódban stdio szerver, ezért szerver módban is a 30 perces korlát érvényes rá.</td><td><span class="src unverified">ellenőrizetlen</span> Következtetés, nem forrás.</td></tr>
-</table>
-</div>
-<p>A blokkoló várakozás az ajánlás, mert ma minden Claude Code verzióban működik, és nem kell hozzá kísérleti kapcsoló. A többi járható út a <a href="#nyitott">Nyitott döntések</a> lapon áll, mindegyik a feltételével.</p>
+<p>Az agent nem vár a válaszodra. A <code>review_send</code> azonnal visszatér a tétel azonosítójával, és az agent dolgozik tovább. Olyan hívás, amely a döntésedig nyitva marad, nincs: a felület arra való, hogy ne kelljen rögtön válaszolnod. <span class="src decided">döntötted</span></p>
+<ul>
+  <li><strong>A döntésed a szerveren vár.</strong> Akkor is megmarad, ha a session közben véget ér.</li>
+  <li><strong>Az agent kérdez rá.</strong> Amikor szüksége van a válaszra, a <code>review_get</code> eszközzel megnézi, döntöttél-e. Hogy mikor néz rá, azt az agent dönti el.</li>
+  <li><strong>Amit kap:</strong> a döntést, a megjegyzésedet és a jelöléseidet a kivágott képek útvonalával.</li>
+</ul>
+<p>A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon van.</p>
 
 <h2>HTML tétel megjelenítése</h2>
-<p>A HTML mockup és a HTML prototípus több fájlból áll, és zipben érkezik. A felület keretben mutatja, és új fülön is megnyitható: <span class="src asked">kérted</span> Mindkét üzemmódban ugyanúgy megy:</p>
+<p>A HTML mockup és a HTML prototípus több fájlból áll, és zipben érkezik. A felület keretben mutatja, és új fülön is megnyitható: <span class="src asked">kérted</span></p>
 <ul>
-  <li><strong>Keretben:</strong> a kicsomagolt csomag a tároló oldal egy elkülönített címéről töltődik egy homokozós keretbe.</li>
+  <li><strong>Keretben:</strong> a kicsomagolt csomag a szerver egy elkülönített címéről töltődik egy homokozós keretbe.</li>
   <li><strong>Új fülön:</strong> az „Új fülön” gomb ugyanezt a címet nyitja meg böngészőfülön.</li>
 </ul>
 <p>A cím elkülönítése: <span class="src invented">mi találtuk ki</span></p>
 
 <h3>A jelölést rajzoló szkript</h3>
-<p>A keretben megjelenő oldalba a Review Desk egy saját szkriptet tesz: ez rajzolja a jelöléseket, és ez követi a görgetést. A jelölés képét nem ez készíti, hanem a bővítmény, a kijelölés pillanatában. A szkript csak a keretben megnyitott oldalba kerül, a homokozó ugyanaz marad, és a felülettel üzenetekben beszél. Az „Új fülön” megnyitott oldalban nincs. Önálló ablakban a tároló teszi a kiszolgált oldalba, a prototípusban a felület. <span class="src invented">mi találtuk ki</span> A forrásai és a működése a <a href="#jelolesek">Jelölések</a> lapon állnak.</p>
+<p>A keretben megjelenő oldalba a Review Desk egy saját szkriptet tesz: ez rajzolja a jelöléseket, és ez követi a görgetést. A jelölés képét nem ez készíti, hanem a bővítmény, a kijelölés pillanatában. A szkript csak a keretben megnyitott oldalba kerül, a homokozó ugyanaz marad, és a felülettel üzenetekben beszél. Az „Új fülön” megnyitott oldalban nincs. A szerver teszi a kiszolgált oldalba, a prototípusban a felület. <span class="src invented">mi találtuk ki</span> A forrásai és a működése a <a href="#jelolesek">Jelölések</a> lapon állnak.</p>
 
 <h2>Védelem</h2>
+<p>A szerver nem kér belépést, és nem védi magát a hálózat felől: a saját rendszereidben fut, a hozzáférést az a hálózat adja, ahová teszed. <span class="src decided">döntötted</span> Ami megmarad, az a beküldött tartalom és a bővítmény elkülönítése.</p>
 <div class="wide">
 <table>
-  <tr><th>Mi ellen</th><th>Standalone</th><th>Szerver mód</th><th>Forrás</th></tr>
+  <tr><th>Mi ellen</th><th>Mit csinál a terv</th><th>Forrás</th></tr>
   <tr>
     <td><strong>Más gép eléri a tételeidet</strong></td>
-    <td>Az MCP a helyi hurokcímen figyel, nem a hálózaton.</td>
-    <td>A szerver a hálózaton van, ezért belépést és titkosított kapcsolatot kér. A belépés módja <a href="#nyitott">nyitott döntés</a>.</td>
-    <td><span class="src measured">igazolt</span> Az MCP specifikáció a helyi hurokcímet írja elő helyi szervernek. A szerver mód sora: <span class="src invented">mi találtuk ki</span></td>
-  </tr>
-  <tr>
-    <td><strong>Egy weboldal a böngésződből szól hozzá</strong></td>
-    <td>Az MCP ellenőrzi, honnan jön a kérés, és titkos kulcsot kér, amelyet csak a saját ablaka ismer.</td>
-    <td>A szerver ellenőrzi, honnan jön a kérés, és csak belépett böngészőt szolgál ki.</td>
-    <td><span class="src measured">igazolt</span> Az előírás a specifikációban, a megoldás két nyílt projektben.</td>
+    <td>Semmit. Belépés, kulcs és a kérés forrásának ellenőrzése nincs a tervben.</td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Az agent olyan fájlt küld be, amelyet nem kellene</strong></td>
-    <td colspan="2">Az MCP csak engedélyezett mappákból olvas. Szerver módban is az MCP olvas, a szerver útvonalat soha nem kap, csak a feltöltött fájlt.</td>
+    <td>Az MCP csak engedélyezett mappákból olvas. A szerver útvonalat soha nem kap, csak a feltöltött fájlt.</td>
     <td><span class="src invented">mi találtuk ki</span></td>
   </tr>
   <tr>
-    <td><strong>Egy zip kárt tesz kicsomagoláskor</strong></td>
-    <td>Az MCP ellenőrzi kicsomagolás előtt.</td>
-    <td>A szerver ellenőrzi kicsomagolás előtt, mert nem bízhat abban, amit egy MCP feltölt.</td>
+    <td><strong>Egy zip a célmappán kívülre ír kicsomagoláskor</strong></td>
+    <td>A szerver ellenőrzi kicsomagolás előtt. Méretkorlát nincs.</td>
     <td><span class="src invented">mi találtuk ki</span> A szabályok az <a href="#eszkozok">MCP eszközök</a> lapon állnak.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje eléri a döntéseidet</strong></td>
-    <td colspan="2">A csomag elkülönített címről és homokozóban fut, keretben és új fülön is. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
+    <td>A csomag elkülönített címről és homokozóban fut, keretben és új fülön is. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
     <td><span class="src invented">mi találtuk ki</span> A keret homokozója <span class="src measured">igazolt</span>: a HTML szabvány, az MDN és a web.dev írja le. Az új fülön megnyitott oldal elkülönítése <span class="src unverified">ellenőrizetlen</span>, az első megvalósítási lépésben ki kell mérni.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje hamis jelölést küld a felületnek</strong></td>
-    <td colspan="2">A felület csak a saját keretéből fogad üzenetet, a tartalmát szabályok szerint és méretkorláttal olvassa be, és a jelölést csak a te „Mentés” gombod menti el. A keretből jövő üzenet nem dönthet és nem menthet a nevedben.</td>
+    <td>A felület csak a saját keretéből fogad üzenetet, a tartalmát szabályok szerint és méretkorláttal olvassa be, és a jelölést csak a te „Mentés” gombod menti el. A keretből jövő üzenet nem dönthet és nem menthet a nevedben.</td>
     <td><span class="src invented">mi találtuk ki</span> A web.dev ugyanezt kéri a homokozós keret üzeneteire. A prototípus így működik.</td>
   </tr>
   <tr>
     <td><strong>Egy idegen weboldal képet kér a bővítménytől a képernyődről</strong></td>
-    <td colspan="2">A bővítmény csak a Review Desk felületének címéről jövő kérésre készít képet. Minden más oldal elutasítást kap.</td>
+    <td>A bővítmény csak a Review Desk felületének címéről jövő kérésre készít képet. Minden más oldal elutasítást kap.</td>
     <td><span class="src invented">mi találtuk ki</span> A mérése a <a href="#bovitmeny">Bővítmény</a> lapon áll.</td>
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje kér képet a bővítménytől</strong></td>
-    <td colspan="2">A tétel keretéből jövő kérést a bővítmény elutasítja, mert a homokozós keret feladója nem a felület címe.</td>
+    <td>A tétel keretéből jövő kérést a bővítmény elutasítja, mert a homokozós keret feladója nem a felület címe.</td>
     <td><span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a homokozós keretből indított kérés feladója megkülönböztethető a felületétől.</td>
   </tr>
   <tr>
     <td><strong>Egy élő oldal a nevedben küld be a szerverre</strong></td>
-    <td>Nincs beküldés.</td>
     <td>Élő oldalon csak a bővítmény saját felülete indíthat képet és beküldést. A szerver címe a bővítmény beállításából jön, az oldal nem adhatja meg.</td>
     <td><span class="src invented">mi találtuk ki</span></td>
   </tr>
@@ -1456,7 +1422,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>Mihez rendelhető:</strong> ahhoz, amihez egy tétel a tervben ma is tartozik: munkamenethez és issue-hoz. Az oldal címét a bővítmény maga tölti ki.</li>
   <li><strong>Egy beküldés több jelölést is vihet</strong> ugyanarról az oldalról. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Csak szerver módban:</strong> standalone módban nincs szerver, amelyhez a bővítmény kapcsolódhatna. <span class="src decided">döntötted</span> a teljes folyamat jóváhagyásakor.</li>
   <li><strong>A panel a Chrome oldalpanelje,</strong> shadcn elemekből. A felugró ablak erre nem jó, mert az első oldalkattintásra bezárul. <span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/extensions/develop/ui/add-popup">Chrome dokumentációja</a>, az <a href="https://developer.chrome.com/docs/extensions/reference/api/action">action leírása</a> és az <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/user_interface/Popups">MDN</a> szerint. Az oldalpanel rendes bővítményoldal, és nyitva marad, amíg az oldalon kattintasz. <span class="src unverified">ellenőrizetlen</span> Két forrás írja, mindkettő a Chrome csapaté: a <a href="https://developer.chrome.com/docs/extensions/reference/api/sidePanel">leírás</a> és a <a href="https://developer.chrome.com/blog/extension-side-panel-launch">bejelentés</a>.</li>
   <li><strong>Amit az élő oldalon nem lehet lefényképezni:</strong> a Chrome saját oldalait, a Chrome boltot és más bővítmények oldalait. <span class="src measured">igazolt</span> a <a href="https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/permissions/permissions_data.cc">Chromium forrása</a> szerint.</li>
 </ul>
@@ -1538,14 +1503,13 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </section>
 <section id="eszkozok">
 <h1>MCP eszközök</h1>
-<p class="lede">Kilenc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket. Az eszközök mindkét üzemmódban ugyanazok, az agent nem látja, melyikben fut.</p>
+<p class="lede">Nyolc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
 
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
   <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B6, B10, A12, A19</td></tr>
-  <tr><td><code>review_wait</code></td><td>Megvárja a válaszodat, és visszaadja a döntést a jelöléseiddel.</td><td>B3</td></tr>
-  <tr><td><code>review_get</code></td><td>Lekérdezi egy tétel vagy a session összes tételének állását várakozás nélkül.</td><td>B3, B7</td></tr>
+  <tr><td><code>review_get</code></td><td>Megnézi, döntöttél-e egy tételről, és visszaadja a döntést a jelöléseiddel. Azonnal visszatér, nem vár.</td><td>B3, B7</td></tr>
   <tr><td><code>review_annotate</code></td><td>Jelölést vagy megjegyzést tesz egy meglévő tételre új kör nélkül.</td><td>A5</td></tr>
   <tr><td><code>review_withdraw</code></td><td>Visszavon egy tételt, amelyre már nincs szükség.</td><td>A13</td></tr>
   <tr><td><code>decisions_search</code></td><td>Keres a korábbi döntések között.</td><td>B4</td></tr>
@@ -1571,28 +1535,25 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --&gt; B{"Az útvonal engedélyezett mappában van, és olvasható?"}
     B --&gt;|nem| X(["Hiba az útvonallal. Semmi nem jön létre"])
-    B --&gt;|igen| C{"Melyik üzemmód?"}
-    C --&gt;|standalone| D["Az MCP ellenőrzi a zipet, kicsomagolja, és a saját tárolójába teszi"]
-    C --&gt;|szerver mód| E["Az MCP feltölti a szervernek"]
-    E --&gt; F["A szerver ellenőrzi a zipet, kicsomagolja, és a közös tárolóba teszi"]
-    D --&gt; G{"A zip átment az ellenőrzésen?"}
-    F --&gt; G
+    B --&gt;|igen| E["Az MCP feltölti a szervernek"]
+    E --&gt; F["A szerver ellenőrzi a zipet"]
+    F --&gt; G{"A zip átment az ellenőrzésen?"}
     G --&gt;|nem| Y(["Hiba az okkal: melyik fájl, melyik szabály. Semmi nem jön létre"])
-    G --&gt;|igen| H(["A fájlok a tárolóban vannak, a tétel létrejöhet"])</pre></div>
+    G --&gt;|igen| H(["A szerver kicsomagolja, a fájlok a közös tárolóban vannak, a tétel létrejöhet"])</pre></div>
 <h3>Hogyan nevezi meg a hívás a zip fájljait</h3>
 <p>A zipben nincs külön leírófájl. A hívás mezői nevezik meg a fájlokat a zipen belüli útvonalukkal, és a hívás mondja meg mindegyikről, melyik oldal, melyik szélesség, melyik javaslat. <span class="src invented">mi találtuk ki</span></p>
 <p><strong>User story.</strong> A 27-es munkás a termékkártya régi és új állapotát öt szélességen fényképezte le, ez tíz kép. Tíz fájl egynél több, ezért egy zipbe teszi őket: <code>regi/390.png</code>, <code>uj/390.png</code>, és így tovább 1280-ig. A <code>review_send</code> hívásban az <code>upload</code> mező a zip útvonala, a <code>sides</code> mező pedig azt mondja: a „Régi” oldal 390-es képe a <code>regi/390.png</code>, az „Új” oldalé az <code>uj/390.png</code>. Ha a hívás olyan nevet mond, amely nincs a zipben, hibát kap a névvel, és nem jön létre tétel.</p>
 <h3>Amit a zipről ellenőrizni kell</h3>
-<p>A zip kívülről jön, ezért kicsomagolás előtt ellenőrzés kell. Standalone módban az MCP végzi, szerver módban a szerver. <span class="src invented">mi találtuk ki</span></p>
+<p>A zip kívülről jön, ezért kicsomagolás előtt ellenőrzés kell. A szerver végzi. <span class="src invented">mi találtuk ki</span></p>
 <ul>
   <li><strong>Egy fájl sem kerülhet a célmappán kívülre.</strong> Abszolút útvonal és felfelé mutató útvonal (<code>../</code>) hibát ad.</li>
   <li><strong>Hivatkozás (symlink) nem lehet benne.</strong></li>
-  <li><strong>A kicsomagolt méret és a fájlok száma korlátos.</strong> A határértékeket az eszköz leírása mondja meg az agentnek. Az értékük még nincs eldöntve.</li>
+  <li><strong>A kicsomagolt méretre és a fájlok számára nincs korlát.</strong> A szerver a saját rendszereidben fut, ezért az első változat nem védi magát túl nagy csomag ellen.</li>
   <li><strong>Ha bármi megbukik, semmi nem jön létre.</strong> A hiba megnevezi a fájlt és a szabályt.</li>
 </ul>
 
 <h2>review_send</h2>
-<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvas, tárol, szerver módban feltölt.</p>
+<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás azonnal visszatér, nem várja meg a döntésedet. <span class="src decided">döntötted</span></p>
 <div class="wide">
 <table>
   <tr><th>Mező</th><th>Tartalom</th></tr>
@@ -1640,20 +1601,21 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>Zip szabály.</strong> Több fájl vagy 2 MB fölötti fájl zip nélkül hibát ad.</li>
   <li><strong>Szélesség.</strong> Megméri a kép valós szélességét. Ha eltér a megadottól, figyelmeztet: „320-nak jelölve, 400 képpontnak mérve”. A tétel létrejön, de a figyelmeztetést te is látod a kép fölött.</li>
-  <li><strong>Kor.</strong> Jelzi, ha a kép régebbi annál a commitnál, amelyet mutatnia kellene. A mérés pontos módja nyitott kérdés.</li>
+  <li><strong>Kor.</strong> Jelzi, ha a kép régebbi annál a commitnál, amelyet mutatnia kellene. A mérés módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
   <li><strong>Korábbi döntés.</strong> Ha ugyanarról az oldalról már döntöttél, a döntést visszaadja, hogy az agent ne kérdezze meg újra.</li>
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
 </ul>
 
-<h2>review_wait</h2>
+<h2>review_get</h2>
+<p>Az agent ezzel nézi meg, döntöttél-e. A hívás azonnal visszatér, akkor is, ha még nem döntöttél. Olyan eszköz, amely a döntésedig nyitva tartja a hívást, nincs. <span class="src decided">döntötted</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["review_wait hívás"] --&gt; B{"Van már új válasz a tételen?"}
-    B --&gt;|igen| R(["Azonnal visszaadja"])
-    B --&gt;|nem| C["Vár, és rendszeresen haladásjelzést küld"]
-    C --&gt; D{"Mi történik?"}
-    D --&gt;|döntesz| R
-    D --&gt;|megjegyzést írsz döntés nélkül| R
-    D --&gt;|az agent megszakítja, vagy lejár az idő| T(["Visszaadja: még vár. Az agent később review_get hívással kérdez rá"])</pre></div>
+    A["review_get hívás"] --&gt; B{"Van tétel azonosító?"}
+    B --&gt;|nincs| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
+    B --&gt;|van| C{"A tétel létezik?"}
+    C --&gt;|nem| X(["Hiba az okkal"])
+    C --&gt;|igen| D{"Döntöttél már?"}
+    D --&gt;|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések a kivágott képek útvonalával"])
+    D --&gt;|nem| T(["Azonnal visszaadja: még rád vár, a döntés nélkül írt megjegyzéseiddel"])</pre></div>
 <p><strong>Amit visszaad, ha döntöttél:</strong></p>
 <ul>
   <li>a döntés azonosítóját és kimenetét (elfogadva, elfogadva változtatással, elutasítva),</li>
@@ -1662,10 +1624,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>a jelöléseidet: melyik képen, hol, mit írtál hozzá, és a kivágott képrészlet fájlútvonalát, amelyet az agent meg tud nyitni,</li>
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Szerver módban a kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
-
-<h2>review_get</h2>
-<p>Ugyanazt adja, mint a <code>review_wait</code>, de nem vár. Azonosító nélkül a hívó session összes tételét sorolja fel állapottal. Erre akkor van szükség, ha a várakozás megszakadt, vagy az agent közben mással haladt.</p>
+<p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
+<p><strong>Azonosító nélkül</strong> a hívó session összes tételét sorolja fel állapottal.</p>
+<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. A kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
+<p>Hogy az agent mikor kérdez rá, azt ő dönti el a munkája szerint. A <a href="#skill">skill</a> annyit ír elő, hogy ne várjon, és ne kérdezze meg ugyanazt a beszélgetésben.</p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
@@ -1675,24 +1637,19 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>decisions_search</h2>
 <p>Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont. A <a href="#skill">skill</a> előírja, hogy az agent kérdés előtt hívja meg.</p>
-<p>Amit talál, az üzemmódtól függ. Szerver módban minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél. Standalone módban csak annak az MCP-nek a döntései között, mert nincs átjárás.</p>
+<p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>desk_open</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["desk_open hívás"] --&gt; M{"Melyik üzemmód?"}
-    M --&gt;|standalone| L["A cím az MCP saját helyi címe"]
-    M --&gt;|szerver mód| R["A cím a szerver címe"]
-    L --&gt; D{"Nyitva van már az önálló ablak?"}
-    R --&gt; D
+    A["desk_open hívás"] --&gt; D{"Nyitva van már az önálló ablak?"}
     D --&gt;|igen| E(["Az ablak a kért tételre vált, és előre jön"])
     D --&gt;|nem| F{"Van Chrome a gépen?"}
-    F --&gt;|igen| G(["Keret nélküli Chrome-ablak nyílik a kért tételen, a bővítménnyel"])
+    F --&gt;|igen| G(["Keret nélküli Chrome-ablak nyílik a szerver címén, a kért tételen, a bővítménnyel"])
     F --&gt;|nem| H(["Hiba: a Review Desk felülete Chrome-ot kíván"])</pre></div>
 <p>Erre akkor van szükség, ha azt mondod az agentnek: „nyisd meg a várólistát”. A <code>review_send</code> magától is megnyitja az ablakot, ha még nincs nyitva.</p>
 
 <h2>submissions_list</h2>
 <p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül a nem hozzárendelteket, szűrővel egy munkamenet vagy egy issue beküldéseit. Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. <span class="src decided">döntötted</span> az agent lekérdezheti a nem hozzárendelteket. A mezők: <span class="src invented">mi találtuk ki</span></p>
-<p>Csak szerver módban ad eredményt, mert standalone módban nincs beküldés.</p>
 
 <h2>submission_assign</h2>
 <p>Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel. <span class="src decided">döntötted</span> az agent utólag beállíthatja, mihez tartozik.</p>
@@ -1705,10 +1662,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     E --&gt; F["submission_assign: megadja a munkamenetet vagy az issue-t"]
     D --&gt; G(["A beküldés a Hozzárendelt csoportba kerül"])
     F --&gt; G</pre></div>
-<p>Hogy az agent átírhat-e egy már hozzárendelt beküldést, nincs eldöntve. A prototípusban a hozzárendelt beküldés nem rendelhető át. <span class="src invented">mi találtuk ki</span></p>
+<p>A már hozzárendelt beküldés nem rendelhető át, az agent sem írhatja át. <span class="src invented">mi találtuk ki</span>: átrendelést senki nem kért. A prototípus így működik.</p>
 
 <h2>Amit az agent nem lát</h2>
-<p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a tároló oldal címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>
+<p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a szerver címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>Amit a lista szándékosan nem tartalmaz</h2>
 <ul>
@@ -1721,7 +1678,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </section>
 <section id="folyamatok">
 <h1>Folyamatok</h1>
-<p class="lede">Egy tétel útja a beküldéstől a döntésig, lépésenként. Mindenhol az áll, mit csinál a program, és mit csinálsz te. A folyamatok javaslatok: <span class="src invented">mi találtuk ki</span> a követelményekből. Az ábrákon a „Review Desk” standalone módban az MCP, szerver módban az MCP és mögötte a szerver. Ahol a két üzemmód eltér, ott külön áll.</p>
+<p class="lede">Egy tétel útja a beküldéstől a döntésig, lépésenként. Mindenhol az áll, mit csinál a program, és mit csinálsz te. A folyamatok javaslatok: <span class="src invented">mi találtuk ki</span> a követelményekből. Az ábrákon a „Review Desk” az MCP és mögötte a szerver.</p>
 
 <h2>1. Az agent beküld egy tételt</h2>
 <div class="diagram"><pre class="mermaid">sequenceDiagram
@@ -1747,7 +1704,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>A munkás meghívja a <code>review_send</code> eszközt: a kérdés „Az új elrendezésben az ár a kártya alján áll. Elfogadod?”, a zip útvonala, két oldal öt-öt képpel, két javaslat, két jelölés.</li>
   <li>A Review Desk ellenőrzi és kicsomagolja a zipet, megméri a tíz képet, és visszaadja: a 390-es kép rendben, korábbi döntés ugyanerről az oldalról: „Az ár rossz helyen van, nem csak a mérete a gond”.</li>
   <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. Ha nyitva van, értesítést kapsz, és a Várakozók számlálója eggyel nő. Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
-  <li>A munkás meghívja a <code>review_wait</code> eszközt, és vár.</li>
+  <li>A munkás nem vár a válaszodra: a hívás azonnal visszatért, és ő a következő feladatával halad.</li>
 </ol>
 
 <h2>2. Döntesz, és az agent megkapja</h2>
@@ -1756,14 +1713,16 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     participant RD as Review Desk
     participant AP as App ablak
     participant TE as Te
-    AG-&gt;&gt;RD: review_wait (tétel azonosító)
-    loop amíg nincs válasz
-        RD--&gt;&gt;AG: haladásjelzés (vár, mióta)
-    end
+    AG-&gt;&gt;RD: review_send (kérdés, fájl, javaslatok, jelölések)
+    RD--&gt;&gt;AG: azonosító, azonnal
+    AG-&gt;&gt;AG: dolgozik tovább máson
+    AG-&gt;&gt;RD: review_get (tétel azonosító)
+    RD--&gt;&gt;AG: még rád vár
     TE-&gt;&gt;AP: jelölést rajzol, megjegyzést ír
     TE-&gt;&gt;AP: Elfogadom változtatással
     AP-&gt;&gt;RD: döntés mentése
     RD-&gt;&gt;RD: a jelölt részletek kivágása képként
+    AG-&gt;&gt;RD: review_get (tétel azonosító)
     RD--&gt;&gt;AG: döntés, megjegyzések, jelölések a kivágott képek útvonalával
     AG-&gt;&gt;AG: dolgozik a változtatáson
     AG-&gt;&gt;RD: review_send ugyanarra a tételre (új kör)</pre></div>
@@ -1772,13 +1731,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>A két állapotot egymás mellett látod, a két jelöléssel. A szélességváltón átkattintasz 1280-ra.</li>
   <li>Egérrel keretet húzol a Kosárba gomb köré, és beírod: „a gomb lóg ki a kártyából ezen a szélességen”.</li>
   <li>Kiválasztod az „Elfogadom az újat” javaslatot, a megjegyzésbe ezt írod: „mehet, de a gombot javítsd 1280-on”, és megnyomod az „Elfogadom változtatással” gombot.</li>
-  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, kivágja a keretezett részletet, és a munkás várakozó hívása visszatér.</li>
-  <li><strong>A munkás ezt kapja:</strong> a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
+  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, és kivágja a keretezett részletet. A döntés a szerveren vár a munkásra.</li>
+  <li><strong>A munkás ezt kapja,</strong> amikor a <code>review_get</code> eszközzel rákérdez: a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
   <li><strong>Te közben:</strong> a következő várakozó tételen vagy, az app magától odalépett.</li>
   <li>A munkás javít, újra fényképez, és új kört küld ugyanarra a tételre: „a gomb 1280-on a kártyán belül van”. A tétel újra rád vár, a Körök alatt ott az előző kör a megjegyzéseddel.</li>
 </ol>
 
-<p><strong>Ami az üzemmódtól függ.</strong> Standalone módban a zipet az MCP csomagolja ki helyben, és az ablak ennek az egy sessionnek a tételeit mutatja. Szerver módban az MCP feltölti a zipet a szervernek, és a tétel a közös listára kerül a többi session tételei mellé. A fájl útját az <a href="#eszkozok">MCP eszközök</a> lap ábrája mutatja.</p>
+<p><strong>A fájl útja.</strong> Az MCP feltölti a zipet a szervernek, és a tétel a közös listára kerül a többi session tételei mellé. Az ábrája az <a href="#eszkozok">MCP eszközök</a> lapon van.</p>
+<p><strong>Miért nem vár az agent.</strong> Nem kell rögtön válaszolnod, a felület erre való. Ezért nincs olyan hívás, amely a döntésedig nyitva marad: a döntésed a szerveren vár, és az agent akkor kérdez rá, amikor szüksége van rá. <span class="src decided">döntötted</span></p>
 
 <h2>3. A tétel állapotai</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
@@ -1791,21 +1751,26 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     D --&gt;|az agent visszavonja| E
     B --&gt;|megjegyzést írsz döntés nélkül| B</pre></div>
 <ul>
-  <li><strong>Rád vár.</strong> A Várakozók listában van. Az agent vár, vagy mással halad.</li>
+  <li><strong>Rád vár.</strong> A Várakozók listában van. Az agent közben mással halad.</li>
   <li><strong>Az agentre vár.</strong> Változtatást kértél vagy elutasítottad. A tétel lekerül a listádról, amíg az agent új kört nem küld.</li>
   <li><strong>Eldöntve.</strong> Elfogadtad. A Döntések között megtalálod.</li>
   <li><strong>Felülírva.</strong> Az agent visszavonta, mert már nem időszerű, például egy másik tétel váltotta fel. A körei és a döntései megmaradnak.</li>
 </ul>
-<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent pedig megkapja a kérdésedet, és megjegyzéssel vagy jelöléssel válaszol.</p>
+<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent pedig a következő lekérdezésnél megkapja a kérdésedet, és megjegyzéssel vagy jelöléssel válaszol.</p>
 
 <h2>4. Sorozat átnézése</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["Megnyitod a sorozatot: 26 kép egy oszlopban"] --&gt; B["Lépsz a képek között a nyíl billentyűkkel"]
     B --&gt; C{"Rendben van a kép?"}
-    C --&gt;|igen, A billentyű| D["A kép zöld jelet kap"]
+    C --&gt;|igen, A billentyű| Q{"Van a képen saját jelölésed vagy megjegyzésed?"}
+    Q --&gt;|nincs| D["A kép zöld jelet kap"]
+    Q --&gt;|van| R["Kérdés: törlöd a kép megjegyzését és a jelöléseidet?"]
+    R --&gt;|Törlöm| D
+    R --&gt;|Mégse| K["Minden marad, a kép jelzése nem változik"]
     C --&gt;|nem, X billentyű| E["Keretet húzol a hibára, és megjegyzést írsz hozzá, vagy az egész képhez írsz megjegyzést"]
     D --&gt; F{"Van még jelöletlen kép?"}
     E --&gt; F
+    K --&gt; F
     F --&gt;|igen, és nézni akarod| B
     F --&gt;|igen, de a többi jó| G["A többi rendben gomb"]
     F --&gt;|nem| H["Lezárás gomb"]
@@ -1820,6 +1785,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>A program ekkor:</strong> egy döntést rögzít: „25 rendben, 1 változtatás kell”, az oldal nevével, a jelölésed számával és szövegével.</li>
   <li><strong>A munkás ezt kapja:</strong> egy választ a 26 képre, benne azt az egyet, amelyen dolgoznia kell.</li>
 </ol>
+<p><strong>Ha egy megjelölt képre mégis „Rendben” jelzést adsz,</strong> a felület előbb megkérdezi: „Törlöd a kép megjegyzését és 1 jelölését?”. A „Törlöm” gombbal a megjegyzés és a saját jelöléseid törlődnek, és a kép „Rendben” lesz. A „Mégse” gombbal minden marad. Az agent jelölései mindkét esetben megmaradnak. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></p>
 
 <h2>5. HTML tétel megnyitása</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
@@ -1845,11 +1811,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Az agent olyan fájlt küld, amely nem olvasható.</td><td>A hívás hibát ad vissza az útvonallal, tétel nem jön létre.</td><td>Semmit, te ebből nem látsz semmit.</td></tr>
   <tr><td>Az agent több fájlt vagy 2 MB fölötti fájlt küld zip nélkül.</td><td>A hívás hibát ad vissza: zipben kell átadni. Tétel nem jön létre.</td><td>Semmit.</td></tr>
   <tr><td>A zip megbukik az ellenőrzésen, például egy fájlja a célmappán kívülre mutat.</td><td>A hívás hibát ad vissza a fájl nevével és a szabállyal. Semmi nem csomagolódik ki, tétel nem jön létre.</td><td>Semmit.</td></tr>
-  <tr><td>Szerver módban a szerver nem érhető el.</td><td>Az eszközök hibát adnak az okkal. Az MCP nem vált át magától standalone módra.</td><td>Az agent megmondja neked, hogy a szerver nem érhető el. Elindítod vagy kijavítod a címét.</td></tr>
+  <tr><td>A szerver nem érhető el, vagy az MCP nem kapott szervercímet.</td><td>Az eszközök hibát adnak az okkal.</td><td>Az agent megmondja neked, mi a hiba. Elindítod a szervert, vagy kijavítod a címét a <code>.mcp.json</code> fájlban.</td></tr>
   <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
-  <tr><td>Az agent várakozása megszakad, mielőtt döntenél.</td><td>A tétel megmarad, rád vár tovább. A döntésed a tárolóba kerül.</td><td>Döntesz, amikor ráérsz. Az agent a következő lekérdezésnél megkapja.</td></tr>
-  <tr><td>A session véget ér, mielőtt döntenél, szerver módban.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. A döntés a Döntések között lesz, és egy új session a kereséssel megtalálja.</td></tr>
-  <tr><td>A session véget ér, mielőtt döntenél, standalone módban.</td><td>Az MCP a sessionnel együtt leáll, így a nyitott ablak mögött már nincs, ami mentsen. A tároló a lemezen megmarad. Hogy egy következő session megnyitja-e, az <a href="#nyitott">nyitott döntés</a>.</td><td>Az ablak jelzi, hogy a session véget ért, és ebben az ablakban már nem tudsz dönteni.</td></tr>
+  <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. A döntés a Döntések között lesz, és egy új session a kereséssel megtalálja.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
 </table>
 </div>
@@ -1870,8 +1834,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>Miért vékony</h2>
 <ul>
-  <li><strong>A korlátok az eszközök leírásában állnak, nem a skillben.</strong> Hogy mekkora zip küldhető és honnan olvashat az MCP, azt az eszköz leírása mondja, a beállított értékkel. A skill ezeket nem ismétli, így nem avulhat el.</li>
-  <li><strong>Az üzemmód nem szerepel a skillben.</strong> Az agent ugyanazokat az eszközöket hívja standalone és szerver módban, ezért a skillnek nem kell tudnia, melyikben fut.</li>
+  <li><strong>A korlátok az eszközök leírásában állnak, nem a skillben.</strong> Hogy mikor kell zip, és honnan olvashat az MCP, azt az eszköz leírása mondja, a beállított értékkel. A skill ezeket nem ismétli, így nem avulhat el.</li>
   <li><strong>A skill azt mondja meg, amit az eszköz leírása nem tud:</strong> mikor küldj, mit ne kérdezz újra, hogyan olvasd a választ.</li>
 </ul>
 
@@ -1886,13 +1849,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     E --&gt; F{"Figyelmeztetést adott vissza?"}
     F --&gt;|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
     G --&gt; F
-    F --&gt;|nem| H["review_wait"]
-    H --&gt; I{"Mit kaptál?"}
+    F --&gt;|nem| H["Nem vársz a válaszra, mással haladsz"]
+    H --&gt; N["review_get, amikor szükséged van a döntésre"]
+    N --&gt; I{"Mit kaptál?"}
+    I --&gt;|a user még nem döntött| H
     I --&gt;|elfogadva| J(["Kész, a döntés azonosítóját leírod, ahol hivatkozni kell rá"])
     I --&gt;|változtatás vagy elutasítás| K["A megjegyzések és a kivágott jelölések szerint dolgozol"]
     K --&gt; L["review_send ugyanarra a tételre, a változás egy mondatával"]
-    L --&gt; F
-    I --&gt;|még vár| M(["Mással haladsz, később review_get"])</pre></div>
+    L --&gt; F</pre></div>
 
 <h2>A skill tervezett szövege</h2>
 <p>Az agent angolul kapja, a magyar fordítása alatta áll. Ez a tervezet: <span class="src invented">mi találtuk ki</span>, a szabályok mellett áll, melyik megfigyelésből jön.</p>
@@ -1945,8 +1909,10 @@ description: &gt;-
 7. Many similar pictures go into one batch review, not into many reviews.
 8. Read the warnings in the result. A width mismatch or a stale picture
    means the picture is wrong: retake it and send a new round.
-9. Wait with review_wait. When it returns a decision, read the note word by
-   word and open every cropped mark the user made.
+9. Do not wait for the answer. review_send returns at once, so go on with
+   other work. When you need the decision, call review_get. When it returns
+   a decision, read the note word by word and open every cropped mark the
+   user made.
 10. After changes requested: fix, retake, and send a new round to the same
    review with one sentence that says what changed.
 11. Cite the decision id wherever you record why something is the way it is.
@@ -1959,9 +1925,9 @@ description: &gt;-
 - An upload refused. More than one file without a zip, or a name in the
   call that is not in the zip, creates nothing. Fix the zip or the name and
   send again.
-- Asking while a review waits. If review_wait returned "still waiting", do
-  not ask the same thing in the chat. Go on with other work and use
-  review_get later.
+- Asking while a review waits. If review_get says the user has not decided
+  yet, do not ask the same thing in the chat. Go on with other work and
+  call review_get again later.
 
 ## Verification
 - After review_send: the result has an id and no warnings.
@@ -2026,9 +1992,10 @@ description: &gt;-
 8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése vagy
    egy elavult kép azt jelenti, hogy a kép hibás: készítsd el újra, és
    küldj új kört.
-9. Várj a review_wait eszközzel. Amikor döntést ad vissza, olvasd el a
-   megjegyzést szóról szóra, és nyisd meg a user minden jelölésének
-   kivágott képét.
+9. Ne várj a válaszra. A review_send azonnal visszatér, ezért haladj más
+   munkával. Amikor szükséged van a döntésre, hívd a review_get eszközt.
+   Amikor döntést ad vissza, olvasd el a megjegyzést szóról szóra, és
+   nyisd meg a user minden jelölésének kivágott képét.
 10. Kért változtatás után: javíts, készíts új képet, és küldj új kört
    ugyanahhoz a tételhez, egy mondattal, amely megmondja, mi változott.
 11. Hivatkozz a döntés azonosítójára mindenhol, ahol rögzíted, miért olyan
@@ -2043,9 +2010,9 @@ description: &gt;-
 - Visszautasított feltöltés. Egynél több fájl zip nélkül, vagy a hívásban
   egy olyan név, amely nincs a zipben, semmit nem hoz létre. Javítsd a
   zipet vagy a nevet, és küldd újra.
-- Kérdezés, miközben egy tétel vár. Ha a review_wait azt adta vissza, hogy
-  „still waiting” (még vár), ne kérdezd meg ugyanazt a chatben. Haladj más
-  munkával, és később használd a review_get eszközt.
+- Kérdezés, miközben egy tétel vár. Ha a review_get azt mondja, hogy a
+  user még nem döntött, ne kérdezd meg ugyanazt a chatben. Haladj más
+  munkával, és később hívd újra a review_get eszközt.
 
 ## Ellenőrzés
 - A review_send után: az eredményben van azonosító, és nincs
@@ -2064,6 +2031,7 @@ description: &gt;-
   <tr><td>A HTML mindig zipben megy, nem linkként és nem képként.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a működése a képen nem látszott.</td></tr>
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
+  <tr><td>Ne várj a válaszra, haladj más munkával, és a <code>review_get</code> eszközzel kérdezz rá.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
   <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
   <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>
@@ -2200,10 +2168,10 @@ description: &gt;-
 <ul>
   <li><strong>Két oszlop üres.</strong> Egyik elolvasott oldal sem ír videó átnézésről, és arról sem, hogy az agent maga jelölne meg helyet azon a képen, amelyet az ember néz. A will-kosar fában mindkettőre volt igény.</li>
   <li><strong>A legközelebbi rokonok fele-fele megoldások.</strong> A screenbook tud képet összevetni és döntést megőrizni, de nincs várólistája. A Plannotator tud várólistát és több sessiont, de képet nem vet össze.</li>
-  <li><strong>A válasz visszajuttatására két iskola van.</strong> Az Agentation és a hitloop várakozó eszközhívást használ (300 másodperc, illetve 15 perc felső határral). A Plannotator a Claude Code újabb verzióiban lezárja a kört, és a döntést később üzenetként juttatja el.</li>
+  <li><strong>A válasz visszajuttatására két iskola van.</strong> Az Agentation és a hitloop várakozó eszközhívást használ (300 másodperc, illetve 15 perc felső határral). A Plannotator a Claude Code újabb verzióiban lezárja a kört, és a döntést később üzenetként juttatja el. A Review Desk egyiket sem követi: az agent nem vár, hanem lekérdezi a döntést. <span class="src decided">döntötted</span></li>
   <li><strong>A képösszehasonlító MCP szerverek az agentnek mérnek, nem neked mutatnak.</strong> Különbségképet és számot adnak vissza az agentnek. Emberi átnéző felületről egyik oldala sem ír.</li>
 </ul>
-<p>Ezért a javaslat a saját építés. Az átvétel lehetősége és az érvei a <a href="#nyitott">Nyitott döntések</a> lapon állnak.</p>
+<p>Ezért a terv saját építés: saját MCP, saját shadcn felülettel. <span class="src asked">kérted</span></p>
 
 <h2>Amit a kutatás nem ért el</h2>
 <ul>
@@ -2216,160 +2184,38 @@ description: &gt;-
 </section>
 <section id="nyitott">
 <h1>Nyitott döntések</h1>
-<p class="lede">Ahol a te döntésed kell. Mindegyiknél ott az ajánlás és az oka. Amíg nem döntesz, a terv az ajánlást követi, és semmi nem épül meg belőle.</p>
+<p class="lede">Jelenleg nincs nyitott döntés. Ez a lap azt sorolja fel, ami eldőlt, azt, amit az első megvalósítási lépésben ki kell mérni, és azt, ami a repóból még hiányzik.</p>
 
-<h2>Amit neked kell eldöntened</h2>
-
-<div class="card">
-  <h3>1. Saját építés vagy egy meglévő eszköz átvétele</h3>
-  <p><strong>Ajánlás:</strong> saját építés.</p>
-  <ul>
-    <li><strong>Miért:</strong> az <a href="#elozmenyek">Előzmények</a> táblázatának tizenkét sora közül egyik sem ad együtt képösszevetést, agent által tett jelölést, videót, várólistát és döntéslistát. A felületre vonatkozó shadcn szabályod is saját felületet kíván.</li>
-    <li><strong>A másik út:</strong> a Plannotator átvétele és bővítése (Apache 2.0 vagy MIT licenc, van várólistája és több sessiont kezel). Ellene szól: nincs benne képösszevetés, a felülete nem shadcn, és a bővítés egy idegen kódbázis megismerésével kezdődik.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>2. Hogyan jusson vissza a döntésed az agenthez</h3>
-  <p><strong>Ajánlás:</strong> várakozó eszközhívás haladásjelzéssel, mellette lekérdező eszköz tartaléknak.</p>
-  <ul>
-    <li><strong>Miért:</strong> minden Claude Code verzióban működik, nem kell hozzá kísérleti kapcsoló, és az agent ugyanabban a hívásban kapja meg a választ, amelyben kérdezett.</li>
-    <li><strong>Ára:</strong> amíg vár, az a session nem dolgozik máson, hacsak a hívás két perc után háttérbe nem kerül. <span class="src unverified">ellenőrizetlen</span></li>
-  </ul>
-  <div class="wide">
-  <table>
-    <tr><th>Másik út</th><th>Mit adna</th><th>Miért nem ez az első</th><th>Forrás</th></tr>
-    <tr><td>MCP tasks</td><td>A hívás azonnal visszatér, a válasz később érkezik, a session közben dolgozik.</td><td>Claude Code 2.1.304 vagy újabb kell hozzá, és az új protokollváltozat. A stdio szerver leáll, amikor a session kilép. Az első megvalósítási lépésben érdemes kimérni, mert ha megbízható, ez a jobb.</td><td><span class="src measured">igazolt</span></td></tr>
-    <tr><td>Channels</td><td>A szerver maga tol eseményt a futó sessionbe.</td><td>Kutatási előzetes, külön kapcsolóval és engedélylistával. A szintaxisa változhat.</td><td><span class="src measured">igazolt</span></td></tr>
-    <tr><td>A kör lezárása, majd üzenet</td><td>Az agent befejezi a kört, a döntés később új üzenetként érkezik.</td><td>Így dolgozik a Plannotator. Egy forrás írja le, a működését nem mértük.</td><td><span class="src unverified">ellenőrizetlen</span></td></tr>
-    <tr><td>Üzenet a session saját csatornáján</td><td>Az MCP közvetlenül a sessionnek ír.</td><td>Nem tudni, megkapja-e egy MCP szerver a session címét.</td><td><span class="src unverified">ellenőrizetlen</span></td></tr>
-    <tr><td>Csak lekérdezés</td><td>A legegyszerűbb.</td><td>Az agentnek kell észben tartania, hogy rákérdezzen, és addig nem tudja, hogy válaszoltál.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
-  </table>
-  </div>
-</div>
-
-<div class="card">
-  <h3>3. Kerüljön-e a döntés magától a Linearbe</h3>
-  <p><strong>Ajánlás:</strong> első körben nem. A döntés azonosítója hivatkozható, és az agent írja be oda, ahová kell.</p>
-  <ul>
-    <li><strong>Miért:</strong> a fában 442 Linear médiaművelet volt, tehát az igény valós. De az automatikus írás egy külső rendszerbe külön engedélyt és külön hibakezelést kér, és a terv enélkül is teljes.</li>
-    <li><strong>A másik út:</strong> a döntés rögzítésekor a szerver megjegyzést ír az issue-ra a képpel és a döntéssel.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>4. Meddig őrizze meg a képeket</h3>
-  <p><strong>Ajánlás:</strong> a döntéseket korlátlan ideig, a képeket addig, amíg kézzel nem törlöd. A beállítások között egy „régebbi, mint 90 nap” takarítás legyen, amelyet te indítasz.</p>
-  <ul>
-    <li><strong>Miért:</strong> a fában három nap alatt 2 515 médiafájl készült. Ez sok, de a döntés a kép nélkül keveset ér, ha később vissza akarod nézni, mit hagytál jóvá.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>5. Hogyan települjön az MCP</h3>
-  <p><strong>Ajánlás:</strong> Claude Code pluginként, ahogy a mi-artifacts.</p>
-  <ul>
-    <li><strong>Miért:</strong> a plugin egy lépésben köti be az MCP-t minden sessionbe, és a skill az MCP-vel együtt frissül. Szerver módban a szerver címe a plugin beállításából kerül az indítási paraméterbe.</li>
-    <li><strong>A másik út:</strong> projektenként egy sor a <code>.mcp.json</code> fájlban, a szerver címével.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>6. Standalone módban meddig él a tároló</h3>
-  <p>Standalone módban az MCP helyben ment, és nincs átjárás az MCP-k között. Nincs eldöntve, hogy egy később induló MCP megnyithatja-e egy korábbi tárolóját. Amíg nem döntesz, a terv a szigorúbb olvasatot követi: minden MCP-indítás saját tárolót kap.</p>
-  <p><strong>User story.</strong> Hétfőn egy session három döntést kér tőled a kosár oldalról. Kedden új sessiont indítasz ugyanabban a projektben, és az agent megkérdezi a <code>decisions_search</code> eszközt, döntöttél-e már a kosár oldalról.</p>
-  <div class="wide">
-  <table>
-    <tr><th>Lehetőség</th><th>Mit kap a keddi session</th><th>Ára</th></tr>
-    <tr><td><strong>Indításonként saját tároló</strong> (a terv most ezt követi)</td><td>Semmit. A hétfői döntések a lemezen vannak, de senki nem nyitja meg őket.</td><td>A B4 követelmény (az agent lekérdezi a korábbi döntéseket) standalone módban csak egy sessionön belül teljesül.</td></tr>
-    <tr><td><strong>Projektmappánként egy tároló</strong> (ajánlás)</td><td>A három hétfői döntést.</td><td>Ha két session egyszerre fut ugyanabban a projektmappában, ugyanazt a tárolót látják. Ez átjárás, amit standalone módban nem kértél.</td></tr>
-  </table>
-  </div>
-  <p><strong>Ajánlás:</strong> projektmappánként egy tároló, mert különben a döntéseid a session végével elérhetetlenné válnak. Ha a teljes elkülönítés fontosabb, marad az indításonkénti tároló, és a közös emlékezetre a szerver mód való. <span class="src invented">mi találtuk ki</span></p>
-</div>
-
-<div class="card">
-  <h3>7. Szerver módban ki léphet be</h3>
-  <p>A szerver bárhová telepíthető. Egy hálózaton elérhető szerver a képernyőképeidet és a döntéseidet tárolja, ezért belépés nélkül nem maradhat.</p>
-  <p><strong>Ajánlás:</strong></p>
-  <ul>
-    <li><strong>Az MCP kulccsal lép be.</strong> A kulcsot környezeti változóból olvassa, nem az indítási paraméterből, mert a paraméterek a gép folyamatlistájában látszanak. A szerver címe indítási paraméter marad. <span class="src decided">döntötted</span></li>
-    <li><strong>A böngésző egyszer lép be,</strong> és utána a szerver megjegyzi.</li>
-    <li><strong>A helyi gépen kívül csak titkosított kapcsolaton szolgál ki.</strong></li>
-    <li><strong>Egy emberrel számol:</strong> te vagy az egyetlen, aki dönt. Több ember és jogosultsági szintek nincsenek a tervben.</li>
-  </ul>
-  <p><strong>A másik út:</strong> a szerver elé a saját belépési rendszeredet teszed, és a szerver maga nem kérdez. <span class="src invented">mi találtuk ki</span></p>
-</div>
-
-<div class="card">
-  <h3>8. A zip határértékei</h3>
-  <p><strong>Ajánlás:</strong> induló értéknek 100 MB kicsomagolt méret és 1 000 fájl, a szerver beállításában állítható.</p>
-  <ul>
-    <li><strong>Miért kell határ:</strong> egy kis zip kicsomagolva megtöltheti a lemezt.</li>
-    <li><strong>Miért ennyi:</strong> becslés, nem mérés. Egy lefordított HTML prototípus jellemzően néhány száz fájl, egy rövid képernyőfelvétel tíz MB-os nagyságrend. <span class="src invented">mi találtuk ki</span></li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>9. Jelölés billentyűzettel képen és szövegen</h3>
-  <p><strong>Ajánlás:</strong> az MCP megépítésekor készüljön el, a prototípusban nincs benne.</p>
-  <ul>
-    <li><strong>Mi megy ma:</strong> HTML oldalon a nyilakkal és az Enterrel is lehet jelölni. Képre területet rajzolni csak egérrel vagy érintéssel lehet, szövegrészt megjelölni csak kijelöléssel.</li>
-    <li><strong>Miért számít:</strong> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2</a> azt kéri, hogy ami húzással megy, az húzás nélkül is elérhető legyen.</li>
-    <li><strong>Egy lehetséges út:</strong> képen a keret négy sarkát nyilakkal lehet mozgatni, szövegen a változott részek egyenként megjelölhetők. <span class="src invented">mi találtuk ki</span></li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>10. Számítson-e a jelöléshez mentett szöveg az elem megtalálásakor</h3>
-  <p><strong>Ajánlás:</strong> a prototípusban maradjon így, az MCP-ben a szöveg tartalék legyen, ne kizáró ok.</p>
-  <ul>
-    <li><strong>Mi megy ma:</strong> a HTML jelölés az elem útvonalát követi. Az elem mentett szövegét a felület nem veti össze a mostanival. Ha az oldal úgy rendeződik át, hogy az útvonal egy másik elemre mutat, a jelölés arra kerül.</li>
-    <li><strong>A másik út:</strong> ha a mentett és a mostani szöveg eltér, a jelölés „Most nem látszik” jelzést kap.</li>
-    <li><strong>Ami ellene szól:</strong> a mintában az agent 1-es jelölése a kosár végösszegén ül, amelynek a szövege minden mennyiségváltásnál megváltozik. Szigorú összevetéssel ez a jelölés az első kattintás után eltűnne.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>11. Minden szélességen látsszon-e egy HTML jelölés</h3>
-  <p><strong>Ajánlás:</strong> maradjon így: a jelölés minden szélességen követi az elemét.</p>
-  <ul>
-    <li><strong>Mi megy ma:</strong> a 390 képponton tett jelölés 1280 képponton is ott van az elemén, a listában pedig ott áll, melyik szélességen készült.</li>
-    <li><strong>A másik út:</strong> a jelölés csak azon a szélességen látszik, amelyen készült.</li>
-    <li><strong>Mit jelent ez neked:</strong> ha a megjegyzésed csak a mobil nézetre igaz („ez a gomb mobilon lelóg”), a széles nézetben is ott lesz a kerete.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>12. Sorozat: hová kerüljön a fókusz egy megjegyzés mentése után</h3>
-  <p><strong>Ajánlás:</strong> maradjon a kép részletén, ahogy ma.</p>
-  <ul>
-    <li><strong>Mi megy ma:</strong> mentés vagy „Mégse” után a fókusz a kép részletére kerül. Innen az <kbd>A</kbd>, az <kbd>X</kbd> és a nyilak is azonnal működnek.</li>
-    <li><strong>A másik út:</strong> a fókusz a „Változtatni” gombra kerül. Ekkor a nyilak nem léptetnek másik képre, amíg a fókusz gombon áll.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h3>13. Számítson-e félkésznek az oldalpanel döntési megjegyzése és a hozzászólás</h3>
-  <p><strong>Ajánlás:</strong> igen, ugyanaz a megerősítő kérdés védje, mint a jelölés megjegyzését.</p>
-  <ul>
-    <li><strong>Mi megy ma:</strong> a jelölés és a sorozat megjegyzése félkésznek számít, ezért másik képernyőre váltás előtt a felület megkérdezi, eldobod-e. Az oldalpanel „Megjegyzés vagy kért változtatás” mezője és a „Megjegyzések” fül „Új megjegyzés” mezője nem számít annak: a beírt szöveg kérdés nélkül elvész, ha másik tételre lépsz. <span class="src measured">mértük</span> a döntés megjegyzésén.</li>
-    <li><strong>User story:</strong> a kosár oldal tételénél beírsz két mondatot a döntés megjegyzésébe, aztán megnyomod a <kbd>]</kbd> billentyűt, hogy megnézd a következő tételt. A felület átlép, és amikor visszajössz, a két mondat nincs meg.</li>
-    <li><strong>A másik út:</strong> marad így, mert a döntési megjegyzés rövid, és a kérdés minden tételváltásnál megjelenne, amint egy betűt beírtál.</li>
-  </ul>
+<h2>Ami eldőlt</h2>
+<div class="wide">
+<table>
+  <tr><th>Kérdés</th><th>Döntés</th><th>Forrás</th></tr>
+  <tr><td>Saját építés, vagy egy meglévő eszköz átvétele?</td><td>Saját építés: saját MCP, saját shadcn felülettel. A megnézett eszközöket az <a href="#elozmenyek">Előzmények</a> lap sorolja fel.</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>Hogyan jut vissza a döntésed az agenthez?</td><td>Aszinkron módon. Nincs a válaszodra váró hívás: a beküldés azonnal visszatér, az agent dolgozik tovább, és a <code>review_get</code> eszközzel nézi meg, döntöttél-e.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Milyen üzemmódban fut?</td><td>Csak szerver módban. Szerver nélküli, helyben tároló mód nincs.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut, a hozzáférést a hálózatod adja.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Van-e méretkorlát a zipre?</td><td>Nincs. A kicsomagolás előtti ellenőrzés megmarad: egy fájl sem kerülhet a célmappán kívülre.</td><td><span class="src invented">mi találtuk ki</span> a belépésről szóló döntésből: a szerver önvédelme nem része az első változatnak.</td></tr>
+  <tr><td>Hogyan települ az MCP?</td><td>Egy sor a projekt <code>.mcp.json</code> fájljában, a szerver címével indítási paraméterként. Külön telepítőcsomag nem készül.</td><td><span class="src decided">döntötted</span> a paramétert. <span class="src invented">mi találtuk ki</span> a többit: csomagot senki nem kért.</td></tr>
+  <tr><td>Kerül-e a döntés magától a Linearbe?</td><td>Nem. A döntés azonosítója hivatkozható, és az agent írja be oda, ahová kell.</td><td><span class="src invented">mi találtuk ki</span>: automatikus írást senki nem kért.</td></tr>
+  <tr><td>Meddig őrzi a képeket?</td><td>Semmi nem törlődik magától, és takarító funkció nem készül.</td><td><span class="src invented">mi találtuk ki</span>: takarítást senki nem kért.</td></tr>
+  <tr><td>Lehet-e egér nélkül keretet rajzolni képre és szövegrészt megjelölni?</td><td>Nem. Ehhez egér kell.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Hogyan találja meg a felület egy HTML jelölés elemét a futó oldalon?</td><td>Az elem útvonala alapján, minden szélességen. Az elem mentett szövegét nem veti össze a mostanival. Ha az útvonal nem talál elemet, az oldalon nincs keret, a listában „Most nem látszik” áll, és a jelölés mentett képe megmarad.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Védi-e a felület a döntés megjegyzésének és a hozzászólásnak a félkész szövegét?</td><td>Igen. Mielőtt másik képernyőre lépsz, megkérdez. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mi történik, ha a sorozat egy megjelölt képére „Rendben” jelzést adsz?</td><td>A felület megkérdezi, törlöd-e a kép megjegyzését és a saját jelöléseidet. Igenre törlődnek, és a kép „Rendben” lesz.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
+</table>
 </div>
 
 <h2>Amit az első megvalósítási lépésben ki kell mérni</h2>
-<p>Ezek nem a te döntéseid, hanem olyan feltételezések, amelyekre a terv épít, de nincs mögöttük elég forrás. Ha bármelyik megbukik, visszahozzuk neked a tartalék úttal.</p>
+<p>Ezek olyan feltételezések, amelyekre a terv épít, de nincs mögöttük elég forrás. Ha bármelyik megbukik, a tartalék úttal együtt visszakerül hozzád.</p>
 <div class="wide">
 <table>
   <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
   <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
-  <tr><td>A várakozó hívás haladásjelzéssel órákig életben marad.</td><td>Egy próbahívás 45 percig vár, 20 másodpercenként jelez.</td><td>MCP tasks, vagy rövidebb várakozás lekérdezéssel.</td></tr>
-  <tr><td>Szerver módban az MCP az időkorlátoknál ugyanúgy stdio szervernek számít.</td><td>Ugyanaz a próbahívás szerver módban.</td><td>Az MCP maga jelez haladást, nem a szerver jelzését adja tovább.</td></tr>
   <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
-  <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket és a belépés adatait a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely semmit nem tud a belépésről.</td></tr>
-  <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett, mindkét üzemmódban.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>
+  <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely nem éri el a felület adatait.</td></tr>
+  <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>
   <tr><td>Megállapítható, hogy egy kép régebbi a kódnál.</td><td>A kép fájlidejét és a megadott commit idejét vetjük össze valódi képeken.</td><td>Az agent maga jelzi a kép commitját, a program csak azt mutatja, eltér-e a mostanitól.</td></tr>
 </table>
 </div>
@@ -2400,10 +2246,6 @@ description: &gt;-
   <tr><td>A Chromium <code>--app</code> kapcsolója címsor és fülek nélküli ablakot nyit.</td><td><a href="https://chromium.googlesource.com/chromium/src/+/553894d54a291d71ac341a8740965940239eb329/chrome/app/resources/manpage.1.in">Chromium kézikönyvoldal</a></td><td><a href="https://github.com/chromium/chromium/blob/main/chrome/common/chrome_switches.h">kapcsolók forrása</a>, <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/browser/ui/startup/startup_browser_creator.cc">indító forrása</a></td></tr>
   <tr><td>Egy helyi címről kiszolgált oldal telepíthető webappként, saját ablakkal.</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable">MDN</a></td><td><a href="https://web.dev/articles/install-criteria">web.dev</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/display">MDN manifest</a></td></tr>
   <tr><td>Az MCP szerver kérheti, hogy a kliens megerősítés után nyisson meg egy címet.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation">MCP specifikáció</a>, <a href="https://code.claude.com/docs/en/hooks">hooks dokumentáció</a></td></tr>
-  <tr><td>A haladásjelzés újraindítja a tétlenségi órát.</td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress">MCP specifikáció</a></td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a>, <a href="https://code.claude.com/docs/en/env-vars">környezeti változók</a></td></tr>
-  <tr><td>Az MCP tasks a Claude Code 2.1.304-es változatától érhető el.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://modelcontextprotocol.io/extensions/client-matrix">kliens táblázat</a>, <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks">MCP specifikáció</a></td></tr>
-  <tr><td>A channels kutatási előzetes.</td><td><a href="https://code.claude.com/docs/en/channels-reference">channels referencia</a></td><td><a href="https://code.claude.com/docs/en/channels">channels</a>, <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a></td></tr>
-  <tr><td>A helyi HTTP szerver csak a helyi hurokcímen figyeljen, és ellenőrizze a kérés eredetét.</td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">MCP specifikáció</a></td><td><a href="https://github.com/tiagomoraes/huske/blob/develop/docs/adr/0001-http-only-mcp-daemon.md">Huske</a>, <a href="https://github.com/getledric/ledric/blob/main/docs/remote-mcp.md">Ledric</a></td></tr>
   <tr><td>Sessionönkénti stdio belépő egy tovább futó közös szerver előtt: használatban lévő minta. A három projektben a szerver ugyanazon a gépen fut.</td><td><a href="https://github.com/getledric/ledric/blob/main/docs/remote-mcp.md">Ledric</a></td><td><a href="https://github.com/Daichi-Kudo/mcp-session-manager/blob/master/README.md">mcp-session-manager</a>, <a href="https://github.com/mrosnerr/open-zk-kb/pull/155">open-zk-kb</a></td></tr>
   <tr><td>A SQLite WAL módjában az olvasó és az író nem akasztja meg egymást, egy gépen.</td><td><a href="https://www.sqlite.org/wal.html">SQLite</a></td><td><a href="https://sqlite.org/lockingv3.html">SQLite zárolás</a>, <a href="https://github.com/tiagomoraes/huske/blob/develop/docs/adr/0001-http-only-mcp-daemon.md">Huske</a></td></tr>
   <tr><td>A shadcn/ui új projektjei Base UI-ra, Tailwind v4-re és React 19-re épülnek.</td><td><a href="https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default">changelog</a>, <a href="https://ui.shadcn.com/docs/tailwind-v4">Tailwind v4 oldal</a></td><td><a href="https://ui.shadcn.com/docs/cli">CLI</a>, <a href="https://github.com/shadcn-ui/ui/blob/main/apps/v4/package.json">package.json</a></td></tr>
@@ -2414,29 +2256,30 @@ description: &gt;-
 <div class="wide">
 <table>
   <tr><th>Állítás</th><th>Mi hiányzik</th><th>Hol számít</th></tr>
-  <tr><td>Tétlenségi korlát: 30 perc stdio, 5 perc hálózati szervernél. Két perc után háttérbe kerül a hívás.</td><td>Két Anthropic oldal írja, független forrás nincs. Verzió nincs megadva.</td><td>A várakozó hívás.</td></tr>
   <tr><td>A Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td><td>Egyik oldal sem mondja ki, sem azt, hogy igen, sem azt, hogy nem.</td><td>Az ablaknyitás.</td></tr>
-  <tr><td>Szerver módban az MCP az időkorlátoknál stdio szervernek számít.</td><td>Következtetés, nem forrás.</td><td>A várakozó hívás szerver módban.</td></tr>
   <tr><td>A szerver meg tudja különböztetni a Claude Code sessionöket.</td><td>A protokoll ad azonosítót, de nincs leírva, hogyan felel meg a Claude Code saját session azonosítójának.</td><td>Több session.</td></tr>
   <tr><td>A beküldött HTML homokozóval elkülöníthető úgy, hogy keretben és új fülön se érje el a Review Desk adatait.</td><td>A keretre a homokozó elkülönítése igazolt, a forrásai lent, a jelölés forrásai között állnak. Az új fülön megnyitott oldalra forrást nem kerestünk, a terv kimérendőként kezeli.</td><td>HTML tétel, védelem.</td></tr>
-  <tr><td>A Plannotator a kört lezárva, későbbi üzenetben juttatja el a döntést.</td><td>A projekt saját dokumentációja az egyetlen forrás.</td><td>A visszacsatolás másik útja.</td></tr>
+  <tr><td>A Plannotator a kört lezárva, későbbi üzenetben juttatja el a döntést.</td><td>A projekt saját dokumentációja az egyetlen forrás.</td><td>Az Előzmények lap összevetése.</td></tr>
   <tr><td>Az <a href="#elozmenyek">Előzmények</a> lap minden mintája és a lefedettségi táblázat.</td><td>Mindegyik csak a gyártó vagy a projekt saját oldalán áll.</td><td>A saját építés melletti érv.</td></tr>
   <tr><td>A Dice UI két elemének képességei és licence.</td><td>A Dice UI oldala és a GitHub tároló. A telepítés és a build a prototípusban lefutott.</td><td>Képpár és Videó képernyő.</td></tr>
   <tr><td>Nincs kész shadcn elem áttűnésre, különbség nézetre és összekapcsolt nagyításra.</td><td>Hiányt keresésekkel nem lehet bizonyítani.</td><td>Mit írunk magunk.</td></tr>
 </table>
 </div>
 
-<h2>A két üzemmód, a zip szabály és a HTML tétel forrása</h2>
-<p>Ezek nem a will-kosar fából jönnek, hanem a terv készítése közben született kérések és döntések. A <a href="#kovetelmenyek">Követelmények</a> lap A19 és A22 közötti, valamint B10 és B12 közötti sorai tartoznak ide.</p>
+<h2>A szerver, a zip szabály és a HTML tétel forrása</h2>
+<p>Ezek nem a will-kosar fából jönnek, hanem a terv készítése közben született kérések és döntések. A <a href="#kovetelmenyek">Követelmények</a> lap A19 és A22 közötti, valamint a B10 és B12 közötti, a B18 és a B19 sorai tartoznak ide.</p>
 <div class="wide">
 <table>
   <tr><th>Mit</th><th>Hogyan került a tervbe</th></tr>
   <tr><td>HTML mockup és HTML prototípus, zipben, keretben, új fülön nyithatóan.</td><td><span class="src asked">kérted</span></td></tr>
-  <tr><td>Standalone és szerver mód, ugyanazzal az appal.</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>Állandóan futó szerver, amelyhez minden MCP kapcsolódik.</td><td><span class="src asked">kérted</span></td></tr>
+  <tr><td>Csak szerver mód van, szerver nélküli mód nincs.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az agent nem vár a döntésre, hanem lekérdezi.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>A szerver címe indítási paraméter, a szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Több HTML változat egy kérdéshez, és két HTML egymás mellett.</td><td><span class="src decided">döntötted</span></td></tr>
-  <tr><td>Mindez a terv lapjaira és a prototípusba is bekerül. Az üzemmód a prototípusban nem látszik, mert ott nincs szerver.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mindez a terv lapjaira és a prototípusba is bekerül. A szerver a prototípusban nem látszik, mert ott nincs.</td><td><span class="src decided">döntötted</span></td></tr>
 </table>
 </div>
 
@@ -2504,7 +2347,10 @@ description: &gt;-
   <li><strong>A fókusz a kilépési kérdés után.</strong> A nagyított ablak mellé kattintva megjelent kérdésnél a „Maradok” után a fókusz a megjegyzés mezőjébe került vissza, kinyitott és összecsukott oldalsáv mellett is, és a következő Escape visszavonta a félkész jelölést.</li>
   <li><strong>Keskeny fejléc.</strong> 390 és 320 képpont széles ablakban a tétel címe nem futott a mellette álló gombok alá, a léptető külön sorba került.</li>
   <li><strong>Külön görgő területek.</strong> A sorozatnál 1400 × 1300 képpontos ablakban a lap nem görgött, a bal lista (6845 képpont tartalom 1032 képpont magas területen), a szerkesztő és a jobb panel külön görgött. 800 × 900 képpontos ablakban a lap görgött, és a kép állt elöl.</li>
-  <li><strong>Teljes képernyő.</strong> A képpárnál a néző az 1400 × 1300 képpontos ablakot teljesen kitöltötte, az oldalsávot eltakarta, a buborék fölötte látszott, az Escape után a tétel nyitva maradt. A sorozatnál teljes képernyőn a bal lista 451, a szerkesztő 901 képpont széles volt, és külön görgött. Nyitott űrlap mellett az első Escape az űrlapot zárta, a teljes képernyő megmaradt.</li>
+  <li><strong>Teljes képernyő.</strong> A képpárnál a néző az 1400 × 1300 képpontos ablakot teljesen kitöltötte, az oldalsávot eltakarta, a buborék fölötte látszott, az Escape után a tétel nyitva maradt. A sorozatnál teljes képernyőn a képlista és a szűrő nem látszott, a 390 képpontos kép 390 képpont széles volt, az 1440 képpontos kép 1352 képpont az 1400 képpont széles ablakban. A nyíl billentyű teljes képernyőn másik képre lépett, a rajzolt jelölés mentődött. Az Escape után a képlista és a szűrő visszajött. Nyitott űrlap mellett az első Escape az űrlapot zárta, a teljes képernyő megmaradt.</li>
+  <li><strong>„Rendben” megjelölt képen.</strong> A sorozat egy képén mentett jelölés és képmegjegyzés mellett az <kbd>A</kbd> billentyűre kérdés jelent meg: „Törlöd a kép megjegyzését és 1 jelölését?”, a „Mégse” és a „Törlöm” gombbal, és addig semmi nem változott. A „Mégse” után minden megmaradt. A „Törlöm” után a szerkesztő továbblépett, a visszanyitott kép „Rendben” volt, megjegyzés és saját jelölés nélkül. Mindkét gomb után a fókusz a szerkesztőn állt, és a nyíl billentyű léptetett. Jelölés és megjegyzés nélküli képen az <kbd>A</kbd> kérdés nélkül továbblépett.</li>
+  <li><strong>Jelölés törlése.</strong> A törlés gomb után a jelölés eltűnt a listából képpáron, sorozaton, szövegen (a kiemelések száma 2-ről 1-re csökkent), videón és HTML oldalon (a futó oldalról a keret is eltűnt). Az agent jelöléseinek sorában nem volt törlés gomb. A sorozatnál az egyetlen saját jelölés törlése után a kép újra átnézetlen lett (7 / 26-ról 6 / 26-ra). A változatok nézője ugyanazt a listát használja, ott külön nem mértük.</li>
+  <li><strong>A döntés megjegyzése és a hozzászólás.</strong> Beírt döntési megjegyzés mellett az „Egyik sem jó” gomb és a jelölés kapcsolója nem volt letiltva. A <kbd>]</kbd> billentyűre megjelent a kérdés: „Eldobod a félkész megjegyzést?”. A „Maradok” után a megjegyzés megvolt, és a fókusz a mezőjében állt, az „Eldobom” után a következő tétel nyílt meg. A döntés kérdés nélkül elvitte a megjegyzést. Beírt hozzászólás mellett a „Vissza” gomb kérdezett, küldés után már nem. A nagyított változat-ablak beírt döntési megjegyzés mellett kérdés nélkül bezárult, és a megjegyzés megmaradt. Félkész jelölés mellett az ablak bezárása kérdezett.</li>
   <li><strong>Egymás alatt.</strong> A képpárnál 1440 képpontos szélességen egymás mellett a két kép 365 képpont széles volt 16 képpont közzel, egymás alatt 745, teljes képernyőn 1368 képpont. Illesztés mellett, 2000 képpont széles ablakban, 1153 képpont széles területen a két 390 képpontos kép teljes szélességében, egymás mellett állt, közöttük 16 képpont volt. A HTML oldal két állapotának kerete egymás mellett 363, egymás alatt 743 képpont széles volt.</li>
   <li><strong>Saját jelölés átírása a HTML oldalon.</strong> A kosár oldalon mentett saját jelölés szövegét és színét a ceruza gombbal megnyitott szerkesztőben átírtuk: a lista az új szöveget mutatta, a beágyazott oldalon rajzolt keret kékről pirosra váltott.</li>
   <li><strong>Oldalsáv, „Megnyitás” gomb, megjegyzés mezője.</strong> Összecsukva az oldalsáv 47 képpont széles volt, a tartalma nem lógott ki. Összecsukva a menügomb buborékja az egérmutató alatt megjelent, kinyitott oldalsávnál a gombra lépő fókusz nem nyitott buborékot. A „Megnyitás” gombon ott állt az Enter jelzése. A megjegyzés mezőjének címkéje „Új megjegyzés az egész tételhez”, a mellette álló jel buborékja megjelent.</li>

@@ -1,12 +1,11 @@
 <h1>MCP eszközök</h1>
-<p class="lede">Kilenc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket. Az eszközök mindkét üzemmódban ugyanazok, az agent nem látja, melyikben fut.</p>
+<p class="lede">Nyolc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
 
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
   <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B6, B10, A12, A19</td></tr>
-  <tr><td><code>review_wait</code></td><td>Megvárja a válaszodat, és visszaadja a döntést a jelöléseiddel.</td><td>B3</td></tr>
-  <tr><td><code>review_get</code></td><td>Lekérdezi egy tétel vagy a session összes tételének állását várakozás nélkül.</td><td>B3, B7</td></tr>
+  <tr><td><code>review_get</code></td><td>Megnézi, döntöttél-e egy tételről, és visszaadja a döntést a jelöléseiddel. Azonnal visszatér, nem vár.</td><td>B3, B7</td></tr>
   <tr><td><code>review_annotate</code></td><td>Jelölést vagy megjegyzést tesz egy meglévő tételre új kör nélkül.</td><td>A5</td></tr>
   <tr><td><code>review_withdraw</code></td><td>Visszavon egy tételt, amelyre már nincs szükség.</td><td>A13</td></tr>
   <tr><td><code>decisions_search</code></td><td>Keres a korábbi döntések között.</td><td>B4</td></tr>
@@ -34,16 +33,16 @@
 <p>A zipben nincs külön leírófájl. A hívás mezői nevezik meg a fájlokat a zipen belüli útvonalukkal, és a hívás mondja meg mindegyikről, melyik oldal, melyik szélesség, melyik javaslat. <span class="src invented">mi találtuk ki</span></p>
 <p><strong>User story.</strong> A 27-es munkás a termékkártya régi és új állapotát öt szélességen fényképezte le, ez tíz kép. Tíz fájl egynél több, ezért egy zipbe teszi őket: <code>regi/390.png</code>, <code>uj/390.png</code>, és így tovább 1280-ig. A <code>review_send</code> hívásban az <code>upload</code> mező a zip útvonala, a <code>sides</code> mező pedig azt mondja: a „Régi” oldal 390-es képe a <code>regi/390.png</code>, az „Új” oldalé az <code>uj/390.png</code>. Ha a hívás olyan nevet mond, amely nincs a zipben, hibát kap a névvel, és nem jön létre tétel.</p>
 <h3>Amit a zipről ellenőrizni kell</h3>
-<p>A zip kívülről jön, ezért kicsomagolás előtt ellenőrzés kell. Standalone módban az MCP végzi, szerver módban a szerver. <span class="src invented">mi találtuk ki</span></p>
+<p>A zip kívülről jön, ezért kicsomagolás előtt ellenőrzés kell. A szerver végzi. <span class="src invented">mi találtuk ki</span></p>
 <ul>
   <li><strong>Egy fájl sem kerülhet a célmappán kívülre.</strong> Abszolút útvonal és felfelé mutató útvonal (<code>../</code>) hibát ad.</li>
   <li><strong>Hivatkozás (symlink) nem lehet benne.</strong></li>
-  <li><strong>A kicsomagolt méret és a fájlok száma korlátos.</strong> A határértékeket az eszköz leírása mondja meg az agentnek. Az értékük még nincs eldöntve.</li>
+  <li><strong>A kicsomagolt méretre és a fájlok számára nincs korlát.</strong> A szerver a saját rendszereidben fut, ezért az első változat nem védi magát túl nagy csomag ellen.</li>
   <li><strong>Ha bármi megbukik, semmi nem jön létre.</strong> A hiba megnevezi a fájlt és a szabályt.</li>
 </ul>
 
 <h2>review_send</h2>
-<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvas, tárol, szerver módban feltölt.</p>
+<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás azonnal visszatér, nem várja meg a döntésedet. <span class="src decided">döntötted</span></p>
 <div class="wide">
 <table>
   <tr><th>Mező</th><th>Tartalom</th></tr>
@@ -76,13 +75,14 @@
 <ul>
   <li><strong>Zip szabály.</strong> Több fájl vagy 2 MB fölötti fájl zip nélkül hibát ad.</li>
   <li><strong>Szélesség.</strong> Megméri a kép valós szélességét. Ha eltér a megadottól, figyelmeztet: „320-nak jelölve, 400 képpontnak mérve”. A tétel létrejön, de a figyelmeztetést te is látod a kép fölött.</li>
-  <li><strong>Kor.</strong> Jelzi, ha a kép régebbi annál a commitnál, amelyet mutatnia kellene. A mérés pontos módja nyitott kérdés.</li>
+  <li><strong>Kor.</strong> Jelzi, ha a kép régebbi annál a commitnál, amelyet mutatnia kellene. A mérés módját az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
   <li><strong>Korábbi döntés.</strong> Ha ugyanarról az oldalról már döntöttél, a döntést visszaadja, hogy az agent ne kérdezze meg újra.</li>
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
 </ul>
 
-<h2>review_wait</h2>
-<!--DIAGRAM:tool-wait-->
+<h2>review_get</h2>
+<p>Az agent ezzel nézi meg, döntöttél-e. A hívás azonnal visszatér, akkor is, ha még nem döntöttél. Olyan eszköz, amely a döntésedig nyitva tartja a hívást, nincs. <span class="src decided">döntötted</span></p>
+<!--DIAGRAM:tool-get-->
 <p><strong>Amit visszaad, ha döntöttél:</strong></p>
 <ul>
   <li>a döntés azonosítóját és kimenetét (elfogadva, elfogadva változtatással, elutasítva),</li>
@@ -91,10 +91,10 @@
   <li>a jelöléseidet: melyik képen, hol, mit írtál hozzá, és a kivágott képrészlet fájlútvonalát, amelyet az agent meg tud nyitni,</li>
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Szerver módban a kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
-
-<h2>review_get</h2>
-<p>Ugyanazt adja, mint a <code>review_wait</code>, de nem vár. Azonosító nélkül a hívó session összes tételét sorolja fel állapottal. Erre akkor van szükség, ha a várakozás megszakadt, vagy az agent közben mással haladt.</p>
+<p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
+<p><strong>Azonosító nélkül</strong> a hívó session összes tételét sorolja fel állapottal.</p>
+<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. A kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
+<p>Hogy az agent mikor kérdez rá, azt ő dönti el a munkája szerint. A <a href="#skill">skill</a> annyit ír elő, hogy ne várjon, és ne kérdezze meg ugyanazt a beszélgetésben.</p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
@@ -104,7 +104,7 @@
 
 <h2>decisions_search</h2>
 <p>Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont. A <a href="#skill">skill</a> előírja, hogy az agent kérdés előtt hívja meg.</p>
-<p>Amit talál, az üzemmódtól függ. Szerver módban minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél. Standalone módban csak annak az MCP-nek a döntései között, mert nincs átjárás.</p>
+<p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>desk_open</h2>
 <!--DIAGRAM:tool-open-->
@@ -112,16 +112,15 @@
 
 <h2>submissions_list</h2>
 <p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül a nem hozzárendelteket, szűrővel egy munkamenet vagy egy issue beküldéseit. Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. <span class="src decided">döntötted</span> az agent lekérdezheti a nem hozzárendelteket. A mezők: <span class="src invented">mi találtuk ki</span></p>
-<p>Csak szerver módban ad eredményt, mert standalone módban nincs beküldés.</p>
 
 <h2>submission_assign</h2>
 <p>Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel. <span class="src decided">döntötted</span> az agent utólag beállíthatja, mihez tartozik.</p>
 <p><strong>User story.</strong> Reggel beküldtél három képet a webáruház élő oldaláról, hozzárendelés nélkül. A 27-es munkás a nap elején meghívja a <code>submissions_list</code> eszközt, látja a hármat, és a kosár ikonról szólót a <code>submission_assign</code> hívással a SHOP-101 issue-hoz rendeli. A felület „Beküldések” képernyőjén a beküldés átkerül a „Hozzárendelt” csoportba.</p>
 <!--DIAGRAM:submission-assign-->
-<p>Hogy az agent átírhat-e egy már hozzárendelt beküldést, nincs eldöntve. A prototípusban a hozzárendelt beküldés nem rendelhető át. <span class="src invented">mi találtuk ki</span></p>
+<p>A már hozzárendelt beküldés nem rendelhető át, az agent sem írhatja át. <span class="src invented">mi találtuk ki</span>: átrendelést senki nem kért. A prototípus így működik.</p>
 
 <h2>Amit az agent nem lát</h2>
-<p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a tároló oldal címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>
+<p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a szerver címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>Amit a lista szándékosan nem tartalmaz</h2>
 <ul>

@@ -139,6 +139,8 @@
   <li><strong>Sorozat, megjegyzés az egész képhez:</strong> külön mezőben áll a jelölések listája alatt, saját „Megjegyzés mentése” gombbal, és nem része a jelölés űrlapjának. <span class="src asked">kérted</span> Mentéskor a kép „Változtatás kell” jelzést kap, és a szerkesztőben marad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>Alak:</strong> a képre és a megállított videóra rajzolt jelölés téglalap vagy kör. Az alakot a színnel együtt a rajzolás előtt választod, és később is átállíthatod. <span class="src asked">kérted</span></li>
   <li><strong>Saját jelölés szerkesztése:</strong> minden jelöléslistában a saját jelölésed sorában ceruza gomb áll. Ezzel a jelölés szövege átírható, a képre rajzolt jelölésnél a szín és az alak, a HTML oldal jelölésénél a szín is. Az agent jelölései nem szerkeszthetők. <span class="src asked">kérted</span> a szerkesztést. <span class="src invented">mi találtuk ki</span>, hogy minden listában működik, és hogy az agent jelölése nem írható át. <span class="src measured">mértük</span></li>
+  <li><strong>Saját jelölés törlése:</strong> a ceruza mellett törlés gomb áll. A jelölés azonnal törlődik, megerősítő kérdés nélkül. HTML oldalon a futó oldalról a keret is eltűnik, szövegen a kiemelés. Az agent jelölései nem törölhetők. <span class="src decided">döntötted</span> Ha a sorozat egy képén nem marad saját jelölés és megjegyzés, a kép „Változtatás kell” jelzése lekerül, és a kép újra átnézetlen. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> képpáron, sorozaton, szövegen, videón és HTML oldalon.</li>
+  <li><strong>Sorozat, „Rendben” megjelölt képen:</strong> ha a képen saját jelölésed vagy megjegyzésed van, a „Rendben” előbb megkérdezi, törlöd-e őket. A „Törlöm” gombbal törlődnek, és a kép „Rendben” lesz. A „Mégse” gombbal minden marad. Az agent jelölései megmaradnak. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Videó:</strong> a „Jelölés ide” gomb megállítja a felvételt, és amíg az űrlap nyitva van, a megállított képre keret húzható. A keret nem kötelező. A mentett keret annál a pillanatnál látszik a képen, amelyiknél készült. <span class="src asked">kérted</span> <span class="src measured">mértük</span></li>
   <li><strong>Képpár, másik szélesség és nézet:</strong> félkész jelölés mellett a szélesség és a „Nézet” választója le van tiltva. Kész jelölések mellett szélességet váltva a kiválasztott jelölés kijelölése megszűnik, mert a jelölés a másik szélesség képéhez tartozik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>HTML oldal, másik szélesség:</strong> félkész jelölés mellett a szélesség választója le van tiltva, és a jelöléslista sorai sem nyomhatók, mert egy sor a saját szélességére váltana. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
@@ -154,11 +156,11 @@
 <!--DIAGRAM:leave-guard-->
 <div class="wide">
 <table>
-  <tr><th>Mit nyomsz</th><th>Félkész jelölés vagy megjegyzés mellett</th></tr>
-  <tr><td>Ami másik képernyőre visz: az oldalsáv menüpontjai és issue-sorai, a frissen érkezett tételek, a parancspaletta, a „Vissza” gomb, a fejléc léptetői, a <kbd>[</kbd> és a <kbd>]</kbd></td><td>Megerősítő kérdés.</td></tr>
-  <tr><td>A döntés gombjai az oldalpanelen, a sorozatnál az „A többi rendben” és a „Lezárás”</td><td>Le vannak tiltva.</td></tr>
-  <tr><td>A nagyított változat-ablak „Bezárás” és „Ezt választom” gombja, és az ablak mellé kattintás</td><td>Megerősítő kérdés az ablak fölött.</td></tr>
-  <tr><td>Ami ugyanazon a panelen cserélne: változatváltó, másik képkártya, szélesség, nézet</td><td>Le van tiltva.</td></tr>
+  <tr><th>Mit nyomsz</th><th>Félkész jelölés vagy a jelölés megjegyzése mellett</th><th>A döntés félkész megjegyzése vagy félkész hozzászólás mellett</th></tr>
+  <tr><td>Ami másik képernyőre visz: az oldalsáv menüpontjai és issue-sorai, a frissen érkezett tételek, a parancspaletta, a „Vissza” gomb, a fejléc léptetői, a <kbd>[</kbd> és a <kbd>]</kbd></td><td>Megerősítő kérdés.</td><td>Megerősítő kérdés.</td></tr>
+  <tr><td>A döntés gombjai az oldalpanelen, a sorozatnál az „A többi rendben” és a „Lezárás”</td><td>Le vannak tiltva.</td><td>Működnek. A döntés magával viszi a megjegyzést.</td></tr>
+  <tr><td>A nagyított változat-ablak „Bezárás” és „Ezt választom” gombja, és az ablak mellé kattintás</td><td>Megerősítő kérdés az ablak fölött.</td><td>Kérdés nélkül működik, a beírt szöveg az ablak alatt megmarad.</td></tr>
+  <tr><td>Ami ugyanazon a panelen cserélne: változatváltó, másik képkártya, szélesség, nézet</td><td>Le van tiltva.</td><td>Működik.</td></tr>
 </table>
 </div>
 <ul>
@@ -169,7 +171,7 @@
   <li><strong>A kérdés szövege:</strong> „Eldobod a félkész megjegyzést?”, alatta „A beírt megjegyzés és a jelölés nem mentődik.”, a két gomb „Maradok” és „Eldobom”. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A sorozat letiltott gombjai</strong> (a „Kiválasztás” és az „A többi rendben”) és a szöveg nézetválasztója halványabbak, és a billentyűzettel elérhetők maradnak, hogy a fókusz ne ugorjon el róluk. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A videó megjegyzésűrlapja és a sorozat megjegyzésűrlapja</strong> ugyanígy félkésznek számít.</li>
-  <li><strong>Amit a szabály nem véd:</strong> az oldalpanel döntési megjegyzése és a hozzászólás mezője. Ezekről a <a href="#nyitott">Nyitott döntések</a> lap kérdez.</li>
+  <li><strong>A döntés megjegyzése és a hozzászólás</strong> félkész szövege semmit nem tilt le, mert a mezője mellett állnak a gombok, amelyek elküldik. Képernyőváltás előtt ugyanaz a kérdés védi, mint a jelölést. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
 </ul>
 <p><span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a nagyított ablak nézőjében.</p>
 
@@ -197,7 +199,7 @@
 <ul>
   <li><strong>Mi számít kijelölésnek:</strong> amelynek mindkét vége ugyanabban a szövegben van. A két szövegen átnyúló kijelöléssel a gomb nem nyomható. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Szóköz a szélén:</strong> a jelölés a kijelölés elejéről és végéről levágja a szóközt.</li>
-  <li><strong>Billentyűzet:</strong> a Shift és a nyilak a meglévő kijelölést bővítik, a felület követi. Egérkattintás nélkül, tisztán billentyűzetről nem indul kijelölés. Ez nyitott pont.</li>
+  <li><strong>Billentyűzet:</strong> a Shift és a nyilak a meglévő kijelölést bővítik, a felület követi. Egérkattintás nélkül, tisztán billentyűzetről nem indul kijelölés: a jelöléshez egér kell. <span class="src decided">döntötted</span></li>
   <li><strong>Szám előtt végződő kijelölés:</strong> ha a kijelölés vége egy jelölés száma elé esik, a kijelölés a szám előtti szövegnél ér véget, és megjelölhető. <span class="src measured">mértük</span></li>
   <li><strong>„Egyben” nézet:</strong> itt nincs jelölés. Egy sor jelzi, hogy a jelölések az „Egymás mellett” nézetben látszanak. <span class="src invented">mi találtuk ki</span></li>
 </ul>
@@ -219,6 +221,6 @@
 
 <h2>Ami nincs benne</h2>
 <ul>
-  <li><strong>Terület a videó képkockáján.</strong> <span class="src decided">döntötted</span></li>
-  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése kijelölés nélkül.</strong> Ez nyitott: a <a href="#nyitott">Nyitott döntések</a> lapon áll.</li>
+  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése egér nélkül.</strong> A jelöléshez egér kell. <span class="src decided">döntötted</span></li>
+  <li><strong>Mentett HTML jelölés áthelyezése.</strong> A beküldött oldal változhat, ezért a jelölés helye nem írható át: törlöd, és újra megjelölöd. A szövege és a színe átírható. <span class="src decided">döntötted</span></li>
 </ul>
