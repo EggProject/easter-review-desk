@@ -10,7 +10,7 @@ export function ReviewHtmlScreen({ review }: { review: HtmlReview }) {
     marks: markersOfPane(review, pane.id),
   }))
   return (
-    <ReviewFrame review={review}>
+    <ReviewFrame review={review} lowerPanel>
       <HtmlMarkingViewer key={review.id} review={review} panes={panes} />
     </ReviewFrame>
   )

@@ -32,6 +32,8 @@ The submissions screen shows sample data of what the extension would send; sendi
 - The tooltip of `Jelölés rajzolása` on an image pair opens on hover only. The focus returns to that toggle when a drawing ends, and a tooltip opened by that focus would take the next Escape, which has to leave the screen.
 - `markControls` in `src/lib/mark-view.ts` decides which of the two mark controls of a viewer can act. A control that cannot act is disabled, never hidden.
 - The picture area of an image pair scrolls sideways only. The review's own scroll area scrolls it up and down.
+- The mark form of an image pair is a card stuck to the top of the scrolled view, and the pictures stay where they are on the screen when it opens or closes. The browser's scroll anchoring does this, except while the toolbar above the form is on screen: `keepViewStill` in `src/screens/review-image.tsx` scrolls that case by what `formScrollShift` in `src/lib/image-view.ts` gives. The focus returns to the drawing toggle without scrolling to it.
+- A review screen that passes `lowerPanel` to `ReviewFrame` gets a right panel split in two, each half in its own `ScrollArea`, with a handle between them. The viewer draws into the lower half through `useLowerPanel` and a portal. Only the HTML item does, for its mark list. Under 900 px there is no lower half and the list stays under the page.
 
 ## Components
 

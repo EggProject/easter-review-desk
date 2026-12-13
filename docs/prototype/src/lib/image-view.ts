@@ -61,3 +61,14 @@ export function draftAfterDrag(
   if (!rect) return current
   return { ...rect, note: current?.note ?? "" }
 }
+
+// The browser keeps the pictures still when a form opens or closes above the view. It does not
+// while what stands above the form is on screen, and then the view scrolls by the room the form takes.
+export function formScrollShift(tops: {
+  aboveBottom: number
+  viewTop: number
+  formTop: number
+  belowTop: number
+}): number {
+  return tops.aboveBottom > tops.viewTop ? tops.belowTop - tops.formTop : 0
+}

@@ -37,6 +37,14 @@ export function reviewWarnings(review: Review): {
     mismatch: shots.some(widthMismatch),
   }
 }
+// undefined: the list stays where the viewer draws it. null: the lower panel is not mounted yet.
+export function lowerPanelTarget<T>(
+  lowerPanel: boolean,
+  wide: boolean,
+  element: T | null
+): T | null | undefined {
+  return lowerPanel && wide ? element : undefined
+}
 export function nextDecisionId(state: DeskState): string {
   return `D-${String(Math.max(0, ...state.decisions.map((decision) => Number(decision.id.slice(2)))) + 1).padStart(4, "0")}`
 }

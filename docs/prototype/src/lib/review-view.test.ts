@@ -2,6 +2,7 @@ import { expect, it } from "vitest"
 import { deskReducer } from "./desk-reducer"
 import {
   initialScreenFromSearch,
+  lowerPanelTarget,
   nextDecisionId,
   reviewShots,
   reviewThumbs,
@@ -191,4 +192,17 @@ it("prefers a review parameter over submissions", () => {
   ).toEqual({
     name: "inbox",
   })
+})
+
+it("gives no lower panel target to a screen that has no lower panel", () => {
+  expect(lowerPanelTarget(false, true, "element")).toBeUndefined()
+})
+
+it("gives no lower panel target on a narrow window", () => {
+  expect(lowerPanelTarget(true, false, "element")).toBeUndefined()
+})
+
+it("waits for the lower panel until it is mounted", () => {
+  expect(lowerPanelTarget(true, true, null)).toBeNull()
+  expect(lowerPanelTarget(true, true, "element")).toBe("element")
 })

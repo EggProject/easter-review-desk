@@ -1,5 +1,5 @@
 import { useLeaveGuard } from "@/components/review/leave-guard"
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { cn } from "cn"
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -14,8 +14,10 @@ import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
 import { kindLabel, neighbourWaitingIds, statusLabel } from "@/lib/review-logic"
+import { lowerPanelTarget } from "@/lib/review-view"
 import type { Review } from "@/lib/types"
 import { ReviewDraftProvider } from "./review-draft"
+import { LowerPanelContext } from "./review-lower-panel"
 import { ReviewSidePanel } from "./review-side-panel"
 
 function ReviewNavigation({
@@ -113,14 +115,17 @@ export function ReviewFrame({
   review,
   children,
   decisionSlot,
+  lowerPanel = false,
 }: {
   review: Review
   children: ReactNode
   decisionSlot?: ReactNode
+  lowerPanel?: boolean
 }) {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const wide = useMinWidth(900)
+  const [lowerElement, setLowerElement] = useState<HTMLDivElement | null>(null)
   const neighbours = neighbourWaitingIds(state, review.id)
 
   function open(reviewId?: string) {
@@ -151,13 +156,18 @@ export function ReviewFrame({
           onOpen={open}
           onBack={back}
         />
-        <ReviewLayout
-          wide={wide}
-          viewer={children}
-          panel={
-            <ReviewSidePanel review={review} decisionSlot={decisionSlot} />
-          }
-        />
+        <LowerPanelContext.Provider
+          value={lowerPanelTarget(lowerPanel, wide, lowerElement)}
+        >
+          <ReviewLayout
+            wide={wide}
+            viewer={children}
+            panel={
+              <ReviewSidePanel review={review} decisionSlot={decisionSlot} />
+            }
+            lowerRef={lowerPanel ? setLowerElement : undefined}
+          />
+        </LowerPanelContext.Provider>
       </section>
     </ReviewDraftProvider>
   )
@@ -167,14 +177,17 @@ function ReviewLayout({
   wide,
   viewer,
   panel,
+  lowerRef,
 }: {
   wide: boolean
   viewer: ReactNode
   panel: ReactNode
+  lowerRef?: (element: HTMLDivElement | null) => void
 }) {
   const scrollClass = wide
     ? "h-full"
     : "*:data-[slot=scroll-area-viewport]:overflow-visible!"
+  const upper = <ScrollArea className={scrollClass}>{panel}</ScrollArea>
   return (
     <div className="min-h-0 flex-1">
       <ResizablePanelGroup
@@ -204,7 +217,39 @@ function ReviewLayout({
           minSize="210px"
           className={cn(!wide && "w-full flex-none! overflow-visible!")}
         >
-          <ScrollArea className={scrollClass}>{panel}</ScrollArea>
+          {lowerRef ? (
+            <ResizablePanelGroup
+              orientation="vertical"
+              className={cn(
+                !wide &&
+                  "h-auto! overflow-visible! *:data-[slot=resizable-panel]:max-h-none! *:data-[slot=resizable-panel]:flex-none!"
+              )}
+            >
+              <ResizablePanel
+                defaultSize="55%"
+                minSize="20%"
+                className={cn(!wide && "overflow-visible!")}
+              >
+                {upper}
+              </ResizablePanel>
+              <ResizableHandle
+                withHandle
+                className={cn(!wide && "hidden")}
+                aria-label="A döntési panel és a jelölések listájának méretezése"
+              />
+              <ResizablePanel
+                defaultSize="45%"
+                minSize="20%"
+                className={cn(!wide && "hidden")}
+              >
+                <ScrollArea className="h-full">
+                  <div ref={lowerRef} className="p-4" />
+                </ScrollArea>
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          ) : (
+            upper
+          )}
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

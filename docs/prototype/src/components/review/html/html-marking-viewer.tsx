@@ -1,8 +1,10 @@
 import { useCallback, useEffect, type RefObject } from "react"
+import { createPortal } from "react-dom"
 import { cn } from "cn"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useMinWidth } from "@/hooks/use-min-width"
 import type { HtmlReview, VariantsReview } from "@/lib/types"
+import { useLowerPanel } from "../review-lower-panel"
 import type { VariantMarkControls } from "../variants/variant-dialog"
 import { HtmlBadge } from "./html-badge"
 import { HtmlFrame, type HtmlFrameHandle } from "./html-frame"
@@ -87,6 +89,8 @@ export function HtmlMarkingViewer({
   const wide = useMinWidth(900)
   const standalone = review.kind === "html"
   const firstPane = panes[0]
+  const lowerPanel = useLowerPanel()
+  const list = <HtmlMarkList panes={panes} marks={marks} />
   useCancelMark(standalone, marks.draft, cancelRef)
   return (
     <div
@@ -121,7 +125,9 @@ export function HtmlMarkingViewer({
           A beágyazott oldal kattintható. Amit benne csinálsz, az nem mentődik.
         </p>
       )}
-      <HtmlMarkList panes={panes} marks={marks} />
+      {lowerPanel === undefined
+        ? list
+        : lowerPanel && createPortal(list, lowerPanel)}
     </div>
   )
 }

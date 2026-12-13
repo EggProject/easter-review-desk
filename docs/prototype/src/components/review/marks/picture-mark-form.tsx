@@ -12,7 +12,6 @@ function revealForm(node: HTMLFormElement | null) {
 }
 
 export function PictureMarkForm({
-  heading,
   noteRef,
   note,
   setNote,
@@ -21,7 +20,6 @@ export function PictureMarkForm({
   onSave,
   onCancel,
 }: {
-  heading?: string
   noteRef?: Ref<HTMLTextAreaElement>
   note: string
   setNote(value: string): void
@@ -40,7 +38,6 @@ export function PictureMarkForm({
         onSave()
       }}
     >
-      {heading && <p>{heading}</p>}
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>

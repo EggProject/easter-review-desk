@@ -2,6 +2,7 @@ import { expect, it } from "vitest"
 import {
   availableWidths,
   draftAfterDrag,
+  formScrollShift,
   markersFor,
   rectFromDrag,
   shotAt,
@@ -110,4 +111,34 @@ it("preserves a draft and its note across drags", () => {
   expect(draftAfterDrag(draft, next)).toEqual({ ...next, note: "Note" })
   expect(draftAfterDrag(null, next)).toEqual({ ...next, note: "" })
   expect(draftAfterDrag(null, null)).toBeNull()
+})
+
+it("scrolls by the height the form takes while the toolbar above it is on screen", () => {
+  expect(
+    formScrollShift({
+      aboveBottom: 248,
+      viewTop: 140,
+      formTop: 264,
+      belowTop: 471,
+    })
+  ).toBe(207)
+})
+
+it("leaves the scroll alone once the toolbar above the form is out of the view", () => {
+  expect(
+    formScrollShift({
+      aboveBottom: 140,
+      viewTop: 140,
+      formTop: 140,
+      belowTop: 347,
+    })
+  ).toBe(0)
+  expect(
+    formScrollShift({
+      aboveBottom: -400,
+      viewTop: 140,
+      formTop: 140,
+      belowTop: -200,
+    })
+  ).toBe(0)
 })

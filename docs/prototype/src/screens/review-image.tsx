@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react"
 import { ReviewFrame } from "@/components/review/review-frame"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
@@ -11,8 +12,37 @@ import { ImageViews } from "@/components/review/image/image-views"
 import { ImageWarnings } from "@/components/review/image/image-warnings"
 import { useImageMarks } from "@/components/review/image/use-image-marks"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { availableWidths, shotAt, startWidth } from "@/lib/image-view"
+import {
+  availableWidths,
+  formScrollShift,
+  shotAt,
+  startWidth,
+} from "@/lib/image-view"
 import type { ImageReview, Side } from "@/lib/types"
+
+// Scrolls the one case the browser's scroll anchoring leaves out, see `formScrollShift`.
+function keepViewStill(card: HTMLDivElement | null) {
+  const above = card?.previousElementSibling
+  const below = card?.nextElementSibling
+  if (!card || !above || !below) return
+  const viewport = "[data-slot=scroll-area-viewport]"
+  let view = card.closest<HTMLElement>(viewport)
+  while (view && view.scrollHeight <= view.clientHeight)
+    view = view.parentElement?.closest<HTMLElement>(viewport) ?? null
+  if (!view) return
+  const scroller = view
+  const shift = () =>
+    formScrollShift({
+      aboveBottom: above.getBoundingClientRect().bottom,
+      viewTop: scroller.getBoundingClientRect().top,
+      formTop: card.getBoundingClientRect().top,
+      belowTop: below.getBoundingClientRect().top,
+    })
+  scroller.scrollTop += shift()
+  return () => {
+    scroller.scrollTop -= shift()
+  }
+}
 
 function ImageDraft({
   sides,
@@ -32,28 +62,36 @@ function ImageDraft({
   const draftSide = sides.find((side) => side.id === marks.draft?.sideId)
   if (!marks.canDraw || !marks.drawing || !marks.draft || !draftSide)
     return null
+  // The toggle may be scrolled out of the view, and the view stays on the picture.
   function restoreFocus() {
     viewerRef.current
       ?.querySelector<HTMLButtonElement>("[data-image-draw-toggle]")
-      ?.focus()
+      ?.focus({ preventScroll: true })
   }
   return (
-    <PictureMarkForm
-      heading={`${draftSide.label} · ${width} px`}
-      noteRef={focusNote}
-      color={marks.draft.color}
-      setColor={marks.setColor}
-      note={marks.draft.note}
-      setNote={marks.setNote}
-      onSave={() => {
-        restoreFocus()
-        marks.save()
-      }}
-      onCancel={() => {
-        restoreFocus()
-        marks.toggleDrawing(false)
-      }}
-    />
+    // Stuck to the top of the scrolled view, so a frame drawn low on a tall picture stays on screen with its form.
+    <Card ref={keepViewStill} size="sm" className="sticky top-0 z-10">
+      <CardHeader>
+        <CardTitle>{`${draftSide.label} · ${width} px`}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <PictureMarkForm
+          noteRef={focusNote}
+          color={marks.draft.color}
+          setColor={marks.setColor}
+          note={marks.draft.note}
+          setNote={marks.setNote}
+          onSave={() => {
+            restoreFocus()
+            marks.save()
+          }}
+          onCancel={() => {
+            restoreFocus()
+            marks.toggleDrawing(false)
+          }}
+        />
+      </CardContent>
+    </Card>
   )
 }
 
@@ -87,7 +125,7 @@ function useCancelDrawing(
     marks.toggleDrawing(false)
     viewerRef.current
       ?.querySelector<HTMLButtonElement>("[data-image-draw-toggle]")
-      ?.focus()
+      ?.focus({ preventScroll: true })
   }
   useScreenKeys(marks.drawing ? { Escape: cancel } : {})
 }
