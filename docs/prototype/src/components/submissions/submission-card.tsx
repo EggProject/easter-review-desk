@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import type { RefObject } from "react"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -12,6 +13,7 @@ import { AssignDialog } from "@/components/submissions/assign-dialog"
 import { useDesk } from "@/lib/desk-context"
 import { waitingLabel } from "@/lib/review-logic"
 import { assignmentParts } from "@/lib/submission-view"
+import { defaultMarkColor, markColorClasses } from "@/lib/mark-colors"
 import type { MarkPicture, Submission } from "@/lib/types"
 
 function SubmissionPicture({
@@ -32,7 +34,10 @@ function SubmissionPicture({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute border-2 border-destructive"
+        className={cn(
+          "pointer-events-none absolute border-2",
+          markColorClasses[defaultMarkColor].border
+        )}
         style={{
           left: `${picture.x * 100}%`,
           top: `${picture.y * 100}%`,
