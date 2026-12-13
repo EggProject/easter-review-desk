@@ -34,7 +34,6 @@ function buildShot(args: {
   width: number
   capturedAt: string
   commit: string
-  stale?: boolean
   measuredWidth?: number
 }): Shot {
   const picture = renderSampleScreen(args)
@@ -46,7 +45,6 @@ function buildShot(args: {
     height: picture.height,
     capturedAt: args.capturedAt,
     commit: args.commit,
-    stale: args.stale ?? false,
   }
 }
 const sessions: DeskState["sessions"] = [
@@ -416,7 +414,7 @@ function shot(
   variant: string,
   width: number,
   age: number,
-  stale = false
+  mismatched = false
 ): Shot {
   return buildShot({
     id: `${id}-${side}-${width}`,
@@ -424,9 +422,8 @@ function shot(
     variant,
     width,
     capturedAt: minutesAgo(age + 5),
-    commit: stale ? "9f8e7d6" : "a1b2c3d",
-    stale,
-    ...(stale ? { measuredWidth: 400 } : {}),
+    commit: "a1b2c3d",
+    ...(mismatched ? { measuredWidth: 400 } : {}),
   })
 }
 function imageReview(

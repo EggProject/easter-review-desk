@@ -17,7 +17,7 @@ export function InboxBadges({
   const sessionName =
     state.sessions.find((session) => session.id === review.sessionId)?.name ??
     review.sessionId
-  const { stale, mismatch } = reviewWarnings(review)
+  const { mismatch } = reviewWarnings(review)
   const round = review.rounds.at(-1)
 
   return (
@@ -60,7 +60,6 @@ export function InboxBadges({
       {review.status !== "waiting-user" && (
         <Badge variant="secondary">{statusLabel(review.status)}</Badge>
       )}
-      {stale && <Badge variant="destructive">Elavult kép</Badge>}
       {mismatch && <Badge variant="destructive">Szélesség eltér</Badge>}
     </div>
   )

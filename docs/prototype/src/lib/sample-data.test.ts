@@ -145,12 +145,11 @@ it("places image markers on their matching regions", () => {
     })
   }
 })
-it("marks the checkout shot stale with its measured width", () => {
+it("gives the checkout shot a measured width that differs", () => {
   const review = reviews.find((r) => r.id === "r-checkout1")
   if (review && "sides" in review)
     expect(review.sides[1].shots.find((s) => s.width === 390)).toMatchObject({
       measuredWidth: 400,
-      stale: true,
     })
   else throw new Error("Missing checkout")
 })

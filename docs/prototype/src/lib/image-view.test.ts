@@ -20,7 +20,6 @@ const shot = (width: number): Shot => ({
   height: 100,
   capturedAt: "2026-01-01",
   commit: "a",
-  stale: false,
 })
 const review: ImageReview = {
   id: "review",

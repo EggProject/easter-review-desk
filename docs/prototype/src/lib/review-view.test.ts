@@ -26,7 +26,6 @@ const shot = (id: string, width: number): Shot => ({
   height: 1,
   capturedAt: "2026-01-01",
   commit: "a",
-  stale: false,
 })
 const a = shot("a", 100)
 const b = shot("b", 200)
@@ -107,15 +106,13 @@ it("selects the widest shot for a single review", () => {
   }
   expect(reviewThumbs(single, 2)).toEqual([desktop])
 })
-it("reports stale and mismatched shots", () => {
-  expect(reviewWarnings(image)).toEqual({ stale: false, mismatch: false })
+it("reports mismatched shots", () => {
+  expect(reviewWarnings(image)).toEqual({ mismatch: false })
   const changed: ImageReview = {
     ...image,
-    sides: [
-      { id: "a", label: "", shots: [{ ...a, stale: true, measuredWidth: 9 }] },
-    ],
+    sides: [{ id: "a", label: "", shots: [{ ...a, measuredWidth: 9 }] }],
   }
-  expect(reviewWarnings(changed)).toEqual({ stale: true, mismatch: true })
+  expect(reviewWarnings(changed)).toEqual({ mismatch: true })
 })
 it("predicts the reducer decision identifier", () => {
   const next = nextDecisionId(state)

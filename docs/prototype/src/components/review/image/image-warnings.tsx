@@ -17,14 +17,6 @@ export function ImageWarnings({
         if (!shot) return null
         return (
           <div key={side.id} className="flex flex-col gap-2">
-            {shot.stale && (
-              <Alert>
-                <AlertTitle>Elavult kép</AlertTitle>
-                <AlertDescription>
-                  {side.label}: {shot.commit}
-                </AlertDescription>
-              </Alert>
-            )}
             {widthMismatch(shot) && (
               <Alert>
                 <AlertTitle>Szélesség eltér</AlertTitle>

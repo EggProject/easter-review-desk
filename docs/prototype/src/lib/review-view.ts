@@ -27,15 +27,8 @@ export function reviewThumbs(review: Review, max: number): Shot[] {
       .slice(0, Math.max(0, max))
   return reviewShots(review).slice(0, Math.max(0, max))
 }
-export function reviewWarnings(review: Review): {
-  stale: boolean
-  mismatch: boolean
-} {
-  const shots = reviewShots(review)
-  return {
-    stale: shots.some((shot) => shot.stale),
-    mismatch: shots.some(widthMismatch),
-  }
+export function reviewWarnings(review: Review): { mismatch: boolean } {
+  return { mismatch: reviewShots(review).some(widthMismatch) }
 }
 // undefined: the list stays where the viewer draws it. null: the lower panel is not mounted yet.
 export function lowerPanelTarget<T>(

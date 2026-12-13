@@ -41,8 +41,6 @@ export interface Shot {
   capturedAt: string
   /** Short id of the commit the capture was taken from. */
   commit: string
-  /** True when the capture is older than the latest commit of the work it shows. */
-  stale: boolean
 }
 
 export interface Side {

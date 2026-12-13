@@ -39,7 +39,6 @@ const shot: Shot = {
   height: 800,
   capturedAt: now,
   commit: "a1b2c3d",
-  stale: false,
 }
 const firstReview: Review = {
   id: "first",
