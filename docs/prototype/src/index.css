@@ -6,6 +6,16 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --color-mark-red: var(--mark-red);
+    --color-mark-red-foreground: var(--mark-red-foreground);
+    --color-mark-blue: var(--mark-blue);
+    --color-mark-blue-foreground: var(--mark-blue-foreground);
+    --color-mark-green: var(--mark-green);
+    --color-mark-green-foreground: var(--mark-green-foreground);
+    --color-mark-yellow: var(--mark-yellow);
+    --color-mark-yellow-foreground: var(--mark-yellow-foreground);
+    --color-mark-purple: var(--mark-purple);
+    --color-mark-purple-foreground: var(--mark-purple-foreground);
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -49,6 +59,16 @@
 }
 
 :root {
+    --mark-red: oklch(0.577 0.245 27.325);
+    --mark-red-foreground: oklch(1 0 0);
+    --mark-blue: oklch(0.546 0.245 262.881);
+    --mark-blue-foreground: oklch(1 0 0);
+    --mark-green: oklch(0.627 0.194 149.214);
+    --mark-green-foreground: oklch(1 0 0);
+    --mark-yellow: oklch(0.852 0.199 91.936);
+    --mark-yellow-foreground: oklch(0.145 0 0);
+    --mark-purple: oklch(0.558 0.288 302.321);
+    --mark-purple-foreground: oklch(1 0 0);
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);

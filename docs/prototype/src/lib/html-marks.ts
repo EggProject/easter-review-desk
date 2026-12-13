@@ -1,4 +1,5 @@
-import type { HtmlAnchor, Marker, MarkPicture } from "./types"
+import { markerColor } from "./mark-colors"
+import type { MarkColor, HtmlAnchor, Marker, MarkPicture } from "./types"
 
 export function sameWidth(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1
@@ -27,6 +28,7 @@ export type DeskMessage =
         n: number
         selector: string
         selected: boolean
+        color?: MarkColor
       } & Rect)[]
       draft: ({ selector: string } & Rect) | null
     }
@@ -139,7 +141,7 @@ export function deskMarks(
   selectedId: string | undefined
 ): Extract<DeskMessage, { desk: "marks" }>["marks"] {
   return markers
-    .flatMap(({ id, n, anchor, x, y, w, h }) =>
+    .flatMap(({ id, n, anchor, color, x, y, w, h }) =>
       anchor
         ? [
             {
@@ -147,6 +149,7 @@ export function deskMarks(
               n,
               selector: anchor.selector,
               selected: id === selectedId,
+              color: markerColor({ color }),
               x,
               y,
               w,

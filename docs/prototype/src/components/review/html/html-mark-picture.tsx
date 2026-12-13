@@ -8,13 +8,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import type { MarkPicture } from "@/lib/types"
+import { markColorClasses } from "@/lib/mark-colors"
+import { cn } from "cn"
+import type { MarkColor, MarkPicture } from "@/lib/types"
 
 export function HtmlMarkPicture({
+  color,
   number,
   picture,
   disabled,
 }: {
+  color: MarkColor
   number: number
   picture: MarkPicture
   disabled: boolean
@@ -51,7 +55,10 @@ export function HtmlMarkPicture({
               {picture.w > 0 && picture.h > 0 && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute border-2 border-destructive"
+                  className={cn(
+                    "pointer-events-none absolute border-2",
+                    markColorClasses[color].border
+                  )}
                   style={{
                     left: `${picture.x * 100}%`,
                     top: `${picture.y * 100}%`,

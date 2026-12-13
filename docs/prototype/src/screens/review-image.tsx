@@ -41,6 +41,8 @@ function ImageDraft({
     <PictureMarkForm
       heading={`${draftSide.label} · ${width} px`}
       noteRef={focusNote}
+      color={marks.draft.color}
+      setColor={marks.setColor}
       note={marks.draft.note}
       setNote={marks.setNote}
       onSave={() => {

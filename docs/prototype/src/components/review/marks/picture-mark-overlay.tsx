@@ -6,8 +6,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  defaultMarkColor,
+  markColorClasses,
+  markerColor,
+} from "@/lib/mark-colors"
 import { rectFromDrag } from "@/lib/image-view"
-import type { Marker } from "@/lib/types"
+import type { Marker, MarkColor } from "@/lib/types"
 export type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
 
 function percentage(value: number) {
@@ -46,9 +51,9 @@ function MarkButton({
             aria-current={selected || undefined}
             className={cn(
               "absolute cursor-pointer outline-2 -outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring",
-              selected
-                ? "ring-2 ring-primary outline-primary"
-                : "outline-foreground",
+              markColorClasses[markerColor(marker)].outline,
+              selected && "ring-2",
+              selected && markColorClasses[markerColor(marker)].ring,
               drawing && "pointer-events-none"
             )}
             style={rectangleStyle(marker)}
@@ -58,7 +63,10 @@ function MarkButton({
       >
         <Badge
           variant={marker.author === "agent" ? "default" : "secondary"}
-          className="absolute top-0 left-0 -translate-y-full"
+          className={cn(
+            "absolute top-0 left-0 -translate-y-full",
+            markColorClasses[markerColor(marker)].badge
+          )}
         >
           {marker.n}
         </Badge>
@@ -144,7 +152,7 @@ export function PictureMarkOverlay({
   onFinish,
 }: {
   marks: Marker[]
-  draft?: MarkerRect | null
+  draft?: (MarkerRect & { color?: MarkColor }) | null
   drawing?: boolean
   selectedId?: string
   label?: string
@@ -167,12 +175,18 @@ export function PictureMarkOverlay({
           <div
             key={marker.id}
             aria-hidden="true"
-            className="pointer-events-none absolute outline-2 -outline-offset-2 outline-foreground"
+            className={cn(
+              "pointer-events-none absolute outline-2 -outline-offset-2",
+              markColorClasses[markerColor(marker)].outline
+            )}
             style={rectangleStyle(marker)}
           >
             <Badge
               variant={marker.author === "agent" ? "default" : "secondary"}
-              className="absolute top-0 left-0 -translate-y-full"
+              className={cn(
+                "absolute top-0 left-0 -translate-y-full",
+                markColorClasses[markerColor(marker)].badge
+              )}
             >
               {marker.n}
             </Badge>
@@ -182,7 +196,10 @@ export function PictureMarkOverlay({
       {draft && drawing && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute outline-2 -outline-offset-2 outline-primary"
+          className={cn(
+            "pointer-events-none absolute outline-2 -outline-offset-2",
+            markColorClasses[draft.color ?? defaultMarkColor].outline
+          )}
           style={rectangleStyle(draft)}
         />
       )}

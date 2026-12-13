@@ -1,0 +1,62 @@
+import type { MarkColor, Marker } from "./types"
+
+export const markColors: { color: MarkColor; name: string }[] = [
+  { color: "red", name: "Piros" },
+  { color: "blue", name: "Kék" },
+  { color: "green", name: "Zöld" },
+  { color: "yellow", name: "Sárga" },
+  { color: "purple", name: "Lila" },
+]
+
+export const defaultMarkColor: MarkColor = "blue"
+
+export function markerColor(marker: Pick<Marker, "color">): MarkColor {
+  return marker.color ?? defaultMarkColor
+}
+
+export const markColorClasses: Record<
+  MarkColor,
+  {
+    outline: string
+    border: string
+    ring: string
+    badge: string
+    swatch: string
+  }
+> = {
+  red: {
+    outline: "outline-mark-red",
+    border: "border-mark-red",
+    ring: "ring-mark-red",
+    badge: "bg-mark-red text-mark-red-foreground",
+    swatch: "bg-mark-red",
+  },
+  blue: {
+    outline: "outline-mark-blue",
+    border: "border-mark-blue",
+    ring: "ring-mark-blue",
+    badge: "bg-mark-blue text-mark-blue-foreground",
+    swatch: "bg-mark-blue",
+  },
+  green: {
+    outline: "outline-mark-green",
+    border: "border-mark-green",
+    ring: "ring-mark-green",
+    badge: "bg-mark-green text-mark-green-foreground",
+    swatch: "bg-mark-green",
+  },
+  yellow: {
+    outline: "outline-mark-yellow",
+    border: "border-mark-yellow",
+    ring: "ring-mark-yellow",
+    badge: "bg-mark-yellow text-mark-yellow-foreground",
+    swatch: "bg-mark-yellow",
+  },
+  purple: {
+    outline: "outline-mark-purple",
+    border: "border-mark-purple",
+    ring: "ring-mark-purple",
+    badge: "bg-mark-purple text-mark-purple-foreground",
+    swatch: "bg-mark-purple",
+  },
+}

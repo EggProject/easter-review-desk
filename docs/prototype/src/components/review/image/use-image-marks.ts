@@ -3,10 +3,15 @@ import { useState } from "react"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { useDesk } from "@/lib/desk-context"
 import { draftAfterDrag, markersFor } from "@/lib/image-view"
-import type { ImageReview, Side } from "@/lib/types"
+import { defaultMarkColor } from "@/lib/mark-colors"
+import type { MarkColor, ImageReview, Side } from "@/lib/types"
 import type { ImageView } from "./image-toolbar"
 
-type MarkerDraft = MarkerRect & { sideId: Side["id"]; note: string }
+type MarkerDraft = MarkerRect & {
+  sideId: Side["id"]
+  note: string
+  color: MarkColor
+}
 
 export function useImageMarks(
   review: ImageReview,
@@ -32,11 +37,19 @@ export function useImageMarks(
 
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
     if (!rect) return
-    setDraft((current) => ({ ...draftAfterDrag(current, rect), sideId }))
+    setDraft((current) => ({
+      ...draftAfterDrag(current, rect),
+      color: current?.color ?? defaultMarkColor,
+      sideId,
+    }))
   }
 
   function setNote(note: string) {
     setDraft((current) => current && { ...current, note })
+  }
+
+  function setColor(color: MarkColor) {
+    setDraft((current) => current && { ...current, color })
   }
 
   function save() {
@@ -61,6 +74,7 @@ export function useImageMarks(
     clearDraft,
     finishDrag,
     setNote,
+    setColor,
     save,
     bySide: {
       a: markersFor(review, "a", width),

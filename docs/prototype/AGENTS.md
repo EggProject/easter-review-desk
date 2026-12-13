@@ -49,7 +49,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 
 ## Rules the shadcn skill enforces
 
-- `className` is for layout only. Never override a component's colours or typography.
+- `className` is for layout only. Never override a component's colours or typography, except the number badge of a mark.
 - Semantic tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`). No raw
   colours such as `bg-blue-500`, no manual `dark:` colour overrides.
 - No `space-x-*` or `space-y-*`: use `flex` with `gap-*`. `size-*` when width equals height.
@@ -78,6 +78,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 
 ## Tests and gates
 
+- The five mark colours live as `--mark-*` tokens in `src/index.css` and are mirrored in `src/frame/frame-marks.ts`; a test compares them. A marker without a colour is blue. Text and video marks have no colour.
 - Draft capture lifecycle rules live in `src/lib/mark-capture.ts`.
 - Pure logic lives in `src/lib` and has Vitest tests next to it (`*.test.ts`). Tests use no DOM, no
   network and no real clock.

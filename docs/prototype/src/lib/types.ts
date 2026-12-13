@@ -98,10 +98,13 @@ export interface Passage {
 }
 
 /** A numbered place somebody points at. x, y, w and h are fractions (0 to 1) of the picture, or of the anchor element's box when `anchor` is set. */
+export type MarkColor = "red" | "blue" | "green" | "yellow" | "purple"
+
 export interface Marker {
   id: string
   n: number
   author: "agent" | "user"
+  color?: MarkColor
   x: number
   y: number
   w: number

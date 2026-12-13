@@ -1,4 +1,7 @@
 import { useId, useLayoutEffect, useRef } from "react"
+import { MarkColorPicker } from "@/components/review/marks/mark-color-picker"
+import { markColorClasses } from "@/lib/mark-colors"
+import { cn } from "cn"
 import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -13,7 +16,7 @@ export function HtmlMarkForm({
   marking: ReturnType<typeof useHtmlMarkDraft>
   onSave(): void
 }) {
-  const { draft, note, setNote, pending, cancel } = marking
+  const { draft, note, setNote, color, setColor, pending, cancel } = marking
   const noteId = useId()
   const textarea = useRef<HTMLTextAreaElement>(null)
 
@@ -51,7 +54,10 @@ export function HtmlMarkForm({
             {draft.picture.w > 0 && draft.picture.h > 0 && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute border-2 border-destructive"
+                className={cn(
+                  "pointer-events-none absolute border-2",
+                  markColorClasses[color].border
+                )}
                 style={{
                   left: `${draft.picture.x * 100}%`,
                   top: `${draft.picture.y * 100}%`,
@@ -75,6 +81,7 @@ export function HtmlMarkForm({
             disabled={pending}
           />
         </Field>
+        <MarkColorPicker color={color} onChange={setColor} />
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending || !note.trim()}>

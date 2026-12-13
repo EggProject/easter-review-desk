@@ -1,3 +1,5 @@
+import { MarkColorPicker } from "./mark-color-picker"
+import type { MarkColor } from "@/lib/types"
 import { useId, type Ref } from "react"
 import { cancelNoteOnEscape } from "@/components/review/note-escape"
 import { Button } from "@/components/ui/button"
@@ -9,6 +11,8 @@ export function PictureMarkForm({
   noteRef,
   note,
   setNote,
+  color,
+  setColor,
   onSave,
   onCancel,
 }: {
@@ -16,6 +20,8 @@ export function PictureMarkForm({
   noteRef?: Ref<HTMLTextAreaElement>
   note: string
   setNote(value: string): void
+  color?: MarkColor
+  setColor?(color: MarkColor): void
   onSave(): void
   onCancel(): void
 }) {
@@ -40,6 +46,9 @@ export function PictureMarkForm({
             onKeyDown={(event) => cancelNoteOnEscape(event, onCancel)}
           />
         </Field>
+        {color && setColor && (
+          <MarkColorPicker color={color} onChange={setColor} />
+        )}
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={!note.trim()}>

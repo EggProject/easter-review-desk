@@ -12,7 +12,8 @@ import { captureErrorText } from "@/lib/capture-bridge"
 import { useDesk } from "@/lib/desk-context"
 import { markCapture, type CaptureState } from "@/lib/mark-capture"
 import { draftPicture, offeredWidth } from "@/lib/html-marks"
-import type { HtmlPane, MarkPicture, Review } from "@/lib/types"
+import { defaultMarkColor } from "@/lib/mark-colors"
+import type { MarkColor, HtmlPane, MarkPicture, Review } from "@/lib/types"
 import type { HtmlFrameHandle, HtmlFrameProps, Target } from "./html-frame"
 import { useCapture } from "./capture-provider"
 
@@ -74,6 +75,7 @@ function useCaptureDraft(
   const initial: CaptureState<Draft> = { draft: null, active: null, queued: [] }
   const [draft, setDraft] = useState<Draft | null>(null)
   const [note, setNote] = useState("")
+  const [color, setColor] = useState<MarkColor>(defaultMarkColor)
   const state = useRef(initial)
   const lookup = useRef(getFrame)
   const bridge = useCapture()
@@ -92,7 +94,10 @@ function useCaptureDraft(
     state.current = result.state
     for (const effect of result.effects) {
       if (effect.type === "sync") lookup.current(effect.paneId)?.sync()
-      if (effect.type === "clear-note") setNote("")
+      if (effect.type === "clear-note") {
+        setNote("")
+        setColor(defaultMarkColor)
+      }
       if (effect.type === "toast") {
         toast.add({
           title: "Nem sikerült képet készíteni",
@@ -103,6 +108,7 @@ function useCaptureDraft(
     }
     if (event.type !== "unmount" && result.state !== stateBefore) {
       if (event.type === "draft") {
+        setColor(defaultMarkColor)
         flushSync(() => setDraft(result.state.draft))
       } else {
         setDraft(result.state.draft)
@@ -116,13 +122,14 @@ function useCaptureDraft(
   function start(next: Draft) {
     return startCapture(next, picking, lookup.current, bridge.capture, apply)
   }
-  return { draft, note, setNote, clearDraft, start }
+  return { draft, note, setNote, color, setColor, clearDraft, start }
 }
 
 function useSaveMarker(
   review: Pick<Review, "id" | "status">,
   draft: Draft | null,
   note: string,
+  color: MarkColor,
   stop: (focus: boolean) => void
 ) {
   const { dispatch, getState } = useDesk()
@@ -144,6 +151,7 @@ function useSaveMarker(
         w,
         h,
         note: note.trim(),
+        color,
         picture,
       },
     })
@@ -162,7 +170,7 @@ export function useHtmlMarkDraft(
   const bridge = useCapture()
   const canDraw = review.status === "waiting-user" && bridge.state === "ready"
   const capture = useCaptureDraft(canDraw && drawing, getFrame)
-  const { draft, note, setNote, clearDraft, start } = capture
+  const { draft, note, setNote, color, setColor, clearDraft, start } = capture
   const pending = !!draft && !draft.picture
   const picking = canDraw && drawing && !pending
   useReportDraft(draft ? "draft" : null)
@@ -187,11 +195,13 @@ export function useHtmlMarkDraft(
       frame?.focus()
     } else stop(false)
   }
-  const save = useSaveMarker(review, draft, note, stop)
+  const save = useSaveMarker(review, draft, note, color, stop)
   return {
     draft,
     note,
     setNote,
+    color,
+    setColor,
     drawing: canDraw && drawing,
     picking,
     canDraw,

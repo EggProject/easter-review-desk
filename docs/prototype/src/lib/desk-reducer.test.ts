@@ -589,3 +589,14 @@ it("keeps the first assignment after a second assignment", () => {
   expect(second.submissions[0].sessionId).toBe(sample.sessions[0].id)
   expect(second.submissions[0].issueKey).toBeUndefined()
 })
+
+it("preserves an added marker colour and leaves an omitted colour absent", () => {
+  const colored = apply(sample, {
+    type: "add-marker",
+    reviewId,
+    marker: { ...marker, color: "red" },
+  })
+  expect(reviewFrom(colored).markers.at(-1)?.color).toBe("red")
+  const plain = apply(sample, { type: "add-marker", reviewId, marker })
+  expect(reviewFrom(plain).markers.at(-1)).not.toHaveProperty("color")
+})

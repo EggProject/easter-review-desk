@@ -2,6 +2,7 @@ import { useId } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
+import { markColorClasses, markerColor } from "@/lib/mark-colors"
 import type { Marker } from "@/lib/types"
 
 function MarkRow({
@@ -29,7 +30,7 @@ function MarkRow({
         size="sm"
         variant={selected ? "muted" : "outline"}
       >
-        <Badge variant={marker.author === "agent" ? "default" : "secondary"}>
+        <Badge className={markColorClasses[markerColor(marker)].badge}>
           {marker.n}
         </Badge>
         <span className="flex min-w-0 flex-1 flex-col gap-1">

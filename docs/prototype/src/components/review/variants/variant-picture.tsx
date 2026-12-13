@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/compare-slider"
 import { Toggle } from "@/components/ui/toggle"
 import { useDesk } from "@/lib/desk-context"
+import { defaultMarkColor } from "@/lib/mark-colors"
+import type { MarkColor } from "@/lib/types"
 import { draftAfterDrag } from "@/lib/image-view"
 import { markersOfOption, pictureMarks } from "@/lib/mark-view"
 import type { Option, Shot, VariantsReview } from "@/lib/types"
@@ -59,9 +61,9 @@ function useVariantMarks(
   const { dispatch } = useDesk()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const [drawing, setDrawing] = useState(false)
-  const [draft, setDraft] = useState<(MarkerRect & { note: string }) | null>(
-    null
-  )
+  const [draft, setDraft] = useState<
+    (MarkerRect & { note: string; color: MarkColor }) | null
+  >(null)
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfOption(review, option.id))
   const canDraw = review.status === "waiting-user"
@@ -133,6 +135,10 @@ function VariantNotes({
       {active && draft && (
         <PictureMarkForm
           noteRef={focusNote}
+          color={draft.color}
+          setColor={(color) =>
+            setDraft((current) => current && { ...current, color })
+          }
           note={draft.note}
           setNote={(note) =>
             setDraft((current) => current && { ...current, note })
@@ -201,7 +207,12 @@ export function VariantPicture({
             drawing={active}
             draft={draft}
             onFinish={(rect) =>
-              setDraft((current) => draftAfterDrag(current, rect))
+              setDraft((current) => {
+                const next = draftAfterDrag(current, rect)
+                return (
+                  next && { ...next, color: current?.color ?? defaultMarkColor }
+                )
+              })
             }
           />
         </div>

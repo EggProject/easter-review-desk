@@ -14,6 +14,8 @@ import {
 } from "@/components/review/marks/picture-mark-overlay"
 import { Toggle } from "@/components/ui/toggle"
 import { useDesk } from "@/lib/desk-context"
+import { defaultMarkColor } from "@/lib/mark-colors"
+import type { MarkColor } from "@/lib/types"
 import { draftAfterDrag } from "@/lib/image-view"
 import { markersOfFrame, pictureMarks } from "@/lib/mark-view"
 import type { BatchReview, Frame } from "@/lib/types"
@@ -42,9 +44,9 @@ function useFrameMarks({
 }: FramePictureProps) {
   const { dispatch } = useDesk()
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const [draft, setDraft] = useState<(MarkerRect & { note: string }) | null>(
-    null
-  )
+  const [draft, setDraft] = useState<
+    (MarkerRect & { note: string; color: MarkColor }) | null
+  >(null)
   useReportDraft(marking && draft ? "draft" : null)
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfFrame(review, frame.id))
@@ -73,7 +75,13 @@ function useFrameMarks({
     toggleRef.current?.focus()
   }
   function draw(rect: MarkerRect | null) {
-    setDraft((current) => draftAfterDrag(current, rect))
+    setDraft((current) => {
+      const next = draftAfterDrag(current, rect)
+      return next && { ...next, color: current?.color ?? defaultMarkColor }
+    })
+  }
+  function setColor(color: MarkColor) {
+    setDraft((current) => current && { ...current, color })
   }
   function setNote(note: string) {
     setDraft((current) => current && { ...current, note })
@@ -89,6 +97,7 @@ function useFrameMarks({
     save,
     draw,
     setNote,
+    setColor,
   }
 }
 export function FramePicture(props: FramePictureProps) {
@@ -104,6 +113,7 @@ export function FramePicture(props: FramePictureProps) {
     save,
     draw,
     setNote,
+    setColor,
   } = useFrameMarks(props)
   const label = `${frame.page}, ${frame.shot.width} px`
   return (
@@ -139,6 +149,7 @@ export function FramePicture(props: FramePictureProps) {
         <FrameMarkForm
           draft={draft}
           setNote={setNote}
+          setColor={setColor}
           save={save}
           cancel={cancel}
         />
@@ -156,17 +167,21 @@ export function FramePicture(props: FramePictureProps) {
 function FrameMarkForm({
   draft,
   setNote,
+  setColor,
   save,
   cancel,
 }: {
-  draft: MarkerRect & { note: string }
+  draft: MarkerRect & { note: string; color: MarkColor }
   setNote(note: string): void
+  setColor(color: MarkColor): void
   save(): void
   cancel(): void
 }) {
   return (
     <PictureMarkForm
       noteRef={focusNote}
+      color={draft.color}
+      setColor={setColor}
       note={draft.note}
       setNote={setNote}
       onSave={save}

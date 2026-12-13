@@ -481,7 +481,7 @@ function cartMark(
   id: string,
   n: number,
   note: string,
-  target: Pick<Marker, "sideId" | "optionId" | "anchor">
+  target: Pick<Marker, "sideId" | "optionId" | "anchor" | "color">
 ): Marker {
   return marker(id, n, note, { width: 1280, w: 1, h: 1, ...target })
 }
@@ -604,6 +604,7 @@ function buildCarousel(): Review {
     kind: "variants",
     markers: [
       marker(carouselBase.id, 1, "Nézd meg a két lapozónyilat a cím sorában.", {
+        color: "red",
         optionId: "b",
         x: 1202 / 1280,
         y: 68 / 430,
@@ -925,6 +926,7 @@ function buildCartHtml(): HtmlReview {
         "Figyeld meg, hogyan változik a végösszeg a mennyiség módosításakor.",
         {
           sideId: "a",
+          color: "purple",
           anchor: cartSummary,
         }
       ),

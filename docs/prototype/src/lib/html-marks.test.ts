@@ -295,6 +295,7 @@ it("projects anchored marks in ascending order and flags the selected mark", () 
     ...first,
     id: "last",
     n: 3,
+    color: "purple" as const,
     anchor: { ...anchor, selector: "#checkout" },
   }
   const markers = [
@@ -303,8 +304,22 @@ it("projects anchored marks in ascending order and flags the selected mark", () 
     first,
   ]
   expect(deskMarks(markers, "last")).toStrictEqual([
-    { id: "first", n: 1, selector: "#summary", selected: false, ...rect },
-    { id: "last", n: 3, selector: "#checkout", selected: true, ...rect },
+    {
+      id: "first",
+      n: 1,
+      selector: "#summary",
+      selected: false,
+      color: "blue",
+      ...rect,
+    },
+    {
+      id: "last",
+      n: 3,
+      selector: "#checkout",
+      selected: true,
+      color: "purple",
+      ...rect,
+    },
   ])
   expect(deskMarks(markers, undefined).some(({ selected }) => selected)).toBe(
     false

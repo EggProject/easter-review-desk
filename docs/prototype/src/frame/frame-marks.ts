@@ -2,6 +2,16 @@ import type { anchorCore, Box } from "@/lib/mark-anchor"
 import type { DeskMessage, FrameMessage } from "@/lib/html-marks"
 
 export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
+  const colors = {
+    red: { value: "oklch(0.577 0.245 27.325)", foreground: "oklch(1 0 0)" },
+    blue: { value: "oklch(0.546 0.245 262.881)", foreground: "oklch(1 0 0)" },
+    green: { value: "oklch(0.627 0.194 149.214)", foreground: "oklch(1 0 0)" },
+    yellow: {
+      value: "oklch(0.852 0.199 91.936)",
+      foreground: "oklch(0.145 0 0)",
+    },
+    purple: { value: "oklch(0.558 0.288 302.321)", foreground: "oklch(1 0 0)" },
+  }
   const parent = window.parent
   if (parent === window) return
   type Marks = Extract<DeskMessage, { desk: "marks" }>
@@ -65,14 +75,23 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
       return null
     }
   }
-  function box(rect: Box, selected: boolean, dashed: boolean, number?: number) {
+  function box(
+    rect: Box,
+    selected: boolean,
+    dashed: boolean,
+    number?: number,
+    color?: string
+  ) {
+    const palette =
+      color && Object.hasOwn(colors, color)
+        ? colors[color as keyof typeof colors]
+        : colors.blue
     const node = document.createElement("div")
-    node.style.cssText = `position:fixed;box-sizing:border-box;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border:${selected ? 3 : 2}px ${dashed ? "dashed" : "solid"} #d32f2f;`
+    node.style.cssText = `position:fixed;box-sizing:border-box;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border:${selected ? 3 : 2}px ${dashed ? "dashed" : "solid"} ${palette.value};`
     if (number !== undefined) {
       const badge = document.createElement("span")
       badge.textContent = String(number)
-      badge.style.cssText =
-        "position:absolute;left:-2px;top:-2px;transform:translate(-50%,-50%);border-radius:50%;background:#d32f2f;color:white;font: bold 12px sans-serif;min-width:20px;height:20px;display:grid;place-items:center"
+      badge.style.cssText = `position:absolute;left:-2px;top:-2px;transform:translate(-50%,-50%);border-radius:50%;background:${palette.value};color:${palette.foreground};font: bold 12px sans-serif;min-width:20px;height:20px;display:grid;place-items:center`
       node.appendChild(badge)
     }
     shadow.appendChild(node)
@@ -140,7 +159,7 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
       found.push(mark.id)
       if (marks.visible) {
         const rect = clippedRect(mark, element)
-        if (rect) box(rect, mark.selected, false, mark.n)
+        if (rect) box(rect, mark.selected, false, mark.n, mark.color)
       }
     }
     if (marks.draft) {

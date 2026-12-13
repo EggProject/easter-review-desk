@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs"
 import { afterEach, expect, it, vi } from "vitest"
 import { parseFrameMessage } from "@/lib/html-marks"
 import { anchorCore } from "@/lib/mark-anchor"
@@ -876,4 +878,49 @@ it("restores the layer without posting if the viewport becomes zero width", () =
   page.runFrame()
   expect(page.drafts()).toEqual([])
   expect(layer?.style.opacity).toBe("")
+})
+
+it.each([undefined, "unknown"])(
+  "uses blue for a missing or unknown colour %s",
+  (color) => {
+    const page = pageWithoutFrames()
+    add(page.body, "target")
+    frameMarks(anchorCore(), token)
+    page.send({
+      desk: "marks",
+      visible: true,
+      draft: null,
+      marks: [{ ...mark("#target", "m1"), color: color as "blue" }],
+    })
+    page.draw()
+    expect(page.shadow.children[0]?.style.cssText).toContain(
+      "oklch(0.546 0.245 262.881)"
+    )
+  }
+)
+
+it("matches the frame palette to the mark theme tokens", () => {
+  const css = readFileSync("src/index.css", "utf8")
+  const page = pageWithoutFrames()
+  add(page.body, "target")
+  frameMarks(anchorCore(), token)
+  for (const color of ["red", "blue", "green", "yellow", "purple"] as const) {
+    page.send({
+      desk: "marks",
+      visible: true,
+      draft: null,
+      marks: [{ ...mark("#target", "m1"), color }],
+    })
+    page.draw()
+    const value = css.match(new RegExp(`--mark-${color}: ([^;]+);`))?.[1]
+    const foreground = css.match(
+      new RegExp(`--mark-${color}-foreground: ([^;]+);`)
+    )?.[1]
+    expect(value).toBeTruthy()
+    expect(foreground).toBeTruthy()
+    expect(page.shadow.children[0]?.style.cssText).toContain(`solid ${value}`)
+    expect(page.shadow.children[0]?.children[0]?.style.cssText).toContain(
+      `background:${value};color:${foreground};`
+    )
+  }
 })
