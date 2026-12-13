@@ -4,6 +4,10 @@ export function canChangeFrame(marking: boolean, editing: boolean): boolean {
   return !marking && !editing
 }
 
+export function decidedFrames(review: BatchReview): Frame[] {
+  return review.frames.filter((frame) => frame.verdict)
+}
+
 export function batchWidths(review: BatchReview): number[] {
   return [...new Set(review.frames.map((frame) => frame.shot.width))].sort(
     (a, b) => a - b

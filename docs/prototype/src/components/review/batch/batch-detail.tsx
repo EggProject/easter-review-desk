@@ -16,8 +16,19 @@ import { batchProgress } from "@/lib/review-logic"
 import type { BatchReview, Frame } from "@/lib/types"
 import { BatchProgress, Verdict } from "./batch-parts"
 import { FramePicture } from "./frame-picture"
+import { DecidedFrames } from "./decided-frames"
 
-export function BatchDecision({ review }: { review: BatchReview }) {
+export function BatchDecision({
+  review,
+  selectedId,
+  selectionDisabled,
+  onSelect,
+}: {
+  review: BatchReview
+  selectedId?: string
+  selectionDisabled: boolean
+  onSelect(frame: Frame): void
+}) {
   const { dispatch } = useDesk()
   const record = useRecordDecision()
   const { state } = useLeaveGuard()
@@ -48,6 +59,12 @@ export function BatchDecision({ review }: { review: BatchReview }) {
       >
         Lezárás
       </Button>
+      <DecidedFrames
+        review={review}
+        selectedId={selectedId}
+        selectionDisabled={selectionDisabled}
+        onSelect={onSelect}
+      />
     </div>
   )
 }

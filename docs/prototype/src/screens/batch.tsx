@@ -12,7 +12,7 @@ import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { canChangeFrame, nextOpenFrameId } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
-import type { BatchReview } from "@/lib/types"
+import type { BatchReview, Frame } from "@/lib/types"
 
 function useBatchViewer(
   review: BatchReview,
@@ -51,10 +51,10 @@ function useBatchViewer(
     })
     select(next ?? selected.id)
   }
-  function edit() {
-    if (!selected || !waiting || marking || editing) return
-    batch.select(selected.id)
-    setNote(selected.note ?? "")
+  function edit(frame: Frame | undefined = selected) {
+    if (!frame || !waiting || marking || editing) return
+    batch.select(frame.id)
+    setNote(frame.note ?? "")
     setEditing(true)
   }
   return {
@@ -77,6 +77,13 @@ export function BatchScreen({ review }: { review: BatchReview }) {
   const focus = useRef<HTMLDivElement>(null)
   const viewer = useBatchViewer(review, focus)
   const wide = useMinWidth(900)
+  function selectDecided(frame: Frame) {
+    if (!viewer.canChange) return
+    if (!viewer.frames.some((visible) => visible.id === frame.id))
+      viewer.setWidth("all")
+    viewer.select(frame.id)
+    if (frame.verdict === "change") viewer.edit(frame)
+  }
   function move(offset: number) {
     if (!viewer.selected || !viewer.canChange) return
     const index = viewer.frames.findIndex(
@@ -89,13 +96,20 @@ export function BatchScreen({ review }: { review: BatchReview }) {
     ArrowRight: () => move(1),
     ArrowLeft: () => move(-1),
     a: () => viewer.verdict("ok"),
-    x: viewer.edit,
+    x: () => viewer.edit(),
   })
   return (
     <ReviewFrame
       review={review}
       decisionSlot={
-        viewer.waiting ? <BatchDecision review={review} /> : undefined
+        viewer.waiting ? (
+          <BatchDecision
+            review={review}
+            selectedId={viewer.selected?.id}
+            selectionDisabled={!viewer.canChange}
+            onSelect={selectDecided}
+          />
+        ) : undefined
       }
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
@@ -159,7 +173,7 @@ function BatchLayout({
           note={viewer.note}
           onNote={viewer.setNote}
           onOk={() => viewer.verdict("ok")}
-          onEdit={viewer.edit}
+          onEdit={() => viewer.edit()}
           onSave={() => viewer.verdict("change")}
           onCancel={viewer.cancel}
         />

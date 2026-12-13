@@ -3,6 +3,7 @@ import { initialDeskState } from "./sample-data"
 import {
   batchWidths,
   canChangeFrame,
+  decidedFrames,
   nextOpenFrameId,
   selectedFrame,
   visibleFrames,
@@ -14,6 +15,31 @@ const review = initialDeskState().reviews.find(
 )!
 
 describe("batch view", () => {
+  it("returns no decided pictures when none have a verdict", () => {
+    const frames = review.frames.slice(0, 3).map((frame) => ({
+      ...frame,
+      verdict: undefined,
+    }))
+    expect(decidedFrames({ ...review, frames })).toEqual([])
+  })
+
+  it("returns only pictures with either verdict", () => {
+    const frames = [
+      { ...review.frames[0], verdict: "ok" as const },
+      { ...review.frames[1], verdict: undefined },
+      { ...review.frames[2], verdict: "change" as const },
+    ]
+    expect(decidedFrames({ ...review, frames })).toEqual([frames[0], frames[2]])
+  })
+
+  it("keeps decided pictures in review order", () => {
+    const frames = [
+      { ...review.frames[2], verdict: "change" as const },
+      { ...review.frames[0], verdict: undefined },
+      { ...review.frames[1], verdict: "ok" as const },
+    ]
+    expect(decidedFrames({ ...review, frames })).toEqual([frames[0], frames[2]])
+  })
   it("allows frame changes when neither marking nor editing", () => {
     expect(canChangeFrame(false, false)).toBe(true)
   })
