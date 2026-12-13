@@ -92,14 +92,13 @@
   <tr><td class="mono">B18</td><td>Az agent nem vár a döntésedre, és nem is kérdezget utána: a követő hívás azonnal visszatér, és a döntés az MCP Tasks feladatának eredményeként magától érkezik meg.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: nem kell rögtön válaszolnod, a felület erre való.</td></tr>
   <tr><td class="mono">B19</td><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a szerver a saját rendszereidben fut.</td></tr>
   <tr><td class="mono">B20</td><td>Nincs tartalék út régebbi Claude Code vagy régebbi protokoll miatt.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a rendszer saját használatra készül, naprakész eszközökkel.</td></tr>
-  <tr><td class="mono">B9</td><td>Az agent képként is megkapja az összerakott nézetet, hogy ne kelljen maga összeraknia.</td><td><span class="src invented">mi találtuk ki</span></td><td>C5-E44, W22a-E04, W23-E04, W27-E05: az agentek HTML oldalt írtak, hogy két képet egymás mellé tegyenek.</td></tr>
 </table>
 </div>
 
 <h2>C. Amit a terv szándékosan nem tartalmaz</h2>
 <ul>
   <li><strong>Képernyőkép készítése.</strong> A fában erre a böngésző MCP-k szolgáltak, ez megmarad. A Review Desk a kész képet veszi át. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Automatikus ítélet a képről.</strong> A szerver mér (szélesség, kor), de nem dönti el, jó-e a kép. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Automatikus ítélet a képről.</strong> A szerver megméri a kép szélességét és magasságát, de nem dönti el, jó-e a kép. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Linear helyettesítése.</strong> A döntés azonosítója és a kép hivatkozható, de az issue-k a Linearben maradnak. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Élő cím beágyazása.</strong> A HTML tétel zipben érkezik, nem egy futó fejlesztői szerver címeként. Így a döntésnapló azt mutatja, amit a döntéskor láttál, akkor is, ha a kód azóta változott. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Mappák és kategóriafa.</strong> A rendezés adatokból jön (issue, session, fajta), nem kézi besorolásból. <span class="src invented">mi találtuk ki</span></li>

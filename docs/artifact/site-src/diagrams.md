@@ -223,7 +223,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --> B{"Az útvonal engedélyezett mappában van, és olvasható?"}
+    A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --> B{"A fájl olvasható?"}
     B -->|nem| X(["Hiba az útvonallal. Semmi nem jön létre"])
     B -->|igen| E["Az MCP feltölti a szervernek"]
     E --> F["A szerver ellenőrzi a zipet"]

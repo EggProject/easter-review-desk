@@ -63,7 +63,7 @@
   </tr>
   <tr>
     <td><strong>Tároló</strong></td>
-    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. A médiafájl neve a tartalmának lenyomata, így ugyanaz a kép egyszer tárolódik. Semmi nem törlődik magától.</td>
+    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. Semmi nem törlődik magától.</td>
     <td><span class="src measured">igazolt</span> A SQLite WAL módja egy gépen engedi, hogy olvasás és írás ne akassza meg egymást. Egy folyamat ír.</td>
   </tr>
   <tr>
@@ -191,11 +191,6 @@
     <td><strong>Más gép eléri a tételeidet</strong></td>
     <td>Semmit. Belépés, kulcs és a kérés forrásának ellenőrzése nincs a tervben.</td>
     <td><span class="src decided">döntötted</span></td>
-  </tr>
-  <tr>
-    <td><strong>Az agent olyan fájlt küld be, amelyet nem kellene</strong></td>
-    <td>Az MCP csak engedélyezett mappákból olvas. A szerver útvonalat soha nem kap, csak a feltöltött fájlt.</td>
-    <td><span class="src invented">mi találtuk ki</span></td>
   </tr>
   <tr>
     <td><strong>Egy zip a célmappán kívülre ír kicsomagoláskor</strong></td>

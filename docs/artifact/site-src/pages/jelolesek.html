@@ -66,7 +66,6 @@
 <ol>
   <li>Bekapcsolod a „Jelölés rajzolása” gombot. <strong>A program ekkor:</strong> a beágyazott oldal gombjai nem működnek tovább, az egér alatti elem kiemelődik.</li>
   <li>Rákattintasz a „Tovább a pénztárhoz” gombra, és a jelölés az egész gomb. Vagy keretet húzol az összesítő alsó felére, és a jelölés az a terület. <span class="src decided">döntötted</span> kattintás és húzás is.</li>
-  <li>Billentyűzettel is megy: a nyilak lépnek az elemek között, az Enter megjelöli a kiemelt elemet, az Escape kilép a jelölésből, a tétel nyitva marad. <span class="src invented">mi találtuk ki</span> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2 húzásról szóló szabálya</a> és a Chrome DevTools elemfájának billentyűi alapján.</li>
   <li><strong>A program ekkor:</strong> a bővítmény képernyőképet készít arról, amit a keretben éppen látsz (három bögrével), a görgetősávval együtt. <span class="src asked">kérted</span> a kép a kijelöléskor készüljön, és képernyőkép legyen.</li>
   <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés színes keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
   <li>Megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet az űrlapon láttál.</li>
@@ -87,7 +86,6 @@
 
 <h3>A prototípus és a terv különbsége</h3>
 <ul>
-  <li><strong>Az elem megtalálása.</strong> A terv szerint a Review Desk több jelből keresi meg az elemet: az útvonalából, és ha az nem talál, a szerepéből és a szövegéből. A prototípus csak az útvonalat használja. <span class="src invented">mi találtuk ki</span> a <a href="https://developer.chrome.com/docs/devtools/recorder/reference">Chrome DevTools Recorder</a> és a Hypothesis kliens mintájára, amelyek egy helyhez több megnevezést mentenek.</li>
   <li><strong>Az „Új fülön” megnyitott oldalon nincs jelölés.</strong> Ott nincs felület, amely tárolná.</li>
   <li><strong>Több oldalból álló csomag.</strong> A terv szerint a jelölés azt is megjegyzi, a csomag melyik oldalán készült. A prototípus mintái egyoldalasak. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A változatok kártyáin csak látszik a jelölés.</strong> Jelölni a „Nagyítás” ablakában lehet.</li>
@@ -186,7 +184,7 @@
   <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
   <li><strong>A megerősítő kérdésben</strong> az Escape csak a kérdést zárja be, ugyanúgy, mint a „Maradok” gomb.</li>
   <li><strong>Ha a fókusz egy fülön vagy egy választógombon áll,</strong> az Escape és a többi billentyű ugyanúgy működik, a nyilak, az Enter és a szóköz a fülé, illetve a választógombé marad.</li>
-  <li><strong>A beágyazott HTML oldalon belül</strong> állva az Escape kilép a jelölésből.</li>
+  <li><strong>A beágyazott HTML oldalon belül</strong> állva az Escape kilép a jelölésből. Minden más billentyű az oldalhoz jut el, a nyilak például az oldalt görgetik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
 </ul>
 <p><span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján: enélkül egy Escape a félkész jelölést szó nélkül eldobná. <span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a videó nézőjében, valamint a nagyított ablak két fajtájában.</p>
 
@@ -221,6 +219,6 @@
 
 <h2>Ami nincs benne</h2>
 <ul>
-  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése egér nélkül.</strong> A jelöléshez egér kell. <span class="src decided">döntötted</span></li>
+  <li><strong>Terület rajzolása képre billentyűzettel, elem megjelölése HTML oldalon billentyűzettel, és szövegrész megjelölése egér nélkül.</strong> A jelöléshez egér kell. <span class="src decided">döntötted</span></li>
   <li><strong>Mentett HTML jelölés áthelyezése.</strong> A beküldött oldal változhat, ezért a jelölés helye nem írható át: törlöd, és újra megjelölöd. A szövege és a színe átírható. <span class="src decided">döntötted</span></li>
 </ul>

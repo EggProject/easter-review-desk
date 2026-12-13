@@ -49,11 +49,10 @@
   <tr><td>A keretből semmi nem látszik a képernyőn.</td><td>„A keretből most semmi nem látszik a képernyőn.”</td></tr>
   <tr><td>A kapott képet nem lehet betölteni vagy kivágni.</td><td>„A képet nem sikerült feldolgozni.”</td></tr>
   <tr><td>A felület füle nincs elöl az ablakában.</td><td>„A kép csak akkor készül el, ha ez a fül van elöl.”</td></tr>
-  <tr><td>Túl sok kép vár egyszerre.</td><td>„Túl sok kép készül egyszerre. Próbáld újra.”</td></tr>
   <tr><td>Bármi más, például a Chrome hibát adott.</td><td>„A böngésző nem adott képet.”</td></tr>
 </table>
 </div>
-<p>A hét mondat: <span class="src invented">mi találtuk ki</span></p>
+<p>A hat mondat: <span class="src invented">mi találtuk ki</span></p>
 <div class="wide">
 <table>
   <tr><th>Mit mértünk a prototípuson a valódi bővítménnyel</th><th>Eredmény</th></tr>
@@ -63,7 +62,6 @@
   <tr><td>Két HTML egymás mellett, jelölés a második oldalon.</td><td>A megjelölt terület és a színes keret egyezik.</td></tr>
   <tr><td>A változat nagyított ablaka.</td><td>A megjelölt terület és a színes keret egyezik.</td></tr>
   <tr><td>A keret félig kilóg a felület látható részéből.</td><td>A kép csak a látható részt mutatja, a megjelölt terület és a színes keret egyezik.</td></tr>
-  <tr><td>Lassú kép (négy másik kép vár előtte), közben „Mégse”.</td><td>A jelölés eldobódott, a később megérkező kép nem jelent meg.</td></tr>
   <tr><td>Bővítmény nélkül.</td><td>A gomb tiltva, a felirat megjelent, kattintásra nem lett jelölés.</td></tr>
 </table>
 </div>
@@ -107,8 +105,8 @@
 <h2>Korlát: két kép másodpercenként</h2>
 <ul>
   <li><strong>A Chrome szabálya:</strong> egy bővítmény másodpercenként legfeljebb két képet kérhet. A harmadik hibát ad. <span class="src measured">igazolt</span> a <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/common/extensions/api/tabs.json">Chromium forrása</a> szerint, és <span class="src measured">mértük</span>.</li>
-  <li><strong>A bővítmény sorba állítja a kéréseket,</strong> így a harmadik kép nem hibát ad, csak később készül el. Két kép után 1050 ezredmásodpercet vár, mert a Chrome a saját óráján számol. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> öt egyszerre indított kérésből mind az öt kép elkészült: kettő azonnal, kettő körülbelül 1,1 másodperc múlva, az ötödik 2,1 másodperc múlva.</li>
-  <li><strong>A sor nem nőhet akármeddig.</strong> A felület három másodpercig vár egy képre. Ha egy kép csak a kérés után több mint 2,5 másodperccel indulhatna, a bővítmény nem állítja sorba, hanem azonnal hibát ad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> hét egyszerre indított kérésből hat kép készült el, a hetedik azonnal hibát kapott. Miután a sor kiürült, a következő kérésre megint kép jött.</li>
+  <li><strong>A bővítmény nem állítja sorba a kéréseket.</strong> A harmadik kérés a Chrome hibáját kapja vissza, és a felület a fenti táblázat utolsó sorának mondatát írja ki. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> három egyszerre indított kérésből kettőre kép jött, a harmadik öt ezredmásodperc alatt a Chrome hibáját kapta. Egy másodperccel később megint két kép készült el.</li>
+  <li><strong>User story.</strong> Egy másodpercen belül háromszor jelölsz meg egy elemet, és kétszer visszavonod. A harmadik jelölésnél értesítést kapsz: „Nem sikerült képet készíteni”. A jelölő mód bekapcsolva marad. Egy másodperc múlva újra rákattintasz az elemre, és a kép elkészül.</li>
 </ul>
 
 <h2>Hogyan kerül a bővítmény a Chrome-ba</h2>

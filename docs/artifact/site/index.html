@@ -424,14 +424,13 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">B18</td><td>Az agent nem vár a döntésedre, és nem is kérdezget utána: a követő hívás azonnal visszatér, és a döntés az MCP Tasks feladatának eredményeként magától érkezik meg.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: nem kell rögtön válaszolnod, a felület erre való.</td></tr>
   <tr><td class="mono">B19</td><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a szerver a saját rendszereidben fut.</td></tr>
   <tr><td class="mono">B20</td><td>Nincs tartalék út régebbi Claude Code vagy régebbi protokoll miatt.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a rendszer saját használatra készül, naprakész eszközökkel.</td></tr>
-  <tr><td class="mono">B9</td><td>Az agent képként is megkapja az összerakott nézetet, hogy ne kelljen maga összeraknia.</td><td><span class="src invented">mi találtuk ki</span></td><td>C5-E44, W22a-E04, W23-E04, W27-E05: az agentek HTML oldalt írtak, hogy két képet egymás mellé tegyenek.</td></tr>
 </table>
 </div>
 
 <h2>C. Amit a terv szándékosan nem tartalmaz</h2>
 <ul>
   <li><strong>Képernyőkép készítése.</strong> A fában erre a böngésző MCP-k szolgáltak, ez megmarad. A Review Desk a kész képet veszi át. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Automatikus ítélet a képről.</strong> A szerver mér (szélesség, kor), de nem dönti el, jó-e a kép. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Automatikus ítélet a képről.</strong> A szerver megméri a kép szélességét és magasságát, de nem dönti el, jó-e a kép. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Linear helyettesítése.</strong> A döntés azonosítója és a kép hivatkozható, de az issue-k a Linearben maradnak. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Élő cím beágyazása.</strong> A HTML tétel zipben érkezik, nem egy futó fejlesztői szerver címeként. Így a döntésnapló azt mutatja, amit a döntéskor láttál, akkor is, ha a kód azóta változott. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Mappák és kategóriafa.</strong> A rendezés adatokból jön (issue, session, fajta), nem kézi besorolásból. <span class="src invented">mi találtuk ki</span></li>
@@ -860,7 +859,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ol>
   <li>Bekapcsolod a „Jelölés rajzolása” gombot. <strong>A program ekkor:</strong> a beágyazott oldal gombjai nem működnek tovább, az egér alatti elem kiemelődik.</li>
   <li>Rákattintasz a „Tovább a pénztárhoz” gombra, és a jelölés az egész gomb. Vagy keretet húzol az összesítő alsó felére, és a jelölés az a terület. <span class="src decided">döntötted</span> kattintás és húzás is.</li>
-  <li>Billentyűzettel is megy: a nyilak lépnek az elemek között, az Enter megjelöli a kiemelt elemet, az Escape kilép a jelölésből, a tétel nyitva marad. <span class="src invented">mi találtuk ki</span> a <a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">WCAG 2.2 húzásról szóló szabálya</a> és a Chrome DevTools elemfájának billentyűi alapján.</li>
   <li><strong>A program ekkor:</strong> a bővítmény képernyőképet készít arról, amit a keretben éppen látsz (három bögrével), a görgetősávval együtt. <span class="src asked">kérted</span> a kép a kijelöléskor készüljön, és képernyőkép legyen.</li>
   <li>A keret alatt megnyílik a megjegyzés űrlapja, benne a képpel és rajta a jelölés színes keretével. Beírod: „ez a gomb mobilon lelóg”. A megjegyzést ráérsz megírni, a kép már megvan.</li>
   <li>Megnyomod a „Mentés” gombot. A jelölés azzal a képpel mentődik, amelyet az űrlapon láttál.</li>
@@ -889,7 +887,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h3>A prototípus és a terv különbsége</h3>
 <ul>
-  <li><strong>Az elem megtalálása.</strong> A terv szerint a Review Desk több jelből keresi meg az elemet: az útvonalából, és ha az nem talál, a szerepéből és a szövegéből. A prototípus csak az útvonalat használja. <span class="src invented">mi találtuk ki</span> a <a href="https://developer.chrome.com/docs/devtools/recorder/reference">Chrome DevTools Recorder</a> és a Hypothesis kliens mintájára, amelyek egy helyhez több megnevezést mentenek.</li>
   <li><strong>Az „Új fülön” megnyitott oldalon nincs jelölés.</strong> Ott nincs felület, amely tárolná.</li>
   <li><strong>Több oldalból álló csomag.</strong> A terv szerint a jelölés azt is megjegyzi, a csomag melyik oldalán készült. A prototípus mintái egyoldalasak. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A változatok kártyáin csak látszik a jelölés.</strong> Jelölni a „Nagyítás” ablakában lehet.</li>
@@ -998,7 +995,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
   <li><strong>A megerősítő kérdésben</strong> az Escape csak a kérdést zárja be, ugyanúgy, mint a „Maradok” gomb.</li>
   <li><strong>Ha a fókusz egy fülön vagy egy választógombon áll,</strong> az Escape és a többi billentyű ugyanúgy működik, a nyilak, az Enter és a szóköz a fülé, illetve a választógombé marad.</li>
-  <li><strong>A beágyazott HTML oldalon belül</strong> állva az Escape kilép a jelölésből.</li>
+  <li><strong>A beágyazott HTML oldalon belül</strong> állva az Escape kilép a jelölésből. Minden más billentyű az oldalhoz jut el, a nyilak például az oldalt görgetik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
 </ul>
 <p><span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján: enélkül egy Escape a félkész jelölést szó nélkül eldobná. <span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a videó nézőjében, valamint a nagyított ablak két fajtájában.</p>
 
@@ -1033,7 +1030,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>Ami nincs benne</h2>
 <ul>
-  <li><strong>Terület rajzolása képre billentyűzettel, és szövegrész megjelölése egér nélkül.</strong> A jelöléshez egér kell. <span class="src decided">döntötted</span></li>
+  <li><strong>Terület rajzolása képre billentyűzettel, elem megjelölése HTML oldalon billentyűzettel, és szövegrész megjelölése egér nélkül.</strong> A jelöléshez egér kell. <span class="src decided">döntötted</span></li>
   <li><strong>Mentett HTML jelölés áthelyezése.</strong> A beküldött oldal változhat, ezért a jelölés helye nem írható át: törlöd, és újra megjelölöd. A szövege és a színe átírható. <span class="src decided">döntötted</span></li>
 </ul>
 <div class="pager"><a href="#kepernyok">← Képernyők</a><a href="#rendezes">Rendezés és keresés →</a></div>
@@ -1177,7 +1174,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   </tr>
   <tr>
     <td><strong>Tároló</strong></td>
-    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. A médiafájl neve a tartalmának lenyomata, így ugyanaz a kép egyszer tárolódik. Semmi nem törlődik magától.</td>
+    <td>Egy SQLite adatbázis és egy médiamappa a szerveren. Semmi nem törlődik magától.</td>
     <td><span class="src measured">igazolt</span> A SQLite WAL módja egy gépen engedi, hogy olvasás és írás ne akassza meg egymást. Egy folyamat ír.</td>
   </tr>
   <tr>
@@ -1314,11 +1311,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
-    <td><strong>Az agent olyan fájlt küld be, amelyet nem kellene</strong></td>
-    <td>Az MCP csak engedélyezett mappákból olvas. A szerver útvonalat soha nem kap, csak a feltöltött fájlt.</td>
-    <td><span class="src invented">mi találtuk ki</span></td>
-  </tr>
-  <tr>
     <td><strong>Egy zip a célmappán kívülre ír kicsomagoláskor</strong></td>
     <td>A szerver ellenőrzi kicsomagolás előtt. Méretkorlát nincs.</td>
     <td><span class="src invented">mi találtuk ki</span> A szabályok az <a href="#eszkozok">MCP eszközök</a> lapon állnak.</td>
@@ -1428,11 +1420,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>A keretből semmi nem látszik a képernyőn.</td><td>„A keretből most semmi nem látszik a képernyőn.”</td></tr>
   <tr><td>A kapott képet nem lehet betölteni vagy kivágni.</td><td>„A képet nem sikerült feldolgozni.”</td></tr>
   <tr><td>A felület füle nincs elöl az ablakában.</td><td>„A kép csak akkor készül el, ha ez a fül van elöl.”</td></tr>
-  <tr><td>Túl sok kép vár egyszerre.</td><td>„Túl sok kép készül egyszerre. Próbáld újra.”</td></tr>
   <tr><td>Bármi más, például a Chrome hibát adott.</td><td>„A böngésző nem adott képet.”</td></tr>
 </table>
 </div>
-<p>A hét mondat: <span class="src invented">mi találtuk ki</span></p>
+<p>A hat mondat: <span class="src invented">mi találtuk ki</span></p>
 <div class="wide">
 <table>
   <tr><th>Mit mértünk a prototípuson a valódi bővítménnyel</th><th>Eredmény</th></tr>
@@ -1442,7 +1433,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Két HTML egymás mellett, jelölés a második oldalon.</td><td>A megjelölt terület és a színes keret egyezik.</td></tr>
   <tr><td>A változat nagyított ablaka.</td><td>A megjelölt terület és a színes keret egyezik.</td></tr>
   <tr><td>A keret félig kilóg a felület látható részéből.</td><td>A kép csak a látható részt mutatja, a megjelölt terület és a színes keret egyezik.</td></tr>
-  <tr><td>Lassú kép (négy másik kép vár előtte), közben „Mégse”.</td><td>A jelölés eldobódott, a később megérkező kép nem jelent meg.</td></tr>
   <tr><td>Bővítmény nélkül.</td><td>A gomb tiltva, a felirat megjelent, kattintásra nem lett jelölés.</td></tr>
 </table>
 </div>
@@ -1504,8 +1494,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <h2>Korlát: két kép másodpercenként</h2>
 <ul>
   <li><strong>A Chrome szabálya:</strong> egy bővítmény másodpercenként legfeljebb két képet kérhet. A harmadik hibát ad. <span class="src measured">igazolt</span> a <a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/common/extensions/api/tabs.json">Chromium forrása</a> szerint, és <span class="src measured">mértük</span>.</li>
-  <li><strong>A bővítmény sorba állítja a kéréseket,</strong> így a harmadik kép nem hibát ad, csak később készül el. Két kép után 1050 ezredmásodpercet vár, mert a Chrome a saját óráján számol. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> öt egyszerre indított kérésből mind az öt kép elkészült: kettő azonnal, kettő körülbelül 1,1 másodperc múlva, az ötödik 2,1 másodperc múlva.</li>
-  <li><strong>A sor nem nőhet akármeddig.</strong> A felület három másodpercig vár egy képre. Ha egy kép csak a kérés után több mint 2,5 másodperccel indulhatna, a bővítmény nem állítja sorba, hanem azonnal hibát ad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> hét egyszerre indított kérésből hat kép készült el, a hetedik azonnal hibát kapott. Miután a sor kiürült, a következő kérésre megint kép jött.</li>
+  <li><strong>A bővítmény nem állítja sorba a kéréseket.</strong> A harmadik kérés a Chrome hibáját kapja vissza, és a felület a fenti táblázat utolsó sorának mondatát írja ki. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> három egyszerre indított kérésből kettőre kép jött, a harmadik öt ezredmásodperc alatt a Chrome hibáját kapta. Egy másodperccel később megint két kép készült el.</li>
+  <li><strong>User story.</strong> Egy másodpercen belül háromszor jelölsz meg egy elemet, és kétszer visszavonod. A harmadik jelölésnél értesítést kapsz: „Nem sikerült képet készíteni”. A jelölő mód bekapcsolva marad. Egy másodperc múlva újra rákattintasz az elemre, és a kép elkészül.</li>
 </ul>
 
 <h2>Hogyan kerül a bővítmény a Chrome-ba</h2>
@@ -1596,7 +1586,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </div>
 <p>Az „egy feltöltés” itt egy <code>review_send</code> hívás összes fájlját jelenti. Ez a mi olvasatunk: <span class="src invented">mi találtuk ki</span>. A következménye, hogy a legtöbb hívás zipet visz, mert már egy előtte és utána képpár is két fájl.</p>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --&gt; B{"Az útvonal engedélyezett mappában van, és olvasható?"}
+    A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --&gt; B{"A fájl olvasható?"}
     B --&gt;|nem| X(["Hiba az útvonallal. Semmi nem jön létre"])
     B --&gt;|igen| E["Az MCP feltölti a szervernek"]
     E --&gt; F["A szerver ellenőrzi a zipet"]
@@ -2331,6 +2321,11 @@ description: &gt;-
   <tr><td>Védi-e a felület a döntés megjegyzésének és a hozzászólásnak a félkész szövegét?</td><td>Igen. Mielőtt másik képernyőre lépsz, megkérdez. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mi történik, ha a sorozat egy megjelölt képére „Rendben” jelzést adsz?</td><td>A felület megkérdezi, törlöd-e a kép megjegyzését és a saját jelöléseidet. Igenre törlődnek, és a kép „Rendben” lesz.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Jelzi-e a szerver, ha egy kép régebbi a kódnál, amit mutat?</td><td>Nem. A kép frissessége az agent felelőssége: a skill kimondja, hogy ha egy kép régebbi a kódnál, az agent jelzi a kérdésben.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Lehet-e billentyűzettel megjelölni egy elemet a HTML oldalon?</td><td>Nem, csak egérrel. Bekapcsolt jelölésnél a billentyűk az oldalhoz jutnak el, a nyilak az oldalt görgetik. Az Escape kilép a jelölésből.</td><td><span class="src decided">döntötted</span> <span class="src invented">mi találtuk ki</span>, hogy az Escape megmarad.</td></tr>
+  <tr><td>Sorba állítja-e a bővítmény a képkéréseket?</td><td>Nem. A Chrome másodpercenként két képet enged. A harmadik kérés hibát ad, és újra megjelölöd az elemet.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Korlátozza-e az MCP, melyik mappából küldhet fájlt az agent?</td><td>Nem. Az MCP azt a fájlt tölti fel, amelynek az útvonalát az agent megadja.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Kiszűri-e a szerver, ha ugyanaz a kép kétszer érkezik?</td><td>Nem. A fájl neve nem a tartalmából készül, minden feltöltött fájl külön tárolódik.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Kap-e az agent képet a felületen összerakott nézetről?</td><td>Nem. Az agent a döntést, a megjegyzést, a jelöléseket és a kivágott képrészletet kapja.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
 </table>
@@ -2465,7 +2460,7 @@ description: &gt;-
   <li><strong>A jelölést rajzoló szkript önállóan fut a tömörített buildben.</strong> A szkript szövegként kerül a homokozós keretbe, és ott a jelölések megjelennek.</li>
   <li><strong>A képernyőn kívüli keret nem kap képkockát.</strong> A keretet a képernyőn kívülre tolva a rajz nem frissült, amíg a szkript csak képkockára várt. Időzítővel frissül.</li>
   <li><strong>A saját jelölés működik nagyított ablakban is.</strong> 90, 100, 150 és 200 százalékon kattintással megjelöltünk egy gombot a 390 képpont széles oldalon: a beágyazott oldal saját gombja közben nem működött, a mentett jelölés 0 képpont eltéréssel ült az elemen.</li>
-  <li><strong>Húzás, billentyűzet, eltűnő elem.</strong> A húzott terület az összesítőhöz kötődött. A nyilakkal és az Enterrel jelölés készült, az Escape kilépett a jelölésből. A megjelölt sor kivétele után a jelölés a listában „Most nem látszik” jelzést kapott. A szélesség váltása és az ablak szűkítése nem töltötte újra az oldalt: a kosár mennyiségei megmaradtak.</li>
+  <li><strong>Húzás, billentyűzet, eltűnő elem.</strong> A húzott terület az összesítőhöz kötődött. Bekapcsolt jelölésnél a beágyazott oldal megkapta a nyilakat és az Entert: a méréshez megnyújtott oldalt három lefelé nyíl 120 képponttal görgette, jelölés nem készült. Az Escape kilépett a jelölésből, és nem jutott el az oldalhoz. A megjelölt sor kivétele után a jelölés a listában „Most nem látszik” jelzést kapott. A szélesség váltása és az ablak szűkítése nem töltötte újra az oldalt: a kosár mennyiségei megmaradtak.</li>
   <li><strong>Jelölés a változat képén.</strong> A „Lapozó nyíl a termék-körhintán” tétel kártyáján az agent jelölése rajzként látszik. A „Nagyítás” ablakában a „Jelölés rajzolása” gomb a húzót az önálló képre cseréli, az agent jelölése a megadott helyen ült (a kép arányában 0,939 / 0,158), a húzott keret a húzás helyén mentődött (0,1 / 0,3 / 0,3 / 0,4). Változatot váltva a gomb kikapcsolt, a vázlat eltűnt.</li>
   <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél, 1400 × 1300 képpontos ablakban mértük. A „Változtatni” gomb megnyitotta a jelölés űrlapját a „Húzz keretet a képre.” súgóval, a fókusz a mezőn állt, a „Mentés” gomb keret nélkül le volt tiltva. A húzás előtt választott sárga színnel és kör alakkal a keret már húzás közben sárga és kerek volt. Mentés után a jelölés a listába került, a kép „Változtatás kell” jelzést kapott, és a szerkesztőben maradt. A ceruza gombbal megnyitott szerkesztőben átírt szöveg és a zöldre váltott szín a listában és a képen is megjelent. A „Megjegyzés az egész képhez” mezőbe írt, még nem mentett szöveg mellett a „Rendben” gomb le volt tiltva, mentés után a kép „Változtatás kell” jelzéssel a szerkesztőben maradt. Nyitott űrlap, nyitott jelölésszerkesztő és el nem mentett képmegjegyzés mellett a 22 képkártyából 21, a három szűrőgomb, az „A többi rendben” és a „Vissza a szerkesztőbe” gombok le voltak tiltva, a mezőbe írt „a” betű a szövegbe került, a nyíl nem lépett másik képre. A „Vissza” gombra kilépési kérdés jött, a „Maradok” után a mezőben nyomott Escape a mentett szöveget állította vissza.</li>
   <li><strong>A sorozat bal listája rövidül.</strong> A jelzést kapott képről továbblépve a bal lista 22 kártyáról 21-re, a következő képen az <kbd>A</kbd> billentyű után 20-ra csökkent, az „Átnézett képek” száma 5-ről 6-ra nőtt, és a szerkesztőn nem maradt fókuszkeret. A „Vissza a szerkesztőbe” gomb a képet a szerkesztőbe és a bal listába tette vissza. Egy mentett megjegyzésű, 1440 képpontos képet 390 képpontra állított szűrő mellett visszanyitva a megjegyzés a saját mezőjében állt, a szűrő „Mind” állásba került. A visszanyitott „Vezérlőpult” képen az agent jelölése a megadott helyen ült (a kép arányában 0,051 / 0,415 / 0,897 / 0,532).</li>
