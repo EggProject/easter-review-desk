@@ -6,7 +6,7 @@
 <table>
   <tr><th>Kérdés</th><th>Döntés</th><th>Forrás</th></tr>
   <tr><td>Saját építés, vagy egy meglévő eszköz átvétele?</td><td>Saját építés: saját MCP, saját shadcn felülettel. A megnézett eszközöket az <a href="#elozmenyek">Előzmények</a> lap sorolja fel.</td><td><span class="src asked">kérted</span></td></tr>
-  <tr><td>Hogyan jut vissza a döntésed az agenthez?</td><td>Aszinkron módon. Nincs a válaszodra váró hívás: a beküldés azonnal visszatér, az agent dolgozik tovább, és a <code>review_get</code> eszközzel nézi meg, döntöttél-e.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Hogyan jut vissza a döntésed az agenthez?</td><td>Az MCP szabvány Tasks kiegészítésével. Az agent a beküldés után meghívja a <code>review_follow</code> eszközt: a hívás azonnal visszatér, és a döntésed a feladat eredményeként magától érkezik meg. A <code>review_get</code> megmarad kiolvasásra. Tartalék út régebbi Claude Code vagy régebbi protokoll miatt nincs.</td><td><span class="src decided">döntötted</span> <span class="src invented">mi találtuk ki</span>, hogy a követés külön eszköz.</td></tr>
   <tr><td>Milyen üzemmódban fut?</td><td>Csak szerver módban. Szerver nélküli, helyben tároló mód nincs.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut, a hozzáférést a hálózatod adja.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Van-e méretkorlát a zipre?</td><td>Nincs. A kicsomagolás előtti ellenőrzés megmarad: egy fájl sem kerülhet a célmappán kívülre.</td><td><span class="src invented">mi találtuk ki</span> a belépésről szóló döntésből: a szerver önvédelme nem része az első változatnak.</td></tr>
@@ -28,6 +28,8 @@
 <table>
   <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
   <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
+  <tr><td>A helyben futó MCP feladatának eredménye órák múlva is megérkezik az agenthez.</td><td>Egy próba MCP feladattal válaszol, és egy óra múlva zárja le, miközben a session dolgozik.</td><td>Az agent a <code>review_get</code> eszközzel olvassa ki a döntést.</td></tr>
+  <tr><td>A folytatott session tovább követi a feladatot.</td><td>A sessiont bezárjuk, a döntés megszületik, a sessiont folytatjuk.</td><td>Az agent a folytatás után a <code>review_get</code> eszközzel olvassa ki a döntést.</td></tr>
   <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
   <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely nem éri el a felület adatait.</td></tr>
   <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>

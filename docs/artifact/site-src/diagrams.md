@@ -42,20 +42,26 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant AG as Agent
+    participant CC as Claude Code
     participant RD as Review Desk
     participant AP as App ablak
     participant TE as Te
     AG->>RD: review_send (kérdés, fájl, javaslatok, jelölések)
-    RD-->>AG: azonosító, azonnal
+    RD-->>AG: azonosító, figyelmeztetések, korábbi döntések
+    AG->>RD: review_follow (tétel azonosító)
+    RD-->>AG: feladat azonosító, azonnal
     AG->>AG: dolgozik tovább máson
-    AG->>RD: review_get (tétel azonosító)
-    RD-->>AG: még rád vár
+    loop legfeljebb 30 másodpercenként
+        CC->>RD: tasks/get
+        RD-->>CC: dolgozik, rád vár
+    end
     TE->>AP: jelölést rajzol, megjegyzést ír
     TE->>AP: Elfogadom változtatással
     AP->>RD: döntés mentése
     RD->>RD: a jelölt részletek kivágása képként
-    AG->>RD: review_get (tétel azonosító)
-    RD-->>AG: döntés, megjegyzések, jelölések a kivágott képek útvonalával
+    CC->>RD: tasks/get
+    RD-->>CC: kész, benne a döntés, a megjegyzések és a jelölések a kivágott képek útvonalával
+    CC-->>AG: a feladat eredménye
     AG->>AG: dolgozik a változtatáson
     AG->>RD: review_send ugyanarra a tételre (új kör)
 ```
@@ -117,6 +123,23 @@ flowchart TD
     H --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, megnyílt-e az ablak"])
 ```
 
+## tool-follow
+
+```mermaid
+flowchart TD
+    A["review_follow hívás"] --> B{"A tétel létezik, és ennek a sessionnek a tétele?"}
+    B -->|nem| X(["Hiba az okkal"])
+    B -->|igen| C{"Van válaszod, amelyet az agent még nem kapott meg?"}
+    C -->|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])
+    C -->|nem| Q{"A hívás lehet feladat?"}
+    Q -->|nem| S(["Azonnal visszaadja: még rád vár"])
+    Q -->|igen| T["Feladattal válaszol, a hívás azonnal visszatér"]
+    T --> E{"Mi történik közben?"}
+    E -->|"döntesz, vagy megjegyzést írsz"| F(["A feladat lezárul, az agent megkapja a válaszodat"])
+    E -->|az agent visszavonja a tételt| G(["A feladat lezárul: a tétel vissza lett vonva"])
+    E -->|valaki leállítja a feladatot| H(["A követés megszűnik, a tétel rád vár tovább"])
+```
+
 ## tool-get
 
 ```mermaid
@@ -154,14 +177,14 @@ flowchart TD
     E --> F{"Figyelmeztetést adott vissza?"}
     F -->|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
     G --> F
-    F -->|nem| H["Nem vársz a válaszra, mással haladsz"]
-    H --> N["review_get, amikor szükséged van a döntésre"]
-    N --> I{"Mit kaptál?"}
-    I -->|a user még nem döntött| H
+    F -->|nem| H["review_follow: azonnal visszatér, mással haladsz"]
+    H --> I{"Mi érkezett meg a feladat eredményeként?"}
     I -->|elfogadva| J(["Kész, a döntés azonosítóját leírod, ahol hivatkozni kell rá"])
     I -->|változtatás vagy elutasítás| K["A megjegyzések és a kivágott jelölések szerint dolgozol"]
     K --> L["review_send ugyanarra a tételre, a változás egy mondatával"]
     L --> F
+    I -->|megjegyzés döntés nélkül| M["review_annotate: válaszolsz"]
+    M --> H
 ```
 
 ## arch-server

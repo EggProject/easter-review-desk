@@ -70,10 +70,10 @@ description: &gt;-
 7. Many similar pictures go into one batch review, not into many reviews.
 8. Read the warnings in the result. A width mismatch or a stale picture
    means the picture is wrong: retake it and send a new round.
-9. Do not wait for the answer. review_send returns at once, so go on with
-   other work. When you need the decision, call review_get. When it returns
-   a decision, read the note word by word and open every cropped mark the
-   user made.
+9. Follow the review. Right after review_send, call review_follow with the
+   review id. It returns at once, so go on with other work. The user's
+   answer arrives by itself as the result of that call. When it arrives,
+   read the note word by word and open every cropped mark the user made.
 10. After changes requested: fix, retake, and send a new round to the same
    review with one sentence that says what changed.
 11. Cite the decision id wherever you record why something is the way it is.
@@ -86,9 +86,12 @@ description: &gt;-
 - An upload refused. More than one file without a zip, or a name in the
   call that is not in the zip, creates nothing. Fix the zip or the name and
   send again.
-- Asking while a review waits. If review_get says the user has not decided
-  yet, do not ask the same thing in the chat. Go on with other work and
-  call review_get again later.
+- Asking while a review waits. A followed review answers by itself. Do not
+  ask the same thing in the chat, and do not call review_get in a loop.
+- A comment without a decision. The follow ends with the user's comment.
+  Answer with review_annotate and call review_follow again.
+- Following from a subagent. In a subagent review_follow holds the call
+  until the user answers. Use review_get there unless you mean to wait.
 
 ## Verification
 - After review_send: the result has an id and no warnings.
@@ -153,10 +156,11 @@ description: &gt;-
 8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése vagy
    egy elavult kép azt jelenti, hogy a kép hibás: készítsd el újra, és
    küldj új kört.
-9. Ne várj a válaszra. A review_send azonnal visszatér, ezért haladj más
-   munkával. Amikor szükséged van a döntésre, hívd a review_get eszközt.
-   Amikor döntést ad vissza, olvasd el a megjegyzést szóról szóra, és
-   nyisd meg a user minden jelölésének kivágott képét.
+9. Kövesd a tételt. Közvetlenül a review_send után hívd a review_follow
+   eszközt a tétel azonosítójával. Azonnal visszatér, ezért haladj más
+   munkával. A user válasza magától megérkezik ennek a hívásnak az
+   eredményeként. Amikor megérkezik, olvasd el a megjegyzést szóról
+   szóra, és nyisd meg a user minden jelölésének kivágott képét.
 10. Kért változtatás után: javíts, készíts új képet, és küldj új kört
    ugyanahhoz a tételhez, egy mondattal, amely megmondja, mi változott.
 11. Hivatkozz a döntés azonosítójára mindenhol, ahol rögzíted, miért olyan
@@ -171,9 +175,15 @@ description: &gt;-
 - Visszautasított feltöltés. Egynél több fájl zip nélkül, vagy a hívásban
   egy olyan név, amely nincs a zipben, semmit nem hoz létre. Javítsd a
   zipet vagy a nevet, és küldd újra.
-- Kérdezés, miközben egy tétel vár. Ha a review_get azt mondja, hogy a
-  user még nem döntött, ne kérdezd meg ugyanazt a chatben. Haladj más
-  munkával, és később hívd újra a review_get eszközt.
+- Kérdezés, miközben egy tétel vár. A követett tétel magától válaszol. Ne
+  kérdezd meg ugyanazt a chatben, és ne hívd ciklusban a review_get
+  eszközt.
+- Megjegyzés döntés nélkül. A követés a user megjegyzésével zárul.
+  Válaszolj a review_annotate eszközzel, és hívd újra a review_follow
+  eszközt.
+- Követés subagentből. Subagentben a review_follow addig tartja a hívást,
+  amíg a user nem válaszol. Ott a review_get eszközt használd, hacsak nem
+  várni akarsz.
 
 ## Ellenőrzés
 - A review_send után: az eredményben van azonosító, és nincs
@@ -192,7 +202,8 @@ description: &gt;-
   <tr><td>A HTML mindig zipben megy, nem linkként és nem képként.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a működése a képen nem látszott.</td></tr>
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
-  <tr><td>Ne várj a válaszra, haladj más munkával, és a <code>review_get</code> eszközzel kérdezz rá.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Kövesd a tételt a <code>review_follow</code> eszközzel, ne várj, és ne kérdezgess.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Subagentben a követés a válaszig tartja a hívást.</td><td>A Claude Code dokumentációja írja így, a forrása a <a href="#forrasok">Források</a> lapon áll.</td></tr>
   <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
   <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
   <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>

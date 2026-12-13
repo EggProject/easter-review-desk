@@ -1,11 +1,12 @@
 <h1>MCP eszközök</h1>
-<p class="lede">Nyolc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
+<p class="lede">Kilenc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
 
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
   <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B6, B10, A12, A19</td></tr>
-  <tr><td><code>review_get</code></td><td>Megnézi, döntöttél-e egy tételről, és visszaadja a döntést a jelöléseiddel. Azonnal visszatér, nem vár.</td><td>B3, B7</td></tr>
+  <tr><td><code>review_follow</code></td><td>Követi a beküldött tételt: a hívás azonnal visszatér, a válaszod pedig magától megérkezik az agenthez.</td><td>B3, B18</td></tr>
+  <tr><td><code>review_get</code></td><td>Kiolvassa egy tétel vagy a session összes tételének állását. Azonnal visszatér.</td><td>B3, B7</td></tr>
   <tr><td><code>review_annotate</code></td><td>Jelölést vagy megjegyzést tesz egy meglévő tételre új kör nélkül.</td><td>A5</td></tr>
   <tr><td><code>review_withdraw</code></td><td>Visszavon egy tételt, amelyre már nincs szükség.</td><td>A13</td></tr>
   <tr><td><code>decisions_search</code></td><td>Keres a korábbi döntések között.</td><td>B4</td></tr>
@@ -80,8 +81,31 @@
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
 </ul>
 
+<h2>review_follow</h2>
+<p>Az agent ezzel követi a beküldött tételt. A hívás azonnal visszatér, és a válaszod (döntés, vagy döntés nélkül írt megjegyzés) magától megérkezik az agenthez. Az MCP szabvány Tasks kiegészítésére épül. <span class="src decided">döntötted</span> a Tasks utat. Az eszköz neve és a szabályai: <span class="src invented">mi találtuk ki</span></p>
+<!--DIAGRAM:tool-follow-->
+<p><strong>User story.</strong> A 27-es munkás beküldi a termékkártyát, majd meghívja a <code>review_follow</code> eszközt a tétel azonosítójával. A hívás azonnal visszatér, a munkás a következő feladatán dolgozik. Te egy óra múlva nyomod meg az „Elfogadom változtatással” gombot. Legfeljebb fél perc múlva a munkás megkapja a döntésedet a megjegyzéssel és a kivágott képpel, és nekiáll a javításnak.</p>
+<div class="wide">
+<table>
+  <tr><th>Helyzet</th><th>Mit csinál az eszköz</th></tr>
+  <tr><td>Még nem válaszoltál.</td><td>Feladattal válaszol. A feladat állapota „dolgozik”, a szövege a tétel címe.</td></tr>
+  <tr><td>Már válaszoltál, és az agent még nem kapta meg.</td><td>Feladat nélkül, azonnal visszaadja a válaszodat.</td></tr>
+  <tr><td>Döntesz, vagy döntés nélkül megjegyzést írsz.</td><td>A feladat lezárul. Az eredménye ugyanaz, amit a <code>review_get</code> ad.</td></tr>
+  <tr><td>Az agent visszavonja a tételt.</td><td>A feladat lezárul azzal, hogy a tétel vissza lett vonva.</td></tr>
+  <tr><td>Az agent vagy te leállítod a feladatot a Claude Code-ban.</td><td>A követés megszűnik. A tétel rád vár tovább, a döntésed megmarad, és a <code>review_get</code> kiolvassa. Új <code>review_follow</code> hívással a tétel újra követhető.</td></tr>
+  <tr><td>A hívás nem lehet feladat, például egyszeri, nem interaktív futásban.</td><td>Azonnal visszaadja a tétel állását, ahogy a <code>review_get</code>. Soha nem tartja nyitva a hívást.</td></tr>
+</table>
+</div>
+<ul>
+  <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
+  <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
+  <li><strong>Subagent:</strong> a Claude Code dokumentációja szerint a subagent megvárja a feladattá vált hívás eredményét, tehát ott a hívás a válaszodig tart. Subagent ezért a <code>review_get</code> eszközt használja, ha nem akar várni.</li>
+  <li><strong>Session vége:</strong> a tétel és a döntés a szerveren megmarad. A folytatott session ugyanarra a feladatra kérdez rá, és az MCP a szerverről válaszol. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code egy helyben futó MCP feladatát a folytatás után tovább követi, ezt az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
+  <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
+</ul>
+
 <h2>review_get</h2>
-<p>Az agent ezzel nézi meg, döntöttél-e. A hívás azonnal visszatér, akkor is, ha még nem döntöttél. Olyan eszköz, amely a döntésedig nyitva tartja a hívást, nincs. <span class="src decided">döntötted</span></p>
+<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: subagentben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
 <!--DIAGRAM:tool-get-->
 <p><strong>Amit visszaad, ha döntöttél:</strong></p>
 <ul>
@@ -94,7 +118,6 @@
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
 <p><strong>Azonosító nélkül</strong> a hívó session összes tételét sorolja fel állapottal.</p>
 <p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. A kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
-<p>Hogy az agent mikor kérdez rá, azt ő dönti el a munkája szerint. A <a href="#skill">skill</a> annyit ír elő, hogy ne várjon, és ne kérdezze meg ugyanazt a beszélgetésben.</p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>

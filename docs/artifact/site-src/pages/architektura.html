@@ -103,13 +103,58 @@
 </ul>
 
 <h2>Hogyan jut vissza a döntésed az agenthez</h2>
-<p>Az agent nem vár a válaszodra. A <code>review_send</code> azonnal visszatér a tétel azonosítójával, és az agent dolgozik tovább. Olyan hívás, amely a döntésedig nyitva marad, nincs: a felület arra való, hogy ne kelljen rögtön válaszolnod. <span class="src decided">döntötted</span></p>
+<p>Az agent nem vár a válaszodra, és nem is kérdezget utána. A döntésed az MCP szabvány Tasks kiegészítésével érkezik meg hozzá: a hívás azonnal visszatér egy feladat azonosítójával, az agent dolgozik tovább, és amikor döntesz, a feladat eredményeként megkapja a döntést. Olyan hívás, amely a döntésedig nyitva marad, nincs: a felület arra való, hogy ne kelljen rögtön válaszolnod. <span class="src decided">döntötted</span></p>
 <ul>
-  <li><strong>A döntésed a szerveren vár.</strong> Akkor is megmarad, ha a session közben véget ér.</li>
-  <li><strong>Az agent kérdez rá.</strong> Amikor szüksége van a válaszra, a <code>review_get</code> eszközzel megnézi, döntöttél-e. Hogy mikor néz rá, azt az agent dönti el.</li>
-  <li><strong>Amit kap:</strong> a döntést, a megjegyzésedet és a jelöléseidet a kivágott képek útvonalával.</li>
+  <li><strong>Beküldés:</strong> a <code>review_send</code> azonnal visszatér a tétel azonosítójával, a figyelmeztetésekkel és a korábbi döntésekkel.</li>
+  <li><strong>Követés:</strong> az agent ezután meghívja a <code>review_follow</code> eszközt. Az MCP erre feladattal válaszol, így ez a hívás is azonnal visszatér.</li>
+  <li><strong>Ki figyeli a feladatot:</strong> a Claude Code, a háttérben. Legfeljebb 30 másodpercenként megkérdezi az MCP-t, az MCP pedig a szervert. Az agent ebből semmit nem lát.</li>
+  <li><strong>Amikor döntesz:</strong> a feladat lezárul, és az agent megkapja a döntést, a megjegyzésedet és a jelöléseidet a kivágott képek útvonalával. Ha éppen tétlen, kérés nélkül nekiáll.</li>
+  <li><strong>A döntésed a szerveren él.</strong> Akkor is megmarad, ha a session közben véget ér, és a <code>review_get</code> eszközzel bármikor kiolvasható.</li>
 </ul>
-<p>A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon van.</p>
+<p><strong>Miért két hívás.</strong> A beküldés eredménye (azonosító, figyelmeztetés, korábbi döntés) azonnal kell az agentnek, egy feladat eredménye viszont csak a feladat végén érkezik meg. Ezért a beküldés sima hívás, a követés pedig a feladat. <span class="src invented">mi találtuk ki</span></p>
+
+<h3>Amit a Tasks megkövetel</h3>
+<div class="wide">
+<table>
+  <tr><th>Mi</th><th>A tervben</th><th>Forrás</th></tr>
+  <tr>
+    <td><strong>Protokoll</strong></td>
+    <td>Az MCP a 2026-07-28-as protokollváltozaton beszél, és bejelenti a <code>io.modelcontextprotocol/tasks</code> kiegészítést.</td>
+    <td><span class="src measured">igazolt</span> a kiegészítés leírása és a Claude Code dokumentációja szerint.</td>
+  </tr>
+  <tr>
+    <td><strong>Claude Code</strong></td>
+    <td>2.1.304 vagy újabb, terminálban.</td>
+    <td><span class="src measured">igazolt</span> hogy a Claude Code követi a feladatot: a dokumentációja és két független írás szerint. <span class="src unverified">ellenőrizetlen</span> a változatszám, azt csak a dokumentáció írja.</td>
+  </tr>
+  <tr>
+    <td><strong>Tartalék út régebbi változatokra</strong></td>
+    <td>Nincs.</td>
+    <td><span class="src decided">döntötted</span></td>
+  </tr>
+  <tr>
+    <td><strong>A feladat azonosítója</strong></td>
+    <td>A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi. Így az MCP újraindulása után is megválaszolható.</td>
+    <td><span class="src measured">igazolt</span> a Claude Code egy folytatott session új kapcsolatán ugyanarra az azonosítóra kérdez rá. <span class="src invented">mi találtuk ki</span> hogy a szerver őrzi.</td>
+  </tr>
+  <tr>
+    <td><strong>Élettartam</strong></td>
+    <td>Nincs lejárat, mert a szerver semmit nem töröl.</td>
+    <td><span class="src invented">mi találtuk ki</span> A szabvány megengedi a lejárat nélküli feladatot.</td>
+  </tr>
+  <tr>
+    <td><strong>Kérdezési köz</strong></td>
+    <td>30 másodperc.</td>
+    <td><span class="src measured">igazolt</span> ez a legnagyobb érték, amelyet a Claude Code elfogad. <span class="src invented">mi találtuk ki</span> hogy ezt választjuk.</td>
+  </tr>
+  <tr>
+    <td><strong>Kérdés a feladat közben</strong></td>
+    <td>A terv nem használja. Ha visszakérdezel, a feladat a megjegyzéseddel zárul.</td>
+    <td><span class="src invented">mi találtuk ki</span></td>
+  </tr>
+</table>
+</div>
+<p>A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon, az eszköz leírása az <a href="#eszkozok">MCP eszközök</a> lapon van. A források a <a href="#forrasok">Források</a> lapon állnak.</p>
 
 <h2>HTML tétel megjelenítése</h2>
 <p>A HTML mockup és a HTML prototípus több fájlból áll, és zipben érkezik. A felület keretben mutatja, és új fülön is megnyitható: <span class="src asked">kérted</span></p>

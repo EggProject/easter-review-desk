@@ -79,7 +79,8 @@
   <tr><td>Honnan jöhetnek kész komponensek?</td><td>A hivatalos shadcn és a Dice UI gyűjteményből.</td></tr>
   <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Rendszerértesítés, a számláló nő, az ablak nem ugrik eléd.</td></tr>
   <tr><td>Milyen üzemmódban fusson?</td><td>Csak szerver módban: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent. Szerver nélküli mód nincs.</td></tr>
-  <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon. Az agent nem vár a válaszodra: a beküldés azonnal visszatér, és az agent lekérdezi, döntöttél-e.</td></tr>
+  <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon, az MCP szabvány Tasks kiegészítésével. Az agent nem vár, és nem kérdezget: a hívás azonnal visszatér, a döntésed pedig magától megérkezik hozzá.</td></tr>
+  <tr><td>Kell-e tartalék út régebbi Claude Code vagy régebbi protokoll miatt?</td><td>Nem.</td></tr>
   <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut.</td></tr>
   <tr><td>Honnan tudja az MCP a szerver címét?</td><td>Indítási paraméterből. A szerver bárhová telepíthető.</td></tr>
   <tr><td>Küldhet-e az agent HTML-t?</td><td>Igen: HTML mockupot és HTML prototípust, több fájlból, zipben. A felület keretben mutatja, és új fülön is megnyitható. Egy kérdéshez több HTML változat is jöhet, és két HTML egymás mellett is állhat régi és új állapotként.</td></tr>

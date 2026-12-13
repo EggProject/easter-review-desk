@@ -9,7 +9,7 @@
   <li>A munkás meghívja a <code>review_send</code> eszközt: a kérdés „Az új elrendezésben az ár a kártya alján áll. Elfogadod?”, a zip útvonala, két oldal öt-öt képpel, két javaslat, két jelölés.</li>
   <li>A Review Desk ellenőrzi és kicsomagolja a zipet, megméri a tíz képet, és visszaadja: a 390-es kép rendben, korábbi döntés ugyanerről az oldalról: „Az ár rossz helyen van, nem csak a mérete a gond”.</li>
   <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. Ha nyitva van, értesítést kapsz, és a Várakozók számlálója eggyel nő. Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
-  <li>A munkás nem vár a válaszodra: a hívás azonnal visszatért, és ő a következő feladatával halad.</li>
+  <li>A munkás meghívja a <code>review_follow</code> eszközt. A hívás azonnal visszatér, és a munkás a következő feladatával halad.</li>
 </ol>
 
 <h2>2. Döntesz, és az agent megkapja</h2>
@@ -19,14 +19,14 @@
   <li>A két állapotot egymás mellett látod, a két jelöléssel. A szélességváltón átkattintasz 1280-ra.</li>
   <li>Egérrel keretet húzol a Kosárba gomb köré, és beírod: „a gomb lóg ki a kártyából ezen a szélességen”.</li>
   <li>Kiválasztod az „Elfogadom az újat” javaslatot, a megjegyzésbe ezt írod: „mehet, de a gombot javítsd 1280-on”, és megnyomod az „Elfogadom változtatással” gombot.</li>
-  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, és kivágja a keretezett részletet. A döntés a szerveren vár a munkásra.</li>
-  <li><strong>A munkás ezt kapja,</strong> amikor a <code>review_get</code> eszközzel rákérdez: a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
+  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, kivágja a keretezett részletet, és lezárja a munkás követő feladatát.</li>
+  <li><strong>A munkás ezt kapja,</strong> legfeljebb fél perc múlva, kérdezés nélkül: a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
   <li><strong>Te közben:</strong> a következő várakozó tételen vagy, az app magától odalépett.</li>
   <li>A munkás javít, újra fényképez, és új kört küld ugyanarra a tételre: „a gomb 1280-on a kártyán belül van”. A tétel újra rád vár, a Körök alatt ott az előző kör a megjegyzéseddel.</li>
 </ol>
 
 <p><strong>A fájl útja.</strong> Az MCP feltölti a zipet a szervernek, és a tétel a közös listára kerül a többi session tételei mellé. Az ábrája az <a href="#eszkozok">MCP eszközök</a> lapon van.</p>
-<p><strong>Miért nem vár az agent.</strong> Nem kell rögtön válaszolnod, a felület erre való. Ezért nincs olyan hívás, amely a döntésedig nyitva marad: a döntésed a szerveren vár, és az agent akkor kérdez rá, amikor szüksége van rá. <span class="src decided">döntötted</span></p>
+<p><strong>Miért nem vár az agent.</strong> Nem kell rögtön válaszolnod, a felület erre való. Ezért nincs olyan hívás, amely a döntésedig nyitva marad. A követés az MCP szabvány Tasks kiegészítésével megy: a döntésed a szerveren vár, és a feladat eredményeként magától érkezik meg az agenthez. <span class="src decided">döntötted</span> A részletek az <a href="#architektura">Architektúra</a> lapon állnak.</p>
 
 <h2>3. A tétel állapotai</h2>
 <!--DIAGRAM:status-->
@@ -36,7 +36,7 @@
   <li><strong>Eldöntve.</strong> Elfogadtad. A Döntések között megtalálod.</li>
   <li><strong>Felülírva.</strong> Az agent visszavonta, mert már nem időszerű, például egy másik tétel váltotta fel. A körei és a döntései megmaradnak.</li>
 </ul>
-<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent pedig a következő lekérdezésnél megkapja a kérdésedet, és megjegyzéssel vagy jelöléssel válaszol.</p>
+<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent követő feladata pedig a kérdéseddel zárul. Az agent megkapja, megjegyzéssel vagy jelöléssel válaszol, és újra követi a tételt.</p>
 
 <h2>4. Sorozat átnézése</h2>
 <!--DIAGRAM:batch-->
@@ -74,6 +74,7 @@
   <tr><td>A szerver nem érhető el, vagy az MCP nem kapott szervercímet.</td><td>Az eszközök hibát adnak az okkal.</td><td>Az agent megmondja neked, mi a hiba. Elindítod a szervert, vagy kijavítod a címét a <code>.mcp.json</code> fájlban.</td></tr>
   <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
   <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. A döntés a Döntések között lesz, és egy új session a kereséssel megtalálja.</td></tr>
+  <tr><td>Az agent vagy te leállítod a követő feladatot.</td><td>A követés megszűnik. A tétel rád vár tovább.</td><td>Döntesz, amikor ráérsz. Az agent a <code>review_get</code> eszközzel kiolvassa a döntést, vagy újra követi a tételt.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
 </table>
 </div>

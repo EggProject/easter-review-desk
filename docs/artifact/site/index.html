@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Review Desk MCP terv</title>
-<meta name="claude:search" content="Terv egy Review Desk nevű MCP-hez, amelyben az agentek képeket, szövegeket, videókat és HTML oldalakat küldenek átnézésre, az ember pedig egy shadcn felületű appban összehasonlít, megjelöl, javaslatot fogad el, és látja a várakozó tételeket meg a korábbi döntéseket. Egy közös szervert ír le, amelyhez minden MCP kapcsolódik, és ahonnan az agent lekérdezi a döntést. Menüpontokra osztott dokumentum mérésekkel, idézetekkel, folyamatábrákkal, eszközlistával és beágyazott, kattintható prototípussal.">
+<meta name="claude:search" content="Terv egy Review Desk nevű MCP-hez, amelyben az agentek képeket, szövegeket, videókat és HTML oldalakat küldenek átnézésre, az ember pedig egy shadcn felületű appban összehasonlít, megjelöl, javaslatot fogad el, és látja a várakozó tételeket meg a korábbi döntéseket. Egy közös szervert ír le, amelyhez minden MCP kapcsolódik, a döntés pedig az MCP Tasks kiegészítésével magától érkezik meg az agenthez. Menüpontokra osztott dokumentum mérésekkel, idézetekkel, folyamatábrákkal, eszközlistával és beágyazott, kattintható prototípussal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -211,7 +211,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Honnan jöhetnek kész komponensek?</td><td>A hivatalos shadcn és a Dice UI gyűjteményből.</td></tr>
   <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Rendszerértesítés, a számláló nő, az ablak nem ugrik eléd.</td></tr>
   <tr><td>Milyen üzemmódban fusson?</td><td>Csak szerver módban: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent. Szerver nélküli mód nincs.</td></tr>
-  <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon. Az agent nem vár a válaszodra: a beküldés azonnal visszatér, és az agent lekérdezi, döntöttél-e.</td></tr>
+  <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon, az MCP szabvány Tasks kiegészítésével. Az agent nem vár, és nem kérdezget: a hívás azonnal visszatér, a döntésed pedig magától megérkezik hozzá.</td></tr>
+  <tr><td>Kell-e tartalék út régebbi Claude Code vagy régebbi protokoll miatt?</td><td>Nem.</td></tr>
   <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut.</td></tr>
   <tr><td>Honnan tudja az MCP a szerver címét?</td><td>Indítási paraméterből. A szerver bárhová telepíthető.</td></tr>
   <tr><td>Küldhet-e az agent HTML-t?</td><td>Igen: HTML mockupot és HTML prototípust, több fájlból, zipben. A felület keretben mutatja, és új fülön is megnyitható. Egy kérdéshez több HTML változat is jöhet, és két HTML egymás mellett is állhat régi és új állapotként.</td></tr>
@@ -420,8 +421,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">B15</td><td>A felület a beágyazott oldalból jövő üzenetet nem hiszi el vakon: ellenőrzi, melyik keretből jött, és a tartalmát szabályok szerint, méretkorláttal olvassa be.</td><td><span class="src invented">mi találtuk ki</span></td><td>A HTML-t egy agent írja, és a szkriptje ugyanazon a csatornán üzenhet, mint a jelölést rajzoló szkript. A <a href="https://web.dev/articles/sandboxed-iframes">web.dev</a> ugyanezt kéri a homokozós keret üzeneteire.</td></tr>
   <tr><td class="mono">B16</td><td>Az agent HTML oldalon az elem útvonalával és egy mondattal jelöl, szövegen idézettel, képen területtel.</td><td><span class="src invented">mi találtuk ki</span></td><td>A <a href="#jelolesek">Jelölések</a> lap írja le. A HTML jelölés mezői az <a href="https://www.agentation.com/schema">Agentation</a> mintáját követik.</td></tr>
   <tr><td class="mono">B17</td><td>Az agent a HTML oldalon tett jelölésedhez megkapja a kijelöléskor készült képernyőkép útvonalát és a jelölés helyét a képen.</td><td><span class="src invented">mi találtuk ki</span></td><td>Az A27 kép nélkül az agent csak az elem útvonalát látná, azt nem, milyen állapotban volt az oldal.</td></tr>
-  <tr><td class="mono">B18</td><td>Az agent nem vár a döntésedre: a beküldés azonnal visszatér, és az agent lekérdezéssel kapja meg a döntést.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: nem kell rögtön válaszolnod, a felület erre való.</td></tr>
+  <tr><td class="mono">B18</td><td>Az agent nem vár a döntésedre, és nem is kérdezget utána: a követő hívás azonnal visszatér, és a döntés az MCP Tasks feladatának eredményeként magától érkezik meg.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: nem kell rögtön válaszolnod, a felület erre való.</td></tr>
   <tr><td class="mono">B19</td><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a szerver a saját rendszereidben fut.</td></tr>
+  <tr><td class="mono">B20</td><td>Nincs tartalék út régebbi Claude Code vagy régebbi protokoll miatt.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben: a rendszer saját használatra készül, naprakész eszközökkel.</td></tr>
   <tr><td class="mono">B9</td><td>Az agent képként is megkapja az összerakott nézetet, hogy ne kelljen maga összeraknia.</td><td><span class="src invented">mi találtuk ki</span></td><td>C5-E44, W22a-E04, W23-E04, W27-E05: az agentek HTML oldalt írtak, hogy két képet egymás mellé tegyenek.</td></tr>
 </table>
 </div>
@@ -452,7 +454,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <li>Rendszerértesítést kapsz: „Lapozó nyíl a termék-körhintán, munkás 27”. Az ablak a helyén marad.</li>
     <li>A Változatok képernyőn a négy kép egymás mellett áll, a javasolt jelölve. Rákattintasz a B-re, a mostani állapottal húzóval összeveted.</li>
     <li>Beírod: „a sor alatt magasságot foglal”, és az „Egyik sem jó” gombot nyomod.</li>
-    <li>A munkás a döntésedet a megjegyzéseddel együtt kapja meg, amikor rákérdez. A koordinátor nem mesél át semmit.</li>
+    <li>A munkás a döntésedet a megjegyzéseddel együtt magától megkapja, kérdezés nélkül. A koordinátor nem mesél át semmit.</li>
     <li>A második kör ugyanarra a tételre érkezik. A „Körök” alatt ott az első kör az elutasításoddal, így te is, a munkás is látja, mi nem volt jó.</li>
   </ol>
 </div>
@@ -543,7 +545,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <li>Az „Új fülön” gombbal a mockupot saját böngészőfülön is megnyitod, teljes méretben.</li>
     <li>Bekapcsolod a „Jelölés rajzolása” gombot, rákattintasz a felső diagramra. A bővítmény ekkor képernyőképet készít arról, amit látsz. Ezt írod hozzá: „ez nem reagál az egérre”.</li>
     <li>Megjegyzést írsz: „a diagramok legyenek interaktívak, a layout jó”, és az „Elfogadom változtatással” gombot nyomod.</li>
-    <li>A munkás a döntésedet, a megjegyzésedet és a jelölésedet a lekérdezésére kapja meg: tudja, melyik diagramról beszélsz, és látja a képen, amit te láttál.</li>
+    <li>A munkás a döntésedet, a megjegyzésedet és a jelölésedet a követő feladat eredményeként kapja meg: tudja, melyik diagramról beszélsz, és látja a képen, amit te láttál.</li>
   </ol>
 </div>
 <div class="pager"><a href="#kovetelmenyek">← Követelmények</a><a href="#prototipus">Prototípus →</a></div>
@@ -1222,13 +1224,58 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>Hogyan jut vissza a döntésed az agenthez</h2>
-<p>Az agent nem vár a válaszodra. A <code>review_send</code> azonnal visszatér a tétel azonosítójával, és az agent dolgozik tovább. Olyan hívás, amely a döntésedig nyitva marad, nincs: a felület arra való, hogy ne kelljen rögtön válaszolnod. <span class="src decided">döntötted</span></p>
+<p>Az agent nem vár a válaszodra, és nem is kérdezget utána. A döntésed az MCP szabvány Tasks kiegészítésével érkezik meg hozzá: a hívás azonnal visszatér egy feladat azonosítójával, az agent dolgozik tovább, és amikor döntesz, a feladat eredményeként megkapja a döntést. Olyan hívás, amely a döntésedig nyitva marad, nincs: a felület arra való, hogy ne kelljen rögtön válaszolnod. <span class="src decided">döntötted</span></p>
 <ul>
-  <li><strong>A döntésed a szerveren vár.</strong> Akkor is megmarad, ha a session közben véget ér.</li>
-  <li><strong>Az agent kérdez rá.</strong> Amikor szüksége van a válaszra, a <code>review_get</code> eszközzel megnézi, döntöttél-e. Hogy mikor néz rá, azt az agent dönti el.</li>
-  <li><strong>Amit kap:</strong> a döntést, a megjegyzésedet és a jelöléseidet a kivágott képek útvonalával.</li>
+  <li><strong>Beküldés:</strong> a <code>review_send</code> azonnal visszatér a tétel azonosítójával, a figyelmeztetésekkel és a korábbi döntésekkel.</li>
+  <li><strong>Követés:</strong> az agent ezután meghívja a <code>review_follow</code> eszközt. Az MCP erre feladattal válaszol, így ez a hívás is azonnal visszatér.</li>
+  <li><strong>Ki figyeli a feladatot:</strong> a Claude Code, a háttérben. Legfeljebb 30 másodpercenként megkérdezi az MCP-t, az MCP pedig a szervert. Az agent ebből semmit nem lát.</li>
+  <li><strong>Amikor döntesz:</strong> a feladat lezárul, és az agent megkapja a döntést, a megjegyzésedet és a jelöléseidet a kivágott képek útvonalával. Ha éppen tétlen, kérés nélkül nekiáll.</li>
+  <li><strong>A döntésed a szerveren él.</strong> Akkor is megmarad, ha a session közben véget ér, és a <code>review_get</code> eszközzel bármikor kiolvasható.</li>
 </ul>
-<p>A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon van.</p>
+<p><strong>Miért két hívás.</strong> A beküldés eredménye (azonosító, figyelmeztetés, korábbi döntés) azonnal kell az agentnek, egy feladat eredménye viszont csak a feladat végén érkezik meg. Ezért a beküldés sima hívás, a követés pedig a feladat. <span class="src invented">mi találtuk ki</span></p>
+
+<h3>Amit a Tasks megkövetel</h3>
+<div class="wide">
+<table>
+  <tr><th>Mi</th><th>A tervben</th><th>Forrás</th></tr>
+  <tr>
+    <td><strong>Protokoll</strong></td>
+    <td>Az MCP a 2026-07-28-as protokollváltozaton beszél, és bejelenti a <code>io.modelcontextprotocol/tasks</code> kiegészítést.</td>
+    <td><span class="src measured">igazolt</span> a kiegészítés leírása és a Claude Code dokumentációja szerint.</td>
+  </tr>
+  <tr>
+    <td><strong>Claude Code</strong></td>
+    <td>2.1.304 vagy újabb, terminálban.</td>
+    <td><span class="src measured">igazolt</span> hogy a Claude Code követi a feladatot: a dokumentációja és két független írás szerint. <span class="src unverified">ellenőrizetlen</span> a változatszám, azt csak a dokumentáció írja.</td>
+  </tr>
+  <tr>
+    <td><strong>Tartalék út régebbi változatokra</strong></td>
+    <td>Nincs.</td>
+    <td><span class="src decided">döntötted</span></td>
+  </tr>
+  <tr>
+    <td><strong>A feladat azonosítója</strong></td>
+    <td>A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi. Így az MCP újraindulása után is megválaszolható.</td>
+    <td><span class="src measured">igazolt</span> a Claude Code egy folytatott session új kapcsolatán ugyanarra az azonosítóra kérdez rá. <span class="src invented">mi találtuk ki</span> hogy a szerver őrzi.</td>
+  </tr>
+  <tr>
+    <td><strong>Élettartam</strong></td>
+    <td>Nincs lejárat, mert a szerver semmit nem töröl.</td>
+    <td><span class="src invented">mi találtuk ki</span> A szabvány megengedi a lejárat nélküli feladatot.</td>
+  </tr>
+  <tr>
+    <td><strong>Kérdezési köz</strong></td>
+    <td>30 másodperc.</td>
+    <td><span class="src measured">igazolt</span> ez a legnagyobb érték, amelyet a Claude Code elfogad. <span class="src invented">mi találtuk ki</span> hogy ezt választjuk.</td>
+  </tr>
+  <tr>
+    <td><strong>Kérdés a feladat közben</strong></td>
+    <td>A terv nem használja. Ha visszakérdezel, a feladat a megjegyzéseddel zárul.</td>
+    <td><span class="src invented">mi találtuk ki</span></td>
+  </tr>
+</table>
+</div>
+<p>A folyamat ábrája a <a href="#folyamatok">Folyamatok</a> lapon, az eszköz leírása az <a href="#eszkozok">MCP eszközök</a> lapon van. A források a <a href="#forrasok">Források</a> lapon állnak.</p>
 
 <h2>HTML tétel megjelenítése</h2>
 <p>A HTML mockup és a HTML prototípus több fájlból áll, és zipben érkezik. A felület keretben mutatja, és új fülön is megnyitható: <span class="src asked">kérted</span></p>
@@ -1503,13 +1550,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </section>
 <section id="eszkozok">
 <h1>MCP eszközök</h1>
-<p class="lede">Nyolc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
+<p class="lede">Kilenc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
 
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
   <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B6, B10, A12, A19</td></tr>
-  <tr><td><code>review_get</code></td><td>Megnézi, döntöttél-e egy tételről, és visszaadja a döntést a jelöléseiddel. Azonnal visszatér, nem vár.</td><td>B3, B7</td></tr>
+  <tr><td><code>review_follow</code></td><td>Követi a beküldött tételt: a hívás azonnal visszatér, a válaszod pedig magától megérkezik az agenthez.</td><td>B3, B18</td></tr>
+  <tr><td><code>review_get</code></td><td>Kiolvassa egy tétel vagy a session összes tételének állását. Azonnal visszatér.</td><td>B3, B7</td></tr>
   <tr><td><code>review_annotate</code></td><td>Jelölést vagy megjegyzést tesz egy meglévő tételre új kör nélkül.</td><td>A5</td></tr>
   <tr><td><code>review_withdraw</code></td><td>Visszavon egy tételt, amelyre már nincs szükség.</td><td>A13</td></tr>
   <tr><td><code>decisions_search</code></td><td>Keres a korábbi döntések között.</td><td>B4</td></tr>
@@ -1606,8 +1654,42 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
 </ul>
 
+<h2>review_follow</h2>
+<p>Az agent ezzel követi a beküldött tételt. A hívás azonnal visszatér, és a válaszod (döntés, vagy döntés nélkül írt megjegyzés) magától megérkezik az agenthez. Az MCP szabvány Tasks kiegészítésére épül. <span class="src decided">döntötted</span> a Tasks utat. Az eszköz neve és a szabályai: <span class="src invented">mi találtuk ki</span></p>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    A["review_follow hívás"] --&gt; B{"A tétel létezik, és ennek a sessionnek a tétele?"}
+    B --&gt;|nem| X(["Hiba az okkal"])
+    B --&gt;|igen| C{"Van válaszod, amelyet az agent még nem kapott meg?"}
+    C --&gt;|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])
+    C --&gt;|nem| Q{"A hívás lehet feladat?"}
+    Q --&gt;|nem| S(["Azonnal visszaadja: még rád vár"])
+    Q --&gt;|igen| T["Feladattal válaszol, a hívás azonnal visszatér"]
+    T --&gt; E{"Mi történik közben?"}
+    E --&gt;|"döntesz, vagy megjegyzést írsz"| F(["A feladat lezárul, az agent megkapja a válaszodat"])
+    E --&gt;|az agent visszavonja a tételt| G(["A feladat lezárul: a tétel vissza lett vonva"])
+    E --&gt;|valaki leállítja a feladatot| H(["A követés megszűnik, a tétel rád vár tovább"])</pre></div>
+<p><strong>User story.</strong> A 27-es munkás beküldi a termékkártyát, majd meghívja a <code>review_follow</code> eszközt a tétel azonosítójával. A hívás azonnal visszatér, a munkás a következő feladatán dolgozik. Te egy óra múlva nyomod meg az „Elfogadom változtatással” gombot. Legfeljebb fél perc múlva a munkás megkapja a döntésedet a megjegyzéssel és a kivágott képpel, és nekiáll a javításnak.</p>
+<div class="wide">
+<table>
+  <tr><th>Helyzet</th><th>Mit csinál az eszköz</th></tr>
+  <tr><td>Még nem válaszoltál.</td><td>Feladattal válaszol. A feladat állapota „dolgozik”, a szövege a tétel címe.</td></tr>
+  <tr><td>Már válaszoltál, és az agent még nem kapta meg.</td><td>Feladat nélkül, azonnal visszaadja a válaszodat.</td></tr>
+  <tr><td>Döntesz, vagy döntés nélkül megjegyzést írsz.</td><td>A feladat lezárul. Az eredménye ugyanaz, amit a <code>review_get</code> ad.</td></tr>
+  <tr><td>Az agent visszavonja a tételt.</td><td>A feladat lezárul azzal, hogy a tétel vissza lett vonva.</td></tr>
+  <tr><td>Az agent vagy te leállítod a feladatot a Claude Code-ban.</td><td>A követés megszűnik. A tétel rád vár tovább, a döntésed megmarad, és a <code>review_get</code> kiolvassa. Új <code>review_follow</code> hívással a tétel újra követhető.</td></tr>
+  <tr><td>A hívás nem lehet feladat, például egyszeri, nem interaktív futásban.</td><td>Azonnal visszaadja a tétel állását, ahogy a <code>review_get</code>. Soha nem tartja nyitva a hívást.</td></tr>
+</table>
+</div>
+<ul>
+  <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
+  <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
+  <li><strong>Subagent:</strong> a Claude Code dokumentációja szerint a subagent megvárja a feladattá vált hívás eredményét, tehát ott a hívás a válaszodig tart. Subagent ezért a <code>review_get</code> eszközt használja, ha nem akar várni.</li>
+  <li><strong>Session vége:</strong> a tétel és a döntés a szerveren megmarad. A folytatott session ugyanarra a feladatra kérdez rá, és az MCP a szerverről válaszol. <span class="src unverified">ellenőrizetlen</span> hogy a Claude Code egy helyben futó MCP feladatát a folytatás után tovább követi, ezt az első megvalósítási lépésben ki kell mérni, lásd a <a href="#nyitott">Nyitott döntések</a> lapot.</li>
+  <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
+</ul>
+
 <h2>review_get</h2>
-<p>Az agent ezzel nézi meg, döntöttél-e. A hívás azonnal visszatér, akkor is, ha még nem döntöttél. Olyan eszköz, amely a döntésedig nyitva tartja a hívást, nincs. <span class="src decided">döntötted</span></p>
+<p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: subagentben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["review_get hívás"] --&gt; B{"Van tétel azonosító?"}
     B --&gt;|nincs| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
@@ -1627,7 +1709,6 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
 <p><strong>Azonosító nélkül</strong> a hívó session összes tételét sorolja fel állapottal.</p>
 <p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. A kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
-<p>Hogy az agent mikor kérdez rá, azt ő dönti el a munkája szerint. A <a href="#skill">skill</a> annyit ír elő, hogy ne várjon, és ne kérdezze meg ugyanazt a beszélgetésben.</p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
@@ -1704,26 +1785,32 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>A munkás meghívja a <code>review_send</code> eszközt: a kérdés „Az új elrendezésben az ár a kártya alján áll. Elfogadod?”, a zip útvonala, két oldal öt-öt képpel, két javaslat, két jelölés.</li>
   <li>A Review Desk ellenőrzi és kicsomagolja a zipet, megméri a tíz képet, és visszaadja: a 390-es kép rendben, korábbi döntés ugyanerről az oldalról: „Az ár rossz helyen van, nem csak a mérete a gond”.</li>
   <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. Ha nyitva van, értesítést kapsz, és a Várakozók számlálója eggyel nő. Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
-  <li>A munkás nem vár a válaszodra: a hívás azonnal visszatért, és ő a következő feladatával halad.</li>
+  <li>A munkás meghívja a <code>review_follow</code> eszközt. A hívás azonnal visszatér, és a munkás a következő feladatával halad.</li>
 </ol>
 
 <h2>2. Döntesz, és az agent megkapja</h2>
 <div class="diagram"><pre class="mermaid">sequenceDiagram
     participant AG as Agent
+    participant CC as Claude Code
     participant RD as Review Desk
     participant AP as App ablak
     participant TE as Te
     AG-&gt;&gt;RD: review_send (kérdés, fájl, javaslatok, jelölések)
-    RD--&gt;&gt;AG: azonosító, azonnal
+    RD--&gt;&gt;AG: azonosító, figyelmeztetések, korábbi döntések
+    AG-&gt;&gt;RD: review_follow (tétel azonosító)
+    RD--&gt;&gt;AG: feladat azonosító, azonnal
     AG-&gt;&gt;AG: dolgozik tovább máson
-    AG-&gt;&gt;RD: review_get (tétel azonosító)
-    RD--&gt;&gt;AG: még rád vár
+    loop legfeljebb 30 másodpercenként
+        CC-&gt;&gt;RD: tasks/get
+        RD--&gt;&gt;CC: dolgozik, rád vár
+    end
     TE-&gt;&gt;AP: jelölést rajzol, megjegyzést ír
     TE-&gt;&gt;AP: Elfogadom változtatással
     AP-&gt;&gt;RD: döntés mentése
     RD-&gt;&gt;RD: a jelölt részletek kivágása képként
-    AG-&gt;&gt;RD: review_get (tétel azonosító)
-    RD--&gt;&gt;AG: döntés, megjegyzések, jelölések a kivágott képek útvonalával
+    CC-&gt;&gt;RD: tasks/get
+    RD--&gt;&gt;CC: kész, benne a döntés, a megjegyzések és a jelölések a kivágott képek útvonalával
+    CC--&gt;&gt;AG: a feladat eredménye
     AG-&gt;&gt;AG: dolgozik a változtatáson
     AG-&gt;&gt;RD: review_send ugyanarra a tételre (új kör)</pre></div>
 <p><strong>User story.</strong> Megnyitod a tételt a Várakozók listából.</p>
@@ -1731,14 +1818,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>A két állapotot egymás mellett látod, a két jelöléssel. A szélességváltón átkattintasz 1280-ra.</li>
   <li>Egérrel keretet húzol a Kosárba gomb köré, és beírod: „a gomb lóg ki a kártyából ezen a szélességen”.</li>
   <li>Kiválasztod az „Elfogadom az újat” javaslatot, a megjegyzésbe ezt írod: „mehet, de a gombot javítsd 1280-on”, és megnyomod az „Elfogadom változtatással” gombot.</li>
-  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, és kivágja a keretezett részletet. A döntés a szerveren vár a munkásra.</li>
-  <li><strong>A munkás ezt kapja,</strong> amikor a <code>review_get</code> eszközzel rákérdez: a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
+  <li><strong>A program ekkor:</strong> rögzíti a döntést azonosítóval, kivágja a keretezett részletet, és lezárja a munkás követő feladatát.</li>
+  <li><strong>A munkás ezt kapja,</strong> legfeljebb fél perc múlva, kérdezés nélkül: a döntés azonosítóját, a kimenetét, a megjegyzésed szövegét, a jelölésed helyét és a kivágott kép útvonalát. Megnyitja a kivágott képet, és azt látja, amit te.</li>
   <li><strong>Te közben:</strong> a következő várakozó tételen vagy, az app magától odalépett.</li>
   <li>A munkás javít, újra fényképez, és új kört küld ugyanarra a tételre: „a gomb 1280-on a kártyán belül van”. A tétel újra rád vár, a Körök alatt ott az előző kör a megjegyzéseddel.</li>
 </ol>
 
 <p><strong>A fájl útja.</strong> Az MCP feltölti a zipet a szervernek, és a tétel a közös listára kerül a többi session tételei mellé. Az ábrája az <a href="#eszkozok">MCP eszközök</a> lapon van.</p>
-<p><strong>Miért nem vár az agent.</strong> Nem kell rögtön válaszolnod, a felület erre való. Ezért nincs olyan hívás, amely a döntésedig nyitva marad: a döntésed a szerveren vár, és az agent akkor kérdez rá, amikor szüksége van rá. <span class="src decided">döntötted</span></p>
+<p><strong>Miért nem vár az agent.</strong> Nem kell rögtön válaszolnod, a felület erre való. Ezért nincs olyan hívás, amely a döntésedig nyitva marad. A követés az MCP szabvány Tasks kiegészítésével megy: a döntésed a szerveren vár, és a feladat eredményeként magától érkezik meg az agenthez. <span class="src decided">döntötted</span> A részletek az <a href="#architektura">Architektúra</a> lapon állnak.</p>
 
 <h2>3. A tétel állapotai</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
@@ -1756,7 +1843,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Eldöntve.</strong> Elfogadtad. A Döntések között megtalálod.</li>
   <li><strong>Felülírva.</strong> Az agent visszavonta, mert már nem időszerű, például egy másik tétel váltotta fel. A körei és a döntései megmaradnak.</li>
 </ul>
-<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent pedig a következő lekérdezésnél megkapja a kérdésedet, és megjegyzéssel vagy jelöléssel válaszol.</p>
+<p>Ha döntés nélkül csak megjegyzést írsz (például visszakérdezel), a tétel rád vár tovább, az agent követő feladata pedig a kérdéseddel zárul. Az agent megkapja, megjegyzéssel vagy jelöléssel válaszol, és újra követi a tételt.</p>
 
 <h2>4. Sorozat átnézése</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
@@ -1814,6 +1901,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>A szerver nem érhető el, vagy az MCP nem kapott szervercímet.</td><td>Az eszközök hibát adnak az okkal.</td><td>Az agent megmondja neked, mi a hiba. Elindítod a szervert, vagy kijavítod a címét a <code>.mcp.json</code> fájlban.</td></tr>
   <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
   <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. A döntés a Döntések között lesz, és egy új session a kereséssel megtalálja.</td></tr>
+  <tr><td>Az agent vagy te leállítod a követő feladatot.</td><td>A követés megszűnik. A tétel rád vár tovább.</td><td>Döntesz, amikor ráérsz. Az agent a <code>review_get</code> eszközzel kiolvassa a döntést, vagy újra követi a tételt.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
 </table>
 </div>
@@ -1849,14 +1937,14 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     E --&gt; F{"Figyelmeztetést adott vissza?"}
     F --&gt;|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
     G --&gt; F
-    F --&gt;|nem| H["Nem vársz a válaszra, mással haladsz"]
-    H --&gt; N["review_get, amikor szükséged van a döntésre"]
-    N --&gt; I{"Mit kaptál?"}
-    I --&gt;|a user még nem döntött| H
+    F --&gt;|nem| H["review_follow: azonnal visszatér, mással haladsz"]
+    H --&gt; I{"Mi érkezett meg a feladat eredményeként?"}
     I --&gt;|elfogadva| J(["Kész, a döntés azonosítóját leírod, ahol hivatkozni kell rá"])
     I --&gt;|változtatás vagy elutasítás| K["A megjegyzések és a kivágott jelölések szerint dolgozol"]
     K --&gt; L["review_send ugyanarra a tételre, a változás egy mondatával"]
-    L --&gt; F</pre></div>
+    L --&gt; F
+    I --&gt;|megjegyzés döntés nélkül| M["review_annotate: válaszolsz"]
+    M --&gt; H</pre></div>
 
 <h2>A skill tervezett szövege</h2>
 <p>Az agent angolul kapja, a magyar fordítása alatta áll. Ez a tervezet: <span class="src invented">mi találtuk ki</span>, a szabályok mellett áll, melyik megfigyelésből jön.</p>
@@ -1909,10 +1997,10 @@ description: &gt;-
 7. Many similar pictures go into one batch review, not into many reviews.
 8. Read the warnings in the result. A width mismatch or a stale picture
    means the picture is wrong: retake it and send a new round.
-9. Do not wait for the answer. review_send returns at once, so go on with
-   other work. When you need the decision, call review_get. When it returns
-   a decision, read the note word by word and open every cropped mark the
-   user made.
+9. Follow the review. Right after review_send, call review_follow with the
+   review id. It returns at once, so go on with other work. The user's
+   answer arrives by itself as the result of that call. When it arrives,
+   read the note word by word and open every cropped mark the user made.
 10. After changes requested: fix, retake, and send a new round to the same
    review with one sentence that says what changed.
 11. Cite the decision id wherever you record why something is the way it is.
@@ -1925,9 +2013,12 @@ description: &gt;-
 - An upload refused. More than one file without a zip, or a name in the
   call that is not in the zip, creates nothing. Fix the zip or the name and
   send again.
-- Asking while a review waits. If review_get says the user has not decided
-  yet, do not ask the same thing in the chat. Go on with other work and
-  call review_get again later.
+- Asking while a review waits. A followed review answers by itself. Do not
+  ask the same thing in the chat, and do not call review_get in a loop.
+- A comment without a decision. The follow ends with the user's comment.
+  Answer with review_annotate and call review_follow again.
+- Following from a subagent. In a subagent review_follow holds the call
+  until the user answers. Use review_get there unless you mean to wait.
 
 ## Verification
 - After review_send: the result has an id and no warnings.
@@ -1992,10 +2083,11 @@ description: &gt;-
 8. Olvasd el a figyelmeztetéseket az eredményben. A szélesség eltérése vagy
    egy elavult kép azt jelenti, hogy a kép hibás: készítsd el újra, és
    küldj új kört.
-9. Ne várj a válaszra. A review_send azonnal visszatér, ezért haladj más
-   munkával. Amikor szükséged van a döntésre, hívd a review_get eszközt.
-   Amikor döntést ad vissza, olvasd el a megjegyzést szóról szóra, és
-   nyisd meg a user minden jelölésének kivágott képét.
+9. Kövesd a tételt. Közvetlenül a review_send után hívd a review_follow
+   eszközt a tétel azonosítójával. Azonnal visszatér, ezért haladj más
+   munkával. A user válasza magától megérkezik ennek a hívásnak az
+   eredményeként. Amikor megérkezik, olvasd el a megjegyzést szóról
+   szóra, és nyisd meg a user minden jelölésének kivágott képét.
 10. Kért változtatás után: javíts, készíts új képet, és küldj új kört
    ugyanahhoz a tételhez, egy mondattal, amely megmondja, mi változott.
 11. Hivatkozz a döntés azonosítójára mindenhol, ahol rögzíted, miért olyan
@@ -2010,9 +2102,15 @@ description: &gt;-
 - Visszautasított feltöltés. Egynél több fájl zip nélkül, vagy a hívásban
   egy olyan név, amely nincs a zipben, semmit nem hoz létre. Javítsd a
   zipet vagy a nevet, és küldd újra.
-- Kérdezés, miközben egy tétel vár. Ha a review_get azt mondja, hogy a
-  user még nem döntött, ne kérdezd meg ugyanazt a chatben. Haladj más
-  munkával, és később hívd újra a review_get eszközt.
+- Kérdezés, miközben egy tétel vár. A követett tétel magától válaszol. Ne
+  kérdezd meg ugyanazt a chatben, és ne hívd ciklusban a review_get
+  eszközt.
+- Megjegyzés döntés nélkül. A követés a user megjegyzésével zárul.
+  Válaszolj a review_annotate eszközzel, és hívd újra a review_follow
+  eszközt.
+- Követés subagentből. Subagentben a review_follow addig tartja a hívást,
+  amíg a user nem válaszol. Ott a review_get eszközt használd, hacsak nem
+  várni akarsz.
 
 ## Ellenőrzés
 - A review_send után: az eredményben van azonosító, és nincs
@@ -2031,7 +2129,8 @@ description: &gt;-
   <tr><td>A HTML mindig zipben megy, nem linkként és nem képként.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a működése a képen nem látszott.</td></tr>
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
-  <tr><td>Ne várj a válaszra, haladj más munkával, és a <code>review_get</code> eszközzel kérdezz rá.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Kövesd a tételt a <code>review_follow</code> eszközzel, ne várj, és ne kérdezgess.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Subagentben a követés a válaszig tartja a hívást.</td><td>A Claude Code dokumentációja írja így, a forrása a <a href="#forrasok">Források</a> lapon áll.</td></tr>
   <tr><td>Sok hasonló kép egy sorozat.</td><td><span class="src measured">mértük</span> C7-E16: 13 mockup érkezett egyenként kérdezve.</td></tr>
   <tr><td>A figyelmeztetés hibás képet jelent.</td><td><span class="src measured">mértük</span> C6-E39, W23-E02, W27-E29, WB4-E05: rossz szélességű képek.</td></tr>
   <tr><td>Javítás új körbe megy, nem új tételbe.</td><td><span class="src measured">mértük</span> W23-E12: a régi rajz az új mellett maradt jelölés nélkül.</td></tr>
@@ -2169,7 +2268,7 @@ description: &gt;-
 <ul>
   <li><strong>Két oszlop üres.</strong> Egyik elolvasott oldal sem ír videó átnézésről, és arról sem, hogy az agent maga jelölne meg helyet azon a képen, amelyet az ember néz. A will-kosar fában mindkettőre volt igény.</li>
   <li><strong>A legközelebbi rokonok fele-fele megoldások.</strong> A screenbook tud képet összevetni és döntést megőrizni, de nincs várólistája. A Plannotator tud várólistát és több sessiont, de képet nem vet össze.</li>
-  <li><strong>A válasz visszajuttatására két iskola van.</strong> Az Agentation és a hitloop várakozó eszközhívást használ (300 másodperc, illetve 15 perc felső határral). A Plannotator a Claude Code újabb verzióiban lezárja a kört, és a döntést később üzenetként juttatja el. A Review Desk egyiket sem követi: az agent nem vár, hanem lekérdezi a döntést. <span class="src decided">döntötted</span></li>
+  <li><strong>A válasz visszajuttatására két iskola van.</strong> Az Agentation és a hitloop várakozó eszközhívást használ (300 másodperc, illetve 15 perc felső határral). A Plannotator a Claude Code újabb verzióiban lezárja a kört, és a döntést később üzenetként juttatja el. A Review Desk a szabvány útját járja: az MCP Tasks kiegészítésével a hívás azonnal visszatér, és a döntés a feladat eredményeként érkezik meg. <span class="src decided">döntötted</span></li>
   <li><strong>A képösszehasonlító MCP szerverek az agentnek mérnek, nem neked mutatnak.</strong> Különbségképet és számot adnak vissza az agentnek. Emberi átnéző felületről egyik oldala sem ír.</li>
 </ul>
 <p>Ezért a terv saját építés: saját MCP, saját shadcn felülettel. <span class="src asked">kérted</span></p>
@@ -2192,7 +2291,7 @@ description: &gt;-
 <table>
   <tr><th>Kérdés</th><th>Döntés</th><th>Forrás</th></tr>
   <tr><td>Saját építés, vagy egy meglévő eszköz átvétele?</td><td>Saját építés: saját MCP, saját shadcn felülettel. A megnézett eszközöket az <a href="#elozmenyek">Előzmények</a> lap sorolja fel.</td><td><span class="src asked">kérted</span></td></tr>
-  <tr><td>Hogyan jut vissza a döntésed az agenthez?</td><td>Aszinkron módon. Nincs a válaszodra váró hívás: a beküldés azonnal visszatér, az agent dolgozik tovább, és a <code>review_get</code> eszközzel nézi meg, döntöttél-e.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Hogyan jut vissza a döntésed az agenthez?</td><td>Az MCP szabvány Tasks kiegészítésével. Az agent a beküldés után meghívja a <code>review_follow</code> eszközt: a hívás azonnal visszatér, és a döntésed a feladat eredményeként magától érkezik meg. A <code>review_get</code> megmarad kiolvasásra. Tartalék út régebbi Claude Code vagy régebbi protokoll miatt nincs.</td><td><span class="src decided">döntötted</span> <span class="src invented">mi találtuk ki</span>, hogy a követés külön eszköz.</td></tr>
   <tr><td>Milyen üzemmódban fut?</td><td>Csak szerver módban. Szerver nélküli, helyben tároló mód nincs.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut, a hozzáférést a hálózatod adja.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Van-e méretkorlát a zipre?</td><td>Nincs. A kicsomagolás előtti ellenőrzés megmarad: egy fájl sem kerülhet a célmappán kívülre.</td><td><span class="src invented">mi találtuk ki</span> a belépésről szóló döntésből: a szerver önvédelme nem része az első változatnak.</td></tr>
@@ -2214,6 +2313,8 @@ description: &gt;-
 <table>
   <tr><th>Feltételezés</th><th>Hogyan mérjük</th><th>Tartalék, ha megbukik</th></tr>
   <tr><td>A Claude Code alól indított folyamat megnyithat egy böngészőablakot.</td><td>Egy próbaszerver ablakot nyit egy terminálos sessionből, homokozóval és anélkül.</td><td>Telepített webapp ikonnal, amelyet egyszer te telepítesz, vagy a Claude Code megerősítő kérdése, amely után a böngésző nyit.</td></tr>
+  <tr><td>A helyben futó MCP feladatának eredménye órák múlva is megérkezik az agenthez.</td><td>Egy próba MCP feladattal válaszol, és egy óra múlva zárja le, miközben a session dolgozik.</td><td>Az agent a <code>review_get</code> eszközzel olvassa ki a döntést.</td></tr>
+  <tr><td>A folytatott session tovább követi a feladatot.</td><td>A sessiont bezárjuk, a döntés megszületik, a sessiont folytatjuk.</td><td>Az agent a folytatás után a <code>review_get</code> eszközzel olvassa ki a döntést.</td></tr>
   <tr><td>A szerver meg tudja különböztetni a sessionöket.</td><td>Két session küld egyszerre, és mindkettő csak a saját tételeit kapja vissza.</td><td>Az MCP indításkor saját azonosítót ad magának, és azt küldi minden hívással.</td></tr>
   <tr><td>A beküldött HTML elkülönítése keretben és új fülön is tart.</td><td>Egy próbaoldal megpróbálja kiolvasni a tételeket a keretből és az új fülről.</td><td>A csomagok külön címről mennek ki (másik port vagy másik név), amely nem éri el a felület adatait.</td></tr>
   <tr><td>A rendszerértesítés megjelenik, amikor az ablak a háttérben van.</td><td>A nyitott ablak böngészős értesítése és az MCP rendszerhívása egymás mellett.</td><td>Amelyik megbízhatóan megjelenik.</td></tr>
@@ -2249,6 +2350,8 @@ description: &gt;-
   <tr><td>Az MCP szerver kérheti, hogy a kliens megerősítés után nyisson meg egy címet.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation">MCP specifikáció</a>, <a href="https://code.claude.com/docs/en/hooks">hooks dokumentáció</a></td></tr>
   <tr><td>Sessionönkénti stdio belépő egy tovább futó közös szerver előtt: használatban lévő minta. A három projektben a szerver ugyanazon a gépen fut.</td><td><a href="https://github.com/getledric/ledric/blob/main/docs/remote-mcp.md">Ledric</a></td><td><a href="https://github.com/Daichi-Kudo/mcp-session-manager/blob/master/README.md">mcp-session-manager</a>, <a href="https://github.com/mrosnerr/open-zk-kb/pull/155">open-zk-kb</a></td></tr>
   <tr><td>A SQLite WAL módjában az olvasó és az író nem akasztja meg egymást, egy gépen.</td><td><a href="https://www.sqlite.org/wal.html">SQLite</a></td><td><a href="https://sqlite.org/lockingv3.html">SQLite zárolás</a>, <a href="https://github.com/tiagomoraes/huske/blob/develop/docs/adr/0001-http-only-mcp-daemon.md">Huske</a></td></tr>
+  <tr><td>Az MCP Tasks kiegészítésével a szerver egy eszközhívásra feladattal válaszolhat. A kliens a <code>tasks/get</code> hívással kérdez rá, és az eredmény a lezárt feladatban érkezik. A feladat élettartama lehet korlátlan.</td><td><a href="https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks">a kiegészítés leírása</a></td><td><a href="https://modelcontextprotocol.io/seps/2663-tasks-extension">SEP-2663</a>, <a href="https://modelcontextprotocol.io/extensions/tasks/overview">áttekintő</a></td></tr>
+  <tr><td>A Claude Code követi az MCP feladatot: a hívás visszatér, amint a szerver elfogadta, és Claude megkapja az eredményt, amikor a feladat véget ér. A kérdezési közt 250 és 30000 ezredmásodperc közé szorítja.</td><td><a href="https://code.claude.com/docs/en/mcp">Claude Code dokumentáció</a></td><td><a href="https://calebdorris.com/blog/claude-code-mcp-tasks-elicitations/">Caleb Dorris írása</a>, <a href="https://promtime.net/claude/en/post/long-running-jobs-and-mid-task-questions-reach-claude-code">Promtime</a></td></tr>
   <tr><td>A shadcn/ui új projektjei Base UI-ra, Tailwind v4-re és React 19-re épülnek.</td><td><a href="https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default">changelog</a>, <a href="https://ui.shadcn.com/docs/tailwind-v4">Tailwind v4 oldal</a></td><td><a href="https://ui.shadcn.com/docs/cli">CLI</a>, <a href="https://github.com/shadcn-ui/ui/blob/main/apps/v4/package.json">package.json</a></td></tr>
 </table>
 </div>
@@ -2260,6 +2363,9 @@ description: &gt;-
   <tr><td>A Claude Code alól indított folyamat akadály nélkül nyithat ablakot.</td><td>Egyik oldal sem mondja ki, sem azt, hogy igen, sem azt, hogy nem.</td><td>Az ablaknyitás.</td></tr>
   <tr><td>A szerver meg tudja különböztetni a Claude Code sessionöket.</td><td>A protokoll ad azonosítót, de nincs leírva, hogyan felel meg a Claude Code saját session azonosítójának.</td><td>Több session.</td></tr>
   <tr><td>A beküldött HTML homokozóval elkülöníthető úgy, hogy keretben és új fülön se érje el a Review Desk adatait.</td><td>A keretre a homokozó elkülönítése igazolt, a forrásai lent, a jelölés forrásai között állnak. Az új fülön megnyitott oldalra forrást nem kerestünk, a terv kimérendőként kezeli.</td><td>HTML tétel, védelem.</td></tr>
+  <tr><td>A Claude Code egy helyben futó MCP feladatát a session folytatása után tovább követi.</td><td>A dokumentáció a távoli szerver feladatáról mondja ki. A helyben futóról annyit ír, hogy a folytatás után új kapcsolaton kérdez rá az azonosítóra.</td><td>Követés a session vége után.</td></tr>
+  <tr><td>MCP feladathoz a Claude Code 2.1.304-es vagy újabb változata kell.</td><td>Csak a Claude Code dokumentációja írja.</td><td>A Tasks feltételei.</td></tr>
+  <tr><td>Subagentben a feladattá vált hívás megvárja az eredményt.</td><td>Csak a Claude Code dokumentációja írja.</td><td>A skill buktatója, a <code>review_follow</code> leírása.</td></tr>
   <tr><td>A Plannotator a kört lezárva, későbbi üzenetben juttatja el a döntést.</td><td>A projekt saját dokumentációja az egyetlen forrás.</td><td>Az Előzmények lap összevetése.</td></tr>
   <tr><td>Az <a href="#elozmenyek">Előzmények</a> lap minden mintája és a lefedettségi táblázat.</td><td>Mindegyik csak a gyártó vagy a projekt saját oldalán áll.</td><td>A saját építés melletti érv.</td></tr>
   <tr><td>A Dice UI két elemének képességei és licence.</td><td>A Dice UI oldala és a GitHub tároló. A telepítés és a build a prototípusban lefutott.</td><td>Képpár és Videó képernyő.</td></tr>
@@ -2275,7 +2381,8 @@ description: &gt;-
   <tr><td>HTML mockup és HTML prototípus, zipben, keretben, új fülön nyithatóan.</td><td><span class="src asked">kérted</span></td></tr>
   <tr><td>Állandóan futó szerver, amelyhez minden MCP kapcsolódik.</td><td><span class="src asked">kérted</span></td></tr>
   <tr><td>Csak szerver mód van, szerver nélküli mód nincs.</td><td><span class="src decided">döntötted</span></td></tr>
-  <tr><td>Az agent nem vár a döntésre, hanem lekérdezi.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az agent nem vár a döntésre: az MCP Tasks kiegészítésével követi a tételt.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Nincs tartalék út régebbi Claude Code vagy régebbi protokoll miatt.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>A szerver címe indítási paraméter, a szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td></tr>
