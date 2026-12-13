@@ -77,7 +77,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Megnyitod a sorozatot: 26 kép rácsban"] --> B["Lépsz a képek között a nyíl billentyűkkel"]
+    A["Megnyitod a sorozatot: 26 kép egy oszlopban"] --> B["Lépsz a képek között a nyíl billentyűkkel"]
     B --> C{"Rendben van a kép?"}
     C -->|igen, A billentyű| D["A kép zöld jelet kap"]
     C -->|nem, X billentyű| E["Egy mondatot írsz, mi a gond"]

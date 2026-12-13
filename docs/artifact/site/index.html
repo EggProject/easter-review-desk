@@ -632,8 +632,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Négy nézet:</strong> egymás mellett, húzóval, áttűnéssel, különbségként.</li>
   <li><strong>Szélességváltó:</strong> egy tétel több szélességet visz, egy kattintással váltasz.</li>
   <li><strong>Jelölések:</strong> az agent számozott keretei egy-egy mondattal. Te is rajzolhatsz keretet, és írhatsz hozzá.</li>
-  <li><strong>Eszköztár:</strong> minden gomb buborékban mondja el, mit csinál. Az „Illesztés” a képet a helyhez igazítja, de az eredeti méreténél nem nagyítja nagyobbra, ezért keskeny képnél üres hely marad mellette. Rejtett jelölések mellett a „Jelölés rajzolása” gomb tiltva van, rajzolás közben pedig a „Jelölések” kapcsoló. <span class="src asked">kérted</span> A buborék billentyűzetről is megjelenik, amikor a fókusz a gombra kerül, és az Escape ilyenkor előbb a buborékot zárja be. <span class="src measured">mértük</span></li>
-  <li><strong>Görgetés:</strong> fel és le a tétel egyetlen görgetője visz. <span class="src asked">kérted</span> A képek területe csak oldalra görög, ha a kép szélesebb a helynél. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Eszköztár:</strong> minden gomb buborékban mondja el, mit csinál. Az „Illesztés” a képet a helyhez igazítja, de az eredeti méreténél nem nagyítja nagyobbra, ezért keskeny képnél üres hely marad mellette. Rejtett jelölések mellett a „Jelölés rajzolása” gomb tiltva van, rajzolás közben pedig a „Jelölések” kapcsoló. <span class="src asked">kérted</span> A „Jelölés rajzolása” buborékja csak egérrel jelenik meg: a rajzolás végén a fókusz erre a gombra kerül vissza, és egy ekkor megnyíló buborék elvenné a következő Escape billentyűt. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
+  <li><strong>Görgetés:</strong> fel és le a tétel egyetlen görgetője visz. <span class="src asked">kérted</span> A képek területe csak oldalra görög, ha a kép szélesebb a helynél. <span class="src invented">mi találtuk ki</span> A jelölés űrlapja a képek fölött nyílik meg. Ha egy hosszú kép alsó részére rajzolsz, a nézet ilyenkor az űrlaphoz ugrik, és a keret kikerül a látható részből. <span class="src measured">mértük</span> 900 képpont magas ablakban a kép közepére rajzolt keret az ablak alja alá került.</li>
   <li><strong>shadcn elemek:</strong> Toggle Group, Compare Slider (Dice UI), Slider, Switch, Tooltip, Badge, Alert, Scroll Area.</li>
   <li><strong>Miért:</strong> <span class="src asked">kérted</span> a nézendő hely be van jelölve a képen. <span class="src measured">mértük</span> 234 előtte és utána, 154 terv és megvalósítás epizód. 143 epizód szólt több szélességről.</li>
 </ul>
@@ -1767,7 +1767,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>4. Sorozat átnézése</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["Megnyitod a sorozatot: 26 kép rácsban"] --&gt; B["Lépsz a képek között a nyíl billentyűkkel"]
+    A["Megnyitod a sorozatot: 26 kép egy oszlopban"] --&gt; B["Lépsz a képek között a nyíl billentyűkkel"]
     B --&gt; C{"Rendben van a kép?"}
     C --&gt;|igen, A billentyű| D["A kép zöld jelet kap"]
     C --&gt;|nem, X billentyű| E["Egy mondatot írsz, mi a gond"]
