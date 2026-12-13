@@ -374,7 +374,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">A38</td><td>A Képpár eszköztárának minden gombja buborékban mondja el, mit csinál.</td><td><span class="src asked">kérted</span></td><td>Kérés a prototípus kipróbálása után.</td></tr>
   <tr><td class="mono">A39</td><td>Az egymást kizáró állások tiltva látszanak: rejtett jelölések mellett nem lehet rajzolni, rajzolás közben a jelölések nem rejthetők el.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span></td><td>Rejtett jelölések mellett a mentett jelölés nem jelent meg a képen és a megjelenített HTML oldalon sem. Más egymást kizáró állást a mérés nem talált.</td></tr>
   <tr><td class="mono">A40</td><td>A HTML oldal képernyő jobb panelje két részre oszlik: felül a fülek, alul a jelölések listája. Mindkét rész külön görög, a felosztás átméretezhető.</td><td><span class="src decided">döntötted</span> <span class="src measured">mértük</span></td><td>A lista az oldal kerete alatt állt, és csak legörgetve látszott.</td></tr>
-  <tr><td class="mono">A41</td><td>A Képpár képernyőn a jelölés űrlapja a látható rész tetejére tapad, és a kép a helyén marad, amikor megnyílik vagy bezárul.</td><td><span class="src decided">döntötted</span> <span class="src measured">mértük</span></td><td>Az űrlap a képek fölött nyílt meg, és a nézet odaugrott: a hosszú kép alsó részére rajzolt keret kikerült a látható részből.</td></tr>
+  <tr><td class="mono">A41</td><td>A Képpár képernyőn a jelölés űrlapja a látható rész tetejére tapad, és a kép a helyén marad, amikor megnyílik vagy bezárul. Az űrlap nem takarja el a frissen rajzolt keretet: ha oda kerülne, a kép annyit csúszik lejjebb, hogy a keret az űrlap alatt látsszon.</td><td><span class="src decided">döntötted</span> a tapadást. <span class="src invented">mi találtuk ki</span> a csúszást. <span class="src measured">mértük</span></td><td>Az űrlap a képek fölött nyílt meg, és a nézet odaugrott: a hosszú kép alsó részére rajzolt keret kikerült a látható részből.</td></tr>
+  <tr><td class="mono">A42</td><td>A sorozat képe alatt egy „Változtatni” gomb nyitja a megjegyzés űrlapját a színválasztóval. A keret nem kötelező: kerettel a megjegyzés a kereté, keret nélkül az egész képé. Mentéskor a kép „Változtatás kell” jelzést kap.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span> <span class="src measured">mértük</span></td><td>A „Változtatás kell” és a „Jelölés rajzolása” gomb egymás mellett ugyanazt jelentette.</td></tr>
 </table>
 </div>
 
@@ -442,7 +443,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <h4>Az appal</h4>
   <ol>
     <li>A munkás egy sorozatot küld: 26 kép, mindegyiken az oldal neve és a szélesség.</li>
-    <li>A Sorozat képernyőn egy oszlopban látod mindet. A nyíl billentyűkkel lépsz, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell, ilyenkor egy mondatot írsz hozzá.</li>
+    <li>A Sorozat képernyőn egy oszlopban látod mindet. A nyíl billentyűkkel lépsz, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatni, ilyenkor egy mondatot írsz hozzá, és ha kell, keretet húzol a hibára.</li>
     <li>Kettőnél jelzel hibát, aztán megnyomod „A többi rendben” gombot.</li>
     <li>Egy döntés születik: „24 rendben, 2 változtatás kell”, a két megjegyzéseddel. A munkás ezt egyben kapja meg.</li>
   </ol>
@@ -568,7 +569,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>HTML változatok.</strong> A „Kosár oldal: hol legyen az összesítő” tételnél három HTML változat közül választasz, a „Nagyítás” gomb teljes méretben mutatja őket.</li>
   <li><strong>Jelölés HTML oldalon.</strong> Ehhez a bővítmény kell: az <code>npm run open</code> paranccsal megnyitott ablakban próbáld. A „Kosár oldal: kattintható prototípus” tételnél kapcsold be a „Jelölés rajzolása” gombot. Kattints a kötény sorának plusz gombjára, vagy húzz területet bárhol. A kép abban a pillanatban elkészül, és megjelenik a megjegyzés űrlapján: azt mutatja, amit a keretben láttál, a görgetősávval együtt. Utána írd meg a megjegyzést, és mentsd. A listában a „Kép” gomb újra megmutatja a képet. Ezután a kötény mínusz gombjával vedd ki a sort: a jelölésed a listában „Most nem látszik” jelzést kap.</li>
   <li><strong>Jelölés változat képén.</strong> A „Lapozó nyíl a termék-körhintán” tételnél a „Nyilak a cím sorában” kártyán látszik az agent 1-es jelölése. A „Nagyítás” ablakában a „Jelölés rajzolása” gombbal húzz keretet a képre.</li>
-  <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél kattints az első képre: rajta az agent jelölése. A „Jelölés rajzolása” gombbal húzz keretet, és figyeld meg, hogy közben az <kbd>A</kbd> és az <kbd>X</kbd> nem jelöli meg a képet.</li>
+  <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél kattints az első képre: rajta az agent jelölése. A „Változtatni” gombbal nyisd meg a megjegyzés űrlapját, válassz színt, húzz keretet, és írj hozzá egy mondatot. Figyeld meg, hogy közben az <kbd>A</kbd> nem jelöli meg a képet, és mentés után a kép „Változtatás kell” jelzést kap.</li>
   <li><strong>Jelölés szövegen.</strong> A „Szállítási díj szövege a pénztárban” tételnél jelölj ki egérrel néhány szót az egyik szövegben, nyomd meg a „Kijelölés megjelölése” gombot, és írj hozzá megjegyzést.</li>
   <li><strong>Escape jelölés közben.</strong> Bármelyik jelölésnél nyomd meg az Escape billentyűt, akár a megjegyzés mezőjében állva: a jelölés kikapcsol, a tétel nyitva marad. A következő Escape visz vissza a listára.</li>
   <li><strong>Hozzászólás küldése.</strong> Az oldalsó panel „Megjegyzések” fülén írj egy hozzászólást, és küldd el: a fókusz a mezőben marad, a következőt azonnal írhatod.</li>
@@ -635,7 +636,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Szélességváltó:</strong> egy tétel több szélességet visz, egy kattintással váltasz.</li>
   <li><strong>Jelölések:</strong> az agent számozott keretei egy-egy mondattal. Te is rajzolhatsz keretet, és írhatsz hozzá.</li>
   <li><strong>Eszköztár:</strong> minden gomb buborékban mondja el, mit csinál. Az „Illesztés” a képet a helyhez igazítja, de az eredeti méreténél nem nagyítja nagyobbra, ezért keskeny képnél üres hely marad mellette. Rejtett jelölések mellett a „Jelölés rajzolása” gomb tiltva van, rajzolás közben pedig a „Jelölések” kapcsoló. <span class="src asked">kérted</span> A „Jelölés rajzolása” buborékja csak egérrel jelenik meg: a rajzolás végén a fókusz erre a gombra kerül vissza, és egy ekkor megnyíló buborék elvenné a következő Escape billentyűt. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
-  <li><strong>Görgetés:</strong> fel és le a tétel egyetlen görgetője visz. <span class="src asked">kérted</span> A képek területe csak oldalra görög, ha a kép szélesebb a helynél. <span class="src invented">mi találtuk ki</span> A jelölés űrlapja a látható rész tetejére tapad, a képek fölé. <span class="src decided">döntötted</span> Amikor megnyílik vagy bezárul, a kép a helyén marad, a keret ott áll, ahová rajzoltad. <span class="src measured">mértük</span> 900 képpont magas ablakban, a lap tetején és legörgetve, széles és keskeny ablakban is. Az űrlap körülbelül 190 képpont magas: ha a keretet a látható rész legtetejére rajzolod, az űrlap eltakarja, és felfelé görgetve kerül elő. <span class="src measured">mértük</span></li>
+  <li><strong>Görgetés:</strong> fel és le a tétel egyetlen görgetője visz. <span class="src asked">kérted</span> A képek területe csak oldalra görög, ha a kép szélesebb a helynél. <span class="src invented">mi találtuk ki</span> A jelölés űrlapja a látható rész tetejére tapad, a képek fölé. <span class="src decided">döntötted</span> Amikor megnyílik vagy bezárul, a kép a helyén marad, a keret ott áll, ahová rajzoltad. <span class="src measured">mértük</span> 900 képpont magas ablakban, a lap tetején és legörgetve, széles és keskeny ablakban is. Az űrlap körülbelül 190 képpont magas. Ha a keretet oda rajzolod, ahová az űrlap kerül, a kép annyit csúszik lejjebb, hogy a keret közvetlenül az űrlap alatt látsszon. <span class="src asked">kérted</span>, hogy az űrlap ne takarjon. <span class="src invented">mi találtuk ki</span> a csúszást. <span class="src measured">mértük</span> három helyre rajzolt keretnél a kép 29, 76 és 189 képpontot csúszott, és a keret mindháromszor az űrlap alatt állt.</li>
   <li><strong>shadcn elemek:</strong> Toggle Group, Compare Slider (Dice UI), Slider, Switch, Tooltip, Badge, Alert, Scroll Area, Card.</li>
   <li><strong>Miért:</strong> <span class="src asked">kérted</span> a nézendő hely be van jelölve a képen. <span class="src measured">mértük</span> 234 előtte és utána, 154 terv és megvalósítás epizód. 143 epizód szólt több szélességről.</li>
 </ul>
@@ -675,21 +676,23 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>6. Sorozat</h2>
-<figure><img src="img/sorozat.png" alt="A Sorozat képernyő: balra a képek egy oszlopban a jelzésekkel, középen a kijelölt kép az eredeti méretében, alatta a Rendben és a Változtatás kell gomb." loading="lazy"><figcaption>26 kép egy tételben. Balra a képek egy oszlopban a jelzésekkel, középen a kijelölt kép. Fent a haladás.</figcaption></figure>
+<figure><img src="img/sorozat.png" alt="A Sorozat képernyő: balra a képek egy oszlopban a jelzésekkel, középen a kijelölt kép az eredeti méretében, alatta a Rendben és a Változtatni gomb." loading="lazy"><figcaption>26 kép egy tételben. Balra a képek egy oszlopban a jelzésekkel, középen a kijelölt kép. Fent a haladás.</figcaption></figure>
 <ul>
   <li><strong>Mire való:</strong> sok hasonló képet nézel át gyorsan. Képenként jelzel, a maradékot egy gombbal hagyod jóvá, és egy döntéssel zárod le.</li>
-  <li><strong>Billentyűk:</strong> a nyilak lépnek, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatás kell.</li>
-  <li><strong>Jelölések:</strong> a kijelölt képen te és az agent is megjelölhettek egy területet. A jelölés a kép minősítését nem változtatja meg.</li>
+  <li><strong>Billentyűk:</strong> a nyilak lépnek, <kbd>A</kbd> a rendben, <kbd>X</kbd> a változtatni: megnyitja a megjegyzés űrlapját.</li>
+  <li><strong>Változtatni:</strong> a kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a megjegyzés űrlapját a színválasztóval, az alapszín a kék. Ha keretet húzol a képre, a megjegyzés a kerethez tartozik, és a keret a választott színnel jelenik meg. Keret nélkül a megjegyzés az egész képhez tartozik. Mentéskor a kép „Változtatás kell” jelzést kap. Egy képnek lehet saját megjegyzése és keretes jelölése is. <span class="src asked">kérted</span> <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Mentés után:</strong> az egész képre írt megjegyzés után a kijelölés a következő át nem nézett képre lép. Keretes jelölés után a kép kijelölve marad, hogy újabb keretet húzhass. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Az agent jelölései:</strong> a kijelölt képen az agent számozott keretei is látszanak, a kép alatti listában a megjegyzésükkel.</li>
   <li><strong>Átnézett képek:</strong> a jobb oldali panelen a „Lezárás” gomb alatt lista áll minden képről, amelyet már minősítettél, a „Rendben” képekről is. Egy sor a kép kicsinyített mását, az oldal nevét, a szélességet, a minősítést és a megjegyzésedet mutatja. A kis képre kattintva a kép nagyban megnyílik, így látod, melyik sorról van szó. A sor „Vissza a szerkesztőbe” gombjával a kép újra kijelölődik. Ha a kép „Változtatás kell” jelzést kapott, a megjegyzés szerkesztője is megnyílik a mentett szöveggel. <span class="src asked">kérted</span></li>
   <li><strong>User story:</strong> a tizenkettedik képnél eszedbe jut, hogy a „Termék szerkesztése” 1440 képpontos képénél pontatlanul írtad le a hibát. A listában megnyomod a sorában a „Vissza a szerkesztőbe” gombot: a kép kijelölődik, a szerkesztőben ott a mentett megjegyzés, kijavítod és mented. Ha közben a szélességszűrő 390 képponton állt, a szűrő visszaáll „Mind” állásba, hogy a kép látsszon. <span class="src measured">mértük</span></li>
-  <li><strong>Elrendezés:</strong> balra a képek egy oszlopban állnak. <span class="src asked">kérted</span> A kijelölt kép legfeljebb akkora, amekkorának készült, ezért a gombok és a megjegyzés űrlapja a kép alatt látótérben marad. Amikor megnyílik egy jelölés űrlapja, a nézet odagördül, hogy a színválasztó és a „Mentés” gomb is látsszon. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> 1440 és 2000 képpont széles ablakban a rajzolás után mindkettő látszik.</li>
-  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Toggle, Button, Textarea, Kbd, Item, Dialog, Tooltip, Scroll Area.</li>
+  <li><strong>Elrendezés:</strong> balra a képek egy oszlopban állnak. <span class="src asked">kérted</span> A kijelölt kép legfeljebb akkora, amekkorának készült, ezért a gombok és a megjegyzés űrlapja a kép alatt látótérben marad. Amikor megnyílik a megjegyzés űrlapja, a nézet odagördül, hogy a színválasztó és a „Mentés” gomb is látsszon. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> 1440 és 2000 képpont széles ablakban az űrlap megnyitása után mindkettő látszik.</li>
+  <li><strong>shadcn elemek:</strong> Card, Badge, Progress, Toggle Group, Button, Textarea, Kbd, Item, Dialog, Tooltip, Scroll Area.</li>
   <li><strong>Miért:</strong> <span class="src measured">mértük</span> 13 admin mockup érkezett egyenként kérdezve, pedig a képek addigra át voltak nézve.</li>
 </ul>
 
 <figure><img src="img/sorozat-atnezett.png" alt="A Sorozat képernyő: jobbra a Lezárás gomb alatt az Átnézett képek listája öt sorral, minden sorban a kép kicsinyített mása és a Vissza a szerkesztőbe gomb, az utolsó sor Változtatás kell jelzéssel és megjegyzéssel. Középen a kép alatt nyitva a megjegyzés szerkesztője a mentett szöveggel." loading="lazy"><figcaption>Az „Átnézett képek” lista a „Lezárás” gomb alatt. A „Termék szerkesztése” sor „Vissza a szerkesztőbe” gombjával a kép kijelölődött, és a megjegyzése megnyílt szerkesztésre.</figcaption></figure>
 
-<figure><img src="img/jeloles-sorozat.png" alt="A Sorozat képernyő az első képpel: a képen az agent számozott jelölése, alatta a Rendben, a Változtatás kell és a Jelölés rajzolása gomb, majd a jelölések listája." loading="lazy"><figcaption>Jelölés a sorozat egy képén: az agent a heti oszlopdiagramra mutat. A „Jelölés rajzolása” gombbal te is húzhatsz keretet.</figcaption></figure>
+<figure><img src="img/jeloles-sorozat.png" alt="A Sorozat képernyő az első képpel: a képen az agent számozott jelölése, alatta a Rendben és a Változtatni gomb, majd a jelölések listája." loading="lazy"><figcaption>Jelölés a sorozat egy képén: az agent a heti oszlopdiagramra mutat. A „Változtatni” gombbal te is írhatsz megjegyzést, és húzhatsz hozzá keretet.</figcaption></figure>
 
 <h2>7. Döntések</h2>
 <figure><img src="img/dontesek.png" alt="A Döntések képernyő: táblázat azonosítóval, kimenettel, tétellel, issue-val, sessionnel, idővel és megjegyzéssel." loading="lazy"><figcaption>Minden eddigi döntés azonosítóval, a megjegyzéseddel, kereshetően.</figcaption></figure>
@@ -753,7 +756,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Videó</td><td>Egy időpont.</td><td>Az agent és te</td><td><span class="src decided">döntötted</span> a videón marad az időpontos jelölés.</td></tr>
 </table>
 </div>
-<p>A sorozat egy képén a jelölés nem változtatja meg a kép minősítését: azt továbbra is a „Rendben” és a „Változtatás kell” gomb adja. <span class="src invented">mi találtuk ki</span></p>
+<p>A sorozat egy képén a keretes jelölés mentése a képet „Változtatás kell” jelzésűre állítja. A kép saját megjegyzése ettől nem változik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></p>
 
 <h2>A jelölés színe</h2>
 <p>A képre és a HTML oldalra rajzolt jelölésnek színe van. A szín a keretet, a jelölés számát és a jelöléslista sorának számát is színezi, így egy pillantásra látszik, melyik keret melyik megjegyzéshez tartozik.</p>
@@ -900,18 +903,18 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <h2>Jelölés a változat képén és a sorozat képén</h2>
 <p>A képpár jelölő részei (a számozott keretek, a húzás, a megjegyzés mezője, a lista) közösek, a változat és a sorozat ugyanezeket használja.</p>
 <ul>
-  <li><strong>Mindhárom helyen:</strong> húzás után a megjegyzés mezője kapja a fókuszt. Egy kattintás a képre megtartja a félkész keretet, egy új húzás megtartja a beírt megjegyzést. A „Mégse” kikapcsolja a jelölést, és a fókusz a „Jelölés rajzolása” gombra kerül. <span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján.</li>
+  <li><strong>Mindhárom helyen:</strong> húzás után a megjegyzés mezője kapja a fókuszt. Egy kattintás a képre megtartja a félkész keretet, egy új húzás megtartja a beírt megjegyzést. A képpárnál és a változatnál a „Mégse” kikapcsolja a jelölést, és a fókusz a „Jelölés rajzolása” gombra kerül. A sorozatnál a „Mégse” bezárja a megjegyzés űrlapját, és a fókusz a kép részletére kerül. <span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján.</li>
   <li><strong>Változat kártyája:</strong> a változat képén a jelölések rajzként látszanak, a számukkal.</li>
   <li><strong>Változat nagyítva:</strong> a „Jelölés rajzolása” gomb a húzót a változat önálló képére cseréli. Ezen húzol keretet, és írsz hozzá megjegyzést. A húzós összevetésen jelölés nem látszik, a lista alatta igen. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Változatváltás az ablakban:</strong> amíg egy jelölés félkész, a változatváltó le van tiltva, hogy a félkész keret és a beírt megjegyzés ne vesszen el. <span class="src decided">döntötted</span> ami ugyanazon a panelen cserélne, az le van tiltva.</li>
   <li><strong>Az ablak bezárása:</strong> a „Bezárás”, az „Ezt választom” és az ablak mellé kattintás félkész jelölés mellett megkérdezi, eldobod-e. Bekapcsolt jelölés mellett, amíg semmit nem rajzoltál, a mellé kattintás nem zárja be az ablakot. <span class="src decided">döntötted</span> a megerősítő ablakot. <span class="src measured">mértük</span></li>
-  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Jelölés rajzolása” gomb a „Rendben” és a „Változtatás kell” mellett áll. Jelölés közben az <kbd>A</kbd> és az <kbd>X</kbd> nem csinál semmit, és a két gomb nem nyomható, hogy ne legyen egyszerre két megjegyzésmező. A „Változtatás kell” megjegyzésének írása közben a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Sorozat, másik kép:</strong> amíg a jelölés be van kapcsolva, vagy a „Változtatás kell” megjegyzését írod, a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a 26 kártyából 25 gombja volt letiltva.</li>
+  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a megjegyzés űrlapját a színválasztóval, és amíg az űrlap nyitva van, a képre keret húzható. <span class="src asked">kérted</span> <span class="src decided">döntötted</span> Nyitott űrlap mellett a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Sorozat, másik kép:</strong> amíg a megjegyzés űrlapja nyitva van, a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a 26 kártyából 25 gombja volt letiltva.</li>
   <li><strong>Sorozat, szélességszűrő:</strong> ugyanekkor a szűrő is le van tiltva, mert a kijelölt kép a szűrés után már nem ugyanaz lenne. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Képpár, másik szélesség és nézet:</strong> félkész jelölés mellett a szélesség és a „Nézet” választója le van tiltva. Kész jelölések mellett szélességet váltva a kiválasztott jelölés kijelölése megszűnik, mert a jelölés a másik szélesség képéhez tartozik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>HTML oldal, másik szélesség:</strong> félkész jelölés mellett a szélesség választója le van tiltva, és a jelöléslista sorai sem nyomhatók, mert egy sor a saját szélességére váltana. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Szöveg, másik nézet:</strong> félkész jelölés mellett a „Szövegnézet” választója le van tiltva. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
-  <li><strong>Sorozat, mentés után:</strong> a fókusz a „Jelölés rajzolása” gombra kerül vissza. Innen az <kbd>A</kbd> és az <kbd>X</kbd> azonnal működik. A nyilak akkor léptetnek, ha a fókusz nem gombon áll.</li>
+  <li><strong>Sorozat, mentés után:</strong> a fókusz a kép részletére kerül. Innen az <kbd>A</kbd>, az <kbd>X</kbd> és a nyilak is azonnal működnek.</li>
   <li><strong>Lezárt tétel:</strong> a jelölések látszanak, újat rajzolni nem lehet.</li>
 </ul>
 <p>A működést a lefordított prototípuson mértük: az agent jelölése a megadott helyen ült, a húzott keret a húzás helyén mentődött. <span class="src measured">mértük</span></p>
@@ -942,7 +945,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Ugyanarra a képernyőre váltás</strong> (például a „Várakozók” menüpont a várakozók listáján) nem kérdez. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A kérdés szövege:</strong> „Eldobod a félkész megjegyzést?”, alatta „A beírt megjegyzés és a jelölés nem mentődik.”, a két gomb „Maradok” és „Eldobom”. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A sorozat letiltott gombjai</strong> (a „Kiválasztás” és az „A többi rendben”) és a szöveg nézetválasztója halványabbak, és a billentyűzettel elérhetők maradnak, hogy a fókusz ne ugorjon el róluk. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>A videó megjegyzésűrlapja és a sorozat „Változtatás kell” megjegyzése</strong> ugyanígy félkésznek számít.</li>
+  <li><strong>A videó megjegyzésűrlapja és a sorozat megjegyzésűrlapja</strong> ugyanígy félkésznek számít.</li>
   <li><strong>Amit a szabály nem véd:</strong> az oldalpanel döntési megjegyzése és a hozzászólás mezője. Ezekről a <a href="#nyitott">Nyitott döntések</a> lap kérdez.</li>
 </ul>
 <p><span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a nagyított ablak nézőjében.</p>
@@ -952,7 +955,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>Amíg van mit visszavonni</strong> (bekapcsolt jelölés, nyitott megjegyzésmező, a sorozat megjegyzés-szerkesztője), az Escape azt vonja vissza, és a tétel nyitva marad. A fókusz a jelölés gombjára kerül.</li>
   <li><strong>Ha nincs mit visszavonni,</strong> az Escape visszavisz a listára.</li>
-  <li><strong>A jelölés megjegyzésmezőjében állva</strong> az Escape ugyanazt teszi, mint a „Mégse” gomb: a jelölés kikapcsol, a beírt megjegyzés eldobódik. Ugyanez igaz a sorozat „Változtatás kell” megjegyzésére és a videó jelölésének megjegyzésére.</li>
+  <li><strong>A jelölés megjegyzésmezőjében állva</strong> az Escape ugyanazt teszi, mint a „Mégse” gomb: a jelölés kikapcsol, a beírt megjegyzés eldobódik. Ugyanez igaz a sorozat megjegyzésűrlapjára és a videó jelölésének megjegyzésére.</li>
   <li><strong>A hozzászólás, a döntés megjegyzése és a kereső mezőjében</strong> az Escape nem csinál semmit.</li>
   <li><strong>A videónál</strong> nyitott megjegyzésűrlap mellett az Escape az űrlapot zárja be, és a fókusz a „Jelölés ide” gombra kerül. Az űrlap megnyitásakor a megjegyzés mezője kapja a fókuszt.</li>
   <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
@@ -1038,7 +1041,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td><kbd>Enter</kbd></td><td>Várakozók</td><td>Megnyitja a kijelölt tételt.</td></tr>
   <tr><td><kbd>[</kbd> és <kbd>]</kbd></td><td>Tétel</td><td>Előző és következő várakozó tétel.</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>Tétel</td><td>Vissza a listához.</td></tr>
-  <tr><td><kbd>A</kbd> és <kbd>X</kbd></td><td>Sorozat</td><td>Rendben, illetve változtatás kell.</td></tr>
+  <tr><td><kbd>A</kbd> és <kbd>X</kbd></td><td>Sorozat</td><td>Rendben, illetve változtatni.</td></tr>
   <tr><td><kbd>⌘K</kbd> vagy <kbd>Ctrl K</kbd></td><td>Mindenhol</td><td>Kereső.</td></tr>
 </table>
 </div>
@@ -1773,7 +1776,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     A["Megnyitod a sorozatot: 26 kép egy oszlopban"] --&gt; B["Lépsz a képek között a nyíl billentyűkkel"]
     B --&gt; C{"Rendben van a kép?"}
     C --&gt;|igen, A billentyű| D["A kép zöld jelet kap"]
-    C --&gt;|nem, X billentyű| E["Egy mondatot írsz, mi a gond"]
+    C --&gt;|nem, X billentyű| E["Megjegyzést írsz, mi a gond, és ha kell, keretet húzol a hibára"]
     D --&gt; F{"Van még jelöletlen kép?"}
     E --&gt; F
     F --&gt;|igen, és nézni akarod| B
@@ -2311,11 +2314,11 @@ description: &gt;-
 </div>
 
 <div class="card">
-  <h3>12. Sorozat: hová kerüljön a fókusz egy jelölés mentése után</h3>
-  <p><strong>Ajánlás:</strong> maradjon a „Jelölés rajzolása” gombon, ahogy a képpárnál és a változatnál.</p>
+  <h3>12. Sorozat: hová kerüljön a fókusz egy megjegyzés mentése után</h3>
+  <p><strong>Ajánlás:</strong> maradjon a kép részletén, ahogy ma.</p>
   <ul>
-    <li><strong>Mi megy ma:</strong> mentés vagy „Mégse” után a fókusz a gombra kerül. Innen az <kbd>A</kbd> és az <kbd>X</kbd> azonnal működik, a nyilak viszont nem léptetnek másik képre, amíg a fókusz gombon áll.</li>
-    <li><strong>A másik út:</strong> a fókusz a kép részletére kerül, így a nyilak azonnal léptetnek. Ekkor a billentyűzettel dolgozó ember a következő jelöléshez újra meg kell keresse a gombot.</li>
+    <li><strong>Mi megy ma:</strong> mentés vagy „Mégse” után a fókusz a kép részletére kerül. Innen az <kbd>A</kbd>, az <kbd>X</kbd> és a nyilak is azonnal működnek.</li>
+    <li><strong>A másik út:</strong> a fókusz a „Változtatni” gombra kerül. Ekkor a nyilak nem léptetnek másik képre, amíg a fókusz gombon áll.</li>
   </ul>
 </div>
 
@@ -2469,11 +2472,11 @@ description: &gt;-
   <li><strong>A saját jelölés működik nagyított ablakban is.</strong> 90, 100, 150 és 200 százalékon kattintással megjelöltünk egy gombot a 390 képpont széles oldalon: a beágyazott oldal saját gombja közben nem működött, a mentett jelölés 0 képpont eltéréssel ült az elemen.</li>
   <li><strong>Húzás, billentyűzet, eltűnő elem.</strong> A húzott terület az összesítőhöz kötődött. A nyilakkal és az Enterrel jelölés készült, az Escape kilépett a jelölésből. A megjelölt sor kivétele után a jelölés a listában „Most nem látszik” jelzést kapott. A szélesség váltása és az ablak szűkítése nem töltötte újra az oldalt: a kosár mennyiségei megmaradtak.</li>
   <li><strong>Jelölés a változat képén.</strong> A „Lapozó nyíl a termék-körhintán” tétel kártyáján az agent jelölése rajzként látszik. A „Nagyítás” ablakában a „Jelölés rajzolása” gomb a húzót az önálló képre cseréli, az agent jelölése a megadott helyen ült (a kép arányában 0,939 / 0,158), a húzott keret a húzás helyén mentődött (0,1 / 0,3 / 0,3 / 0,4). Változatot váltva a gomb kikapcsolt, a vázlat eltűnt.</li>
-  <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél jelölés közben az <kbd>A</kbd> és az <kbd>X</kbd> billentyű nem jelölte meg a képet, a megjegyzésbe írt „a” betű a szövegbe került. Mentés után a jelölés a húzás helyén állt, a fókusz a „Jelölés rajzolása” gombra került. Jelölés közben és nyitott megjegyzés-szerkesztő mellett a nyilak nem léptek másik képre, képkártyára kattintva a jelölés kikapcsolt. „A többi rendben” után a nyitott szerkesztő ugyanazon a képen maradt.</li>
+  <li><strong>Jelölés a sorozat képén.</strong> Az „Admin oldalak” tételnél a „Változtatni” gomb megnyitotta a megjegyzés űrlapját, a színválasztóban a kék volt benyomva, a fókusz a mezőn állt. Keret nélkül mentve a szöveg a kép megjegyzése lett, a kép „Változtatás kell” jelzést kapott, és a következő átnézetlen kép lett kiválasztva. A keret előtt választott zöld színnel húzott keret zöld lett, mentés után a jelölés a listába került, a kép „Változtatás kell” jelzést kapott, és kiválasztva maradt. Nyitott űrlap mellett az <kbd>A</kbd> és az <kbd>X</kbd> billentyű nem jelölte meg a képet, a megjegyzésbe írt „a” és „x” betű a szövegbe került, a nyilak nem léptek másik képre, a szélesség szűrője kikapcsolt. A „Vissza” gombra kilépési kérdés jött, a „Maradok” megtartotta a keretet és a szöveget. „A többi rendben” után a nyitott űrlap ugyanazon a képen maradt. 1440 × 900 és 2000 × 1140 képpontos ablakban a kép, a mező, a színválasztó és a „Mentés” gomb egyszerre látszott.</li>
   <li><strong>Jelölés szövegen.</strong> A „Szállítási díj szövege” tételnél egérrel kijelölt szövegrészből jelölés lett az idézettel. A Shift és a nyíl billentyű a meglévő kijelölést bővítette, a felület követte. A két szövegen átnyúló kijelölést a felület nem fogadta el, a jelölés száma nem került az idézetbe. A szegmensekből visszaolvasott két szöveg betűre egyezett az eredetivel.</li>
   <li><strong>Az oldal nem beszélhet a Review Desk nevében.</strong> A beágyazott oldalból küldött, titkos jel nélküli vázlat- és állapotüzenetet a felület eldobta: űrlap nem nyílt, a lista nem változott. Az oldal a saját szkriptjei között nem látta a Review Desk szkriptjét. A beágyazott oldal keretéből indított képkérésre a bővítmény elutasító választ adott.</li>
   <li><strong>Betöltéskor a jelölések megérkeznek az oldalra.</strong> Első betöltéskor a beágyazott oldal még szélesség nélkül jelzi, hogy kész. A felület erre elküldi a jelöléseket, gépelés közben pedig nem küld újra semmit: tíz leütés alatt nulla üzenet ment az oldalnak.</li>
-  <li><strong>Az Escape előbb a jelölést vonja vissza.</strong> A képpár, a sorozat, a HTML oldal és a szöveg nézőjében, valamint a változat nagyított ablakában (képpel és HTML oldallal) az első Escape a jelölést kapcsolta ki, a tétel, illetve az ablak nyitva maradt, a második Escape lépett ki. A megjegyzés mezőjében állva is: a képpár, a szöveg, a HTML oldal és a sorozat nézőjében (a jelölés és a „Változtatás kell” megjegyzésénél egyaránt) az Escape a „Mégse” gombbal egyezően zárt.</li>
+  <li><strong>Az Escape előbb a jelölést vonja vissza.</strong> A képpár, a sorozat, a HTML oldal és a szöveg nézőjében, valamint a változat nagyított ablakában (képpel és HTML oldallal) az első Escape a jelölést kapcsolta ki, a tétel, illetve az ablak nyitva maradt, a második Escape lépett ki. A megjegyzés mezőjében állva is: a képpár, a szöveg, a HTML oldal és a sorozat nézőjében (a megjegyzés űrlapjánál) az Escape a „Mégse” gombbal egyezően zárt.</li>
   <li><strong>Videó.</strong> A „Jelölés ide” gomb után a megjegyzés mezője kapta a fókuszt. Nyitott űrlap mellett az Escape az űrlapot zárta be, a tétel nyitva maradt, a fókusz a „Jelölés ide” gombra került.</li>
   <li><strong>Billentyűk fülön és választógombon.</strong> Az oldalsó panel fülén és a döntés választógombján álló fókusznál az Escape visszavitt a listára.</li>
   <li><strong>Képkártya és változatváltó jelölés közben.</strong> A sorozatnál nyitott megjegyzés-szerkesztő és nyitott jelölés mellett egy másik képkártyára kattintva a kijelölt kép, a keret és a beírt szöveg megmaradt. A nagyított ablakban rajzolás közben a változatváltó nem váltott, a szöveg megmaradt.</li>

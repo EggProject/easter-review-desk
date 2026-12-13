@@ -80,7 +80,7 @@ flowchart TD
     A["Megnyitod a sorozatot: 26 kép egy oszlopban"] --> B["Lépsz a képek között a nyíl billentyűkkel"]
     B --> C{"Rendben van a kép?"}
     C -->|igen, A billentyű| D["A kép zöld jelet kap"]
-    C -->|nem, X billentyű| E["Egy mondatot írsz, mi a gond"]
+    C -->|nem, X billentyű| E["Megjegyzést írsz, mi a gond, és ha kell, keretet húzol a hibára"]
     D --> F{"Van még jelöletlen kép?"}
     E --> F
     F -->|igen, és nézni akarod| B

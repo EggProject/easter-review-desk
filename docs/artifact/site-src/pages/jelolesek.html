@@ -13,7 +13,7 @@
   <tr><td>Videó</td><td>Egy időpont.</td><td>Az agent és te</td><td><span class="src decided">döntötted</span> a videón marad az időpontos jelölés.</td></tr>
 </table>
 </div>
-<p>A sorozat egy képén a jelölés nem változtatja meg a kép minősítését: azt továbbra is a „Rendben” és a „Változtatás kell” gomb adja. <span class="src invented">mi találtuk ki</span></p>
+<p>A sorozat egy képén a keretes jelölés mentése a képet „Változtatás kell” jelzésűre állítja. A kép saját megjegyzése ettől nem változik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></p>
 
 <h2>A jelölés színe</h2>
 <p>A képre és a HTML oldalra rajzolt jelölésnek színe van. A szín a keretet, a jelölés számát és a jelöléslista sorának számát is színezi, így egy pillantásra látszik, melyik keret melyik megjegyzéshez tartozik.</p>
@@ -128,18 +128,18 @@
 <h2>Jelölés a változat képén és a sorozat képén</h2>
 <p>A képpár jelölő részei (a számozott keretek, a húzás, a megjegyzés mezője, a lista) közösek, a változat és a sorozat ugyanezeket használja.</p>
 <ul>
-  <li><strong>Mindhárom helyen:</strong> húzás után a megjegyzés mezője kapja a fókuszt. Egy kattintás a képre megtartja a félkész keretet, egy új húzás megtartja a beírt megjegyzést. A „Mégse” kikapcsolja a jelölést, és a fókusz a „Jelölés rajzolása” gombra kerül. <span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján.</li>
+  <li><strong>Mindhárom helyen:</strong> húzás után a megjegyzés mezője kapja a fókuszt. Egy kattintás a képre megtartja a félkész keretet, egy új húzás megtartja a beírt megjegyzést. A képpárnál és a változatnál a „Mégse” kikapcsolja a jelölést, és a fókusz a „Jelölés rajzolása” gombra kerül. A sorozatnál a „Mégse” bezárja a megjegyzés űrlapját, és a fókusz a kép részletére kerül. <span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján.</li>
   <li><strong>Változat kártyája:</strong> a változat képén a jelölések rajzként látszanak, a számukkal.</li>
   <li><strong>Változat nagyítva:</strong> a „Jelölés rajzolása” gomb a húzót a változat önálló képére cseréli. Ezen húzol keretet, és írsz hozzá megjegyzést. A húzós összevetésen jelölés nem látszik, a lista alatta igen. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Változatváltás az ablakban:</strong> amíg egy jelölés félkész, a változatváltó le van tiltva, hogy a félkész keret és a beírt megjegyzés ne vesszen el. <span class="src decided">döntötted</span> ami ugyanazon a panelen cserélne, az le van tiltva.</li>
   <li><strong>Az ablak bezárása:</strong> a „Bezárás”, az „Ezt választom” és az ablak mellé kattintás félkész jelölés mellett megkérdezi, eldobod-e. Bekapcsolt jelölés mellett, amíg semmit nem rajzoltál, a mellé kattintás nem zárja be az ablakot. <span class="src decided">döntötted</span> a megerősítő ablakot. <span class="src measured">mértük</span></li>
-  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Jelölés rajzolása” gomb a „Rendben” és a „Változtatás kell” mellett áll. Jelölés közben az <kbd>A</kbd> és az <kbd>X</kbd> nem csinál semmit, és a két gomb nem nyomható, hogy ne legyen egyszerre két megjegyzésmező. A „Változtatás kell” megjegyzésének írása közben a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Sorozat, másik kép:</strong> amíg a jelölés be van kapcsolva, vagy a „Változtatás kell” megjegyzését írod, a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a 26 kártyából 25 gombja volt letiltva.</li>
+  <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a megjegyzés űrlapját a színválasztóval, és amíg az űrlap nyitva van, a képre keret húzható. <span class="src asked">kérted</span> <span class="src decided">döntötted</span> Nyitott űrlap mellett a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Sorozat, másik kép:</strong> amíg a megjegyzés űrlapja nyitva van, a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a 26 kártyából 25 gombja volt letiltva.</li>
   <li><strong>Sorozat, szélességszűrő:</strong> ugyanekkor a szűrő is le van tiltva, mert a kijelölt kép a szűrés után már nem ugyanaz lenne. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Képpár, másik szélesség és nézet:</strong> félkész jelölés mellett a szélesség és a „Nézet” választója le van tiltva. Kész jelölések mellett szélességet váltva a kiválasztott jelölés kijelölése megszűnik, mert a jelölés a másik szélesség képéhez tartozik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>HTML oldal, másik szélesség:</strong> félkész jelölés mellett a szélesség választója le van tiltva, és a jelöléslista sorai sem nyomhatók, mert egy sor a saját szélességére váltana. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Szöveg, másik nézet:</strong> félkész jelölés mellett a „Szövegnézet” választója le van tiltva. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
-  <li><strong>Sorozat, mentés után:</strong> a fókusz a „Jelölés rajzolása” gombra kerül vissza. Innen az <kbd>A</kbd> és az <kbd>X</kbd> azonnal működik. A nyilak akkor léptetnek, ha a fókusz nem gombon áll.</li>
+  <li><strong>Sorozat, mentés után:</strong> a fókusz a kép részletére kerül. Innen az <kbd>A</kbd>, az <kbd>X</kbd> és a nyilak is azonnal működnek.</li>
   <li><strong>Lezárt tétel:</strong> a jelölések látszanak, újat rajzolni nem lehet.</li>
 </ul>
 <p>A működést a lefordított prototípuson mértük: az agent jelölése a megadott helyen ült, a húzott keret a húzás helyén mentődött. <span class="src measured">mértük</span></p>
@@ -164,7 +164,7 @@
   <li><strong>Ugyanarra a képernyőre váltás</strong> (például a „Várakozók” menüpont a várakozók listáján) nem kérdez. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A kérdés szövege:</strong> „Eldobod a félkész megjegyzést?”, alatta „A beírt megjegyzés és a jelölés nem mentődik.”, a két gomb „Maradok” és „Eldobom”. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A sorozat letiltott gombjai</strong> (a „Kiválasztás” és az „A többi rendben”) és a szöveg nézetválasztója halványabbak, és a billentyűzettel elérhetők maradnak, hogy a fókusz ne ugorjon el róluk. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>A videó megjegyzésűrlapja és a sorozat „Változtatás kell” megjegyzése</strong> ugyanígy félkésznek számít.</li>
+  <li><strong>A videó megjegyzésűrlapja és a sorozat megjegyzésűrlapja</strong> ugyanígy félkésznek számít.</li>
   <li><strong>Amit a szabály nem véd:</strong> az oldalpanel döntési megjegyzése és a hozzászólás mezője. Ezekről a <a href="#nyitott">Nyitott döntések</a> lap kérdez.</li>
 </ul>
 <p><span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a nagyított ablak nézőjében.</p>
@@ -174,7 +174,7 @@
 <ul>
   <li><strong>Amíg van mit visszavonni</strong> (bekapcsolt jelölés, nyitott megjegyzésmező, a sorozat megjegyzés-szerkesztője), az Escape azt vonja vissza, és a tétel nyitva marad. A fókusz a jelölés gombjára kerül.</li>
   <li><strong>Ha nincs mit visszavonni,</strong> az Escape visszavisz a listára.</li>
-  <li><strong>A jelölés megjegyzésmezőjében állva</strong> az Escape ugyanazt teszi, mint a „Mégse” gomb: a jelölés kikapcsol, a beírt megjegyzés eldobódik. Ugyanez igaz a sorozat „Változtatás kell” megjegyzésére és a videó jelölésének megjegyzésére.</li>
+  <li><strong>A jelölés megjegyzésmezőjében állva</strong> az Escape ugyanazt teszi, mint a „Mégse” gomb: a jelölés kikapcsol, a beírt megjegyzés eldobódik. Ugyanez igaz a sorozat megjegyzésűrlapjára és a videó jelölésének megjegyzésére.</li>
   <li><strong>A hozzászólás, a döntés megjegyzése és a kereső mezőjében</strong> az Escape nem csinál semmit.</li>
   <li><strong>A videónál</strong> nyitott megjegyzésűrlap mellett az Escape az űrlapot zárja be, és a fókusz a „Jelölés ide” gombra kerül. Az űrlap megnyitásakor a megjegyzés mezője kapja a fókuszt.</li>
   <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
