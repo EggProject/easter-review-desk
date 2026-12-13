@@ -8,6 +8,7 @@ import {
   rectFromDrag,
   shotAt,
   startWidth,
+  viewShowsMarks,
 } from "./image-view"
 import type { ImageReview, Marker, Shot } from "./types"
 
@@ -151,4 +152,12 @@ it("slides a frame the form would cover to just under the form", () => {
 it("leaves a frame that already stands under the form where it is", () => {
   expect(frameUncoverShift({ frameTop: 347, formBottom: 331 })).toBe(0)
   expect(frameUncoverShift({ frameTop: 405, formBottom: 331 })).toBe(0)
+})
+
+it("draws marks on the two views that show each picture on its own", () => {
+  expect(viewShowsMarks("side")).toBe(true)
+  expect(viewShowsMarks("stack")).toBe(true)
+  expect(viewShowsMarks("slider")).toBe(false)
+  expect(viewShowsMarks("fade")).toBe(false)
+  expect(viewShowsMarks("difference")).toBe(false)
 })

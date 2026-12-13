@@ -26,14 +26,24 @@ The submissions screen shows sample data of what the extension would send; sendi
   "current time" is `DeskState.now`.
 - `src/lib/types.ts` is the contract between the files. Change it only when the task says so.
 - A change of screen goes through `openScreen` of the leave guard (`src/components/review/leave-guard.tsx`), never through a direct `open-screen` dispatch; the decision recorder is the one exception. What a control does besides opening the screen goes into `openScreen`'s second argument, so it runs only when the screen really opens. A component that holds a half-written mark or note reports it with `useReportDraft`.
-- The batch review panel lists decided pictures under the close button. A row shows a thumbnail that opens the picture in a dialog, and its `Vissza a szerkesztőbe` button selects the picture and opens the note of a picture that needs a change.
+- The batch review panel lists decided pictures under the close button. A row shows a thumbnail that opens the picture in a dialog, and its `Vissza a szerkesztőbe` button selects the picture.
 - The pictures of a batch review stand in one column. The picture in the editor is never drawn wider than it was captured.
+- The left list of a batch review holds the pictures still to look at, and the picture in the editor until the person moves on (`openFrames` in `src/lib/batch-view.ts`). A picture with a verdict is in the list of decided pictures. `useBatchFrames` holds the picture in the editor by its id, so a verdict does not move the editor to the next picture.
+- The batch screen passes `ownScroll` to `ReviewFrame`: at 900 px and wider the page does not scroll, and the left list, the editor and the right panel each scroll in their own `ScrollArea`.
 - A mark form scrolls its colour picker and buttons into view when it opens. The form of an HTML mark does it only once its picture has loaded, because the page is photographed as it stands and scrolling earlier cuts the picture.
 - The tooltip of `Jelölés rajzolása` on an image pair opens on hover only. The focus returns to that toggle when a drawing ends, and a tooltip opened by that focus would take the next Escape, which has to leave the screen.
 - `markControls` in `src/lib/mark-view.ts` decides which of the two mark controls of a viewer can act. A control that cannot act is disabled, never hidden.
 - The picture area of an image pair scrolls sideways only. The review's own scroll area scrolls it up and down.
 - The mark form of an image pair is a card stuck to the top of the scrolled view, and the pictures stay where they are on the screen when it opens or closes. The browser's scroll anchoring does this, except while the toolbar above the form is on screen: `keepViewStill` in `src/screens/review-image.tsx` scrolls that case by what `formScrollShift` in `src/lib/image-view.ts` gives. The focus returns to the drawing toggle without scrolling to it. When the form would cover the frame it belongs to, the pictures slide down by what `frameUncoverShift` gives, so the frame shows under the form.
-- Under the picture of a batch review one `Változtatni` button opens the note form with the colour picker, and a frame can be drawn while the form is open. `frameChangeAction` in `src/lib/batch-view.ts` decides what the save sends: with a frame the note becomes a mark of that frame, without one it becomes the note of the picture. The reducer sets the verdict of a picture to `change` when a mark is added to it and keeps the picture's own note. `useBatchViewer` owns the whole form: the note, the colour and the frame.
+- Under the picture of a batch review `Változtatni` opens the mark form: a shape, a colour and a note. The save needs a frame drawn on the picture, and the picture stays in the editor after it. The note of the whole picture has its own field and its own save under the mark list (`FrameComment`), and is never part of the mark form. The reducer sets the verdict of a picture to `change` when a mark is added to it or its note is saved.
+- Anything half-written on the batch screen (the mark form, a mark being rewritten, an unsaved note of the picture) reports a draft, and `useBatchViewer` reads the leave guard: while its state is not `free`, no other picture can be chosen and `Rendben` is disabled.
+- A mark of a picture has a shape (`Marker.shape`, a rectangle when left out) and a colour. While the person drags, the frame is drawn with the pen they chose (`MarkPen`), not recoloured after the release.
+- The person can rewrite their own marks in every mark list: the note, and the colour and shape where the mark has them (`MarkEditor`, the `update-marker` action). `useMarkEditing` holds which mark is open and its Escape. Call it in a component that is mounted with the screen: a key handler added later acts after the screen's own Escape. The batch screen holds it in `BatchLayout` for this reason.
+- `ReviewFrame` has a full screen mode for every kind of item: the viewer is fixed over the whole window and stays where it is in the tree, so a half-written mark survives. Escape leaves it after the viewer's own Escape handlers and before the one that leaves the item (`RestoreKey`).
+- An image pair and a two-pane HTML item can show the two sides under each other (`Egymás alatt`). Marks work on the views `viewShowsMarks` in `src/lib/image-view.ts` names.
+- A fitted column of an image pair is as wide as its picture at most, so two narrow pictures stand next to each other.
+- On a text item the mark button stands over the selected text (`markButtonPlace` in `src/lib/text-view.ts`), and `M` does the same. The removed and added words use the `diff-removed` and `diff-added` colour tokens of `src/index.css`.
+- On a video item a frame can be drawn on the paused picture while the mark form is open. The frame shows only at the moment its mark was made (`framesAt` in `src/lib/video-view.ts`). The frame is measured in the 16:9 stage of the player, which is wider than the sample recording.
 - A review screen that passes `lowerPanel` to `ReviewFrame` gets a right panel split in two, each half in its own `ScrollArea`, with a handle between them. The viewer draws into the lower half through `useLowerPanel` and a portal. Only the HTML item does, for its mark list. Under 900 px there is no lower half and the list stays under the page.
 
 ## Components
@@ -46,12 +56,11 @@ The submissions screen shows sample data of what the extension would send; sendi
 - Base UI composes with the `render` prop (`<DialogTrigger render={<Button />}>`), never `asChild`.
   A custom component passed to `render` must forward its ref and every prop to its DOM element.
 - Toasts use `toast.add(...)` from `@/components/ui/toast`.
+- Collapsed to icons, the sidebar shows the icons of the three screens with a tooltip each. The header text, the issue list and the footer are hidden with `group-data-[collapsible=icon]:hidden`.
 - Every scrolling area in the app uses `ScrollArea`. Native scrollbars may appear only inside
   registry copies and the framed item page.
-- Show a shortcut inside an outline button with
-  `<Button variant="outline">Label{" "}<Kbd data-icon="inline-end" className="translate-x-0.5">Key</Kbd></Button>`.
-  For a filled button, use
-  `<Tooltip><TooltipTrigger render={<Button />}>Label</TooltipTrigger><TooltipContent>Label{" "}<Kbd>Key</Kbd></TooltipContent></Tooltip>`.
+- Show a shortcut inside its button, filled or outline, never only in a tooltip:
+  `<Button>Label{" "}<Kbd data-icon="inline-end" className="translate-x-0.5">Key</Kbd></Button>`.
   Wherever `Kbd` shows Enter, use
   `<Kbd><span aria-hidden="true">⏎</span><span className="sr-only">Enter</span></Kbd>`
   with the applicable props.
@@ -87,7 +96,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 
 ## Tests and gates
 
-- The five mark colours live as `--mark-*` tokens in `src/index.css` and are mirrored in `src/frame/frame-marks.ts`; a test compares them. A marker without a colour is blue. Text and video marks have no colour.
+- The five mark colours live as `--mark-*` tokens in `src/index.css` and are mirrored in `src/frame/frame-marks.ts`; a test compares them. A marker without a colour is blue. A text mark has no colour, and a video mark has one only with a frame.
 - Draft capture lifecycle rules live in `src/lib/mark-capture.ts`.
 - Pure logic lives in `src/lib` and has Vitest tests next to it (`*.test.ts`). Tests use no DOM, no
   network and no real clock.

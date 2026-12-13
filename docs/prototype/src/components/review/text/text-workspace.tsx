@@ -1,5 +1,7 @@
 import { useReportDraft } from "@/components/review/leave-guard"
 import { useRef, useState, type RefObject } from "react"
+import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
 import { wordDiff } from "@/lib/review-logic"
@@ -38,14 +40,12 @@ function useTextWorkspace(
   useReportDraft(draft ? "draft" : null)
   const [note, setNote] = useState("")
   const [selectedId, setSelectedId] = useState<string>()
-  const buttonRef = useRef<HTMLButtonElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
   const parts = wordDiff(review.before.text, review.after.text)
   const stats = diffStats(parts)
-  const { beforeRef, afterRef, selection, setSelection } = usePassageSelection(
-    parts,
-    layout === "side" && !draft
-  )
+  const { beforeRef, afterRef, selection, place, setSelection } =
+    usePassageSelection(parts, layout === "side" && !draft, hostRef)
   const waiting = review.status === "waiting-user"
   function clearSelection() {
     setSelection(null)
@@ -58,7 +58,7 @@ function useTextWorkspace(
   }
   function closeForm() {
     clearDraft()
-    buttonRef.current?.focus()
+    rootRef.current?.focus()
   }
   const selectMark = useMarkNavigation(rootRef, setSelectedId, setLayout)
   function save() {
@@ -76,13 +76,14 @@ function useTextWorkspace(
     clearSelection,
     form: { note, setNote, closeForm, save },
     selectedId,
-    buttonRef,
     rootRef,
+    hostRef,
     parts,
     stats,
     beforeRef,
     afterRef,
     selection,
+    place,
     waiting,
     selectMark,
   }
@@ -101,19 +102,29 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
     clearSelection,
     form,
     selectedId,
-    buttonRef,
     rootRef,
+    hostRef,
     parts,
     stats,
     beforeRef,
     afterRef,
     selection,
+    place,
     waiting,
     selectMark,
   } = useTextWorkspace(review, layout, setLayout)
-  useScreenKeys(draft ? { Escape: form.closeForm } : {})
+  const canMark = waiting && layout === "side" && !draft
+  const mark = canMark && selection ? () => setDraft(selection) : undefined
+  useScreenKeys({
+    ...(draft && { Escape: form.closeForm }),
+    ...(mark && { m: mark }),
+  })
   return (
-    <div ref={rootRef} className="flex min-w-0 flex-col gap-4 p-4">
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      className="flex min-w-0 flex-col gap-4 p-4 outline-none"
+    >
       <TextControls
         layout={layout}
         layoutDisabled={draft !== null}
@@ -122,10 +133,7 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
           setLayout(value)
         }}
         stats={stats}
-        selection={selection}
-        enabled={waiting && layout === "side" && !!selection && !draft}
-        buttonRef={buttonRef}
-        onMark={() => setDraft(selection)}
+        canMark={canMark}
       />
       <TextPanels
         review={review}
@@ -135,6 +143,25 @@ export function TextWorkspace({ review, layout, setLayout }: WorkspaceProps) {
         selectedId={selectedId}
         beforeRef={beforeRef}
         afterRef={afterRef}
+        hostRef={hostRef}
+        markButton={
+          mark &&
+          place && (
+            <Button
+              size="sm"
+              className="absolute -translate-x-1/2 -translate-y-[calc(100%+6px)] shadow-md"
+              style={place}
+              // The click must not take the selection it is about.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={mark}
+            >
+              Megjelölés{" "}
+              <Kbd data-icon="inline-end" className="translate-x-0.5">
+                M
+              </Kbd>
+            </Button>
+          )
+        }
       />
       <TextMarkArea
         {...{

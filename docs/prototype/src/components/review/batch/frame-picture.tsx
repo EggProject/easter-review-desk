@@ -1,17 +1,21 @@
 import { useState, type ReactNode } from "react"
+import type { useMarkEditing } from "@/components/review/marks/mark-editor"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
   PictureMarkOverlay,
   type MarkerRect,
+  type MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
 import { markersOfFrame, pictureMarks } from "@/lib/mark-view"
-import type { BatchReview, Frame, MarkColor } from "@/lib/types"
+import type { BatchReview, Frame } from "@/lib/types"
 
 export function FramePicture({
   review,
   frame,
   editing,
+  pen,
   draft,
+  markEditing,
   onDraw,
   buttons,
   form,
@@ -19,7 +23,9 @@ export function FramePicture({
   review: BatchReview
   frame: Frame
   editing: boolean
-  draft: (MarkerRect & { color: MarkColor }) | null
+  pen: MarkPen
+  draft: (MarkerRect & MarkPen) | null
+  markEditing: ReturnType<typeof useMarkEditing>
   onDraw(rect: MarkerRect | null): void
   buttons: ReactNode
   form: ReactNode
@@ -27,6 +33,7 @@ export function FramePicture({
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfFrame(review, frame.id))
   const label = `${frame.page}, ${frame.shot.width} px`
+  const waiting = review.status === "waiting-user"
   return (
     <>
       <div className="relative" style={{ maxWidth: frame.shot.width }}>
@@ -37,19 +44,20 @@ export function FramePicture({
           selectedId={selectedId}
           onSelect={setSelectedId}
           drawing={editing}
+          pen={pen}
           draft={draft}
           onFinish={onDraw}
         />
       </div>
-      {review.status === "waiting-user" && (
-        <div className="flex flex-wrap gap-2">{buttons}</div>
-      )}
+      {waiting && <div className="flex flex-wrap gap-2">{buttons}</div>}
       {form}
       <PictureMarkList
         rows={marks.map((marker) => ({ marker }))}
         selectedId={selectedId}
         onSelect={setSelectedId}
         emptyText="Ehhez a képhez nincs jelölés"
+        editReviewId={waiting ? review.id : undefined}
+        editing={markEditing}
       />
     </>
   )

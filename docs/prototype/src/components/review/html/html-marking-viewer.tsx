@@ -1,8 +1,9 @@
-import { useCallback, useEffect, type RefObject } from "react"
+import { useCallback, useEffect, useState, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "cn"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useMinWidth } from "@/hooks/use-min-width"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { HtmlReview, VariantsReview } from "@/lib/types"
 import { useLowerPanel } from "../review-lower-panel"
 import type { VariantMarkControls } from "../variants/variant-dialog"
@@ -90,7 +91,14 @@ export function HtmlMarkingViewer({
   const standalone = review.kind === "html"
   const firstPane = panes[0]
   const lowerPanel = useLowerPanel()
-  const list = <HtmlMarkList panes={panes} marks={marks} />
+  const [stacked, setStacked] = useState(false)
+  const list = (
+    <HtmlMarkList
+      panes={panes}
+      marks={marks}
+      editReviewId={review.status === "waiting-user" ? review.id : undefined}
+    />
+  )
   useCancelMark(standalone, marks.draft, cancelRef)
   return (
     <div
@@ -103,11 +111,24 @@ export function HtmlMarkingViewer({
         {!standalone && firstPane && (
           <OpenInTabButton bundle={firstPane.bundle} label={firstPane.label} />
         )}
+        {wide && panes.length === 2 && (
+          <ToggleGroup
+            aria-label="A két oldal elrendezése"
+            value={[stacked ? "stack" : "side"]}
+            onValueChange={(values) => {
+              if (values[0]) setStacked(values[0] === "stack")
+            }}
+            variant="outline"
+          >
+            <ToggleGroupItem value="side">Egymás mellett</ToggleGroupItem>
+            <ToggleGroupItem value="stack">Egymás alatt</ToggleGroupItem>
+          </ToggleGroup>
+        )}
       </HtmlMarkToolbar>
       <div
         className={cn(
           "grid gap-4",
-          wide && panes.length === 2 && "grid-cols-2"
+          wide && panes.length === 2 && !stacked && "grid-cols-2"
         )}
       >
         {panes.map((pane) => (

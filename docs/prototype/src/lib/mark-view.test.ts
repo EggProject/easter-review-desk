@@ -1,6 +1,8 @@
 import { expect, it } from "vitest"
 import {
+  hasFrame,
   markControls,
+  markerShape,
   shortQuote,
   pictureMarks,
   markersOfFrame,
@@ -244,4 +246,15 @@ it("turns drawing off when the person may not add a mark", () => {
     canDraw: false,
     canToggleVisible: true,
   })
+})
+
+it("draws a mark without a shape as a rectangle", () => {
+  expect(markerShape({})).toBe("rect")
+  expect(markerShape({ shape: "ellipse" })).toBe("ellipse")
+})
+
+it("tells a mark with a frame from one that stands for a moment only", () => {
+  expect(hasFrame({ w: 0.2, h: 0.1 })).toBe(true)
+  expect(hasFrame({ w: 0, h: 0 })).toBe(false)
+  expect(hasFrame({ w: 0.2, h: 0 })).toBe(false)
 })

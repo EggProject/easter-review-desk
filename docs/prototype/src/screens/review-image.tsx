@@ -18,6 +18,7 @@ import {
   frameUncoverShift,
   shotAt,
   startWidth,
+  viewShowsMarks,
 } from "@/lib/image-view"
 import type { ImageReview, Side } from "@/lib/types"
 
@@ -87,6 +88,8 @@ function ImageDraft({
           noteRef={focusNote}
           color={marks.draft.color}
           setColor={marks.setColor}
+          shape={marks.draft.shape}
+          setShape={marks.setShape}
           note={marks.draft.note}
           setNote={marks.setNote}
           onSave={() => {
@@ -104,9 +107,11 @@ function ImageDraft({
 }
 
 function ImageList({
+  review,
   sides,
   marks,
 }: {
+  review: ImageReview
   sides: Side[]
   marks: ReturnType<typeof useImageMarks>
 }) {
@@ -121,6 +126,7 @@ function ImageList({
       selectedId={marks.selectedId}
       onSelect={marks.select}
       emptyText="Ezen a szélességen nincs jelölés"
+      editReviewId={review.status === "waiting-user" ? review.id : undefined}
     />
   )
 }
@@ -147,7 +153,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
   useCancelDrawing(marks, viewerRef)
   const sides = [...review.sides].sort((a, b) => a.id.localeCompare(b.id))
   const shownSides =
-    view !== "side" &&
+    !viewShowsMarks(view) &&
     sides.length === 2 &&
     sides.some((side) => !shotAt(side, width))
       ? []
@@ -188,7 +194,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
         size={size}
         marks={marks}
       />
-      <ImageList sides={sides} marks={marks} />
+      <ImageList review={review} sides={sides} marks={marks} />
     </div>
   )
 }

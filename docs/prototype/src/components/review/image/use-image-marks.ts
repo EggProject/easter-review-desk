@@ -2,16 +2,17 @@ import { useReportDraft } from "@/components/review/leave-guard"
 import { useState } from "react"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { useDesk } from "@/lib/desk-context"
-import { draftAfterDrag, markersFor } from "@/lib/image-view"
+import { draftAfterDrag, markersFor, viewShowsMarks } from "@/lib/image-view"
 import { markControls } from "@/lib/mark-view"
 import { defaultMarkColor } from "@/lib/mark-colors"
-import type { MarkColor, ImageReview, Side } from "@/lib/types"
+import type { MarkColor, MarkShape, ImageReview, Side } from "@/lib/types"
 import type { ImageView } from "./image-toolbar"
 
 type MarkerDraft = MarkerRect & {
   sideId: Side["id"]
   note: string
   color: MarkColor
+  shape: MarkShape
 }
 
 export function useImageMarks(
@@ -25,7 +26,7 @@ export function useImageMarks(
   const [selectedId, select] = useState<string>()
   const [draft, setDraft] = useState<MarkerDraft | null>(null)
   const { canDraw, canToggleVisible } = markControls({
-    showable: view === "side",
+    showable: viewShowsMarks(view),
     markable: review.status === "waiting-user",
     visible,
     drawing,
@@ -46,6 +47,7 @@ export function useImageMarks(
     setDraft((current) => ({
       ...draftAfterDrag(current, rect),
       color: current?.color ?? defaultMarkColor,
+      shape: current?.shape ?? "rect",
       sideId,
     }))
   }
@@ -56,6 +58,10 @@ export function useImageMarks(
 
   function setColor(color: MarkColor) {
     setDraft((current) => current && { ...current, color })
+  }
+
+  function setShape(shape: MarkShape) {
+    setDraft((current) => current && { ...current, shape })
   }
 
   function save() {
@@ -82,6 +88,7 @@ export function useImageMarks(
     finishDrag,
     setNote,
     setColor,
+    setShape,
     save,
     bySide: {
       a: markersFor(review, "a", width),

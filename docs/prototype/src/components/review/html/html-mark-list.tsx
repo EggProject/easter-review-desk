@@ -4,6 +4,11 @@ import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { sameWidth } from "@/lib/html-marks"
 import { markColorClasses, markerColor } from "@/lib/mark-colors"
+import {
+  EditMarkButton,
+  MarkEditor,
+  useMarkEditing,
+} from "@/components/review/marks/mark-editor"
 import type { Marker } from "@/lib/types"
 import { HtmlMarkPicture } from "./html-mark-picture"
 import type { HtmlMarkPane, useHtmlMarks } from "./use-html-marks"
@@ -18,6 +23,7 @@ type MarkRowProps = {
   disabled: boolean
   pictureDisabled: boolean
   onSelect(): void
+  edit?: { disabled: boolean; open(): void }
 }
 
 function MarkRow(props: MarkRowProps) {
@@ -64,6 +70,13 @@ function MarkRow(props: MarkRowProps) {
           )}
         </span>
       </Item>
+      {props.edit && marker.author === "user" && (
+        <EditMarkButton
+          marker={marker}
+          disabled={props.edit.disabled}
+          onEdit={props.edit.open}
+        />
+      )}
       {marker.picture && (
         <HtmlMarkPicture
           color={markerColor(marker)}
@@ -79,11 +92,15 @@ function MarkRow(props: MarkRowProps) {
 export function HtmlMarkList({
   panes,
   marks,
+  editReviewId,
 }: {
   panes: HtmlMarkPane[]
   marks: ReturnType<typeof useHtmlMarks>
+  /** The review whose marks the person may rewrite here. Left out where they cannot. */
+  editReviewId?: string
 }) {
   const headingId = useId()
+  const { editingId, setEditingId } = useMarkEditing()
   const rows = panes
     .flatMap((pane) => pane.marks.map((marker) => ({ pane, marker })))
     .sort((a, b) => a.marker.n - b.marker.n)
@@ -93,18 +110,37 @@ export function HtmlMarkList({
       <h2 id={headingId}>Jelölések</h2>
       {rows.length ? (
         <ItemGroup aria-labelledby={headingId}>
-          {rows.map(({ pane, marker }) => (
-            <MarkRow
-              key={marker.id}
-              marker={marker}
-              label={panes.length === 2 ? pane.label : undefined}
-              status={marks.statuses[pane.id]}
-              selected={marks.selectedId === marker.id}
-              disabled={marks.selectionDisabled(marker)}
-              pictureDisabled={marks.draft.pending}
-              onSelect={() => marks.select(pane.id, marker)}
-            />
-          ))}
+          {rows.map(({ pane, marker }) =>
+            editReviewId && editingId === marker.id ? (
+              <div role="listitem" key={marker.id}>
+                <MarkEditor
+                  reviewId={editReviewId}
+                  marker={marker}
+                  look="color"
+                  onClose={() => setEditingId(undefined)}
+                />
+              </div>
+            ) : (
+              <MarkRow
+                key={marker.id}
+                marker={marker}
+                label={panes.length === 2 ? pane.label : undefined}
+                status={marks.statuses[pane.id]}
+                selected={marks.selectedId === marker.id}
+                disabled={marks.selectionDisabled(marker)}
+                pictureDisabled={marks.draft.pending}
+                onSelect={() => marks.select(pane.id, marker)}
+                edit={
+                  editReviewId
+                    ? {
+                        disabled: editingId !== undefined,
+                        open: () => setEditingId(marker.id),
+                      }
+                    : undefined
+                }
+              />
+            )
+          )}
         </ItemGroup>
       ) : (
         <Empty className="items-start p-0 text-left">

@@ -19,11 +19,15 @@ export function AppSidebar({ onHelp }: { onHelp: () => void }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
           <ClipboardCheck />
-          <span>Review Desk</span>
+          <span className="group-data-[collapsible=icon]:hidden">
+            Review Desk
+          </span>
         </div>
-        <div>{state.sessions.length} session küld tételt</div>
+        <div className="group-data-[collapsible=icon]:hidden">
+          {state.sessions.length} session küld tételt
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <NavMain />
@@ -55,7 +59,7 @@ function AppSidebarFooter({ onHelp }: { onHelp: () => void }) {
     })
   }
   return (
-    <SidebarFooter>
+    <SidebarFooter className="group-data-[collapsible=icon]:hidden">
       <ToggleGroup
         aria-label="Téma"
         value={[theme]}

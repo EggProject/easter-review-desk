@@ -1,68 +1,66 @@
 import { useReportDraft } from "@/components/review/leave-guard"
-import { useEffect, useId, useRef, useState, type FormEvent } from "react"
-import { cancelNoteOnEscape } from "@/components/review/note-escape"
-import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Textarea } from "@/components/ui/textarea"
+import { useCallback, useState, type RefObject } from "react"
+import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
+import type {
+  MarkerRect,
+  MarkPen,
+} from "@/components/review/marks/picture-mark-overlay"
 import { useDesk } from "@/lib/desk-context"
 import { formatTime } from "@/lib/video-view"
 
+export type VideoDraft = { time: number; rect: MarkerRect | null; pen: MarkPen }
+
+const noFrame: MarkerRect = { x: 0, y: 0, w: 0, h: 0 }
+
 export function VideoMarkerEditor({
   reviewId,
-  time,
+  draft,
+  noteRef,
+  onPen,
   onClose,
 }: {
   reviewId: string
-  time: number
+  draft: VideoDraft
+  /** The viewer gives the focus back to the note after a drag on the picture. */
+  noteRef: RefObject<HTMLTextAreaElement | null>
+  onPen(pen: MarkPen): void
   onClose(): void
 }) {
   const { dispatch } = useDesk()
   useReportDraft("draft")
   const [note, setNote] = useState("")
-  const fieldId = useId()
-  const textarea = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    textarea.current?.focus()
-  }, [])
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!note.trim()) return
-    dispatch({
-      type: "add-marker",
-      reviewId,
-      marker: { x: 0, y: 0, w: 0, h: 0, note, time },
-    })
-    onClose()
-  }
+  const focusNote = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      noteRef.current = node
+      node?.focus()
+    },
+    [noteRef]
+  )
+  const { time, rect, pen } = draft
 
   return (
-    <form className="flex flex-col gap-2" onSubmit={save}>
-      <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor={fieldId}>
-            Mit látsz ennél a pillanatnál?
-          </FieldLabel>
-          <p id={`${fieldId}-time`}>Jelölés ideje: {formatTime(time)}</p>
-          <Textarea
-            ref={textarea}
-            id={fieldId}
-            aria-describedby={`${fieldId}-time`}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            onKeyDown={(event) => cancelNoteOnEscape(event, onClose)}
-          />
-        </Field>
-      </FieldGroup>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={!note.trim()}>
-          Mentés
-        </Button>
-        <Button type="button" variant="outline" onClick={onClose}>
-          Mégse
-        </Button>
-      </div>
-    </form>
+    <PictureMarkForm
+      label="Mit látsz ennél a pillanatnál?"
+      hint={`Jelölés ideje: ${formatTime(time)}. A megállított képre keretet is húzhatsz.`}
+      noteRef={focusNote}
+      note={note}
+      setNote={setNote}
+      color={pen.color}
+      setColor={(color) => onPen({ ...pen, color })}
+      shape={pen.shape}
+      setShape={(shape) => onPen({ ...pen, shape })}
+      onSave={() => {
+        dispatch({
+          type: "add-marker",
+          reviewId,
+          // A mark of a moment has no frame, and then no colour and no shape either.
+          marker: rect
+            ? { ...rect, ...pen, note, time }
+            : { ...noFrame, note, time },
+        })
+        onClose()
+      }}
+      onCancel={onClose}
+    />
   )
 }

@@ -544,6 +544,53 @@ it("finish-batch with two changed frames records notes in frame order and sets w
   expect(batchFrom(result).status).toBe("waiting-agent")
 })
 
+it("finish-batch writes the person's marks of a changed picture into the note", () => {
+  const marked = apply(sample, {
+    type: "add-marker",
+    reviewId: batchId,
+    marker: {
+      ...marker,
+      note: "kilóg",
+      frameId: batchFrom(sample).frames[4].id,
+    },
+  })
+  const noted = apply(marked, {
+    type: "set-frame-verdict",
+    reviewId: batchId,
+    frameId: batchFrom(sample).frames[5].id,
+    verdict: "change",
+    note: "túl sötét",
+  })
+  const both = apply(noted, {
+    type: "add-marker",
+    reviewId: batchId,
+    marker: {
+      ...marker,
+      note: "itt is",
+      frameId: batchFrom(sample).frames[5].id,
+    },
+  })
+  const closed = apply(both, {
+    type: "accept-remaining-frames",
+    reviewId: batchId,
+  })
+  const result = apply(closed, { type: "finish-batch", reviewId: batchId })
+  const [first, second] = [4, 5].map((index) => {
+    const frame = batchFrom(sample).frames[index]
+    return `${frame.page}, ${frame.shot.width}`
+  })
+  const numbers = batchFrom(both)
+    .markers.filter((item) => item.author === "user")
+    .map((item) => item.n)
+  expect(result.decisions[0].note).toBe(
+    [
+      `${first}, ${numbers[0]}. jelölés: kilóg`,
+      `${second}: túl sötét`,
+      `${second}, ${numbers[1]}. jelölés: itt is`,
+    ].join("\n")
+  )
+})
+
 it("assigns valid targets to an unassigned submission", () => {
   const item = sample.submissions[0]
   const action = {
@@ -641,4 +688,62 @@ it("preserves an added marker colour and leaves an omitted colour absent", () =>
   expect(reviewFrom(colored).markers.at(-1)?.color).toBe("red")
   const plain = apply(sample, { type: "add-marker", reviewId, marker })
   expect(reviewFrom(plain).markers.at(-1)).not.toHaveProperty("color")
+})
+
+function withUserMarker() {
+  const state = apply(sample, { type: "add-marker", reviewId, marker })
+  return { state, added: reviewFrom(state).markers.at(-1)! }
+}
+
+it("update-marker changes the note, the colour and the shape of the person's own mark", () => {
+  const { state, added } = withUserMarker()
+  const result = apply(state, {
+    type: "update-marker",
+    reviewId,
+    markerId: added.id,
+    note: " más ",
+    color: "green",
+    shape: "ellipse",
+  })
+  expect(reviewFrom(result).markers.at(-1)).toEqual({
+    ...added,
+    note: "más",
+    color: "green",
+    shape: "ellipse",
+  })
+})
+
+it("update-marker keeps the colour and the shape when none is given", () => {
+  const { state, added } = withUserMarker()
+  const result = apply(state, {
+    type: "update-marker",
+    reviewId,
+    markerId: added.id,
+    note: "más",
+  })
+  expect(reviewFrom(result).markers.at(-1)).toEqual({ ...added, note: "más" })
+})
+
+it("update-marker ignores a blank note, an unknown mark and a mark of the agent", () => {
+  const { state, added } = withUserMarker()
+  const agent = reviewFrom(state).markers.find(
+    (item) => item.author === "agent"
+  )!
+  for (const [markerId, note] of [
+    [added.id, "  "],
+    ["missing", "más"],
+    [agent.id, "más"],
+  ])
+    expect(
+      deskReducer(state, { type: "update-marker", reviewId, markerId, note })
+    ).toBe(state)
+})
+
+it("update-marker on a decided review returns the same state", () => {
+  expectIgnored({
+    type: "update-marker",
+    reviewId: "r-checkout3",
+    markerId: "any",
+    note: "más",
+  })
 })

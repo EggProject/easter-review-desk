@@ -9,9 +9,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { viewShowsMarks, type ImageView } from "@/lib/image-view"
 import type { useImageMarks } from "./use-image-marks"
 
-export type ImageView = "side" | "slider" | "fade" | "difference"
+export type { ImageView }
 export type ImageSize = "fit" | "100" | "200"
 
 type ToolbarProps = {
@@ -101,10 +102,10 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
           Húzz keretet a képre, és írd mellé, mit látsz ott.
         </TooltipContent>
       </Tooltip>
-      {view !== "side" && (
+      {!viewShowsMarks(view) && (
         <Alert>
           <AlertDescription>
-            A jelölések az Egymás mellett nézetben látszanak
+            A jelölések az Egymás mellett és az Egymás alatt nézetben látszanak
           </AlertDescription>
         </Alert>
       )}
@@ -172,6 +173,12 @@ export function ImageToolbar({
             Egymás mellett
           </Option>
           <Option
+            value="stack"
+            hint="A két kép egymás alatt áll, mindegyik a teljes szélességet kapja."
+          >
+            Egymás alatt
+          </Option>
+          <Option
             value="slider"
             hint="A két kép egymáson van, a fogantyú húzásával váltasz köztük."
           >
@@ -202,7 +209,7 @@ export function ImageToolbar({
       >
         <Option
           value="fit"
-          hint="A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb. Keskeny képnél ezért marad mellette üres hely."
+          hint="A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb."
         >
           Illesztés
         </Option>

@@ -1,29 +1,8 @@
-import type { BatchReview, DeskAction, Frame, MarkColor, Marker } from "./types"
+import type { BatchReview, Frame } from "./types"
 
-/** What saving the change form of a picture sends. The note belongs to the frame when one is drawn, and to the whole picture otherwise. */
-export function frameChangeAction(
-  reviewId: string,
-  frameId: string,
-  draft: {
-    note: string
-    color: MarkColor
-    rect: Pick<Marker, "x" | "y" | "w" | "h"> | null
-  }
-): DeskAction | null {
-  if (!draft.note.trim()) return null
-  if (draft.rect)
-    return {
-      type: "add-marker",
-      reviewId,
-      marker: { ...draft.rect, note: draft.note, color: draft.color, frameId },
-    }
-  return {
-    type: "set-frame-verdict",
-    reviewId,
-    frameId,
-    verdict: "change",
-    note: draft.note,
-  }
+/** The left list of a batch: the pictures still to look at, and the one in the editor until the person moves on. */
+export function openFrames(frames: Frame[], selectedId?: string): Frame[] {
+  return frames.filter((frame) => !frame.verdict || frame.id === selectedId)
 }
 
 export function decidedFrames(review: BatchReview): Frame[] {

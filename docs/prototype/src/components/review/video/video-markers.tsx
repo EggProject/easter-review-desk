@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { Separator } from "@/components/ui/separator"
+import {
+  EditMarkButton,
+  MarkEditor,
+  useMarkEditing,
+} from "@/components/review/marks/mark-editor"
+import { markColorClasses, markerColor } from "@/lib/mark-colors"
+import { hasFrame } from "@/lib/mark-view"
 import { formatTime, type TimedMarker } from "@/lib/video-view"
 
 type MarkerProps = {
@@ -52,8 +59,17 @@ export function VideoMarkerTrack({
   )
 }
 
-export function VideoMarkerList({ markers, activeId, onSeek }: MarkerProps) {
+export function VideoMarkerList({
+  markers,
+  activeId,
+  onSeek,
+  editReviewId,
+}: MarkerProps & {
+  /** The review whose marks the person may rewrite here. Left out where they cannot. */
+  editReviewId?: string
+}) {
   const headingId = useId()
+  const { editingId, setEditingId } = useMarkEditing()
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 id={headingId}>Jelölések</h2>
@@ -65,29 +81,60 @@ export function VideoMarkerList({ markers, activeId, onSeek }: MarkerProps) {
         </Empty>
       ) : (
         <ItemGroup>
-          {markers.map((marker) => (
-            <div role="listitem" key={marker.id}>
-              <Item
-                size="sm"
-                variant={marker.id === activeId ? "muted" : "outline"}
-                render={<button type="button" />}
-                className="items-start"
-                aria-current={marker.id === activeId ? "true" : undefined}
-                onClick={() => onSeek(marker.time)}
+          {markers.map((marker) =>
+            editReviewId && editingId === marker.id ? (
+              <div role="listitem" key={marker.id}>
+                <MarkEditor
+                  reviewId={editReviewId}
+                  marker={marker}
+                  look={hasFrame(marker) ? "color-and-shape" : "none"}
+                  onClose={() => setEditingId(undefined)}
+                />
+              </div>
+            ) : (
+              <div
+                role="listitem"
+                key={marker.id}
+                className="flex items-start gap-2"
               >
-                <Badge variant="outline">{marker.n}</Badge>
-                <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
-                  <span className="flex flex-wrap gap-2">
-                    <span>{marker.author === "agent" ? "Agent" : "Te"}</span>
-                    <span>{formatTime(marker.time)}</span>
+                <Item
+                  size="sm"
+                  variant={marker.id === activeId ? "muted" : "outline"}
+                  render={<button type="button" />}
+                  className="min-w-0 flex-1 items-start"
+                  aria-current={marker.id === activeId ? "true" : undefined}
+                  onClick={() => onSeek(marker.time)}
+                >
+                  {hasFrame(marker) ? (
+                    <Badge
+                      className={markColorClasses[markerColor(marker)].badge}
+                    >
+                      {marker.n}
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline">{marker.n}</Badge>
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
+                    <span className="flex flex-wrap gap-2">
+                      <span>{marker.author === "agent" ? "Agent" : "Te"}</span>
+                      <span>{formatTime(marker.time)}</span>
+                      {hasFrame(marker) && <span>kerettel</span>}
+                    </span>
+                    <span className="wrap-break-word whitespace-pre-wrap">
+                      {marker.note}
+                    </span>
                   </span>
-                  <span className="wrap-break-word whitespace-pre-wrap">
-                    {marker.note}
-                  </span>
-                </span>
-              </Item>
-            </div>
-          ))}
+                </Item>
+                {editReviewId && marker.author === "user" && (
+                  <EditMarkButton
+                    marker={marker}
+                    disabled={editingId !== undefined}
+                    onEdit={() => setEditingId(marker.id)}
+                  />
+                )}
+              </div>
+            )
+          )}
         </ItemGroup>
       )}
     </section>

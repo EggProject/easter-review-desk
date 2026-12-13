@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react"
-import { Bot } from "lucide-react"
+import { Bot, Info } from "lucide-react"
 import { cn } from "cn"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +13,11 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { useDesk } from "@/lib/desk-context"
 import { outcomeLabel, waitingLabel } from "@/lib/review-logic"
 import type { Comment, Review } from "@/lib/types"
@@ -70,7 +75,29 @@ export function ReviewComments({ review }: { review: Review }) {
       <form onSubmit={send} className="flex flex-col items-start gap-2">
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={fieldId}>Új megjegyzés</FieldLabel>
+            <div className="flex items-center gap-1">
+              <FieldLabel htmlFor={fieldId}>
+                Új megjegyzés az egész tételhez
+              </FieldLabel>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Mihez tartozik ez a megjegyzés?"
+                    />
+                  }
+                >
+                  <Info data-icon="inline-start" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  Az egész tételhez tartozik, nem egy képhez vagy jelöléshez.
+                  Egy részlethez rajzolj jelölést.
+                </TooltipContent>
+              </Tooltip>
+            </div>
             <Textarea
               ref={field}
               id={fieldId}

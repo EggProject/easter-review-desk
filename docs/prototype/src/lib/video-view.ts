@@ -38,3 +38,11 @@ export function nearestTimeMarker(
   }
   return nearest
 }
+
+/** The marks whose frame shows over the picture at this moment: the ones made at it. */
+export function framesAt(markers: TimedMarker[], time: number): TimedMarker[] {
+  return markers.filter(
+    (marker) =>
+      marker.w > 0 && marker.h > 0 && Math.abs(marker.time - time) < 0.05
+  )
+}

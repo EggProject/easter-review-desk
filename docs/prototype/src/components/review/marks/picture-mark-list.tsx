@@ -4,20 +4,23 @@ import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { markColorClasses, markerColor } from "@/lib/mark-colors"
 import type { Marker } from "@/lib/types"
+import { EditMarkButton, MarkEditor, useMarkEditing } from "./mark-editor"
 
 function MarkRow({
   marker,
   label,
   selected,
   onSelect,
+  edit,
 }: {
   marker: Marker
   label?: string
   selected: boolean
   onSelect(): void
+  edit?: { disabled: boolean; open(): void }
 }) {
   return (
-    <div role="listitem">
+    <div role="listitem" className="flex items-start gap-2">
       <Item
         render={
           <button
@@ -26,7 +29,7 @@ function MarkRow({
             onClick={onSelect}
           />
         }
-        className="items-start text-left"
+        className="min-w-0 flex-1 items-start text-left"
         size="sm"
         variant={selected ? "muted" : "outline"}
       >
@@ -41,6 +44,13 @@ function MarkRow({
           <span className="wrap-anywhere">{marker.note}</span>
         </span>
       </Item>
+      {edit && marker.author === "user" && (
+        <EditMarkButton
+          marker={marker}
+          disabled={edit.disabled}
+          onEdit={edit.open}
+        />
+      )}
     </div>
   )
 }
@@ -50,28 +60,55 @@ export function PictureMarkList({
   selectedId,
   onSelect,
   emptyText,
+  editReviewId,
+  editing,
 }: {
   rows: { marker: Marker; label?: string }[]
   selectedId?: string
   onSelect(id: string): void
   emptyText: string
+  /** The review whose marks the person may rewrite here. Left out where they cannot. */
+  editReviewId?: string
+  /** Given by a parent that outlives the list. Left out, the list keeps it itself. */
+  editing?: ReturnType<typeof useMarkEditing>
 }) {
   const headingId = useId()
+  const own = useMarkEditing()
+  const { editingId, setEditingId } = editing ?? own
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 id={headingId}>Jelölések</h2>
       {rows.length ? (
         <ItemGroup aria-labelledby={headingId}>
-          {rows.map(({ marker, label }) => (
-            <MarkRow
-              key={marker.id}
-              marker={marker}
-              label={label}
-              selected={selectedId === marker.id}
-              onSelect={() => onSelect(marker.id)}
-            />
-          ))}
+          {rows.map(({ marker, label }) =>
+            editReviewId && editingId === marker.id ? (
+              <div role="listitem" key={marker.id}>
+                <MarkEditor
+                  reviewId={editReviewId}
+                  marker={marker}
+                  look="color-and-shape"
+                  onClose={() => setEditingId(undefined)}
+                />
+              </div>
+            ) : (
+              <MarkRow
+                key={marker.id}
+                marker={marker}
+                label={label}
+                selected={selectedId === marker.id}
+                onSelect={() => onSelect(marker.id)}
+                edit={
+                  editReviewId
+                    ? {
+                        disabled: editingId !== undefined,
+                        open: () => setEditingId(marker.id),
+                      }
+                    : undefined
+                }
+              />
+            )
+          )}
         </ItemGroup>
       ) : (
         <Empty className="items-start p-0 text-left">

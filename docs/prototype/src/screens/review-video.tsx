@@ -1,7 +1,11 @@
 import { useRef, useState, type SyntheticEvent } from "react"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { RecordingPlayer } from "@/components/review/video/recording-player"
-import { VideoMarkerEditor } from "@/components/review/video/video-marker-editor"
+import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
+import {
+  VideoMarkerEditor,
+  type VideoDraft,
+} from "@/components/review/video/video-marker-editor"
 import {
   VideoMarkerList,
   VideoMarkerTrack,
@@ -10,8 +14,10 @@ import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { VideoReview } from "@/lib/types"
+import { defaultMarkColor } from "@/lib/mark-colors"
 import {
   formatTime,
+  framesAt,
   nearestTimeMarker,
   stepTime,
   timeMarkers,
@@ -70,32 +76,52 @@ function useRecording(duration: number) {
 function VideoViewer({ review }: { review: VideoReview }) {
   const recording = useRecording(review.duration)
   const markerButton = useRef<HTMLButtonElement>(null)
-  const [draftTime, setDraftTime] = useState<number | null>(null)
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  const [draft, setDraft] = useState<VideoDraft | null>(null)
   const markers = timeMarkers(review)
   const activeId = nearestTimeMarker(markers, recording.currentTime)?.id
   const canEdit = review.status === "waiting-user"
 
   function closeMarker() {
-    setDraftTime(null)
+    setDraft(null)
     markerButton.current?.focus()
   }
 
-  useScreenKeys(draftTime !== null ? { Escape: closeMarker } : {})
+  useScreenKeys(draft ? { Escape: closeMarker } : {})
 
   function startMarker() {
     if (!canEdit) return
     const time = recording.pauseAtCurrentTime()
-    if (time !== undefined) setDraftTime(time)
+    if (time !== undefined)
+      setDraft({
+        time,
+        rect: null,
+        pen: { color: defaultMarkColor, shape: "rect" },
+      })
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-3 p-4">
-      <RecordingPlayer
-        src={review.src}
-        onLoadedMetadata={recording.rememberVideo}
-        onTimeUpdate={recording.updateTime}
-        onSeeked={recording.updateTime}
-      />
+      <div data-video-stage className="relative">
+        <RecordingPlayer
+          src={review.src}
+          onLoadedMetadata={recording.rememberVideo}
+          onTimeUpdate={recording.updateTime}
+          onSeeked={recording.updateTime}
+        />
+        {/* While a mark is being made the drawing surface covers the player, so the picture stays on the marked moment. */}
+        <PictureMarkOverlay
+          marks={framesAt(markers, draft?.time ?? recording.currentTime)}
+          drawing={draft !== null}
+          pen={draft?.pen}
+          draft={draft?.rect && { ...draft.rect, ...draft.pen }}
+          onFinish={(rect) => {
+            if (rect) setDraft((current) => current && { ...current, rect })
+            // The drag took the focus off the note, and the person goes on typing.
+            noteRef.current?.focus()
+          }}
+        />
+      </div>
       <VideoFrameControls
         time={recording.currentTime}
         onStep={recording.step}
@@ -109,10 +135,12 @@ function VideoViewer({ review }: { review: VideoReview }) {
         duration={review.duration}
         onSeek={recording.seek}
       />
-      {draftTime !== null && (
+      {draft && (
         <VideoMarkerEditor
           reviewId={review.id}
-          time={draftTime}
+          draft={draft}
+          noteRef={noteRef}
+          onPen={(pen) => setDraft((current) => current && { ...current, pen })}
           onClose={closeMarker}
         />
       )}
@@ -120,6 +148,7 @@ function VideoViewer({ review }: { review: VideoReview }) {
         markers={markers}
         activeId={activeId}
         onSeek={recording.seek}
+        editReviewId={canEdit ? review.id : undefined}
       />
     </div>
   )

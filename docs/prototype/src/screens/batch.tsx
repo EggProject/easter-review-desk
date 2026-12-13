@@ -1,4 +1,4 @@
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useLeaveGuard, useReportDraft } from "@/components/review/leave-guard"
 import { useRef, useState, type RefObject } from "react"
 import { cn } from "cn"
 import {
@@ -7,32 +7,41 @@ import {
 } from "@/components/review/batch/batch-detail"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
 import { useBatchFrames } from "@/components/review/batch/use-batch-frames"
+import { useMarkEditing } from "@/components/review/marks/mark-editor"
 import { ReviewFrame } from "@/components/review/review-frame"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
-import { frameChangeAction, nextOpenFrameId } from "@/lib/batch-view"
+import type {
+  MarkerRect,
+  MarkPen,
+} from "@/components/review/marks/picture-mark-overlay"
+import { nextOpenFrameId, openFrames } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
 import { defaultMarkColor } from "@/lib/mark-colors"
-import type { BatchReview, Frame, MarkColor } from "@/lib/types"
+import type { BatchReview, Frame } from "@/lib/types"
+
+const startPen: MarkPen = { color: defaultMarkColor, shape: "rect" }
 
 function useBatchViewer(
   review: BatchReview,
   focus: RefObject<HTMLDivElement | null>
 ) {
   const { dispatch } = useDesk()
+  const guard = useLeaveGuard()
   const batch = useBatchFrames(review)
   const { frames, selected, waiting } = batch
   const [editing, setEditing] = useState(false)
   useReportDraft(waiting && editing ? "draft" : null)
   const [note, setNote] = useState("")
-  const [color, setColor] = useState<MarkColor>(defaultMarkColor)
+  const [pen, setPen] = useState(startPen)
   const [rect, setRect] = useState<MarkerRect | null>(null)
-  const canChange = !editing
+  // A half-written mark, note or edit anywhere on the screen keeps its picture in the editor.
+  const canChange = guard.state === "free"
   function closeForm() {
     setEditing(false)
     setNote("")
-    setColor(defaultMarkColor)
+    setPen(startPen)
     setRect(null)
   }
   function select(id: string) {
@@ -40,11 +49,8 @@ function useBatchViewer(
     closeForm()
     focus.current?.focus()
   }
-  function selectFromCard(id: string) {
-    if (canChange) select(id)
-  }
   function accept() {
-    if (!selected || !waiting || editing) return
+    if (!selected || !waiting || !canChange) return
     const next = nextOpenFrameId(frames, selected.id)
     dispatch({
       type: "set-frame-verdict",
@@ -55,30 +61,27 @@ function useBatchViewer(
     select(next ?? selected.id)
   }
   function save() {
-    if (!selected || !waiting || !editing) return
-    const action = frameChangeAction(review.id, selected.id, {
-      note,
-      color,
-      rect,
+    if (!selected || !waiting || !editing || !rect || !note.trim()) return
+    dispatch({
+      type: "add-marker",
+      reviewId: review.id,
+      marker: { ...rect, ...pen, note, frameId: selected.id },
     })
-    if (!action) return
-    const next = nextOpenFrameId(frames, selected.id)
-    dispatch(action)
-    // A note on the whole picture finishes it. A frame may be one of several, so the picture stays.
-    select(rect ? selected.id : (next ?? selected.id))
-  }
-  function edit(frame: Frame | undefined = selected) {
-    if (!frame || !waiting || editing) return
-    batch.select(frame.id)
-    setNote(frame.note ?? "")
-    setEditing(true)
+    closeForm()
+    focus.current?.focus()
   }
   return {
     ...batch,
-    ...{ editing, note, setNote, color, setColor, rect, setRect },
-    ...{ select, accept, save, edit },
+    ...{ editing, note, setNote, pen, setPen, rect, setRect },
+    ...{ select, accept, save },
+    list: openFrames(frames, selected?.id),
     canChange,
-    selectFromCard,
+    edit: () => {
+      if (selected && waiting && !editing) setEditing(true)
+    },
+    selectFromCard: (id: string) => {
+      if (canChange) select(id)
+    },
     setWidth: (value: number | "all") => {
       if (canChange) batch.setWidth(value)
     },
@@ -98,25 +101,25 @@ export function BatchScreen({ review }: { review: BatchReview }) {
     if (!viewer.frames.some((visible) => visible.id === frame.id))
       viewer.setWidth("all")
     viewer.select(frame.id)
-    if (frame.verdict === "change") viewer.edit(frame)
   }
   function move(offset: number) {
     if (!viewer.selected || !viewer.canChange) return
-    const index = viewer.frames.findIndex(
+    const index = viewer.list.findIndex(
       (frame) => frame.id === viewer.selected?.id
     )
-    const next = viewer.frames[index + offset]
+    const next = viewer.list[index + offset]
     if (next) viewer.select(next.id)
   }
   useScreenKeys({
     ArrowRight: () => move(1),
     ArrowLeft: () => move(-1),
     a: viewer.accept,
-    x: () => viewer.edit(),
+    x: viewer.edit,
   })
   return (
     <ReviewFrame
       review={review}
+      ownScroll
       decisionSlot={
         viewer.waiting ? (
           <BatchDecision
@@ -158,9 +161,11 @@ function BatchLayout({
   focus: RefObject<HTMLDivElement | null>
 }) {
   useScreenKeys(viewer.editing ? { Escape: viewer.cancel } : {})
+  // Held here and not in the list: the list is made anew for every picture, and a key handler added that late would act after the screen's own Escape.
+  const markEditing = useMarkEditing()
   const grid = (
     <FrameGrid
-      frames={viewer.frames}
+      frames={viewer.list}
       selectedId={viewer.selected?.id}
       onSelect={viewer.selectFromCard}
       wide={wide}
@@ -168,36 +173,41 @@ function BatchLayout({
     />
   )
   const detail = (
-    <div
-      ref={focus}
-      tabIndex={-1}
-      className={cn("min-w-0", !wide && "order-first")}
-    >
-      {viewer.selected && (
-        <FrameDetail
-          review={review}
-          frame={viewer.selected}
-          waiting={viewer.waiting}
-          editing={viewer.editing}
-          note={viewer.note}
-          color={viewer.color}
-          rect={viewer.rect}
-          onNote={viewer.setNote}
-          onColor={viewer.setColor}
-          onDraw={viewer.setRect}
-          onOk={viewer.accept}
-          onEdit={() => viewer.edit()}
-          onSave={viewer.save}
-          onCancel={viewer.cancel}
-        />
-      )}
-    </div>
+    <ScrollArea className={cn("min-w-0", wide ? "h-full" : "order-first")}>
+      <div
+        ref={focus}
+        tabIndex={-1}
+        data-batch-detail
+        className="min-w-0 p-1 outline-none"
+      >
+        {viewer.selected && (
+          <FrameDetail
+            review={review}
+            frame={viewer.selected}
+            waiting={viewer.waiting}
+            locked={!viewer.canChange}
+            editing={viewer.editing}
+            note={viewer.note}
+            pen={viewer.pen}
+            rect={viewer.rect}
+            markEditing={markEditing}
+            onNote={viewer.setNote}
+            onPen={viewer.setPen}
+            onDraw={viewer.setRect}
+            onOk={viewer.accept}
+            onEdit={viewer.edit}
+            onSave={viewer.save}
+            onCancel={viewer.cancel}
+          />
+        )}
+      </div>
+    </ScrollArea>
   )
   return (
     <div
       className={cn(
         wide
-          ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4"
+          ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] grid-rows-[minmax(0,1fr)] gap-4"
           : "flex flex-col gap-4"
       )}
     >

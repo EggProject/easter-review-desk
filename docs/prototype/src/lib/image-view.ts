@@ -1,5 +1,12 @@
 import type { ImageReview, Marker, Shot, Side } from "./types"
 
+export type ImageView = "side" | "stack" | "slider" | "fade" | "difference"
+
+/** Marks are drawn on the views that show each picture on its own. */
+export function viewShowsMarks(view: ImageView): boolean {
+  return view === "side" || view === "stack"
+}
+
 export function availableWidths(review: ImageReview): number[] {
   return [
     ...new Set(

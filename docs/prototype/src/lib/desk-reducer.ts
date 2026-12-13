@@ -134,6 +134,29 @@ function addMarker(state: DeskState, action: Action<"add-marker">): DeskState {
   })
 }
 
+function updateMarker(
+  state: DeskState,
+  action: Action<"update-marker">
+): DeskState {
+  const review = findReview(state, action.reviewId)
+  if (review?.status !== "waiting-user") return state
+
+  const note = action.note.trim()
+  const current = review.markers.find((marker) => marker.id === action.markerId)
+  // The agent's marks are what the person answers, so only the person's own can change.
+  if (!note || current?.author !== "user") return state
+
+  const updated: Marker = { ...current, note }
+  if (action.color) updated.color = action.color
+  if (action.shape) updated.shape = action.shape
+  return replaceReview(state, {
+    ...review,
+    markers: review.markers.map((marker) =>
+      marker.id === updated.id ? updated : marker
+    ),
+  })
+}
+
 function setFrameVerdict(
   state: DeskState,
   action: Action<"set-frame-verdict">
@@ -188,8 +211,20 @@ function finishBatch(
   return recordDecision(state, review, {
     outcome: changeCount ? "accepted-with-changes" : "accepted",
     optionLabel: `${okCount} rendben, ${changeCount} változtatás kell`,
+    // A picture may need a change for its own note, for the marks the person drew on it, or for both.
     note: changedFrames
-      .map((frame) => `${frame.page}, ${frame.shot.width}: ${frame.note}`)
+      .flatMap((frame) => {
+        const place = `${frame.page}, ${frame.shot.width}`
+        return [
+          ...(frame.note ? [`${place}: ${frame.note}`] : []),
+          ...review.markers
+            .filter(
+              (marker) =>
+                marker.frameId === frame.id && marker.author === "user"
+            )
+            .map((marker) => `${place}, ${marker.n}. jelölés: ${marker.note}`),
+        ]
+      })
       .join("\n"),
   })
 }
@@ -249,6 +284,8 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
       return addComment(state, action)
     case "add-marker":
       return addMarker(state, action)
+    case "update-marker":
+      return updateMarker(state, action)
     case "set-frame-verdict":
       return setFrameVerdict(state, action)
     case "accept-remaining-frames":

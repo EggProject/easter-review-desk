@@ -4,7 +4,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -17,9 +16,13 @@ type Parts = ReturnType<typeof wordDiff>
 
 function DiffPart({ part }: { part: Parts[number] }) {
   if (part.type === "removed")
-    return <del className="bg-destructive/10">{part.text}</del>
+    return (
+      <del className="bg-diff-removed/30 decoration-diff-removed">
+        {part.text}
+      </del>
+    )
   if (part.type === "added")
-    return <ins className="bg-primary/10">{part.text}</ins>
+    return <ins className="bg-diff-added/30 no-underline">{part.text}</ins>
   return part.text
 }
 
@@ -28,13 +31,16 @@ type Segment = ReturnType<typeof passageSegments>[number]
 function SegmentText({ segment }: { segment: Segment }) {
   if (segment.type === "removed")
     return (
-      <del data-start={segment.start} className="bg-destructive/10">
+      <del
+        data-start={segment.start}
+        className="bg-diff-removed/30 decoration-diff-removed"
+      >
         {segment.text}
       </del>
     )
   if (segment.type === "added")
     return (
-      <ins data-start={segment.start} className="bg-primary/10">
+      <ins data-start={segment.start} className="bg-diff-added/30 no-underline">
         {segment.text}
       </ins>
     )
@@ -147,7 +153,6 @@ export function TextCard({
           )}
         </p>
       </CardContent>
-      <CardFooter className="sr-only">A szöveg vége</CardFooter>
     </Card>
   )
 }

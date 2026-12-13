@@ -1,15 +1,27 @@
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { cn } from "cn"
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+} from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
@@ -76,11 +88,13 @@ function ReviewHeader({
   neighbours,
   onOpen,
   onBack,
+  onMaximize,
 }: {
   review: Review
   neighbours: ReturnType<typeof neighbourWaitingIds>
   onOpen(id?: string): void
   onBack(): void
+  onMaximize(): void
 }) {
   const { state } = useDesk()
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -106,6 +120,23 @@ function ReviewHeader({
           <Badge variant="secondary">{statusLabel(review.status)}</Badge>
         </div>
       </div>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Teljes képernyő"
+              onClick={onMaximize}
+            />
+          }
+        >
+          <Maximize2 data-icon="inline-start" />
+        </TooltipTrigger>
+        <TooltipContent>
+          Teljes képernyő: csak a tétel látszik, a teljes ablakban.
+        </TooltipContent>
+      </Tooltip>
       <ReviewNavigation neighbours={neighbours} onOpen={onOpen} />
     </header>
   )
@@ -116,16 +147,20 @@ export function ReviewFrame({
   children,
   decisionSlot,
   lowerPanel = false,
+  ownScroll = false,
 }: {
   review: Review
   children: ReactNode
   decisionSlot?: ReactNode
   lowerPanel?: boolean
+  /** The viewer fills the height it gets and scrolls its own parts. */
+  ownScroll?: boolean
 }) {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const wide = useMinWidth(900)
   const [lowerElement, setLowerElement] = useState<HTMLDivElement | null>(null)
+  const [maximized, setMaximized] = useState(false)
   const neighbours = neighbourWaitingIds(state, review.id)
 
   function open(reviewId?: string) {
@@ -155,6 +190,7 @@ export function ReviewFrame({
           neighbours={neighbours}
           onOpen={open}
           onBack={back}
+          onMaximize={() => setMaximized(true)}
         />
         <LowerPanelContext.Provider
           value={lowerPanelTarget(lowerPanel, wide, lowerElement)}
@@ -166,10 +202,43 @@ export function ReviewFrame({
               <ReviewSidePanel review={review} decisionSlot={decisionSlot} />
             }
             lowerRef={lowerPanel ? setLowerElement : undefined}
+            ownScroll={ownScroll}
+            maximized={
+              maximized
+                ? { title: review.title, restore: () => setMaximized(false) }
+                : undefined
+            }
           />
         </LowerPanelContext.Provider>
+        <RestoreKey
+          restore={maximized ? () => setMaximized(false) : undefined}
+        />
       </section>
     </ReviewDraftProvider>
+  )
+}
+
+// Rendered after the viewer, so the viewer's own Escape (a half-drawn mark) acts first, and before
+// the frame's, which leaves the item.
+function RestoreKey({ restore }: { restore?: () => void }) {
+  useScreenKeys(restore ? { Escape: restore } : {})
+  return null
+}
+
+type Maximized = { title: string; restore(): void }
+
+function MaximizedBar({ title, restore }: Maximized) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-2">
+      <h2 className="min-w-0 flex-1 truncate">{title}</h2>
+      <Button variant="outline" onClick={restore}>
+        <Minimize2 data-icon="inline-start" />
+        Kilépés a teljes képernyőből{" "}
+        <Kbd data-icon="inline-end" className="translate-x-0.5">
+          Esc
+        </Kbd>
+      </Button>
+    </div>
   )
 }
 
@@ -178,12 +247,18 @@ function ReviewLayout({
   viewer,
   panel,
   lowerRef,
+  ownScroll,
+  maximized,
 }: {
   wide: boolean
   viewer: ReactNode
   panel: ReactNode
   lowerRef?: (element: HTMLDivElement | null) => void
+  ownScroll: boolean
+  maximized?: Maximized
 }) {
+  // Bounded: the viewer has a height of its own to scroll in.
+  const bounded = wide || maximized !== undefined
   const scrollClass = wide
     ? "h-full"
     : "*:data-[slot=scroll-area-viewport]:overflow-visible!"
@@ -202,10 +277,24 @@ function ReviewLayout({
           minSize="28%"
           className={cn(!wide && "w-full flex-none! overflow-visible!")}
         >
-          <ScrollArea className={scrollClass}>
-            <div className="flex flex-col">{viewer}</div>
-            {wide && <ScrollBar orientation="horizontal" />}
-          </ScrollArea>
+          {/* Fixed and not moved in the tree: a viewer that is made anew loses a half-written mark. */}
+          <div
+            className={cn(
+              "flex flex-col",
+              wide && "h-full",
+              maximized && "fixed inset-0 z-40 h-auto bg-background"
+            )}
+          >
+            {maximized && <MaximizedBar {...maximized} />}
+            <ScrollArea className={bounded ? "min-h-0 flex-1" : scrollClass}>
+              <div
+                className={cn("flex flex-col", ownScroll && wide && "h-full")}
+              >
+                {viewer}
+              </div>
+              {bounded && <ScrollBar orientation="horizontal" />}
+            </ScrollArea>
+          </div>
         </ResizablePanel>
         <ResizableHandle
           withHandle

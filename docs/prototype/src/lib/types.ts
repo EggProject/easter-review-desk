@@ -100,11 +100,16 @@ export interface Passage {
 /** A numbered place somebody points at. x, y, w and h are fractions (0 to 1) of the picture, or of the anchor element's box when `anchor` is set. */
 export type MarkColor = "red" | "blue" | "green" | "yellow" | "purple"
 
+/** The outline drawn in the box of a picture or video mark. */
+export type MarkShape = "rect" | "ellipse"
+
 export interface Marker {
   id: string
   n: number
   author: "agent" | "user"
   color?: MarkColor
+  /** Picture and video marks. A marker without a shape is a rectangle. */
+  shape?: MarkShape
   x: number
   y: number
   w: number
@@ -123,7 +128,7 @@ export interface Marker {
   picture?: MarkPicture
   /** Text reviews: the marked passage. The rectangle fields are then unused (0). */
   passage?: Passage
-  /** Video reviews: position in seconds. The rectangle fields are then unused (0). */
+  /** Video reviews: position in seconds. The rectangle fields are 0 when no frame was drawn on the paused picture. */
   time?: number
 }
 
@@ -292,6 +297,14 @@ export type DeskAction =
       type: "add-marker"
       reviewId: string
       marker: Omit<Marker, "id" | "n" | "author">
+    }
+  | {
+      type: "update-marker"
+      reviewId: string
+      markerId: string
+      note: string
+      color?: MarkColor
+      shape?: MarkShape
     }
   | {
       type: "set-frame-verdict"

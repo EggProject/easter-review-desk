@@ -23,6 +23,7 @@ export function NavMain() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
+              tooltip="Várakozók"
               isActive={
                 state.screen.name === "inbox" || state.screen.name === "review"
               }
@@ -35,6 +36,7 @@ export function NavMain() {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
+              tooltip="Döntések"
               isActive={state.screen.name === "decisions"}
               onClick={() => openScreen({ name: "decisions" })}
             >
@@ -44,6 +46,7 @@ export function NavMain() {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
+              tooltip="Beküldések"
               isActive={state.screen.name === "submissions"}
               onClick={() => openScreen({ name: "submissions" })}
             >
@@ -64,7 +67,7 @@ export function NavIssues() {
   const { openScreen } = useLeaveGuard()
   const { filter, setFilter } = useInboxFilter()
   return (
-    <SidebarGroup>
+    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Issue-k</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { initialDeskState } from "./sample-data"
 import {
   batchWidths,
-  frameChangeAction,
+  openFrames,
   decidedFrames,
   nextOpenFrameId,
   selectedFrame,
@@ -40,41 +40,29 @@ describe("batch view", () => {
     ]
     expect(decidedFrames({ ...review, frames })).toEqual([frames[0], frames[2]])
   })
-  it("saves a note without a frame as the note of the picture", () => {
-    expect(
-      frameChangeAction("r", "f", {
-        note: " lelóg ",
-        color: "blue",
-        rect: null,
-      })
-    ).toEqual({
-      type: "set-frame-verdict",
-      reviewId: "r",
-      frameId: "f",
-      verdict: "change",
-      note: " lelóg ",
-    })
+  it("lists the open pictures and the selected one, in review order", () => {
+    const frames = [
+      { ...review.frames[0], verdict: "ok" as const },
+      { ...review.frames[1], verdict: "change" as const },
+      { ...review.frames[2], verdict: undefined },
+      { ...review.frames[3], verdict: undefined },
+    ]
+    expect(openFrames(frames, frames[1].id).map((frame) => frame.id)).toEqual([
+      frames[1].id,
+      frames[2].id,
+      frames[3].id,
+    ])
   })
 
-  it("saves a note with a frame as a mark of that frame in the chosen colour", () => {
-    const rect = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 }
-    expect(
-      frameChangeAction("r", "f", { note: "itt", color: "green", rect })
-    ).toEqual({
-      type: "add-marker",
-      reviewId: "r",
-      marker: { ...rect, note: "itt", color: "green", frameId: "f" },
-    })
-  })
-
-  it("saves nothing while the note is blank, with or without a frame", () => {
-    const rect = { x: 0, y: 0, w: 1, h: 1 }
-    expect(
-      frameChangeAction("r", "f", { note: " ", color: "blue", rect: null })
-    ).toBeNull()
-    expect(
-      frameChangeAction("r", "f", { note: "", color: "blue", rect })
-    ).toBeNull()
+  it("drops a decided picture from the open list once it is not selected", () => {
+    const frames = [
+      { ...review.frames[0], verdict: "ok" as const },
+      { ...review.frames[1], verdict: undefined },
+    ]
+    expect(openFrames(frames, frames[1].id).map((frame) => frame.id)).toEqual([
+      frames[1].id,
+    ])
+    expect(openFrames(frames)).toHaveLength(1)
   })
 
   it("returns distinct widths in ascending order", () => {

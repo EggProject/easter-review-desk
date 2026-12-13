@@ -16,7 +16,7 @@ import {
 import { Toggle } from "@/components/ui/toggle"
 import { useDesk } from "@/lib/desk-context"
 import { defaultMarkColor } from "@/lib/mark-colors"
-import type { MarkColor } from "@/lib/types"
+import type { MarkColor, MarkShape } from "@/lib/types"
 import { draftAfterDrag } from "@/lib/image-view"
 import { markersOfOption, pictureMarks } from "@/lib/mark-view"
 import type { Option, Shot, VariantsReview } from "@/lib/types"
@@ -62,7 +62,7 @@ function useVariantMarks(
   const toggleRef = useRef<HTMLButtonElement>(null)
   const [drawing, setDrawing] = useState(false)
   const [draft, setDraft] = useState<
-    (MarkerRect & { note: string; color: MarkColor }) | null
+    (MarkerRect & { note: string; color: MarkColor; shape: MarkShape }) | null
   >(null)
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfOption(review, option.id))
@@ -105,6 +105,7 @@ function useVariantMarks(
     setSelectedId,
     marks,
     canDraw,
+    reviewId: review.id,
     active,
     finish,
     save,
@@ -140,6 +141,10 @@ function VariantNotes({
             setDraft((current) => current && { ...current, color })
           }
           note={draft.note}
+          shape={draft.shape}
+          setShape={(shape) =>
+            setDraft((current) => current && { ...current, shape })
+          }
           setNote={(note) =>
             setDraft((current) => current && { ...current, note })
           }
@@ -152,6 +157,7 @@ function VariantNotes({
         selectedId={selectedId}
         onSelect={setSelectedId}
         emptyText="Ehhez a változathoz nincs jelölés"
+        editReviewId={state.canDraw ? state.reviewId : undefined}
       />
     </>
   )
@@ -210,7 +216,11 @@ export function VariantPicture({
               setDraft((current) => {
                 const next = draftAfterDrag(current, rect)
                 return (
-                  next && { ...next, color: current?.color ?? defaultMarkColor }
+                  next && {
+                    ...next,
+                    color: current?.color ?? defaultMarkColor,
+                    shape: current?.shape ?? "rect",
+                  }
                 )
               })
             }

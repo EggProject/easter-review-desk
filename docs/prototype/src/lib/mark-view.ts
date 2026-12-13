@@ -4,6 +4,7 @@ import type {
   BatchReview,
   HtmlReview,
   Marker,
+  MarkShape,
   Passage,
   VariantsReview,
 } from "./types"
@@ -16,6 +17,15 @@ type Segment = {
   type: Parts[number]["type"] | "space"
   start: number
   markIds: string[]
+}
+
+export function markerShape(marker: Pick<Marker, "shape">): MarkShape {
+  return marker.shape ?? "rect"
+}
+
+/** Whether a frame was drawn for the mark. A video mark may stand for a moment only. */
+export function hasFrame(marker: Pick<Marker, "w" | "h">): boolean {
+  return marker.w > 0 && marker.h > 0
 }
 
 export function pictureMarks(marks: Marker[]): Marker[] {

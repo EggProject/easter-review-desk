@@ -10,7 +10,7 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Slider } from "@/components/ui/slider"
-import { shotAt } from "@/lib/image-view"
+import { shotAt, viewShowsMarks } from "@/lib/image-view"
 import type { Shot, Side } from "@/lib/types"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import type { ImageSize, ImageView } from "./image-toolbar"
@@ -37,22 +37,35 @@ function SideBySide({
   sides,
   width,
   size,
+  stacked,
   marks,
 }: {
   sides: Side[]
   width: number
   size: ImageSize
+  stacked: boolean
   marks: PictureMarks
 }) {
   return (
-    <div className="flex items-start gap-4">
+    <div className={cn("flex items-start gap-4", stacked && "flex-col")}>
       {sides.map((side) => {
         const shot = shotAt(side, width)
+        // A fitted column is as wide as its picture at most, so two narrow pictures stand next to each other and not half a screen apart.
+        const fitted = !stacked && size === "fit"
         return (
           <div
             key={side.id}
-            className={cn(size === "fit" ? "min-w-0 flex-1" : "shrink-0")}
-            style={size === "fit" ? undefined : imageWidth(width, size)}
+            className={cn(
+              fitted ? "min-w-0" : "shrink-0",
+              stacked && "max-w-full"
+            )}
+            style={
+              fitted
+                ? { flex: `0 1 ${shot?.width ?? width}px` }
+                : size === "fit"
+                  ? undefined
+                  : imageWidth(width, size)
+            }
           >
             <p>{side.label}</p>
             {shot ? (
@@ -197,9 +210,15 @@ export function ImageViews({
   const shotA = a && shotAt(a, width)
   const shotB = b && shotAt(b, width)
   let content = <MissingImage />
-  if (view === "side" || sides.length === 1)
+  if (viewShowsMarks(view) || sides.length === 1)
     content = (
-      <SideBySide sides={sides} width={width} size={size} marks={marks} />
+      <SideBySide
+        sides={sides}
+        width={width}
+        size={size}
+        stacked={view === "stack"}
+        marks={marks}
+      />
     )
   else if (a && b && shotA && shotB && view === "slider")
     content = (

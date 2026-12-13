@@ -3,11 +3,6 @@ import { Badge } from "@/components/ui/badge"
 import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { Kbd } from "@/components/ui/kbd"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { useDesk } from "@/lib/desk-context"
 import { waitingLabel } from "@/lib/review-logic"
 import { reviewThumbs } from "@/lib/review-view"
@@ -78,19 +73,12 @@ export function InboxPreview({
 
 function OpenReviewButton({ onOpen }: { onOpen(): void }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<Button className="self-start" onClick={onOpen} />}
-      >
-        Megnyitás
-      </TooltipTrigger>
-      <TooltipContent>
-        Megnyitás{" "}
-        <Kbd>
-          <span aria-hidden="true">⏎</span>
-          <span className="sr-only">Enter</span>
-        </Kbd>
-      </TooltipContent>
-    </Tooltip>
+    <Button className="self-start" onClick={onOpen}>
+      Megnyitás{" "}
+      <Kbd data-icon="inline-end" className="translate-x-0.5">
+        <span aria-hidden="true">⏎</span>
+        <span className="sr-only">Enter</span>
+      </Kbd>
+    </Button>
   )
 }

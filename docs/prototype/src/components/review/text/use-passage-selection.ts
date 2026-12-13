@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import { sideText, trimmedPassage } from "@/lib/mark-view"
 import type { wordDiff } from "@/lib/review-logic"
+import { markButtonPlace } from "@/lib/text-view"
 import type { Passage } from "@/lib/types"
 
 type Parts = ReturnType<typeof wordDiff>
@@ -45,10 +46,22 @@ function readEnd(node: Node, offset: number, root: HTMLElement): number | null {
   return Number(segment.dataset.start) + place[1]
 }
 
-export function usePassageSelection(parts: Parts, active: boolean) {
+type Place = ReturnType<typeof markButtonPlace>
+
+export function usePassageSelection(
+  parts: Parts,
+  active: boolean,
+  hostRef: RefObject<HTMLElement | null>
+) {
   const beforeRef = useRef<HTMLParagraphElement>(null)
   const afterRef = useRef<HTMLParagraphElement>(null)
-  const [selection, setSelection] = useState<Passage | null>(null)
+  const [picked, setPicked] = useState<{
+    passage: Passage
+    place: Place | null
+  } | null>(null)
+  function setSelection(passage: Passage | null, place: Place | null = null) {
+    setPicked(passage && { passage, place })
+  }
   const before = sideText(parts, "before")
   const after = sideText(parts, "after")
   useEffect(() => {
@@ -72,7 +85,12 @@ export function usePassageSelection(parts: Parts, active: boolean) {
         const start = readEnd(selected.anchorNode, selected.anchorOffset, root)
         const end = readEnd(selected.focusNode, selected.focusOffset, root)
         if (start !== null && end !== null) {
-          setSelection(trimmedPassage(text, side, start, end))
+          const host = hostRef.current?.getBoundingClientRect()
+          const box = selected.getRangeAt(0).getBoundingClientRect()
+          setSelection(
+            trimmedPassage(text, side, start, end),
+            host ? markButtonPlace(box, host) : null
+          )
           return
         }
       }
@@ -80,6 +98,12 @@ export function usePassageSelection(parts: Parts, active: boolean) {
     }
     document.addEventListener("selectionchange", update)
     return () => document.removeEventListener("selectionchange", update)
-  }, [active, before, after])
-  return { beforeRef, afterRef, selection, setSelection }
+  }, [active, before, after, hostRef])
+  return {
+    beforeRef,
+    afterRef,
+    selection: picked?.passage ?? null,
+    place: picked?.place ?? null,
+    setSelection,
+  }
 }

@@ -6,6 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --color-diff-removed: var(--mark-red);
+    --color-diff-added: var(--mark-green);
     --color-mark-red: var(--mark-red);
     --color-mark-red-foreground: var(--mark-red-foreground);
     --color-mark-blue: var(--mark-blue);

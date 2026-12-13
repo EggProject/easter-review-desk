@@ -1,4 +1,4 @@
-import type { Ref } from "react"
+import type { ReactNode, Ref } from "react"
 import type { wordDiff } from "@/lib/review-logic"
 import type { Passage, TextReview } from "@/lib/types"
 import { TextCard } from "./text-card"
@@ -11,6 +11,8 @@ export function TextPanels({
   selectedId,
   beforeRef,
   afterRef,
+  hostRef,
+  markButton,
 }: {
   review: TextReview
   parts: ReturnType<typeof wordDiff>
@@ -19,6 +21,9 @@ export function TextPanels({
   selectedId?: string
   beforeRef: Ref<HTMLParagraphElement>
   afterRef: Ref<HTMLParagraphElement>
+  hostRef: Ref<HTMLDivElement>
+  /** Stands over the selected text, see `markButtonPlace`. */
+  markButton: ReactNode
 }) {
   if (layout === "combined")
     return (
@@ -32,7 +37,7 @@ export function TextPanels({
       </div>
     )
   return (
-    <div className="grid min-w-0 grid-cols-2 gap-4">
+    <div ref={hostRef} className="relative grid min-w-0 grid-cols-2 gap-4">
       <TextCard
         title={review.before.label}
         parts={parts}
@@ -51,6 +56,7 @@ export function TextPanels({
         selectedId={selectedId}
         textRef={afterRef}
       />
+      {markButton}
     </div>
   )
 }

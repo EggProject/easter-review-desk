@@ -1,27 +1,17 @@
-import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { shortQuote } from "@/lib/mark-view"
-import type { Passage } from "@/lib/types"
-import type { Ref } from "react"
 
 export function TextControls({
   layout,
   onLayout,
   layoutDisabled,
   stats,
-  selection,
-  enabled,
-  buttonRef,
-  onMark,
+  canMark,
 }: {
   layout: "side" | "combined"
   onLayout(value: "side" | "combined"): void
   layoutDisabled: boolean
   stats: { removed: number; added: number }
-  selection: Passage | null
-  enabled: boolean
-  buttonRef: Ref<HTMLButtonElement>
-  onMark(): void
+  canMark: boolean
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -40,16 +30,11 @@ export function TextControls({
       <p>
         {stats.removed} szó törölve, {stats.added} szó hozzáadva
       </p>
-      <Button
-        ref={buttonRef}
-        focusableWhenDisabled
-        disabled={!enabled}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={onMark}
-      >
-        Kijelölés megjelölése
-      </Button>
-      {selection && layout === "side" && <p>„{shortQuote(selection.quote)}”</p>}
+      {canMark && (
+        <p className="text-muted-foreground">
+          Jelölj ki egy szövegrészt, és megjelölheted.
+        </p>
+      )}
     </div>
   )
 }

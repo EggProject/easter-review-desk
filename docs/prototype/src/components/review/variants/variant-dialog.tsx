@@ -85,6 +85,12 @@ export function VariantDialog(props: VariantDialogProps) {
       details.cancel()
       return
     }
+    // A mark being rewritten is a draft the dialog knows only through the guard.
+    if (details.reason === "escape-key" && state !== "free") {
+      details.cancel()
+      leave(onClose)
+      return
+    }
     onClose()
   }
   return (

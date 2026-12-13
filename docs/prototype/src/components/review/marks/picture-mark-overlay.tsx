@@ -12,8 +12,15 @@ import {
   markerColor,
 } from "@/lib/mark-colors"
 import { rectFromDrag } from "@/lib/image-view"
-import type { Marker, MarkColor } from "@/lib/types"
+import { markerShape } from "@/lib/mark-view"
+import type { Marker, MarkColor, MarkShape } from "@/lib/types"
 export type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
+/** The colour and the shape the next frame is drawn with. */
+export type MarkPen = { color: MarkColor; shape: MarkShape }
+
+function shapeClass(shape: MarkShape) {
+  return shape === "ellipse" && "rounded-[50%]"
+}
 
 function percentage(value: number) {
   return `${value * 100}%`
@@ -52,6 +59,7 @@ function MarkButton({
             className={cn(
               "absolute cursor-pointer outline-2 -outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring",
               markColorClasses[markerColor(marker)].outline,
+              shapeClass(markerShape(marker)),
               selected && "ring-2",
               selected && markColorClasses[markerColor(marker)].ring,
               drawing && "pointer-events-none"
@@ -97,8 +105,10 @@ function previewStyle(start: Point, end: Point) {
 }
 
 function DrawingSurface({
+  pen,
   onFinish,
 }: {
+  pen: MarkPen
   onFinish(rect: MarkerRect | null): void
 }) {
   const active = useRef<Drag | null>(null)
@@ -134,7 +144,12 @@ function DrawingSurface({
     >
       {preview && (
         <div
-          className="pointer-events-none absolute outline-2 -outline-offset-2 outline-primary"
+          data-mark-preview
+          className={cn(
+            "pointer-events-none absolute outline-2 -outline-offset-2",
+            markColorClasses[pen.color].outline,
+            shapeClass(pen.shape)
+          )}
           style={preview}
         />
       )}
@@ -145,6 +160,7 @@ function DrawingSurface({
 export function PictureMarkOverlay({
   marks,
   draft,
+  pen,
   drawing = false,
   selectedId,
   label = "",
@@ -152,7 +168,9 @@ export function PictureMarkOverlay({
   onFinish,
 }: {
   marks: Marker[]
-  draft?: (MarkerRect & { color?: MarkColor }) | null
+  draft?: (MarkerRect & Partial<MarkPen>) | null
+  /** Left out, a frame is drawn as the last one was, or as a blue rectangle. */
+  pen?: MarkPen
   drawing?: boolean
   selectedId?: string
   label?: string
@@ -177,7 +195,8 @@ export function PictureMarkOverlay({
             aria-hidden="true"
             className={cn(
               "pointer-events-none absolute outline-2 -outline-offset-2",
-              markColorClasses[markerColor(marker)].outline
+              markColorClasses[markerColor(marker)].outline,
+              shapeClass(markerShape(marker))
             )}
             style={rectangleStyle(marker)}
           >
@@ -199,12 +218,23 @@ export function PictureMarkOverlay({
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute outline-2 -outline-offset-2",
-            markColorClasses[draft.color ?? defaultMarkColor].outline
+            markColorClasses[draft.color ?? defaultMarkColor].outline,
+            shapeClass(draft.shape ?? "rect")
           )}
           style={rectangleStyle(draft)}
         />
       )}
-      {drawing && onFinish && <DrawingSurface onFinish={onFinish} />}
+      {drawing && onFinish && (
+        <DrawingSurface
+          pen={
+            pen ?? {
+              color: draft?.color ?? defaultMarkColor,
+              shape: draft?.shape ?? "rect",
+            }
+          }
+          onFinish={onFinish}
+        />
+      )}
     </>
   )
 }

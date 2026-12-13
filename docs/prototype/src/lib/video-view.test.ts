@@ -2,6 +2,7 @@ import { expect, it } from "vitest"
 import type { Marker, VideoReview } from "./types"
 import {
   formatTime,
+  framesAt,
   nearestTimeMarker,
   stepTime,
   timeMarkers,
@@ -64,4 +65,12 @@ it("picks one nearby marker and breaks ties by number", () => {
   expect(nearestTimeMarker([start, later], 0.25)).toBe(later)
   expect(nearestTimeMarker([later, start], 0.25)).toBe(later)
   expect(nearestTimeMarker([start, later], 0.76)).toBeUndefined()
+})
+
+it("shows a frame only at the moment its mark was made", () => {
+  const framed: TimedMarker = { ...later, id: "framed", w: 0.2, h: 0.1 }
+  expect(framesAt([start, later, framed], 0.5)).toEqual([framed])
+  expect(framesAt([framed], 0.53)).toEqual([framed])
+  expect(framesAt([framed], 0.56)).toEqual([])
+  expect(framesAt([later], 0.5)).toEqual([])
 })
