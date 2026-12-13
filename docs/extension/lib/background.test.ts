@@ -71,52 +71,34 @@ test("reports an unavailable tab", () => {
   }
 })
 
-test("reserves starts before waiting and reports Chrome capture errors", async () => {
-  const setTimer = vi.spyOn(globalThis, "setTimeout")
+test("reports Chrome capture errors", async () => {
   const { handle, captureVisibleTab } = setup()
   captureVisibleTab.mockRejectedValueOnce(new Error("Chrome rejected capture"))
-  const requests = Array.from({ length: 5 }, (_, index) => {
-    const id = String(index)
-    return handle({ ...capture, id }, app)
-  })
-  await vi.advanceTimersByTimeAsync(0)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
-  expect(setTimer).toHaveBeenCalledWith(expect.any(Function), 2100)
-  expect(await requests[0]).toEqual({
+  expect(await handle(capture, app)).toEqual({
     reviewDesk: "capture-failed",
-    id: "0",
+    id: capture.id,
     error: "Chrome rejected capture",
   })
-  await vi.advanceTimersByTimeAsync(1049)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(4)
-  await vi.advanceTimersByTimeAsync(1049)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(4)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(5)
-  await Promise.all(requests)
 })
 
-test("rechecks the quota when delayed timers wake at the same time", async () => {
-  let now = 0
-  vi.spyOn(performance, "now").mockImplementation(() => now)
+test("asks Chrome for every capture at once and passes on its refusal", async () => {
+  const setTimer = vi.spyOn(globalThis, "setTimeout")
   const { handle, captureVisibleTab } = setup()
-  const requests = Array.from({ length: 5 }, (_, index) => {
-    const id = String(index)
-    return handle({ ...capture, id }, app)
-  })
-  await vi.advanceTimersByTimeAsync(0)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
-  now = 1900
-  await vi.advanceTimersByTimeAsync(2100)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(4)
-  now = 2950
-  await vi.advanceTimersByTimeAsync(1049)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(4)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(5)
-  await Promise.all(requests)
+  const refusal = "This request exceeds the quota."
+  captureVisibleTab
+    .mockResolvedValueOnce(dataUrl)
+    .mockResolvedValueOnce(dataUrl)
+    .mockRejectedValueOnce(new Error(refusal))
+  const replies = await Promise.all(
+    ["0", "1", "2"].map((id) => requestCapture(handle, id))
+  )
+  expect(captureVisibleTab).toHaveBeenCalledTimes(3)
+  expect(setTimer).not.toHaveBeenCalled()
+  expect(replies).toEqual([
+    { reviewDesk: "captured", id: "0", dataUrl },
+    { reviewDesk: "captured", id: "1", dataUrl },
+    { reviewDesk: "capture-failed", id: "2", error: refusal },
+  ])
 })
 
 function requestCapture(
@@ -144,21 +126,15 @@ test("refuses inactive senders before asking Chrome", async () => {
 test.each([
   { ...top.tab, active: false },
   { ...top.tab, windowId: 3 },
-])("rechecks the tab after its quota wait with tab state %j", async (tab) => {
+])("does not capture a tab that Chrome reports as %j", async (tab) => {
   const { handle, get, captureVisibleTab } = setup()
-  await requestCapture(handle, "first")
-  await requestCapture(handle, "second")
-  const queued = requestCapture(handle, "queued")
-  await vi.advanceTimersByTimeAsync(0)
-  expect(get).toHaveBeenCalledTimes(4)
   get.mockResolvedValue(tab)
-  await vi.advanceTimersByTimeAsync(1050)
-  expect(await queued).toEqual({
+  expect(await requestCapture(handle, "moved")).toEqual({
     reviewDesk: "capture-failed",
-    id: "queued",
+    id: "moved",
     error: "inactive",
   })
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
+  expect(captureVisibleTab).not.toHaveBeenCalled()
 })
 
 test.each([
@@ -182,76 +158,3 @@ test.each([
     })
   }
 )
-
-test("refuses the seventh simultaneous capture and recovers after the queue drains", async () => {
-  const { handle, captureVisibleTab } = setup()
-  const requests = Array.from({ length: 7 }, (_, index) =>
-    Promise.resolve(requestCapture(handle, String(index)))
-  )
-  const busy = vi.fn()
-  void requests[6]?.then(busy)
-  await vi.advanceTimersByTimeAsync(0)
-  expect(busy).toHaveBeenCalledExactlyOnceWith({
-    reviewDesk: "capture-failed",
-    id: "6",
-    error: "busy",
-  })
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
-  await vi.advanceTimersByTimeAsync(1050)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(4)
-  await vi.advanceTimersByTimeAsync(1050)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(6)
-  expect(await Promise.all(requests.slice(0, 6))).toEqual(
-    Array.from({ length: 6 }, (_, index) => ({
-      reviewDesk: "captured",
-      id: String(index),
-      dataUrl,
-    }))
-  )
-  const recovery = ["recovery-first", "recovery-second"].map((id) =>
-    requestCapture(handle, id)
-  )
-  await vi.advanceTimersByTimeAsync(1050)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(8)
-  expect(await Promise.all(recovery)).toMatchObject([
-    { reviewDesk: "captured", id: "recovery-first" },
-    { reviewDesk: "captured", id: "recovery-second" },
-  ])
-})
-
-test("releases reservations when queued captures become inactive", async () => {
-  const { handle, get, captureVisibleTab } = setup()
-  const requests = Array.from({ length: 4 }, (_, index) =>
-    requestCapture(handle, String(index))
-  )
-  await vi.advanceTimersByTimeAsync(0)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(2)
-  get.mockResolvedValue({ ...top.tab, active: false })
-  await vi.advanceTimersByTimeAsync(1050)
-  expect(await Promise.all(requests.slice(2))).toEqual([
-    { reviewDesk: "capture-failed", id: "2", error: "inactive" },
-    { reviewDesk: "capture-failed", id: "3", error: "inactive" },
-  ])
-  get.mockResolvedValue(top.tab)
-  await vi.advanceTimersByTimeAsync(50)
-  const next = requestCapture(handle, "next")
-  await vi.advanceTimersByTimeAsync(0)
-  expect(performance.now()).toBe(1100)
-  expect(captureVisibleTab).toHaveBeenCalledTimes(3)
-  expect(await next).toEqual({ reviewDesk: "captured", id: "next", dataUrl })
-})
-
-test("does not capture when the tab lookup runs past the app timeout", async () => {
-  const { handle, get, captureVisibleTab } = setup()
-  const tab = Promise.withResolvers<typeof top.tab>()
-  get.mockReturnValueOnce(tab.promise)
-  const result = requestCapture(handle, "late")
-  await vi.advanceTimersByTimeAsync(3000)
-  tab.resolve(top.tab)
-  expect(await result).toEqual({
-    reviewDesk: "capture-failed",
-    id: "late",
-    error: "busy",
-  })
-  expect(captureVisibleTab).not.toHaveBeenCalled()
-})

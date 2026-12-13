@@ -37,14 +37,11 @@ Chrome executable is elsewhere.
 - A capture is taken and returned only while the asking tab is in front in its
   window. A tab that fails the active-tab checks receives the error `inactive`.
 
-Chrome allows two captures per second. The extension spaces additional captures
-using a 1050 ms quota window. A capture planned to start more than 2500 ms after
-the request arrived receives the error `busy` without reserving a quota slot.
-The service worker counts its 3000 ms deadline from when the request reaches it.
-The app's own 3000 ms timer starts a little earlier, when it posts the request,
-so the app can report a timeout while a capture still completes. The all-sites
-host permission lets Chrome capture without requiring a click on the
-extension's toolbar icon.
+Chrome allows two captures per second. The extension does not queue or delay a
+capture: one that Chrome refuses returns `capture-failed` with Chrome's error
+message. The app waits 3000 ms for an answer and ignores one that arrives
+later. The all-sites host permission lets Chrome capture without requiring a
+click on the extension's toolbar icon.
 
 The extension disables WXT's startup window message. WXT still dispatches a
 `CustomEvent` on `document` when the content script starts.

@@ -8,7 +8,7 @@
 - The message protocol in `lib/messages.ts` is the contract with
   `docs/prototype/src/lib/capture-bridge.ts`. Preserve its directions and
   fields when making changes.
-- The `capture-failed` errors `inactive` and `busy` are shared with `docs/prototype`.
+- The `capture-failed` error `inactive` is shared with `docs/prototype`.
 - Retain Chrome Manifest V3 and the loopback origin restrictions. The host
   permission for all sites lets Chrome capture the viewport without a toolbar
   action.

@@ -24,7 +24,7 @@ test("validates the shape and direction of every message", () => {
       reviewDesk: "captured",
       dataUrl: "data:image/png;base64,abc",
     },
-    { reviewDesk: "capture-failed", id, error: "busy" },
+    { reviewDesk: "capture-failed", id, error: "inactive" },
   ]
 
   expect(parseAppRequest(hello)).toEqual(hello)
