@@ -75,7 +75,7 @@ export function VariantDialog(props: VariantDialogProps) {
     if (details.reason === "outside-press") {
       details.cancel()
       if (asking || (state === "free" && cancelRef.current?.isMarking())) return
-      leave(onClose)
+      leave(onClose, "window")
       return
     }
     if (
@@ -88,7 +88,7 @@ export function VariantDialog(props: VariantDialogProps) {
     // A mark being rewritten is a draft the dialog knows only through the guard.
     if (details.reason === "escape-key" && state !== "free") {
       details.cancel()
-      leave(onClose)
+      leave(onClose, "window")
       return
     }
     onClose()
@@ -122,8 +122,8 @@ export function VariantDialog(props: VariantDialogProps) {
             />
             <VariantActions
               canSelect={review.status === "waiting-user"}
-              onClose={() => leave(onClose)}
-              onSelect={() => leave(onSelect)}
+              onClose={() => leave(onClose, "window")}
+              onSelect={() => leave(onSelect, "window")}
             />
           </div>
         </ScrollArea>

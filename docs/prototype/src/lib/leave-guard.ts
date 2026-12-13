@@ -6,8 +6,17 @@ export type GuardState = "free" | "draft"
  */
 export type DraftReport = "draft" | "note" | null
 
-export function leaveResult(reports: Iterable<DraftReport>): "go" | "ask" {
-  return Array.from(reports).some((report) => report !== null) ? "ask" : "go"
+/** A window over the screen closes without changing the screen, so a note stays where it was typed. */
+export type LeaveFrom = "screen" | "window"
+
+export function leaveResult(
+  reports: Iterable<DraftReport>,
+  from: LeaveFrom
+): "go" | "ask" {
+  const lost = Array.from(reports).some((report) =>
+    from === "screen" ? report !== null : report === "draft"
+  )
+  return lost ? "ask" : "go"
 }
 
 export function combineReports(reports: Iterable<DraftReport>): GuardState {

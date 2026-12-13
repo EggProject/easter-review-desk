@@ -26,6 +26,7 @@ import {
   leaveResult,
   type DraftReport,
   type GuardState,
+  type LeaveFrom,
 } from "@/lib/leave-guard"
 import type { Screen } from "@/lib/types"
 
@@ -53,7 +54,7 @@ type Store = ReturnType<typeof createStore>
 type Guard = {
   state: GuardState
   asking: boolean
-  leave(action: () => void): void
+  leave(action: () => void, from: LeaveFrom): void
   openScreen(screen: Screen, before?: () => void): void
   store: Store
 }
@@ -86,8 +87,8 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("focusin", remember)
   }, [])
   const leave = useCallback(
-    (action: () => void) => {
-      const result = leaveResult(store.reports())
+    (action: () => void, from: LeaveFrom) => {
+      const result = leaveResult(store.reports(), from)
       if (result === "go") action()
       if (result === "ask") {
         pending.current = action
@@ -110,7 +111,7 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "open-screen", screen })
       }
       if (sameScreen(getState().screen, screen)) action()
-      else leave(action)
+      else leave(action, "screen")
     },
     [dispatch, getState, leave]
   )

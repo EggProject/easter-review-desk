@@ -3,12 +3,17 @@ import { combineReports, focusToReturn, leaveResult } from "./leave-guard"
 
 describe("leave guard", () => {
   it("leaves immediately when nothing is half-written", () => {
-    expect(leaveResult([])).toBe("go")
-    expect(leaveResult([null])).toBe("go")
+    expect(leaveResult([], "screen")).toBe("go")
+    expect(leaveResult([null], "screen")).toBe("go")
+    expect(leaveResult([], "window")).toBe("go")
   })
   it("asks for a draft and for a note", () => {
-    expect(leaveResult(["draft"])).toBe("ask")
-    expect(leaveResult([null, "note"])).toBe("ask")
+    expect(leaveResult(["draft"], "screen")).toBe("ask")
+    expect(leaveResult([null, "note"], "screen")).toBe("ask")
+  })
+  it("closing a window over the screen asks for a draft and keeps a note", () => {
+    expect(leaveResult(["note"], "window")).toBe("go")
+    expect(leaveResult(["note", "draft"], "window")).toBe("ask")
   })
   it("combines no reports", () => {
     expect(combineReports([])).toBe("free")
