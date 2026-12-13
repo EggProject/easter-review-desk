@@ -27,7 +27,7 @@ export function HtmlMarkForm({
   if (!draft) return null
   return (
     <form
-      className="flex max-w-lg flex-col gap-3"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         onSave()
@@ -38,14 +38,14 @@ export function HtmlMarkForm({
       </p>
       {pending ? (
         <>
-          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full max-w-lg" />
           <span role="status" className="sr-only">
             Kép készül
           </span>
         </>
       ) : (
         draft.picture && (
-          <div className="relative overflow-hidden">
+          <div className="relative max-w-lg overflow-hidden">
             <img
               src={draft.picture.src}
               alt="A megjelölt HTML-oldal"
@@ -81,15 +81,17 @@ export function HtmlMarkForm({
             disabled={pending}
           />
         </Field>
-        <MarkColorPicker color={color} onChange={setColor} />
       </FieldGroup>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending || !note.trim()}>
-          Mentés
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Mégse
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <MarkColorPicker color={color} onChange={setColor} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending || !note.trim()}>
+            Mentés
+          </Button>
+          <Button type="button" variant="outline" onClick={cancel}>
+            Mégse
+          </Button>
+        </div>
       </div>
     </form>
   )

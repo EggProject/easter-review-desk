@@ -28,7 +28,7 @@ export function PictureMarkForm({
   const noteId = useId()
   return (
     <form
-      className="flex max-w-lg flex-col gap-3"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         onSave()
@@ -46,23 +46,25 @@ export function PictureMarkForm({
             onKeyDown={(event) => cancelNoteOnEscape(event, onCancel)}
           />
         </Field>
+      </FieldGroup>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {color && setColor && (
           <MarkColorPicker color={color} onChange={setColor} />
         )}
-      </FieldGroup>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={!note.trim()}>
-          Mentés
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            onCancel()
-          }}
-        >
-          Mégse
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!note.trim()}>
+            Mentés
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              onCancel()
+            }}
+          >
+            Mégse
+          </Button>
+        </div>
       </div>
     </form>
   )
