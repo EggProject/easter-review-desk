@@ -56,7 +56,7 @@ The submissions screen shows sample data of what the extension would send; sendi
 - Base UI composes with the `render` prop (`<DialogTrigger render={<Button />}>`), never `asChild`.
   A custom component passed to `render` must forward its ref and every prop to its DOM element.
 - Toasts use `toast.add(...)` from `@/components/ui/toast`.
-- Collapsed to icons, the sidebar shows the icons of the three screens with a tooltip each. The header text, the issue list and the footer are hidden with `group-data-[collapsible=icon]:hidden`.
+- Collapsed to icons, the sidebar shows the icons of the three screens with a tooltip each. Expanded, the buttons get no `tooltip` prop (`menuTooltip`): the registry sidebar only hides that tooltip, it still opens on focus and takes the first Escape. The header text, the issue list and the footer are hidden with `group-data-[collapsible=icon]:hidden`.
 - Every scrolling area in the app uses `ScrollArea`. Native scrollbars may appear only inside
   registry copies and the framed item page.
 - Show a shortcut inside its button, filled or outline, never only in a tooltip:

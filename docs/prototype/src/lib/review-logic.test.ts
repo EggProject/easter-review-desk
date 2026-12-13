@@ -8,6 +8,7 @@ import {
   inboxGroups,
   issueAfterClick,
   kindLabel,
+  menuTooltip,
   neighbourWaitingIds,
   normalizeText,
   outcomeLabel,
@@ -648,4 +649,9 @@ it("issueAfterClick chooses another issue from any screen", () => {
   expect(issueAfterClick(undefined, "SHOP-101", true)).toBe("SHOP-101")
   expect(issueAfterClick("SHOP-102", "SHOP-101", true)).toBe("SHOP-101")
   expect(issueAfterClick("SHOP-102", "SHOP-101", false)).toBe("SHOP-101")
+})
+
+it("menuTooltip gives a tooltip only to the sidebar collapsed to icons", () => {
+  expect(menuTooltip("collapsed", "Várakozók")).toBe("Várakozók")
+  expect(menuTooltip("expanded", "Várakozók")).toBeUndefined()
 })

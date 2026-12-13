@@ -2,7 +2,7 @@ import { useLeaveGuard } from "@/components/review/leave-guard"
 import { Inbox, CheckCircle, Send } from "lucide-react"
 import { unassignedCount } from "@/lib/submission-view"
 import { useDesk } from "@/lib/desk-context"
-import { issueAfterClick, waitingCount } from "@/lib/review-logic"
+import { issueAfterClick, menuTooltip, waitingCount } from "@/lib/review-logic"
 import { useInboxFilter } from "@/components/inbox-filter-context"
 import {
   SidebarGroup,
@@ -12,10 +12,12 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarMenuBadge,
+  useSidebar,
 } from "@/components/ui/sidebar"
 export function NavMain() {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
+  const sidebar = useSidebar().state
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Munka</SidebarGroupLabel>
@@ -23,7 +25,7 @@ export function NavMain() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Várakozók"
+              tooltip={menuTooltip(sidebar, "Várakozók")}
               isActive={
                 state.screen.name === "inbox" || state.screen.name === "review"
               }
@@ -36,7 +38,7 @@ export function NavMain() {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Döntések"
+              tooltip={menuTooltip(sidebar, "Döntések")}
               isActive={state.screen.name === "decisions"}
               onClick={() => openScreen({ name: "decisions" })}
             >
@@ -46,7 +48,7 @@ export function NavMain() {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Beküldések"
+              tooltip={menuTooltip(sidebar, "Beküldések")}
               isActive={state.screen.name === "submissions"}
               onClick={() => openScreen({ name: "submissions" })}
             >

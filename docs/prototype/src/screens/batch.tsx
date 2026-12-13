@@ -178,7 +178,7 @@ function BatchLayout({
         ref={focus}
         tabIndex={-1}
         data-batch-detail
-        className="min-w-0 p-1 outline-none"
+        className="min-w-0 p-1 pr-3 outline-none"
       >
         {viewer.selected && (
           <FrameDetail

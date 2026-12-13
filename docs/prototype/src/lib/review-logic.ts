@@ -230,6 +230,17 @@ export function neighbourWaitingIds(
   }
 }
 
+/**
+ * The tooltip of a sidebar menu button. The registry sidebar only hides the tooltip of an
+ * expanded sidebar: it still opens on focus and takes the first Escape, so it gets none.
+ */
+export function menuTooltip(
+  sidebar: "expanded" | "collapsed",
+  label: string
+): string | undefined {
+  return sidebar === "collapsed" ? label : undefined
+}
+
 export function widthMismatch(shot: Shot): boolean {
   return shot.width !== shot.measuredWidth
 }
