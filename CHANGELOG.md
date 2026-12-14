@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.5.2...v0.6.0) (2026-12-14)
+
+
+### Features
+
+* **web:** compare picture pairs and switch width ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([b239e8b](https://github.com/EggProject/easter-review-desk-mcp/commit/b239e8bbd85c8f3176b4b72057c19d64c159d399))
+
+
+### Bug Fixes
+
+* **web:** fix the pair scroll, saved marks and the form lock ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([a716c42](https://github.com/EggProject/easter-review-desk-mcp/commit/a716c42b6d71b4f5014ac783bfe822e0b1507d7f))
+* **web:** fix the picture pair spacer, draft edits and layer sizes ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([06ac8dd](https://github.com/EggProject/easter-review-desk-mcp/commit/06ac8ddde255ed87260862d801d7b11e4ee626e0))
+* **web:** keep one copy of a saved picture mark ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([651b3d3](https://github.com/EggProject/easter-review-desk-mcp/commit/651b3d3972c0812b30e1a47c33d1b893e4baf668))
+* **web:** keep picture pair marks right and show a refused save ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([ce47285](https://github.com/EggProject/easter-review-desk-mcp/commit/ce47285ccedbe430897cc0d636d3cc885c6d3cb9))
+* **web:** keep the picture still when a covering mark form closes ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([252129b](https://github.com/EggProject/easter-review-desk-mcp/commit/252129b0e9330dac42d2e46b8232d105d7a9eb9f))
+* **web:** share the mark form, drop deleted marks, light the strip ([#46](https://github.com/EggProject/easter-review-desk-mcp/issues/46)) ([aee83a3](https://github.com/EggProject/easter-review-desk-mcp/commit/aee83a30589e7b40a7f61fa00639d2393dcb9991))
+
 ## [0.5.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.5.1...v0.5.2) (2026-12-14)
 
 
