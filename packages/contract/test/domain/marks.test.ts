@@ -27,7 +27,7 @@ it.effect("preserves text, video and HTML marks", () => Effect.sync(() => {
     { ...marker, passage: { side: "before", start: 2, end: 8, quote: "exact!" } },
     { ...marker, time: 4, x: 0, y: 0, w: 0, h: 0 },
     { ...marker, time: 4, shape: "ellipse" },
-    { ...marker, anchor: { selector: "#content", text: "Text" }, picture },
+    { ...marker, anchor: { selector: "#content", text: "Text" }, picture, htmlPage: "state-b/index.html" },
   ]
   for (const mark of marks) expect(Schema.encodeSync(Marker)(Schema.decodeUnknownSync(Marker)(mark))).toStrictEqual(mark)
 }))

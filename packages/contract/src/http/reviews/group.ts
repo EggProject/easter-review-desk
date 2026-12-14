@@ -56,15 +56,18 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
       params: ReviewParams,
       payload: SaveMarkRequest,
       success: MarkerResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.patch("editMark", "/:reviewId/markers/:markerId", {
       params: MarkParams,
       payload: EditMarkRequest,
       success: MarkerResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.delete("deleteMark", "/:reviewId/markers/:markerId", {
       params: MarkParams,
       success: MarkerResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.patch("setFrameResult", "/:reviewId/frames/:frameId", {
       params: FrameParams,
