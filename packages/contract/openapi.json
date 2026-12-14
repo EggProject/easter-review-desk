@@ -60,6 +60,32 @@
         ],
         "type": "object"
       },
+      "ReviewNotFoundEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "ReviewNotFound"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "missing-review"
+            ],
+            "type": "string"
+          },
+          "reviewId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "reason",
+          "reviewId"
+        ],
+        "type": "object"
+      },
       "UploadRefusedEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -112,6 +138,123 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/decisions": {
+      "get": {
+        "operationId": "queries.searchDecisions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "text",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issue",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "enum": [
+                "accepted",
+                "accepted-with-changes",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "decisions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "optionLabel": {
+                            "type": "string"
+                          },
+                          "outcome": {
+                            "enum": [
+                              "accepted",
+                              "accepted-with-changes",
+                              "rejected"
+                            ],
+                            "type": "string"
+                          },
+                          "reviewTitle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reviewTitle",
+                          "outcome",
+                          "optionLabel",
+                          "note",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "decisions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "tags": [
+          "queries"
+        ]
+      }
+    },
     "/api/events": {
       "get": {
         "operationId": "events.stream",
@@ -1440,6 +1583,72 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "decisionId": {
                           "anyOf": [
                             {
@@ -2303,6 +2512,72 @@
                         },
                         "createdAt": {
                           "type": "string"
+                        },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "decisionId": {
                           "anyOf": [
@@ -3168,6 +3443,72 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "decisionId": {
                           "anyOf": [
                             {
@@ -4032,6 +4373,72 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "decisionId": {
                           "anyOf": [
                             {
@@ -4879,6 +5286,72 @@
                             }
                           ]
                         },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "decisionId": {
                           "anyOf": [
                             {
@@ -5575,6 +6048,72 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "decisionId": {
                           "anyOf": [
                             {
@@ -6240,6 +6779,72 @@
                         },
                         "createdAt": {
                           "type": "string"
+                        },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "decisionId": {
                           "anyOf": [
@@ -6908,6 +7513,72 @@
                         },
                         "createdAt": {
                           "type": "string"
+                        },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "decisionId": {
                           "anyOf": [
@@ -7806,6 +8477,72 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "issueKey": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "optionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionLabel": {
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "accepted",
+                                    "accepted-with-changes",
+                                    "rejected"
+                                  ],
+                                  "type": "string"
+                                },
+                                "reviewId": {
+                                  "type": "string"
+                                },
+                                "reviewTitle": {
+                                  "type": "string"
+                                },
+                                "sessionId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reviewId",
+                                "reviewTitle",
+                                "issueKey",
+                                "sessionId",
+                                "outcome",
+                                "optionLabel",
+                                "note",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "decisionId": {
                           "anyOf": [
                             {
@@ -8515,6 +9252,16 @@
               }
             },
             "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewNotFoundEncoded"
+                }
+              }
+            },
+            "description": "ReviewNotFound"
           }
         },
         "security": [],
@@ -10828,6 +11575,69 @@
         ]
       }
     },
+    "/api/sessions/{sessionId}/reviews": {
+      "get": {
+        "operationId": "queries.sessionReviews",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "reviews": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "waiting-user",
+                              "waiting-agent",
+                              "decided",
+                              "superseded"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "reviews"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [],
+        "tags": [
+          "queries"
+        ]
+      }
+    },
     "/api/submissions": {
       "post": {
         "operationId": "submissions.submit",
@@ -11915,6 +12725,9 @@
     },
     {
       "name": "media"
+    },
+    {
+      "name": "queries"
     },
     {
       "name": "reviews"
