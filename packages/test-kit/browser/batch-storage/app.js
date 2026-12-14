@@ -125,7 +125,7 @@ async function uploadBatch() {
   const body = new FormData()
   body.set("meta", JSON.stringify(meta))
   body.append("file", new Blob([zipArchive(entries)], { type: "application/zip" }), "batch.zip")
-  const result = await requestJson("/api/reviews/", { method: "POST", body })
+  const result = await requestJson("/api/reviews/", { method: "POST", headers: { "X-Review-Desk": "1" }, body })
   if (typeof result.reviewId !== "string") throw new Error("nincs azonosító a feltöltés válaszában")
   return result.reviewId
 }
@@ -217,7 +217,7 @@ async function run() {
   if (saved === null) {
     reviewId = await uploadBatch()
     await setFrameResults(reviewId)
-    await requestJson(`/api/reviews/${reviewId}/frames/finish`, { method: "POST" })
+    await requestJson(`/api/reviews/${reviewId}/frames/finish`, { method: "POST", headers: { "content-type": "application/json" } })
     sessionStorage.setItem(storageKey, JSON.stringify({ reviewId }))
   } else {
     const parsed = JSON.parse(saved)

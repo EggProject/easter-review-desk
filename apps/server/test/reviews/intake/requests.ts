@@ -27,8 +27,10 @@ export const json = (response: Response) => Effect.promise((): Promise<unknown> 
 
 type Request = Effect.Success<typeof webIntake>
 
+export const uploadHeaders = { "x-review-desk": "1" }
+
 export const upload = Effect.fnUntraced(function* (request: Request, body: FormData, label: string) {
-  const response = yield* request("/api/reviews/", { method: "POST", body })
+  const response = yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body })
   const result = yield* json(response)
   expect(response.status, `${label}: ${JSON.stringify(result)}`).toBe(200)
   return Schema.decodeUnknownSync(UploadResponse)(result)

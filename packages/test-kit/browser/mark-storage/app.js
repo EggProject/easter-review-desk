@@ -116,7 +116,7 @@ async function uploadItem(meta, archiveEntries, singleFile) {
   } else if (singleFile !== undefined) {
     body.append("file", singleFile.blob, singleFile.name)
   }
-  const result = await requestJson("/api/reviews/", { method: "POST", body })
+  const result = await requestJson("/api/reviews/", { method: "POST", headers: { "X-Review-Desk": "1" }, body })
   return result.reviewId
 }
 
@@ -347,6 +347,7 @@ function renderList(sampleKey, reviewId, state) {
       document.body.dataset.busy = "deleting"
       await requestJson(`/api/reviews/${reviewId}/markers/${mark.id}`, {
         method: "DELETE",
+        headers: { "content-type": "application/json" },
       })
       await refreshSample(sampleKey, reviewId)
       document.body.dataset.busy = "idle"

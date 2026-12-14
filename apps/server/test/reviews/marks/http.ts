@@ -5,6 +5,7 @@ import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
+import { deskRoutes } from "../../../src/http/desk-routes.ts"
 import { uploadHandler } from "../../../src/http/intake/upload.ts"
 import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
 import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
@@ -39,7 +40,7 @@ const state = HttpRouter.add("GET", "/fixture/state/:reviewId", Effect.gen(funct
 
 const routes = (folder: string) => Layer.mergeAll(
   state,
-  HttpApiBuilder.layer(api).pipe(Layer.provide(handlers)),
+  deskRoutes(api).pipe(Layer.provide(handlers)),
   HttpApiBuilder.layer(MediaApi).pipe(Layer.provide(mediaHandlers(folder))),
 )
 

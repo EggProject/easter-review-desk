@@ -11,9 +11,8 @@ export type BatchRequest = Effect.Success<ReturnType<typeof webBatch>>
 export const send = (request: BatchRequest, method: string, path: string, payload?: unknown) =>
   request(`/api/reviews/${path}`, {
     method,
-    ...(payload === undefined ? {} : {
-      headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
-    }),
+    headers: { "content-type": "application/json" },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   })
 
 export const patchFrame = Effect.fnUntraced(function* (
