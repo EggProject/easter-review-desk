@@ -36,6 +36,7 @@ function comparisonStageDimensions(shotA: Shot, shotB: Shot, size: ImageSize) {
   const stageHeight = Math.max(shotA.height, shotB.height)
   return {
     stageWidth,
+    stageHeight,
     dimensions: {
       ...imageWidth(stageWidth, size),
       aspectRatio: `${String(stageWidth)} / ${String(stageHeight)}`,
@@ -46,6 +47,23 @@ function comparisonStageDimensions(shotA: Shot, shotB: Shot, size: ImageSize) {
 function layerWidthStyle(shot: Shot, stageWidth: number) {
   const percent = stageWidth > 0 ? (shot.measuredWidth / stageWidth) * 100 : 100
   return { width: `${String(percent)}%` }
+}
+
+function unmatchedStripStyle(
+  shotA: Shot,
+  shotB: Shot,
+  stageWidth: number,
+  stageHeight: number
+) {
+  const wider = shotA.measuredWidth >= shotB.measuredWidth ? shotA : shotB
+  const narrower = wider === shotA ? shotB : shotA
+  const extraWidth = wider.measuredWidth - narrower.measuredWidth
+  if (extraWidth <= 0) return null
+  return {
+    left: `${String((narrower.measuredWidth / stageWidth) * 100)}%`,
+    width: `${String((extraWidth / stageWidth) * 100)}%`,
+    height: `${String((wider.height / stageHeight) * 100)}%`,
+  }
 }
 
 function SideBySide({
@@ -189,11 +207,15 @@ type ComparisonProps = {
 function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
   const [opacity, setOpacity] = useState([50])
   const opacityValue = opacity[0] ?? 50
-  const { stageWidth, dimensions } = comparisonStageDimensions(
+  const { stageWidth, stageHeight, dimensions } = comparisonStageDimensions(
     shotA,
     shotB,
     size
   )
+  const strip =
+    view === "difference"
+      ? unmatchedStripStyle(shotA, shotB, stageWidth, stageHeight)
+      : null
   return (
     <div data-testid="image-comparison" className="flex flex-col gap-3">
       {view === "fade" && (
@@ -253,6 +275,15 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
               : { mixBlendMode: "difference" }),
           }}
         />
+        {strip !== null && (
+          // A full difference is white in both themes, so the unmatched strip is lit with literal white.
+          <div
+            data-testid="image-difference-strip"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 bg-white"
+            style={strip}
+          />
+        )}
       </div>
     </div>
   )

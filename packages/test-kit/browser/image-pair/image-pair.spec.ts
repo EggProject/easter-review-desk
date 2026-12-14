@@ -1087,6 +1087,37 @@ test("measures the black and white difference pixels at (16,16) and (0,0)", asyn
   }
 })
 
+test("lights the unmatched strip of the wider picture in the difference view", async ({
+  page,
+}) => {
+  await openReview(page, "r-measured-mismatch", { width: 1440, height: 900 })
+  await chooseWidth(page, 390)
+  await chooseView(page, "Különbség")
+  await waitForImageDecoded(page)
+  const difference = page.getByTestId("image-difference")
+  await expect(difference).toBeVisible()
+  await expect(layerImage(page, "b")).toHaveCSS("mix-blend-mode", "difference")
+  const boxA = await boxOf(layerImage(page, "a"))
+  const boxB = await boxOf(layerImage(page, "b"))
+  expect(Math.abs(boxA.width - 390)).toBeLessThan(0.5)
+  expect(Math.abs(boxB.width - 400)).toBeLessThan(0.5)
+  const pixels = await sampledPixels(page, difference, [
+    { x: boxA.width + (boxB.width - boxA.width) / 2, y: boxB.height / 2 },
+    { x: boxA.width / 2, y: boxB.height / 2 },
+  ])
+  const strip = pixels[0]
+  const common = pixels[1]
+  if (strip === undefined || common === undefined) {
+    throw new Error("missing sampled pixels")
+  }
+  for (const channel of strip) {
+    expect(channel).toBeGreaterThanOrEqual(golden.differenceTest.changedMin)
+  }
+  for (const channel of common) {
+    expect(channel).toBeLessThanOrEqual(golden.differenceTest.controlMax)
+  }
+})
+
 async function holdNextMarkSave(page: Page): Promise<{
   readonly reached: Promise<void>
   readonly response: Promise<Response>
@@ -1164,6 +1195,48 @@ async function holdNextStateRefresh(page: Page): Promise<{
     async release() {
       releaseRefresh()
       await response
+      await page.unroute("**/fixture/state/*", handler)
+    },
+  }
+}
+
+async function holdStateRefreshes(page: Page): Promise<{
+  readonly reached: Promise<void>
+  readonly count: () => number
+  release: () => Promise<void>
+}> {
+  let refreshReached!: () => void
+  let releaseRefresh!: () => void
+  const reached = new Promise<void>((resolve) => {
+    refreshReached = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    releaseRefresh = resolve
+  })
+  let count = 0
+  const finished: Promise<void>[] = []
+  const handler = async (route: Route) => {
+    if (route.request().method() !== "GET") {
+      await route.continue()
+      return
+    }
+    count += 1
+    const task = (async () => {
+      const response = await route.fetch()
+      refreshReached()
+      await gate
+      await route.fulfill({ response })
+    })()
+    finished.push(task)
+    await task
+  }
+  await page.route("**/fixture/state/*", handler)
+  return {
+    reached,
+    count: () => count,
+    async release() {
+      releaseRefresh()
+      await Promise.all(finished)
       await page.unroute("**/fixture/state/*", handler)
     },
   }
@@ -1389,6 +1462,36 @@ test("retains a saved mark when a pre-save refresh resolves after the save and l
   await expect(fixture).toHaveAttribute("data-refresh-count", "4")
   await expect(frame).toHaveCount(0)
   await expect(listOf(page).getByRole("listitem").filter({ hasText: editedNote })).toHaveCount(0)
+})
+
+test("drops a saved mark when it is deleted before a refresh carries it", async ({
+  page,
+}) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  const fixture = page.getByTestId("image-pair-fixture")
+  await clickControl(drawToggle(page))
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
+  const note = "Mentés után azonnal törölt jelölés."
+  await noteField(page).fill(note)
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
+  const row = listOf(page).getByRole("listitem").filter({ hasText: note })
+  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+  await expect(frame).toHaveCount(1)
+  await expect(row).toHaveCount(1)
+
+  const refreshes = await holdStateRefreshes(page)
+  await page.getByRole("button", { name: "3. jelölés törlése", exact: true }).click()
+  await refreshes.reached
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("fixture-refresh"))
+  })
+  await expect.poll(() => refreshes.count()).toBe(2)
+  await refreshes.release()
+  await expect(fixture).toHaveAttribute("data-refresh-count", "2")
+  await expect(frame).toHaveCount(0)
+  await expect(row).toHaveCount(0)
+  expect((await storedMarkers(page)).some((marker) => marker.author === "user")).toBe(false)
 })
 
 test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side by side pictures and the decision panel below", async ({

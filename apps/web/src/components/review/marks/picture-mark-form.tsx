@@ -28,6 +28,7 @@ export function PictureMarkForm({
   shape,
   setShape,
   canSave = true,
+  disabled = false,
   onSave,
   onCancel,
 }: {
@@ -42,25 +43,29 @@ export function PictureMarkForm({
   shape?: MarkShape
   setShape?: (shape: MarkShape) => void
   canSave?: boolean
+  /** Locks the fields and Save while a mark is being sent, keeping Cancel usable. */
+  disabled?: boolean
   onSave: () => void
   onCancel: () => void
 }) {
   const noteId = useId()
+  const hasLook = Boolean((shape && setShape) || (color && setColor))
   return (
     <form
       ref={revealForm}
       className="flex scroll-mb-4 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
-        if (canSave) onSave()
+        if (!disabled && canSave) onSave()
       }}
     >
       <FieldGroup>
-        <Field>
+        <Field data-disabled={disabled || undefined}>
           <FieldLabel htmlFor={noteId}>{label}</FieldLabel>
           <Textarea
             ref={noteRef}
             id={noteId}
+            disabled={disabled}
             aria-describedby={hint ? `${noteId}-hint` : undefined}
             value={note}
             onChange={(event) => {
@@ -76,14 +81,22 @@ export function PictureMarkForm({
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        {shape && setShape && (
-          <MarkShapePicker shape={shape} onChange={setShape} />
-        )}
-        {color && setColor && (
-          <MarkColorPicker color={color} onChange={setColor} />
+        {/* Fieldset disables the colour and shape toggle groups uniformly without changing the shared picker API. */}
+        {hasLook && (
+          <fieldset
+            disabled={disabled}
+            className="flex flex-wrap items-center gap-x-4 gap-y-3"
+          >
+            {shape && setShape && (
+              <MarkShapePicker shape={shape} onChange={setShape} />
+            )}
+            {color && setColor && (
+              <MarkColorPicker color={color} onChange={setColor} />
+            )}
+          </fieldset>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!canSave || !note.trim()}>
+          <Button type="submit" disabled={disabled || !canSave || !note.trim()}>
             Mentés
           </Button>
           <Button type="button" variant="outline" onClick={onCancel}>

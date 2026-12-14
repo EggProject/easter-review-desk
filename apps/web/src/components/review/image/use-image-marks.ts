@@ -74,6 +74,10 @@ export function useImageMarks(
     clearDraft()
   }
 
+  function forget(id: string) {
+    acknowledgedRef.current.delete(id)
+  }
+
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
     if (!rect) return
     bumpDraft()
@@ -153,6 +157,7 @@ export function useImageMarks(
     drawing,
     saving,
     toggleDrawing,
+    forget,
     canDraw,
     canToggleVisible,
     selectedId,

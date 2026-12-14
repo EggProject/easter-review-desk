@@ -1,18 +1,17 @@
 import {
   useCallback,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Textarea } from "@/components/ui/textarea"
-import { MarkColorPicker } from "@/components/review/marks/mark-color-picker"
-import { MarkShapePicker } from "@/components/review/marks/mark-shape-picker"
-import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"
+import {
+  MarkActionsProvider,
+  useMarkActions,
+  type MarkActions,
+} from "@/components/review/marks/mark-actions"
+import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
   ImageToolbar,
@@ -99,7 +98,6 @@ function ImageDraft({
   spacerRef: RefObject<number>
   applySpacer: (nextSpacer: number) => void
 }) {
-  const noteId = useId()
   const cardRef = useRef<HTMLDivElement>(null)
   const focusNote = useCallback(
     (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true }),
@@ -207,72 +205,26 @@ function ImageDraft({
         <CardTitle>{`${draftSide.label} · ${String(width)} px`}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form
-          className="flex scroll-mb-4 flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!marks.saving && marks.draft?.note.trim()) {
-              void marks.save().then((saved) => {
-                if (saved) restoreFocus()
-              })
-            }
+        <PictureMarkForm
+          noteRef={focusNote}
+          color={marks.draft.color}
+          setColor={marks.setColor}
+          shape={marks.draft.shape}
+          setShape={marks.setShape}
+          note={marks.draft.note}
+          setNote={marks.setNote}
+          disabled={marks.saving}
+          canSave={!marks.saving}
+          onSave={() => {
+            void marks.save().then((saved) => {
+              if (saved) restoreFocus()
+            })
           }}
-        >
-          <FieldGroup>
-            <Field data-disabled={marks.saving || undefined}>
-              <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>
-              <Textarea
-                ref={focusNote}
-                id={noteId}
-                disabled={marks.saving}
-                value={marks.draft.note}
-                onChange={(event) => {
-                  marks.setNote(event.target.value)
-                }}
-                onKeyDown={(event) => {
-                  cancelNoteOnEscape(event, () => {
-                    restoreFocus()
-                    marks.toggleDrawing(false)
-                  })
-                }}
-              />
-            </Field>
-          </FieldGroup>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            {/* Fieldset disables the colour and shape toggle groups uniformly without changing the shared picker API. */}
-            <fieldset
-              disabled={marks.saving}
-              className="flex flex-wrap items-center gap-x-4 gap-y-3"
-            >
-              <MarkShapePicker
-                shape={marks.draft.shape}
-                onChange={marks.setShape}
-              />
-              <MarkColorPicker
-                color={marks.draft.color}
-                onChange={marks.setColor}
-              />
-            </fieldset>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                disabled={marks.saving || !marks.draft.note.trim()}
-              >
-                Mentés
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  restoreFocus()
-                  marks.toggleDrawing(false)
-                }}
-              >
-                Mégse
-              </Button>
-            </div>
-          </div>
-        </form>
+          onCancel={() => {
+            restoreFocus()
+            marks.toggleDrawing(false)
+          }}
+        />
       </CardContent>
     </Card>
   )
@@ -287,19 +239,32 @@ function ImageList({
   sides: Side[]
   marks: ImageMarks
 }) {
+  const outerActions = useMarkActions()
+  // A saved mark whose delete goes out here must stop being retained before the delete's refresh arrives.
+  const actions: MarkActions = {
+    updateMark: (reviewId, markerId, change) => {
+      outerActions.updateMark(reviewId, markerId, change)
+    },
+    deleteMark: (reviewId, markerId) => {
+      marks.forget(markerId)
+      outerActions.deleteMark(reviewId, markerId)
+    },
+  }
   const rows = sides
     .flatMap((side) =>
       marks.bySide[side.id].map((marker) => ({ marker, label: side.label }))
     )
     .sort((a, b) => a.marker.n - b.marker.n)
   return (
-    <PictureMarkList
-      rows={rows}
-      selectedId={marks.selectedId}
-      onSelect={marks.select}
-      emptyText="Ezen a szélességen nincs jelölés"
-      editReviewId={review.status === "waiting-user" ? review.id : undefined}
-    />
+    <MarkActionsProvider actions={actions}>
+      <PictureMarkList
+        rows={rows}
+        selectedId={marks.selectedId}
+        onSelect={marks.select}
+        emptyText="Ezen a szélességen nincs jelölés"
+        editReviewId={review.status === "waiting-user" ? review.id : undefined}
+      />
+    </MarkActionsProvider>
   )
 }
 
