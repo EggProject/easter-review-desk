@@ -26,6 +26,7 @@ const expectedRoutes = [
   "PATCH /api/submissions/{submissionId}/assignment",
   "POST /api/tasks",
   "GET /api/tasks/{taskId}",
+  "POST /api/tasks/{taskId}/cancel",
 ]
 
 const methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const

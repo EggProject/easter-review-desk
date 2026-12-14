@@ -3,7 +3,7 @@ import { join } from "node:path"
 import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import type { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
-import { Effect, FileSystem, Struct } from "effect"
+import { DateTime, Effect, FileSystem, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { IntakeFolder } from "../intake/save.ts"
 import { markAppearance } from "./appearance.ts"
@@ -25,16 +25,17 @@ export const saveMark = Effect.fnUntraced(function* (reviewId: string, input: Sa
     const target = yield* resolveTarget(round, input)
     const n = yield* nextMarkNumber(reviewId)
     const id = randomUUID()
+    const agentAt = input.author === "agent" ? DateTime.formatIso(yield* DateTime.now) : undefined
     const write = (picture?: MarkPicture, name?: string) => {
       const marker = {
-        ...Struct.omit(input, ["kind", "color", "shape", "picture", "htmlPage"]), id, n, author: "user", note,
+        ...Struct.omit(input, ["kind", "color", "shape", "picture", "htmlPage"]), id, n, note,
         ...markAppearance(input.kind, input),
         ...(target.type === "html" ? { htmlPage: target.htmlPage } : {}),
         ...(picture === undefined ? {} : { picture }),
       } satisfies MarkerResponse
       return sql`
         INSERT INTO review_mark (id, review_id, round, n, marker, capture)
-        VALUES (${id}, ${reviewId}, ${round.n}, ${n}, ${encodeMark(marker)}, ${name ?? null})
+        VALUES (${id}, ${reviewId}, ${round.n}, ${n}, ${encodeMark(marker, agentAt)}, ${name ?? null})
       `.pipe(Effect.as(marker))
     }
 

@@ -17,7 +17,7 @@ export const readWritableMark = Effect.fnUntraced(function* (reviewId: string, m
   const row = marks.find(({ marker }) => marker.id === markerId)
   if (uploaded || row !== undefined) {
     if (item.status !== "waiting-user") return yield* new MarkRefusal({ reason: "status" })
-    if (uploaded) return yield* new MarkRefusal({ reason: "author" })
+    if (uploaded || row?.marker.author === "agent") return yield* new MarkRefusal({ reason: "author" })
   }
   if (row === undefined) return yield* new MissingMark({ markerId })
   return { ...row, kind: item.kind }

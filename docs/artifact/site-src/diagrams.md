@@ -129,15 +129,16 @@ flowchart TD
 flowchart TD
     A["review_follow hívás"] --> B{"A tétel létezik?"}
     B -->|nem| X(["Hiba az okkal"])
-    B -->|igen| C{"Van válaszod, amelyet az agent még nem kapott meg?"}
+    B -->|igen| C{"Van döntés az aktuális körről vagy az agent utolsó műveleténél újabb tulajdonosi megjegyzés?"}
     C -->|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])
     C -->|nem| Q{"A hívás lehet feladat?"}
     Q -->|nem| S(["Azonnal visszaadja: még rád vár"])
-    Q -->|igen| T["Feladattal válaszol, a hívás azonnal visszatér"]
+    Q -->|igen| T["A meglévő élő feladatot vagy egy új feladatot ad vissza"]
     T --> E{"Mi történik közben?"}
     E -->|"döntesz, vagy megjegyzést írsz"| F(["A feladat lezárul, az agent megkapja a válaszodat"])
     E -->|az agent visszavonja a tételt| G(["A feladat lezárul: a tétel vissza lett vonva"])
     E -->|valaki leállítja a feladatot| H(["A követés megszűnik, a tétel rád vár tovább"])
+    E -->|az agent új kört küld| N(["A régi feladat lezárul, eredménye megmarad"])
 ```
 
 ## follow-resume

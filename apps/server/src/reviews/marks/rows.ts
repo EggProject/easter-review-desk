@@ -4,8 +4,12 @@ import { SqlClient } from "effect/sql"
 
 const MarkerData = Schema.fromJsonString(Schema.Struct({
   ...Struct.omit(MarkerResponse.fields, ["id", "n", "author"]),
+  author: Schema.optional(Schema.Literal("agent")),
+  agentAt: Schema.optional(Schema.String),
 }))
-export const encodeMark = Schema.encodeSync(MarkerData)
+const encode = Schema.encodeSync(MarkerData)
+export const encodeMark = ({ author, ...marker }: MarkerResponse, agentAt?: string) =>
+  encode({ ...marker, ...(author === "agent" ? { author, agentAt } : {}) })
 const decodeRows = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
   id: Schema.String,
   n: Schema.Int,
@@ -21,7 +25,8 @@ export const readOwnMarkRows = Effect.fnUntraced(function* (reviewId: string, ro
     SELECT id, n, round, marker, capture FROM review_mark
     WHERE review_id = ${reviewId} ${scope} ORDER BY n
   `).map(({ id, n, round, marker, capture }) => ({
-    round, capture, marker: { ...marker, id, n, author: "user" } satisfies MarkerResponse,
+    round, capture,
+    marker: { ...Struct.omit(marker, ["agentAt"]), id, n, author: marker.author ?? "user" } satisfies MarkerResponse,
   }))
 })
 

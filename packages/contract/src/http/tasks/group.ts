@@ -1,7 +1,8 @@
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
-import { FollowRequest, FollowResponse, Task, TaskParams } from "./tasks.ts"
+import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api"
+import { ClosedTask, FollowRequest, FollowResponse, Task, TaskParams } from "./tasks.ts"
 
 export const TasksGroup = HttpApiGroup.make("tasks").add(
-  HttpApiEndpoint.post("follow", "/", { payload: FollowRequest, success: FollowResponse }),
-  HttpApiEndpoint.get("read", "/:taskId", { params: TaskParams, success: Task }),
+  HttpApiEndpoint.post("follow", "/", { payload: FollowRequest, success: FollowResponse, error: HttpApiError.NotFound }),
+  HttpApiEndpoint.get("read", "/:taskId", { params: TaskParams, success: Task, error: HttpApiError.NotFound }),
+  HttpApiEndpoint.post("cancel", "/:taskId/cancel", { params: TaskParams, success: ClosedTask, error: HttpApiError.NotFound }),
 ).prefix("/api/tasks")

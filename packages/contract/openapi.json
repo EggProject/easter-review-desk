@@ -12367,6 +12367,16 @@
               }
             },
             "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
           }
         },
         "security": [],
@@ -12709,6 +12719,329 @@
               }
             },
             "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
+          }
+        },
+        "security": [],
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{taskId}/cancel": {
+      "post": {
+        "operationId": "tasks.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "null"
+                        },
+                        "pollInterval": {
+                          "enum": [
+                            30000
+                          ],
+                          "type": "number"
+                        },
+                        "result": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "comments": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "author": {
+                                        "enum": [
+                                          "agent",
+                                          "user"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "author",
+                                      "text",
+                                      "at"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "decision": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "issueKey": {
+                                      "type": "string"
+                                    },
+                                    "note": {
+                                      "type": "string"
+                                    },
+                                    "optionId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "optionLabel": {
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "accepted",
+                                        "accepted-with-changes",
+                                        "rejected"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "reviewId": {
+                                      "type": "string"
+                                    },
+                                    "reviewTitle": {
+                                      "type": "string"
+                                    },
+                                    "sessionId": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "reviewId",
+                                    "reviewTitle",
+                                    "issueKey",
+                                    "sessionId",
+                                    "outcome",
+                                    "optionLabel",
+                                    "note",
+                                    "at"
+                                  ],
+                                  "type": "object"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "decided"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "comments",
+                                "decision"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "comments": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string"
+                                      },
+                                      "author": {
+                                        "enum": [
+                                          "agent",
+                                          "user"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "author",
+                                      "text",
+                                      "at"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "waiting-user",
+                                    "waiting-agent",
+                                    "superseded"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "comments"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "status": {
+                                  "enum": [
+                                    "withdrawn"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "completed"
+                          ],
+                          "type": "string"
+                        },
+                        "taskId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "taskId",
+                        "title",
+                        "createdAt",
+                        "expiresAt",
+                        "pollInterval",
+                        "status",
+                        "result"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "null"
+                        },
+                        "pollInterval": {
+                          "enum": [
+                            30000
+                          ],
+                          "type": "number"
+                        },
+                        "result": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "status": {
+                              "enum": [
+                                "stopped"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ],
+                          "type": "object"
+                        },
+                        "status": {
+                          "enum": [
+                            "cancelled"
+                          ],
+                          "type": "string"
+                        },
+                        "taskId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "taskId",
+                        "title",
+                        "createdAt",
+                        "expiresAt",
+                        "pollInterval",
+                        "status",
+                        "result"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
           }
         },
         "security": [],

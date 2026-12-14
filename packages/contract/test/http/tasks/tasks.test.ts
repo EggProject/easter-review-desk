@@ -6,7 +6,7 @@ import { expect } from "vitest"
 import { Review } from "../../../src/domain/review.ts"
 import { UploadResponse } from "../../../src/http/reviews/responses.ts"
 import { ArrivalResult, FollowResult } from "../../../src/http/tasks/results.ts"
-import { FollowResponse, Task, WorkingTask } from "../../../src/http/tasks/tasks.ts"
+import { ClosedTask, FollowResponse, Task, WorkingTask } from "../../../src/http/tasks/tasks.ts"
 import { TasksGroup } from "../../../src/http/tasks/group.ts"
 import samples from "./samples.json"
 
@@ -24,16 +24,21 @@ it.effect("preserves an immediate comment and the result of an older task", () =
   expect(old.taskId).not.toBe(newer.taskId)
 }))
 
-it.effect("reads old and new follows by their separate identifiers over typed HTTP", () => {
+it.effect("reads separate follow IDs and cancels the replacement by ID over typed HTTP", () => {
   const api = HttpApi.make("desk").add(TasksGroup)
   const handlers = HttpApiBuilder.group(api, "tasks", (group) => group
     .handle("follow", () => Effect.succeed(Schema.decodeUnknownSync(FollowResponse)(samples.immediate)))
-    .handle("read", ({ params }) => Effect.succeed(Schema.decodeUnknownSync(Task)(params.taskId === "task-1" ? samples.commentClosed : samples.secondWorking))))
+    .handle("read", ({ params }) => Effect.succeed(Schema.decodeUnknownSync(Task)(params.taskId === "task-1" ? samples.commentClosed : samples.secondWorking)))
+    .handle("cancel", ({ params }) => {
+      expect(params).toStrictEqual(samples.cancelParams)
+      return Effect.succeed(Schema.decodeUnknownSync(ClosedTask)(samples.stopped))
+    }))
   return Effect.gen(function*() {
     const client = yield* HttpApiTest.groups(api, ["tasks"])
     expect(yield* client.tasks.follow({ payload: { reviewId: "r-round" } })).toStrictEqual(samples.immediate)
     expect(yield* client.tasks.read({ params: { taskId: "task-1" } })).toStrictEqual(samples.commentClosed)
     expect(yield* client.tasks.read({ params: { taskId: "task-2" } })).toStrictEqual(samples.secondWorking)
+    expect(yield* client.tasks.cancel({ params: samples.cancelParams })).toStrictEqual(samples.stopped)
   }).pipe(Effect.provide(Layer.mergeAll(handlers, HttpServer.layerServices)))
 })
 
