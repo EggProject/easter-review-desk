@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.1.0 (2026-12-14)
+
+
+### Features
+
+* **extension:** mark a live page from the chrome side panel ([#64](https://github.com/EggProject/easter-review-desk-mcp/issues/64)) ([3b87f26](https://github.com/EggProject/easter-review-desk-mcp/commit/3b87f26a37754a3e7f25308b9e49633caea50532))
+* **server:** read the desk state, items and decisions ([#32](https://github.com/EggProject/easter-review-desk-mcp/issues/32)) ([323fc5e](https://github.com/EggProject/easter-review-desk-mcp/commit/323fc5e338187639c47791cfd92c45af6959bebf))
+* **server:** serve html bundles from their own sandboxed address ([#54](https://github.com/EggProject/easter-review-desk-mcp/issues/54)) ([83af351](https://github.com/EggProject/easter-review-desk-mcp/commit/83af351a10ef22097785e831009e8fd7b684bf2d))
+* **server:** stream the desk state and publish saved changes ([#34](https://github.com/EggProject/easter-review-desk-mcp/issues/34)) ([d482303](https://github.com/EggProject/easter-review-desk-mcp/commit/d4823039ba385f4f1b9b7f5dc4798b01445f611c))
+* **web:** draw numbered picture marks with colour and shape ([#45](https://github.com/EggProject/easter-review-desk-mcp/issues/45)) ([7f2e955](https://github.com/EggProject/easter-review-desk-mcp/commit/7f2e955b7d045be92dceeb61f983b1794d1f53e7))
+* **web:** port the decision panel and record decisions ([#41](https://github.com/EggProject/easter-review-desk-mcp/issues/41)) ([9bfb82f](https://github.com/EggProject/easter-review-desk-mcp/commit/9bfb82ffc74e2e1345b3ecff153eb5ea6c4c0c29))
+* **web:** show word level text diffs and mark exact passages ([#48](https://github.com/EggProject/easter-review-desk-mcp/issues/48)) ([f95a93f](https://github.com/EggProject/easter-review-desk-mcp/commit/f95a93fb9a8573c2936282ef5e27fe4bd812a912))
+
+
+### Bug Fixes
+
+* **extension:** draw live page marks with the shared mark engine ([#64](https://github.com/EggProject/easter-review-desk-mcp/issues/64)) ([46f96ea](https://github.com/EggProject/easter-review-desk-mcp/commit/46f96ea6720bc82f773adf6a29b15237fb90a5f0))
+* **extension:** hold live page input while a picture waits ([#64](https://github.com/EggProject/easter-review-desk-mcp/issues/64)) ([c773273](https://github.com/EggProject/easter-review-desk-mcp/commit/c773273304c9000a90622a6a608a0fad9255e172))
+* **release:** merge with rebase so no older commit skips a release ([#82](https://github.com/EggProject/easter-review-desk-mcp/issues/82)) ([cb813a8](https://github.com/EggProject/easter-review-desk-mcp/commit/cb813a8d1c526572ca8bc9ec78dace754227cef1))
+* **release:** start the release history clean at 0.0.0 ([#82](https://github.com/EggProject/easter-review-desk-mcp/issues/82)) ([9cf1a53](https://github.com/EggProject/easter-review-desk-mcp/commit/9cf1a53aeb5f228495ba05d95f893641c425d105))
+* **server:** end leading comments as the html tokenizer does ([#54](https://github.com/EggProject/easter-review-desk-mcp/issues/54)) ([855cb8c](https://github.com/EggProject/easter-review-desk-mcp/commit/855cb8cda592609b0f87538ef8c828b1242539ca))
+* **server:** keep the doctype first after bogus comments ([#54](https://github.com/EggProject/easter-review-desk-mcp/issues/54)) ([3d34ac1](https://github.com/EggProject/easter-review-desk-mcp/commit/3d34ac1afbc00e9f9fa9265622e3d048c6a1870a))
+* **server:** type check the frame bootstrap, keep doctype first ([#54](https://github.com/EggProject/easter-review-desk-mcp/issues/54)) ([2898681](https://github.com/EggProject/easter-review-desk-mcp/commit/28986813b8808056fd7f62314af7f8d773800cbb))
+* **test-kit:** drop the headless launch leftovers ([#141](https://github.com/EggProject/easter-review-desk-mcp/issues/141)) ([ae729a0](https://github.com/EggProject/easter-review-desk-mcp/commit/ae729a056c3854daa1b2dc92296eef1ea52bb2ce))
+* **test-kit:** run every browser suite in headed chrome ([#141](https://github.com/EggProject/easter-review-desk-mcp/issues/141)) ([2786155](https://github.com/EggProject/easter-review-desk-mcp/commit/27861555dec85ac4f996b44a98c2c6bc33116127))
+* **test-kit:** start the image marks service with startService ([#45](https://github.com/EggProject/easter-review-desk-mcp/issues/45)) ([3b86110](https://github.com/EggProject/easter-review-desk-mcp/commit/3b86110dc7de5bb06776d67d6e82f38054e5e306))
+* **web:** edit and delete own text marks as the prototype ([#48](https://github.com/EggProject/easter-review-desk-mcp/issues/48)) ([c430d81](https://github.com/EggProject/easter-review-desk-mcp/commit/c430d81f17512c9ff0e5165cda13c507ae478454))
+* **web:** update the decided item and trim notes in the panel ([#41](https://github.com/EggProject/easter-review-desk-mcp/issues/41)) ([b764f4e](https://github.com/EggProject/easter-review-desk-mcp/commit/b764f4ea9c9bc468d3c07e9cad6600f3e81bd25d))
