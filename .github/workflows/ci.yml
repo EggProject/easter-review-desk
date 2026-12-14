@@ -4,6 +4,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      base:
+        description: Base commit SHA to compare the head against
+        required: true
+        type: string
 
 concurrency:
   group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || format('ci-{0}', github.event.pull_request.number || github.run_id) }}
@@ -33,19 +38,59 @@ jobs:
         with:
           node-version: '26.13.1'
 
-      - run: bun install --frozen-lockfile
-      - run: bunx turbo ls
-      - run: bun run build
-      - run: bun run test
-      - run: bun run typecheck
-      - run: bun run lint
-      - run: bun run test:quality
-
-      - name: Prototype gates
-        working-directory: docs/prototype
+      - name: Resolve the comparison range
+        id: range
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          DISPATCH_BASE: ${{ inputs.base }}
         run: |
-          npm ci
-          npm run typecheck
-          npm run lint
-          npm test
-          npm run build
+          base="${PR_BASE:-$DISPATCH_BASE}"
+          head="${PR_HEAD:-$GITHUB_SHA}"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "Comparing $base...$head"
+
+      - name: Plan the affected work
+        id: plan
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          plan="$(bun run .github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
+          printf '%s\n' "$plan"
+          install="$(printf '%s\n' "$plan" | sed -n 's/^install //p')"
+          checks="$(printf '%s\n' "$plan" | sed -n 's/^check //p' | paste -sd' ' -)"
+          echo "install=$install" >> "$GITHUB_OUTPUT"
+          echo "checks=$checks" >> "$GITHUB_OUTPUT"
+
+      - name: Install the dependencies
+        if: steps.plan.outputs.install == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Select the affected tasks
+        id: select
+        if: steps.plan.outputs.install == 'true'
+        env:
+          TURBO_SCM_BASE: ${{ steps.range.outputs.base }}
+          TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          bun run .github/scripts/affected/select.ts "$TURBO_SCM_BASE" "$TURBO_SCM_HEAD" > tasks.txt
+          cat tasks.txt
+          echo "tasks=$(sed -n 's/^task //p' tasks.txt | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
+
+      - name: Run the affected tasks
+        if: steps.select.outputs.tasks != ''
+        env:
+          TURBO_SCM_BASE: ${{ steps.range.outputs.base }}
+          TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
+        # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
+        run: |
+          bunx turbo run build --affected
+          bunx turbo run test --affected
+          bunx turbo run typecheck --affected
+          bunx turbo run lint --affected
+
+      - name: Run the affected root checks
+        if: steps.plan.outputs.checks != ''
+        run: bun run .github/scripts/check/run.ts ${{ steps.plan.outputs.checks }}
