@@ -4,11 +4,21 @@ import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { assertGoldenJson } from "@easter-review-desk-mcp/test-kit/effect/golden-json"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
-import { ImageService } from "../../../src/media/images/service.ts"
+import sharp from "sharp"
+import { ImageDecodeError, ImageService } from "../../../src/media/images/service.ts"
 import { withStore } from "../../storage/fixtures.ts"
-import { decodePixels, gridPixel, gridWidth, renderGridPng } from "./grid.ts"
+import { decodePixels, gridHeight, gridPixel, gridRaw, gridWidth, renderGridPng } from "./grid.ts"
 
 const interior = { left: 10, top: 20, width: 4, height: 3 } as const
+
+const renderJpeg = async (): Promise<Uint8Array> =>
+  sharp(gridRaw(), { raw: { width: gridWidth, height: gridHeight, channels: 4 } }).jpeg().toBuffer()
+
+const renderRotatedJpeg = async (): Promise<Uint8Array> =>
+  sharp(gridRaw(), { raw: { width: gridWidth, height: gridHeight, channels: 4 } })
+    .withMetadata({ orientation: 6 })
+    .jpeg()
+    .toBuffer()
 
 it.effect("measures a 400 by 300 grid", () =>
   Effect.gen(function* () {
@@ -63,3 +73,40 @@ it.effect("cuts the bottom right pixel to the source pixel", () =>
     expect(Array.from(result.decoded.rgba)).toEqual(gridPixel(399, 299))
     expect(Array.from(result.decoded.rgba)).toEqual(sourcePixel)
   })))
+
+it.effect("measures an EXIF-rotated picture as the browser shows it", () =>
+  Effect.gen(function* () {
+    const jpeg = yield* Effect.promise(renderRotatedJpeg)
+    const images = yield* ImageService
+    const size = yield* images.measure(jpeg)
+    expect(size).toEqual({ width: gridHeight, height: gridWidth })
+  }).pipe(Effect.provide(ImageService.layer)))
+
+it.effect("cuts an area that exists only in the oriented picture", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const jpeg = yield* Effect.promise(renderRotatedJpeg)
+    const stored = yield* Effect.promise(() => decodePixels(jpeg))
+    const storedIndex = (299 * gridWidth + 300) * 4
+    const orientedPixel = Array.from(stored.rgba.slice(storedIndex, storedIndex + 4))
+    const result = yield* withStore(folder, Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const images = yield* ImageService
+      const crop = yield* images.crop(folder, jpeg, { left: 0, top: 300, width: 1, height: 1 })
+      const bytes = yield* fs.readFile(join(folder, "media", crop.name))
+      const decoded = yield* Effect.promise(() => decodePixels(bytes))
+      return { crop, decoded }
+    }).pipe(Effect.provide(ImageService.layer)))
+    expect(result.decoded.width).toBe(1)
+    expect(result.decoded.height).toBe(1)
+    expect(Array.from(result.decoded.rgba)).toEqual(orientedPixel)
+  })))
+
+it.effect("refuses broken pixel data when measuring", () =>
+  Effect.gen(function* () {
+    const whole = yield* Effect.promise(renderJpeg)
+    const broken = whole.subarray(0, Math.floor(whole.length * 0.8))
+    const images = yield* ImageService
+    const error = yield* Effect.flip(images.measure(broken))
+    expect(error).toBeInstanceOf(ImageDecodeError)
+  }).pipe(Effect.provide(ImageService.layer)))

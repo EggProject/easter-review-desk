@@ -24,13 +24,16 @@ const describe = (cause: unknown) => cause instanceof Error ? cause.message : St
 const decodeError = (cause: unknown) => new ImageDecodeError({ message: describe(cause) })
 
 const measure = Effect.fn("images.measure")(function* (bytes: Uint8Array) {
-  const metadata = yield* Effect.tryPromise({ try: () => sharp(bytes).metadata(), catch: decodeError })
-  return { width: metadata.width, height: metadata.height }
+  const { info } = yield* Effect.tryPromise({
+    try: () => sharp(bytes).autoOrient().raw().toBuffer({ resolveWithObject: true }),
+    catch: decodeError,
+  })
+  return { width: info.width, height: info.height }
 })
 
 const encodeCrop = (bytes: Uint8Array, area: PixelArea) =>
   Effect.tryPromise({
-    try: () => sharp(bytes).extract(area).png().toBuffer(),
+    try: () => sharp(bytes).autoOrient().extract(area).png().toBuffer(),
     catch: decodeError,
   })
 

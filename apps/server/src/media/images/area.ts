@@ -18,16 +18,16 @@ export class CropAreaError extends Schema.TaggedError<CropAreaError>()("CropArea
 }) {}
 
 export const validateArea = Effect.fnUntraced(function* (area: PixelArea, size: PictureSize) {
-  if (area.width <= 0 || area.height <= 0) {
-    return yield* new CropAreaError({
-      reason: "Empty",
-      message: `The crop area must have a positive width and height, got ${String(area.width)} by ${String(area.height)}`,
-    })
-  }
   if (![area.left, area.top, area.width, area.height].every(Number.isSafeInteger)) {
     return yield* new CropAreaError({
       reason: "Fractional",
       message: "The crop area must be whole pixels",
+    })
+  }
+  if (area.width <= 0 || area.height <= 0) {
+    return yield* new CropAreaError({
+      reason: "Empty",
+      message: `The crop area must have a positive width and height, got ${String(area.width)} by ${String(area.height)}`,
     })
   }
   if (area.left < 0 || area.top < 0 || area.left + area.width > size.width || area.top + area.height > size.height) {

@@ -2,11 +2,15 @@ import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
+import sharp from "sharp"
 import type { PixelArea } from "../../../src/media/images/area.ts"
 import { CropAreaError } from "../../../src/media/images/area.ts"
 import { ImageDecodeError, ImageService } from "../../../src/media/images/service.ts"
 import { withStore } from "../../storage/fixtures.ts"
-import { renderGridPng } from "./grid.ts"
+import { gridHeight, gridRaw, gridWidth, renderGridPng } from "./grid.ts"
+
+const renderJpeg = async (): Promise<Uint8Array> =>
+  sharp(gridRaw(), { raw: { width: gridWidth, height: gridHeight, channels: 4 } }).jpeg().toBuffer()
 
 const refusal = (folder: string, bytes: Uint8Array, area: PixelArea) =>
   withStore(folder, Effect.gen(function* () {
@@ -54,5 +58,24 @@ it.effect("rejects an area outside the picture and publishes nothing", () =>
     const png = yield* Effect.promise(renderGridPng)
     const { error, entries } = yield* refusal(folder, png, { left: 399, top: 299, width: 2, height: 1 })
     expectAreaError(error, "Outside")
+    expect(entries).toEqual([])
+  })))
+
+it.effect("rejects a negative fractional area and publishes nothing", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const png = yield* Effect.promise(renderGridPng)
+    const { error, entries } = yield* refusal(folder, png, { left: 0, top: 0, width: -0.5, height: 1 })
+    expectAreaError(error, "Fractional")
+    expect(entries).toEqual([])
+  })))
+
+it.effect("rejects broken pixel data and publishes nothing", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const whole = yield* Effect.promise(renderJpeg)
+    const broken = whole.subarray(0, Math.floor(whole.length * 0.8))
+    const { error, entries } = yield* refusal(folder, broken, { left: 0, top: 0, width: 4, height: 3 })
+    expect(error).toBeInstanceOf(ImageDecodeError)
     expect(entries).toEqual([])
   })))
