@@ -84,7 +84,12 @@ jobs:
         env:
           TURBO_SCM_BASE: ${{ steps.range.outputs.base }}
           TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
-        run: bunx turbo run lint typecheck test build --affected
+        # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
+        run: |
+          bunx turbo run build --affected
+          bunx turbo run test --affected
+          bunx turbo run typecheck --affected
+          bunx turbo run lint --affected
 
       - name: Run the affected root checks
         if: steps.plan.outputs.checks != ''
