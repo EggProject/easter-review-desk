@@ -203,6 +203,26 @@ export const ITEMS: ReadonlyArray<FixtureItem> = [
     createdAt: "2026-05-14T10:48:00.000Z",
     meta: text("Cím betűmérete", "Jó a cím betűmérete?", "Terméklista"),
   },
+  {
+    name: "r-held-decision",
+    createdAt: "2026-05-14T10:49:00.000Z",
+    meta: text("Kártya árnyéka", "Jó a kártya árnyéka?", "Terméklista"),
+  },
+  {
+    name: "r-held-decision-next",
+    createdAt: "2026-05-14T10:50:00.000Z",
+    meta: text("Kezdőlap gomb", "Jó a kezdőlap gomb?", "Terméklista"),
+  },
+  {
+    name: "r-unreadable-decision",
+    createdAt: "2026-05-14T10:51:00.000Z",
+    meta: text("Lábléc szövege", "Jó a lábléc szövege?", "Terméklista"),
+  },
+  {
+    name: "r-unreadable-comment",
+    createdAt: "2026-05-14T10:52:00.000Z",
+    meta: text("Sorok távolsága", "Jó a sorok távolsága?", "Terméklista"),
+  },
 ]
 
 export const SETS: Readonly<Record<string, ReadonlyArray<string>>> = {
@@ -218,6 +238,9 @@ export const SETS: Readonly<Record<string, ReadonlyArray<string>>> = {
   refusalDecision: ["r-refusal-decision"],
   refusalComment: ["r-refusal-comment"],
   heldComment: ["r-held-comment"],
+  heldDecision: ["r-held-decision", "r-held-decision-next"],
+  unreadableDecision: ["r-unreadable-decision"],
+  unreadableComment: ["r-unreadable-comment"],
 }
 
 export const AGENT_COMMENT = "A kártya alja 1280 képponton lecsúszik."

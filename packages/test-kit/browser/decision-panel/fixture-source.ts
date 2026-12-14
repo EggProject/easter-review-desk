@@ -62,9 +62,9 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(clock: string): string {
   return `import { useEffect, useState } from "react"
+import { AppProviders } from "@/App"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
 import {
   LeaveGuardProvider,
   useLeaveGuard,
@@ -75,8 +75,6 @@ import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { Toaster } from "@/components/ui/toast"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
@@ -172,15 +170,11 @@ export function FixtureRoot() {
   if (!initialState) return null
   return (
     <DeskProvider initialState={initialState}>
-      <TooltipProvider>
-        <Toaster>
-          <LeaveGuardProvider>
-            <InboxFilterProvider>
-              <FixtureShell />
-            </InboxFilterProvider>
-          </LeaveGuardProvider>
-        </Toaster>
-      </TooltipProvider>
+      <AppProviders>
+        <LeaveGuardProvider>
+          <FixtureShell />
+        </LeaveGuardProvider>
+      </AppProviders>
     </DeskProvider>
   )
 }

@@ -119,18 +119,20 @@ function DecisionButtons({
   acceptedProblem,
   changesProblem,
   rejectedProblem,
+  sending,
   decide,
 }: {
   acceptedProblem: ReturnType<typeof decisionProblem>
   changesProblem: ReturnType<typeof decisionProblem>
   rejectedProblem: ReturnType<typeof decisionProblem>
+  sending: boolean
   decide: (outcome: Outcome) => void
 }) {
   const { state } = useLeaveGuard()
   return (
     <div className="flex flex-wrap gap-2">
       <Button
-        disabled={state !== "free" || !!acceptedProblem}
+        disabled={state !== "free" || sending || !!acceptedProblem}
         onClick={() => {
           decide("accepted")
         }}
@@ -139,7 +141,7 @@ function DecisionButtons({
       </Button>
       <Button
         variant="outline"
-        disabled={state !== "free" || !!changesProblem}
+        disabled={state !== "free" || sending || !!changesProblem}
         onClick={() => {
           decide("accepted-with-changes")
         }}
@@ -148,7 +150,7 @@ function DecisionButtons({
       </Button>
       <Button
         variant="destructive"
-        disabled={state !== "free" || !!rejectedProblem}
+        disabled={state !== "free" || sending || !!rejectedProblem}
         onClick={() => {
           decide("rejected")
         }}
@@ -163,7 +165,7 @@ function DecisionForm({ review }: { review: Review }) {
   const [note, setNote] = useState("")
   const noteId = useId()
   const { optionId } = useReviewDraft()
-  const record = useRecordDecision(review.id, note)
+  const { record, sending } = useRecordDecision(review.id, note)
   const option = review.options.find((item) => item.id === optionId)
   const acceptedProblem = decisionProblem(review, {
     outcome: "accepted",
@@ -210,6 +212,7 @@ function DecisionForm({ review }: { review: Review }) {
         acceptedProblem={acceptedProblem}
         changesProblem={changesProblem}
         rejectedProblem={rejectedProblem}
+        sending={sending}
         decide={decide}
       />
       <DecisionHint missingOption={missingOption} missingNote={missingNote} />

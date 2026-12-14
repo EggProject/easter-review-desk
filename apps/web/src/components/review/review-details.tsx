@@ -34,6 +34,7 @@ import { useDesk } from "@/lib/desk-context"
 import { waitingLabel } from "@/lib/review-logic"
 import type { Review } from "@/lib/types"
 import { outcomeLabel } from "./review-decision"
+import { refusalError } from "./use-record-decision"
 
 const decodeComment = Schema.decodeUnknownSync(Comment)
 
@@ -47,8 +48,7 @@ async function postComment(reviewId: string, text: string): Promise<Comment> {
       body: JSON.stringify(request),
     }
   )
-  if (!response.ok)
-    throw new Error(`The comment was refused: ${String(response.status)}`)
+  if (!response.ok) throw await refusalError("comment", response)
   const body: unknown = await response.json()
   return decodeComment(body)
 }

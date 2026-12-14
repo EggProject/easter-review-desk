@@ -1,7 +1,8 @@
-import { useEffect, useId } from "react"
-import { Schema } from "effect"
+import { useEffect, useId, useRef, useState } from "react"
+import { Option, Schema } from "effect"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { DecisionRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
@@ -9,6 +10,22 @@ import { sortReviews } from "@/lib/review-logic"
 import type { DeskState, Screen } from "@/lib/types"
 
 const decodeDecision = Schema.decodeUnknownSync(Decision)
+const decodeRefused = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Refused)
+)
+
+export async function refusalError(
+  subject: "decision" | "comment",
+  response: Response
+): Promise<Error> {
+  const refused = decodeRefused(await response.text())
+  const reason = Option.isSome(refused) ? refused.value.reason : undefined
+  const detail =
+    reason === undefined
+      ? String(response.status)
+      : `${reason} (${String(response.status)})`
+  return new Error(`The ${subject} was refused: ${detail}`)
+}
 
 async function postDecision(
   reviewId: string,
@@ -22,8 +39,7 @@ async function postDecision(
       body: JSON.stringify(request),
     }
   )
-  if (!response.ok)
-    throw new Error(`The decision was refused: ${String(response.status)}`)
+  if (!response.ok) throw await refusalError("decision", response)
   const body: unknown = await response.json()
   return decodeDecision(body)
 }
@@ -43,10 +59,15 @@ function screenAfterDecision(state: DeskState, reviewId: string): Screen {
 export function useRecordDecision(
   reviewId: string,
   note: string
-): (request: DecisionRequest, optionLabel: string) => void {
+): {
+  record: (request: DecisionRequest, optionLabel: string) => void
+  sending: boolean
+} {
   const { state, applyDecision } = useDesk()
   const { store, openScreen } = useLeaveGuard()
   const noteReport = useId()
+  const [sending, setSending] = useState(false)
+  const inFlight = useRef(false)
   // The buttons under the field send this note, so until they do, a screen change would lose it.
   useEffect(() => {
     store.report(noteReport, note.trim() ? "note" : null)
@@ -55,7 +76,10 @@ export function useRecordDecision(
     }
   }, [store, noteReport, note])
 
-  return (request, optionLabel) => {
+  function record(request: DecisionRequest, optionLabel: string) {
+    if (inFlight.current) return
+    inFlight.current = true
+    setSending(true)
     void postDecision(reviewId, request)
       .then((decision) => {
         // The write saved the note, so the leave guard asks only about what the write left behind.
@@ -76,5 +100,11 @@ export function useRecordDecision(
           type: "error",
         })
       })
+      .finally(() => {
+        inFlight.current = false
+        setSending(false)
+      })
   }
+
+  return { record, sending }
 }

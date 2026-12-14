@@ -170,14 +170,19 @@ async function forward(request: Request): Promise<Response> {
 
 const refusedDecisionIds = new Set<string>()
 const refusedCommentIds = new Set<string>()
+const unreadableDecisionIds = new Set<string>()
+const unreadableCommentIds = new Set<string>()
 let heldCommentReleased = false
 let heldCommentPending = 0
 let heldCommentResolvers: Array<() => void> = []
+let heldDecisionReleased = false
+let heldDecisionPending = 0
+let heldDecisionResolvers: Array<() => void> = []
 
-function refuseOnce(seen: Set<string>, reviewId: string): Response | undefined {
+function refuseOnce(seen: Set<string>, reviewId: string, refusal: () => Response): Response | undefined {
   if (seen.has(reviewId)) return undefined
   seen.add(reviewId)
-  return Response.json({ _tag: "Refused", reason: "status" }, { status: 409 })
+  return refusal()
 }
 
 async function holdComment(): Promise<void> {
@@ -195,6 +200,21 @@ function releaseHeldComment(): void {
   heldCommentResolvers = []
 }
 
+async function holdDecision(): Promise<void> {
+  if (heldDecisionReleased) return
+  heldDecisionPending += 1
+  await new Promise<void>((resolve) => {
+    heldDecisionResolvers.push(resolve)
+  })
+  heldDecisionPending -= 1
+}
+
+function releaseHeldDecision(): void {
+  heldDecisionReleased = true
+  for (const resolve of heldDecisionResolvers) resolve()
+  heldDecisionResolvers = []
+}
+
 async function handleFetch(request: Request): Promise<Response> {
   const url = new URL(request.url)
   if (url.pathname === "/fixture/comment-gate" && request.method === "GET") {
@@ -204,16 +224,42 @@ async function handleFetch(request: Request): Promise<Response> {
     releaseHeldComment()
     return new Response("released")
   }
+  if (url.pathname === "/fixture/decision-gate" && request.method === "GET") {
+    return new Response(heldDecisionPending > 0 ? "held" : "idle")
+  }
+  if (url.pathname === "/fixture/decision-gate/release" && request.method === "POST") {
+    releaseHeldDecision()
+    return new Response("released")
+  }
   const match = /^\/api\/reviews\/([^/]+)\/(decisions|comments)$/.exec(url.pathname)
   if (request.method === "POST" && match !== null) {
     const reviewId = decodeURIComponent(match[1] ?? "")
-    if (match[2] === "decisions" && reviewId === itemId("r-refusal-decision")) {
-      const refusal = refuseOnce(refusedDecisionIds, reviewId)
-      if (refusal !== undefined) return refusal
+    if (match[2] === "decisions") {
+      if (reviewId === itemId("r-refusal-decision")) {
+        const refusal = refuseOnce(refusedDecisionIds, reviewId, () =>
+          Response.json({ _tag: "Refused", reason: "status" }, { status: 409 })
+        )
+        if (refusal !== undefined) return refusal
+      }
+      if (reviewId === itemId("r-unreadable-decision")) {
+        const refusal = refuseOnce(unreadableDecisionIds, reviewId, () =>
+          new Response("not a refusal body", { status: 409 })
+        )
+        if (refusal !== undefined) return refusal
+      }
+      if (reviewId === itemId("r-held-decision")) await holdDecision()
     }
     if (match[2] === "comments") {
       if (reviewId === itemId("r-refusal-comment")) {
-        const refusal = refuseOnce(refusedCommentIds, reviewId)
+        const refusal = refuseOnce(refusedCommentIds, reviewId, () =>
+          Response.json({ _tag: "Refused", reason: "author" }, { status: 409 })
+        )
+        if (refusal !== undefined) return refusal
+      }
+      if (reviewId === itemId("r-unreadable-comment")) {
+        const refusal = refuseOnce(unreadableCommentIds, reviewId, () =>
+          new Response("not a refusal body", { status: 409 })
+        )
         if (refusal !== undefined) return refusal
       }
       if (reviewId === itemId("r-held-comment")) await holdComment()

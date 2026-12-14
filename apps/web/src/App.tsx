@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
+import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
@@ -29,6 +30,16 @@ function AppShell() {
   )
 }
 
+export function AppProviders({ children }: { children: ReactNode }) {
+  return (
+    <TooltipProvider>
+      <Toaster>
+        <InboxFilterProvider>{children}</InboxFilterProvider>
+      </Toaster>
+    </TooltipProvider>
+  )
+}
+
 export function App() {
   const [initialState, setInitialState] = useState<DeskState>()
   useEffect(() => {
@@ -41,11 +52,9 @@ export function App() {
   if (!initialState) return null
   return (
     <DeskProvider initialState={initialState}>
-      <TooltipProvider>
-        <InboxFilterProvider>
-          <AppShell />
-        </InboxFilterProvider>
-      </TooltipProvider>
+      <AppProviders>
+        <AppShell />
+      </AppProviders>
     </DeskProvider>
   )
 }
