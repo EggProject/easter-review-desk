@@ -518,6 +518,16 @@ function FixtureReview() {
     setMarkersOverride({ id: next.id, markers: next.markers })
   }, [])
 
+  useEffect(() => {
+    const onRefresh = () => {
+      if (activeId !== undefined) void refresh(activeId)
+    }
+    window.addEventListener("fixture-refresh", onRefresh)
+    return () => {
+      window.removeEventListener("fixture-refresh", onRefresh)
+    }
+  }, [activeId, refresh])
+
   function reportFailure(error: unknown) {
     setFailure(error instanceof Error ? error.message : String(error))
   }

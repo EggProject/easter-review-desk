@@ -1119,6 +1119,65 @@ test("shows a red error toast and keeps the draft open when the server refuses a
   expect(stored.find((marker) => marker.author === "user")?.note).toBe(note)
 })
 
+test("keeps one copy of a saved mark when a refreshed review delivers it before the save response", async ({
+  page,
+}) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  const toggle = drawToggle(page)
+  await clickControl(toggle)
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
+  const note = "Frissítéssel érkező jelölés."
+  await noteField(page).fill(note)
+
+  let releaseSave: (() => void) | undefined
+  let markStored!: () => void
+  const storedPromise = new Promise<void>((resolve) => {
+    markStored = resolve
+  })
+  const releasePromise = new Promise<void>((resolve) => {
+    releaseSave = resolve
+  })
+
+  await page.route("**/api/reviews/*/markers", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue()
+      return
+    }
+    const response = await route.fetch()
+    markStored()
+    await releasePromise
+    await route.fulfill({ response })
+  })
+
+  const saveResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      /\/api\/reviews\/[^/]+\/markers$/.test(new URL(response.url()).pathname)
+  )
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await storedPromise
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("fixture-refresh"))
+  })
+  const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
+  const row = listOf(page).getByRole("listitem").filter({ hasText: note })
+  await expect(frame).toHaveCount(1)
+  await expect(row).toHaveCount(1)
+
+  releaseSave?.()
+  await saveResponse
+  await page.unroute("**/api/reviews/*/markers")
+  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+  await expect(page.locator("[data-mark-draft]")).toHaveCount(0)
+  await expect(toggle).toBeFocused()
+  await expect(row).toHaveCount(1)
+  await expect(frame).toHaveCount(1)
+  await expect(row.locator("span.wrap-anywhere")).toHaveText(note)
+  await expect(row.locator('[data-slot="badge"]')).toHaveText("3")
+  expect(await storedMarkers(page)).toHaveLength(3)
+})
+
 test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side by side pictures and the decision panel below", async ({
   page,
 }) => {

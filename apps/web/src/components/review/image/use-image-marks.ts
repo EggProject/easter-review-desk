@@ -107,7 +107,11 @@ export function useImageMarks(
     }
     try {
       const saved = await saveImageMark(review.id, request)
-      setMarkers((current) => [...current, saved])
+      setMarkers((current) =>
+        current.some((marker) => marker.id === saved.id)
+          ? current
+          : [...current, saved]
+      )
       if (draftVersionRef.current !== version) return false
       pendingVersionRef.current = null
       setSaving(false)
