@@ -1,0 +1,23 @@
+{
+  "name": "@easter-review-desk-mcp/contract",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "vitest run --isolate --passWithNoTests",
+    "test:domain": "vitest run --isolate test/domain",
+    "test:review-contract": "vitest run --isolate test/http/reviews",
+    "test:live-contract": "vitest run --isolate test/http/events test/http/submissions test/http/tasks test/http/sessions",
+    "test:tool-contract": "vitest run --isolate test/mcp",
+    "test:capture-contract": "vitest run --isolate test/extension",
+    "openapi:generate": "bun run src/openapi/generate.ts",
+    "test:openapi": "vitest run --isolate test/openapi"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

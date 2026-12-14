@@ -1,0 +1,37 @@
+{
+  "name": "@easter-review-desk-mcp/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "bun run --bun vitest run --isolate --pool=forks --passWithNoTests",
+    "test:storage": "bun run --bun vitest run --isolate --pool=forks test/storage",
+    "test:zip": "bun run --bun vitest run --isolate --pool=forks test/uploads/archive",
+    "test:images": "bun run --bun vitest run --isolate --pool=forks test/media/images",
+    "test:intake": "bun run --bun vitest run --isolate --pool=forks test/reviews/intake",
+    "test:lifecycle": "bun run --bun vitest run --isolate --pool=forks test/reviews/lifecycle",
+    "test:marks": "bun run --bun vitest run --isolate --pool=forks test/reviews/marks",
+    "test:batch-state": "bun run --bun vitest run --isolate --pool=forks test/reviews/batch",
+    "test:queries": "bun run --bun vitest run --isolate --pool=forks test/queries",
+    "test:media-http": "bun run --bun vitest run --isolate --pool=forks test/http/media",
+    "test:events": "bun run --bun vitest run --isolate --pool=forks test/events",
+    "test:server-smoke": "bun run --bun vitest run --isolate --pool=forks test/runtime",
+    "test:html-serving": "bun run --bun vitest run --isolate --pool=forks test/html",
+    "test:submissions": "bun run --bun vitest run --isolate --pool=forks test/submissions",
+    "test:sessions": "bun run --bun vitest run --isolate --pool=forks test/sessions",
+    "test:task-store": "bun run --bun vitest run --isolate --pool=forks test/tasks"
+  },
+  "dependencies": {
+    "@easter-review-desk-mcp/contract": "workspace:*",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/sql-sqlite-bun": "4.2.1",
+    "sharp": "0.35.6",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "@easter-review-desk-mcp/test-kit": "workspace:*",
+    "@easter-review-desk-mcp/web": "workspace:*",
+    "@effect/vitest": "4.2.1",
+    "vitest": "5.1.2"
+  }
+}

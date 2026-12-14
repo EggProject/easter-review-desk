@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/web",
+    "apps/server",
+    "apps/mcp",
+    "docs/extension/product",
+    "packages/contract",
+    "packages/mark-engine",
+    "packages/test-kit"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:sessions": "turbo run test:sessions",
+    "verify:release-candidate": "bun run scripts/verify-release-candidate.ts",
+    "browser": "bun run scripts/browser/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "turbo": "2.11.10",
+    "typescript": "6.0.3"
+  }
+}
