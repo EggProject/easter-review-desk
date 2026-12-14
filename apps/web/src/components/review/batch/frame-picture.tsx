@@ -1,0 +1,65 @@
+import { useState, type ReactNode } from "react"
+import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import type { useMarkEditing } from "@/components/review/marks/mark-editor"
+import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
+import {
+  PictureMarkOverlay,
+  type MarkerRect,
+  type MarkPen,
+} from "@/components/review/marks/picture-mark-overlay"
+import { markersOfFrame, type BatchReview } from "@/lib/batch-view"
+import { pictureMarks } from "@/lib/mark-view"
+
+export function FramePicture({
+  review,
+  frame,
+  editing,
+  pen,
+  draft,
+  markEditing,
+  onDraw,
+  buttons,
+  form,
+}: {
+  review: BatchReview
+  frame: Frame
+  editing: boolean
+  pen: MarkPen
+  draft: (MarkerRect & MarkPen) | null
+  markEditing: ReturnType<typeof useMarkEditing>
+  onDraw: (rect: MarkerRect | null) => void
+  buttons: ReactNode
+  form: ReactNode
+}) {
+  const [selectedId, setSelectedId] = useState<string>()
+  const marks = pictureMarks(markersOfFrame(review, frame.id))
+  const label = `${frame.page}, ${String(frame.shot.width)} px`
+  const waiting = review.status === "waiting-user"
+  return (
+    <>
+      <div className="relative" style={{ maxWidth: frame.shot.width }}>
+        <img src={frame.shot.src} alt={label} className="block w-full" />
+        <PictureMarkOverlay
+          marks={marks}
+          label={label}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          drawing={editing}
+          pen={pen}
+          draft={draft}
+          onFinish={onDraw}
+        />
+      </div>
+      {waiting && <div className="flex flex-wrap gap-2">{buttons}</div>}
+      {form}
+      <PictureMarkList
+        rows={marks.map((marker) => ({ marker }))}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        emptyText="Ehhez a képhez nincs jelölés"
+        editReviewId={waiting ? review.id : undefined}
+        editing={markEditing}
+      />
+    </>
+  )
+}
