@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun -e \"import './package.json'\"",
+    "build": "vite build",
     "test": "vitest run --isolate --passWithNoTests",
     "test:text": "vitest run --isolate src/lib/text-view*",
     "test:frame-messages": "vitest run --isolate src/lib/html-marks*",

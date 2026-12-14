@@ -1,0 +1,2048 @@
+{
+  "reviews": [
+    {
+      "id": "r-price",
+      "title": "Termékkártya: az ár helye",
+      "question": "Az új elrendezésben az ár a kártya alján, a Kosárba gomb mellett áll. Elfogadod?",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "page": "Termékkártya",
+      "tags": [
+        "ár",
+        "termékkártya"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T19:48:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T14:30:00.000Z",
+          "summary": "Az első tervben az ár a név alatt szerepelt.",
+          "outcome": "rejected",
+          "note": "Az ár rossz helyen van, nem csak a mérete a gond."
+        },
+        {
+          "n": 2,
+          "at": "2026-12-11T19:48:00.000Z",
+          "summary": "Az árat a gomb mellé helyeztük."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom az újat",
+          "description": "Az ár a gomb mellett marad a kártya alján.",
+          "recommended": true
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a régi",
+          "description": "Az ár visszakerül a terméknév alá.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-price-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.06666666666666667,
+          "y": 0.26982758620689656,
+          "w": 0.21025641025641026,
+          "h": 0.02586206896551724,
+          "note": "Az ár a név alól a kártya aljára került.",
+          "sideId": "b",
+          "width": 390
+        },
+        {
+          "id": "m-r-price-2",
+          "n": 2,
+          "author": "agent",
+          "x": 0.06153846153846154,
+          "y": 0.25689655172413794,
+          "w": 0.8769230769230769,
+          "h": 0.04482758620689655,
+          "note": "A kártya alján megszűnt az üres sáv, itt van a Kosárba gomb.",
+          "sideId": "b",
+          "width": 390
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-price-1",
+          "author": "agent",
+          "text": "Nézd meg az ár és a gomb új helyét a kártyán.",
+          "at": "2026-12-11T19:48:00.000Z"
+        },
+        {
+          "id": "c-r-price-2",
+          "author": "user",
+          "text": "Az alsó elhelyezés könnyebben áttekinthető.",
+          "at": "2026-12-11T19:48:00.000Z"
+        }
+      ],
+      "decisionId": "D-0007",
+      "kind": "before-after",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Előtte",
+          "shots": [
+            {
+              "id": "r-price-a-320",
+              "src": "/api/media/picture-1.svg",
+              "width": 320,
+              "measuredWidth": 320,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-390",
+              "src": "/api/media/picture-2.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-768",
+              "src": "/api/media/picture-3.svg",
+              "width": 768,
+              "measuredWidth": 768,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-1280",
+              "src": "/api/media/picture-4.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-1440",
+              "src": "/api/media/picture-5.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Utána",
+          "shots": [
+            {
+              "id": "r-price-b-320",
+              "src": "/api/media/picture-6.svg",
+              "width": 320,
+              "measuredWidth": 320,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-390",
+              "src": "/api/media/picture-7.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-768",
+              "src": "/api/media/picture-8.svg",
+              "width": 768,
+              "measuredWidth": 768,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-1280",
+              "src": "/api/media/picture-9.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-1440",
+              "src": "/api/media/picture-10.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-checkout1",
+      "title": "Pénztár 1. lépés: terv és megvalósítás",
+      "question": "A megvalósításból hiányzik az Ország mező. Javítsuk, vagy így megfelel?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "page": "Pénztár",
+      "tags": [
+        "pénztár",
+        "mezők"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T19:20:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T19:20:00.000Z",
+          "summary": "A tervet és a megvalósítást hasonlítjuk össze."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Megfelel a tervnek",
+          "description": "A hiányzó mező ellenére elfogadjuk az oldalt.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Javítani kell",
+          "description": "Pótoljuk az Ország mezőt a pénztárban.",
+          "recommended": true
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-checkout1-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.0125,
+          "y": 0.760539629005059,
+          "w": 0.35555555555555557,
+          "h": 0.12478920741989882,
+          "note": "A megvalósításból hiányzik az Ország mező.",
+          "sideId": "a",
+          "width": 1440
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-checkout1-1",
+          "author": "agent",
+          "text": "Nézd meg az Ország mezőt a terven és a megvalósításban.",
+          "at": "2026-12-11T19:20:00.000Z"
+        },
+        {
+          "id": "c-r-checkout1-2",
+          "author": "user",
+          "text": "A külföldi címekhez szükségünk van erre a mezőre.",
+          "at": "2026-12-11T19:20:00.000Z"
+        }
+      ],
+      "kind": "spec-vs-result",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Terv",
+          "shots": [
+            {
+              "id": "r-checkout1-a-390",
+              "src": "/api/media/picture-11.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 593,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-checkout1-a-1440",
+              "src": "/api/media/picture-12.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 593,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Megvalósítás",
+          "shots": [
+            {
+              "id": "r-checkout1-b-390",
+              "src": "/api/media/picture-13.svg",
+              "width": 390,
+              "measuredWidth": 400,
+              "height": 515,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-checkout1-b-1440",
+              "src": "/api/media/picture-14.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 515,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-cart",
+      "title": "Kosár oldal: a referencia és a miénk",
+      "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-coord",
+      "page": "Kosár",
+      "tags": [
+        "kosár",
+        "referencia"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T17:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T17:30:00.000Z",
+          "summary": "A két kosár eltérő sorait és összesítőjét mutatjuk."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Maradhat így",
+          "description": "A jelenlegi kosárelrendezés marad érvényben.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Kövessük a referenciát",
+          "description": "Az ajándéksort és az oldalsó összesítőt is átvesszük.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-cart-1",
+          "author": "agent",
+          "text": "Nézd meg az ajándékot és az összesítő helyét a két kosárban.",
+          "at": "2026-12-11T17:30:00.000Z"
+        }
+      ],
+      "kind": "reference-vs-ours",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Referencia",
+          "shots": [
+            {
+              "id": "r-cart-a-1440",
+              "src": "/api/media/picture-15.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 392,
+              "capturedAt": "2026-12-11T17:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "A miénk",
+          "shots": [
+            {
+              "id": "r-cart-b-1440",
+              "src": "/api/media/picture-16.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 486,
+              "capturedAt": "2026-12-11T17:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-carousel",
+      "title": "Lapozó nyíl a termék-körhintán",
+      "question": "Hová kerüljön a lapozó nyíl a termék-körhintán?",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "page": "Termék-körhinta",
+      "tags": [
+        "körhinta",
+        "navigáció"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:15:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T16:30:00.000Z",
+          "summary": "Az első körben a sor alatti nyilat vizsgáltuk.",
+          "outcome": "rejected",
+          "note": "A sor alatti nyíl magasságot foglal, ez így nem jó."
+        },
+        {
+          "n": 2,
+          "at": "2026-12-11T20:15:00.000Z",
+          "summary": "Három új lapozási megoldást mutatunk."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Nyilak a kártyasor két szélén",
+          "description": "A nyilak a kártyasor szélein jelennek meg.",
+          "recommended": false,
+          "shot": {
+            "id": "r-carousel-a-1280",
+            "src": "/api/media/picture-17.svg",
+            "width": 1280,
+            "measuredWidth": 1280,
+            "height": 430,
+            "capturedAt": "2026-12-11T20:10:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "b",
+          "label": "Nyilak a cím sorában",
+          "description": "A nyilak a cím mellett kapnak helyet.",
+          "recommended": true,
+          "shot": {
+            "id": "r-carousel-b-1280",
+            "src": "/api/media/picture-18.svg",
+            "width": 1280,
+            "measuredWidth": 1280,
+            "height": 430,
+            "capturedAt": "2026-12-11T20:10:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "c",
+          "label": "Pontok a sor alatt",
+          "description": "A nyilak helyett lapozó pontok jelennek meg.",
+          "recommended": false,
+          "shot": {
+            "id": "r-carousel-c-1280",
+            "src": "/api/media/picture-19.svg",
+            "width": 1280,
+            "measuredWidth": 1280,
+            "height": 430,
+            "capturedAt": "2026-12-11T20:10:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-carousel-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.9390625,
+          "y": 0.15813953488372093,
+          "w": 0.0546875,
+          "h": 0.07441860465116279,
+          "note": "Nézd meg a két lapozónyilat a cím sorában.",
+          "color": "red",
+          "optionId": "b"
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-carousel-1",
+          "author": "agent",
+          "text": "Nézd meg a három lapozó elhelyezését a kártyasor körül.",
+          "at": "2026-12-11T20:15:00.000Z"
+        },
+        {
+          "id": "c-r-carousel-2",
+          "author": "user",
+          "text": "A cím melletti vezérlők tűnnek a legjobbnak.",
+          "at": "2026-12-11T20:15:00.000Z"
+        }
+      ],
+      "decisionId": "D-0008",
+      "kind": "variants",
+      "current": {
+        "id": "r-carousel-current-1280",
+        "src": "/api/media/picture-20.svg",
+        "width": 1280,
+        "measuredWidth": 1280,
+        "height": 430,
+        "capturedAt": "2026-12-11T20:10:00.000Z",
+        "commit": "a1b2c3d"
+      }
+    },
+    {
+      "id": "r-audio",
+      "title": "Hangfelvétel kártya: hogyan jelezze, hogy lejátszható",
+      "question": "Hogyan jelezze a kártya, hogy hangfelvétel játszható le róla?",
+      "issueKey": "SHOP-103",
+      "sessionId": "s-w30",
+      "page": "Hangfelvétel",
+      "tags": [
+        "hang",
+        "kártya"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T18:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T18:30:00.000Z",
+          "summary": "Két hangindítási jelzést hasonlítunk össze."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Lejátszás gomb a képen",
+          "description": "A képen középre kerül a lejátszás gomb.",
+          "recommended": true,
+          "shot": {
+            "id": "r-audio-a-390",
+            "src": "/api/media/picture-21.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 380,
+            "capturedAt": "2026-12-11T18:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "b",
+          "label": "Lejátszás címke a sarokban",
+          "description": "A kép sarkában feliratos lejátszási jelzés látszik.",
+          "recommended": false,
+          "shot": {
+            "id": "r-audio-b-390",
+            "src": "/api/media/picture-22.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 380,
+            "capturedAt": "2026-12-11T18:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-audio-1",
+          "author": "agent",
+          "text": "Nézd meg, melyik jelzés teszi felismerhetővé a hangfelvételt.",
+          "at": "2026-12-11T18:30:00.000Z"
+        }
+      ],
+      "kind": "variants",
+      "current": {
+        "id": "r-audio-current-390",
+        "src": "/api/media/picture-23.svg",
+        "width": 390,
+        "measuredWidth": 390,
+        "height": 380,
+        "capturedAt": "2026-12-11T18:25:00.000Z",
+        "commit": "a1b2c3d"
+      }
+    },
+    {
+      "id": "r-shipping-text",
+      "title": "Szállítási díj szövege a pénztárban",
+      "question": "Elfogadod a szállítási díj új szövegét?",
+      "issueKey": "SHOP-105",
+      "sessionId": "s-coord",
+      "page": "Szállítási díj",
+      "tags": [
+        "szállítás",
+        "szöveg"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:05:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T20:05:00.000Z",
+          "summary": "A szállítási díjról szóló szöveg új változatát mutatjuk."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom a javasolt szöveget",
+          "description": "Az új díjtájékoztató kerül a pénztárba.",
+          "recommended": true
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a jelenlegi",
+          "description": "A korábbi szállítási tájékoztató marad látható.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-shipping-text-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "note": "Figyeld meg az ingyenes szállításra vonatkozó ígéretet.",
+          "passage": {
+            "side": "after",
+            "start": 108,
+            "end": 125,
+            "quote": "ingyen szállítunk"
+          }
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-shipping-text-1",
+          "author": "agent",
+          "text": "Nézd meg, érthetőbb-e az új díjtájékoztató.",
+          "at": "2026-12-11T20:05:00.000Z"
+        }
+      ],
+      "kind": "text",
+      "before": {
+        "label": "Jelenlegi szöveg",
+        "text": "A szállítás díja a rendelés értékétől függ. A pontos összeget a pénztárban látod. Egyes termékek külön díjjal érkeznek."
+      },
+      "after": {
+        "label": "Javasolt szöveg",
+        "text": "A kézbesítés díja a kosár értékétől függ. A végleges összeget a fizetés előtt látod. Bizonyos összeg felett ingyen szállítunk."
+      }
+    },
+    {
+      "id": "r-skeleton-video",
+      "title": "Profil oldal: betöltés közbeni ugrás",
+      "question": "Betöltéskor a helyőrző után ugrik a tartalom. Maradhat így?",
+      "issueKey": "SHOP-103",
+      "sessionId": "s-w30",
+      "page": "Profil oldal",
+      "tags": [
+        "betöltés",
+        "videó"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T19:40:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T19:40:00.000Z",
+          "summary": "A felvétel megmutatja a tartalom betöltés utáni ugrását."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Rendben van így",
+          "description": "A jelenlegi betöltési mozgás változatlanul marad.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Javítani kell",
+          "description": "A helyőrző méretét a kész tartalomhoz igazítjuk.",
+          "recommended": true
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-skeleton-video-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "note": "A három szürke kocka nem követi a kártyák alakját.",
+          "time": 2.5
+        },
+        {
+          "id": "m-r-skeleton-video-2",
+          "n": 2,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "note": "Itt ugrik a tartalom: a kártya magasabb lesz, mint a helyőrző.",
+          "time": 3
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-skeleton-video-1",
+          "author": "agent",
+          "text": "Nézd meg a videóban a helyőrző cseréjének pillanatát.",
+          "at": "2026-12-11T19:40:00.000Z"
+        }
+      ],
+      "kind": "video",
+      "src": "/api/media/recording.mp4"
+    },
+    {
+      "id": "r-admin-batch",
+      "title": "Admin oldalak: 13 oldal két szélességben",
+      "question": "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
+      "issueKey": "SHOP-104",
+      "sessionId": "s-w22",
+      "page": "Admin oldalak",
+      "tags": [
+        "admin",
+        "képcsoport"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T15:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T15:30:00.000Z",
+          "summary": "Tizenhárom admin oldalt mutatunk két képernyőszélességen."
+        }
+      ],
+      "options": [],
+      "markers": [
+        {
+          "id": "m-r-admin-batch-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.05128205128205128,
+          "y": 0.4148936170212766,
+          "w": 0.8974358974358975,
+          "h": 0.5319148936170213,
+          "note": "Nézd meg a heti oszlopdiagramot a mobil vezérlőpulton.",
+          "frameId": "f-dashboard-390"
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-admin-batch-1",
+          "author": "agent",
+          "text": "Nézd át az admin képeket mindkét szélességen.",
+          "at": "2026-12-11T15:30:00.000Z"
+        }
+      ],
+      "kind": "batch",
+      "frames": [
+        {
+          "id": "f-dashboard-390",
+          "page": "Vezérlőpult",
+          "shot": {
+            "id": "r-admin-batch-dashboard-390",
+            "src": "/api/media/picture-24.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          },
+          "verdict": "ok"
+        },
+        {
+          "id": "f-dashboard-1440",
+          "page": "Vezérlőpult",
+          "shot": {
+            "id": "r-admin-batch-dashboard-1440",
+            "src": "/api/media/picture-25.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          },
+          "verdict": "ok"
+        },
+        {
+          "id": "f-products-390",
+          "page": "Termékek",
+          "shot": {
+            "id": "r-admin-batch-products-390",
+            "src": "/api/media/picture-26.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          },
+          "verdict": "ok"
+        },
+        {
+          "id": "f-products-1440",
+          "page": "Termékek",
+          "shot": {
+            "id": "r-admin-batch-products-1440",
+            "src": "/api/media/picture-27.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          },
+          "verdict": "ok"
+        },
+        {
+          "id": "f-product-edit-390",
+          "page": "Termék szerkesztése",
+          "shot": {
+            "id": "r-admin-batch-product-edit-390",
+            "src": "/api/media/picture-28.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 472,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-product-edit-1440",
+          "page": "Termék szerkesztése",
+          "shot": {
+            "id": "r-admin-batch-product-edit-1440",
+            "src": "/api/media/picture-29.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-orders-390",
+          "page": "Rendelések",
+          "shot": {
+            "id": "r-admin-batch-orders-390",
+            "src": "/api/media/picture-30.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-orders-1440",
+          "page": "Rendelések",
+          "shot": {
+            "id": "r-admin-batch-orders-1440",
+            "src": "/api/media/picture-31.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-order-detail-390",
+          "page": "Rendelés részletei",
+          "shot": {
+            "id": "r-admin-batch-order-detail-390",
+            "src": "/api/media/picture-32.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 472,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-order-detail-1440",
+          "page": "Rendelés részletei",
+          "shot": {
+            "id": "r-admin-batch-order-detail-1440",
+            "src": "/api/media/picture-33.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-customers-390",
+          "page": "Vásárlók",
+          "shot": {
+            "id": "r-admin-batch-customers-390",
+            "src": "/api/media/picture-34.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-customers-1440",
+          "page": "Vásárlók",
+          "shot": {
+            "id": "r-admin-batch-customers-1440",
+            "src": "/api/media/picture-35.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-coupons-390",
+          "page": "Kuponok",
+          "shot": {
+            "id": "r-admin-batch-coupons-390",
+            "src": "/api/media/picture-36.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-coupons-1440",
+          "page": "Kuponok",
+          "shot": {
+            "id": "r-admin-batch-coupons-1440",
+            "src": "/api/media/picture-37.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-analytics-revenue-390",
+          "page": "Elemzés: bevétel",
+          "shot": {
+            "id": "r-admin-batch-analytics-revenue-390",
+            "src": "/api/media/picture-38.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-analytics-revenue-1440",
+          "page": "Elemzés: bevétel",
+          "shot": {
+            "id": "r-admin-batch-analytics-revenue-1440",
+            "src": "/api/media/picture-39.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-analytics-products-390",
+          "page": "Elemzés: termékek",
+          "shot": {
+            "id": "r-admin-batch-analytics-products-390",
+            "src": "/api/media/picture-40.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-analytics-products-1440",
+          "page": "Elemzés: termékek",
+          "shot": {
+            "id": "r-admin-batch-analytics-products-1440",
+            "src": "/api/media/picture-41.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-settings-390",
+          "page": "Beállítások",
+          "shot": {
+            "id": "r-admin-batch-settings-390",
+            "src": "/api/media/picture-42.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 472,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-settings-1440",
+          "page": "Beállítások",
+          "shot": {
+            "id": "r-admin-batch-settings-1440",
+            "src": "/api/media/picture-43.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-users-390",
+          "page": "Felhasználók",
+          "shot": {
+            "id": "r-admin-batch-users-390",
+            "src": "/api/media/picture-44.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-users-1440",
+          "page": "Felhasználók",
+          "shot": {
+            "id": "r-admin-batch-users-1440",
+            "src": "/api/media/picture-45.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-conversations-390",
+          "page": "Beszélgetések",
+          "shot": {
+            "id": "r-admin-batch-conversations-390",
+            "src": "/api/media/picture-46.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 470,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-conversations-1440",
+          "page": "Beszélgetések",
+          "shot": {
+            "id": "r-admin-batch-conversations-1440",
+            "src": "/api/media/picture-47.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-login-390",
+          "page": "Belépés",
+          "shot": {
+            "id": "r-admin-batch-login-390",
+            "src": "/api/media/picture-48.svg",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 320,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "f-login-1440",
+          "page": "Belépés",
+          "shot": {
+            "id": "r-admin-batch-login-1440",
+            "src": "/api/media/picture-49.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 320,
+            "capturedAt": "2026-12-11T15:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-menu",
+      "title": "Kategória menü mobilon",
+      "question": "Megfelel a kategória menü mobilon?",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "page": "Kategória menü",
+      "tags": [
+        "menü",
+        "mobil"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:22:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T20:22:00.000Z",
+          "summary": "A mobil kategórialista és az alsó navigáció látható."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Rendben",
+          "description": "A mobil kategórialista jelenlegi formája marad.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Változtatás kell",
+          "description": "Módosítjuk a mobil kategóriamenüt a visszajelzés alapján.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-menu-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.035897435897435895,
+          "y": 0.18309859154929578,
+          "w": 0.9282051282051282,
+          "h": 0.6866197183098591,
+          "note": "A kategóriák egy oszlopban, teljes szélességű sorokban állnak.",
+          "sideId": "a",
+          "width": 390
+        },
+        {
+          "id": "m-r-menu-2",
+          "n": 2,
+          "author": "agent",
+          "x": 0,
+          "y": 0.8697183098591549,
+          "w": 1,
+          "h": 0.13028169014084506,
+          "note": "Az alsó sáv rögzített, a lista mögötte gördül.",
+          "sideId": "a",
+          "width": 390
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-menu-1",
+          "author": "agent",
+          "text": "Nézd meg a kategóriasorokat és az alsó navigációt mobilon.",
+          "at": "2026-12-11T20:22:00.000Z"
+        }
+      ],
+      "kind": "single",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Mostani állapot",
+          "shots": [
+            {
+              "id": "r-menu-a-390",
+              "src": "/api/media/picture-50.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 568,
+              "capturedAt": "2026-12-11T20:17:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-list-skeleton",
+      "title": "Terméklista: helyőrző betöltés közben",
+      "question": "Megfelel a terméklista helyőrzője betöltés közben?",
+      "issueKey": "SHOP-103",
+      "sessionId": "s-w30",
+      "page": "Terméklista",
+      "tags": [
+        "terméklista",
+        "helyőrző"
+      ],
+      "status": "waiting-agent",
+      "createdAt": "2026-12-11T13:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T13:30:00.000Z",
+          "summary": "A három négyzetes helyőrzőt a betöltött listával vetettük össze.",
+          "outcome": "accepted-with-changes",
+          "note": "A helyőrző kövesse a kártyák alakját, ne három kocka legyen."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Rendben van így",
+          "description": "A bemutatott helyőrző alakja elfogadást kap.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Változtatás kell",
+          "description": "A terméklista helyőrzőjét átdolgozzuk.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-list-skeleton-1",
+          "author": "agent",
+          "text": "Nézd meg, hogyan tér el a helyőrző a betöltött kártyáktól.",
+          "at": "2026-12-11T13:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0006",
+      "kind": "before-after",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Helyőrző",
+          "shots": [
+            {
+              "id": "r-list-skeleton-a-390",
+              "src": "/api/media/picture-51.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 280,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-list-skeleton-a-1280",
+              "src": "/api/media/picture-52.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 280,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Betöltve",
+          "shots": [
+            {
+              "id": "r-list-skeleton-b-390",
+              "src": "/api/media/picture-7.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-list-skeleton-b-1280",
+              "src": "/api/media/picture-9.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 640,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-checkout3",
+      "title": "Pénztár 3. lépés: szállítási módok",
+      "question": "A szállítási módok lépése megfelel a tervnek?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "page": "Szállítási módok",
+      "tags": [
+        "szállítási mód",
+        "pénztár"
+      ],
+      "status": "decided",
+      "createdAt": "2026-12-10T18:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-09T18:30:00.000Z",
+          "summary": "Az első szállítási tervből hiányzott a díj.",
+          "outcome": "rejected",
+          "note": "Hiányzik a szállítási díj a módok mellől."
+        },
+        {
+          "n": 2,
+          "at": "2026-12-10T18:30:00.000Z",
+          "summary": "A következő tervben a szállítási díj is szerepelt.",
+          "outcome": "accepted",
+          "note": ""
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Megfelel a tervnek",
+          "description": "A szállítási lépést a tervnek megfelelőnek fogadjuk el.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Javítani kell",
+          "description": "A szállítási lépés további javítást kap.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-checkout3-1",
+          "author": "agent",
+          "text": "Nézd meg a szállítási lépés tervét és megvalósítását.",
+          "at": "2026-12-10T18:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0005",
+      "kind": "spec-vs-result",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Terv",
+          "shots": [
+            {
+              "id": "r-checkout3-a-1440",
+              "src": "/api/media/picture-53.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 339,
+              "capturedAt": "2026-12-10T18:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Megvalósítás",
+          "shots": [
+            {
+              "id": "r-checkout3-b-1440",
+              "src": "/api/media/picture-54.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 339,
+              "capturedAt": "2026-12-10T18:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-admin-dashboard",
+      "title": "Admin vezérlőpult: diagramok elrendezése",
+      "question": "Melyik elrendezés legyen az admin vezérlőpulton?",
+      "issueKey": "SHOP-104",
+      "sessionId": "s-w22",
+      "page": "Vezérlőpult",
+      "tags": [
+        "vezérlőpult",
+        "diagram"
+      ],
+      "status": "decided",
+      "createdAt": "2026-12-10T17:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-09T17:30:00.000Z",
+          "summary": "Az eredeti vezérlőpulton a diagramok túl kicsik voltak.",
+          "outcome": "rejected",
+          "note": "A diagramok túl kicsik, nem olvashatók."
+        },
+        {
+          "n": 2,
+          "at": "2026-12-10T17:30:00.000Z",
+          "summary": "A második körben nagyobb diagramokat javasoltunk.",
+          "outcome": "accepted",
+          "note": ""
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Kártyák felül, diagram alul",
+          "description": "A számkártyák felül, a diagram alattuk jelenik meg.",
+          "recommended": true,
+          "shot": {
+            "id": "r-admin-dashboard-a-1440",
+            "src": "/api/media/picture-25.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-10T17:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        },
+        {
+          "id": "b",
+          "label": "Diagram felül, kártyák alul",
+          "description": "A diagram kerül felülre, a számkártyák pedig alá.",
+          "recommended": false,
+          "shot": {
+            "id": "r-admin-dashboard-b-1440",
+            "src": "/api/media/picture-39.svg",
+            "width": 1440,
+            "measuredWidth": 1440,
+            "height": 560,
+            "capturedAt": "2026-12-10T17:25:00.000Z",
+            "commit": "a1b2c3d"
+          }
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-admin-dashboard-1",
+          "author": "agent",
+          "text": "Nézd meg a vezérlőpult számait és diagramjait.",
+          "at": "2026-12-10T17:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0004",
+      "kind": "variants"
+    },
+    {
+      "id": "r-price-size",
+      "title": "Termékkártya: az ár mérete",
+      "question": "Elfogadod a nagyobb árat a termékkártyán?",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "page": "Termékkártya",
+      "tags": [
+        "árméret",
+        "korábbi terv"
+      ],
+      "status": "superseded",
+      "createdAt": "2026-12-09T19:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-09T19:30:00.000Z",
+          "summary": "A korábbi javaslat az ár méretét változtatta meg.",
+          "outcome": "rejected",
+          "note": "Nem a méret a gond, hanem a hely."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom az újat",
+          "description": "A nagyobb méretű ár kerülne a termékkártyára.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a régi",
+          "description": "A korábbi méretű ár maradna a kártyán.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-price-size-1",
+          "author": "agent",
+          "text": "Nézd meg az ár méretét a két termékkártyán.",
+          "at": "2026-12-09T19:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0003",
+      "kind": "before-after",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Előtte",
+          "shots": [
+            {
+              "id": "r-price-size-a-390",
+              "src": "/api/media/picture-2.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-09T19:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Utána",
+          "shots": [
+            {
+              "id": "r-price-size-b-390",
+              "src": "/api/media/picture-7.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-09T19:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-cart-html",
+      "title": "Kosár oldal: kattintható prototípus",
+      "question": "A mennyiség gombjai és az összesítő így működjenek?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w27",
+      "page": "Kosár",
+      "tags": [
+        "kosár",
+        "mennyiség",
+        "prototípus"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:18:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T20:18:00.000Z",
+          "summary": "Kattintható kosarat küldtünk a mennyiségek kipróbálásához."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Rendben van így",
+          "description": "A mennyiség gombjai és az összesítő a bemutatott módon működjenek.",
+          "recommended": true
+        },
+        {
+          "id": "b",
+          "label": "Változtatni kell",
+          "description": "A mennyiség gombjait vagy az összesítő működését módosítjuk.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-cart-html-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1,
+          "note": "Figyeld meg, hogyan változik a végösszeg a mennyiség módosításakor.",
+          "width": 1280,
+          "sideId": "a",
+          "color": "purple",
+          "anchor": {
+            "selector": "#summary",
+            "text": "Összesen 17 970 Ft Tovább a pénztárhoz"
+          }
+        },
+        {
+          "id": "m-r-cart-html-2",
+          "n": 2,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1,
+          "note": "Nézd meg, hol van a pénztárhoz vezető gomb az összesítőben.",
+          "width": 1280,
+          "sideId": "a",
+          "anchor": {
+            "selector": "#checkout",
+            "text": "Tovább a pénztárhoz"
+          }
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-cart-html-1",
+          "author": "agent",
+          "text": "Próbáld ki, hogyan változik a végösszeg a plusz és a mínusz gombbal.",
+          "at": "2026-12-11T20:18:00.000Z"
+        }
+      ],
+      "kind": "html",
+      "panes": [
+        {
+          "id": "a",
+          "label": "Új kosár oldal",
+          "bundle": {
+            "id": "r-cart-html-a",
+            "flavor": "prototype",
+            "entry": "index.html",
+            "files": {
+              "index.html": "<!doctype html>\n<html lang=\"hu\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kosár | Zöldpolc</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"summary-right\">\n  <header>Zöldpolc</header>\n  <main>\n    <h1>Kosár</h1>\n    <div class=\"cart\">\n      <ul class=\"cart-items\" aria-label=\"A kosár tartalma\">\n        <li id=\"row-mug\" class=\"cart-row\" data-price=\"3490\">\n    <div class=\"product\">\n      <strong>Kerámia bögre</strong>\n      <span>3 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Kerámia bögre\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Kerámia bögre\">+</button>\n    </div>\n    <strong data-row-total>3 490 Ft</strong>\n  </li>\n<li id=\"row-apron\" class=\"cart-row\" data-price=\"8990\">\n    <div class=\"product\">\n      <strong>Lenvászon kötény</strong>\n      <span>8 990 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Lenvászon kötény\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Lenvászon kötény\">+</button>\n    </div>\n    <strong data-row-total>8 990 Ft</strong>\n  </li>\n<li id=\"row-board\" class=\"cart-row\" data-price=\"5490\">\n    <div class=\"product\">\n      <strong>Bambusz vágódeszka</strong>\n      <span>5 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Bambusz vágódeszka\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Bambusz vágódeszka\">+</button>\n    </div>\n    <strong data-row-total>5 490 Ft</strong>\n  </li>\n      </ul>\n      <section id=\"summary\" class=\"summary\" aria-label=\"Kosárösszesítő\">\n        <p>Összesen <strong data-total aria-live=\"polite\">17 970 Ft</strong></p>\n        <button id=\"checkout\" type=\"button\">Tovább a pénztárhoz</button>\n      </section>\n    </div>\n  </main>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+              "style.css": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  background: #f3f4f6;\n  color: #222222;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\nheader {\n  padding: 0.75rem clamp(1rem, 4vw, 2rem);\n  background: #0d9488;\n  color: #ffffff;\n  font-size: 1.375rem;\n  font-weight: 700;\n}\nmain {\n  max-width: 76rem;\n  margin-inline: auto;\n  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;\n}\nh1 { margin: 0 0 1rem; }\n.cart, .cart-items { display: grid; gap: 0.75rem; }\n.cart-items { margin: 0; padding: 0; list-style: none; }\n.cart-row, .summary {\n  background: #ffffff;\n  border-radius: 0.75rem;\n  padding: 1rem;\n}\n.cart-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) max-content max-content;\n  align-items: center;\n  gap: 0.5rem 1rem;\n}\n.product { display: grid; }\n.product span { color: #555555; }\n.quantity { display: flex; align-items: center; gap: 0.25rem; }\nbutton {\n  border: 0;\n  border-radius: 0.5rem;\n  background: #e6eee8;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  min-width: 2rem;\n  min-height: 2rem;\n}\n.summary { display: grid; gap: 0.75rem; }\n.summary p {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.75rem;\n  margin: 0;\n}\n.summary button {\n  padding: 0.5rem 0.75rem;\n  background: #65a30d;\n  font-weight: 700;\n}\n.old .cart-row, .old .summary, .old button { border-radius: 0; }\n.summary-sticky main { padding-bottom: 10rem; }\n.summary-sticky .summary {\n  position: fixed;\n  inset: auto 0 0;\n  border-top: 1px solid #d1d5db;\n  border-radius: 0;\n  padding-inline: clamp(1rem, 4vw, 2rem);\n}\n@media (min-width: 600px) {\n  .summary-right .cart {\n    grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%);\n    align-items: start;\n  }\n  .summary-sticky .summary {\n    grid-template-columns: minmax(0, 1fr) auto;\n    align-items: center;\n  }\n}\n@media (max-width: 767px) {\n  .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }\n  .product { grid-column: 1 / -1; }\n}\n",
+              "app.js": "const rows = document.querySelectorAll(\"[data-price]\")\nconst total = document.querySelector(\"[data-total]\")\n\nfunction formatPrice(amount) {\n  return String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \" \") + \" Ft\"\n}\n\nfunction updateTotals() {\n  let sum = 0\n  for (const row of document.querySelectorAll(\"[data-price]\")) {\n    const quantity = Number(row.querySelector(\"[data-quantity]\").textContent)\n    const rowTotal = Number(row.dataset.price) * quantity\n    row.querySelector(\"[data-row-total]\").textContent = formatPrice(rowTotal)\n    sum += rowTotal\n  }\n  total.textContent = formatPrice(sum)\n}\n\nfor (const row of rows) {\n  const quantity = row.querySelector(\"[data-quantity]\")\n  for (const button of row.querySelectorAll(\"[data-step]\")) {\n    button.addEventListener(\"click\", () => {\n      const next = Number(quantity.textContent) + Number(button.dataset.step)\n      if (next === 0) {\n        row.remove()\n      } else {\n        quantity.textContent = String(next)\n      }\n      updateTotals()\n    })\n  }\n}\n"
+            },
+            "widths": [
+              390,
+              768,
+              1280
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-cart-layout-html",
+      "title": "Kosár oldal: hol legyen az összesítő",
+      "question": "Hol legyen az összesítő a kosár oldalon?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "page": "Kosár",
+      "tags": [
+        "kosár",
+        "elrendezés",
+        "összesítő"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:09:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T20:09:00.000Z",
+          "summary": "Három elrendezést küldtünk az összesítő elhelyezésére."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Összesítő jobb oldalt",
+          "description": "Széles nézetben az összesítő külön oszlopba kerül a termékek jobb oldalán.",
+          "recommended": true,
+          "bundle": {
+            "id": "r-cart-layout-html-a",
+            "flavor": "mockup",
+            "entry": "index.html",
+            "files": {
+              "index.html": "<!doctype html>\n<html lang=\"hu\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kosár | Zöldpolc</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"summary-right\">\n  <header>Zöldpolc</header>\n  <main>\n    <h1>Kosár</h1>\n    <div class=\"cart\">\n      <ul class=\"cart-items\" aria-label=\"A kosár tartalma\">\n        <li id=\"row-mug\" class=\"cart-row\" data-price=\"3490\">\n    <div class=\"product\">\n      <strong>Kerámia bögre</strong>\n      <span>3 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Kerámia bögre\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Kerámia bögre\">+</button>\n    </div>\n    <strong data-row-total>3 490 Ft</strong>\n  </li>\n<li id=\"row-apron\" class=\"cart-row\" data-price=\"8990\">\n    <div class=\"product\">\n      <strong>Lenvászon kötény</strong>\n      <span>8 990 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Lenvászon kötény\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Lenvászon kötény\">+</button>\n    </div>\n    <strong data-row-total>8 990 Ft</strong>\n  </li>\n<li id=\"row-board\" class=\"cart-row\" data-price=\"5490\">\n    <div class=\"product\">\n      <strong>Bambusz vágódeszka</strong>\n      <span>5 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Bambusz vágódeszka\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Bambusz vágódeszka\">+</button>\n    </div>\n    <strong data-row-total>5 490 Ft</strong>\n  </li>\n      </ul>\n      <section id=\"summary\" class=\"summary\" aria-label=\"Kosárösszesítő\">\n        <p>Összesen <strong data-total aria-live=\"polite\">17 970 Ft</strong></p>\n        <button id=\"checkout\" type=\"button\">Tovább a pénztárhoz</button>\n      </section>\n    </div>\n  </main>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+              "style.css": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  background: #f3f4f6;\n  color: #222222;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\nheader {\n  padding: 0.75rem clamp(1rem, 4vw, 2rem);\n  background: #0d9488;\n  color: #ffffff;\n  font-size: 1.375rem;\n  font-weight: 700;\n}\nmain {\n  max-width: 76rem;\n  margin-inline: auto;\n  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;\n}\nh1 { margin: 0 0 1rem; }\n.cart, .cart-items { display: grid; gap: 0.75rem; }\n.cart-items { margin: 0; padding: 0; list-style: none; }\n.cart-row, .summary {\n  background: #ffffff;\n  border-radius: 0.75rem;\n  padding: 1rem;\n}\n.cart-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) max-content max-content;\n  align-items: center;\n  gap: 0.5rem 1rem;\n}\n.product { display: grid; }\n.product span { color: #555555; }\n.quantity { display: flex; align-items: center; gap: 0.25rem; }\nbutton {\n  border: 0;\n  border-radius: 0.5rem;\n  background: #e6eee8;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  min-width: 2rem;\n  min-height: 2rem;\n}\n.summary { display: grid; gap: 0.75rem; }\n.summary p {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.75rem;\n  margin: 0;\n}\n.summary button {\n  padding: 0.5rem 0.75rem;\n  background: #65a30d;\n  font-weight: 700;\n}\n.old .cart-row, .old .summary, .old button { border-radius: 0; }\n.summary-sticky main { padding-bottom: 10rem; }\n.summary-sticky .summary {\n  position: fixed;\n  inset: auto 0 0;\n  border-top: 1px solid #d1d5db;\n  border-radius: 0;\n  padding-inline: clamp(1rem, 4vw, 2rem);\n}\n@media (min-width: 600px) {\n  .summary-right .cart {\n    grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%);\n    align-items: start;\n  }\n  .summary-sticky .summary {\n    grid-template-columns: minmax(0, 1fr) auto;\n    align-items: center;\n  }\n}\n@media (max-width: 767px) {\n  .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }\n  .product { grid-column: 1 / -1; }\n}\n",
+              "app.js": "const rows = document.querySelectorAll(\"[data-price]\")\nconst total = document.querySelector(\"[data-total]\")\n\nfunction formatPrice(amount) {\n  return String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \" \") + \" Ft\"\n}\n\nfunction updateTotals() {\n  let sum = 0\n  for (const row of document.querySelectorAll(\"[data-price]\")) {\n    const quantity = Number(row.querySelector(\"[data-quantity]\").textContent)\n    const rowTotal = Number(row.dataset.price) * quantity\n    row.querySelector(\"[data-row-total]\").textContent = formatPrice(rowTotal)\n    sum += rowTotal\n  }\n  total.textContent = formatPrice(sum)\n}\n\nfor (const row of rows) {\n  const quantity = row.querySelector(\"[data-quantity]\")\n  for (const button of row.querySelectorAll(\"[data-step]\")) {\n    button.addEventListener(\"click\", () => {\n      const next = Number(quantity.textContent) + Number(button.dataset.step)\n      if (next === 0) {\n        row.remove()\n      } else {\n        quantity.textContent = String(next)\n      }\n      updateTotals()\n    })\n  }\n}\n"
+            },
+            "widths": [
+              390,
+              768,
+              1280
+            ]
+          }
+        },
+        {
+          "id": "b",
+          "label": "Összesítő a sorok alatt",
+          "description": "Az összesítő a terméklista alatt jelenik meg.",
+          "recommended": false,
+          "bundle": {
+            "id": "r-cart-layout-html-b",
+            "flavor": "mockup",
+            "entry": "index.html",
+            "files": {
+              "index.html": "<!doctype html>\n<html lang=\"hu\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kosár | Zöldpolc</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"summary-below\">\n  <header>Zöldpolc</header>\n  <main>\n    <h1>Kosár</h1>\n    <div class=\"cart\">\n      <ul class=\"cart-items\" aria-label=\"A kosár tartalma\">\n        <li id=\"row-mug\" class=\"cart-row\" data-price=\"3490\">\n    <div class=\"product\">\n      <strong>Kerámia bögre</strong>\n      <span>3 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Kerámia bögre\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Kerámia bögre\">+</button>\n    </div>\n    <strong data-row-total>3 490 Ft</strong>\n  </li>\n<li id=\"row-apron\" class=\"cart-row\" data-price=\"8990\">\n    <div class=\"product\">\n      <strong>Lenvászon kötény</strong>\n      <span>8 990 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Lenvászon kötény\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Lenvászon kötény\">+</button>\n    </div>\n    <strong data-row-total>8 990 Ft</strong>\n  </li>\n<li id=\"row-board\" class=\"cart-row\" data-price=\"5490\">\n    <div class=\"product\">\n      <strong>Bambusz vágódeszka</strong>\n      <span>5 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Bambusz vágódeszka\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Bambusz vágódeszka\">+</button>\n    </div>\n    <strong data-row-total>5 490 Ft</strong>\n  </li>\n      </ul>\n      <section id=\"summary\" class=\"summary\" aria-label=\"Kosárösszesítő\">\n        <p>Összesen <strong data-total aria-live=\"polite\">17 970 Ft</strong></p>\n        <button id=\"checkout\" type=\"button\">Tovább a pénztárhoz</button>\n      </section>\n    </div>\n  </main>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+              "style.css": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  background: #f3f4f6;\n  color: #222222;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\nheader {\n  padding: 0.75rem clamp(1rem, 4vw, 2rem);\n  background: #0d9488;\n  color: #ffffff;\n  font-size: 1.375rem;\n  font-weight: 700;\n}\nmain {\n  max-width: 76rem;\n  margin-inline: auto;\n  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;\n}\nh1 { margin: 0 0 1rem; }\n.cart, .cart-items { display: grid; gap: 0.75rem; }\n.cart-items { margin: 0; padding: 0; list-style: none; }\n.cart-row, .summary {\n  background: #ffffff;\n  border-radius: 0.75rem;\n  padding: 1rem;\n}\n.cart-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) max-content max-content;\n  align-items: center;\n  gap: 0.5rem 1rem;\n}\n.product { display: grid; }\n.product span { color: #555555; }\n.quantity { display: flex; align-items: center; gap: 0.25rem; }\nbutton {\n  border: 0;\n  border-radius: 0.5rem;\n  background: #e6eee8;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  min-width: 2rem;\n  min-height: 2rem;\n}\n.summary { display: grid; gap: 0.75rem; }\n.summary p {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.75rem;\n  margin: 0;\n}\n.summary button {\n  padding: 0.5rem 0.75rem;\n  background: #65a30d;\n  font-weight: 700;\n}\n.old .cart-row, .old .summary, .old button { border-radius: 0; }\n.summary-sticky main { padding-bottom: 10rem; }\n.summary-sticky .summary {\n  position: fixed;\n  inset: auto 0 0;\n  border-top: 1px solid #d1d5db;\n  border-radius: 0;\n  padding-inline: clamp(1rem, 4vw, 2rem);\n}\n@media (min-width: 600px) {\n  .summary-right .cart {\n    grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%);\n    align-items: start;\n  }\n  .summary-sticky .summary {\n    grid-template-columns: minmax(0, 1fr) auto;\n    align-items: center;\n  }\n}\n@media (max-width: 767px) {\n  .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }\n  .product { grid-column: 1 / -1; }\n}\n",
+              "app.js": "const rows = document.querySelectorAll(\"[data-price]\")\nconst total = document.querySelector(\"[data-total]\")\n\nfunction formatPrice(amount) {\n  return String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \" \") + \" Ft\"\n}\n\nfunction updateTotals() {\n  let sum = 0\n  for (const row of document.querySelectorAll(\"[data-price]\")) {\n    const quantity = Number(row.querySelector(\"[data-quantity]\").textContent)\n    const rowTotal = Number(row.dataset.price) * quantity\n    row.querySelector(\"[data-row-total]\").textContent = formatPrice(rowTotal)\n    sum += rowTotal\n  }\n  total.textContent = formatPrice(sum)\n}\n\nfor (const row of rows) {\n  const quantity = row.querySelector(\"[data-quantity]\")\n  for (const button of row.querySelectorAll(\"[data-step]\")) {\n    button.addEventListener(\"click\", () => {\n      const next = Number(quantity.textContent) + Number(button.dataset.step)\n      if (next === 0) {\n        row.remove()\n      } else {\n        quantity.textContent = String(next)\n      }\n      updateTotals()\n    })\n  }\n}\n"
+            },
+            "widths": [
+              390,
+              768,
+              1280
+            ]
+          }
+        },
+        {
+          "id": "c",
+          "label": "Összesítő rögzített sávban",
+          "description": "Az összesítő görgetés közben is látható a képernyő alján.",
+          "recommended": false,
+          "bundle": {
+            "id": "r-cart-layout-html-c",
+            "flavor": "mockup",
+            "entry": "index.html",
+            "files": {
+              "index.html": "<!doctype html>\n<html lang=\"hu\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kosár | Zöldpolc</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"summary-sticky\">\n  <header>Zöldpolc</header>\n  <main>\n    <h1>Kosár</h1>\n    <div class=\"cart\">\n      <ul class=\"cart-items\" aria-label=\"A kosár tartalma\">\n        <li id=\"row-mug\" class=\"cart-row\" data-price=\"3490\">\n    <div class=\"product\">\n      <strong>Kerámia bögre</strong>\n      <span>3 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Kerámia bögre\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Kerámia bögre\">+</button>\n    </div>\n    <strong data-row-total>3 490 Ft</strong>\n  </li>\n<li id=\"row-apron\" class=\"cart-row\" data-price=\"8990\">\n    <div class=\"product\">\n      <strong>Lenvászon kötény</strong>\n      <span>8 990 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Lenvászon kötény\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Lenvászon kötény\">+</button>\n    </div>\n    <strong data-row-total>8 990 Ft</strong>\n  </li>\n<li id=\"row-board\" class=\"cart-row\" data-price=\"5490\">\n    <div class=\"product\">\n      <strong>Bambusz vágódeszka</strong>\n      <span>5 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Bambusz vágódeszka\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Bambusz vágódeszka\">+</button>\n    </div>\n    <strong data-row-total>5 490 Ft</strong>\n  </li>\n      </ul>\n      <section id=\"summary\" class=\"summary\" aria-label=\"Kosárösszesítő\">\n        <p>Összesen <strong data-total aria-live=\"polite\">17 970 Ft</strong></p>\n        <button id=\"checkout\" type=\"button\">Tovább a pénztárhoz</button>\n      </section>\n    </div>\n  </main>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+              "style.css": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  background: #f3f4f6;\n  color: #222222;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\nheader {\n  padding: 0.75rem clamp(1rem, 4vw, 2rem);\n  background: #0d9488;\n  color: #ffffff;\n  font-size: 1.375rem;\n  font-weight: 700;\n}\nmain {\n  max-width: 76rem;\n  margin-inline: auto;\n  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;\n}\nh1 { margin: 0 0 1rem; }\n.cart, .cart-items { display: grid; gap: 0.75rem; }\n.cart-items { margin: 0; padding: 0; list-style: none; }\n.cart-row, .summary {\n  background: #ffffff;\n  border-radius: 0.75rem;\n  padding: 1rem;\n}\n.cart-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) max-content max-content;\n  align-items: center;\n  gap: 0.5rem 1rem;\n}\n.product { display: grid; }\n.product span { color: #555555; }\n.quantity { display: flex; align-items: center; gap: 0.25rem; }\nbutton {\n  border: 0;\n  border-radius: 0.5rem;\n  background: #e6eee8;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  min-width: 2rem;\n  min-height: 2rem;\n}\n.summary { display: grid; gap: 0.75rem; }\n.summary p {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.75rem;\n  margin: 0;\n}\n.summary button {\n  padding: 0.5rem 0.75rem;\n  background: #65a30d;\n  font-weight: 700;\n}\n.old .cart-row, .old .summary, .old button { border-radius: 0; }\n.summary-sticky main { padding-bottom: 10rem; }\n.summary-sticky .summary {\n  position: fixed;\n  inset: auto 0 0;\n  border-top: 1px solid #d1d5db;\n  border-radius: 0;\n  padding-inline: clamp(1rem, 4vw, 2rem);\n}\n@media (min-width: 600px) {\n  .summary-right .cart {\n    grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%);\n    align-items: start;\n  }\n  .summary-sticky .summary {\n    grid-template-columns: minmax(0, 1fr) auto;\n    align-items: center;\n  }\n}\n@media (max-width: 767px) {\n  .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }\n  .product { grid-column: 1 / -1; }\n}\n",
+              "app.js": "const rows = document.querySelectorAll(\"[data-price]\")\nconst total = document.querySelector(\"[data-total]\")\n\nfunction formatPrice(amount) {\n  return String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \" \") + \" Ft\"\n}\n\nfunction updateTotals() {\n  let sum = 0\n  for (const row of document.querySelectorAll(\"[data-price]\")) {\n    const quantity = Number(row.querySelector(\"[data-quantity]\").textContent)\n    const rowTotal = Number(row.dataset.price) * quantity\n    row.querySelector(\"[data-row-total]\").textContent = formatPrice(rowTotal)\n    sum += rowTotal\n  }\n  total.textContent = formatPrice(sum)\n}\n\nfor (const row of rows) {\n  const quantity = row.querySelector(\"[data-quantity]\")\n  for (const button of row.querySelectorAll(\"[data-step]\")) {\n    button.addEventListener(\"click\", () => {\n      const next = Number(quantity.textContent) + Number(button.dataset.step)\n      if (next === 0) {\n        row.remove()\n      } else {\n        quantity.textContent = String(next)\n      }\n      updateTotals()\n    })\n  }\n}\n"
+            },
+            "widths": [
+              390,
+              768,
+              1280
+            ]
+          }
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-cart-layout-html-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1,
+          "note": "Nézd meg az összesítő helyét a terméklista jobb oldalán.",
+          "width": 1280,
+          "optionId": "a",
+          "anchor": {
+            "selector": "#summary",
+            "text": "Összesen 17 970 Ft Tovább a pénztárhoz"
+          }
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-cart-layout-html-1",
+          "author": "agent",
+          "text": "Hasonlítsd össze az összesítő helyét keskeny és széles nézetben.",
+          "at": "2026-12-11T20:09:00.000Z"
+        }
+      ],
+      "kind": "variants"
+    },
+    {
+      "id": "r-cart-old-new-html",
+      "title": "Kosár oldal: régi és új",
+      "question": "Elfogadod az új kosár oldalt?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-coord",
+      "page": "Kosár",
+      "tags": [
+        "kosár",
+        "összehasonlítás",
+        "prototípus"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T19:57:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T19:57:00.000Z",
+          "summary": "Egymás mellé tettük a korábbi és az új kosarat."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom az újat",
+          "description": "Az új kosárban a mennyiség a terméksorban módosítható.",
+          "recommended": true
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a régi",
+          "description": "A korábbi kosár marad, amely a mennyiséget csak megjeleníti.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-cart-old-new-html-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1,
+          "note": "Hasonlítsd össze az új kosár összesítőjét a régivel.",
+          "width": 1280,
+          "sideId": "b",
+          "anchor": {
+            "selector": "#summary",
+            "text": "Összesen 17 970 Ft Tovább a pénztárhoz"
+          }
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-cart-old-new-html-1",
+          "author": "agent",
+          "text": "Nézd meg, mennyivel több helyet foglalnak az új kosár műveletei.",
+          "at": "2026-12-11T19:57:00.000Z"
+        }
+      ],
+      "kind": "html",
+      "panes": [
+        {
+          "id": "a",
+          "label": "Régi",
+          "bundle": {
+            "id": "r-cart-old-new-html-a",
+            "flavor": "prototype",
+            "entry": "index.html",
+            "files": {
+              "index.html": "<!doctype html>\n<html lang=\"hu\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kosár | Zöldpolc</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"old\">\n  <header>Zöldpolc</header>\n  <main>\n    <h1>Kosár</h1>\n    <div class=\"cart\">\n      <ul class=\"cart-items\" aria-label=\"A kosár tartalma\">\n        <li id=\"row-mug\" class=\"cart-row\" data-price=\"3490\">\n    <div class=\"product\">\n      <strong>Kerámia bögre</strong>\n      <span>3 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      \n      <span data-quantity>1</span> db\n      \n    </div>\n    <strong data-row-total>3 490 Ft</strong>\n  </li>\n<li id=\"row-apron\" class=\"cart-row\" data-price=\"8990\">\n    <div class=\"product\">\n      <strong>Lenvászon kötény</strong>\n      <span>8 990 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      \n      <span data-quantity>1</span> db\n      \n    </div>\n    <strong data-row-total>8 990 Ft</strong>\n  </li>\n<li id=\"row-board\" class=\"cart-row\" data-price=\"5490\">\n    <div class=\"product\">\n      <strong>Bambusz vágódeszka</strong>\n      <span>5 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      \n      <span data-quantity>1</span> db\n      \n    </div>\n    <strong data-row-total>5 490 Ft</strong>\n  </li>\n      </ul>\n      <section id=\"summary\" class=\"summary\" aria-label=\"Kosárösszesítő\">\n        <p>Összesen <strong data-total aria-live=\"polite\">17 970 Ft</strong></p>\n        <button id=\"checkout\" type=\"button\">Tovább a pénztárhoz</button>\n      </section>\n    </div>\n  </main>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+              "style.css": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  background: #f3f4f6;\n  color: #222222;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\nheader {\n  padding: 0.75rem clamp(1rem, 4vw, 2rem);\n  background: #0d9488;\n  color: #ffffff;\n  font-size: 1.375rem;\n  font-weight: 700;\n}\nmain {\n  max-width: 76rem;\n  margin-inline: auto;\n  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;\n}\nh1 { margin: 0 0 1rem; }\n.cart, .cart-items { display: grid; gap: 0.75rem; }\n.cart-items { margin: 0; padding: 0; list-style: none; }\n.cart-row, .summary {\n  background: #ffffff;\n  border-radius: 0.75rem;\n  padding: 1rem;\n}\n.cart-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) max-content max-content;\n  align-items: center;\n  gap: 0.5rem 1rem;\n}\n.product { display: grid; }\n.product span { color: #555555; }\n.quantity { display: flex; align-items: center; gap: 0.25rem; }\nbutton {\n  border: 0;\n  border-radius: 0.5rem;\n  background: #e6eee8;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  min-width: 2rem;\n  min-height: 2rem;\n}\n.summary { display: grid; gap: 0.75rem; }\n.summary p {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.75rem;\n  margin: 0;\n}\n.summary button {\n  padding: 0.5rem 0.75rem;\n  background: #65a30d;\n  font-weight: 700;\n}\n.old .cart-row, .old .summary, .old button { border-radius: 0; }\n.summary-sticky main { padding-bottom: 10rem; }\n.summary-sticky .summary {\n  position: fixed;\n  inset: auto 0 0;\n  border-top: 1px solid #d1d5db;\n  border-radius: 0;\n  padding-inline: clamp(1rem, 4vw, 2rem);\n}\n@media (min-width: 600px) {\n  .summary-right .cart {\n    grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%);\n    align-items: start;\n  }\n  .summary-sticky .summary {\n    grid-template-columns: minmax(0, 1fr) auto;\n    align-items: center;\n  }\n}\n@media (max-width: 767px) {\n  .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }\n  .product { grid-column: 1 / -1; }\n}\n",
+              "app.js": "const rows = document.querySelectorAll(\"[data-price]\")\nconst total = document.querySelector(\"[data-total]\")\n\nfunction formatPrice(amount) {\n  return String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \" \") + \" Ft\"\n}\n\nfunction updateTotals() {\n  let sum = 0\n  for (const row of document.querySelectorAll(\"[data-price]\")) {\n    const quantity = Number(row.querySelector(\"[data-quantity]\").textContent)\n    const rowTotal = Number(row.dataset.price) * quantity\n    row.querySelector(\"[data-row-total]\").textContent = formatPrice(rowTotal)\n    sum += rowTotal\n  }\n  total.textContent = formatPrice(sum)\n}\n\nfor (const row of rows) {\n  const quantity = row.querySelector(\"[data-quantity]\")\n  for (const button of row.querySelectorAll(\"[data-step]\")) {\n    button.addEventListener(\"click\", () => {\n      const next = Number(quantity.textContent) + Number(button.dataset.step)\n      if (next === 0) {\n        row.remove()\n      } else {\n        quantity.textContent = String(next)\n      }\n      updateTotals()\n    })\n  }\n}\n"
+            },
+            "widths": [
+              390,
+              768,
+              1280
+            ]
+          }
+        },
+        {
+          "id": "b",
+          "label": "Új",
+          "bundle": {
+            "id": "r-cart-old-new-html-b",
+            "flavor": "prototype",
+            "entry": "index.html",
+            "files": {
+              "index.html": "<!doctype html>\n<html lang=\"hu\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kosár | Zöldpolc</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"summary-right\">\n  <header>Zöldpolc</header>\n  <main>\n    <h1>Kosár</h1>\n    <div class=\"cart\">\n      <ul class=\"cart-items\" aria-label=\"A kosár tartalma\">\n        <li id=\"row-mug\" class=\"cart-row\" data-price=\"3490\">\n    <div class=\"product\">\n      <strong>Kerámia bögre</strong>\n      <span>3 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Kerámia bögre\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Kerámia bögre\">+</button>\n    </div>\n    <strong data-row-total>3 490 Ft</strong>\n  </li>\n<li id=\"row-apron\" class=\"cart-row\" data-price=\"8990\">\n    <div class=\"product\">\n      <strong>Lenvászon kötény</strong>\n      <span>8 990 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Lenvászon kötény\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Lenvászon kötény\">+</button>\n    </div>\n    <strong data-row-total>8 990 Ft</strong>\n  </li>\n<li id=\"row-board\" class=\"cart-row\" data-price=\"5490\">\n    <div class=\"product\">\n      <strong>Bambusz vágódeszka</strong>\n      <span>5 490 Ft / db</span>\n    </div>\n    <div class=\"quantity\">\n      <button type=\"button\" data-step=\"-1\" aria-label=\"Mennyiség csökkentése: Bambusz vágódeszka\">−</button>\n      <span data-quantity>1</span> db\n      <button type=\"button\" data-step=\"1\" aria-label=\"Mennyiség növelése: Bambusz vágódeszka\">+</button>\n    </div>\n    <strong data-row-total>5 490 Ft</strong>\n  </li>\n      </ul>\n      <section id=\"summary\" class=\"summary\" aria-label=\"Kosárösszesítő\">\n        <p>Összesen <strong data-total aria-live=\"polite\">17 970 Ft</strong></p>\n        <button id=\"checkout\" type=\"button\">Tovább a pénztárhoz</button>\n      </section>\n    </div>\n  </main>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+              "style.css": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  background: #f3f4f6;\n  color: #222222;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\nheader {\n  padding: 0.75rem clamp(1rem, 4vw, 2rem);\n  background: #0d9488;\n  color: #ffffff;\n  font-size: 1.375rem;\n  font-weight: 700;\n}\nmain {\n  max-width: 76rem;\n  margin-inline: auto;\n  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;\n}\nh1 { margin: 0 0 1rem; }\n.cart, .cart-items { display: grid; gap: 0.75rem; }\n.cart-items { margin: 0; padding: 0; list-style: none; }\n.cart-row, .summary {\n  background: #ffffff;\n  border-radius: 0.75rem;\n  padding: 1rem;\n}\n.cart-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) max-content max-content;\n  align-items: center;\n  gap: 0.5rem 1rem;\n}\n.product { display: grid; }\n.product span { color: #555555; }\n.quantity { display: flex; align-items: center; gap: 0.25rem; }\nbutton {\n  border: 0;\n  border-radius: 0.5rem;\n  background: #e6eee8;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  min-width: 2rem;\n  min-height: 2rem;\n}\n.summary { display: grid; gap: 0.75rem; }\n.summary p {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.75rem;\n  margin: 0;\n}\n.summary button {\n  padding: 0.5rem 0.75rem;\n  background: #65a30d;\n  font-weight: 700;\n}\n.old .cart-row, .old .summary, .old button { border-radius: 0; }\n.summary-sticky main { padding-bottom: 10rem; }\n.summary-sticky .summary {\n  position: fixed;\n  inset: auto 0 0;\n  border-top: 1px solid #d1d5db;\n  border-radius: 0;\n  padding-inline: clamp(1rem, 4vw, 2rem);\n}\n@media (min-width: 600px) {\n  .summary-right .cart {\n    grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%);\n    align-items: start;\n  }\n  .summary-sticky .summary {\n    grid-template-columns: minmax(0, 1fr) auto;\n    align-items: center;\n  }\n}\n@media (max-width: 767px) {\n  .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }\n  .product { grid-column: 1 / -1; }\n}\n",
+              "app.js": "const rows = document.querySelectorAll(\"[data-price]\")\nconst total = document.querySelector(\"[data-total]\")\n\nfunction formatPrice(amount) {\n  return String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \" \") + \" Ft\"\n}\n\nfunction updateTotals() {\n  let sum = 0\n  for (const row of document.querySelectorAll(\"[data-price]\")) {\n    const quantity = Number(row.querySelector(\"[data-quantity]\").textContent)\n    const rowTotal = Number(row.dataset.price) * quantity\n    row.querySelector(\"[data-row-total]\").textContent = formatPrice(rowTotal)\n    sum += rowTotal\n  }\n  total.textContent = formatPrice(sum)\n}\n\nfor (const row of rows) {\n  const quantity = row.querySelector(\"[data-quantity]\")\n  for (const button of row.querySelectorAll(\"[data-step]\")) {\n    button.addEventListener(\"click\", () => {\n      const next = Number(quantity.textContent) + Number(button.dataset.step)\n      if (next === 0) {\n        row.remove()\n      } else {\n        quantity.textContent = String(next)\n      }\n      updateTotals()\n    })\n  }\n}\n"
+            },
+            "widths": [
+              390,
+              768,
+              1280
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-0008",
+      "reviewId": "r-carousel",
+      "reviewTitle": "Lapozó nyíl a termék-körhintán",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "outcome": "rejected",
+      "optionLabel": "Egyik sem",
+      "note": "A sor alatti nyíl magasságot foglal, ez így nem jó.",
+      "at": "2026-12-11T17:30:00.000Z"
+    },
+    {
+      "id": "D-0007",
+      "reviewId": "r-price",
+      "reviewTitle": "Termékkártya: az ár helye",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "outcome": "rejected",
+      "optionLabel": "Egyik sem",
+      "note": "Az ár rossz helyen van, nem csak a mérete a gond.",
+      "at": "2026-12-11T15:30:00.000Z"
+    },
+    {
+      "id": "D-0006",
+      "reviewId": "r-list-skeleton",
+      "reviewTitle": "Terméklista: helyőrző betöltés közben",
+      "issueKey": "SHOP-103",
+      "sessionId": "s-w30",
+      "outcome": "accepted-with-changes",
+      "optionId": "a",
+      "optionLabel": "Rendben van így",
+      "note": "A helyőrző kövesse a kártyák alakját, ne három kocka legyen.",
+      "at": "2026-12-11T14:30:00.000Z"
+    },
+    {
+      "id": "D-0005",
+      "reviewId": "r-checkout3",
+      "reviewTitle": "Pénztár 3. lépés: szállítási módok",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "outcome": "accepted",
+      "optionId": "a",
+      "optionLabel": "Megfelel a tervnek",
+      "note": "",
+      "at": "2026-12-10T19:30:00.000Z"
+    },
+    {
+      "id": "D-0004",
+      "reviewId": "r-admin-dashboard",
+      "reviewTitle": "Admin vezérlőpult: diagramok elrendezése",
+      "issueKey": "SHOP-104",
+      "sessionId": "s-w22",
+      "outcome": "accepted",
+      "optionId": "a",
+      "optionLabel": "Kártyák felül, diagram alul",
+      "note": "",
+      "at": "2026-12-10T18:30:00.000Z"
+    },
+    {
+      "id": "D-0003",
+      "reviewId": "r-price-size",
+      "reviewTitle": "Termékkártya: az ár mérete",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "outcome": "rejected",
+      "optionLabel": "Egyik sem",
+      "note": "Nem a méret a gond, hanem a hely.",
+      "at": "2026-12-09T20:30:00.000Z"
+    },
+    {
+      "id": "D-0002",
+      "reviewId": "r-checkout3",
+      "reviewTitle": "Pénztár 3. lépés: szállítási módok",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "outcome": "rejected",
+      "optionLabel": "Egyik sem",
+      "note": "Hiányzik a szállítási díj a módok mellől.",
+      "at": "2026-12-09T19:30:00.000Z"
+    },
+    {
+      "id": "D-0001",
+      "reviewId": "r-admin-dashboard",
+      "reviewTitle": "Admin vezérlőpult: diagramok elrendezése",
+      "issueKey": "SHOP-104",
+      "sessionId": "s-w22",
+      "outcome": "rejected",
+      "optionLabel": "Egyik sem",
+      "note": "A diagramok túl kicsik, nem olvashatók.",
+      "at": "2026-12-09T18:30:00.000Z"
+    }
+  ],
+  "submissions": [
+    {
+      "id": "submission-cart",
+      "pageUrl": "https://shop.example/kosar",
+      "pageTitle": "Kosár",
+      "sentAt": "2026-12-11T20:05:00.000Z",
+      "marks": [
+        {
+          "picture": {
+            "src": "/api/media/picture-55.svg",
+            "width": 390,
+            "height": 486,
+            "x": 0.69,
+            "y": 0.275,
+            "w": 0.19,
+            "h": 0.07
+          },
+          "note": "A termék ára nehezen olvasható."
+        }
+      ]
+    },
+    {
+      "id": "submission-checkout",
+      "pageUrl": "https://shop.example/penztar",
+      "pageTitle": "Pénztár",
+      "sentAt": "2026-12-11T19:30:00.000Z",
+      "marks": [
+        {
+          "picture": {
+            "src": "/api/media/picture-11.svg",
+            "width": 390,
+            "height": 593,
+            "x": 0.05,
+            "y": 0.238,
+            "w": 0.9,
+            "h": 0.12
+          },
+          "note": "Az e-mail mező címkéje túl közel van a mezőhöz."
+        },
+        {
+          "picture": {
+            "src": "/api/media/picture-56.svg",
+            "width": 390,
+            "height": 339,
+            "x": 0.69,
+            "y": 0.465,
+            "w": 0.175,
+            "h": 0.09
+          },
+          "note": "A szállítási díj nem elég feltűnő."
+        }
+      ]
+    },
+    {
+      "id": "submission-products",
+      "pageUrl": "https://shop.example/termekek",
+      "pageTitle": "Termékek",
+      "sentAt": "2026-12-11T18:30:00.000Z",
+      "sessionId": "s-coord",
+      "issueKey": "SHOP-101",
+      "marks": [
+        {
+          "picture": {
+            "src": "/api/media/picture-7.svg",
+            "width": 390,
+            "height": 1160,
+            "x": 0.065,
+            "y": 0.268,
+            "w": 0.18,
+            "h": 0.031
+          },
+          "note": "A termékkártyán túl kicsi az ár."
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "key": "SHOP-101",
+      "title": "Termékkártya és terméklista"
+    },
+    {
+      "key": "SHOP-102",
+      "title": "Pénztár lépései"
+    },
+    {
+      "key": "SHOP-103",
+      "title": "Betöltési állapotok"
+    },
+    {
+      "key": "SHOP-104",
+      "title": "Admin felület"
+    },
+    {
+      "key": "SHOP-105",
+      "title": "Szövegek és díjak"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "s-coord",
+      "folder": "/work/s-coord"
+    },
+    {
+      "id": "s-w22",
+      "folder": "/work/s-w22"
+    },
+    {
+      "id": "s-w27",
+      "folder": "/work/s-w27"
+    },
+    {
+      "id": "s-w30",
+      "folder": "/work/s-w30"
+    }
+  ]
+}

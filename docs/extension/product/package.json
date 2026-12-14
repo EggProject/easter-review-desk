@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun -e \"import './package.json'\"",
-    "test": "vitest run --isolate --passWithNoTests",
+    "build": "wxt build",
+    "test": "vitest run --isolate --reporter=verbose test/capture",
     "extension:install-check": "bun run scripts/install-in-chrome/index.ts",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
@@ -13,6 +13,8 @@
     "@base-ui/react": "1.9.0",
     "@easter-review-desk-mcp/contract": "workspace:*",
     "@easter-review-desk-mcp/mark-engine": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.24.1",

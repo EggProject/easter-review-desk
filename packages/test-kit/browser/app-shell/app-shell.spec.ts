@@ -1,0 +1,363 @@
+import { mkdir, readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, test } from "@playwright/test"
+import type { Page, Request } from "@playwright/test"
+import { startService } from "../../src/browser/service.ts"
+import type { StartedService } from "../../src/browser/service.ts"
+import { buildWeb, expectCleanBundle, readFixture } from "./bundle.ts"
+import { goldenFile, isPrototypeGolden } from "./golden.ts"
+import type { PrototypeGolden } from "./golden.ts"
+import type { ScrollGeometry } from "./measure.ts"
+import { verifyProvenance } from "./provenance.ts"
+import {
+  chooseTheme,
+  collapseSidebar,
+  expandSidebar,
+  focusMenuButtonByKeyboard,
+  hoverTooltip,
+  menuButtons,
+  readCollapsedSidebar,
+  readGroupLabels,
+  readPreview,
+  readScrollGeometry,
+  readSelectedRow,
+  readThemeTokens,
+  readViewportOverflow,
+  themeTokenNames,
+  waitForSelection,
+  wheelQueue,
+} from "./measure.ts"
+
+const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
+const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-36/", import.meta.url))
+const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.url)
+const webFolder = new URL("../../../../apps/web/", import.meta.url)
+const listViewport = 'section[aria-label="Várakozók"] [data-slot="scroll-area-viewport"]'
+const previewViewport = 'section[aria-label="Előnézet"] [data-slot="scroll-area-viewport"]'
+
+interface ServeLine {
+  readonly url: string
+}
+
+function isServeLine(value: unknown): value is ServeLine {
+  if (typeof value !== "object" || value === null) return false
+  const entries = Object.entries(value)
+  return typeof entries.find(([key]) => key === "url")?.[1] === "string"
+}
+
+function isEventsRequest(request: Request): boolean {
+  return new URL(request.url()).pathname === "/api/events"
+}
+
+let service: StartedService | undefined
+let deskUrl: string
+let golden: PrototypeGolden
+let instant: string
+
+// The frame probe needs Chrome's native scrollbar paint in headless mode.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
+
+test.beforeAll(async () => {
+  buildWeb()
+  service = await startService("packages/test-kit/fixtures/prototype/serve.ts")
+  if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
+  deskUrl = service.line.url
+  const goldenRaw: unknown = JSON.parse(await readFile(goldenFile, "utf8"))
+  if (!isPrototypeGolden(goldenRaw)) throw new Error("the prototype golden is malformed")
+  golden = goldenRaw
+  instant = (await readFile(instantFile, "utf8")).trim()
+  await mkdir(evidenceFolder, { recursive: true })
+})
+
+test.afterAll(async () => {
+  await service?.stop()
+})
+
+async function openDesk(page: Page, colorScheme: "light" | "dark"): Promise<void> {
+  await page.emulateMedia({ colorScheme })
+  await page.clock.install({ time: instant })
+  await page.goto(deskUrl)
+  await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
+}
+
+test("loads the waiting queue from the fixture server without bundled sample data", async ({ page }) => {
+  const eventsRequested = page.waitForRequest(isEventsRequest)
+  await openDesk(page, "light")
+  await eventsRequested
+
+  const { waitingIds, forbidden } = await readFixture()
+  const renderedIds = await page.evaluate(() =>
+    [...document.querySelectorAll('section[aria-label="Várakozók"] [id^="inbox-row-"]')].map(
+      (row) => (row instanceof HTMLElement ? row.id.slice("inbox-row-".length) : "")
+    )
+  )
+  expect(renderedIds).toHaveLength(waitingIds.length)
+  expect([...renderedIds].sort()).toEqual([...waitingIds].sort())
+  expect(await readGroupLabels(page)).toEqual(golden.light.groupLabels)
+  await expect(page.getByRole("button", { name: "Új tétel érkezése (demó)" })).toHaveCount(0)
+
+  await expectCleanBundle(page.request, deskUrl, [...forbidden, golden.light.preview.question])
+})
+
+test("matches the prototype shell in light theme after one J press", async ({ page }) => {
+  await openDesk(page, "dark")
+  await chooseTheme(page, "Világos")
+  const tokens = await readThemeTokens(page)
+  expect(tokens).toEqual(golden.light.tokens)
+  for (const name of ["--primary", "--background", "--sidebar"] as const) {
+    test.info().annotations.push({ type: "token", description: `light ${name}: ${tokens[name]}` })
+    console.log(`light token ${name}: ${tokens[name]}`)
+  }
+  const firstRow = await readSelectedRow(page)
+  expect(firstRow).toEqual(golden.light.firstRow)
+  await page.keyboard.press("j")
+  await waitForSelection(page, firstRow.id)
+  expect(await readSelectedRow(page)).toEqual(golden.light.selectedAfterJ)
+  expect(await readPreview(page)).toEqual(golden.light.preview)
+  expect(golden.light.preview.images.length).toBeGreaterThan(0)
+  // The three main menu buttons precede the issue buttons of the second group.
+  const expandedButtons = menuButtons(page)
+  expect(await expandedButtons.count()).toBeGreaterThanOrEqual(3)
+  for (const [index, label] of ["Várakozók", "Döntések", "Beküldések"].entries()) {
+    await expect(expandedButtons.nth(index).getByText(label, { exact: true })).toBeVisible()
+  }
+  await page.screenshot({ path: join(evidenceFolder, "shell-light.png") })
+
+  await page.addStyleTag({ content: '* { transition-duration: 0s !important; }' })
+  await collapseSidebar(page)
+  const sidebar = await readCollapsedSidebar(page)
+  expect(sidebar).toEqual(golden.sidebar.light)
+  expect(sidebar.containerClientWidth).toBe(47)
+  await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS("width", "47px")
+  const buttons = menuButtons(page)
+  expect(await buttons.count()).toBe(3)
+  for (let index = 0; index < 3; index++) await expect(buttons.nth(index).locator("svg")).toBeVisible()
+  const tooltips: string[] = []
+  for (let index = 0; index < await buttons.count(); index++) {
+    tooltips.push(await hoverTooltip(page, buttons.nth(index)))
+  }
+  expect(tooltips).toEqual(["Várakozók", "Döntések", "Beküldések"])
+  expect(tooltips).toEqual(golden.sidebar.tooltips)
+  await page.mouse.move(0, 0)
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
+  await hoverTooltip(page, buttons.first())
+  await expect(page.locator('[data-slot="tooltip-content"]:visible')).toHaveCount(1)
+  await page.screenshot({ path: join(evidenceFolder, "sidebar-icons.png") })
+  await page.mouse.move(0, 0)
+  await expandSidebar(page)
+  for (const [index, label] of ["Várakozók", "Döntések", "Beküldések"].entries()) {
+    await expect(menuButtons(page).nth(index).getByText(label, { exact: true })).toBeVisible()
+  }
+  await focusMenuButtonByKeyboard(page)
+  expect(await page.locator('[data-slot="tooltip-content"]').count()).toBe(
+    golden.sidebar.expandedFocusTooltipCount
+  )
+})
+
+test("matches the prototype shell in dark theme after choosing Sötét", async ({ page }) => {
+  await openDesk(page, "light")
+  await page.reload()
+  await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
+  await chooseTheme(page, "Sötét")
+  const tokens = await readThemeTokens(page)
+  expect(tokens).toEqual(golden.dark.tokens)
+  for (const name of ["--primary", "--background", "--sidebar"] as const) {
+    test.info().annotations.push({ type: "token", description: `dark ${name}: ${tokens[name]}` })
+    console.log(`dark token ${name}: ${tokens[name]}`)
+  }
+  expect(await readSelectedRow(page)).toEqual(golden.dark.firstRow)
+  expect(await readPreview(page)).toEqual(golden.dark.preview)
+  expect(golden.dark.preview.images.length).toBeGreaterThan(0)
+  await page.screenshot({ path: join(evidenceFolder, "shell-dark.png") })
+
+  await collapseSidebar(page)
+  const sidebar = await readCollapsedSidebar(page)
+  expect(sidebar).toEqual(golden.sidebar.dark)
+  expect(sidebar.containerClientWidth).toBe(47)
+  await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS("width", "47px")
+  const buttons = menuButtons(page)
+  expect(await buttons.count()).toBe(3)
+  for (let index = 0; index < 3; index++) await expect(buttons.nth(index).locator("svg")).toBeVisible()
+  const tooltips: string[] = []
+  for (let index = 0; index < await buttons.count(); index++) {
+    tooltips.push(await hoverTooltip(page, buttons.nth(index)))
+  }
+  expect(tooltips).toEqual(golden.sidebar.tooltips)
+})
+
+test("switches the shared tokens with the system colour preference", async ({ page }) => {
+  await openDesk(page, "light")
+  await chooseTheme(page, "Sötét")
+  await chooseTheme(page, "Rendszer")
+  expect(await readThemeTokens(page)).toEqual(golden.system.lightTokens)
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
+  const darkTokens = await readThemeTokens(page)
+  expect(darkTokens).toEqual(golden.system.darkTokens)
+  expect(darkTokens).toEqual(golden.dark.tokens)
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
+  const lightTokens = await readThemeTokens(page)
+  expect(lightTokens).toEqual(golden.system.lightTokens)
+  expect(lightTokens).toEqual(golden.light.tokens)
+})
+
+function expectThumbRatio(geometry: ScrollGeometry, scene: string): void {
+  const { scrollbar: [, trackTop, , trackHeight], thumb: [, thumbTop, , thumbHeight] } = geometry
+  const { scrollHeight, clientHeight, scrollTop } = geometry
+  expect(scrollHeight, `${scene} scroll height`).toBeGreaterThan(clientHeight)
+  expect(scrollTop, `${scene} wheel offset`).toBe(400)
+  const expectedHeight = trackHeight * clientHeight / scrollHeight
+  const expectedTop = trackTop +
+    scrollTop / (scrollHeight - clientHeight) * (trackHeight - thumbHeight)
+  expect(
+    Math.abs(thumbHeight - expectedHeight),
+    `${scene} thumb height: ${String(thumbHeight)}, expected ${String(expectedHeight)}`
+  ).toBeLessThanOrEqual(1)
+  expect(
+    Math.abs(thumbTop - expectedTop),
+    `${scene} thumb top: ${String(thumbTop)}, expected ${String(expectedTop)}`
+  ).toBeLessThanOrEqual(1)
+}
+
+test("scrolls the overflowing queue inside the shadcn scroll area without moving the page", async ({ page }) => {
+  await openDesk(page, "light")
+  await page.keyboard.press("j")
+  await waitForSelection(page, golden.light.firstRow.id)
+  expect(await readSelectedRow(page)).toEqual(golden.light.selectedAfterJ)
+  const list = await readViewportOverflow(page, listViewport)
+  expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+  // The queue content wraps the session label, which the owner decided shows the session id
+  // instead of the prototype's session name, so the bounds match and the content height
+  // legitimately differs by the wrapped badge lines.
+  expect(list.clientHeight).toBe(golden.scroll.list.clientHeight)
+  const preview = await readViewportOverflow(page, previewViewport)
+  expect(preview.clientHeight).toBe(golden.scroll.preview.clientHeight)
+  // The app scroller carries the shadcn scrollbar view and hides its own native scrollbar.
+  const scroller = await page.evaluate((selector: string) => {
+    const viewport = document.querySelector(selector)
+    if (!(viewport instanceof HTMLElement)) throw new Error(`no scroll viewport: ${selector}`)
+    const area = viewport.closest('[data-slot="scroll-area"]')
+    if (!(area instanceof HTMLElement)) throw new Error("no scroll area around the viewport")
+    const scrollbar = area.querySelector('[data-slot="scroll-area-scrollbar"]')
+    return {
+      overflowY: getComputedStyle(viewport).overflowY,
+      nativeScrollbar: viewport.offsetWidth - viewport.clientWidth,
+      hasScrollbarView: scrollbar !== null,
+    }
+  }, listViewport)
+  expect(scroller.overflowY).toBe("scroll")
+  expect(scroller.nativeScrollbar).toBe(0)
+  expect(scroller.hasScrollbarView).toBe(true)
+
+  const before = await page.evaluate(() => ({
+    pageScrollTop: document.scrollingElement?.scrollTop ?? 0,
+    pageScrollHeight: document.scrollingElement?.scrollHeight ?? 0,
+    pageClientHeight: document.scrollingElement?.clientHeight ?? 0,
+    headerTop: document.querySelector("header")?.getBoundingClientRect().top ?? null,
+  }))
+  await wheelQueue(page, listViewport)
+  const after = await page.evaluate(() => ({
+    pageScrollTop: document.scrollingElement?.scrollTop ?? 0,
+    headerTop: document.querySelector("header")?.getBoundingClientRect().top ?? null,
+  }))
+  const scrollbar = page.locator('section[aria-label="Várakozók"] [data-slot="scroll-area-scrollbar"]')
+  await expect(scrollbar).toBeVisible()
+  const thumb = scrollbar.locator('[data-slot="scroll-area-thumb"]')
+  await expect(thumb).toBeVisible()
+  expect(await thumb.evaluate((element) => element.checkVisibility({ checkOpacity: true }))).toBe(true)
+  const scrolled = await readScrollGeometry(page, listViewport)
+  const reference = golden.scroll.geometry
+  expect(scrolled.viewport).toEqual(reference.viewport)
+  expect(scrolled.scrollbar).toEqual(reference.scrollbar)
+  expect([scrolled.thumb[0], scrolled.thumb[2]]).toEqual([reference.thumb[0], reference.thumb[2]])
+  expectThumbRatio(scrolled, "product")
+  expectThumbRatio(reference, "prototype")
+  expect(after.pageScrollTop).toBe(before.pageScrollTop)
+  expect(after.headerTop).toBe(before.headerTop)
+  expect(before.pageScrollHeight).toBeLessThanOrEqual(before.pageClientHeight)
+})
+
+test("scrolls the framed html natively inside the frame", async ({ page }) => {
+  await page.route(`${deskUrl}/probe/**`, (route) => {
+    const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
+    return route.fulfill({ path: join(suiteFolder, name) })
+  })
+  await page.goto(`${deskUrl}/probe/frame-host.html`)
+  expect(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgba(0, 0, 0, 0)")
+  const iframe = page.locator('iframe[src="overflow-frame.html"]')
+  const frame = iframe.contentFrame()
+  await expect(frame.locator("#frame-end")).toBeAttached()
+
+  // Headless Chrome reports the reserved gutter in the body box, so the native scrollbar
+  // space shows as the difference between the viewport and the body box.
+  const framed = await frame.locator("html").evaluate(() => {
+    if (!(document.body instanceof HTMLElement)) throw new Error("the framed page has no body")
+    return {
+      scrollHeight: document.documentElement.scrollHeight,
+      clientHeight: document.documentElement.clientHeight,
+      scrollbarWidth: window.innerWidth - document.body.clientWidth,
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }
+  })
+  expect(framed.scrollHeight).toBeGreaterThan(framed.clientHeight)
+  expect(framed.scrollbarWidth).toBeGreaterThan(0)
+
+  const origin = await iframe.evaluate((element) => {
+    const { left, top } = element.getBoundingClientRect()
+    return { x: left + element.clientLeft, y: top + element.clientTop }
+  })
+  const clip = {
+    x: origin.x + framed.width - framed.scrollbarWidth,
+    y: origin.y,
+    width: framed.scrollbarWidth,
+    height: framed.height,
+  }
+  // Only scrollbar paint can change in this clipped strip when the frame scrolls.
+  const initialPaint = await page.screenshot({ clip })
+  await page.mouse.move(720, 450)
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => frame.locator("html").evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const scrolledPaint = await page.screenshot({ clip })
+  expect(scrolledPaint.equals(initialPaint), "the native scrollbar thumb changes the painted gutter as it moves").toBe(false)
+  const hostScrollTop = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)
+  expect(hostScrollTop).toBe(0)
+})
+
+test("binds the ui sources to the shadcn registries with one token set for both themes", async ({ page }) => {
+  const provenSources = await verifyProvenance()
+
+  const css = await readFile(new URL("src/index.css", webFolder), "utf8")
+  const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")))
+  const darkBlock = css.slice(css.indexOf(".dark {"), css.indexOf("}", css.indexOf(".dark {")))
+  const rootNames = [...rootBlock.matchAll(/--[\w-]+(?=\s*:)/g)].map((match) => match[0])
+  const darkNames = [...darkBlock.matchAll(/--[\w-]+(?=\s*:)/g)].map((match) => match[0])
+  // The dark theme redefines the shared tokens; it adds no name of its own.
+  for (const name of new Set(darkNames)) {
+    expect(rootNames).toContain(name)
+  }
+  for (const name of themeTokenNames) {
+    expect(rootNames).toContain(name)
+    expect(darkNames).toContain(name)
+  }
+  const sharedCount = new Set(darkNames).size
+  for (const description of [
+    ...provenSources,
+    `apps/web/src/index.css defines ${String(sharedCount)} shared token names in :root and .dark`,
+  ]) {
+    test.info().annotations.push({ type: "source", description })
+    console.log(`source: ${description}`)
+  }
+
+  await openDesk(page, "light")
+  const lightTokens = await readThemeTokens(page)
+  await chooseTheme(page, "Sötét")
+  const darkTokens = await readThemeTokens(page)
+  for (const name of ["--primary", "--background", "--sidebar"] as const) {
+    const description = `computed ${name} light: ${lightTokens[name]}, dark: ${darkTokens[name]}`
+    test.info().annotations.push({ type: "token", description })
+    console.log(`token: ${description}`)
+  }
+})

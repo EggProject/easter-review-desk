@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Túlcsorduló beágyazott oldal</title>
+  <style>
+    /* A natív görgetősáv helye látszik a kereten belül, fejetlen böngészőben is. */
+    html { scrollbar-gutter: stable; }
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #222222;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-width: 40rem;
+      margin-inline: auto;
+      padding: 2rem;
+    }
+    h1 { font-size: 1.25rem; }
+    p { margin: 0 0 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Túlcsorduló beágyazott oldal</h1>
+    <p>Ez a dokumentum sok bekezdéssel túlcsordul, ezért a kereten belül natív görgetősávval járható be.</p>
+    <p id="frame-end">A lap alja</p>
+  </main>
+  <script>
+    const main = document.querySelector("main")
+    if (!(main instanceof HTMLElement)) throw new Error("nincs tartalom")
+    // A túlcsordulást valódi tartalom adja, nem stílus.
+    for (let i = 0; i < 40; i++) {
+      const paragraph = document.createElement("p")
+      paragraph.textContent = `Bekezdés ${String(i + 1)}.`
+      main.appendChild(paragraph)
+    }
+    main.appendChild(document.getElementById("frame-end"))
+  </script>
+</body>
+</html>

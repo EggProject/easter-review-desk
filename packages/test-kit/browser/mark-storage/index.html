@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Jelölések tárolása és vezérlői</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f4f5;
+      color: #18181b;
+      font: 0.8125rem/1.35 system-ui, sans-serif;
+    }
+    main {
+      max-width: 88rem;
+      margin-inline: auto;
+      padding: 0.75rem 1.25rem 1rem;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 0.625rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+    .subtitle {
+      margin: 0;
+      color: #52525b;
+      font-size: 0.75rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
+    section.sample {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 0.5rem;
+      padding: 0.625rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    section.sample h2 {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kind-badge {
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: #3f3f46;
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      border-radius: 9999px;
+      padding: 0.125rem 0.5rem;
+    }
+    .stage {
+      position: relative;
+      border: 1px solid #e4e4e7;
+      border-radius: 0.375rem;
+      background: #fafafa;
+      overflow: hidden;
+      min-height: 5.5rem;
+    }
+    .stage img {
+      display: block;
+      width: 100%;
+      height: 5.5rem;
+      object-fit: cover;
+    }
+    .stage-text {
+      padding: 0.5rem 0.625rem;
+      font-size: 0.8125rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .stage-text p {
+      margin: 0;
+    }
+    .stage-text mark {
+      background: #fef08a;
+      color: #18181b;
+      padding: 0 0.125rem;
+      border-radius: 0.125rem;
+    }
+    .stage-text mark[data-author="agent"] {
+      background: #bfdbfe;
+    }
+    .stage-video {
+      height: 5.5rem;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      color: #f8fafc;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0.375rem 0.5rem;
+      font-size: 0.75rem;
+    }
+    .frame-box {
+      position: absolute;
+      border: 2px solid #dc2626;
+      pointer-events: none;
+    }
+    .frame-box[data-shape="ellipse"] {
+      border-radius: 9999px;
+    }
+    .frame-box[data-color="red"] { border-color: #dc2626; }
+    .frame-box[data-color="blue"] { border-color: #2563eb; }
+    .frame-box[data-color="green"] { border-color: #16a34a; }
+    .frame-box[data-color="yellow"] { border-color: #ca8a04; }
+    .frame-box[data-color="purple"] { border-color: #9333ea; }
+    .frame-num {
+      position: absolute;
+      top: -0.625rem;
+      left: -0.125rem;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 0.625rem;
+      font-weight: 600;
+      padding: 0 0.25rem;
+      border-radius: 0.25rem;
+    }
+    .meta-line {
+      margin: 0;
+      font-size: 0.6875rem;
+      color: #52525b;
+    }
+    .marks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+    .mark-row {
+      border: 1px solid #e4e4e7;
+      border-radius: 0.375rem;
+      padding: 0.375rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      background: #ffffff;
+    }
+    .mark-row[data-author="agent"] {
+      background: #f9fafb;
+    }
+    .mark-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .mark-note-text {
+      margin: 0;
+      font-size: 0.75rem;
+      color: #27272a;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      align-items: center;
+    }
+    .controls input[type="text"] {
+      flex: 1 1 8rem;
+      min-width: 0;
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.375rem;
+      border: 1px solid #d4d4d8;
+      border-radius: 0.25rem;
+    }
+    .controls select,
+    .controls button {
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.375rem;
+      border: 1px solid #d4d4d8;
+      border-radius: 0.25rem;
+      background: #ffffff;
+      color: #18181b;
+    }
+    .controls button[data-action="save"] {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+    }
+    .controls button[data-action="delete"] {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Jelölések tárolása és vezérlői</h1>
+      <p class="subtitle">Valós jelöléskezelők lemezes táron</p>
+    </header>
+    <div class="grid">
+      <section class="sample" id="sample-picture" data-sample="picture">
+        <h2>1. Képpár <span class="kind-badge">before-after</span></h2>
+        <div class="stage" data-stage="picture"></div>
+        <p class="meta-line" data-meta="picture"></p>
+        <div class="marks-list" data-list="picture"></div>
+      </section>
+      <section class="sample" id="sample-text" data-sample="text">
+        <h2>2. Szöveg <span class="kind-badge">text</span></h2>
+        <div class="stage stage-text" data-stage="text"></div>
+        <p class="meta-line" data-meta="text"></p>
+        <div class="marks-list" data-list="text"></div>
+      </section>
+      <section class="sample" id="sample-video" data-sample="video">
+        <h2>3. Videó <span class="kind-badge">video</span></h2>
+        <div class="stage" data-stage="video"></div>
+        <p class="meta-line" data-meta="video"></p>
+        <div class="marks-list" data-list="video"></div>
+      </section>
+      <section class="sample" id="sample-batch" data-sample="batch">
+        <h2>4. Sorozat <span class="kind-badge">batch</span></h2>
+        <div class="stage" data-stage="batch"></div>
+        <p class="meta-line" data-meta="batch"></p>
+        <div class="marks-list" data-list="batch"></div>
+      </section>
+      <section class="sample" id="sample-html" data-sample="html">
+        <h2>5. HTML oldal <span class="kind-badge">html</span></h2>
+        <div class="stage" data-stage="html"></div>
+        <p class="meta-line" data-meta="html"></p>
+        <div class="marks-list" data-list="html"></div>
+      </section>
+    </div>
+    <button id="restore-edited" type="button" hidden>Visszaállítás</button>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

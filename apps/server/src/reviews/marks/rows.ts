@@ -1,0 +1,40 @@
+import { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { Effect, Schema, Struct } from "effect"
+import { SqlClient } from "effect/sql"
+
+const MarkerData = Schema.fromJsonString(Schema.Struct({
+  ...Struct.omit(MarkerResponse.fields, ["id", "n", "author"]),
+}))
+export const encodeMark = Schema.encodeSync(MarkerData)
+const decodeRows = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
+  id: Schema.String,
+  n: Schema.Int,
+  round: Schema.Int,
+  marker: MarkerData,
+  capture: Schema.NullOr(Schema.String),
+})))
+
+export const readOwnMarkRows = Effect.fnUntraced(function* (reviewId: string, round?: number) {
+  const sql = yield* SqlClient.SqlClient
+  const scope = round === undefined ? sql`` : sql`AND round = ${round}`
+  return decodeRows(yield* sql`
+    SELECT id, n, round, marker, capture FROM review_mark
+    WHERE review_id = ${reviewId} ${scope} ORDER BY n
+  `).map(({ id, n, round, marker, capture }) => ({
+    round, capture, marker: { ...marker, id, n, author: "user" } satisfies MarkerResponse,
+  }))
+})
+
+const decodeNumber = Schema.decodeUnknownSync(Schema.Struct({ n: Schema.Int }))
+
+export const nextMarkNumber = Effect.fnUntraced(function* (reviewId: string) {
+  const sql = yield* SqlClient.SqlClient
+  const [row] = yield* sql`
+    SELECT MAX(
+      COALESCE((SELECT MAX(n) FROM review_mark WHERE review_id = ${reviewId}), 0),
+      COALESCE((SELECT MAX(json_array_length(content, '$.markers'))
+        FROM review_intake WHERE review_id = ${reviewId}), 0)
+    ) + 1 AS n
+  `
+  return decodeNumber(row).n
+})
