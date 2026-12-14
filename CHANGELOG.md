@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.5.0...v0.5.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web:** lock the decision note while sending ([#41](https://github.com/EggProject/easter-review-desk-mcp/issues/41)) ([4f04297](https://github.com/EggProject/easter-review-desk-mcp/commit/4f04297ce664fabcdcd65c31baeb1900a9656226))
+* **web:** mount the toasts, show the reason and lock decisions ([#41](https://github.com/EggProject/easter-review-desk-mcp/issues/41)) ([09bf8b2](https://github.com/EggProject/easter-review-desk-mcp/commit/09bf8b24cb3de437dd48e40d65fed834f8b66c5a))
+* **web:** show refused decisions and comments and lock sending ([#41](https://github.com/EggProject/easter-review-desk-mcp/issues/41)) ([0aa7fed](https://github.com/EggProject/easter-review-desk-mcp/commit/0aa7fed02964f506097f87ae28363e6eee0733ec))
+
 ## [0.5.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.4.0...v0.5.0) (2026-12-14)
 
 
