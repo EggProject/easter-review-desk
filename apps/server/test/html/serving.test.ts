@@ -58,6 +58,14 @@ it("keeps the doctype ahead of the frame bootstrap after a leading comment conta
   expect(framed.slice(0, framed.indexOf("<script data-desk-frame "))).toBe(preamble)
 })
 
+it("puts the frame bootstrap before a script that an abruptly closed comment exposes", () => {
+  for (const opener of ["<!-->", "<!--->"]) {
+    const source = `${opener}<script>window.early = 1</script>--><!doctype html><p>page</p>`
+    const framed = new TextDecoder().decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    expect(framed.indexOf("<script data-desk-frame "), opener).toBeLessThan(framed.indexOf("window.early"))
+  }
+})
+
 it.live("rejects invalid rounds and reads only members of the requested review and round", () =>
   withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
     const first = yield* uploadBundle(folder, desk, { probeReviewId: "seed-review" })
