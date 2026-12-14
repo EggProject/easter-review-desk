@@ -6,7 +6,7 @@ import { Effect, FileSystem, Schema } from "effect"
 import { HttpServer } from "effect/http"
 import { writeZip } from "../../uploads/archive/zip-writer.ts"
 import { bunDefaultBodyLimit, intakeServer } from "./http.ts"
-import { base, form, json } from "./requests.ts"
+import { base, form, json, uploadHeaders } from "./requests.ts"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -31,7 +31,7 @@ it.effect("validates and commits a valid multipart ZIP larger than Bun's default
     expect(archive.size).toBeGreaterThan(bunDefaultBodyLimit)
     yield* HttpServer.addressFormattedWith((url) => Effect.gen(function* () {
       const body = form({ ...base, kind: "video", src }, ["large.zip", archive])
-      const response = yield* Effect.tryPromise(() => fetch(new URL("/api/reviews/", url), { method: "POST", body }))
+      const response = yield* Effect.tryPromise(() => fetch(new URL("/api/reviews/", url), { method: "POST", headers: uploadHeaders, body }))
       const result = yield* json(response)
       expect(response.status, JSON.stringify(result)).toBe(200)
       const { reviewId, round } = Schema.decodeUnknownSync(UploadResponse)(result)

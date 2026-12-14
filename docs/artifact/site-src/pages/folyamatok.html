@@ -49,6 +49,7 @@
   <li><strong>A program ekkor:</strong> egy döntést rögzít: „25 rendben, 1 változtatás kell”, az oldal nevével, a jelölésed számával és szövegével.</li>
   <li><strong>A munkás ezt kapja:</strong> egy választ a 26 képre, benne azt az egyet, amelyen dolgoznia kell.</li>
 </ol>
+<p><strong>A lezárás a felület saját hívása.</strong> A „Lezárás” gomb a sorozatra indítja a saját <code>finishBatch</code> hívást (<code>POST /api/reviews/:reviewId/frames/finish</code>), és ez a hívás adja vissza az egyetlen döntést. A szerver számolja ki az eredményt: ha bármelyik kép változtatást kér, „elfogadva változtatással”, ha egy sem, „elfogadva”. A közönséges döntő hívás a sorozatot elutasítja. Amíg a körben bármelyik képnek nincs ítélete, a lezárás elutasítva jelez vissza (<code>unreviewed</code>). <span class="src decided">döntötted</span></p>
 <p><strong>Ha egy megjelölt képre mégis „Rendben” jelzést adsz,</strong> a felület előbb megkérdezi: „Törlöd a kép megjegyzését és 1 jelölését?”. A „Törlöm” gombbal a megjegyzés és a saját jelöléseid törlődnek, és a kép „Rendben” lesz. A „Mégse” gombbal minden marad. Az agent jelölései mindkét esetben megmaradnak. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></p>
 
 <h2>5. HTML tétel megnyitása</h2>
@@ -73,7 +74,7 @@
   <tr><td>A zip megbukik az ellenőrzésen, például egy fájlja a célmappán kívülre mutat.</td><td>A hívás hibát ad vissza a fájl nevével és a szabállyal. Semmi nem csomagolódik ki, tétel nem jön létre.</td><td>Semmit.</td></tr>
   <tr><td>A szerver nem érhető el, vagy az MCP nem kapott szervercímet.</td><td>Az eszközök hibát adnak az okkal.</td><td>Az agent megmondja neked, mi a hiba. Elindítod a szervert, vagy kijavítod a címét a <code>.mcp.json</code> fájlban.</td></tr>
   <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
-  <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. Ha ugyanazt a sessiont folytatod, az agent megkapja a döntést. Egy új session a Döntések között, a kereséssel találja meg.</td></tr>
+  <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session azonosítójával, mert a szerver fut tovább.</td><td>Döntesz. Ha ugyanazt a sessiont folytatod, az agent megkapja a döntést. Egy új session a Döntések között, a kereséssel találja meg.</td></tr>
   <tr><td>Az agent vagy te leállítod a követő feladatot.</td><td>A követés megszűnik. A tétel rád vár tovább.</td><td>Döntesz, amikor ráérsz. Az agent a <code>review_get</code> eszközzel kiolvassa a döntést, vagy újra követi a tételt.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
 </table>

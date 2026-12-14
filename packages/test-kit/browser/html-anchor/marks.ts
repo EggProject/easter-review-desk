@@ -8,6 +8,16 @@ export interface ServeLine {
   readonly token: string
 }
 
+export async function openMarkFrame(page: Page): Promise<{ frame: Frame; session: CDPSession }> {
+  const frameElement = await page.locator("#keret").elementHandle()
+  const frame = await frameElement.contentFrame()
+  if (!frame) throw new Error("no content frame")
+  // The host fetches srcdoc asynchronously, and the empty frame has no separate CDP target.
+  await frame.waitForURL("about:srcdoc")
+  const session = await page.context().newCDPSession(frame)
+  return { frame, session }
+}
+
 export function isServeLine(value: unknown): value is ServeLine {
   if (typeof value !== "object" || value === null) return false
   const entries = Object.entries(value)
@@ -42,7 +52,6 @@ interface CdpNode {
   readonly attributes?: string[]
   readonly children?: CdpNode[]
   readonly shadowRoots?: CdpNode[]
-  readonly contentDocument?: CdpNode
 }
 
 export function edgeError(box: ElementRect, rect: ElementRect): number {
@@ -74,7 +83,6 @@ function collectBoxes(node: CdpNode, into: number[]): void {
     }
   }
   for (const child of node.children ?? []) collectBoxes(child, into)
-  if (node.contentDocument) collectBoxes(node.contentDocument, into)
 }
 
 function isElementRect(value: unknown): value is ElementRect {

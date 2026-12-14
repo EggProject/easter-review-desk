@@ -140,6 +140,16 @@ test("decodes the served grid and the two crops on a canvas and compares every p
     await page.goto(`${url}/probe/index.html`)
 
     const measured: unknown = await page.evaluate((input) => window.measureCrops(input), { golden, formula })
+      .catch(async (cause: unknown) => {
+        const images = (await page.requests()).filter((request) => request.resourceType() === "image")
+        const details = await Promise.all(images.map(async (request) => {
+          const response = request.existingResponse()
+          if (!response) return `${request.url()}: ${request.failure()?.errorText ?? "no response"}`
+          const status = `${request.url()}: HTTP ${String(response.status())}`
+          return response.ok() ? status : `${status} ${await response.text()}`
+        }))
+        throw new Error(`Crop measurement failed:\n${details.join("\n")}`, { cause })
+      })
     if (!isCropMeasurements(measured)) throw new Error(`unexpected measurements: ${JSON.stringify(measured)}`)
 
     expect(measured.sourceWidth, "the served grid width").toBe(400)

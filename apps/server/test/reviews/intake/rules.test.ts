@@ -6,7 +6,7 @@ import { SqlClient } from "effect/sql"
 import sharp from "sharp"
 import { hash, member, picture, readMedia, zipFile } from "./assets.ts"
 import { webIntake } from "./http.ts"
-import { base, form, json, upload } from "./requests.ts"
+import { base, form, json, upload, uploadHeaders } from "./requests.ts"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -50,7 +50,7 @@ it.effect("accepts 2,000,000 raw bytes and refuses 2,000,001, multiple files and
       ["absent HTML ZIP", form(html)],
     ] as const
     for (const [label, body] of invalid) {
-      const error = yield* refused(yield* request("/api/reviews/", { method: "POST", body }))
+      const error = yield* refused(yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body }))
       expect(error, label).toMatchObject({ reason: "zip", message: "The upload must be a ZIP." })
       expect(yield* counts(folder), label).toStrictEqual({ items: 1, rounds: 1, media: 1 })
     }
@@ -63,7 +63,7 @@ it.effect("names a bad archive before missing media, returns 404 for an unknown 
     const archive = yield* zipFile(folder, [member("other.png", bytes)])
     const goodArchive = yield* zipFile(folder, [member("card.png", bytes)])
     const brokenArchive = yield* zipFile(folder, [{ ...member("other.png", bytes), checksum: 0 }])
-    const send = (body: FormData) => request("/api/reviews/", { method: "POST", body })
+    const send = (body: FormData) => request("/api/reviews/", { method: "POST", headers: uploadHeaders, body })
     const damaged = yield* refused(yield* send(form(single, ["upload.zip", brokenArchive])))
     expect(damaged.reason).toBe("archive")
     expect(damaged.message).toBe("other.png: damaged-archive: CRC-32 mismatch")

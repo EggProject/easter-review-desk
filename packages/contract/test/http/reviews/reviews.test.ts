@@ -213,7 +213,11 @@ it.effect("exercises the recorded requests and responses through the reviews end
     .handle("saveMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.savedMark)) })
     .handle("editMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.editedMark)) })
     .handle("deleteMark", (request) => { received = request.params; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.deletedMark)) })
-    .handle("setFrameResult", (request) => { received = request; const result = batchResults[batchIndex++]; if (result === undefined) throw new Error("Missing batch response"); return Effect.succeed(result) }))
+    .handle("setFrameResult", (request) => { received = request; const result = batchResults[batchIndex++]; if (result === undefined) throw new Error("Missing batch response"); return Effect.succeed(result) })
+    .handle("finishBatch", (request) => {
+      received = request
+      return Effect.succeed(Schema.decodeUnknownSync(DecisionResponse)(samples.decisions[1]))
+    }))
   const fileSystem = FileSystem.layerNoop({ makeTempDirectoryScoped: () => Effect.succeed("/tmp"), sink: () => Sink.drain })
   const testLayer = HttpApiBuilder.layer(api).pipe(Layer.provideMerge(Layer.mergeAll(handlers, HttpServer.layerServices, fileSystem)))
   return Effect.acquireUseRelease(
@@ -272,6 +276,9 @@ it.effect("exercises the recorded requests and responses through the reviews end
       expect(yield* client.reviews.setFrameResult({ params: frameParams, payload })).toStrictEqual(sample.response)
       expect(received).toMatchObject({ params: frameParams, payload: sample.request })
     }
+    expect(yield* client.reviews.finishBatch({ params })).toStrictEqual(samples.decisions[1])
+    expect(received).toMatchObject({ params })
+    expect(received).not.toHaveProperty("payload")
     }),
     ({ dispose }) => Effect.promise(dispose),
   )
@@ -292,7 +299,10 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
       ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "author" })))
     .handle("deleteMark", ({ params }) => params.markerId === "missing"
       ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "author" })))
-    .handle("setFrameResult", () => Effect.die("Unexpected frame")))
+    .handle("setFrameResult", ({ params }) => params.frameId === "missing"
+      ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "note" })))
+    .handle("finishBatch", ({ params }) => params.reviewId === "missing"
+      ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "unreviewed" }))))
   return Effect.gen(function*() {
     const client = yield* HttpApiTest.groups(api, ["reviews"])
     const params = Schema.decodeUnknownSync(ReviewParams)(samples.snapshotRequest)
@@ -315,6 +325,13 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
         client.reviews.editMark({ ...edit, params: missingMark, responseMode: "response-only" }), "author"],
       ["deleteMark", client.reviews.deleteMark(remove).pipe(Effect.flip),
         client.reviews.deleteMark({ params: missingMark, responseMode: "response-only" }), "author"],
+      ["setFrameResult", client.reviews.setFrameResult({
+        params: { ...params, frameId: "frame-01" }, payload: { verdict: "change" },
+      }).pipe(Effect.flip), client.reviews.setFrameResult({
+        params: { ...params, frameId: "missing" }, payload: { verdict: "ok" }, responseMode: "response-only",
+      }), "note"],
+      ["finishBatch", client.reviews.finishBatch({ params }).pipe(Effect.flip),
+        client.reviews.finishBatch({ params: { reviewId: "missing" }, responseMode: "response-only" }), "unreviewed"],
     ] as const) {
       expect(yield* refused, endpoint).toStrictEqual(new Refused({ reason: expected }))
       expect((yield* missing).status, endpoint).toBe(404)

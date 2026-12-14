@@ -16,6 +16,7 @@ import {
   DecisionResponse,
   FrameResponse,
   MarkerResponse,
+  ReviewNotFoundResponse,
   SnapshotResponse,
   RefusedResponse,
   UploadRefusedResponse,
@@ -28,6 +29,7 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
     HttpApiEndpoint.get("snapshot", "/:reviewId", {
       params: ReviewParams,
       success: SnapshotResponse,
+      error: ReviewNotFoundResponse,
     }),
     HttpApiEndpoint.post("upload", "/", {
       payload: UploadRequest,
@@ -73,6 +75,12 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
       params: FrameParams,
       payload: BatchResultRequest,
       success: FrameResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
+    }),
+    HttpApiEndpoint.post("finishBatch", "/:reviewId/frames/finish", {
+      params: ReviewParams,
+      success: DecisionResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
   )
   .prefix("/api/reviews")

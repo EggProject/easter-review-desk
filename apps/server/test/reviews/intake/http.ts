@@ -5,6 +5,7 @@ import { ByteSize, Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer, HttpServerResponse, Multipart } from "effect/http"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
+import { deskRoutes } from "../../../src/http/desk-routes.ts"
 import { uploadHandler } from "../../../src/http/intake/upload.ts"
 import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
 import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
@@ -25,14 +26,15 @@ const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("saveMark", () => Effect.die("Unexpected saveMark call"))
   .handle("editMark", () => Effect.die("Unexpected editMark call"))
   .handle("deleteMark", () => Effect.die("Unexpected deleteMark call"))
-  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call")))
+  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call"))
+  .handle("finishBatch", () => Effect.die("Unexpected finishBatch call")))
 
 const state = HttpRouter.add("GET", "/fixture/state/:reviewId", Effect.gen(function* () {
   const { reviewId } = yield* HttpRouter.schemaPathParams(ReviewParams)
   return yield* HttpServerResponse.json(yield* readState(reviewId))
 }).pipe(Effect.catchTag("MissingReview", () => Effect.succeed(HttpServerResponse.empty({ status: 404 })))))
 
-const routes = Layer.mergeAll(state, HttpApiBuilder.layer(api).pipe(Layer.provideMerge(handlers)))
+const routes = Layer.mergeAll(state, deskRoutes(api).pipe(Layer.provideMerge(handlers)))
 
 export const webIntake = Effect.gen(function* () {
   const services = yield* Effect.context<

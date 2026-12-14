@@ -5,7 +5,7 @@ import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { hash, member, picture, readMedia, zipFile } from "./assets.ts"
 import { webIntake } from "./http.ts"
-import { base, form, json, textItem, upload } from "./requests.ts"
+import { base, form, json, textItem, upload, uploadHeaders } from "./requests.ts"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -145,7 +145,7 @@ it.effect("keeps the original mark on only the second HTML option when both page
     expect(stored.markers?.filter(({ optionId }) => optionId === "old")).toStrictEqual([])
     expect(stored.markers?.filter(({ optionId }) => optionId === "new")).toStrictEqual([marker])
     for (const optionId of [undefined, 2]) {
-      const response = yield* request("/api/reviews/", { method: "POST", body:
+      const response = yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body:
         form({ ...meta, markers: [{ ...marker, optionId }] }, ["options.zip", archive]),
       })
       expect(response.status, `optionId ${String(optionId)}`).toBe(400)

@@ -1048,7 +1048,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><th>Szempont</th><th>Honnan jön</th><th>Mire jó</th><th>Hol használod</th></tr>
   <tr><td><strong>Állapot</strong></td><td>A program vezeti.</td><td>Mi vár rád, mi vár az agentre, mi dőlt el.</td><td>A Várakozók induló nézete: csak ami rád vár. Egy kapcsolóval váltasz.</td></tr>
   <tr><td><strong>Issue</strong></td><td>Az agent adja meg a beküldéskor.</td><td>Egy feladat összes tétele és döntése egy helyen.</td><td>A Várakozók induló csoportosítása. Az oldalsávban issue-nként látod, hány tétel vár.</td></tr>
-  <tr><td><strong>Session</strong></td><td>Az MCP jelenti be induláskor.</td><td>Melyik munkás vagy koordinátor kérdez.</td><td>Csoportosítás és szűrés. A soron mindig látszik.</td></tr>
+  <tr><td><strong>Session</strong></td><td>Az MCP jelenti be induláskor.</td><td>Melyik session kérdez. A sessiont az azonosítója azonosítja, munkás vagy koordinátor szerep nincs.</td><td>Csoportosítás és szűrés. A soron mindig látszik.</td></tr>
   <tr><td><strong>Fajta</strong></td><td>Az agent adja meg: képpár, változatok, szöveg, videó, sorozat, HTML oldal.</td><td>Egyszerre nézed át az egyforma munkát, például minden szöveget.</td><td>Csoportosítás és szűrés.</td></tr>
   <tr><td><strong>Idő</strong></td><td>A program méri.</td><td>Mi vár a legrégebben.</td><td>Az induló sorrend: a legrégebb óta várakozó elöl.</td></tr>
 </table>
@@ -1164,8 +1164,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Fogadja az agent hívásait, és továbbadja a szervernek a session nevével. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
-    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja.</td>
+    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Fogadja az agent hívásait, és továbbadja a szervernek a session azonosítójával és mappájával: a sessiont ez a kettő azonosítja, megjelenítési nevet nem küld, és munkás vagy koordinátor szerep nincs. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
+    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja. <span class="src decided">döntötted</span> hogy a sessiont csak az azonosítója és a mappája azonosítja, megjelenítési név és szerep nélkül.</td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
@@ -1207,7 +1207,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     B --&gt;|igen| D["Kapcsolódik a megadott szerverhez"]
     D --&gt; E{"A szerver elérhető?"}
     E --&gt;|nem| X(["Az eszközök hibát adnak az okkal"])
-    E --&gt;|igen| G["Bejelenti a sessiont: név, mappa, szerep"]
+    E --&gt;|igen| G["Bejelenti a sessiont: azonosító, mappa"]
     G --&gt; H(["Az eszközök hívhatók"])</pre></div>
 <p><strong>User story.</strong> A szervert egyszer telepíted oda, ahová akarod. A projekt <code>.mcp.json</code> fájljában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, vagy a cím hiányzik, az eszközök hibát adnak az okkal.</p>
 <p>A paraméter neve és a hiba szövege: <span class="src invented">mi találtuk ki</span>. Külön telepítőcsomag nem készül.</p>
@@ -1317,7 +1317,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   </tr>
   <tr>
     <td><strong>Egy beküldött HTML oldal szkriptje eléri a döntéseidet</strong></td>
-    <td>A csomag külön címről megy ki, és a szerver a válasz fejlécében is homokozót kér (<code>Content-Security-Policy: sandbox</code>). A fejléc ugyanazt engedi, mint a keret: a szkript futhat, saját eredetet az oldal nem kap. Így az oldal keretben és új fülön megnyitva is elkülönítve fut. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.</td>
+    <td>A csomag külön címről megy ki, és a szerver a válasz fejlécében is homokozót kér (<code>Content-Security-Policy: sandbox</code>). A fejléc ugyanazt engedi, mint a keret: a szkript futhat, saját eredetet az oldal nem kap. Így az oldal keretben és új fülön megnyitva is elkülönítve fut. A benne futó szkript nem olvashatja a Review Desk adatait, és nem dönthet a nevedben.
+    <p>A homokozós dokumentum előkérés nélküli kérése elérheti a szervert akkor is, ha a szkript nem olvashatja a választ. A Desk minden <code>POST</code>, <code>PATCH</code> és <code>DELETE</code> végpontja a feltöltés kivételével csak <code>application/json</code> típusú kérést fogad el. Hiányzó vagy más típusú <code>Content-Type</code> esetén 415-öt ad, és semmit nem ír. A feltöltés <code>multipart/form-data</code> típusú marad, és az <code>X-Review-Desk: 1</code> fejlécet is megköveteli. A böngésző mind az <code>application/json</code> típusú kéréshez, mind az egyedi fejléchez CORS-előkérést küld, amelyet a Desk nem enged. <span class="src decided">döntötted</span></p></td>
     <td><span class="src invented">mi találtuk ki</span> <span class="src measured">igazolt</span> a keret homokozója, és az is, hogy a keret homokozója egyedül nem véd, ha az oldalt külön fülön nyitod meg: ezért kell a külön cím és a fejléc. A HTML szabvány, az MDN és a web.dev írja le.</td>
   </tr>
   <tr>
@@ -1602,7 +1603,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Egy fájl sem kerülhet a célmappán kívülre.</strong> Abszolút útvonal és felfelé mutató útvonal (<code>../</code>) hibát ad.</li>
   <li><strong>Hivatkozás (symlink) nem lehet benne.</strong></li>
   <li><strong>A kicsomagolt méretre és a fájlok számára nincs korlát.</strong> A szerver a saját rendszereidben fut, ezért az első változat nem védi magát túl nagy csomag ellen.</li>
-  <li><strong>Ha bármi megbukik, semmi nem jön létre.</strong> A hiba megnevezi a fájlt és a szabályt.</li>
+  <li><strong>Ha bármi megbukik, semmi nem jön létre.</strong> A hiba megnevezi a fájlt és a szabályt. A szabályok: <code>unsafe-path</code>, <code>links-forbidden</code>, <code>missing-entry</code>, <code>damaged-archive</code>, <code>filesystem</code>. A kicsomagolás közben a szerver minden tag tárolt méretét és CRC-32 összegét összeveti a zip címlistájában szereplővel, és a sérült csomagot a <code>damaged-archive</code> szabállyal utasítja el. <span class="src invented">mi találtuk ki</span></li>
 </ul>
 
 <h2>review_send</h2>
@@ -1615,7 +1616,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td><code>upload</code></td><td>Az egyetlen fájl vagy a zip útvonala a gépeden.</td></tr>
   <tr><td><code>issue</code>, <code>page</code>, <code>tags</code></td><td>Mihez tartozik: issue kulcs, az oldal vagy elem neve, szabad címkék. Ezekből lesz a csoportosítás és a keresés.</td></tr>
   <tr><td><code>sides</code></td><td>Képpárnál a két oldal neve és képei. Minden kép: a fájl neve a zipben, a szélesség, amelyen készült, és a commit, amelyről készült.</td></tr>
-  <tr><td><code>options</code></td><td>A javaslatok: név, egy mondat arról, mit jelent, opcionálisan saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e.</td></tr>
+  <tr><td><code>options</code></td><td>A javaslatok: név, egy mondat arról, mit jelent, saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e. Változatoknál a saját média kötelező: minden javaslat pontosan egyet visz belőle, saját képet vagy saját HTML csomagot.</td></tr>
   <tr><td><code>markers</code></td><td>Számozott jelölések, egy mondattal arról, mit kell ott nézni. Képen: melyik kép (oldal és szélesség, változat vagy a sorozat képe) és a terület a kép arányában. Szövegen: melyik oldal és az idézet. Videón: időpont. HTML oldalon: az elem útvonala az oldalon belül, opcionálisan egy terület az elem arányában. Képen és HTML oldalon a jelölés színt is kaphat (<code>color</code>: <code>red</code>, <code>blue</code>, <code>green</code>, <code>yellow</code> vagy <code>purple</code>), szín nélkül kék. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
   <tr><td><code>before</code>, <code>after</code></td><td>Szövegnél a két szöveg.</td></tr>
   <tr><td><code>frames</code></td><td>Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.</td></tr>
@@ -1686,7 +1687,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </div>
 <ul>
   <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
-  <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
+  <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt. A még dolgozó követő feladatot az új kör sikeres mentése lezárja <code>completed</code> állapotban, a tétel akkor olvasható eredményével: rád vár, megjegyzés nélkül. A <code>cancelled</code> állapot, leállítva eredménnyel, csak a követés kifejezett leállításához tartozik. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Hosszú várakozás:</strong> a követésnek nincs időkorlátja. A Claude Code órák múlva is követi a feladatot. <span class="src measured">igazolt</span></li>
   <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
 </ul>
@@ -1892,6 +1893,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>A program ekkor:</strong> egy döntést rögzít: „25 rendben, 1 változtatás kell”, az oldal nevével, a jelölésed számával és szövegével.</li>
   <li><strong>A munkás ezt kapja:</strong> egy választ a 26 képre, benne azt az egyet, amelyen dolgoznia kell.</li>
 </ol>
+<p><strong>A lezárás a felület saját hívása.</strong> A „Lezárás” gomb a sorozatra indítja a saját <code>finishBatch</code> hívást (<code>POST /api/reviews/:reviewId/frames/finish</code>), és ez a hívás adja vissza az egyetlen döntést. A szerver számolja ki az eredményt: ha bármelyik kép változtatást kér, „elfogadva változtatással”, ha egy sem, „elfogadva”. A közönséges döntő hívás a sorozatot elutasítja. Amíg a körben bármelyik képnek nincs ítélete, a lezárás elutasítva jelez vissza (<code>unreviewed</code>). <span class="src decided">döntötted</span></p>
 <p><strong>Ha egy megjelölt képre mégis „Rendben” jelzést adsz,</strong> a felület előbb megkérdezi: „Törlöd a kép megjegyzését és 1 jelölését?”. A „Törlöm” gombbal a megjegyzés és a saját jelöléseid törlődnek, és a kép „Rendben” lesz. A „Mégse” gombbal minden marad. Az agent jelölései mindkét esetben megmaradnak. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></p>
 
 <h2>5. HTML tétel megnyitása</h2>
@@ -1920,7 +1922,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>A zip megbukik az ellenőrzésen, például egy fájlja a célmappán kívülre mutat.</td><td>A hívás hibát ad vissza a fájl nevével és a szabállyal. Semmi nem csomagolódik ki, tétel nem jön létre.</td><td>Semmit.</td></tr>
   <tr><td>A szerver nem érhető el, vagy az MCP nem kapott szervercímet.</td><td>Az eszközök hibát adnak az okkal.</td><td>Az agent megmondja neked, mi a hiba. Elindítod a szervert, vagy kijavítod a címét a <code>.mcp.json</code> fájlban.</td></tr>
   <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
-  <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session nevével, mert a szerver fut tovább.</td><td>Döntesz. Ha ugyanazt a sessiont folytatod, az agent megkapja a döntést. Egy új session a Döntések között, a kereséssel találja meg.</td></tr>
+  <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session azonosítójával, mert a szerver fut tovább.</td><td>Döntesz. Ha ugyanazt a sessiont folytatod, az agent megkapja a döntést. Egy új session a Döntések között, a kereséssel találja meg.</td></tr>
   <tr><td>Az agent vagy te leállítod a követő feladatot.</td><td>A követés megszűnik. A tétel rád vár tovább.</td><td>Döntesz, amikor ráérsz. Az agent a <code>review_get</code> eszközzel kiolvassa a döntést, vagy újra követi a tételt.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
 </table>
@@ -2328,13 +2330,13 @@ description: &gt;-
   <tr><td>Kap-e az agent képet a felületen összerakott nézetről?</td><td>Nem. Az agent a döntést, a megjegyzést, a jelöléseket és a kivágott képrészletet kapja.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Fut-e a prototípus ellenőrzése magától?</td><td>Igen. A repó folyamatos ellenőrzése pull requesteken fut, és a prototípus fájljainak változásakor lefuttatja a <code>docs/prototype</code> négy kapuját (típusellenőrzés, lint, teszt, build), kézi futtatás nem kell.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
 </table>
 </div>
 
 <h2>Ami a repóban még hiányzik</h2>
 <ul>
-  <li><strong>A prototípus tesztjei nem futnak automatikusan.</strong> A <code>docs/prototype</code> négy kapuja (típusellenőrzés, lint, teszt, build) kézzel fut. A repóban nincs beállítva folyamatos ellenőrzés. Ha a prototípusból termék lesz, ez az első lépés.</li>
-  <li><strong>A böngészőben mért viselkedésnek nincs a repóban futó tesztje.</strong> A prototípus tesztjei böngésző nélkül futnak, ezért a fókusz, a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte. Ha a prototípusból termék lesz, ezekből böngészős teszt kell.</li>
+  <li><strong>A böngészőben mért viselkedésnek van a repóban futó tesztfuttatója, de nem minden viselkedésnek tesztje.</strong> A futtató rögzített kiadású Chrome-konténerben valódi Chrome-ot indít, és tesztsoronként fut. Az első tesztsor a fókuszt, a mentett elvárt képpel való bájtonkénti összehasonlítást és a bővítmény képkérését fedi. A prototípus tesztjei böngésző nélkül futnak, ezért a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte, és ezekből böngészős teszt még nincs. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A prototípus mintaadattal fut.</strong> Semmit nem tárol és semmivel nem beszél. A gombok a memóriában lévő állapotot változtatják, az oldal újratöltése visszaállít mindent.</li>
 </ul>
 <div class="pager"><a href="#elozmenyek">← Előzmények</a><a href="#forrasok">Források →</a></div>

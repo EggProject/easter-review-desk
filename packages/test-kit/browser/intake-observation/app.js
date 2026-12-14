@@ -171,7 +171,7 @@ async function upload(metaValue, pictures) {
   body.append("file", new Blob([zipArchive(Object.entries(pictures).map(([path, bytes]) => ({ name: path, bytes })))], {
     type: "application/zip",
   }), "csomag.zip")
-  const response = await fetch("/api/reviews/", { method: "POST", body })
+  const response = await fetch("/api/reviews/", { method: "POST", headers: { "X-Review-Desk": "1" }, body })
   const value = await response.json()
   if (response.status !== 200) throw new Error(`sikertelen feltöltés (${String(response.status)}) ${JSON.stringify(value)}`)
   return value

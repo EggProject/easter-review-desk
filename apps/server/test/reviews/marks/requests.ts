@@ -9,9 +9,8 @@ export type RequestMark = Effect.Success<ReturnType<typeof webMarks>>
 export const send = (request: RequestMark, path: string, method: string, payload?: unknown) =>
   request(`/api/reviews/${path}`, {
     method,
-    ...(payload === undefined ? {} : {
-      headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
-    }),
+    headers: { "content-type": "application/json" },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   })
 
 export const changeMark = Effect.fnUntraced(function* (

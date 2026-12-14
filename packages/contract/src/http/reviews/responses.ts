@@ -1,12 +1,21 @@
-import { Schema } from "effect"
+import { Schema, Tuple } from "effect"
 import { HttpApiSchema } from "effect/http-api"
 import { Decision } from "../../domain/decision.ts"
 import { Frame } from "../../domain/media.ts"
 import { Marker } from "../../domain/mark.ts"
 import { Comment, Review } from "../../domain/review.ts"
 
-export const SnapshotResponse = Review
+export const SnapshotResponse = Review.mapMembers(Tuple.map(Schema.fieldsAssign({
+  decision: Schema.optional(Decision),
+})))
 export type SnapshotResponse = typeof SnapshotResponse.Type
+
+export class ReviewNotFound extends Schema.TaggedError<ReviewNotFound>()("ReviewNotFound", {
+  reason: Schema.Literal("missing-review"),
+  reviewId: Schema.String,
+}) {}
+
+export const ReviewNotFoundResponse = ReviewNotFound.pipe(HttpApiSchema.status(404))
 
 export const UploadResponse = Schema.Struct({
   reviewId: Schema.String,
@@ -39,7 +48,7 @@ export const WithdrawResponse = Schema.Struct({
 export type WithdrawResponse = typeof WithdrawResponse.Type
 
 export class Refused extends Schema.TaggedError<Refused>()("Refused", {
-  reason: Schema.Literals(["kind", "option", "note", "status", "reason", "author"]),
+  reason: Schema.Literals(["kind", "option", "note", "status", "reason", "author", "unreviewed"]),
 }) {}
 
 export const RefusedResponse = Refused.pipe(HttpApiSchema.status(409))
