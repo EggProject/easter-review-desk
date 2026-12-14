@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.8.0...v0.9.0) (2026-12-14)
+
+
+### Features
+
+* **server:** read the original round of a saved decision ([#40](https://github.com/EggProject/easter-review-desk-mcp/issues/40)) ([057ffb5](https://github.com/EggProject/easter-review-desk-mcp/commit/057ffb504faf1fdaeff0f8638a0328647a4ed6e6))
+
+
+### Bug Fixes
+
+* **server:** return the archived texts and cover every round field ([#40](https://github.com/EggProject/easter-review-desk-mcp/issues/40)) ([02cd82e](https://github.com/EggProject/easter-review-desk-mcp/commit/02cd82e90e13560d0e385abf1bdb8b61b994a634))
+
 ## [0.8.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.7.0...v0.8.0) (2026-12-14)
 
 
