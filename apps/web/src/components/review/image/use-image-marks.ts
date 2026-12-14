@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Side } from "@easter-review-desk-mcp/contract/domain/media"
 import { useReportDraft } from "@/components/review/leave-guard"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
+import { toast } from "@/components/ui/toast"
 import {
   draftAfterDrag,
   markersFor,
@@ -30,9 +31,13 @@ export function useImageMarks(
 ) {
   const [visible, setVisible] = useState(true)
   const [drawing, setDrawing] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [selectedId, select] = useState<string>()
   const [draft, setDraft] = useState<MarkerDraft | null>(null)
   const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
+  // Version counter binds an async save to its exact draft so a late response never clears a newer draft.
+  const draftVersionRef = useRef(0)
+  const pendingVersionRef = useRef<number | null>(null)
   useEffect(() => {
     setMarkers(review.markers)
   }, [review.markers])
@@ -45,6 +50,9 @@ export function useImageMarks(
   useReportDraft(canDraw && drawing && draft ? "draft" : null)
 
   function clearDraft() {
+    draftVersionRef.current += 1
+    pendingVersionRef.current = null
+    setSaving(false)
     setDraft(null)
   }
 
@@ -55,6 +63,9 @@ export function useImageMarks(
 
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
     if (!rect) return
+    draftVersionRef.current += 1
+    pendingVersionRef.current = null
+    setSaving(false)
     setDraft((current) => ({
       ...draftAfterDrag(current, rect),
       color: current?.color ?? defaultMarkColor,
@@ -75,8 +86,12 @@ export function useImageMarks(
     setDraft((current) => current && { ...current, shape })
   }
 
-  async function save() {
-    if (!canDraw || !drawing || !draft?.note.trim()) return
+  async function save(): Promise<boolean> {
+    if (!canDraw || !drawing || !draft?.note.trim()) return false
+    const version = draftVersionRef.current
+    if (pendingVersionRef.current === version) return false
+    pendingVersionRef.current = version
+    setSaving(true)
     const request: SaveMarkRequest = {
       kind: review.kind,
       author: "user",
@@ -93,9 +108,22 @@ export function useImageMarks(
     try {
       const saved = await saveImageMark(review.id, request)
       setMarkers((current) => [...current, saved])
+      if (draftVersionRef.current !== version) return false
+      pendingVersionRef.current = null
+      setSaving(false)
       toggleDrawing(false)
+      return true
     } catch (error) {
-      console.error("Could not save the mark", error)
+      if (draftVersionRef.current === version) {
+        pendingVersionRef.current = null
+        setSaving(false)
+      }
+      toast.add({
+        title: "A jelölést nem sikerült menteni",
+        description: error instanceof Error ? error.message : String(error),
+        type: "error",
+      })
+      return false
     }
   }
 
@@ -104,6 +132,7 @@ export function useImageMarks(
     visible,
     setVisible,
     drawing,
+    saving,
     toggleDrawing,
     canDraw,
     canToggleVisible,

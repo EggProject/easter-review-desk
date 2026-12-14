@@ -4,26 +4,18 @@ import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { startService } from "../../src/browser/service.ts"
+import { startService, type StartedService } from "../../src/browser/service.ts"
 import { writeFixtureProject } from "./fixture-source.ts"
 
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "image-pair-fixture-"))
-const outDir = await writeFixtureProject(tmpRoot, webFolder)
-const marks = await startService("apps/server/test/reviews/marks/serve.ts")
 
-function isServeLine(value: unknown): value is { url: string } {
-  if (typeof value !== "object" || value === null) return false
-  return Object.entries(value).some(
-    ([key, field]) => key === "url" && typeof field === "string"
-  )
-}
-
+let marks: StartedService | undefined
 let stopped = false
 function stop() {
   if (stopped) return
   stopped = true
-  void marks.stop()
+  void marks?.stop()
   rmSync(tmpRoot, { recursive: true, force: true })
 }
 process.on("exit", stop)
@@ -36,28 +28,51 @@ process.on("SIGINT", () => {
   process.exit(0)
 })
 
-if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
-const marksUrl = marks.line.url
+function isServeLine(value: unknown): value is { url: string } {
+  if (typeof value !== "object" || value === null) return false
+  return Object.entries(value).some(
+    ([key, field]) => key === "url" && typeof field === "string"
+  )
+}
 
-execFileSync(
-  process.execPath,
-  [
-    join(webFolder, "node_modules/vite/bin/vite.js"),
-    "build",
-    "--config",
-    join(tmpRoot, "vite.config.mts"),
-    "--outDir",
-    outDir,
-    "--emptyOutDir",
-  ],
-  { cwd: webFolder, stdio: ["ignore", 2, 2] }
-)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
+
+let outDir = ""
+let marksUrl = ""
+try {
+  outDir = await writeFixtureProject(tmpRoot, webFolder)
+  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
+  marksUrl = marks.line.url
+
+  execFileSync(
+    process.execPath,
+    [
+      join(webFolder, "node_modules/vite/bin/vite.js"),
+      "build",
+      "--config",
+      join(tmpRoot, "vite.config.mts"),
+      "--outDir",
+      outDir,
+      "--emptyOutDir",
+    ],
+    { cwd: webFolder, stdio: ["ignore", 2, 2] }
+  )
+} catch (error) {
+  stop()
+  throw error
+}
 
 const snapshot = await Bun.file(
   new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
 ).text()
 const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
 const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
+
+let pendingRefusal: { status: number; message: string } | undefined
+let pendingDelayMs: number | undefined
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })
@@ -85,6 +100,20 @@ async function proxy(request: Request): Promise<Response> {
   })
 }
 
+async function handleMarkWrite(request: Request): Promise<Response> {
+  if (pendingRefusal !== undefined) {
+    const refusal = pendingRefusal
+    pendingRefusal = undefined
+    return Response.json({ message: refusal.message }, { status: refusal.status })
+  }
+  if (pendingDelayMs !== undefined) {
+    const delay = pendingDelayMs
+    pendingDelayMs = undefined
+    await Bun.sleep(delay)
+  }
+  return proxy(request)
+}
+
 const index = Bun.file(join(outDir, "index.html"))
 const prototypeMedia = fileURLToPath(
   new URL("../../fixtures/prototype/media/", import.meta.url)
@@ -101,11 +130,38 @@ const server = Bun.serve({
           headers: { "content-type": "text/event-stream" },
         }),
     },
+    "/fixture/refuse-next-mark": {
+      POST: async (request) => {
+        const raw: unknown = await request.json()
+        const status =
+          isRecord(raw) && typeof raw.status === "number" ? raw.status : 409
+        const message =
+          isRecord(raw) && typeof raw.message === "string"
+            ? raw.message
+            : "A szerver elutasította a jelölést."
+        pendingRefusal = { status, message }
+        return Response.json({ ok: true })
+      },
+    },
+    "/fixture/delay-next-mark": {
+      POST: async (request) => {
+        const raw: unknown = await request.json()
+        const ms = isRecord(raw) && typeof raw.ms === "number" ? raw.ms : 400
+        pendingDelayMs = ms
+        return Response.json({ ok: true })
+      },
+    },
     ...(await fileRoutes(join(outDir, "assets"), "/assets")),
     ...(await fileRoutes(prototypeMedia, "/api/media")),
   },
   fetch: (request) => {
     const url = new URL(request.url)
+    if (
+      request.method === "POST" &&
+      /^\/api\/reviews\/[^/]+\/markers$/.test(url.pathname)
+    ) {
+      return handleMarkWrite(request)
+    }
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
       return proxy(request)
     }

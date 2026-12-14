@@ -1,4 +1,10 @@
-import { useCallback, useRef, useState, type RefObject } from "react"
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
@@ -18,44 +24,37 @@ import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import {
   availableWidths,
-  formScrollShift,
-  frameUncoverShift,
   shotAt,
   startWidth,
+  uncoverPlan,
   viewShowsMarks,
   type ImageReview,
 } from "@/lib/image-view"
 import type { Side } from "@easter-review-desk-mcp/contract/domain/media"
 
-// Scrolls the one case the browser's scroll anchoring leaves out, see `formScrollShift`. Then slides the
-// pictures down when the form would cover the frame it belongs to, see `frameUncoverShift`.
-function keepViewStill(card: HTMLDivElement | null) {
-  const above = card?.previousElementSibling
-  const below = card?.nextElementSibling
-  if (!card || !above || !below) return
+function findVerticalScroller(element: HTMLElement): HTMLElement | null {
   const viewport = "[data-slot=scroll-area-viewport]"
-  let view = card.closest<HTMLElement>(viewport)
-  while (view && view.scrollHeight <= view.clientHeight)
+  const nearest = element.closest<HTMLElement>(viewport)
+  let view: HTMLElement | null = nearest
+  while (view && view.scrollHeight <= view.clientHeight) {
     view = view.parentElement?.closest<HTMLElement>(viewport) ?? null
-  if (!view) return
-  const scroller = view
-  const shift = () =>
-    formScrollShift({
-      aboveBottom: above.getBoundingClientRect().bottom,
-      viewTop: scroller.getBoundingClientRect().top,
-      formTop: card.getBoundingClientRect().top,
-      belowTop: below.getBoundingClientRect().top,
-    })
-  scroller.scrollTop += shift()
-  const frame = card.parentElement?.querySelector("[data-mark-draft]")
-  if (frame)
-    scroller.scrollTop -= frameUncoverShift({
-      frameTop: frame.getBoundingClientRect().top,
-      formBottom: card.getBoundingClientRect().bottom,
-    })
-  return () => {
-    scroller.scrollTop -= shift()
   }
+  return view ?? nearest
+}
+
+function placeCardOverViewer(
+  card: HTMLElement,
+  viewer: HTMLElement,
+  scroller: HTMLElement | null
+) {
+  const top = scroller ? scroller.getBoundingClientRect().top : 0
+  const viewerRect = viewer.getBoundingClientRect()
+  const style = getComputedStyle(viewer)
+  const padLeft = Number.parseFloat(style.paddingLeft) || 0
+  const padRight = Number.parseFloat(style.paddingRight) || 0
+  card.style.top = `${String(top)}px`
+  card.style.left = `${String(viewerRect.left + padLeft)}px`
+  card.style.width = `${String(Math.max(0, viewerRect.width - padLeft - padRight))}px`
 }
 
 function ImageDraft({
@@ -63,19 +62,73 @@ function ImageDraft({
   width,
   marks,
   viewerRef,
+  contentRef,
 }: {
   sides: Side[]
   width: number
   marks: ImageMarks
   viewerRef: RefObject<HTMLDivElement | null>
+  contentRef: RefObject<HTMLDivElement | null>
 }) {
+  const cardRef = useRef<HTMLDivElement>(null)
   const focusNote = useCallback(
-    (node: HTMLTextAreaElement | null) => node?.focus(),
+    (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true }),
     []
   )
   const draftSide = sides.find((side) => side.id === marks.draft?.sideId)
-  if (!marks.canDraw || !marks.drawing || !marks.draft || !draftSide)
-    return null
+  const active = Boolean(
+    marks.canDraw && marks.drawing && marks.draft && draftSide
+  )
+  const draftSideId = marks.draft?.sideId
+  const draftX = marks.draft?.x
+  const draftY = marks.draft?.y
+  const draftW = marks.draft?.w
+  const draftH = marks.draft?.h
+
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    const viewer = viewerRef.current
+    const content = contentRef.current
+    if (!active || !card || !viewer || !content) return
+    const scroller = findVerticalScroller(viewer)
+    placeCardOverViewer(card, viewer, scroller)
+    content.style.paddingTop = ""
+    const frame = viewer.querySelector("[data-mark-draft]")
+    if (frame) {
+      const plan = uncoverPlan({
+        frameTop: frame.getBoundingClientRect().top,
+        formBottom: card.getBoundingClientRect().bottom,
+        scrollTop: scroller?.scrollTop ?? 0,
+      })
+      if (scroller && plan.scrollDelta > 0) {
+        scroller.scrollTop -= plan.scrollDelta
+      }
+      if (plan.spacer > 0) {
+        content.style.paddingTop = `${String(plan.spacer)}px`
+      }
+    }
+    const observer = new ResizeObserver(() => {
+      placeCardOverViewer(card, viewer, scroller)
+    })
+    observer.observe(viewer)
+    if (scroller) observer.observe(scroller)
+    return () => {
+      observer.disconnect()
+      content.style.paddingTop = ""
+    }
+  }, [
+    active,
+    viewerRef,
+    contentRef,
+    draftSideId,
+    draftX,
+    draftY,
+    draftW,
+    draftH,
+    width,
+  ])
+
+  if (!active || !marks.draft || !draftSide) return null
   // The toggle may be scrolled out of the view, and the view stays on the picture.
   function restoreFocus() {
     viewerRef.current
@@ -83,12 +136,12 @@ function ImageDraft({
       ?.focus({ preventScroll: true })
   }
   return (
-    // Stuck to the top of the scrolled view, so a frame drawn low on a tall picture stays on screen with its form.
+    // Fixed to the top of the scrolled view so the picture stays still on open and close unless uncovering a frame.
     <Card
-      ref={keepViewStill}
+      ref={cardRef}
       data-testid="image-draft-card"
       size="sm"
-      className="sticky top-0 z-10"
+      className="fixed z-10"
     >
       <CardHeader>
         <CardTitle>{`${draftSide.label} · ${String(width)} px`}</CardTitle>
@@ -102,9 +155,11 @@ function ImageDraft({
           setShape={marks.setShape}
           note={marks.draft.note}
           setNote={marks.setNote}
+          canSave={!marks.saving}
           onSave={() => {
-            restoreFocus()
-            void marks.save()
+            void marks.save().then((saved) => {
+              if (saved) restoreFocus()
+            })
           }}
           onCancel={() => {
             restoreFocus()
@@ -156,6 +211,7 @@ function useCancelDrawing(
 
 function ImageViewer({ review }: { review: ImageReview }) {
   const viewerRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(() => startWidth(review))
   const [view, setView] = useState<ImageView>("side")
   const [size, setSize] = useState<ImageSize>("fit")
@@ -194,21 +250,24 @@ function ImageViewer({ review }: { review: ImageReview }) {
         draftOpen={marks.draft !== null}
         marks={marks}
       />
+      <div ref={contentRef} className="flex min-w-0 flex-col gap-4">
+        <ImageWarnings sides={shownSides} width={width} />
+        <ImageViews
+          sides={sides}
+          width={width}
+          view={view}
+          size={size}
+          marks={marks}
+        />
+        <ImageList review={review} sides={sides} marks={marks} />
+      </div>
       <ImageDraft
         sides={sides}
         width={width}
         marks={marks}
         viewerRef={viewerRef}
+        contentRef={contentRef}
       />
-      <ImageWarnings sides={shownSides} width={width} />
-      <ImageViews
-        sides={sides}
-        width={width}
-        view={view}
-        size={size}
-        marks={marks}
-      />
-      <ImageList review={review} sides={sides} marks={marks} />
     </div>
   )
 }

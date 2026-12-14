@@ -6,25 +6,29 @@
       "kind": "before-after",
       "labels": ["Előtte", "Utána"],
       "widths": [320, 390, 768, 1280, 1440],
-      "defaultWidth": 390
+      "defaultWidth": 390,
+      "sources": ["/api/media/picture-2.svg", "/api/media/picture-7.svg"]
     },
     "r-checkout1": {
       "kind": "spec-vs-result",
       "labels": ["Terv", "Megvalósítás"],
       "widths": [390, 1440],
-      "defaultWidth": 1440
+      "defaultWidth": 1440,
+      "sources": ["/api/media/picture-12.svg", "/api/media/picture-14.svg"]
     },
     "r-cart": {
       "kind": "reference-vs-ours",
       "labels": ["Referencia", "A miénk"],
       "widths": [1440],
-      "defaultWidth": 1440
+      "defaultWidth": 1440,
+      "sources": ["/api/media/picture-15.svg", "/api/media/picture-16.svg"]
     },
     "r-menu": {
       "kind": "single",
       "labels": ["Mostani állapot"],
       "widths": [390],
-      "defaultWidth": 390
+      "defaultWidth": 390,
+      "sources": ["/api/media/picture-50.svg"]
     }
   },
   "tooltips": {
@@ -112,7 +116,7 @@
       "reviewId": "r-price",
       "width": 390,
       "sideId": "b",
-      "from": { "x": 0, "y": 0.1 },
+      "from": { "x": 0.1, "y": 0.5 },
       "to": { "x": 0.62, "y": 0.58 },
       "color": "green",
       "note": "Az ár és a gomb között kevés a hely."

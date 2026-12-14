@@ -63,10 +63,10 @@ function SideBySide({
             )}
             style={
               fitted
-                ? { flex: `0 1 ${String(shot?.width ?? width)}px` }
+                ? { flex: `0 1 ${String(shot?.measuredWidth ?? width)}px` }
                 : size === "fit"
                   ? undefined
-                  : imageWidth(width, size)
+                  : imageWidth(shot?.measuredWidth ?? width, size)
             }
           >
             <p>{side.label}</p>
@@ -75,7 +75,7 @@ function SideBySide({
                 key={shot.id}
                 data-testid="image-shot-frame"
                 className="relative"
-                style={imageWidth(shot.width, size)}
+                style={imageWidth(shot.measuredWidth, size)}
               >
                 <img
                   draggable={false}
@@ -121,8 +121,8 @@ function DragComparison({
   size: ImageSize
 }) {
   const dimensions = {
-    ...imageWidth(shotA.width, size),
-    aspectRatio: `${String(shotA.width)} / ${String(Math.max(shotA.height, shotB.height))}`,
+    ...imageWidth(shotA.measuredWidth, size),
+    aspectRatio: `${String(shotA.measuredWidth)} / ${String(Math.max(shotA.height, shotB.height))}`,
   }
   return (
     <CompareSlider
@@ -170,8 +170,8 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
   const [opacity, setOpacity] = useState([50])
   const opacityValue = opacity[0] ?? 50
   const dimensions = {
-    ...imageWidth(shotA.width, size),
-    aspectRatio: `${String(shotA.width)} / ${String(Math.max(shotA.height, shotB.height))}`,
+    ...imageWidth(shotA.measuredWidth, size),
+    aspectRatio: `${String(shotA.measuredWidth)} / ${String(Math.max(shotA.height, shotB.height))}`,
   }
   return (
     <div data-testid="image-comparison" className="flex flex-col gap-3">
@@ -211,6 +211,11 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
           src={shotA.src}
           alt={a.label}
           className="absolute top-0 left-0 block w-full"
+          style={
+            view === "fade"
+              ? { opacity: opacityValue === 100 ? 0 : 1 }
+              : undefined
+          }
         />
         <img
           draggable={false}

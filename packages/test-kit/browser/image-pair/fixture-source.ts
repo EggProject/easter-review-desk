@@ -68,6 +68,7 @@ import {
   type MarkActions,
 } from "@/components/review/marks/mark-actions"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
@@ -79,6 +80,7 @@ import type { Marker, MarkColor, MarkShape } from "@easter-review-desk-mcp/contr
 import { ReviewImageScreen } from "@/screens/review-image"
 
 const DIFFERENCE_REVIEW_ID = "r-difference"
+const MEASURED_MISMATCH_REVIEW_ID = "r-measured-mismatch"
 const UPLOAD_PATH = "fixture.png"
 const UPLOAD_WIDTH = 390
 const UPLOAD_HEIGHT = 120
@@ -98,14 +100,6 @@ function readNumber(value: unknown, key: string): number {
   if (!isRecord(value)) throw new Error("expected an object for " + key)
   const field = value[key]
   if (typeof field !== "number") throw new Error("expected a number: " + key)
-  return field
-}
-
-function readOptionalString(value: unknown, key: string): string | undefined {
-  if (!isRecord(value)) throw new Error("expected an object for " + key)
-  const field = value[key]
-  if (field === undefined) return undefined
-  if (typeof field !== "string") throw new Error("expected a string: " + key)
   return field
 }
 
@@ -155,9 +149,53 @@ function readMarker(value: unknown): Marker {
   }
 }
 
-function readState(value: unknown): { id: string; markers: Marker[] } {
+interface StoredMediaFile {
+  readonly path: string
+  readonly name: string
+}
+
+interface StoredMediaPicture {
+  readonly path: string
+  readonly measuredWidth: number
+  readonly height: number
+}
+
+function readMediaFile(value: unknown): StoredMediaFile {
+  return {
+    path: readString(value, "path"),
+    name: readString(value, "name"),
+  }
+}
+
+function readMediaPicture(value: unknown): StoredMediaPicture {
+  return {
+    path: readString(value, "path"),
+    measuredWidth: readNumber(value, "measuredWidth"),
+    height: readNumber(value, "height"),
+  }
+}
+
+function readState(value: unknown): {
+  id: string
+  markers: Marker[]
+  media?: { files: StoredMediaFile[]; pictures: StoredMediaPicture[] }
+} {
   if (!isRecord(value) || !Array.isArray(value.markers)) throw new Error("unexpected fixture state")
-  return { id: readString(value, "id"), markers: value.markers.map(readMarker) }
+  const media = value.media
+  if (media === undefined) {
+    return { id: readString(value, "id"), markers: value.markers.map(readMarker) }
+  }
+  if (!isRecord(media) || !Array.isArray(media.files) || !Array.isArray(media.pictures)) {
+    throw new Error("unexpected fixture media")
+  }
+  return {
+    id: readString(value, "id"),
+    markers: value.markers.map(readMarker),
+    media: {
+      files: media.files.map(readMediaFile),
+      pictures: media.pictures.map(readMediaPicture),
+    },
+  }
 }
 
 function readUpload(value: unknown): { reviewId: string } {
@@ -224,15 +262,15 @@ function makeDifferenceReview(): ImageReview {
   }
 }
 
-async function makeUploadPicture(): Promise<Blob> {
+async function makePngPicture(width: number, height: number, accent: string): Promise<Blob> {
   const canvas = document.createElement("canvas")
-  canvas.width = UPLOAD_WIDTH
-  canvas.height = UPLOAD_HEIGHT
+  canvas.width = width
+  canvas.height = height
   const context = canvas.getContext("2d")
   if (context === null) throw new Error("Missing canvas context")
   context.fillStyle = "#e5e7eb"
   context.fillRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = "#0d9488"
+  context.fillStyle = accent
   context.fillRect(0, 0, canvas.width, 40)
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
@@ -240,6 +278,181 @@ async function makeUploadPicture(): Promise<Blob> {
       else resolve(result)
     }, "image/png")
   })
+}
+
+async function makePngBytes(width: number, height: number, accent: string): Promise<Uint8Array<ArrayBuffer>> {
+  const blob = await makePngPicture(width, height, accent)
+  return new Uint8Array(await blob.arrayBuffer())
+}
+
+const zipEncoder = new TextEncoder()
+const zipCrcTable = Array.from({ length: 256 }, (_, index) => {
+  let code = index
+  for (let bit = 0; bit < 8; bit += 1) {
+    code = (code & 1) === 1 ? 0xedb88320 ^ (code >>> 1) : code >>> 1
+  }
+  return code >>> 0
+})
+
+function zipCrc32(bytes: Uint8Array): number {
+  let code = 0xffffffff
+  for (const byte of bytes) {
+    code = (zipCrcTable[(code ^ byte) & 0xff] ?? 0) ^ (code >>> 8)
+  }
+  return (code ^ 0xffffffff) >>> 0
+}
+
+function zipLocalHeader(name: string, bytes: Uint8Array, checksum: number): Uint8Array<ArrayBuffer> {
+  const nameBytes = zipEncoder.encode(name)
+  const header = new Uint8Array(30 + nameBytes.length)
+  const view = new DataView(header.buffer)
+  view.setUint32(0, 0x04034b50, true)
+  view.setUint16(4, 20, true)
+  view.setUint16(12, 0x21, true)
+  view.setUint32(14, checksum, true)
+  view.setUint32(18, bytes.length, true)
+  view.setUint32(22, bytes.length, true)
+  view.setUint16(26, nameBytes.length, true)
+  header.set(nameBytes, 30)
+  return header
+}
+
+function zipCentralHeader(name: string, bytes: Uint8Array, checksum: number, offset: number): Uint8Array<ArrayBuffer> {
+  const nameBytes = zipEncoder.encode(name)
+  const header = new Uint8Array(46 + nameBytes.length)
+  const view = new DataView(header.buffer)
+  view.setUint32(0, 0x02014b50, true)
+  view.setUint16(4, 20, true)
+  view.setUint16(6, 20, true)
+  view.setUint16(12, 0x21, true)
+  view.setUint32(16, checksum, true)
+  view.setUint32(20, bytes.length, true)
+  view.setUint32(24, bytes.length, true)
+  view.setUint16(28, nameBytes.length, true)
+  view.setUint32(42, offset, true)
+  header.set(nameBytes, 46)
+  return header
+}
+
+function zipArchive(entries: ReadonlyArray<{ name: string; bytes: Uint8Array<ArrayBuffer> }>): Uint8Array<ArrayBuffer> {
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  const central: Uint8Array<ArrayBuffer>[] = []
+  let offset = 0
+  for (const { name, bytes } of entries) {
+    const checksum = zipCrc32(bytes)
+    const local = zipLocalHeader(name, bytes, checksum)
+    parts.push(local, bytes)
+    central.push(zipCentralHeader(name, bytes, checksum, offset))
+    offset += local.length + bytes.length
+  }
+  const centralSize = central.reduce((size, part) => size + part.length, 0)
+  const end = new Uint8Array(22)
+  const view = new DataView(end.buffer)
+  view.setUint32(0, 0x06054b50, true)
+  view.setUint16(8, central.length, true)
+  view.setUint16(10, central.length, true)
+  view.setUint32(12, centralSize, true)
+  view.setUint32(16, offset, true)
+  const all = [...parts, ...central, end]
+  const archive = new Uint8Array(all.reduce((size, part) => size + part.length, 0))
+  let position = 0
+  for (const part of all) {
+    archive.set(part, position)
+    position += part.length
+  }
+  return archive
+}
+
+async function createMeasuredMismatchReview(): Promise<ImageReview> {
+  const body = new FormData()
+  const specEntries = [
+    { path: "plan-390.png", width: 390, commit: "fixture" },
+    { path: "plan-1440.png", width: 1440, commit: "fixture" },
+  ]
+  const resultEntries = [
+    { path: "result-400.png", width: 390, commit: "fixture" },
+    { path: "result-1440.png", width: 1440, commit: "fixture" },
+  ]
+  const meta = {
+    sessionId: "s-46",
+    title: "Valódi 400 px kép 390-nek jelölve",
+    question: "A 400 képpontos kép figyelmeztetéssel és eredeti méretben jelenik meg?",
+    kind: "spec-vs-result",
+    issueKey: "SHOP-46",
+    page: "Pénztár",
+    tags: ["fixture"],
+    sides: [
+      { id: "a", label: "Terv", images: specEntries },
+      { id: "b", label: "Megvalósítás", images: resultEntries },
+    ],
+    markers: [],
+  }
+  const archive = zipArchive([
+    { name: "plan-390.png", bytes: await makePngBytes(390, 120, "#0d9488") },
+    { name: "plan-1440.png", bytes: await makePngBytes(1440, 120, "#0d9488") },
+    { name: "result-400.png", bytes: await makePngBytes(400, 120, "#65a30d") },
+    { name: "result-1440.png", bytes: await makePngBytes(1440, 120, "#65a30d") },
+  ])
+  body.set("meta", JSON.stringify(meta))
+  body.append("file", new Blob([archive], { type: "application/zip" }), "mismatch.zip")
+  const uploaded = readUpload(
+    await requestJson("/api/reviews/", {
+      method: "POST",
+      headers: { "X-Review-Desk": "1" },
+      body,
+    })
+  )
+  const state = readState(
+    await requestJson("/fixture/state/" + encodeURIComponent(uploaded.reviewId))
+  )
+  if (!state.media) throw new Error("missing uploaded media metadata")
+  const media = state.media
+  const shotFromMedia = (id: string, path: string, labelledWidth: number): Shot => {
+    const file = media.files.find((entry) => entry.path === path)
+    const picture = media.pictures.find((entry) => entry.path === path)
+    if (!file || !picture) throw new Error("missing stored file or picture for " + path)
+    return {
+      id,
+      src: "/api/media/" + encodeURIComponent(file.name),
+      width: labelledWidth,
+      measuredWidth: picture.measuredWidth,
+      height: picture.height,
+      capturedAt: "2026-01-01T00:00:00.000Z",
+      commit: "fixture",
+    }
+  }
+  return {
+    id: state.id,
+    kind: "spec-vs-result",
+    title: meta.title,
+    question: meta.question,
+    issueKey: meta.issueKey,
+    sessionId: meta.sessionId,
+    page: meta.page,
+    tags: meta.tags,
+    status: "waiting-user",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    rounds: [],
+    options: [],
+    markers: state.markers,
+    comments: [],
+    sides: [
+      {
+        id: "a",
+        label: "Terv",
+        shots: specEntries.map((entry) =>
+          shotFromMedia("a-" + String(entry.width), entry.path, entry.width)
+        ),
+      },
+      {
+        id: "b",
+        label: "Megvalósítás",
+        shots: resultEntries.map((entry) =>
+          shotFromMedia("b-" + String(entry.width), entry.path, entry.width)
+        ),
+      },
+    ],
+  }
 }
 
 function uploadMarker(marker: Marker) {
@@ -275,7 +488,7 @@ async function createServerReview(review: ImageReview): Promise<{ reviewId: stri
     markers: review.markers.map(uploadMarker),
   }
   body.set("meta", JSON.stringify(meta))
-  body.append("file", await makeUploadPicture(), UPLOAD_PATH)
+  body.append("file", await makePngPicture(UPLOAD_WIDTH, UPLOAD_HEIGHT, "#0d9488"), UPLOAD_PATH)
   const uploaded = readUpload(
     await requestJson("/api/reviews/", {
       method: "POST",
@@ -292,41 +505,18 @@ async function createServerReview(review: ImageReview): Promise<{ reviewId: stri
 function FixtureReview() {
   const { state } = useDesk()
   const wide = useMinWidth(900)
-  const search = window.location.search
-  const reviewId = new URLSearchParams(search).get("review")
-  const baseRaw = state.reviews.find((candidate) => candidate.id === reviewId)
+  const activeId = state.screen.name === "review" ? state.screen.reviewId : undefined
+  const baseRaw = state.reviews.find((candidate) => candidate.id === activeId)
   const baseReview = isImageReview(baseRaw) ? baseRaw : undefined
-  const [serverReview, setServerReview] = useState<ImageReview>()
+  const [markersOverride, setMarkersOverride] = useState<{ id: string; markers: Marker[] }>()
   const [failure, setFailure] = useState<string>()
-  const [ready, setReady] = useState(false)
 
   const refresh = useCallback(async (id: string) => {
     const next = readState(
       await requestJson("/fixture/state/" + encodeURIComponent(id))
     )
-    setServerReview((current) => current && { ...current, id: next.id, markers: next.markers })
+    setMarkersOverride({ id: next.id, markers: next.markers })
   }, [])
-
-  useEffect(() => {
-    if (baseReview === undefined) return
-    if (baseReview.id === DIFFERENCE_REVIEW_ID) {
-      setReady(true)
-      return
-    }
-    let active = true
-    async function load() {
-      const created = await createServerReview(baseReview)
-      if (!active) return
-      setServerReview({ ...baseReview, id: created.reviewId, markers: created.markers })
-      setReady(true)
-    }
-    void load().catch((error: unknown) => {
-      if (active) setFailure(error instanceof Error ? error.message : String(error))
-    })
-    return () => {
-      active = false
-    }
-  }, [baseReview])
 
   function reportFailure(error: unknown) {
     setFailure(error instanceof Error ? error.message : String(error))
@@ -375,11 +565,14 @@ function FixtureReview() {
       </p>
     )
   }
-  const review = serverReview ?? (baseReview?.id === DIFFERENCE_REVIEW_ID ? baseReview : undefined)
+  const review =
+    baseReview && markersOverride?.id === baseReview.id
+      ? { ...baseReview, markers: markersOverride.markers }
+      : baseReview
   return (
     <div
       data-testid="image-pair-fixture"
-      data-ready={ready && review !== undefined ? "true" : "false"}
+      data-ready={review !== undefined ? "true" : "false"}
       data-review-id={review?.id ?? ""}
       className={wide ? "[&>section]:h-dvh!" : "w-full"}
     >
@@ -394,25 +587,87 @@ function FixtureReview() {
 
 export function FixtureRoot() {
   const [initialState, setInitialState] = useState<DeskState>()
+  const [failure, setFailure] = useState<string>()
   useEffect(() => {
     const search = window.location.search
-    return readInitialSnapshot((snapshot) => {
-      const withDifference = {
-        ...snapshot,
-        reviews: [...snapshot.reviews, makeDifferenceReview()],
-      }
-      setInitialState(deskStateFromSnapshot(withDifference, search))
+    const requestedId = new URLSearchParams(search).get("review")
+    let active = true
+    const unsubscribe = readInitialSnapshot((snapshot) => {
+      void (async () => {
+        try {
+          const withDifference = {
+            ...snapshot,
+            reviews: [...snapshot.reviews, makeDifferenceReview()],
+          }
+          if (requestedId === DIFFERENCE_REVIEW_ID || requestedId === null) {
+            if (active) setInitialState(deskStateFromSnapshot(withDifference, search))
+            return
+          }
+          if (requestedId === MEASURED_MISMATCH_REVIEW_ID) {
+            const measured = await createMeasuredMismatchReview()
+            if (!active) return
+            const nextSnapshot = {
+              ...withDifference,
+              reviews: [...withDifference.reviews, measured],
+            }
+            setInitialState(
+              deskStateFromSnapshot(
+                nextSnapshot,
+                "?review=" + encodeURIComponent(measured.id)
+              )
+            )
+            return
+          }
+          const baseRaw = withDifference.reviews.find((candidate) => candidate.id === requestedId)
+          const baseReview = isImageReview(baseRaw) ? baseRaw : undefined
+          if (baseReview === undefined) {
+            if (active) setFailure("Unknown review: " + requestedId)
+            return
+          }
+          const created = await createServerReview(baseReview)
+          if (!active) return
+          const syncedSnapshot = {
+            ...withDifference,
+            reviews: withDifference.reviews.map((candidate) =>
+              candidate.id === baseReview.id
+                ? { ...baseReview, id: created.reviewId, markers: created.markers }
+                : candidate
+            ),
+          }
+          setInitialState(
+            deskStateFromSnapshot(
+              syncedSnapshot,
+              "?review=" + encodeURIComponent(created.reviewId)
+            )
+          )
+        } catch (error) {
+          if (active) setFailure(error instanceof Error ? error.message : String(error))
+        }
+      })()
     })
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }, [])
+  if (failure !== undefined) {
+    return (
+      <p role="alert" data-testid="fixture-error">
+        {failure}
+      </p>
+    )
+  }
   if (!initialState) return null
   return (
     <DeskProvider initialState={initialState}>
       <TooltipProvider>
-        <LeaveGuardProvider>
-          <ScrollArea className="h-dvh">
-            <FixtureReview />
-          </ScrollArea>
-        </LeaveGuardProvider>
+        <Toaster>
+          <LeaveGuardProvider>
+            <ScrollArea className="h-dvh">
+              <FixtureReview />
+            </ScrollArea>
+          </LeaveGuardProvider>
+        </Toaster>
       </TooltipProvider>
     </DeskProvider>
   )

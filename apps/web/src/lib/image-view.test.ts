@@ -4,12 +4,12 @@ import type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
 import {
   availableWidths,
   draftAfterDrag,
-  formScrollShift,
   frameUncoverShift,
   markersFor,
   rectFromDrag,
   shotAt,
   startWidth,
+  uncoverPlan,
   viewShowsMarks,
   type ImageReview,
 } from "./image-view"
@@ -118,36 +118,6 @@ it("preserves a draft and its note across drags", () => {
   expect(draftAfterDrag(null, null)).toBeNull()
 })
 
-it("scrolls by the height the form takes while the toolbar above it is on screen", () => {
-  expect(
-    formScrollShift({
-      aboveBottom: 248,
-      viewTop: 140,
-      formTop: 264,
-      belowTop: 471,
-    })
-  ).toBe(207)
-})
-
-it("leaves the scroll alone once the toolbar above the form is out of the view", () => {
-  expect(
-    formScrollShift({
-      aboveBottom: 140,
-      viewTop: 140,
-      formTop: 140,
-      belowTop: 347,
-    })
-  ).toBe(0)
-  expect(
-    formScrollShift({
-      aboveBottom: -400,
-      viewTop: 140,
-      formTop: 140,
-      belowTop: -200,
-    })
-  ).toBe(0)
-})
-
 it("slides a frame the form would cover to just under the form", () => {
   expect(frameUncoverShift({ frameTop: 158, formBottom: 331 })).toBe(189)
 })
@@ -155,6 +125,18 @@ it("slides a frame the form would cover to just under the form", () => {
 it("leaves a frame that already stands under the form where it is", () => {
   expect(frameUncoverShift({ frameTop: 347, formBottom: 331 })).toBe(0)
   expect(frameUncoverShift({ frameTop: 405, formBottom: 331 })).toBe(0)
+})
+
+it("uses scroll room first and adds a spacer only for any shortfall", () => {
+  expect(
+    uncoverPlan({ frameTop: 32, formBottom: 190, scrollTop: 360 })
+  ).toEqual({ scrollDelta: 174, spacer: 0 })
+  expect(
+    uncoverPlan({ frameTop: 32, formBottom: 190, scrollTop: 72 })
+  ).toEqual({ scrollDelta: 72, spacer: 102 })
+  expect(
+    uncoverPlan({ frameTop: 220, formBottom: 190, scrollTop: 72 })
+  ).toEqual({ scrollDelta: 0, spacer: 0 })
 })
 
 it("draws marks on the two views that show each picture on its own", () => {

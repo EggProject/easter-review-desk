@@ -3,6 +3,7 @@ export interface ImagePairReviewGolden {
   readonly labels: readonly string[]
   readonly widths: readonly number[]
   readonly defaultWidth: number
+  readonly sources: readonly string[]
 }
 
 export interface ImagePairSceneGolden {
@@ -114,7 +115,8 @@ function isReview(value: unknown): value is ImagePairReviewGolden {
     isString(at(value, "kind")) &&
     isStringArray(at(value, "labels")) &&
     isNumberArray(at(value, "widths")) &&
-    isNumber(at(value, "defaultWidth"))
+    isNumber(at(value, "defaultWidth")) &&
+    isStringArray(at(value, "sources"))
   )
 }
 
