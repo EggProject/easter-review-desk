@@ -1,0 +1,63 @@
+# REVIEW.md
+
+A reviewer walks a pull request in this order. Each step names what to check and what fails the review. The rules behind the checks are in `AGENTS.md`.
+
+## 1. The issue
+
+- The pull request answers exactly one leaf issue and changes only the files that issue's text names. A pull request that mixes two issues, or writes a file the issue does not name, fails.
+- Read the issue text before the diff. Its acceptance criteria are the contract.
+- The issue starts only after every issue it is blocked by is closed. A pull request for an issue with an open dependency fails.
+- The change serves the plan pages and the prototype. A behaviour that the plan or the prototype does not show fails.
+
+## 2. Packages and their guides
+
+- For every changed package, name the `AGENTS.md` in its root and check the change against it. The guide is binding where it exists.
+- The package roots are the ones in the package table of `AGENTS.md`.
+- The review names each changed package and the guide that applies to it.
+
+## 3. Files and their responsibilities
+
+- For every changed TypeScript file, name its one responsibility in the review.
+- A file that holds two responsibilities is split before approval.
+- A change that puts unrelated code into one folder fails, because each package groups its code by responsibility.
+
+## 4. Typed boundaries
+
+- A value that enters a package from outside is narrowed by a type guard or a schema before any field is read.
+- A cast such as `as Review` on parsed JSON, an HTTP body or a message fails the review.
+- A generic helper keeps its type parameter, and a helper that falls back to `any` fails.
+- Concrete example: a request handler parses a body to `unknown` and passes it to `isReview(value): value is Review`. Only after the guard returns true may the code read `value.marks`. A direct cast or an unchecked property read fails.
+
+## 5. New code
+
+- Every new piece of code is justified by the behaviour it delivers. The review names the behaviour for each new file, function and option.
+- Needless code is cut back to what the behaviour needs. An abstraction, option or dependency that no acceptance criterion needs fails.
+
+## 6. Tests and checks
+
+- Every acceptance criterion is backed by a check the reviewer can run.
+- The test rules of `AGENTS.md` apply: real behaviour outweighs coverage, smoke and golden tests carry the weight, a browser-checkable function has a real-browser test, and invalid input, boundary values and error handling flows are covered.
+- A test that depends on another test's state, the clock or file order fails.
+
+## 7. Evidence
+
+- Every acceptance criterion is ticked only with its proof: the command, the test or the screenshot that shows it.
+- A screenshot is committed in the pull request under `docs/evidence/issue-<number>/` and linked from the issue with a URL pinned to the exact commit. A branch link fails.
+- The visual and functional proof is in the pull request.
+
+## 8. Failed gate walk
+
+- When a gate fails, the cause is fixed in the code, the affected checks are run again, and their output is recorded in the issue.
+- The reviewer reads the recorded output and reruns the affected checks where possible. A rerun that was not done, or output that is not recorded, keeps the issue open.
+- Acceptance criteria are never weakened or changed to make the failing implementation pass. A changed criterion fails the review.
+
+## 9. Closing condition
+
+- An issue is closed only when every acceptance criterion holds and real checks prove it.
+- The issue records the work done, the test results and the state of each acceptance criterion.
+- A failed check that was not fixed and rerun keeps the issue open.
+
+## 10. Merge
+
+- The merger reads that the pull request is mergeable and that the CI run on its head commit is green, then merges it with an empty merge body.
+- The repository has no branch protection and no required check, so the merger checks that CI run itself.
