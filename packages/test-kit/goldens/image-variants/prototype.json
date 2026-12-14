@@ -1,0 +1,25 @@
+{
+  "recordedWith": "the r-carousel item of the prototype snapshot, served with its own media",
+  "viewport": { "width": 1440, "height": 900, "deviceScaleFactor": 2 },
+  "reviewId": "r-carousel",
+  "grid": {
+    "images": 4,
+    "titles": [
+      "Mostani állapot",
+      "Nyilak a kártyasor két szélén",
+      "Nyilak a cím sorában",
+      "Pontok a sor alatt"
+    ],
+    "recommended": 1
+  },
+  "compare": {
+    "option": "Nyilak a kártyasor két szélén",
+    "images": 2,
+    "labels": ["Mostani állapot", "Nyilak a kártyasor két szélén"]
+  },
+  "mark": {
+    "option": "Nyilak a cím sorában",
+    "images": 1,
+    "note": "A kártyák széle levágva."
+  }
+}
