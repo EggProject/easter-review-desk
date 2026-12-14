@@ -1,0 +1,79 @@
+# @easter-review-desk-mcp/test-kit
+
+The test support package of Review Desk. It lives in `packages/test-kit`, and its manifest name is
+`@easter-review-desk-mcp/test-kit`.
+
+## Purpose
+
+The package holds the fixtures, the golden inputs and the harnesses of the real service, stdio and
+Chrome tests. Its process launchers do not import a product package at runtime.
+
+## Owns
+
+- The Effect test helpers.
+- The browser test helpers.
+- The stdio harness.
+- The release verification helpers.
+- The fixtures and the golden inputs.
+- The Playwright suites under `browser/<feature>`, one folder per feature.
+- The integration tests.
+- The CI helper code and its tests.
+
+## Does not own
+
+- The behaviour the suites check. It belongs to the package that delivers it:
+  `@easter-review-desk-mcp/server`, `@easter-review-desk-mcp/web`,
+  `@easter-review-desk-mcp/mcp`, `@easter-review-desk-mcp/extension`,
+  `@easter-review-desk-mcp/contract` or `@easter-review-desk-mcp/mark-engine`.
+- The product code that a launcher starts. It runs as a real process from its own package.
+
+## Layout
+
+The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
+
+- `src/effect`, `src/browser`, `src/stdio` and `src/release-verification`
+- `fixtures/` and `goldens/`
+- `browser/<feature>/` with `playwright.config.ts`
+- `integration/`
+- `ci/`
+- `test/`
+
+## Entry points
+
+- The package is entered through the export map of `package.json`:
+  `@easter-review-desk-mcp/test-kit/<path under src>` resolves to `src/<path>.ts`.
+- `playwright.config.ts` configures the browser suites, and each suite stands in `browser/<feature>/`.
+- `bun run browser <feature>` starts a suite from the repository root.
+
+## Commands
+
+Run every command from `packages/test-kit`.
+
+- The whole test suite: `bun run test`.
+- Single test scripts:
+  - `bun run test:harness`
+  - `bun run test:ci-affected`
+  - `bun run test:commits`
+  - `bun run test:ci-browser`
+  - `bun run test:release`
+  - `bun run test:stories`
+  - `bun run test:claude-resume`
+  - `bun run test:claude-long-follow`
+  - `bun run test:docs`
+- Typecheck: `bun run typecheck`.
+- Lint: `bun run lint`.
+- Build: `bun run build`.
+
+The single test scripts run from the package folder, `packages/test-kit`.
+`bun run browser <feature>` runs from the repository root and starts a suite of
+`packages/test-kit/browser/<feature>/` in a real Chrome browser.
+
+## Rules
+
+- [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
+  rules. Follow them first.
+- A launcher here starts the real service, the real stdio entry or the real Chrome. It does not
+  import a product package at runtime.
+- Fixtures and golden inputs are shared by several suites, so they stand in `fixtures/` and
+  `goldens/` here, and not in the packages that use them.
+- The code under test is never copied here. A fixture is data, and a harness is a launcher.
