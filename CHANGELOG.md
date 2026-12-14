@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* **web:** add the batch editor, left column and full window ([#50](https://github.com/EggProject/easter-review-desk-mcp/issues/50)) ([fa5c47c](https://github.com/EggProject/easter-review-desk-mcp/commit/fa5c47c6b27a3cb70b3d378430df803a3096e714))
+
+
+### Bug Fixes
+
+* **web:** keep focus and the panel right in the batch full window ([#50](https://github.com/EggProject/easter-review-desk-mcp/issues/50)) ([19f41b6](https://github.com/EggProject/easter-review-desk-mcp/commit/19f41b61a94e63d142e7a595404ef267adef7746))
+
 ## [0.2.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
