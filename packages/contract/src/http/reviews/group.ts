@@ -1,4 +1,4 @@
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
+import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api"
 import {
   BatchResultRequest,
   CommentRequest,
@@ -9,6 +9,7 @@ import {
   ReviewParams,
   SaveMarkRequest,
   UploadRequest,
+  WithdrawRequest,
 } from "./requests.ts"
 import {
   CommentResponse,
@@ -16,7 +17,9 @@ import {
   FrameResponse,
   MarkerResponse,
   SnapshotResponse,
+  RefusedResponse,
   UploadResponse,
+  WithdrawResponse,
 } from "./responses.ts"
 
 export const ReviewsGroup = HttpApiGroup.make("reviews")
@@ -33,11 +36,19 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
       params: ReviewParams,
       payload: DecisionRequest,
       success: DecisionResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.post("comment", "/:reviewId/comments", {
       params: ReviewParams,
       payload: CommentRequest,
       success: CommentResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
+    }),
+    HttpApiEndpoint.post("withdraw", "/:reviewId/withdrawal", {
+      params: ReviewParams,
+      payload: WithdrawRequest,
+      success: WithdrawResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.post("saveMark", "/:reviewId/markers", {
       params: ReviewParams,

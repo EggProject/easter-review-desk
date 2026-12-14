@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer, Result, Schema, Sink } from "effect"
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse, HttpRouter, HttpServer } from "effect/http"
-import { HttpApi, HttpApiBuilder, HttpApiClient } from "effect/http-api"
+import { HttpApi, HttpApiBuilder, HttpApiClient, HttpApiError, HttpApiTest } from "effect/http-api"
 import {
   BatchResultRequest,
   CommentRequest,
@@ -13,6 +13,7 @@ import {
   SaveMarkRequest,
   UploadMeta,
   UploadRequest,
+  WithdrawRequest,
 } from "../../../src/http/reviews/requests.ts"
 import {
   CommentResponse,
@@ -20,12 +21,16 @@ import {
   FrameResponse,
   MarkerResponse,
   SnapshotResponse,
+  Refused,
   UploadResponse,
+  WithdrawResponse,
 } from "../../../src/http/reviews/responses.ts"
 import { ReviewsGroup } from "../../../src/http/reviews/group.ts"
 
 const recorded: unknown = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"))
 const Samples = Schema.Struct({
+  withdrawRequest: Schema.Unknown,
+  withdrawResponse: Schema.Unknown,
   snapshotRequest: Schema.Unknown,
   snapshot: Schema.Unknown,
   upload: Schema.Unknown,
@@ -92,6 +97,16 @@ it.effect("round trips the three decision outcomes", () => Effect.sync(() => {
 it.effect("round trips the comment request and response", () => Effect.sync(() => {
   roundTrip(Schema.decodeUnknownSync(CommentResponse), Schema.encodeSync(CommentResponse), samples.comment)
   roundTrip(Schema.decodeUnknownSync(CommentRequest), Schema.encodeSync(CommentRequest), { author: "user", text: "Why did the button move up?" })
+}))
+
+it.effect("round trips withdrawal and rejects an empty reason", () => Effect.sync(() => {
+  roundTrip(Schema.decodeUnknownSync(WithdrawRequest), Schema.encodeSync(WithdrawRequest), samples.withdrawRequest)
+  roundTrip(Schema.decodeUnknownSync(WithdrawResponse), Schema.encodeSync(WithdrawResponse), samples.withdrawResponse)
+  expect(failure(Schema.decodeUnknownResult(WithdrawRequest)({ reason: "" }))).toContain('["reason"]')
+}))
+
+it.effect("rejects an unknown refusal reason", () => Effect.sync(() => {
+  expect(failure(Schema.decodeUnknownResult(Refused)({ _tag: "Refused", reason: "unknown" }))).toContain('["reason"]')
 }))
 
 it.effect("round trips saving, editing and deleting a mark", () => Effect.sync(() => {
@@ -168,6 +183,7 @@ it.effect("exercises the recorded requests and responses through the reviews end
     .handle("upload", (request) => { received = request.payload; const result = uploadResults[uploadIndex++]; if (result === undefined) throw new Error("Missing upload response"); return Effect.succeed(result) })
     .handle("decide", (request) => { received = request; const result = decisionResults[decisionIndex++]; if (result === undefined) throw new Error("Missing decision response"); return Effect.succeed(result) })
     .handle("comment", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(CommentResponse)(samples.comment)) })
+    .handle("withdraw", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(WithdrawResponse)(samples.withdrawResponse)) })
     .handle("saveMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.savedMark)) })
     .handle("editMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.editedMark)) })
     .handle("deleteMark", (request) => { received = request.params; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.deletedMark)) })
@@ -211,6 +227,9 @@ it.effect("exercises the recorded requests and responses through the reviews end
     const commentPayload = Schema.decodeUnknownSync(CommentRequest)(comment)
     expect(yield* client.reviews.comment({ params, payload: commentPayload })).toStrictEqual(samples.comment)
     expect(received).toMatchObject({ params, payload: comment })
+    const withdrawal = Schema.decodeUnknownSync(WithdrawRequest)(samples.withdrawRequest)
+    expect(yield* client.reviews.withdraw({ params, payload: withdrawal })).toStrictEqual(samples.withdrawResponse)
+    expect(received).toMatchObject({ params, payload: samples.withdrawRequest })
     const save = Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark)
     expect(yield* client.reviews.saveMark({ params, payload: save })).toStrictEqual(samples.savedMark)
     expect(received).toMatchObject({ params, payload: samples.saveMark })
@@ -230,4 +249,29 @@ it.effect("exercises the recorded requests and responses through the reviews end
     }),
     ({ dispose }) => Effect.promise(dispose),
   )
+})
+
+
+it.effect("returns typed refusal and not found errors with their HTTP statuses", () => {
+  const api = HttpApi.make("review-desk").add(ReviewsGroup)
+  const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
+    .handle("snapshot", () => Effect.die("Unexpected snapshot"))
+    .handle("upload", () => Effect.die("Unexpected upload"))
+    .handle("decide", () => Effect.fail(new Refused({ reason: "option" })))
+    .handle("comment", () => Effect.die("Unexpected comment"))
+    .handle("withdraw", () => Effect.fail(new HttpApiError.NotFound({})))
+    .handle("saveMark", () => Effect.die("Unexpected save"))
+    .handle("editMark", () => Effect.die("Unexpected edit"))
+    .handle("deleteMark", () => Effect.die("Unexpected delete"))
+    .handle("setFrameResult", () => Effect.die("Unexpected frame")))
+  return Effect.gen(function*() {
+    const client = yield* HttpApiTest.groups(api, ["reviews"])
+    const params = Schema.decodeUnknownSync(ReviewParams)(samples.snapshotRequest)
+    const decision = { params, payload: Schema.decodeUnknownSync(DecisionRequest)(samples.decisionRequests[0]) }
+    const withdrawal = { params, payload: Schema.decodeUnknownSync(WithdrawRequest)(samples.withdrawRequest) }
+    expect((yield* client.reviews.decide({ ...decision, responseMode: "response-only" })).status).toBe(409)
+    expect(yield* client.reviews.decide(decision).pipe(Effect.flip)).toStrictEqual(new Refused({ reason: "option" }))
+    expect((yield* client.reviews.withdraw({ ...withdrawal, responseMode: "response-only" })).status).toBe(404)
+    expect(yield* client.reviews.withdraw(withdrawal).pipe(Effect.flip)).toStrictEqual(new HttpApiError.NotFound({}))
+  }).pipe(Effect.provide(Layer.mergeAll(handlers, HttpServer.layerServices)))
 })

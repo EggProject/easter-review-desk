@@ -95,6 +95,9 @@ export const DecisionRequest = Schema.Struct({
 })
 export type DecisionRequest = typeof DecisionRequest.Type
 
+export const WithdrawRequest = Schema.Struct({ reason: Schema.NonEmptyString })
+export type WithdrawRequest = typeof WithdrawRequest.Type
+
 export const CommentRequest = Schema.Struct(Struct.pick(Comment.fields, ["author", "text"]))
 export type CommentRequest = typeof CommentRequest.Type
 

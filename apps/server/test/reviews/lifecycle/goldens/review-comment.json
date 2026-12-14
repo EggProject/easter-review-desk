@@ -1,0 +1,25 @@
+{
+  "saved": {
+    "id": "c-review-comment-1",
+    "author": "user",
+    "text": "  Why did it move down?\nPlease clarify. ",
+    "at": "2026-01-03T00:00:00.000Z"
+  },
+  "state": {
+    "status": "waiting-user",
+    "rounds": [
+      { "n": 1, "at": "2026-01-01T00:00:00.000Z", "summary": "First submission" }
+    ],
+    "decisions": [],
+    "comments": [
+      {
+        "id": "c-review-comment-1",
+        "author": "user",
+        "text": "  Why did it move down?\nPlease clarify. ",
+        "at": "2026-01-03T00:00:00.000Z"
+      }
+    ],
+    "withdrawalReason": null
+  },
+  "waiting": ["review-comment"]
+}
