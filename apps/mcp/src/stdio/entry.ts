@@ -10,6 +10,7 @@ export function startStdio(register: FeatureRegistration, send?: ServerFetch) {
   return serveStdio(async () => {
     const server = new McpServer({ name: "review-desk", version: "0.0.0" }, {
       supportedProtocolVersions: ["2026-07-28"],
+      instructions: "Before calling any tool, read skill://review-desk/SKILL.md directly. If you cannot read it, tell the user why and do not call any tools.",
       logger: { debug: console.error, warn: console.error },
     })
     await register(server, request)
