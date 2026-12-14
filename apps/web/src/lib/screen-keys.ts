@@ -1,9 +1,5 @@
 export type KeyFocus = "field" | "button" | "disabled-button" | "other"
 
-export function noteEscapeCancels(key: string, composing: boolean): boolean {
-  return key === "Escape" && !composing
-}
-
 export function classifyKeyFocus(
   closest: (selector: string) => boolean
 ): KeyFocus {

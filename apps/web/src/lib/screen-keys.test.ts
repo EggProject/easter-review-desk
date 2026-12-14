@@ -2,18 +2,11 @@ import { describe, expect, it } from "vitest"
 import {
   classifyKeyFocus,
   keyWasHandled,
-  noteEscapeCancels,
   screenKeyHandler,
   screenTakesKey,
 } from "./screen-keys"
 
 describe("screen-keys", () => {
-  it("cancels note only on non-composing Escape", () => {
-    expect(noteEscapeCancels("Escape", false)).toBe(true)
-    expect(noteEscapeCancels("Escape", true)).toBe(false)
-    expect(noteEscapeCancels("Enter", false)).toBe(false)
-  })
-
   it("classifies field, disabled button, tablist/radiogroup/button, and other", () => {
     expect(classifyKeyFocus((s) => s.includes("input"))).toBe("field")
     expect(classifyKeyFocus((s) => s.includes("aria-disabled"))).toBe(
