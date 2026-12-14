@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test"
-import { drag, editor, overlayGeometry, saveMark } from "./editor.ts"
-import { firstId, markText, noteText, test } from "./fixture.ts"
+import { drag, editor, overlayGeometry, saveMark, saveNote } from "./editor.ts"
+import { firstId, markText, nextId, noteText, test } from "./fixture.ts"
 
 test.use({ viewport: { width: 1400, height: 900 } })
 
@@ -82,3 +82,33 @@ for (const kind of ["new mark", "own mark edit", "unsaved whole-picture note"] a
     }
   })
 }
+
+test("keeps navigation free for a whitespace-only whole-picture note", async ({ page, batch }) => {
+  await batch.open()
+  const ui = editor(page)
+  const before = await batch.read()
+  await ui.whole.pressSequentially("   ")
+  await ui.detail.focus()
+  await page.keyboard.press("ArrowRight")
+  await expect(ui.frame).toHaveAttribute("data-frame-id", nextId)
+  expect(await batch.read()).toStrictEqual(before)
+})
+
+test("keeps an appended space available when extending a saved whole-picture note", async ({ page, batch }) => {
+  await batch.open()
+  await saveNote(page, noteText)
+  const ui = editor(page)
+  const save = ui.detail.getByRole("button", { name: "Megjegyzés mentése" })
+  await ui.whole.press("End")
+  await ui.whole.press("Space")
+  await expect(ui.whole).toHaveValue(`${noteText} `)
+  await expect(save).toBeDisabled()
+  await expect(ui.ok).toBeEnabled()
+  const suffix = "Új mondat."
+  await page.keyboard.insertText(suffix)
+  const extended = `${noteText} ${suffix}`
+  await expect(ui.whole).toHaveValue(extended)
+  await save.click()
+  await expect(ui.detail).toBeFocused()
+  expect((await batch.read()).frames.find((frame) => frame.id === firstId)?.note).toBe(extended)
+})

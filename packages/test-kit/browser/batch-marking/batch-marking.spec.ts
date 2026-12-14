@@ -36,6 +36,7 @@ test("X and the inline actions expose the complete form at 600 CSS pixels", asyn
 })
 
 test("draws a yellow circle, saves its text and saves an independent whole-picture note", async ({ page, batch }) => {
+  await page.setViewportSize({ width: 1400, height: 1050 })
   await batch.open()
   const ui = editor(page)
   await ui.change.click()
@@ -47,16 +48,18 @@ test("draws a yellow circle, saves its text and saves an independent whole-pictu
   for (const name of colorNames)
     await expect(ui.colors.getByRole("button", { name })).toHaveAttribute("aria-pressed", String(name === "Sárga"))
   await drag(page, ui.picture, async () => {
-    await expect(ui.preview).toBeInViewport()
+    await insideViewport(ui.preview)
     await expect(ui.preview).toHaveCSS("border-top-left-radius", "50%")
     expect(await ui.preview.evaluate((node) => getComputedStyle(node).outlineColor))
       .toBe(await yellow.locator("span").evaluate((node) => getComputedStyle(node).backgroundColor))
+    for (const name of colorNames) await insideViewport(ui.colors.getByRole("button", { name }))
+    await evidence(page, "batch-form")
   })
+  await page.setViewportSize({ width: 1400, height: 900 })
   await expect(ui.save).toBeDisabled()
   await ui.mark.fill("   ")
   await expect(ui.save).toBeDisabled()
   await ui.mark.fill(markText)
-  await evidence(page, "batch-form")
   await ui.save.click()
   await expect(ui.detail).toBeFocused()
   await expect(ui.frame).toHaveAttribute("data-frame-id", firstId)

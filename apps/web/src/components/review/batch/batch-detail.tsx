@@ -150,7 +150,7 @@ export function useBatchDetail(source: BatchReview) {
             }}
             note={note?.text ?? frame.note ?? ""}
             onText={(text) => {
-              setNote(text === (frame.note ?? "") ? undefined : { frameId: frame.id, text })
+              setNote(text.trim() === (frame.note ?? "") ? undefined : { frameId: frame.id, text })
             }}
             onCancelMark={() => {
               if (sending.current) return

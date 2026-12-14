@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { useId, useState } from "react"
 import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 export function FrameComment({
   saved,
-  text,
+  text: draftText,
   waiting,
   disabled,
   onText,
@@ -22,7 +22,9 @@ export function FrameComment({
   onCancel: () => void
 }) {
   const fieldId = useId()
-  const dirty = text !== saved
+  const [whitespaceEdit, setWhitespaceEdit] = useState<{ saved: string; text: string }>()
+  const text = draftText === saved && whitespaceEdit?.saved === saved ? whitespaceEdit.text : draftText
+  const dirty = text.trim() !== saved
   if (!waiting)
     return saved ? (
       <section aria-labelledby={fieldId} className="flex flex-col gap-2">
@@ -47,7 +49,9 @@ export function FrameComment({
             value={text}
             disabled={disabled}
             onChange={(event) => {
-              onText(event.target.value)
+              const value = event.target.value
+              setWhitespaceEdit(value.trim() === saved ? { saved, text: value } : undefined)
+              onText(value)
             }}
             onKeyDown={(event) => {
               if (dirty) cancelNoteOnEscape(event, onCancel)
