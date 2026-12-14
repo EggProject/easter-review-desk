@@ -29,9 +29,11 @@ export function releaseHistory(folder: string, version: string) {
   }
 
   git(["init", "--quiet", "--initial-branch=main"])
-  for (const file of ["release-please-config.json", "CHANGELOG.md", "bun.lock"]) {
+  for (const file of ["release-please-config.json", "bun.lock"]) {
     copyFileSync(new URL(file, workspace), join(folder, file))
   }
+  // The repository's changelog grows with every real release; the reference history starts empty.
+  writeFileSync(join(folder, "CHANGELOG.md"), "")
   mkdirSync(join(folder, "packages/test-kit"), { recursive: true })
   copyFileSync(new URL("packages/test-kit/package.json", workspace), join(folder, "packages/test-kit/package.json"))
   writeFileSync(join(folder, "package.json"), JSON.stringify({ private: true, version }, null, 2) + "\n")

@@ -39,6 +39,16 @@
         "$TURBO_ROOT$/docs/prototype/src/assets/samples/**"
       ]
     },
+    "@easter-review-desk-mcp/test-kit#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/release-please-config.json",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
     "test:sessions": {},
     "typecheck": {
       "dependsOn": ["^typecheck"],
