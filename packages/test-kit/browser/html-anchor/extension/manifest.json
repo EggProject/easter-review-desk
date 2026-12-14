@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Review Desk zoom test extension",
+  "version": "0.0.1",
+  "permissions": ["tabs"],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

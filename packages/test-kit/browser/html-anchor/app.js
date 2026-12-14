@@ -4,12 +4,18 @@ const list = document.getElementById("lista")
 const draftLine = document.getElementById("piszkozat")
 const pickingButton = document.getElementById("kijeloles")
 const frame = document.getElementById("keret")
+const fitButton = document.getElementById("szelesseg-illesztes")
+const fixedButton = document.getElementById("szelesseg-390")
+const measuredWidth = document.getElementById("mert-szelesseg")
 
 if (
   !(list instanceof HTMLElement) ||
   !(draftLine instanceof HTMLElement) ||
   !(pickingButton instanceof HTMLElement) ||
-  !(frame instanceof HTMLIFrameElement)
+  !(frame instanceof HTMLIFrameElement) ||
+  !(fitButton instanceof HTMLButtonElement) ||
+  !(fixedButton instanceof HTMLButtonElement) ||
+  !(measuredWidth instanceof HTMLElement)
 ) {
   throw new Error("hiányzó elem")
 }
@@ -115,11 +121,21 @@ window.addEventListener("message", (event) => {
   if (message.desk === "ready") postMarks()
   else if (message.desk === "status") {
     for (const [id, badge] of badges) badge.hidden = message.found.includes(id)
+    measuredWidth.textContent = String(message.width)
   } else if (message.desk === "draft") {
     draftLine.textContent = message.selector
     postMarks()
   } else if (message.desk === "draft-cancel") draftLine.textContent = "nincs"
 })
+
+function applyWidth(width) {
+  fitButton.setAttribute("aria-pressed", String(width === "fit"))
+  fixedButton.setAttribute("aria-pressed", String(width === "fixed"))
+  frame.style.width = width === "fit" ? "100%" : "390px"
+}
+
+fitButton.addEventListener("click", () => applyWidth("fit"))
+fixedButton.addEventListener("click", () => applyWidth("fixed"))
 
 pickingButton.addEventListener("click", () => {
   picking = !picking
