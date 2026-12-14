@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.6.0...v0.7.0) (2026-12-14)
+
+
+### Features
+
+* **web:** video frame stepping and timed marks ([#49](https://github.com/EggProject/easter-review-desk-mcp/issues/49)) ([70e5017](https://github.com/EggProject/easter-review-desk-mcp/commit/70e5017a4e8408afcd38adcf945bbb2715c587a4))
+
+
+### Bug Fixes
+
+* **web:** keep deleted video marks gone and step every frame ([#49](https://github.com/EggProject/easter-review-desk-mcp/issues/49)) ([13a3341](https://github.com/EggProject/easter-review-desk-mcp/commit/13a33413d74d2b964373217d95d6129d1aaf8534))
+* **web:** keep one copy of each video mark and wait for the seek ([#49](https://github.com/EggProject/easter-review-desk-mcp/issues/49)) ([a047f58](https://github.com/EggProject/easter-review-desk-mcp/commit/a047f5838a5b5616abd8192badad8eb49c765603))
+* **web:** open video marks on the target frame and lock the form ([#49](https://github.com/EggProject/easter-review-desk-mcp/issues/49)) ([ccc0b05](https://github.com/EggProject/easter-review-desk-mcp/commit/ccc0b052aca8bc483e94d9759c74759b1f9ad6a9))
+* **web:** settle video marks on the shown frame and keep one copy ([#49](https://github.com/EggProject/easter-review-desk-mcp/issues/49)) ([9934c54](https://github.com/EggProject/easter-review-desk-mcp/commit/9934c54f7383cfb3fd0162d1bf83a1ff2b3203c7))
+* **web:** show a refused video mark save in a red toast ([#49](https://github.com/EggProject/easter-review-desk-mcp/issues/49)) ([08b932b](https://github.com/EggProject/easter-review-desk-mcp/commit/08b932b0ca08309b6be074193379153bb7c29fd7))
+
 ## [0.6.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.5.2...v0.6.0) (2026-12-14)
 
 
