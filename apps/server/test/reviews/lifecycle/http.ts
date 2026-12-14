@@ -16,7 +16,8 @@ const lifecycleHandlers = HttpApiBuilder.group(lifecycleApi, "reviews", (group) 
   .handle("saveMark", () => Effect.die("Unexpected saveMark call"))
   .handle("editMark", () => Effect.die("Unexpected editMark call"))
   .handle("deleteMark", () => Effect.die("Unexpected deleteMark call"))
-  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call")))
+  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call"))
+  .handle("finishBatch", () => Effect.die("Unexpected finishBatch call")))
 
 export const lifecycleRoutes = HttpApiBuilder.layer(lifecycleApi).pipe(Layer.provideMerge(lifecycleHandlers))
 

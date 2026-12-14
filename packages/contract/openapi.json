@@ -48,7 +48,8 @@
               "note",
               "status",
               "reason",
-              "author"
+              "author",
+              "unreviewed"
             ],
             "type": "string"
           }
@@ -8773,6 +8774,114 @@
         ]
       }
     },
+    "/api/reviews/{reviewId}/frames/finish": {
+      "post": {
+        "operationId": "reviews.finishBatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueKey": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "optionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optionLabel": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "accepted",
+                        "accepted-with-changes",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    },
+                    "reviewId": {
+                      "type": "string"
+                    },
+                    "reviewTitle": {
+                      "type": "string"
+                    },
+                    "sessionId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "reviewId",
+                    "reviewTitle",
+                    "issueKey",
+                    "sessionId",
+                    "outcome",
+                    "optionLabel",
+                    "note",
+                    "at"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusedEncoded"
+                }
+              }
+            },
+            "description": "Refused"
+          }
+        },
+        "security": [],
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/reviews/{reviewId}/frames/{frameId}": {
       "patch": {
         "operationId": "reviews.setFrameResult",
@@ -8949,6 +9058,26 @@
               }
             },
             "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusedEncoded"
+                }
+              }
+            },
+            "description": "Refused"
           }
         },
         "security": [],

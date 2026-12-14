@@ -73,6 +73,12 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
       params: FrameParams,
       payload: BatchResultRequest,
       success: FrameResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
+    }),
+    HttpApiEndpoint.post("finishBatch", "/:reviewId/frames/finish", {
+      params: ReviewParams,
+      success: DecisionResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
     }),
   )
   .prefix("/api/reviews")
