@@ -1,0 +1,20 @@
+import { Schema } from "effect"
+import { Decision } from "../../domain/decision.ts"
+import { Marker } from "../../domain/mark.ts"
+import { Comment, Review } from "../../domain/review.ts"
+import { Session } from "../../domain/session.ts"
+import { Submission } from "../../domain/submission.ts"
+
+export const DeskSnapshot = Schema.Struct({ reviews: Schema.Array(Review), decisions: Schema.Array(Decision), submissions: Schema.Array(Submission), sessions: Schema.Array(Session), issues: Schema.Array(Schema.Struct({ key: Schema.String, title: Schema.String })) })
+const EventVariants = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("snapshot"), state: DeskSnapshot }),
+  Schema.Struct({ kind: Schema.Literal("review"), review: Review }),
+  Schema.Struct({ kind: Schema.Literal("decision"), decision: Decision }),
+  Schema.Struct({ kind: Schema.Literal("comment"), reviewId: Schema.String, comment: Comment }),
+  Schema.Struct({ kind: Schema.Literal("mark"), reviewId: Schema.String, mark: Marker }),
+  Schema.Struct({ kind: Schema.Literal("submission"), submission: Submission }),
+])
+const EventInput = Schema.Record(Schema.String, Schema.Unknown).check(Schema.makeFilter((event) =>
+  ["snapshot", "review", "decision", "comment", "mark", "submission"].some((kind) => kind === event.kind) || { path: ["kind"], issue: "Unknown event kind" },
+))
+export const LiveEvent = EventInput.pipe(Schema.decodeTo(EventVariants))

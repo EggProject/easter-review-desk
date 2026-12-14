@@ -1,0 +1,20 @@
+{
+  "comment": {"id":"c-1","author":"user","text":"Miért került lejjebb?","at":"2026-01-01T10:00:00Z"},
+  "decision": {"id":"d-1","reviewId":"r-round","reviewTitle":"Card","issueKey":"SHOP-1","sessionId":"worker-27","outcome":"accepted","optionLabel":"","note":"Accepted.","at":"2026-01-01T11:00:00Z"},
+  "review": {"id":"r-round","title":"Card","question":"Is this correct?","issueKey":"SHOP-1","sessionId":"worker-27","page":"Card","tags":[],"status":"waiting-user","createdAt":"2026-01-01T09:00:00Z","rounds":[{"n":1,"at":"2026-01-01T09:00:00Z","summary":"First"},{"n":2,"at":"2026-01-01T10:00:00Z","summary":"Second"}],"options":[],"markers":[],"comments":[],"kind":"text","before":{"label":"Before","text":"Old"},"after":{"label":"After","text":"New"}},
+  "firstReview": {"id":"r-round","title":"Card","question":"Is this correct?","issueKey":"SHOP-1","sessionId":"worker-27","page":"Card","tags":[],"status":"waiting-user","createdAt":"2026-01-01T09:00:00Z","rounds":[{"n":1,"at":"2026-01-01T09:00:00Z","summary":"First"}],"options":[],"markers":[],"comments":[],"kind":"text","before":{"label":"Before","text":"Old"},"after":{"label":"After","text":"New"}},
+  "mark": {"id":"m-1","n":1,"author":"user","x":0.1,"y":0.2,"w":0.3,"h":0.4,"note":"Move this."},
+  "submission": {"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}]},
+  "session": {"id":"worker-27","folder":"/tmp/review-worker"},
+  "working": {"taskId":"task-1","title":"Card","createdAt":"2026-01-01T09:00:00Z","expiresAt":null,"pollInterval":30000,"status":"working"},
+  "waiting": {"status":"waiting-user","comments":[]},
+  "firstClosed": {"taskId":"task-1","title":"Card","createdAt":"2026-01-01T09:00:00Z","expiresAt":null,"pollInterval":30000,"status":"completed","result":{"status":"waiting-user","comments":[]}},
+  "secondWorking": {"taskId":"task-2","title":"Card","createdAt":"2026-01-01T10:00:00Z","expiresAt":null,"pollInterval":30000,"status":"working"},
+  "secondClosed": {"taskId":"task-2","title":"Card","createdAt":"2026-01-01T10:00:00Z","expiresAt":null,"pollInterval":30000,"status":"completed","result":{"status":"decided","comments":[],"decision":{"id":"d-1","reviewId":"r-round","reviewTitle":"Card","issueKey":"SHOP-1","sessionId":"worker-27","outcome":"accepted","optionLabel":"","note":"Accepted.","at":"2026-01-01T11:00:00Z"}}},
+  "stopped": {"taskId":"task-2","title":"Card","createdAt":"2026-01-01T10:00:00Z","expiresAt":null,"pollInterval":30000,"status":"cancelled","result":{"status":"stopped"}},
+  "immediate": {"status":"waiting-agent","comments":[{"id":"c-1","author":"user","text":"Miért került lejjebb?","at":"2026-01-01T10:00:00Z"}]},
+  "commentClosed": {"taskId":"task-1","title":"Card","createdAt":"2026-01-01T09:00:00Z","expiresAt":null,"pollInterval":30000,"status":"completed","result":{"status":"waiting-agent","comments":[{"id":"c-1","author":"user","text":"Miért került lejjebb?","at":"2026-01-01T10:00:00Z"}]}},
+  "upload": {"reviewId":"r-round","round":2,"warnings":[],"earlierDecisions":[],"delivery":"window"},
+  "arrivalConfirmed": {"reviewId":"review-arrival","notified":true},
+  "arrivalUnavailable": {"reviewId":"review-arrival","notified":false,"reason":"Notifications are unavailable."}
+}
