@@ -24,6 +24,11 @@ const captureFailed = Schema.Struct({
   error: Schema.String,
 })
 
-export const captureReply = envelope(Schema.Union([ready, refused, captured, captureFailed]))
+export const captureReply = Schema.Union([
+  envelope(ready),
+  envelope(refused),
+  envelope(captured),
+  envelope(captureFailed),
+])
 
 export type CaptureReply = typeof captureReply.Type

@@ -51,6 +51,16 @@ for (const [side, decode] of sides) {
         yield* expectDecodeFailure(decode, input)
       }))
 
+    it.effect("refuses an id inherited from the object prototype", () =>
+      Effect.gen(function* () {
+        Object.defineProperty(Object.prototype, "id", { value: "inherited", configurable: true })
+        try {
+          yield* expectDecodeFailure(decode, { reviewDesk: "hello" })
+        } finally {
+          Reflect.deleteProperty(Object.prototype, "id")
+        }
+      }))
+
     it.effect("accepts a request whose prototype is null", () =>
       Effect.gen(function* () {
         const input = { reviewDesk: "hello", id: "hello-1" }
@@ -62,12 +72,18 @@ for (const [side, decode] of sides) {
     it.effect("refuses an extra key", () =>
       expectDecodeFailure(decode, { reviewDesk: "hello", id: "hello-1", extra: true }))
 
-    it.effect("refuses a reply in the request direction", () =>
-      expectDecodeFailure(decode, {
-        reviewDesk: "ready",
-        id: "hello-1",
-        version: "1.0.0",
+    it.effect("refuses an extra key that is not enumerable", () =>
+      Effect.gen(function* () {
+        const input = { reviewDesk: "hello", id: "hello-1" }
+        Object.defineProperty(input, "extra", { value: true, enumerable: false })
+        yield* expectDecodeFailure(decode, input)
       }))
+
+    it.effect("refuses an extra symbol key", () =>
+      expectDecodeFailure(decode, { reviewDesk: "hello", id: "hello-1", [Symbol("extra")]: true }))
+
+    it.effect("refuses a reply in the request direction", () =>
+      expectDecodeFailure(decode, { reviewDesk: "refused", id: "refused-1" }))
 
     it.effect("refuses a value that is not a plain object", () =>
       Effect.gen(function* () {
