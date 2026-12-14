@@ -12,7 +12,7 @@ export const saveSubmission = Effect.fnUntraced(function* (
   folder: string, { marks, ...input }: typeof SubmitRequest.Type,
 ) {
   if (input.issueKey === "" || input.sessionId === "") {
-    return yield* new SubmissionRefusal({ status: 400, message: "Assignment targets must be non-empty." })
+    return yield* new SubmissionRefusal({ reason: "empty-assignment-target", message: "Assignment targets must be non-empty." })
   }
   const sql = yield* SqlClient.SqlClient
   const finalizer = yield* MediaFinalizer

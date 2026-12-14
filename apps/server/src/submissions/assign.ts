@@ -2,7 +2,7 @@ import { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submiss
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { readSubmission } from "./read.ts"
-import { SubmissionRefusal } from "./refusal.ts"
+import { SubmissionAssignmentRefusal, SubmissionRefusal } from "./refusal.ts"
 import { submissionsFromRows } from "./rows.ts"
 
 const decodeAssignment = Schema.decodeUnknownEffect(AssignmentRequest)
@@ -11,7 +11,7 @@ export const assignSubmission = Effect.fnUntraced(function* (
   id: string, input: typeof AssignmentRequest.Type,
 ) {
   const { issueKey, sessionId } = yield* decodeAssignment(input).pipe(Effect.mapError(() =>
-    new SubmissionRefusal({ status: 400, message: "A session or issue is required." })))
+    new SubmissionRefusal({ reason: "empty-assignment-target", message: "A session or issue is required." })))
   const sql = yield* SqlClient.SqlClient
   const [saved] = submissionsFromRows(yield* sql`
     UPDATE submission SET issue_key = ${issueKey ?? null}, session_id = ${sessionId ?? null}
@@ -21,7 +21,7 @@ export const assignSubmission = Effect.fnUntraced(function* (
   `.pipe(Effect.orDie))
   if (saved !== undefined) return saved
   if ((yield* readSubmission(id).pipe(Effect.orDie)) === undefined) {
-    return yield* new SubmissionRefusal({ status: 404, message: "Submission not found." })
+    return yield* new SubmissionAssignmentRefusal({ reason: "not-found", message: "Submission not found." })
   }
-  return yield* new SubmissionRefusal({ status: 409, message: "The submission is already assigned." })
+  return yield* new SubmissionAssignmentRefusal({ reason: "already-assigned", message: "The submission is already assigned." })
 })

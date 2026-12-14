@@ -10,6 +10,11 @@ import { openSubmissionHttp } from "./http.ts"
 import { savedRecord, write } from "./requests.ts"
 import { inSubmissionStore } from "./store.ts"
 
+const expectRefusal = Effect.fnUntraced(function* (response: Response, status: number, body: unknown) {
+  expect(response.status).toBe(status)
+  expect(yield* Effect.promise(() => response.json())).toStrictEqual(body)
+})
+
 it.effect("streams committed creation and assignment in order and emits no events for refusals", () =>
   inSubmissionStore((folder) => Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
@@ -29,17 +34,30 @@ it.effect("streams committed creation and assignment in order and emits no event
     expect(creation.submission).toStrictEqual(saved)
     expect(yield* listSubmissions()).toStrictEqual([saved])
     const path = `${saved.id}/assignment`
-    expect((yield* write(request, "PATCH", path, {})).status).toBe(400)
+    for (const target of [{}, { sessionId: "" }, { issueKey: "", sessionId: cartTargets.sessionId }]) {
+      expect((yield* write(request, "PATCH", path, target)).status).toBe(400)
+    }
     expect(yield* readSubmission(saved.id)).toStrictEqual(saved)
 
     const beforeRows = yield* sql`SELECT * FROM submission`
     const mediaFolder = join(folder, "media")
     const beforeMedia = (yield* fs.readDirectory(mediaFolder, { recursive: true })).sort()
-    expect((yield* write(request, "POST", "", {
+    yield* expectRefusal(yield* write(request, "POST", "", {
       ...sample,
       marks: sample.marks.map((mark, index) => index === 1 ? { ...mark, picture: { ...mark.picture, src: "" } } : mark),
-    })).status).toBe(400)
-    expect((yield* write(request, "POST", "", { ...sample, marks: [{ note: "Missing picture" }] })).status).toBe(400)
+    }), 400, {
+      _tag: "SubmissionInputRefused",
+      reason: "missing-or-invalid-screenshot",
+      message: "Missing or invalid screenshot for mark 2.",
+    })
+    for (const marks of [[], [{ note: "Missing picture" }]]) {
+      expect((yield* write(request, "POST", "", { ...sample, marks })).status).toBe(400)
+    }
+    yield* expectRefusal(yield* write(request, "POST", "", { ...sample, issueKey: "" }), 400, {
+      _tag: "SubmissionInputRefused",
+      reason: "empty-assignment-target",
+      message: "Assignment targets must be non-empty.",
+    })
     expect(yield* sql`SELECT * FROM submission`).toStrictEqual(beforeRows)
     expect((yield* fs.readDirectory(mediaFolder, { recursive: true })).sort()).toStrictEqual(beforeMedia)
     expect((yield* fs.readDirectory(folder)).some((name) => name.startsWith(".submission-"))).toBe(false)
@@ -53,9 +71,14 @@ it.effect("streams committed creation and assignment in order and emits no event
     expect(assigned).toStrictEqual({ ...saved, ...cartTargets })
     expect(assignment.submission).toStrictEqual(assigned)
     expect(yield* listSubmissions(cartTargets)).toStrictEqual([assigned])
-    expect((yield* write(request, "PATCH", path, cartTargets)).status).toBe(409)
-    expect((yield* write(request, "PATCH", path, { issueKey: "OTHER" })).status).toBe(409)
-    expect((yield* write(request, "PATCH", "missing/assignment", cartTargets)).status).toBe(404)
+    for (const target of [cartTargets, { issueKey: "OTHER" }]) {
+      yield* expectRefusal(yield* write(request, "PATCH", path, target), 409, {
+        _tag: "SubmissionAssignmentRefused",
+        reason: "already-assigned",
+        message: "The submission is already assigned.",
+      })
+    }
+    yield* expectRefusal(yield* write(request, "PATCH", "missing/assignment", cartTargets), 404, { _tag: "NotFound" })
     expect(yield* readSubmission(saved.id)).toStrictEqual(assigned)
 
     // The next successful write bounds the observation without a timer.

@@ -86,6 +86,59 @@
         ],
         "type": "object"
       },
+      "SubmissionAssignmentRefusedEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "SubmissionAssignmentRefused"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "already-assigned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "reason",
+          "message"
+        ],
+        "type": "object"
+      },
+      "SubmissionInputRefusedEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "SubmissionInputRefused"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "missing-or-invalid-screenshot",
+              "empty-assignment-target"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "reason",
+          "message"
+        ],
+        "type": "object"
+      },
       "UploadRefusedEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -12607,6 +12660,16 @@
               }
             },
             "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionInputRefusedEncoded"
+                }
+              }
+            },
+            "description": "SubmissionInputRefused"
           }
         },
         "security": [],
@@ -12800,6 +12863,36 @@
               }
             },
             "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionInputRefusedEncoded"
+                }
+              }
+            },
+            "description": "SubmissionInputRefused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionAssignmentRefusedEncoded"
+                }
+              }
+            },
+            "description": "SubmissionAssignmentRefused"
           }
         },
         "security": [],

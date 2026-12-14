@@ -76,6 +76,11 @@ test("moves a committed cart submission on SSE and confirms the same stored grou
 
       const refused = await page.request.patch(assignment, { data: targets })
       expect(refused.status()).toBe(409)
+      expect(await refused.json()).toStrictEqual({
+        _tag: "SubmissionAssignmentRefused",
+        reason: "already-assigned",
+        message: "The submission is already assigned.",
+      })
       await page.evaluate(() => { window.dispatchEvent(new Event("probe-reconnect")) })
       await expect(view).toHaveAttribute("data-snapshots", "2")
       await expect(view).toHaveAttribute("data-updates", "2")

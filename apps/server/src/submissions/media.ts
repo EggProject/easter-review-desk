@@ -9,7 +9,7 @@ export const stagePictures = Effect.fnUntraced(function* (
 ) {
   const fs = yield* FileSystem.FileSystem
   if (marks.length === 0) {
-    return yield* new SubmissionRefusal({ status: 400, message: "A screenshot is required." })
+    return yield* new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "A screenshot is required." })
   }
   const temporary = yield* fs.makeTempDirectoryScoped({ directory: folder, prefix: ".submission-" })
   const staged = join(temporary, "pictures")
@@ -17,7 +17,7 @@ export const stagePictures = Effect.fnUntraced(function* (
   const stored = yield* Effect.forEach(marks, ({ picture, note }, index) => Effect.gen(function* () {
     const number = String(index + 1)
     const bytes = yield* selectionBytes(picture).pipe(Effect.mapError(() =>
-      new SubmissionRefusal({ status: 400, message: `Missing or invalid screenshot for mark ${number}.` })))
+      new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: `Missing or invalid screenshot for mark ${number}.` })))
     const name = `${number}.png`
     yield* fs.writeFile(join(staged, name), bytes)
     return { note, picture: { ...picture, src: `/api/media/${encodeURIComponent(`${id}/${name}`)}` } }
