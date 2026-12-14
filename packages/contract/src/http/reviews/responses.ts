@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { HttpApiSchema } from "effect/http-api"
 import { Decision } from "../../domain/decision.ts"
 import { Frame } from "../../domain/media.ts"
 import { Marker } from "../../domain/mark.ts"
@@ -21,6 +22,20 @@ export type DecisionResponse = typeof DecisionResponse.Type
 
 export const CommentResponse = Comment
 export type CommentResponse = typeof CommentResponse.Type
+
+export const WithdrawResponse = Schema.Struct({
+  reviewId: Schema.String,
+  status: Schema.Literal("superseded"),
+  reason: Schema.String,
+})
+export type WithdrawResponse = typeof WithdrawResponse.Type
+
+export class Refused extends Schema.TaggedError<Refused>()("Refused", {
+  reason: Schema.Literals(["kind", "option", "note", "status", "reason"]),
+}) {}
+
+export const RefusedResponse = Refused.pipe(HttpApiSchema.status(409))
+export type RefusedResponse = typeof RefusedResponse.Type
 
 export const MarkerResponse = Marker
 export type MarkerResponse = typeof MarkerResponse.Type

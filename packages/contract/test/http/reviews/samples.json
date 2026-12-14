@@ -1,4 +1,6 @@
 {
+  "withdrawRequest": { "reason": "The item is obsolete." },
+  "withdrawResponse": { "reviewId": "R-1", "status": "superseded", "reason": "The item is obsolete." },
   "shot": {
     "id": "shot-a-390",
     "src": "/api/media/shot-a-390.png",
