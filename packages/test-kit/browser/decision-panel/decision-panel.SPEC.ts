@@ -385,6 +385,133 @@ test("guards an unsent comment when a successful decision changes the screen", a
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
 })
 
+test("shows a red toast with the server message and keeps the decision note when the decision is refused", async ({ page }) => {
+  await open(page, "r-refusal-decision", "refusalDecision")
+  const note = "A gomb maradjon a kártyán."
+  await noteField(page).fill(note)
+  const refused = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/decisions")
+  )
+  await acceptButton(page).click()
+  expect((await refused).status()).toBe(409)
+
+  const toast = page.locator('[data-slot="toast"]')
+  await expect(toast).toBeVisible()
+  await expect(toast.locator("svg.lucide-octagon-x")).toHaveCount(1)
+  await expect(toast.locator("svg.lucide-octagon-x")).toHaveClass(/text-destructive/)
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("The decision was refused: 409")
+  await expect(noteField(page)).toHaveValue(note)
+  await expect(noteField(page)).toBeEnabled()
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-refusal-decision"))
+  const beforeRetry = await storedState("r-refusal-decision")
+  expect(readArray(beforeRetry, "decisions")).toHaveLength(0)
+  expect(readString(beforeRetry, "status")).toBe("waiting-user")
+
+  await acceptButton(page).click()
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+  const state = await storedState("r-refusal-decision")
+  expect(readString(state, "status")).toBe("decided")
+  const decisions = readArray(state, "decisions")
+  expect(decisions).toHaveLength(1)
+  const [decision] = decisions
+  if (decision === undefined) throw new Error("no decision was stored")
+  expect(readString(decision, "note")).toBe(note)
+})
+
+test("shows a red toast with the server message and keeps the typed comment when the comment is refused", async ({ page }) => {
+  await open(page, "r-refusal-comment", "refusalComment")
+  await page.getByRole("tab", { name: /^Megjegyzések/ }).click()
+  const comment = "Miért került lejjebb a gomb?"
+  const field = page.getByLabel("Új megjegyzés az egész tételhez")
+  const send = page.getByRole("button", { name: "Küldés", exact: true })
+  await field.fill(comment)
+  const refused = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/comments")
+  )
+  await send.click()
+  expect((await refused).status()).toBe(409)
+
+  const toast = page.locator('[data-slot="toast"]')
+  await expect(toast).toBeVisible()
+  await expect(toast.locator("svg.lucide-octagon-x")).toHaveCount(1)
+  await expect(toast.locator("svg.lucide-octagon-x")).toHaveClass(/text-destructive/)
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("The comment was refused: 409")
+  await expect(field).toHaveValue(comment)
+  await expect(field).toBeEnabled()
+  await expect(send).toBeEnabled()
+  const commentRows = page.locator('[data-slot="item"]').filter({ hasText: comment })
+  await expect(commentRows).toHaveCount(0)
+
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/comments")
+  )
+  await send.click()
+  expect((await posted).ok()).toBe(true)
+  await expect(commentRows).toHaveCount(1)
+  await expect(page.getByRole("tab", { name: "Megjegyzések (1)" })).toBeVisible()
+  await expect(field).toHaveValue("")
+  await expect(field).toBeFocused()
+})
+
+test("disables the comment field and send button while the comment request is held open", async ({ page }) => {
+  await open(page, "r-held-comment", "heldComment")
+  await page.getByRole("tab", { name: /^Megjegyzések/ }).click()
+  const comment = "A jobb szélre kellene tenni."
+  const field = page.getByLabel("Új megjegyzés az egész tételhez")
+  const send = page.getByRole("button", { name: "Küldés", exact: true })
+  await field.fill(comment)
+  let requests = 0
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      new URL(request.url()).pathname.endsWith("/comments")
+    )
+      requests += 1
+  })
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/comments")
+  )
+  await send.click()
+  await expect.poll(async () => {
+    const response = await fetch(`${baseUrl}/fixture/comment-gate`)
+    return await response.text()
+  }).toBe("held")
+
+  await expect(field).toBeDisabled()
+  await expect(field).toHaveValue(comment)
+  await expect(send).toBeDisabled()
+  expect(requests).toBe(1)
+  await attempt(send)
+  expect(requests).toBe(1)
+
+  const release = await fetch(`${baseUrl}/fixture/comment-gate/release`, {
+    method: "POST",
+  })
+  expect(release.ok).toBe(true)
+  const answer = await posted
+  expect(answer.ok()).toBe(true)
+  const saved: unknown = await answer.json()
+  expect(readString(saved, "author")).toBe("user")
+  expect(readString(saved, "text")).toBe(comment)
+
+  await expect(field).toBeEnabled()
+  await expect(field).toHaveValue("")
+  await expect(field).toBeFocused()
+  await expect(send).toBeDisabled()
+  await expect(
+    page.locator('[data-slot="item"]').filter({ hasText: comment })
+  ).toHaveCount(1)
+  await expect(page.getByRole("tab", { name: "Megjegyzések (1)" })).toBeVisible()
+})
+
 test("shows both submitted rounds and the earlier decision after a real second round", async ({ page }) => {
   await open(page, "r-rounds", "rounds")
 

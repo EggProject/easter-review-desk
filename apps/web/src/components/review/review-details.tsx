@@ -1,4 +1,11 @@
-import { useId, useRef, useState, type ReactNode, type SubmitEvent } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from "react"
 import { Bot, Info } from "lucide-react"
 import { cn } from "cn"
 import { Schema } from "effect"
@@ -17,6 +24,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "@/components/ui/toast"
 import {
   Tooltip,
   TooltipContent,
@@ -66,6 +74,8 @@ function AuthorAvatar({ author }: { author: Comment["author"] }) {
 export function ReviewComments({ review }: { review: Review }) {
   const { state, addComment } = useDesk()
   const [text, setText] = useState("")
+  const [sending, setSending] = useState(false)
+  const focusAfterSend = useRef(false)
   useReportDraft(text.trim() ? "note" : null)
   const fieldId = useId()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -73,18 +83,33 @@ export function ReviewComments({ review }: { review: Review }) {
     (a, b) => Date.parse(a.at) - Date.parse(b.at)
   )
 
+  useEffect(() => {
+    if (sending || !focusAfterSend.current) return
+    focusAfterSend.current = false
+    field.current?.focus()
+  }, [sending])
+
   function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const comment = text.trim()
-    if (!comment) return
+    if (!comment || sending) return
+    setSending(true)
     void postComment(review.id, comment)
       .then((saved) => {
         addComment(review.id, saved)
         setText("")
-        field.current?.focus()
       })
       .catch((error: unknown) => {
         console.error("Could not send the comment", error)
+        toast.add({
+          title: "A megjegyzés nem mentődött",
+          description: error instanceof Error ? error.message : String(error),
+          type: "error",
+        })
+      })
+      .finally(() => {
+        focusAfterSend.current = true
+        setSending(false)
       })
   }
 
@@ -108,7 +133,7 @@ export function ReviewComments({ review }: { review: Review }) {
         className="flex flex-col items-start gap-2"
       >
         <FieldGroup>
-          <Field>
+          <Field data-disabled={sending}>
             <div className="flex items-center gap-1">
               <FieldLabel htmlFor={fieldId}>
                 Új megjegyzés az egész tételhez
@@ -136,13 +161,14 @@ export function ReviewComments({ review }: { review: Review }) {
               ref={field}
               id={fieldId}
               value={text}
+              disabled={sending}
               onChange={(event) => {
                 setText(event.target.value)
               }}
             />
           </Field>
         </FieldGroup>
-        <Button type="submit" disabled={!text.trim()}>
+        <Button type="submit" disabled={sending || !text.trim()}>
           Küldés
         </Button>
       </form>

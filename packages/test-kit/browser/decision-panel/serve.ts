@@ -3,6 +3,7 @@
 // it asks for. Writes from the page are forwarded to the same real handlers.
 
 import { execFileSync } from "node:child_process"
+import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -82,6 +83,16 @@ const agentComment = await postJson(`/api/reviews/${encodeURIComponent(itemId("r
 seededComments.set("r-comment", [agentComment])
 
 const tmpRoot = await mkdtemp(join(tmpdir(), "decision-panel-fixture-"))
+function cleanup(): void {
+  rmSync(tmpRoot, { recursive: true, force: true })
+}
+process.on("exit", cleanup)
+process.once("SIGTERM", () => {
+  process.exit(0)
+})
+process.once("SIGINT", () => {
+  process.exit(0)
+})
 const outDir = await writeFixtureProject(tmpRoot, webFolder, CLOCK)
 
 execFileSync(
@@ -157,6 +168,60 @@ async function forward(request: Request): Promise<Response> {
   })
 }
 
+const refusedDecisionIds = new Set<string>()
+const refusedCommentIds = new Set<string>()
+let heldCommentReleased = false
+let heldCommentPending = 0
+let heldCommentResolvers: Array<() => void> = []
+
+function refuseOnce(seen: Set<string>, reviewId: string): Response | undefined {
+  if (seen.has(reviewId)) return undefined
+  seen.add(reviewId)
+  return Response.json({ _tag: "Refused", reason: "status" }, { status: 409 })
+}
+
+async function holdComment(): Promise<void> {
+  if (heldCommentReleased) return
+  heldCommentPending += 1
+  await new Promise<void>((resolve) => {
+    heldCommentResolvers.push(resolve)
+  })
+  heldCommentPending -= 1
+}
+
+function releaseHeldComment(): void {
+  heldCommentReleased = true
+  for (const resolve of heldCommentResolvers) resolve()
+  heldCommentResolvers = []
+}
+
+async function handleFetch(request: Request): Promise<Response> {
+  const url = new URL(request.url)
+  if (url.pathname === "/fixture/comment-gate" && request.method === "GET") {
+    return new Response(heldCommentPending > 0 ? "held" : "idle")
+  }
+  if (url.pathname === "/fixture/comment-gate/release" && request.method === "POST") {
+    releaseHeldComment()
+    return new Response("released")
+  }
+  const match = /^\/api\/reviews\/([^/]+)\/(decisions|comments)$/.exec(url.pathname)
+  if (request.method === "POST" && match !== null) {
+    const reviewId = decodeURIComponent(match[1] ?? "")
+    if (match[2] === "decisions" && reviewId === itemId("r-refusal-decision")) {
+      const refusal = refuseOnce(refusedDecisionIds, reviewId)
+      if (refusal !== undefined) return refusal
+    }
+    if (match[2] === "comments") {
+      if (reviewId === itemId("r-refusal-comment")) {
+        const refusal = refuseOnce(refusedCommentIds, reviewId)
+        if (refusal !== undefined) return refusal
+      }
+      if (reviewId === itemId("r-held-comment")) await holdComment()
+    }
+  }
+  return forward(request)
+}
+
 const index = Bun.file(join(outDir, "index.html"))
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -166,7 +231,7 @@ const server = Bun.serve({
     "/api/events": { GET: (request) => serveSnapshot(request) },
     ...(await fileRoutes(join(outDir, "assets"), "/assets")),
   },
-  fetch: (request) => forward(request),
+  fetch: (request) => handleFetch(request),
 })
 
 console.log(JSON.stringify({ url: server.url.origin, reviews: Object.fromEntries(ids) }))

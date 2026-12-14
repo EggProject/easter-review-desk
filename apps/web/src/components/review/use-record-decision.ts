@@ -70,6 +70,11 @@ export function useRecordDecision(
       })
       .catch((error: unknown) => {
         console.error("Could not record the decision", error)
+        toast.add({
+          title: "A döntés nem mentődött",
+          description: error instanceof Error ? error.message : String(error),
+          type: "error",
+        })
       })
   }
 }
