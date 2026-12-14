@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stored review queries</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: oklch(0.98 0 0);
+      --foreground: oklch(0.2 0 0);
+      --border: oklch(0.88 0 0);
+      --muted-foreground: oklch(0.43 0 0);
+    }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font: 1rem/1.5 system-ui, sans-serif;
+      margin: 0;
+    }
+    main { max-width: 72rem; margin-inline: auto; padding: 2rem; }
+    .reviews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    details { border-block-start: 1px solid var(--border); padding-block: 0.75rem; }
+    summary { cursor: pointer; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+    dt { color: var(--muted-foreground); }
+    dd { margin: 0; }
+    nav { display: flex; gap: 1rem; }
+    section { margin-block: 1.5rem; }
+    .results { padding-inline-start: 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Stored review queries</h1>
+    <p id="snapshot-status" role="status"></p>
+    <div class="reviews">
+      <section aria-labelledby="waiting">
+        <h2 id="waiting">Waiting reviews</h2>
+        <div id="waiting-rows"></div>
+      </section>
+      <section aria-labelledby="decided">
+        <h2 id="decided">Decided reviews</h2>
+        <div id="decided-rows"></div>
+      </section>
+    </div>
+    <section aria-labelledby="decision-search">
+      <h2 id="decision-search">Decision search</h2>
+      <dl id="filters"></dl>
+      <nav aria-label="Issue filter">
+        <a href="?issue=SHOP-101" data-issue="SHOP-101">SHOP-101</a>
+        <a href="?issue=SHOP-MISSING" data-issue="SHOP-MISSING">SHOP-MISSING</a>
+      </nav>
+      <p><output id="result-count"></output></p>
+      <ol class="results" id="results"></ol>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
