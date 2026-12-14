@@ -178,6 +178,17 @@ async function refuseNextSave(
   expect(response.status()).toBe(204)
 }
 
+async function refuseNextDelete(
+  page: Page,
+  message: string,
+  count = 1
+): Promise<void> {
+  const response = await page.request.post(`${baseUrl}/fixture/refuse-delete`, {
+    data: { reviewId: await reviewIdOf(page), message, count },
+  })
+  expect(response.status()).toBe(204)
+}
+
 function trackWrites(page: Page): string[] {
   const writes: string[] = []
   page.on("request", (request) => {
@@ -998,6 +1009,102 @@ test("saves nothing on Mégse and returns the focus to the Jelölés rajzolása 
   ).toHaveCount(0)
   expect(writes).toEqual([])
   expect(await storedState(page)).toEqual(before)
+})
+
+test("takes a new mark from a refreshed review into the list and card while keeping the mark saved here once", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const reviewId = await reviewIdOf(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  const savedNote = "A kártyák széle levágva."
+  await drawHalfMark(page, savedNote)
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(noteField(page)).toHaveCount(0)
+  const savedRow = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: savedNote })
+  await expect(savedRow).toHaveCount(1)
+
+  const addedNote = "Az új lapozónyíl a cím sorában áll."
+  const response = await page.request.post(
+    `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`,
+    {
+      data: {
+        kind: "variants",
+        author: "user",
+        optionId: "b",
+        x: 0.1,
+        y: 0.2,
+        w: 0.2,
+        h: 0.2,
+        color: "green",
+        shape: "rect",
+        note: addedNote,
+      },
+    }
+  )
+  expect(response.ok()).toBe(true)
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("fixture-refresh"))
+  })
+
+  const addedRow = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: addedNote })
+  await expect(addedRow).toHaveCount(1)
+  await expect(savedRow).toHaveCount(1)
+  await expect(markList(page).getByRole("listitem")).toHaveCount(3)
+  expect(await reviewIdOf(page)).toBe(reviewId)
+
+  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  const bCard = cardFor(page, "Nyilak a cím sorában")
+  await expect(
+    bCard.locator("[data-slot='badge']").filter({ hasText: /^3$/ })
+  ).toHaveCount(1)
+  await expect(
+    bCard.locator("[data-slot='badge']").filter({ hasText: /^2$/ })
+  ).toHaveCount(1)
+})
+
+test("names a refused delete as a failed delete, shows the server message and keeps the mark", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await drawHalfMark(page)
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(noteField(page)).toHaveCount(0)
+  const saved = await storedState(page)
+  const own = saved.markers.find((mark) => mark.author === "user")
+  if (own === undefined) throw new Error("missing the saved mark")
+  const row = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: "A kártyák széle levágva." })
+  await expect(row).toHaveCount(1)
+  const refusalMessage = "A jelölés törlése most nem sikerül."
+  await refuseNextDelete(page, refusalMessage, 1)
+
+  await row
+    .getByRole("button", {
+      name: `${String(own.n)}. jelölés törlése`,
+    })
+    .click()
+  const toast = page
+    .locator("[data-slot='toast']")
+    .filter({ hasText: refusalMessage })
+  await expect(toast).toBeVisible()
+  await expect(toast.locator("[data-slot='toast-title']")).toHaveText(
+    "A jelölés törlése nem sikerült"
+  )
+  await expect(toast).toContainText(refusalMessage)
+  await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
+    /text-destructive/
+  )
+  await expect(row).toHaveCount(1)
+  expect(await storedState(page)).toEqual(saved)
 })
 
 test("removes the temporary fixture folder and its child service when startup fails", async () => {

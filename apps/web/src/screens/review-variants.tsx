@@ -6,7 +6,7 @@ import type { VariantsReview } from "@/components/review/variants/variants-revie
 export function ReviewVariantsScreen({ review }: { review: VariantsReview }) {
   return (
     <ReviewFrame review={review} panel={<ReviewSidePanel review={review} />}>
-      <VariantsViewer review={review} />
+      <VariantsViewer key={review.id} review={review} />
     </ReviewFrame>
   )
 }

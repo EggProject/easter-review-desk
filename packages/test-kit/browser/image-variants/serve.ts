@@ -61,12 +61,18 @@ async function fileRoutes(folder: string, prefix: string) {
   )
 }
 
+type RefusalKind = "save" | "delete"
+
 interface Refusal {
   remaining: number
   readonly message: string
 }
 
 const refusals = new Map<string, Refusal>()
+
+function refusalKey(kind: RefusalKind, reviewId: string): string {
+  return `${kind}:${reviewId}`
+}
 
 function readRefusal(value: unknown): {
   reviewId: string
@@ -93,26 +99,52 @@ function readRefusal(value: unknown): {
   return { reviewId, message, count }
 }
 
+function registerRefusal(kind: RefusalKind) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      const { reviewId, message, count } = readRefusal(await request.json())
+      refusals.set(refusalKey(kind, reviewId), { remaining: count, message })
+      return new Response(null, { status: 204 })
+    } catch {
+      return new Response("unexpected refusal request", { status: 400 })
+    }
+  }
+}
+
+function takeRefusal(kind: RefusalKind, reviewId: string): Response | undefined {
+  const key = refusalKey(kind, reviewId)
+  const refusal = refusals.get(key)
+  if (refusal === undefined || refusal.remaining <= 0) return undefined
+  refusal.remaining -= 1
+  if (refusal.remaining === 0) refusals.delete(key)
+  return new Response(JSON.stringify({ message: refusal.message }), {
+    status: 409,
+    headers: { "content-type": "application/json" },
+  })
+}
+
 let marksUrl = ""
+
+function refusedRequest(request: Request, url: URL): Response | undefined {
+  if (request.method === "POST") {
+    const match = /^\/api\/reviews\/([^/]+)\/markers$/.exec(url.pathname)
+    if (match?.[1] !== undefined) {
+      return takeRefusal("save", decodeURIComponent(match[1]))
+    }
+  }
+  if (request.method === "DELETE") {
+    const match = /^\/api\/reviews\/([^/]+)\/markers\/[^/]+$/.exec(url.pathname)
+    if (match?.[1] !== undefined) {
+      return takeRefusal("delete", decodeURIComponent(match[1]))
+    }
+  }
+  return undefined
+}
 
 async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url)
-  if (request.method === "POST") {
-    const match = /^\/api\/reviews\/([^/]+)\/markers$/.exec(url.pathname)
-    const captured = match?.[1]
-    if (captured !== undefined) {
-      const reviewId = decodeURIComponent(captured)
-      const refusal = refusals.get(reviewId)
-      if (refusal !== undefined && refusal.remaining > 0) {
-        refusal.remaining -= 1
-        if (refusal.remaining === 0) refusals.delete(reviewId)
-        return new Response(JSON.stringify({ message: refusal.message }), {
-          status: 409,
-          headers: { "content-type": "application/json" },
-        })
-      }
-    }
-  }
+  const refused = refusedRequest(request, url)
+  if (refused !== undefined) return refused
   const target = new URL(url.pathname + url.search, marksUrl)
   const headers = new Headers(request.headers)
   headers.delete("host")
@@ -168,15 +200,10 @@ try {
           }),
       },
       "/fixture/refuse-save": {
-        POST: async (request) => {
-          try {
-            const { reviewId, message, count } = readRefusal(await request.json())
-            refusals.set(reviewId, { remaining: count, message })
-            return new Response(null, { status: 204 })
-          } catch {
-            return new Response("unexpected refusal request", { status: 400 })
-          }
-        },
+        POST: registerRefusal("save"),
+      },
+      "/fixture/refuse-delete": {
+        POST: registerRefusal("delete"),
       },
       ...(await fileRoutes(join(outDir, "assets"), "/assets")),
       ...(await fileRoutes(

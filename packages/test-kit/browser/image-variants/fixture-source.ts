@@ -228,11 +228,17 @@ function FixtureReview() {
       if (!active) return
       setServerReview({ ...base, id: next.id, markers: next.markers })
     }
-    void load().catch((error: unknown) => {
+    function reportLoadFailure(error: unknown) {
       if (active) setFailure(error instanceof Error ? error.message : String(error))
-    })
+    }
+    function refresh() {
+      void load().catch(reportLoadFailure)
+    }
+    void load().catch(reportLoadFailure)
+    window.addEventListener("fixture-refresh", refresh)
     return () => {
       active = false
+      window.removeEventListener("fixture-refresh", refresh)
     }
   }, [serverMode, baseReview])
 

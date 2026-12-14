@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { MarkActions } from "@/components/review/marks/mark-actions"
 import { toast } from "@/components/ui/toast"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
@@ -10,10 +10,13 @@ import {
 import type { OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 
-function reportFailure(error: unknown) {
+const SAVE_FAILED_TITLE = "A jelölés mentése nem sikerült"
+const DELETE_FAILED_TITLE = "A jelölés törlése nem sikerült"
+
+function reportFailure(title: string, error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   toast.add({
-    title: "A jelölés mentése nem sikerült",
+    title,
     description: message,
     type: "error",
   })
@@ -21,6 +24,10 @@ function reportFailure(error: unknown) {
 
 export function useVariantMarkStore(review: VariantsReview) {
   const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
+
+  useEffect(() => {
+    setMarkers(review.markers)
+  }, [review.id, review.markers])
 
   async function save(draft: OptionMarkDraft): Promise<boolean> {
     try {
@@ -33,7 +40,7 @@ export function useVariantMarkStore(review: VariantsReview) {
       setMarkers((current) => [...current, saved])
       return true
     } catch (error) {
-      reportFailure(error)
+      reportFailure(SAVE_FAILED_TITLE, error)
       return false
     }
   }
@@ -48,7 +55,9 @@ export function useVariantMarkStore(review: VariantsReview) {
             )
           )
         })
-        .catch(reportFailure)
+        .catch((error: unknown) => {
+          reportFailure(SAVE_FAILED_TITLE, error)
+        })
     },
     deleteMark(reviewId, markerId) {
       void deleteVariantMark(reviewId, markerId)
@@ -57,7 +66,9 @@ export function useVariantMarkStore(review: VariantsReview) {
             current.filter((marker) => marker.id !== markerId)
           )
         })
-        .catch(reportFailure)
+        .catch((error: unknown) => {
+          reportFailure(DELETE_FAILED_TITLE, error)
+        })
     },
   }
 
