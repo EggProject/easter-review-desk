@@ -21,6 +21,7 @@ if (feature === undefined) {
       [
         "run",
         "--rm",
+        "--init",
         "-v",
         `${repositoryRoot}:/repo`,
         "-w",
@@ -30,6 +31,8 @@ if (feature === undefined) {
         "-e",
         "NPM_CONFIG_UPDATE_NOTIFIER=false",
         browserImage,
+        "xvfb-run",
+        "-a",
         "npx",
         "--no-install",
         "playwright",
