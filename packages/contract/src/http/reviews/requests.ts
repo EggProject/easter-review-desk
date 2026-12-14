@@ -26,10 +26,13 @@ export type MarkParams = typeof MarkParams.Type
 export const FrameParams = Schema.Struct({ reviewId: Schema.NonEmptyString, frameId: Schema.NonEmptyString })
 export type FrameParams = typeof FrameParams.Type
 
-const MarkInput = Schema.Struct(Struct.omit(Marker.fields, ["id", "n"]))
+const MarkInput = Schema.Struct({
+  ...Struct.omit(Marker.fields, ["id", "n"]),
+  htmlPage: Schema.optional(Schema.NonEmptyString),
+})
 type MarkInput = typeof MarkInput.Type
 
-const targetFields = ["sideId", "width", "optionId", "frameId", "anchor", "picture", "passage", "time"] as const
+const targetFields = ["sideId", "width", "optionId", "frameId", "anchor", "picture", "passage", "time", "htmlPage"] as const
 type TargetField = typeof targetFields[number]
 
 const allowedTargets = {
@@ -37,11 +40,11 @@ const allowedTargets = {
   "spec-vs-result": ["sideId", "width"],
   "reference-vs-ours": ["sideId", "width"],
   "single": ["sideId", "width"],
-  "variants": ["optionId", "width", "anchor", "picture"],
+  "variants": ["optionId", "width", "anchor", "picture", "htmlPage"],
   "batch": ["frameId"],
   "text": ["passage"],
   "video": ["time"],
-  "html": ["sideId", "width", "anchor", "picture"],
+  "html": ["sideId", "width", "anchor", "picture", "htmlPage"],
 } as const satisfies Record<ReviewKindSchema, ReadonlyArray<TargetField>>
 
 const requiredTargets = {
@@ -75,7 +78,7 @@ const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }, 
 
 export const SaveMarkRequest = Schema.Struct({
   kind: ReviewKindSchema,
-  ...Struct.omit(Marker.fields, ["id", "n"]),
+  ...MarkInput.fields,
 }).check(Schema.makeFilter((mark) => markTargetIssue(mark)))
 export type SaveMarkRequest = typeof SaveMarkRequest.Type
 

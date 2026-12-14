@@ -286,9 +286,12 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
     .handle("decide", () => Effect.fail(new Refused({ reason: "option" })))
     .handle("comment", () => Effect.die("Unexpected comment"))
     .handle("withdraw", () => Effect.fail(new HttpApiError.NotFound({})))
-    .handle("saveMark", () => Effect.die("Unexpected save"))
-    .handle("editMark", () => Effect.die("Unexpected edit"))
-    .handle("deleteMark", () => Effect.die("Unexpected delete"))
+    .handle("saveMark", ({ params }) => params.reviewId === "missing"
+      ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "kind" })))
+    .handle("editMark", ({ params }) => params.markerId === "missing"
+      ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "author" })))
+    .handle("deleteMark", ({ params }) => params.markerId === "missing"
+      ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "author" })))
     .handle("setFrameResult", () => Effect.die("Unexpected frame")))
   return Effect.gen(function*() {
     const client = yield* HttpApiTest.groups(api, ["reviews"])
@@ -299,5 +302,22 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
     expect(yield* client.reviews.decide(decision).pipe(Effect.flip)).toStrictEqual(new Refused({ reason: "option" }))
     expect((yield* client.reviews.withdraw({ ...withdrawal, responseMode: "response-only" })).status).toBe(404)
     expect(yield* client.reviews.withdraw(withdrawal).pipe(Effect.flip)).toStrictEqual(new HttpApiError.NotFound({}))
+    const save = { params, payload: Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark) }
+    const markParams = Schema.decodeUnknownSync(MarkParams)(samples.deleteMark)
+    const edit = { params: markParams, payload: Schema.decodeUnknownSync(EditMarkRequest)(samples.editMark) }
+    const remove = { params: markParams }
+    const missingReview = { ...save, params: { reviewId: "missing" } }
+    const missingMark = { ...markParams, markerId: "missing" }
+    for (const [endpoint, refused, missing, expected] of [
+      ["saveMark", client.reviews.saveMark(save).pipe(Effect.flip),
+        client.reviews.saveMark({ ...missingReview, responseMode: "response-only" }), "kind"],
+      ["editMark", client.reviews.editMark(edit).pipe(Effect.flip),
+        client.reviews.editMark({ ...edit, params: missingMark, responseMode: "response-only" }), "author"],
+      ["deleteMark", client.reviews.deleteMark(remove).pipe(Effect.flip),
+        client.reviews.deleteMark({ params: missingMark, responseMode: "response-only" }), "author"],
+    ] as const) {
+      expect(yield* refused, endpoint).toStrictEqual(new Refused({ reason: expected }))
+      expect((yield* missing).status, endpoint).toBe(404)
+    }
   }).pipe(Effect.provide(Layer.mergeAll(handlers, HttpServer.layerServices)))
 })
