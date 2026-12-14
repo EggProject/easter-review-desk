@@ -1,0 +1,732 @@
+{
+  "reviews": [
+    {
+      "id": "r-price",
+      "title": "Termékkártya: az ár helye",
+      "question": "Az új elrendezésben az ár a kártya alján, a Kosárba gomb mellett áll. Elfogadod?",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "page": "Termékkártya",
+      "tags": [
+        "ár",
+        "termékkártya"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T19:48:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T14:30:00.000Z",
+          "summary": "Az első tervben az ár a név alatt szerepelt.",
+          "outcome": "rejected",
+          "note": "Az ár rossz helyen van, nem csak a mérete a gond."
+        },
+        {
+          "n": 2,
+          "at": "2026-12-11T19:48:00.000Z",
+          "summary": "Az árat a gomb mellé helyeztük."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom az újat",
+          "description": "Az ár a gomb mellett marad a kártya alján.",
+          "recommended": true
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a régi",
+          "description": "Az ár visszakerül a terméknév alá.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-price-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.06666666666666667,
+          "y": 0.26982758620689656,
+          "w": 0.21025641025641026,
+          "h": 0.02586206896551724,
+          "note": "Az ár a név alól a kártya aljára került.",
+          "sideId": "b",
+          "width": 390
+        },
+        {
+          "id": "m-r-price-2",
+          "n": 2,
+          "author": "agent",
+          "x": 0.06153846153846154,
+          "y": 0.25689655172413794,
+          "w": 0.8769230769230769,
+          "h": 0.04482758620689655,
+          "note": "A kártya alján megszűnt az üres sáv, itt van a Kosárba gomb.",
+          "sideId": "b",
+          "width": 390
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-price-1",
+          "author": "agent",
+          "text": "Nézd meg az ár és a gomb új helyét a kártyán.",
+          "at": "2026-12-11T19:48:00.000Z"
+        },
+        {
+          "id": "c-r-price-2",
+          "author": "user",
+          "text": "Az alsó elhelyezés könnyebben áttekinthető.",
+          "at": "2026-12-11T19:48:00.000Z"
+        }
+      ],
+      "decisionId": "D-0007",
+      "kind": "before-after",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Előtte",
+          "shots": [
+            {
+              "id": "r-price-a-320",
+              "src": "/api/media/picture-1.svg",
+              "width": 320,
+              "measuredWidth": 320,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-390",
+              "src": "/api/media/picture-2.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-768",
+              "src": "/api/media/picture-3.svg",
+              "width": 768,
+              "measuredWidth": 768,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-1280",
+              "src": "/api/media/picture-4.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-a-1440",
+              "src": "/api/media/picture-5.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Utána",
+          "shots": [
+            {
+              "id": "r-price-b-320",
+              "src": "/api/media/picture-6.svg",
+              "width": 320,
+              "measuredWidth": 320,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-390",
+              "src": "/api/media/picture-7.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-768",
+              "src": "/api/media/picture-8.svg",
+              "width": 768,
+              "measuredWidth": 768,
+              "height": 1160,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-1280",
+              "src": "/api/media/picture-9.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-price-b-1440",
+              "src": "/api/media/picture-10.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 640,
+              "capturedAt": "2026-12-11T19:43:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-checkout1",
+      "title": "Pénztár 1. lépés: terv és megvalósítás",
+      "question": "A megvalósításból hiányzik az Ország mező. Javítsuk, vagy így megfelel?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "page": "Pénztár",
+      "tags": [
+        "pénztár",
+        "mezők"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T19:20:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T19:20:00.000Z",
+          "summary": "A tervet és a megvalósítást hasonlítjuk össze."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Megfelel a tervnek",
+          "description": "A hiányzó mező ellenére elfogadjuk az oldalt.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Javítani kell",
+          "description": "Pótoljuk az Ország mezőt a pénztárban.",
+          "recommended": true
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-checkout1-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.0125,
+          "y": 0.760539629005059,
+          "w": 0.35555555555555557,
+          "h": 0.12478920741989882,
+          "note": "A megvalósításból hiányzik az Ország mező.",
+          "sideId": "a",
+          "width": 1440
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-checkout1-1",
+          "author": "agent",
+          "text": "Nézd meg az Ország mezőt a terven és a megvalósításban.",
+          "at": "2026-12-11T19:20:00.000Z"
+        },
+        {
+          "id": "c-r-checkout1-2",
+          "author": "user",
+          "text": "A külföldi címekhez szükségünk van erre a mezőre.",
+          "at": "2026-12-11T19:20:00.000Z"
+        }
+      ],
+      "kind": "spec-vs-result",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Terv",
+          "shots": [
+            {
+              "id": "r-checkout1-a-390",
+              "src": "/api/media/picture-11.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 593,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-checkout1-a-1440",
+              "src": "/api/media/picture-12.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 593,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Megvalósítás",
+          "shots": [
+            {
+              "id": "r-checkout1-b-390",
+              "src": "/api/media/picture-13.svg",
+              "width": 390,
+              "measuredWidth": 400,
+              "height": 515,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-checkout1-b-1440",
+              "src": "/api/media/picture-14.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 515,
+              "capturedAt": "2026-12-11T19:15:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-menu",
+      "title": "Kategória menü mobilon",
+      "question": "Megfelel a kategória menü mobilon?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w27",
+      "page": "Navigáció",
+      "tags": [
+        "menü",
+        "mobil"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:22:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T20:22:00.000Z",
+          "summary": "A mobil kategórialista és az alsó navigáció látható."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Rendben",
+          "description": "A mobil kategórialista jelenlegi formája marad.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Változtatás kell",
+          "description": "Módosítjuk a mobil kategóriamenüt a visszajelzés alapján.",
+          "recommended": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "m-r-menu-1",
+          "n": 1,
+          "author": "agent",
+          "x": 0.035897435897435895,
+          "y": 0.18309859154929578,
+          "w": 0.9282051282051282,
+          "h": 0.6866197183098591,
+          "note": "A kategóriák egy oszlopban, teljes szélességű sorokban állnak.",
+          "sideId": "a",
+          "width": 390
+        },
+        {
+          "id": "m-r-menu-2",
+          "n": 2,
+          "author": "agent",
+          "x": 0,
+          "y": 0.8697183098591549,
+          "w": 1,
+          "h": 0.13028169014084506,
+          "note": "Az alsó sáv rögzített, a lista mögötte gördül.",
+          "sideId": "a",
+          "width": 390
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-r-menu-1",
+          "author": "agent",
+          "text": "Nézd meg a kategóriasorokat és az alsó navigációt mobilon.",
+          "at": "2026-12-11T20:22:00.000Z"
+        }
+      ],
+      "kind": "single",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Mostani állapot",
+          "shots": [
+            {
+              "id": "r-menu-a-390",
+              "src": "/api/media/picture-50.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 568,
+              "capturedAt": "2026-12-11T20:17:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-text",
+      "title": "A szállítási díj szövege",
+      "question": "A díjak szövege egyértelmű?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w27",
+      "page": "Áttekintés",
+      "tags": [
+        "sürgős"
+      ],
+      "status": "waiting-user",
+      "createdAt": "2026-12-11T20:05:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T20:05:00.000Z",
+          "summary": "A szállítási díjról szóló szöveg új változatát mutatjuk."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom a javasolt szöveget",
+          "description": "Az új díjtájékoztató kerül a pénztárba.",
+          "recommended": true
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a jelenlegi",
+          "description": "A korábbi szállítási tájékoztató marad látható.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-text-1",
+          "author": "agent",
+          "text": "Nézd meg, érthetőbb-e az új díjtájékoztató.",
+          "at": "2026-12-11T20:05:00.000Z"
+        }
+      ],
+      "kind": "text",
+      "before": {
+        "label": "Jelenlegi szöveg",
+        "text": "A szállítás díja a rendelés értékétől függ. A pontos összeget a pénztárban látod. Egyes termékek külön díjjal érkeznek."
+      },
+      "after": {
+        "label": "Javasolt szöveg",
+        "text": "A kézbesítés díja a kosár értékétől függ. A végleges összeget a fizetés előtt látod. Bizonyos összeg felett ingyen szállítunk."
+      }
+    },
+    {
+      "id": "r-list-skeleton",
+      "title": "Terméklista: helyőrző betöltés közben",
+      "question": "Megfelel a terméklista helyőrzője betöltés közben?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w27",
+      "page": "Terméklista",
+      "tags": [
+        "terméklista",
+        "helyőrző"
+      ],
+      "status": "waiting-agent",
+      "createdAt": "2026-12-11T13:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-11T13:30:00.000Z",
+          "summary": "A három négyzetes helyőrzőt a betöltött listával vetettük össze.",
+          "outcome": "accepted-with-changes",
+          "note": "A helyőrző kövesse a kártyák alakját, ne három kocka legyen."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Rendben van így",
+          "description": "A bemutatott helyőrző alakja elfogadást kap.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Változtatás kell",
+          "description": "A terméklista helyőrzőjét átdolgozzuk.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-list-skeleton-1",
+          "author": "agent",
+          "text": "Nézd meg, hogyan tér el a helyőrző a betöltött kártyáktól.",
+          "at": "2026-12-11T13:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0006",
+      "kind": "before-after",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Helyőrző",
+          "shots": [
+            {
+              "id": "r-list-skeleton-a-390",
+              "src": "/api/media/picture-51.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 280,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-list-skeleton-a-1280",
+              "src": "/api/media/picture-52.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 280,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Betöltve",
+          "shots": [
+            {
+              "id": "r-list-skeleton-b-390",
+              "src": "/api/media/picture-7.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            },
+            {
+              "id": "r-list-skeleton-b-1280",
+              "src": "/api/media/picture-9.svg",
+              "width": 1280,
+              "measuredWidth": 1280,
+              "height": 640,
+              "capturedAt": "2026-12-11T13:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-checkout3",
+      "title": "Pénztár 3. lépés: szállítási módok",
+      "question": "A szállítási módok lépése megfelel a tervnek?",
+      "issueKey": "SHOP-102",
+      "sessionId": "s-w22",
+      "page": "Szállítási módok",
+      "tags": [
+        "szállítási mód",
+        "pénztár"
+      ],
+      "status": "decided",
+      "createdAt": "2026-12-10T18:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-09T18:30:00.000Z",
+          "summary": "Az első szállítási tervből hiányzott a díj.",
+          "outcome": "rejected",
+          "note": "Hiányzik a szállítási díj a módok mellől."
+        },
+        {
+          "n": 2,
+          "at": "2026-12-10T18:30:00.000Z",
+          "summary": "A következő tervben a szállítási díj is szerepelt.",
+          "outcome": "accepted",
+          "note": ""
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Megfelel a tervnek",
+          "description": "A szállítási lépést a tervnek megfelelőnek fogadjuk el.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Javítani kell",
+          "description": "A szállítási lépés további javítást kap.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-checkout3-1",
+          "author": "agent",
+          "text": "Nézd meg a szállítási lépés tervét és megvalósítását.",
+          "at": "2026-12-10T18:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0005",
+      "kind": "spec-vs-result",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Terv",
+          "shots": [
+            {
+              "id": "r-checkout3-a-1440",
+              "src": "/api/media/picture-53.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 339,
+              "capturedAt": "2026-12-10T18:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Megvalósítás",
+          "shots": [
+            {
+              "id": "r-checkout3-b-1440",
+              "src": "/api/media/picture-54.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
+              "height": 339,
+              "capturedAt": "2026-12-10T18:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-price-size",
+      "title": "Termékkártya: az ár mérete",
+      "question": "Elfogadod a nagyobb árat a termékkártyán?",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "page": "Termékkártya",
+      "tags": [
+        "árméret",
+        "korábbi terv"
+      ],
+      "status": "superseded",
+      "createdAt": "2026-12-09T19:30:00.000Z",
+      "rounds": [
+        {
+          "n": 1,
+          "at": "2026-12-09T19:30:00.000Z",
+          "summary": "A korábbi javaslat az ár méretét változtatta meg.",
+          "outcome": "rejected",
+          "note": "Nem a méret a gond, hanem a hely."
+        }
+      ],
+      "options": [
+        {
+          "id": "a",
+          "label": "Elfogadom az újat",
+          "description": "A nagyobb méretű ár kerülne a termékkártyára.",
+          "recommended": false
+        },
+        {
+          "id": "b",
+          "label": "Maradjon a régi",
+          "description": "A korábbi méretű ár maradna a kártyán.",
+          "recommended": false
+        }
+      ],
+      "markers": [],
+      "comments": [
+        {
+          "id": "c-r-price-size-1",
+          "author": "agent",
+          "text": "Nézd meg az ár méretét a két termékkártyán.",
+          "at": "2026-12-09T19:30:00.000Z"
+        }
+      ],
+      "decisionId": "D-0003",
+      "kind": "before-after",
+      "sides": [
+        {
+          "id": "a",
+          "label": "Előtte",
+          "shots": [
+            {
+              "id": "r-price-size-a-390",
+              "src": "/api/media/picture-2.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-09T19:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "Utána",
+          "shots": [
+            {
+              "id": "r-price-size-b-390",
+              "src": "/api/media/picture-7.svg",
+              "width": 390,
+              "measuredWidth": 390,
+              "height": 1160,
+              "capturedAt": "2026-12-09T19:25:00.000Z",
+              "commit": "a1b2c3d"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "submissions": [],
+  "issues": [
+    {
+      "key": "SHOP-101",
+      "title": "Termékkártya és terméklista"
+    },
+    {
+      "key": "SHOP-102",
+      "title": "Pénztár lépései"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "s-w22",
+      "folder": "/work/s-w22"
+    },
+    {
+      "id": "s-w27",
+      "folder": "/work/s-w27"
+    }
+  ]
+}
