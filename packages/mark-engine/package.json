@@ -1,0 +1,17 @@
+{
+  "name": "@easter-review-desk-mcp/mark-engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "vitest run --isolate --passWithNoTests",
+    "test:mark-engine": "vitest run --isolate test"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

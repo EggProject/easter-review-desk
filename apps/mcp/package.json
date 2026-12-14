@@ -1,0 +1,29 @@
+{
+  "name": "@easter-review-desk-mcp/mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "bun run --bun vitest run --isolate --pool=forks --passWithNoTests",
+    "test:stdio": "bun run --bun vitest run --isolate --pool=forks test/stdio",
+    "test:sessions": "bun run --bun vitest run --isolate --pool=forks test/session",
+    "test:chrome-launch": "bun run --bun vitest run --isolate --pool=forks test/window/launch",
+    "test:review-send": "bun run --bun vitest run --isolate --pool=forks test/tools/review-send",
+    "test:review-get": "bun run --bun vitest run --isolate --pool=forks test/tools/review-get",
+    "test:tool-changes": "bun run --bun vitest run --isolate --pool=forks test/tools/changes",
+    "test:mcp-tasks": "bun run --bun vitest run --isolate --pool=forks test/tools/follow",
+    "test:decisions-search": "bun run --bun vitest run --isolate --pool=forks test/tools/decisions-search",
+    "test:submission-tools": "bun run --bun vitest run --isolate --pool=forks test/tools/submissions",
+    "test:skill": "bun run --bun vitest run --isolate --pool=forks test/skill",
+    "test:mcp-smoke": "bun run --bun vitest run --isolate --pool=forks test/integration"
+  },
+  "dependencies": {
+    "@easter-review-desk-mcp/contract": "workspace:*",
+    "@modelcontextprotocol/server": "2.5.0"
+  },
+  "devDependencies": {
+    "@easter-review-desk-mcp/test-kit": "workspace:*",
+    "@effect/vitest": "4.2.1",
+    "vitest": "5.1.2"
+  }
+}
