@@ -74,5 +74,10 @@ The single test scripts run from the package folder, `packages/test-kit`.
   rules. Follow them first.
 - A launcher here starts the real service, the real stdio entry or the real Chrome. It does not
   import a product package at runtime.
+- The browser container holds Bun, so a browser suite can start the real server of a product
+  package: the suite launches the owner package's fixture entry
+  (`<package>/test/<feature>/serve.ts`) with `startService` from
+  `src/browser/service.ts`, and such an entry prints one JSON line and runs until the suite
+  stops it.
 - Fixtures and golden inputs that several suites share stand in `fixtures/` and `goldens/` here.
 - The code under test is never copied here.
