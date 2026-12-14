@@ -1,3 +1,4 @@
+import { useOptionalLeaveGuard } from "@/components/review/leave-guard"
 import { useDesk } from "@/lib/desk-context"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
@@ -18,7 +19,13 @@ const screenTitles: Record<Exclude<Screen["name"], "review">, string> = {
 }
 
 export function AppHeader() {
-  const { state, openScreen } = useDesk()
+  const { state, openScreen: deskOpenScreen } = useDesk()
+  const leaveGuard = useOptionalLeaveGuard()
+  const openScreen = leaveGuard
+    ? (screen: Screen, before?: () => void) => {
+        leaveGuard.openScreen(screen, before)
+      }
+    : deskOpenScreen
   const screen = state.screen
   const title =
     screen.name === "review"
