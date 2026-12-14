@@ -159,6 +159,36 @@ it.effect("selects the test that reads a changed test input", () =>
     expect(result.checks).toEqual(["prototype"])
   }), 20_000)
 
+it.effect("selects the test that reads the changed release config and installs the dependencies", () =>
+  withFixtureEffect((fixture) => {
+    const base = fixture.head
+    fixture.write("release-please-config.json", "{}\n")
+    const head = fixture.commit("release config change")
+
+    const result = select(fixture.root, [base, head])
+    const plan = select(fixture.root, ["--plan", base, head])
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.tasks).toContain(`${testKit}#test`)
+    expect(result.checks).toEqual([])
+    expect(plan.status, plan.stderr).toBe(0)
+    expect(plan.install).toBe("true")
+    expect(plan.checks).toEqual([])
+  }), 20_000)
+
+it.effect("needs no dependency install for a root file that no task reads", () =>
+  withFixtureEffect((fixture) => {
+    const base = fixture.head
+    fixture.write("docs/plan/page.md", "changed\n")
+    const head = fixture.commit("unread root file change")
+
+    const plan = select(fixture.root, ["--plan", base, head])
+
+    expect(plan.status, plan.stderr).toBe(0)
+    expect(plan.install).toBe("false")
+    expect(plan.checks).toEqual([])
+  }), 20_000)
+
 it.effect("selects the package gates that read a changed global toolchain file", () =>
   withFixtureEffect((fixture) => {
     const base = fixture.head

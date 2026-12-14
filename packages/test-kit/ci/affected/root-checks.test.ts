@@ -13,6 +13,12 @@ const workspaces = [
   "packages/test-kit",
 ]
 
+const rootInputs = [
+  "docs/prototype/src/assets/samples/**",
+  "release-please-config.json",
+  "tsconfig.base.json",
+]
+
 it.effect("maps changed root files to the checks that read them", () =>
   Effect.sync(() => {
     expect(rootChecks([])).toEqual([])
@@ -37,12 +43,17 @@ it.effect("maps changed root files to the checks that read them", () =>
 
 it.effect("needs dependencies only when some work can be selected", () =>
   Effect.sync(() => {
-    expect(needsDependencies(["docs/evidence/issue-1/shot.png"], [], workspaces)).toBe(false)
-    expect(needsDependencies(["docs/plan/page.md"], [], workspaces)).toBe(false)
-    expect(needsDependencies(["README.md"], [], workspaces)).toBe(false)
-    expect(needsDependencies(["apps/mcp/src/index.ts"], [], workspaces)).toBe(true)
-    expect(needsDependencies(["docs/extension/product/src/index.ts"], [], workspaces)).toBe(true)
-    expect(needsDependencies(["bun.lock"], [], workspaces)).toBe(true)
-    expect(needsDependencies(["turbo.json"], [], workspaces)).toBe(true)
-    expect(needsDependencies(["README.md"], ["quality"], workspaces)).toBe(true)
+    expect(needsDependencies(["docs/evidence/issue-1/shot.png"], [], workspaces, rootInputs)).toBe(false)
+    expect(needsDependencies(["docs/plan/page.md"], [], workspaces, rootInputs)).toBe(false)
+    expect(needsDependencies(["README.md"], [], workspaces, rootInputs)).toBe(false)
+    expect(needsDependencies(["apps/mcp/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["docs/extension/product/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["bun.lock"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["turbo.json"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["release-please-config.json"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["docs/prototype/src/assets/samples/skeleton-load.mp4"], [], workspaces, rootInputs)).toBe(
+      true,
+    )
+    expect(needsDependencies(["docs/prototype/src/index.html"], [], workspaces, rootInputs)).toBe(false)
+    expect(needsDependencies(["README.md"], ["quality"], workspaces, rootInputs)).toBe(true)
   }))

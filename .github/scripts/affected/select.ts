@@ -3,6 +3,7 @@ import { join } from "node:path"
 
 import { changedFiles, validateRange } from "./git-range.ts"
 import { rootChecks } from "./root-checks.ts"
+import { isTurboRootInput, turboRootInputs } from "./turbo-inputs.ts"
 import { selectedTasks } from "./turbo-tasks.ts"
 
 const globalFiles = ["package.json", "bun.lock", "bun.lockb", "turbo.json", "turbo.jsonc"]
@@ -45,11 +46,14 @@ export function needsDependencies(
   changed: readonly string[],
   checks: readonly string[],
   workspaces: readonly string[],
+  rootInputs: readonly string[],
 ): boolean {
   if (checks.length > 0) {
     return true
   }
-  return changed.some((path) => isWorkspaceFile(path, workspaces) || globalFiles.includes(path))
+  return changed.some(
+    (path) => isWorkspaceFile(path, workspaces) || globalFiles.includes(path) || isTurboRootInput(path, rootInputs),
+  )
 }
 
 function main(argv: readonly string[]): number {
@@ -69,7 +73,8 @@ function main(argv: readonly string[]): number {
 
     if (options.planOnly) {
       const workspaces = readWorkspaces(root)
-      console.log(`install ${needsDependencies(changed, checks, workspaces) ? "true" : "false"}`)
+      const rootInputs = turboRootInputs(root)
+      console.log(`install ${needsDependencies(changed, checks, workspaces, rootInputs) ? "true" : "false"}`)
       for (const check of checks) {
         console.log(`check ${check}`)
       }
