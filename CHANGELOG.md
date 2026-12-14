@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.5.1...v0.5.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ci:** select the tests of a changed root input file ([#82](https://github.com/EggProject/easter-review-desk-mcp/issues/82)) ([83f575c](https://github.com/EggProject/easter-review-desk-mcp/commit/83f575ca01fb2c54c24e88c657e1ed7044c14831))
+* **release:** start the release test changelog empty ([#82](https://github.com/EggProject/easter-review-desk-mcp/issues/82)) ([d746738](https://github.com/EggProject/easter-review-desk-mcp/commit/d746738ba5ece64248639ced4bf6a64094b94809))
+
 ## [0.5.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.5.0...v0.5.1) (2026-12-14)
 
 
