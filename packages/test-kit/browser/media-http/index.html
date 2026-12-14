@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Média a szerverről</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #222222;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-width: 76rem;
+      margin-inline: auto;
+      padding: 1.5rem 2rem 2rem;
+    }
+    h1 { margin: 0 0 1.25rem; }
+    .panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
+    section {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1rem;
+    }
+    section h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+    img, video {
+      display: block;
+      width: 100%;
+      background: #e5e7eb;
+      border-radius: 0.5rem;
+    }
+    video { aspect-ratio: 8 / 5; object-fit: contain; }
+    .values { margin: 0.75rem 0 0; }
+    .values p { margin: 0.25rem 0 0; }
+    .controls { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    button {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 0.5rem;
+      background: #0d9488;
+      color: #ffffff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Média a szerverről</h1>
+    <div class="panels">
+      <section aria-label="Betöltött kép">
+        <h2>Kép</h2>
+        <img id="picture" alt="A szerverről betöltött PNG-minta">
+        <div class="values">
+          <p>Kép mérete: <span id="picture-size">még nem mérve</span></p>
+        </div>
+      </section>
+      <section aria-label="Felvétel lejátszása" id="frame-check">
+        <h2>Felvétel lejátszása</h2>
+        <video id="recording" muted></video>
+        <div class="controls">
+          <button id="play" type="button">Lejátszás</button>
+          <button id="jump" type="button">Ugrás a 3. másodpercre</button>
+        </div>
+        <div class="values">
+          <p>Pozíció: <span id="recording-position">0</span> másodperc, <span id="recording-state">elindítatlan</span></p>
+          <p>Egyezés a 2. másodperccel: <span id="psnr-2">még nem</span></p>
+          <p>Egyezés a 3. másodperccel: <span id="psnr-3">még nem</span></p>
+          <p>Egyezés a 4. másodperccel: <span id="psnr-4">még nem</span></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

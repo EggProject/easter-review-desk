@@ -4,6 +4,16 @@ import { resolve } from "node:path"
 
 const browserImage =
   "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe"
+const bunImage =
+  "oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18"
+
+// the pinned browser image holds no bun, so the suite image takes the bun binary from the pinned bun image
+const dockerfile = `ARG BUN_IMAGE
+ARG BROWSER_IMAGE
+FROM \${BUN_IMAGE} AS bun
+FROM \${BROWSER_IMAGE}
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+`
 
 const feature = process.argv[2]
 if (feature === undefined) {
@@ -19,34 +29,73 @@ if (feature === undefined) {
     console.error(`no browser suite folder: packages/test-kit/browser/${feature}`)
     process.exitCode = 1
   } else {
-    const result = spawnSync(
-      "docker",
-      [
-        "run",
-        "--rm",
-        "--init",
-        "-v",
-        `${repositoryRoot}:/repo`,
-        "-w",
-        "/repo/packages/test-kit",
-        "-e",
-        `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`,
-        "-e",
-        "NPM_CONFIG_UPDATE_NOTIFIER=false",
-        browserImage,
-        "xvfb-run",
-        "-a",
-        "npx",
-        "--no-install",
-        "playwright",
-        "test",
-        "-c",
-        "playwright.config.ts",
-        `browser/${feature}`,
-        ...process.argv.slice(3),
-      ],
-      { stdio: "inherit" },
-    )
-    process.exitCode = result.status ?? 1
+    const install =
+      process.platform === "linux"
+        ? { status: 0 }
+        : spawnSync(
+          "bun",
+          [
+            "install",
+            "--frozen-lockfile",
+            "--os=linux",
+            `--os=${process.platform}`,
+            "--cpu=arm64",
+            "--cpu=x64",
+          ],
+          { cwd: repositoryRoot, stdio: "inherit" },
+        )
+    if ((install.status ?? 1) !== 0) {
+      process.exitCode = install.status ?? 1
+    } else {
+      // the native packages must load inside the container, so the image carries the linux bun next to the browser
+      const build = spawnSync(
+        "docker",
+        [
+          "build",
+          "-q",
+          "--build-arg",
+          `BUN_IMAGE=${bunImage}`,
+          "--build-arg",
+          `BROWSER_IMAGE=${browserImage}`,
+          "-",
+        ],
+        { input: dockerfile, encoding: "utf8" },
+      )
+      if ((build.status ?? 1) !== 0) {
+        console.error(build.stderr)
+        console.error(build.stdout)
+        process.exitCode = build.status ?? 1
+      } else {
+        const result = spawnSync(
+          "docker",
+          [
+            "run",
+            "--rm",
+            "--init",
+            "-v",
+            `${repositoryRoot}:/repo`,
+            "-w",
+            "/repo/packages/test-kit",
+            "-e",
+            `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`,
+            "-e",
+            "NPM_CONFIG_UPDATE_NOTIFIER=false",
+            build.stdout.trim(),
+            "xvfb-run",
+            "-a",
+            "npx",
+            "--no-install",
+            "playwright",
+            "test",
+            "-c",
+            "playwright.config.ts",
+            `browser/${feature}`,
+            ...process.argv.slice(3),
+          ],
+          { stdio: "inherit" },
+        )
+        process.exitCode = result.status ?? 1
+      }
+    }
   }
 }

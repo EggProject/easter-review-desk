@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpServer } from "effect/http"
-import { HttpApi, HttpApiBuilder, HttpApiSchema, HttpApiTest } from "effect/http-api"
+import { HttpApi, HttpApiBuilder, HttpApiError, HttpApiSchema, HttpApiTest } from "effect/http-api"
 import { MediaGroup } from "../../../src/http/media/group.ts"
 import { RangeFileResponse, RangeNotSatisfiable, WholeFileResponse } from "../../../src/http/media/responses.ts"
 
@@ -19,7 +19,8 @@ const rangeBytes = Uint8Array.from(media.range)
 const Api = HttpApi.make("review-desk").add(MediaGroup)
 
 const Handlers = HttpApiBuilder.group(Api, "media", (handlers) =>
-  handlers.handle("read", ({ headers }) => {
+  handlers.handle("read", ({ headers, params }) => {
+    if (params.key === "missing") return Effect.fail(new HttpApiError.NotFound())
     if (headers.range === undefined) return Effect.succeed(bytes)
     if (headers.range === "bytes=0-3") {
       return Effect.succeed(HttpApiSchema.withHeaders({
@@ -47,6 +48,16 @@ it.effect("reads the whole file with the declared binary content type", () =>
     expect(response.status).toBe(200)
     expect(response.headers["content-type"]).toBe("application/octet-stream")
     expect(Array.from(Schema.decodeUnknownSync(WholeFileResponse)(value))).toStrictEqual(media.whole)
+  }).pipe(Effect.provide(TestLayer)))
+
+it.effect("answers a missing file with the declared 404 error", () =>
+  Effect.gen(function*() {
+    const client = yield* makeClient
+    const request = { params: { key: "missing" }, headers: {} }
+    const response = yield* client.media.read({ ...request, responseMode: "response-only" })
+    expect(response.status).toBe(404)
+    const error = yield* client.media.read(request).pipe(Effect.flip)
+    expect(error).toBeInstanceOf(HttpApiError.NotFound)
   }).pipe(Effect.provide(TestLayer)))
 
 it.effect("reads the 206 range with the Content-Range header", () =>
