@@ -23,7 +23,6 @@ const shellReference = [
   "docs/prototype/src/components/ui/",
   "docs/prototype/src/hooks/use-mobile.ts",
   "tsconfig.base.json",
-  "scripts/quality/empty.ts",
 ]
 
 export const browserTasks = {

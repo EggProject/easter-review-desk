@@ -11,6 +11,7 @@ const evidence = "docs/evidence/fixture/cart.png"
 const cases = [
   { name: "evidence only skips Chrome", path: evidence, tasks: [] },
   { name: "MCP only skips Chrome", path: "apps/mcp/src/index.ts", tasks: [] },
+  { name: "quality placeholder skips Chrome", path: "scripts/quality/empty.ts", tasks: [] },
   {
     name: "contract selects its app, server and extension consumers",
     path: "packages/contract/src/domain/mark.ts",
