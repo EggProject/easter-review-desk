@@ -11,7 +11,7 @@ it.effect("runs at the recorded instant only after the clock advances", () =>
     const fiber = yield* Effect.forkChild(Clock.currentTimeMillis.pipe(
       Effect.flatMap((time) => Ref.set(observed, time)),
       Effect.delay(instant),
-    ))
+    ), { startImmediately: true })
     expect(yield* Ref.get(observed)).toBeNull()
     yield* TestClock.adjust(instant)
     yield* Fiber.join(fiber)
