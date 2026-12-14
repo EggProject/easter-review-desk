@@ -1,0 +1,58 @@
+import { readFile } from "node:fs/promises"
+import { describe, expect, it } from "@effect/vitest"
+import { deskStateFromSnapshot } from "./desk-snapshot"
+import { inboxGroups, waitingCount } from "./review-logic"
+import { reviewThumbs } from "./review-view"
+import { decodeLiveEvent } from "./snapshot-stream"
+
+const fixtures = new URL("../../../../packages/test-kit/fixtures/prototype/", import.meta.url)
+
+describe("initial server snapshot", () => {
+  it("hydrates the queue and resolves media for the first two previews", async () => {
+    const snapshot = await readFile(new URL("snapshot.json", fixtures), "utf8")
+    const now = (await readFile(new URL("instant.txt", fixtures), "utf8")).trim()
+    const event = decodeLiveEvent(`{"kind":"snapshot","state":${snapshot}}`)
+    if (event.kind !== "snapshot") throw new Error("Expected a snapshot")
+
+    const state = deskStateFromSnapshot(event.state, "", now)
+    const queue = inboxGroups(state, { scope: "waiting-user", order: "oldest", groupBy: "issue" })
+      .flatMap((group) => group.reviews)
+    expect(state.now).toBe(now)
+    expect(state.screen).toEqual({ name: "inbox" })
+    expect(state.sessions).toEqual(event.state.sessions)
+    expect(waitingCount(state)).toBeGreaterThan(1)
+    for (const review of queue.slice(0, 2)) {
+      expect(review.question.length).toBeGreaterThan(0)
+      const pictures = reviewThumbs(review, 4)
+      expect(pictures.length).toBeGreaterThan(0)
+      for (const picture of pictures) {
+        expect(picture.src).toMatch(/^\/api\/media\/[^/]+$/u)
+        const key = picture.src.slice("/api/media/".length)
+        const body = await readFile(new URL(`media/${key}`, fixtures), "utf8")
+        expect(body).toMatch(/^<svg /u)
+      }
+    }
+
+    const sessionGroups = inboxGroups(state, { scope: "all", order: "oldest", groupBy: "session" })
+    expect(sessionGroups.map(({ label }) => label)).toEqual(sessionGroups.map(({ key }) => key))
+  })
+
+  it("renders a valid empty snapshot as an empty queue", () => {
+    const event = decodeLiveEvent('{"kind":"snapshot","state":{"sessions":[],"issues":[],"reviews":[],"decisions":[],"submissions":[]}}')
+    if (event.kind !== "snapshot") throw new Error("Expected a snapshot")
+
+    const state = deskStateFromSnapshot(event.state, "?review=missing", new Date(0).toISOString())
+    expect(state.screen).toEqual({ name: "inbox" })
+    expect(waitingCount(state)).toBe(0)
+    expect(inboxGroups(state, { scope: "waiting-user", order: "oldest", groupBy: "issue" })).toEqual([])
+  })
+
+  it.each([
+    ["malformed JSON", "{"],
+    ["an unknown event kind", '{"kind":"unknown"}'],
+    ["a missing snapshot collection", '{"kind":"snapshot","state":{"sessions":[],"issues":[],"reviews":[],"decisions":[]}}'],
+    ["a session with an unsupported shape", '{"kind":"snapshot","state":{"sessions":[{"id":"work"}],"issues":[],"reviews":[],"decisions":[],"submissions":[]}}'],
+  ])("rejects %s at the contract boundary", (_reason, input) => {
+    expect(() => decodeLiveEvent(input)).toThrow()
+  })
+})

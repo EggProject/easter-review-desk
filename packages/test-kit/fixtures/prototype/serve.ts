@@ -1,0 +1,36 @@
+import { readdir } from "node:fs/promises"
+
+const dist = new URL("../../../../apps/web/dist/", import.meta.url)
+const snapshot = await Bun.file(new URL("./snapshot.json", import.meta.url)).text()
+const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
+const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
+
+async function fileRoutes(folder: URL, prefix: string) {
+  const files = await readdir(folder, { withFileTypes: true })
+  return Object.fromEntries(
+    files.filter((entry) => entry.isFile()).map(({ name }) => {
+      const path = encodeURIComponent(name)
+      const file = Bun.file(new URL(path, folder))
+      return [`${prefix}/${path}`, { GET: () => new Response(file) }]
+    })
+  )
+}
+
+const index = Bun.file(new URL("index.html", dist))
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  routes: {
+    "/": { GET: () => new Response(index) },
+    "/api/events": {
+      GET: () => new Response(event, {
+        headers: { "content-type": "text/event-stream" },
+      }),
+    },
+    ...await fileRoutes(new URL("assets/", dist), "/assets"),
+    ...await fileRoutes(new URL("./media/", import.meta.url), "/api/media"),
+  },
+  fetch: () => new Response(null, { status: 404 }),
+})
+
+console.log(JSON.stringify({ url: server.url.origin }))
