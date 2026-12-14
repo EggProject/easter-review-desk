@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* **web:** group, filter and step the waiting list ([#38](https://github.com/EggProject/easter-review-desk-mcp/issues/38)) ([49c157c](https://github.com/EggProject/easter-review-desk-mcp/commit/49c157ccaf9a1564db2516b09692f046f5e0f644))
+
 ## 0.1.0 (2026-12-14)
 
 
