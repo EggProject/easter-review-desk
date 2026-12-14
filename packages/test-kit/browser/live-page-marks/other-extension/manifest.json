@@ -1,0 +1,6 @@
+{
+  "manifest_version": 3,
+  "name": "Other extension",
+  "version": "0.0.1",
+  "description": "A second unpacked extension whose page the Review Desk extension must refuse."
+}
