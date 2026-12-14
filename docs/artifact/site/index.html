@@ -2006,6 +2006,27 @@ description: &gt;-
   marks to show what is wrong.
 
 ## Procedure
+```mermaid
+flowchart TD
+    A{"What do you want from the user?"} --&gt;|to show something and get a decision| B["decisions_search: was this decided before?"]
+    A --&gt;|to know what they decided before| S["decisions_search"]
+    A --&gt;|to open the app for them| O["desk_open"]
+    B --&gt; C{"Is there a valid decision?"}
+    C --&gt;|yes| D(["Work by it and do not ask again"])
+    C --&gt;|no| E["review_send: one question, the path of the file or the zip, options, marks"]
+    E --&gt; F{"Did it return a warning?"}
+    F --&gt;|yes| G["Fix the picture and send it again to the same review"]
+    G --&gt; F
+    F --&gt;|no| H["review_follow: returns at once, go on with other work"]
+    H --&gt; I{"What arrived as the result of the task?"}
+    I --&gt;|accepted| J(["Done: write down the decision id wherever it has to be cited"])
+    I --&gt;|changes requested or rejected| K["Work from the comments and the cropped marks"]
+    K --&gt; L["review_send to the same review, with one sentence on what changed"]
+    L --&gt; F
+    I --&gt;|a comment without a decision| M["review_annotate: answer it"]
+    M --&gt; H
+```
+
 1. Search first. Call decisions_search with the page or element name. If a
    decision already answers your question, follow it and do not ask again.
 2. One review, one question. If you have two questions, send two reviews.
@@ -2087,6 +2108,27 @@ description: &gt;-
   hiba.
 
 ## Eljárás
+```mermaid
+flowchart TD
+    A{"Mit akarsz a usertől?"} --&gt;|megmutatni és döntést kérni| B["decisions_search: volt már erről döntés?"]
+    A --&gt;|tudni, mit döntött korábban| S["decisions_search"]
+    A --&gt;|megnyitni neki az appot| O["desk_open"]
+    B --&gt; C{"Van érvényes döntés?"}
+    C --&gt;|igen| D(["Aszerint dolgozol, nem kérdezel újra"])
+    C --&gt;|nem| E["review_send: egy kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések"]
+    E --&gt; F{"Figyelmeztetést adott vissza?"}
+    F --&gt;|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
+    G --&gt; F
+    F --&gt;|nem| H["review_follow: azonnal visszatér, mással haladsz"]
+    H --&gt; I{"Mi érkezett meg a feladat eredményeként?"}
+    I --&gt;|elfogadva| J(["Kész, a döntés azonosítóját leírod, ahol hivatkozni kell rá"])
+    I --&gt;|változtatás vagy elutasítás| K["A megjegyzések és a kivágott jelölések szerint dolgozol"]
+    K --&gt; L["review_send ugyanarra a tételre, a változás egy mondatával"]
+    L --&gt; F
+    I --&gt;|megjegyzés döntés nélkül| M["review_annotate: válaszolsz"]
+    M --&gt; H
+```
+
 1. Előbb keress. Hívd a decisions_search eszközt az oldal vagy az elem
    nevével. Ha egy döntés már megválaszolja a kérdésedet, kövesd, és ne
    kérdezz újra.

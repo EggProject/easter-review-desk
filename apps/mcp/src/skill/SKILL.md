@@ -28,6 +28,27 @@ description: >-
   marks to show what is wrong.
 
 ## Procedure
+```mermaid
+flowchart TD
+    A{"What do you want from the user?"} -->|to show something and get a decision| B["decisions_search: was this decided before?"]
+    A -->|to know what they decided before| S["decisions_search"]
+    A -->|to open the app for them| O["desk_open"]
+    B --> C{"Is there a valid decision?"}
+    C -->|yes| D(["Work by it and do not ask again"])
+    C -->|no| E["review_send: one question, the path of the file or the zip, options, marks"]
+    E --> F{"Did it return a warning?"}
+    F -->|yes| G["Fix the picture and send it again to the same review"]
+    G --> F
+    F -->|no| H["review_follow: returns at once, go on with other work"]
+    H --> I{"What arrived as the result of the task?"}
+    I -->|accepted| J(["Done: write down the decision id wherever it has to be cited"])
+    I -->|changes requested or rejected| K["Work from the comments and the cropped marks"]
+    K --> L["review_send to the same review, with one sentence on what changed"]
+    L --> F
+    I -->|a comment without a decision| M["review_annotate: answer it"]
+    M --> H
+```
+
 1. Search first. Call decisions_search with the page or element name. If a
    decision already answers your question, follow it and do not ask again.
 2. One review, one question. If you have two questions, send two reviews.
