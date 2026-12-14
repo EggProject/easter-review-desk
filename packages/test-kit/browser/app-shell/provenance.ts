@@ -61,7 +61,7 @@ async function compareShell(): Promise<void> {
     }).sort()
   }
   for (const { path, names, omitted } of [
-    { path: "src/App.tsx", names: ["AppShell"], omitted: ["@/components/ui/toast"] },
+    { path: "src/App.tsx", names: ["AppShell"], omitted: [] },
     { path: "src/components/app-sidebar.tsx", names: ["AppSidebar", "AppSidebarFooter"], omitted: ["@/components/ui/button", "@/components/ui/toast"] },
   ]) {
     const prototypeText = await readFile(new URL(path, prototypeFolder), "utf8")
