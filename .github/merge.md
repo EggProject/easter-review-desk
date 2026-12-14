@@ -1,7 +1,7 @@
 # Merge a pull request
 
 Run the merge script from the repository root with Bun and an authenticated
-GitHub CLI that supports an explicit empty merge body.
+GitHub CLI that supports rebase merging.
 
 1. Make the pull request ready for review and complete review.
 2. Run `bun .github/scripts/commits/merge-pr.ts <pr-number>`. Every pull request
@@ -14,13 +14,15 @@ GitHub CLI that supports an explicit empty merge body.
 4. If the script stops before merging, resolve the reported condition and
    rerun it. When a new commit arrives, wait for CI to pass for that commit
    before rerunning the script.
-5. The script calls `gh pr merge <n> --merge --body "" --match-head-commit <checked-sha>`.
-   The merge commit keeps the contributor commits in history. GitHub refuses
-   the request if the head changed after inspection. The explicit empty body
-   keeps the pull request title from becoming a duplicate changelog entry.
-6. The script reads back the merge commit and verifies its body is empty. Record
-   the checked head SHA, successful CI run and merge commit SHA. If readback
-   fails, inspect the pull request and merge commit before taking further action.
+5. The script calls `gh pr merge <n> --rebase --match-head-commit <checked-sha>`.
+   GitHub refuses the request if the head changed after inspection. A rebase
+   merge rewrites the commits with new committer dates so release-please can
+   find them after the previous release. The resulting history is linear, and
+   release-please builds the changelog from the rebased commits.
+6. The script reads back the pull request, requires state `MERGED` and prints
+   the resulting commit SHA. Record the checked head SHA, successful CI run
+   and resulting commit SHA. If readback fails, inspect the pull request and
+   main before taking further action.
 
 ```mermaid
 flowchart TD
@@ -28,11 +30,11 @@ flowchart TD
     B -->|No| X[Stop and report the condition]
     B -->|Yes| C{CI passed on the current head?}
     C -->|No| X
-    C -->|Yes| D[Request a merge with the checked SHA and an empty body]
+    C -->|Yes| D[Request a rebase merge with the checked SHA]
     D -->|Rejected| X
-    D -->|Merged| E{Readback confirms an empty body?}
+    D -->|Accepted| E{Readback confirms MERGED and a valid resulting SHA?}
     E -->|No| Y[Report the verification failure]
-    E -->|Yes| F[Record the CI run and merge commit]
+    E -->|Yes| F[Record the CI run and resulting commit SHA]
 ```
 
 ## Automated version pull requests
@@ -45,7 +47,7 @@ flowchart TD
    step in `gates` and skipped the affected and browser checks.
 3. Use your own GitHub CLI credentials and run
    `bun .github/scripts/commits/merge-pr.ts <pr-number>`. The script requires
-   a mergeable head and uses the inspected SHA and an empty merge body.
+   a mergeable head and rebase-merges it using the inspected SHA.
 4. On the resulting main commit, check the Release workflow and verify that
    the private repository has one `v<version>` tag and one matching release.
    Rerunning Release should leave the same tag and release in place.

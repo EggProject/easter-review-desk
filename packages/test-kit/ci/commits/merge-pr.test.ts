@@ -19,7 +19,8 @@ interface Scenario {
   readonly conclusion?: string
   readonly stepConclusion?: string
   readonly headAtMerge?: string
-  readonly message?: string
+  readonly mergedState?: string
+  readonly resultingSha?: string
 }
 
 function setup(root: string, scenario: Scenario = {}) {
@@ -44,8 +45,10 @@ function setup(root: string, scenario: Scenario = {}) {
     conclusion: scenario.conclusion ?? "success",
     jobs: [{ name: "gates", steps: [{ name: "Check pull request commits", conclusion: scenario.stepConclusion ?? "success" }] }],
   }))
-  write("merged.json", JSON.stringify({ state: "MERGED", mergeCommit: { oid: mergeSha } }))
-  write("commit.json", JSON.stringify({ commit: { message: scenario.message ?? "Merge pull request #17\n" } }))
+  write("merged.json", JSON.stringify({
+    state: scenario.mergedState ?? "MERGED",
+    mergeCommit: { oid: scenario.resultingSha ?? mergeSha },
+  }))
   writeFileSync(join(root, "gh"), '#!/bin/sh\nexec "$FAKE_GH_NODE" "$FAKE_GH_SCRIPT" "$@"\n', { mode: 0o755 })
 
   return {
@@ -61,17 +64,17 @@ function setup(root: string, scenario: Scenario = {}) {
 }
 
 function mergeCall(sha: string): string {
-  return JSON.stringify(["pr", "merge", "17", "--merge", "--body", "", "--match-head-commit", sha])
+  return JSON.stringify(["pr", "merge", "17", "--rebase", "--match-head-commit", sha])
 }
 
-it.effect("merges a MERGEABLE head with successful CI and reads back the empty body", () =>
+it.effect("rebase-merges a MERGEABLE head with successful CI and reports the resulting SHA", () =>
   withProcessFixture((root) => {
     const fixture = setup(root)
     const result = fixture.merge()
 
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain(`PR #17 is MERGEABLE at ${head}; CI run 81 succeeded for that head`)
-    expect(result.stdout).toContain(`PR #17 merged as ${mergeSha} with an empty body`)
+    expect(result.stdout).toContain(`PR #17 merged as ${mergeSha}`)
     expect(fixture.calls().trim().split("\n")).toEqual([
       JSON.stringify(["pr", "view", "17", "--json", "state,mergeable,headRefOid"]),
       JSON.stringify(["run", "list", "--workflow", "ci.yml", "--event", "pull_request", "--commit", head,
@@ -79,7 +82,6 @@ it.effect("merges a MERGEABLE head with successful CI and reads back the empty b
       JSON.stringify(["run", "view", "81", "--json", "headSha,status,conclusion,jobs"]),
       mergeCall(head),
       JSON.stringify(["pr", "view", "17", "--json", "state,mergeCommit"]),
-      JSON.stringify(["api", `repos/{owner}/{repo}/commits/${mergeSha}`]),
     ])
     expect(fixture.target()).toBe(mergeSha)
   }))
@@ -134,13 +136,17 @@ it.effect("passes the original SHA after a late push and merges only after check
     expect(next.target()).toBe(mergeSha)
   }))
 
-it.effect("fails readback when the merge commit includes a body", () =>
+it.effect.each([
+  { name: "the PR is still open", scenario: { mergedState: "OPEN" }, reason: "is OPEN after merge; expected MERGED" },
+  { name: "the resulting SHA is invalid", scenario: { resultingSha: "abc" }, reason: "is MERGED but has no valid resulting commit SHA" },
+])("fails readback when $name", ({ scenario, reason }) =>
   withProcessFixture((root) => {
-    const fixture = setup(root, { message: "Merge pull request #17\n\nfeat: add review intake\n" })
+    const fixture = setup(root, scenario)
     const result = fixture.merge()
 
     expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain(`merge commit ${mergeSha} of PR #17 has a nonempty body`)
+    expect(result.stderr).toContain(`PR #17 ${reason}`)
+    expect(result.stdout).not.toContain("merged as")
     expect(fixture.calls()).toContain(mergeCall(head))
     expect(fixture.target()).toBe(mergeSha)
   }))

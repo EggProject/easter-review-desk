@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { Errors, GitHub, Manifest } from "release-please"
+import { Errors, GitHub, Manifest, type PullRequest } from "release-please"
 
 const exec = promisify(execFile)
 
-export async function localScm(folder: string): Promise<GitHub> {
+export async function localScm(folder: string, pullRequest?: PullRequest): Promise<GitHub> {
   async function git(args: string[]): Promise<string> {
     return (await exec("git", args, { cwd: folder, encoding: "utf8" })).stdout
   }
@@ -38,8 +38,9 @@ export async function localScm(folder: string): Promise<GitHub> {
       }
     },
     async *mergeCommitIterator(branch) {
-      for (const sha of (await git(["rev-list", "--topo-order", branch])).trim().split("\n")) {
-        yield { sha, message: (await git(["show", "-s", "--format=%B", sha])).trimEnd(), files: [] }
+      for (const sha of (await git(["rev-list", "--date-order", branch])).trim().split("\n")) {
+        const message = (await git(["show", "-s", "--format=%B", sha])).trimEnd()
+        yield { sha, message, files: [], ...(pullRequest?.sha === sha ? { pullRequest } : {}) }
       }
     },
     tagIterator: tags,

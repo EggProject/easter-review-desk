@@ -86,21 +86,17 @@ function requireGreenCi(head: string): number {
 
 function verifyMerge(pr: string): string {
   const merged = ghJson(["pr", "view", pr, "--json", "state,mergeCommit"], `could not verify merge of PR #${pr}`)
-  if (!isObject(merged) || merged.state !== "MERGED" || !isObject(merged.mergeCommit) ||
-    typeof merged.mergeCommit.oid !== "string" || !fullSha.test(merged.mergeCommit.oid)) {
-    throw new Error(`PR #${pr} has no verified merge commit`)
+  if (!isObject(merged) || typeof merged.state !== "string") {
+    throw new Error(`PR #${pr} has no readable state after merge`)
   }
-  const sha = merged.mergeCommit.oid
-  const result = ghJson(["api", `repos/{owner}/{repo}/commits/${sha}`], `could not read merge commit ${sha}`)
-  if (!isObject(result) || !isObject(result.commit) || typeof result.commit.message !== "string" ||
-    result.commit.message.length === 0) {
-    throw new Error(`merge commit ${sha} has no readable message`)
+  if (merged.state !== "MERGED") {
+    throw new Error(`PR #${pr} is ${merged.state} after merge; expected MERGED`)
   }
-  const body = result.commit.message.replace(/^[^\n]*(?:\n+|$)/u, "")
-  if (body !== "") {
-    throw new Error(`merge commit ${sha} of PR #${pr} has a nonempty body`)
+  if (!isObject(merged.mergeCommit) || typeof merged.mergeCommit.oid !== "string" ||
+    !fullSha.test(merged.mergeCommit.oid)) {
+    throw new Error(`PR #${pr} is MERGED but has no valid resulting commit SHA`)
   }
-  return sha
+  return merged.mergeCommit.oid
 }
 
 function merge(args: readonly string[]): void {
@@ -112,9 +108,9 @@ function merge(args: readonly string[]): void {
   const head = readMergeableHead(pr)
   const ci = requireGreenCi(head)
   console.log(`PR #${pr} is MERGEABLE at ${head}; CI run ${ci} succeeded for that head`)
-  gh(["pr", "merge", pr, "--merge", "--body", "", "--match-head-commit", head], `merge refused for PR #${pr} at ${head}`)
+  gh(["pr", "merge", pr, "--rebase", "--match-head-commit", head], `merge refused for PR #${pr} at ${head}`)
   const sha = verifyMerge(pr)
-  console.log(`PR #${pr} merged as ${sha} with an empty body`)
+  console.log(`PR #${pr} merged as ${sha}`)
 }
 
 try {

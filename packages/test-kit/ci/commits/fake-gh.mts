@@ -31,13 +31,11 @@ if (group === "pr" && action === "view") {
 } else if (group === "pr" && action === "merge") {
   const head = readFileSync("head-at-merge", "utf8")
   // The fake keeps a target SHA so the test can observe whether the guard allowed a merge.
-  const expected = ["pr", "merge", "17", "--merge", "--body", "", "--match-head-commit", head]
+  const expected = ["pr", "merge", "17", "--rebase", "--match-head-commit", head]
   if (JSON.stringify(args) !== JSON.stringify(expected)) {
     refuse("head SHA did not match or merge flags were incorrect")
   }
   writeFileSync("target", readFileSync("merge-sha", "utf8"))
-} else if (group === "api" && action === `repos/{owner}/{repo}/commits/${readFileSync("merge-sha", "utf8")}`) {
-  show("commit.json")
 } else {
   refuse(`unexpected gh call ${JSON.stringify(args)}`)
 }

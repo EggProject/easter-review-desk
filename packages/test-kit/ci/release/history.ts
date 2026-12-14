@@ -49,13 +49,14 @@ export function releaseHistory(folder: string, version: string) {
     return git(["rev-parse", "HEAD"]).trim()
   }
 
-  function mergeOlderCommit(message: string, title: string): string {
+  function rebaseOlderCommit(message: string): string {
     git(["switch", "--quiet", "older-work"])
-    const sha = commit(message, dates.beforeRelease)
+    const original = commit(message, dates.beforeRelease)
+    git(["rebase", "--quiet", "--keep-empty", "main"])
     git(["switch", "--quiet", "main"])
-    git(["merge", "--quiet", "--no-ff", "-m", title, "older-work"])
-    return sha
+    git(["merge", "--quiet", "--ff-only", "older-work"])
+    return original
   }
 
-  return { git, commit, mergeOlderCommit }
+  return { git, commit, rebaseOlderCommit }
 }

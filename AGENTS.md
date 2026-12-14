@@ -43,7 +43,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two issues that run in parallel never write the same file.
 - An issue changes a manifest, `turbo.json`, a `tsconfig` or the lint configuration only when its own text lists that file among the files it may write.
 - Commits follow Conventional Commits.
-- Every pull request is merged with `bun .github/scripts/commits/merge-pr.ts <pr-number>` from the repository root, never with `gh pr merge` by hand. The script merges only a `MERGEABLE` pull request with a green CI run on its current head, with an empty merge body, because a merge body with the pull request title doubles a changelog line. `.github/merge.md` describes the procedure.
+- Every pull request is merged with `bun .github/scripts/commits/merge-pr.ts <pr-number>` from the repository root, never with `gh pr merge` by hand. The script merges only a `MERGEABLE` pull request with a green CI run on its current head, with a rebase-merge, because release-please reads main by commit date and a merge commit would keep an older-dated commit out of every release. `.github/merge.md` describes the procedure.
 
 ## Code rules
 
