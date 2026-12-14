@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### Features
+
+* **server:** keep follow tasks on the server until they close ([#73](https://github.com/EggProject/easter-review-desk-mcp/issues/73)) ([975deca](https://github.com/EggProject/easter-review-desk-mcp/commit/975decad2cdefbbcf449f8b9736809540dbd24ea))
+
+
+### Bug Fixes
+
+* **server:** separate agent marks and refuse a late task cancel ([#73](https://github.com/EggProject/easter-review-desk-mcp/issues/73)) ([ee675b2](https://github.com/EggProject/easter-review-desk-mcp/commit/ee675b2a62f7ef0598b1d867c3e81fa19626849c))
+
 ## [0.3.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
