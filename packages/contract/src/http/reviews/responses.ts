@@ -11,11 +11,19 @@ export type SnapshotResponse = typeof SnapshotResponse.Type
 export const UploadResponse = Schema.Struct({
   reviewId: Schema.String,
   round: Schema.Number,
+  summary: Schema.optional(Schema.String),
   warnings: Schema.Array(Schema.String),
   earlierDecisions: Schema.Array(Decision),
   delivery: Schema.Literals(["window", "notification"]),
 })
 export type UploadResponse = typeof UploadResponse.Type
+
+export class UploadRefused extends Schema.TaggedError<UploadRefused>()("UploadRefused", {
+  reason: Schema.Literals(["zip", "archive", "missing"]),
+  message: Schema.String,
+}) {}
+
+export const UploadRefusedResponse = UploadRefused.pipe(HttpApiSchema.status(422))
 
 export const DecisionResponse = Decision
 export type DecisionResponse = typeof DecisionResponse.Type
