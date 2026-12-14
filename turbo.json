@@ -1,5 +1,8 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "futureFlags": {
+    "affectedUsingTaskInputs": true
+  },
   "tasks": {
     "build": {
       "dependsOn": [
@@ -23,6 +26,12 @@
       ]
     },
     "test": {},
+    "@easter-review-desk-mcp/server#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/prototype/src/assets/samples/**"
+      ]
+    },
     "test:sessions": {},
     "typecheck": {
       "dependsOn": ["^typecheck"],
