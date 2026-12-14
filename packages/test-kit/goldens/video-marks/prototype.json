@@ -1,0 +1,32 @@
+{
+  "recordedWith": "the plan picture video.png of the plan page, light theme, 1440 x 900",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 2
+  },
+  "reviewId": "r-skeleton-video",
+  "pausedTime": 0,
+  "formattedTime": "0:00,0",
+  "frameButtons": [
+    "Előző kocka",
+    "Következő kocka"
+  ],
+  "markButton": "Jelölés ide",
+  "markers": [
+    {
+      "n": 1,
+      "time": 2.5,
+      "formattedTime": "0:02,5",
+      "trackLabel": "1. jelölés, 0:02,5",
+      "note": "A három szürke kocka nem követi a kártyák alakját."
+    },
+    {
+      "n": 2,
+      "time": 3,
+      "formattedTime": "0:03,0",
+      "trackLabel": "2. jelölés, 0:03,0",
+      "note": "Itt ugrik a tartalom: a kártya magasabb lesz, mint a helyőrző."
+    }
+  ]
+}

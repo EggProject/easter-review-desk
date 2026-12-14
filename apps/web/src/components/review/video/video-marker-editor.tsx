@@ -1,0 +1,88 @@
+import { useCallback, useState, type RefObject } from "react"
+import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import { useReportDraft } from "@/components/review/leave-guard"
+import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
+import type {
+  MarkerRect,
+  MarkPen,
+} from "@/components/review/marks/picture-mark-overlay"
+import { formatTime } from "@/lib/video-view"
+
+export type VideoDraft = { time: number; rect: MarkerRect | null; pen: MarkPen }
+
+export type NewVideoMarker = Omit<Marker, "id" | "n" | "author"> & {
+  time: number
+}
+
+const noFrame: MarkerRect = { x: 0, y: 0, w: 0, h: 0 }
+
+export function VideoMarkerEditor({
+  draft,
+  noteRef,
+  onPen,
+  onSave,
+  onClose,
+}: {
+  draft: VideoDraft
+  /** The viewer gives the focus back to the note after a drag on the picture. */
+  noteRef: RefObject<HTMLTextAreaElement | null>
+  onPen: (pen: MarkPen) => void
+  onSave: (marker: NewVideoMarker) => void | Promise<void>
+  onClose: () => void
+}) {
+  useReportDraft("draft")
+  const [note, setNote] = useState("")
+  const [saving, setSaving] = useState(false)
+  const focusNote = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      noteRef.current = node
+      node?.focus()
+    },
+    [noteRef]
+  )
+  const { time, rect, pen } = draft
+
+  function submit() {
+    if (saving || !note.trim()) return
+    // A mark of a moment has no frame, and then no colour and no shape either.
+    const marker: NewVideoMarker = rect
+      ? { ...rect, ...pen, note, time }
+      : { ...noFrame, note, time }
+    const pending = onSave(marker)
+    if (pending instanceof Promise) {
+      setSaving(true)
+      void pending.then(
+        () => {
+          onClose()
+        },
+        (error: unknown) => {
+          setSaving(false)
+          console.error("Could not save the video mark", error)
+        }
+      )
+      return
+    }
+    onClose()
+  }
+
+  return (
+    <PictureMarkForm
+      label="Mit látsz ennél a pillanatnál?"
+      hint={`Jelölés ideje: ${formatTime(time)}. A megállított képre keretet is húzhatsz.`}
+      noteRef={focusNote}
+      note={note}
+      setNote={setNote}
+      color={pen.color}
+      setColor={(color) => {
+        onPen({ ...pen, color })
+      }}
+      shape={pen.shape}
+      setShape={(shape) => {
+        onPen({ ...pen, shape })
+      }}
+      canSave={!saving}
+      onSave={submit}
+      onCancel={onClose}
+    />
+  )
+}
