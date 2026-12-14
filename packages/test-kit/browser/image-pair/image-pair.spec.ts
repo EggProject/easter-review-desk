@@ -1,7 +1,7 @@
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page, type Response, type Route } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import {
   goldenFile,
@@ -130,7 +130,8 @@ test.afterAll(async () => {
 async function openReview(
   page: Page,
   reviewId: string,
-  size?: { width: number; height: number }
+  size?: { width: number; height: number },
+  extraQuery?: string
 ): Promise<void> {
   page.on("pageerror", (error) => {
     console.error("PAGEERROR:", error)
@@ -140,7 +141,8 @@ async function openReview(
   })
   if (size !== undefined) await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: "light" })
-  await page.goto(baseUrl + "/?review=" + encodeURIComponent(reviewId))
+  const suffix = extraQuery ? "&" + extraQuery : ""
+  await page.goto(baseUrl + "/?review=" + encodeURIComponent(reviewId) + suffix)
   await page.waitForSelector('[data-testid="image-pair-fixture"][data-ready="true"]', {
     timeout: 20000,
   })
@@ -653,6 +655,22 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   await chooseSize(page, "200%")
   expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 780)).toBeLessThan(0.5)
   expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 800)).toBeLessThan(0.5)
+  for (const view of ["Húzó", "Áttűnés", "Különbség"] as const) {
+    await chooseView(page, view)
+    await waitForImageDecoded(page)
+    await chooseSize(page, "100%")
+    await expect(async () => {
+      expect(Math.abs((await boxOf(layerImage(page, "a"))).width - 390), view + " a at 100%").toBeLessThan(0.5)
+      expect(Math.abs((await boxOf(layerImage(page, "b"))).width - 400), view + " b at 100%").toBeLessThan(0.5)
+    }).toPass()
+    await chooseSize(page, "200%")
+    await expect(async () => {
+      expect(Math.abs((await boxOf(layerImage(page, "a"))).width - 780), view + " a at 200%").toBeLessThan(0.5)
+      expect(Math.abs((await boxOf(layerImage(page, "b"))).width - 800), view + " b at 200%").toBeLessThan(0.5)
+    }).toPass()
+  }
+  await chooseView(page, "Egymás mellett")
+  await chooseSize(page, "Illesztés")
   await chooseWidth(page, 1440)
   await waitForImageDecoded(page)
   await expect(page.getByTestId("image-width-warning")).toHaveCount(0)
@@ -1016,7 +1034,49 @@ test("measures the black and white difference pixels at (16,16) and (0,0)", asyn
   }
 })
 
-test("guards against duplicate mark submits and keeps a newer draft when a delayed save finishes", async ({
+async function holdNextMarkSave(page: Page): Promise<{
+  readonly reached: Promise<void>
+  readonly response: Promise<Response>
+  release: () => Promise<void>
+}> {
+  let markReached!: () => void
+  let releaseSave!: () => void
+  const reached = new Promise<void>((resolve) => {
+    markReached = resolve
+  })
+  const releasePromise = new Promise<void>((resolve) => {
+    releaseSave = resolve
+  })
+  let held = false
+  const handler = async (route: Route) => {
+    if (held || route.request().method() !== "POST") {
+      await route.continue()
+      return
+    }
+    held = true
+    const response = await route.fetch()
+    markReached()
+    await releasePromise
+    await route.fulfill({ response })
+  }
+  await page.route("**/api/reviews/*/markers", handler)
+  const response = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" &&
+      /\/api\/reviews\/[^/]+\/markers$/.test(new URL(res.url()).pathname)
+  )
+  return {
+    reached,
+    response,
+    async release() {
+      releaseSave()
+      await response
+      await page.unroute("**/api/reviews/*/markers", handler)
+    },
+  }
+}
+
+test("guards against duplicate mark submits and keeps a newer or edited draft when a held save finishes", async ({
   page,
 }) => {
   await openReview(page, "r-price", { width: 1440, height: 900 })
@@ -1026,13 +1086,16 @@ test("guards against duplicate mark submits and keeps a newer draft when a delay
   await clickControl(toggle)
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.2 }, { x: 0.5, y: 0.3 })
   await noteField(page).fill("Késleltetett jelölés.")
-  await page.request.post(baseUrl + "/fixture/delay-next-mark", { data: { ms: 400 } })
+  const duplicateHold = await holdNextMarkSave(page)
   const save = page.getByRole("button", { name: "Mentés", exact: true })
   await save.click()
+  await duplicateHold.reached
   await expect(save).toBeDisabled()
   await page.locator('[data-testid="image-draft-card"] form').evaluate((form) => {
     if (form instanceof HTMLFormElement) form.requestSubmit()
   })
+  expect(writes).toHaveLength(1)
+  await duplicateHold.release()
   await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
   await expect(toggle).toBeFocused()
   expect(writes).toHaveLength(1)
@@ -1041,19 +1104,15 @@ test("guards against duplicate mark submits and keeps a newer draft when a delay
   await clickControl(toggle)
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.35 }, { x: 0.5, y: 0.45 })
   await noteField(page).fill("Első piszkozat.")
-  await page.request.post(baseUrl + "/fixture/delay-next-mark", { data: { ms: 500 } })
-  const firstResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      /\/api\/reviews\/[^/]+\/markers$/.test(new URL(response.url()).pathname)
-  )
+  const cancelHold = await holdNextMarkSave(page)
   await save.click()
+  await cancelHold.reached
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
   await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
   await clickControl(toggle)
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.5 }, { x: 0.5, y: 0.6 })
   await noteField(page).fill("Második piszkozat.")
-  await firstResponse
+  await cancelHold.release()
   await nextFrame(page)
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
@@ -1063,20 +1122,16 @@ test("guards against duplicate mark submits and keeps a newer draft when a delay
   await clickControl(toggle)
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.2 }, { x: 0.45, y: 0.3 })
   await noteField(page).fill("Átrajzolt piszkozat.")
-  await page.request.post(baseUrl + "/fixture/delay-next-mark", { data: { ms: 500 } })
-  const redrawResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      /\/api\/reviews\/[^/]+\/markers$/.test(new URL(response.url()).pathname)
-  )
+  const redrawHold = await holdNextMarkSave(page)
   await save.click()
+  await redrawHold.reached
   const redrawn = await dragOnImage(
     page,
     sideImage(page, "b"),
     { x: 0.1, y: 0.6 },
     { x: 0.4, y: 0.7 }
   )
-  await redrawResponse
+  await redrawHold.release()
   await nextFrame(page)
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(noteField(page)).toHaveValue("Átrajzolt piszkozat.")
@@ -1084,6 +1139,35 @@ test("guards against duplicate mark submits and keeps a newer draft when a delay
   const sideBBox = await boxOf(sideImage(page, "b"))
   expect(Math.abs((draftBox.x - sideBBox.x) / sideBBox.width - redrawn.x)).toBeLessThan(0.005)
   expect(Math.abs((draftBox.y - sideBBox.y) / sideBBox.height - redrawn.y)).toBeLessThan(0.005)
+  await page.getByRole("button", { name: "Mégse", exact: true }).click()
+
+  await clickControl(toggle)
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.3 }, { x: 0.5, y: 0.4 })
+  await noteField(page).fill("Mentés előtti szöveg.")
+  const editHold = await holdNextMarkSave(page)
+  await save.click()
+  await editHold.reached
+  await noteField(page).fill("Mentés közben átírt szöveg.")
+  await page.getByRole("button", { name: "Zöld", exact: true }).click()
+  await page.getByRole("button", { name: "Kör", exact: true }).click()
+  await editHold.release()
+  await nextFrame(page)
+  await expect(page.getByTestId("image-draft-card")).toBeVisible()
+  await expect(noteField(page)).toHaveValue("Mentés közben átírt szöveg.")
+  await expect(page.locator("[data-mark-draft]")).toHaveClass(/outline-mark-green/)
+  await expect(page.locator("[data-mark-draft]")).toHaveClass(/rounded-\[50%\]/)
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+  const storedAfterEdit = await storedMarkers(page)
+  expect(
+    storedAfterEdit.some(
+      (marker) =>
+        marker.note === "Mentés közben átírt szöveg." &&
+        marker.color === "green" &&
+        marker.shape === "ellipse"
+    )
+  ).toBe(true)
 })
 
 test("shows a red error toast and keeps the draft open when the server refuses a mark", async ({
@@ -1129,33 +1213,9 @@ test("keeps one copy of a saved mark when a refreshed review delivers it before 
   const note = "Frissítéssel érkező jelölés."
   await noteField(page).fill(note)
 
-  let releaseSave: (() => void) | undefined
-  let markStored!: () => void
-  const storedPromise = new Promise<void>((resolve) => {
-    markStored = resolve
-  })
-  const releasePromise = new Promise<void>((resolve) => {
-    releaseSave = resolve
-  })
-
-  await page.route("**/api/reviews/*/markers", async (route) => {
-    if (route.request().method() !== "POST") {
-      await route.continue()
-      return
-    }
-    const response = await route.fetch()
-    markStored()
-    await releasePromise
-    await route.fulfill({ response })
-  })
-
-  const saveResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      /\/api\/reviews\/[^/]+\/markers$/.test(new URL(response.url()).pathname)
-  )
+  const saveHold = await holdNextMarkSave(page)
   await page.getByRole("button", { name: "Mentés", exact: true }).click()
-  await storedPromise
+  await saveHold.reached
 
   await page.evaluate(() => {
     window.dispatchEvent(new Event("fixture-refresh"))
@@ -1165,9 +1225,7 @@ test("keeps one copy of a saved mark when a refreshed review delivers it before 
   await expect(frame).toHaveCount(1)
   await expect(row).toHaveCount(1)
 
-  releaseSave?.()
-  await saveResponse
-  await page.unroute("**/api/reviews/*/markers")
+  await saveHold.release()
   await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
   await expect(page.locator("[data-mark-draft]")).toHaveCount(0)
   await expect(toggle).toBeFocused()
@@ -1276,33 +1334,86 @@ test("keeps the mark form at the visible top and moves the picture only for a co
 
     if (scenario.name === "wide") {
       const spacerImage = sideImage(page, "a")
-      await clickControl(drawToggle(page))
       await scrollStickyContainer(page, 0)
-      const topImage = await boxOf(spacerImage)
-      const frameTop = topImage.y + 12
-      await dragScreen(
-        page,
-        topImage.x + topImage.width * 0.1,
-        frameTop,
-        topImage.x + topImage.width * 0.5,
-        frameTop + 70
-      )
-      await expect(page.getByTestId("image-draft-card")).toBeVisible()
-      const metrics = await stickyMetrics(page)
-      if (metrics.frameTop === null || metrics.formBottom === null) {
-        throw new Error("missing spacer frame metrics")
+      await nextFrame(page)
+      const baseTop = (await boxOf(spacerImage)).y
+      let previousTop = baseTop
+      for (const offset of [12, 8, 4]) {
+        await clickControl(drawToggle(page))
+        await scrollStickyContainer(page, 0)
+        const currentBox = await boxOf(spacerImage)
+        const frameTop = currentBox.y + offset
+        await dragScreen(
+          page,
+          currentBox.x + currentBox.width * 0.1,
+          frameTop,
+          currentBox.x + currentBox.width * 0.5,
+          frameTop + 70
+        )
+        await expect(page.getByTestId("image-draft-card")).toBeVisible()
+        const metrics = await stickyMetrics(page)
+        if (metrics.frameTop === null || metrics.formBottom === null) {
+          throw new Error("missing spacer frame metrics")
+        }
+        expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide spacer sticky top at offset " + String(offset)).toBeLessThan(1.5)
+        expect(metrics.frameTop, "wide spacer frame under form at offset " + String(offset)).toBeGreaterThanOrEqual(metrics.formBottom + 15)
+        expect(metrics.frameTop, "wide spacer frame just under form at offset " + String(offset)).toBeLessThanOrEqual(metrics.formBottom + 17)
+        const duringSpacer = (await boxOf(spacerImage)).y
+        expect(duringSpacer, "wide spacer picture moves down at offset " + String(offset)).toBeGreaterThan(previousTop + 2)
+        await page.getByRole("button", { name: "Mégse", exact: true }).click()
+        await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+        const afterClose = (await boxOf(spacerImage)).y
+        expect(
+          Math.abs(afterClose - duringSpacer),
+          "wide spacer covered picture stays still on close at offset " + String(offset)
+        ).toBeLessThan(1.5)
+        previousTop = afterClose
       }
-      expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide spacer sticky top").toBeLessThan(1.5)
-      expect(metrics.frameTop, "wide spacer frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 15)
-      expect(metrics.frameTop, "wide spacer frame just under form").toBeLessThanOrEqual(metrics.formBottom + 17)
-      const duringSpacer = (await boxOf(spacerImage)).y
-      expect(duringSpacer, "wide spacer picture moves down").toBeGreaterThan(topImage.y + 5)
-      await page.getByRole("button", { name: "Mégse", exact: true }).click()
-      await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+
+      await scrollStickyContainer(page, 300)
+      await nextFrame(page)
+      await scrollStickyContainer(page, 0)
+      await nextFrame(page)
       expect(
-        Math.abs((await boxOf(spacerImage)).y - duringSpacer),
-        "wide spacer covered picture stays still on close"
+        Math.abs((await boxOf(spacerImage)).y - baseTop),
+        "wide spacer consumed after scrolling through offset"
       ).toBeLessThan(1.5)
+
+      for (const action of ["width", "view", "size"] as const) {
+        await clickControl(drawToggle(page))
+        await scrollStickyContainer(page, 0)
+        const currentBox = await boxOf(spacerImage)
+        await dragScreen(
+          page,
+          currentBox.x + currentBox.width * 0.1,
+          currentBox.y + 12,
+          currentBox.x + currentBox.width * 0.5,
+          currentBox.y + 82
+        )
+        await expect(page.getByTestId("image-draft-card")).toBeVisible()
+        await page.getByRole("button", { name: "Mégse", exact: true }).click()
+        await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+        expect((await boxOf(spacerImage)).y).toBeGreaterThan(baseTop + 5)
+
+        if (action === "width") {
+          await chooseWidth(page, 768)
+          await waitForImageDecoded(page)
+          await chooseWidth(page, 390)
+          await waitForImageDecoded(page)
+        } else if (action === "view") {
+          await chooseView(page, "Egymás mellett")
+          await waitForImageDecoded(page)
+          await chooseView(page, "Egymás alatt")
+          await waitForImageDecoded(page)
+        } else {
+          await chooseSize(page, "100%")
+          await chooseSize(page, "Illesztés")
+        }
+        expect(
+          Math.abs((await boxOf(spacerImage)).y - baseTop),
+          "wide spacer cleared when switching " + action
+        ).toBeLessThan(1.5)
+      }
     }
 
     for (const side of ["a", "b"] as const) {
@@ -1342,7 +1453,122 @@ test("keeps the mark form at the visible top and moves the picture only for a co
         scenario.name + " side " + side + " covered picture stays still on close"
       ).toBeLessThan(1.5)
     }
+
+    if (scenario.name === "narrow") {
+      await clickControl(drawToggle(page))
+      await scrollStickyContainer(page, 0)
+      const narrowImage = await boxOf(sideImage(page, "a"))
+      const viewTop = await stickyViewportTop(page)
+      const fromY = Math.max(narrowImage.y + 20, viewTop + 300)
+      await dragScreen(
+        page,
+        narrowImage.x + narrowImage.width * 0.1,
+        fromY,
+        narrowImage.x + narrowImage.width * 0.4,
+        fromY + 70
+      )
+      const card = page.getByTestId("image-draft-card")
+      await expect(card).toBeVisible()
+      const decisionTab = page.getByRole("tab", { name: "Döntés", exact: true })
+      await decisionTab.scrollIntoViewIfNeeded()
+      await nextFrame(page)
+      const cardBox = await boxOf(card)
+      const viewerBox = await boxOf(page.getByTestId("image-viewer"))
+      const decisionBox = await boxOf(decisionTab)
+      expect(cardBox.y + cardBox.height, "narrow card bounded by viewer bottom").toBeLessThanOrEqual(viewerBox.y + viewerBox.height + 1.5)
+      expect(cardBox.y + cardBox.height, "narrow card stays above decision panel").toBeLessThanOrEqual(decisionBox.y + 1.5)
+      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await expect(card).toHaveCount(0)
+    }
   }
+
+  await openReview(page, "r-price", { width: 1400, height: 900 }, "nav=images")
+  await chooseWidth(page, 768)
+  await chooseView(page, "Egymás alatt")
+  await waitForImageDecoded(page)
+  await clickControl(drawToggle(page))
+  await scrollStickyContainer(page, 500)
+  await nextFrame(page)
+  const resizeImage = await boxOf(sideImage(page, "a"))
+  await dragScreen(
+    page,
+    resizeImage.x + resizeImage.width * 0.1,
+    resizeImage.y + resizeImage.height * 0.55,
+    resizeImage.x + resizeImage.width * 0.4,
+    resizeImage.y + resizeImage.height * 0.62
+  )
+  await expect(page.getByTestId("image-draft-card")).toBeVisible()
+  const beforeResizeMetrics = await stickyMetrics(page)
+  if (beforeResizeMetrics.frameTop === null || beforeResizeMetrics.formBottom === null) {
+    throw new Error("missing pre-resize metrics")
+  }
+  expect(beforeResizeMetrics.frameTop).toBeGreaterThanOrEqual(beforeResizeMetrics.formBottom + 15)
+  await page.setViewportSize({ width: 920, height: 900 })
+  await nextFrame(page)
+  await nextFrame(page)
+  const narrowedMetrics = await stickyMetrics(page)
+  if (narrowedMetrics.frameTop === null || narrowedMetrics.formBottom === null) {
+    throw new Error("missing narrowed metrics")
+  }
+  expect(Math.abs(narrowedMetrics.cardTop - narrowedMetrics.viewTop), "narrowed card sticky top").toBeLessThan(1.5)
+  expect(narrowedMetrics.frameTop, "narrowed draft stays below wrapped form").toBeGreaterThanOrEqual(narrowedMetrics.formBottom + 15)
+  expect(narrowedMetrics.frameTop, "narrowed draft uncovered just below form").toBeLessThanOrEqual(narrowedMetrics.formBottom + 17)
+  await page.getByRole("button", { name: "Mégse", exact: true }).click()
+
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await scrollStickyContainer(page, 0)
+  await chooseSize(page, "200%")
+  await nextFrame(page)
+  await clickControl(drawToggle(page))
+  const zoomImage = await boxOf(sideImage(page, "a"))
+  await dragScreen(
+    page,
+    zoomImage.x + zoomImage.width * 0.1,
+    zoomImage.y + 70,
+    zoomImage.x + zoomImage.width * 0.3,
+    zoomImage.y + 150
+  )
+  await expect(page.getByTestId("image-draft-card")).toBeVisible()
+  const beforeZoomMetrics = await stickyMetrics(page)
+  if (beforeZoomMetrics.frameTop === null || beforeZoomMetrics.formBottom === null) {
+    throw new Error("missing pre-zoom metrics")
+  }
+  expect(beforeZoomMetrics.frameTop).toBeGreaterThanOrEqual(beforeZoomMetrics.formBottom + 15)
+  await sizeGroup(page)
+    .getByRole("button", { name: "Illesztés", exact: true })
+    .evaluate((button) => {
+      if (button instanceof HTMLElement) button.focus({ preventScroll: true })
+    })
+  await page.keyboard.press("Enter")
+  await nextFrame(page)
+  const zoomedMetrics = await stickyMetrics(page)
+  if (zoomedMetrics.frameTop === null || zoomedMetrics.formBottom === null) {
+    throw new Error("missing zoomed metrics")
+  }
+  expect(zoomedMetrics.frameTop, "zoomed out draft stays below form").toBeGreaterThanOrEqual(zoomedMetrics.formBottom + 15)
+  expect(zoomedMetrics.frameTop, "zoomed out draft uncovered just below form").toBeLessThanOrEqual(zoomedMetrics.formBottom + 17)
+  await page.getByRole("button", { name: "Mégse", exact: true }).click()
+
+  await scrollStickyContainer(page, 300)
+  await nextFrame(page)
+  await page.getByRole("navigation", { name: "Várakozók közötti navigáció" }).getByRole("button", { name: "Előző váró" }).click()
+  await expect(page.locator("header h1")).not.toHaveText("Termékkártya: az ár helye")
+  await waitForImageDecoded(page)
+  const scrollerTopAfterNav = await page.evaluate(() => {
+    const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
+    let node: Element | null = viewer
+    while (node !== null && node !== document.documentElement) {
+      if (node instanceof HTMLElement) {
+        const overflow = getComputedStyle(node).overflowY
+        if (overflow === "auto" || overflow === "scroll") {
+          return node.scrollTop
+        }
+      }
+      node = node.parentElement
+    }
+    return 0
+  })
+  expect(scrollerTopAfterNav, "in-place navigation resets frame scroll state").toBe(0)
 })
 
 async function statsOfImage(page: Page): Promise<number> {

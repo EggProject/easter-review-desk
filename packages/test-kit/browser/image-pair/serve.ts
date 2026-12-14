@@ -72,7 +72,6 @@ const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
 const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
 
 let pendingRefusal: { status: number; message: string } | undefined
-let pendingDelayMs: number | undefined
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })
@@ -106,11 +105,6 @@ async function handleMarkWrite(request: Request): Promise<Response> {
     pendingRefusal = undefined
     return Response.json({ message: refusal.message }, { status: refusal.status })
   }
-  if (pendingDelayMs !== undefined) {
-    const delay = pendingDelayMs
-    pendingDelayMs = undefined
-    await Bun.sleep(delay)
-  }
   return proxy(request)
 }
 
@@ -140,14 +134,6 @@ const server = Bun.serve({
             ? raw.message
             : "A szerver elutasította a jelölést."
         pendingRefusal = { status, message }
-        return Response.json({ ok: true })
-      },
-    },
-    "/fixture/delay-next-mark": {
-      POST: async (request) => {
-        const raw: unknown = await request.json()
-        const ms = isRecord(raw) && typeof raw.ms === "number" ? raw.ms : 400
-        pendingDelayMs = ms
         return Response.json({ ok: true })
       },
     },

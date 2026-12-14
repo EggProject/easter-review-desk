@@ -49,10 +49,14 @@ export function useImageMarks(
   })
   useReportDraft(canDraw && drawing && draft ? "draft" : null)
 
-  function clearDraft() {
+  function bumpDraft() {
     draftVersionRef.current += 1
     pendingVersionRef.current = null
     setSaving(false)
+  }
+
+  function clearDraft() {
+    bumpDraft()
     setDraft(null)
   }
 
@@ -63,9 +67,7 @@ export function useImageMarks(
 
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
     if (!rect) return
-    draftVersionRef.current += 1
-    pendingVersionRef.current = null
-    setSaving(false)
+    bumpDraft()
     setDraft((current) => ({
       ...draftAfterDrag(current, rect),
       color: current?.color ?? defaultMarkColor,
@@ -75,14 +77,20 @@ export function useImageMarks(
   }
 
   function setNote(note: string) {
+    if (!draft || draft.note === note) return
+    bumpDraft()
     setDraft((current) => current && { ...current, note })
   }
 
   function setColor(color: MarkColor) {
+    if (!draft || draft.color === color) return
+    bumpDraft()
     setDraft((current) => current && { ...current, color })
   }
 
   function setShape(shape: MarkShape) {
+    if (!draft || draft.shape === shape) return
+    bumpDraft()
     setDraft((current) => current && { ...current, shape })
   }
 

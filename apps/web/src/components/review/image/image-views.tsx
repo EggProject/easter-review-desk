@@ -31,6 +31,23 @@ function imageWidth(width: number, size: ImageSize) {
   return { width: width * (size === "200" ? 2 : 1) }
 }
 
+function comparisonStageDimensions(shotA: Shot, shotB: Shot, size: ImageSize) {
+  const stageWidth = Math.max(shotA.measuredWidth, shotB.measuredWidth)
+  const stageHeight = Math.max(shotA.height, shotB.height)
+  return {
+    stageWidth,
+    dimensions: {
+      ...imageWidth(stageWidth, size),
+      aspectRatio: `${String(stageWidth)} / ${String(stageHeight)}`,
+    },
+  }
+}
+
+function layerWidthStyle(shot: Shot, stageWidth: number) {
+  const percent = stageWidth > 0 ? (shot.measuredWidth / stageWidth) * 100 : 100
+  return { width: `${String(percent)}%` }
+}
+
 function SideBySide({
   sides,
   width,
@@ -120,10 +137,11 @@ function DragComparison({
   shotB: Shot
   size: ImageSize
 }) {
-  const dimensions = {
-    ...imageWidth(shotA.measuredWidth, size),
-    aspectRatio: `${String(shotA.measuredWidth)} / ${String(Math.max(shotA.height, shotB.height))}`,
-  }
+  const { stageWidth, dimensions } = comparisonStageDimensions(
+    shotA,
+    shotB,
+    size
+  )
   return (
     <CompareSlider
       data-testid="image-drag-comparison"
@@ -137,7 +155,8 @@ function DragComparison({
           data-side="a"
           src={shotA.src}
           alt={a.label}
-          className="block w-full"
+          className="block"
+          style={layerWidthStyle(shotA, stageWidth)}
         />
       </CompareSliderAfter>
       <CompareSliderBefore>
@@ -147,7 +166,8 @@ function DragComparison({
           data-side="b"
           src={shotB.src}
           alt={b.label}
-          className="block w-full"
+          className="block"
+          style={layerWidthStyle(shotB, stageWidth)}
         />
       </CompareSliderBefore>
       <CompareSliderHandle />
@@ -169,10 +189,11 @@ type ComparisonProps = {
 function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
   const [opacity, setOpacity] = useState([50])
   const opacityValue = opacity[0] ?? 50
-  const dimensions = {
-    ...imageWidth(shotA.measuredWidth, size),
-    aspectRatio: `${String(shotA.measuredWidth)} / ${String(Math.max(shotA.height, shotB.height))}`,
-  }
+  const { stageWidth, dimensions } = comparisonStageDimensions(
+    shotA,
+    shotB,
+    size
+  )
   return (
     <div data-testid="image-comparison" className="flex flex-col gap-3">
       {view === "fade" && (
@@ -210,12 +231,13 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
           data-side="a"
           src={shotA.src}
           alt={a.label}
-          className="absolute top-0 left-0 block w-full"
-          style={
-            view === "fade"
+          className="absolute top-0 left-0 block"
+          style={{
+            ...layerWidthStyle(shotA, stageWidth),
+            ...(view === "fade"
               ? { opacity: opacityValue === 100 ? 0 : 1 }
-              : undefined
-          }
+              : undefined),
+          }}
         />
         <img
           draggable={false}
@@ -223,12 +245,13 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
           data-side="b"
           src={shotB.src}
           alt={b.label}
-          className="absolute top-0 left-0 block w-full"
-          style={
-            view === "fade"
+          className="absolute top-0 left-0 block"
+          style={{
+            ...layerWidthStyle(shotB, stageWidth),
+            ...(view === "fade"
               ? { opacity: opacityValue / 100 }
-              : { mixBlendMode: "difference" }
-          }
+              : { mixBlendMode: "difference" }),
+          }}
         />
       </div>
     </div>

@@ -600,14 +600,19 @@ export function FixtureRoot() {
   const [failure, setFailure] = useState<string>()
   useEffect(() => {
     const search = window.location.search
-    const requestedId = new URLSearchParams(search).get("review")
+    const params = new URLSearchParams(search)
+    const requestedId = params.get("review")
+    const onlyImages = params.get("nav") === "images"
     let active = true
     const unsubscribe = readInitialSnapshot((snapshot) => {
       void (async () => {
         try {
+          const baseReviews = onlyImages
+            ? snapshot.reviews.filter((candidate) => isImageReview(candidate))
+            : snapshot.reviews
           const withDifference = {
             ...snapshot,
-            reviews: [...snapshot.reviews, makeDifferenceReview()],
+            reviews: [...baseReviews, makeDifferenceReview()],
           }
           if (requestedId === DIFFERENCE_REVIEW_ID || requestedId === null) {
             if (active) setInitialState(deskStateFromSnapshot(withDifference, search))
