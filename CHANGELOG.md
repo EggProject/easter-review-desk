@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.7.0...v0.8.0) (2026-12-14)
+
+
+### Features
+
+* **mcp:** serve decisions_search from the stdio tool ([#75](https://github.com/EggProject/easter-review-desk-mcp/issues/75)) ([38b2a58](https://github.com/EggProject/easter-review-desk-mcp/commit/38b2a58c2b7832f0051b26830fc1dc99a23b30b8))
+
+
+### Bug Fixes
+
+* **mcp:** cover every decisions_search filter and its server error ([#75](https://github.com/EggProject/easter-review-desk-mcp/issues/75)) ([690a16d](https://github.com/EggProject/easter-review-desk-mcp/commit/690a16d29aab3cadf96d227a0a35d40ab3623455))
+
 ## [0.7.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.6.0...v0.7.0) (2026-12-14)
 
 
