@@ -3,8 +3,6 @@
 
 export const INSTANT = "2026-12-11T21:30:00+01:00"
 
-export const SESSION_IDS = ["s-w22", "s-w27"] as const
-
 export interface ExpectedImage {
   readonly src: string
   readonly alt: string
@@ -32,9 +30,8 @@ export interface ExpectedReview {
 
 export const EXPECTED_REVIEWS: Readonly<Record<string, ExpectedReview>> = {
   "r-price": {
-    title: "Termékkártya: az ár helye",
-    question:
-      "Az új elrendezésben az ár a kártya alján, a Kosárba gomb mellett áll. Elfogadod?",
+    title: "Terméklap: az Ár helye",
+    question: "Az új elrendezés megfelel? Elfogadod?",
     badges: ["Előtte és utána", "SHOP-101", "s-w27", "42 perce", "2. kör"],
     images: [
       { src: "/api/media/picture-5.svg", alt: "1440 px széles képernyőkép" },
@@ -160,169 +157,92 @@ export const EXPECTED_REVIEWS: Readonly<Record<string, ExpectedReview>> = {
       waiting: "7 órája",
     },
   },
-  "r-checkout3": {
-    title: "Pénztár 3. lépés: szállítási módok",
-    question: "A szállítási módok lépése megfelel a tervnek?",
-    badges: [
-      "Terv és megvalósítás",
-      "SHOP-102",
-      "s-w22",
-      "1 napja",
-      "2. kör",
-      "Eldöntve",
-    ],
-    images: [
-      { src: "/api/media/picture-53.svg", alt: "1440 px széles képernyőkép" },
-      { src: "/api/media/picture-54.svg", alt: "1440 px széles képernyőkép" },
-    ],
-    options: [
-      {
-        label: "Megfelel a tervnek",
-        description: "A szállítási lépést a tervnek megfelelőnek fogadjuk el.",
-        recommended: false,
-      },
-      {
-        label: "Javítani kell",
-        description: "A szállítási lépés további javítást kap.",
-        recommended: false,
-      },
-    ],
-    comment: {
-      text: "Nézd meg a szállítási lépés tervét és megvalósítását.",
-      waiting: "1 napja",
-    },
-  },
-  "r-price-size": {
-    title: "Termékkártya: az ár mérete",
-    question: "Elfogadod a nagyobb árat a termékkártyán?",
-    badges: ["Előtte és utána", "SHOP-101", "s-w27", "2 napja", "Felülírva"],
-    images: [
-      { src: "/api/media/picture-2.svg", alt: "390 px széles képernyőkép" },
-      { src: "/api/media/picture-7.svg", alt: "390 px széles képernyőkép" },
-    ],
-    options: [
-      {
-        label: "Elfogadom az újat",
-        description: "A nagyobb méretű ár kerülne a termékkártyára.",
-        recommended: false,
-      },
-      {
-        label: "Maradjon a régi",
-        description: "A korábbi méretű ár maradna a kártyán.",
-        recommended: false,
-      },
-    ],
-    comment: {
-      text: "Nézd meg az ár méretét a két termékkártyán.",
-      waiting: "2 napja",
-    },
-  },
 }
 
-export interface ExpectedList {
-  readonly headings: readonly string[]
+export interface ExpectedGroup {
+  readonly heading: string | null
   readonly ids: readonly string[]
 }
 
-export const WAITING_BY_ISSUE_OLDEST: ExpectedList = {
-  headings: [
-    "SHOP-102 Pénztár lépései (3)",
-    "SHOP-101 Termékkártya és terméklista (1)",
-  ],
-  ids: ["r-checkout1", "r-text", "r-menu", "r-price"],
-}
+export const WAITING_BY_ISSUE_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (3)", ids: ["r-checkout1", "r-text", "r-menu"] },
+  { heading: "SHOP-101 Termékkártya és terméklista (1)", ids: ["r-price"] },
+]
 
-export const WAITING_BY_ISSUE_NEWEST: ExpectedList = {
-  headings: [
-    "SHOP-102 Pénztár lépései (3)",
-    "SHOP-101 Termékkártya és terméklista (1)",
-  ],
-  ids: ["r-menu", "r-text", "r-checkout1", "r-price"],
-}
+export const WAITING_BY_ISSUE_NEWEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (3)", ids: ["r-menu", "r-text", "r-checkout1"] },
+  { heading: "SHOP-101 Termékkártya és terméklista (1)", ids: ["r-price"] },
+]
 
-export const WAITING_BY_SESSION_OLDEST: ExpectedList = {
-  headings: ["s-w22 (1)", "s-w27 (3)"],
-  ids: ["r-checkout1", "r-price", "r-text", "r-menu"],
-}
+export const WAITING_BY_SESSION_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "s-w22 (1)", ids: ["r-checkout1"] },
+  { heading: "s-w27 (3)", ids: ["r-price", "r-text", "r-menu"] },
+]
 
-export const WAITING_BY_SESSION_NEWEST: ExpectedList = {
-  headings: ["s-w27 (3)", "s-w22 (1)"],
-  ids: ["r-menu", "r-text", "r-price", "r-checkout1"],
-}
+export const WAITING_BY_SESSION_NEWEST: readonly ExpectedGroup[] = [
+  { heading: "s-w27 (3)", ids: ["r-menu", "r-text", "r-price"] },
+  { heading: "s-w22 (1)", ids: ["r-checkout1"] },
+]
 
-export const WAITING_BY_KIND_OLDEST: ExpectedList = {
-  headings: [
-    "Terv és megvalósítás (1)",
-    "Előtte és utána (1)",
-    "Szöveg (1)",
-    "Egy kép (1)",
-  ],
-  ids: ["r-checkout1", "r-price", "r-text", "r-menu"],
-}
+export const WAITING_BY_KIND_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "Terv és megvalósítás (1)", ids: ["r-checkout1"] },
+  { heading: "Előtte és utána (1)", ids: ["r-price"] },
+  { heading: "Szöveg (1)", ids: ["r-text"] },
+  { heading: "Egy kép (1)", ids: ["r-menu"] },
+]
 
-export const WAITING_BY_KIND_NEWEST: ExpectedList = {
-  headings: [
-    "Egy kép (1)",
-    "Szöveg (1)",
-    "Előtte és utána (1)",
-    "Terv és megvalósítás (1)",
-  ],
-  ids: ["r-menu", "r-text", "r-price", "r-checkout1"],
-}
+export const WAITING_BY_KIND_NEWEST: readonly ExpectedGroup[] = [
+  { heading: "Egy kép (1)", ids: ["r-menu"] },
+  { heading: "Szöveg (1)", ids: ["r-text"] },
+  { heading: "Előtte és utána (1)", ids: ["r-price"] },
+  { heading: "Terv és megvalósítás (1)", ids: ["r-checkout1"] },
+]
 
-export const WAITING_BY_NONE_OLDEST: ExpectedList = {
-  headings: [],
-  ids: ["r-checkout1", "r-price", "r-text", "r-menu"],
-}
+export const WAITING_BY_NONE_OLDEST: readonly ExpectedGroup[] = [
+  { heading: null, ids: ["r-checkout1", "r-price", "r-text", "r-menu"] },
+]
 
-export const ALL_BY_ISSUE_OLDEST: ExpectedList = {
-  headings: [
-    "SHOP-101 Termékkártya és terméklista (2)",
-    "SHOP-102 Pénztár lépései (5)",
-  ],
-  ids: [
-    "r-price-size",
-    "r-price",
-    "r-checkout3",
-    "r-list-skeleton",
-    "r-checkout1",
-    "r-text",
-    "r-menu",
-  ],
-}
+export const ALL_BY_ISSUE_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-101 Termékkártya és terméklista (2)", ids: ["r-price-size", "r-price"] },
+  { heading: "SHOP-102 Pénztár lépései (5)", ids: ["r-checkout3", "r-list-skeleton", "r-checkout1", "r-text", "r-menu"] },
+]
 
-export const WAITING_AGENT_BY_ISSUE_OLDEST: ExpectedList = {
-  headings: ["SHOP-102 Pénztár lépései (1)"],
-  ids: ["r-list-skeleton"],
-}
+export const ALL_BY_KIND_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "Előtte és utána (3)", ids: ["r-price-size", "r-list-skeleton", "r-price"] },
+  { heading: "Terv és megvalósítás (2)", ids: ["r-checkout3", "r-checkout1"] },
+  { heading: "Szöveg (1)", ids: ["r-text"] },
+  { heading: "Egy kép (1)", ids: ["r-menu"] },
+]
 
-export const SESSION_W27_BY_ISSUE_OLDEST: ExpectedList = {
-  headings: [
-    "SHOP-101 Termékkártya és terméklista (1)",
-    "SHOP-102 Pénztár lépései (2)",
-  ],
-  ids: ["r-price", "r-text", "r-menu"],
-}
+export const WAITING_AGENT_BY_ISSUE_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (1)", ids: ["r-list-skeleton"] },
+]
 
-export const SESSION_W22_BY_ISSUE_OLDEST: ExpectedList = {
-  headings: ["SHOP-102 Pénztár lépései (1)"],
-  ids: ["r-checkout1"],
-}
+export const SESSION_W27_BY_ISSUE_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-101 Termékkártya és terméklista (1)", ids: ["r-price"] },
+  { heading: "SHOP-102 Pénztár lépései (2)", ids: ["r-text", "r-menu"] },
+]
 
-export const ISSUE_SHOP_101_OLDEST: ExpectedList = {
-  headings: ["SHOP-101 Termékkártya és terméklista (1)"],
-  ids: ["r-price"],
-}
+export const SESSION_W27_BY_ISSUE_NEWEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (2)", ids: ["r-menu", "r-text"] },
+  { heading: "SHOP-101 Termékkártya és terméklista (1)", ids: ["r-price"] },
+]
 
-export const KIND_SINGLE_AND_TEXT_OLDEST: ExpectedList = {
-  headings: ["SHOP-102 Pénztár lépései (2)"],
-  ids: ["r-text", "r-menu"],
-}
+export const SESSION_W22_BY_ISSUE_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (1)", ids: ["r-checkout1"] },
+]
 
-export const KIND_SINGLE_AND_TEXT_NEWEST: ExpectedList = {
-  headings: ["SHOP-102 Pénztár lépései (2)"],
-  ids: ["r-menu", "r-text"],
-}
+export const ISSUE_SHOP_101_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-101 Termékkártya és terméklista (1)", ids: ["r-price"] },
+]
+
+export const KIND_SINGLE_AND_TEXT_OLDEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (2)", ids: ["r-text", "r-menu"] },
+]
+
+export const KIND_SINGLE_AND_TEXT_NEWEST: readonly ExpectedGroup[] = [
+  { heading: "SHOP-102 Pénztár lépései (2)", ids: ["r-menu", "r-text"] },
+]
 
 export const SIDEBAR_COUNTS = [
   { label: "Várakozók", count: "4" },

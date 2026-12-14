@@ -2,14 +2,13 @@
   "reviews": [
     {
       "id": "r-price",
-      "title": "Termékkártya: az ár helye",
-      "question": "Az új elrendezésben az ár a kártya alján, a Kosárba gomb mellett áll. Elfogadod?",
+      "title": "Terméklap: az Ár helye",
+      "question": "Az új elrendezés megfelel? Elfogadod?",
       "issueKey": "SHOP-101",
       "sessionId": "s-w27",
-      "page": "Termékkártya",
+      "page": "Terméklap",
       "tags": [
-        "ár",
-        "termékkártya"
+        "elrendezés"
       ],
       "status": "waiting-user",
       "createdAt": "2026-12-11T19:48:00.000Z",
@@ -281,19 +280,19 @@
           "label": "Megvalósítás",
           "shots": [
             {
-              "id": "r-checkout1-b-390",
-              "src": "/api/media/picture-13.svg",
-              "width": 390,
-              "measuredWidth": 400,
+              "id": "r-checkout1-b-1440",
+              "src": "/api/media/picture-14.svg",
+              "width": 1440,
+              "measuredWidth": 1440,
               "height": 515,
               "capturedAt": "2026-12-11T19:15:00.000Z",
               "commit": "a1b2c3d"
             },
             {
-              "id": "r-checkout1-b-1440",
-              "src": "/api/media/picture-14.svg",
-              "width": 1440,
-              "measuredWidth": 1440,
+              "id": "r-checkout1-b-390",
+              "src": "/api/media/picture-13.svg",
+              "width": 390,
+              "measuredWidth": 400,
               "height": 515,
               "capturedAt": "2026-12-11T19:15:00.000Z",
               "commit": "a1b2c3d"
@@ -308,7 +307,7 @@
       "question": "Megfelel a kategória menü mobilon?",
       "issueKey": "SHOP-102",
       "sessionId": "s-w27",
-      "page": "Navigáció",
+      "page": "Kategóriaválasztó",
       "tags": [
         "menü",
         "mobil"
@@ -629,7 +628,7 @@
     {
       "id": "r-price-size",
       "title": "Termékkártya: az ár mérete",
-      "question": "Elfogadod a nagyobb árat a termékkártyán?",
+      "question": "Megfelel a nagyobb ár a termékkártyán?",
       "issueKey": "SHOP-101",
       "sessionId": "s-w27",
       "page": "Termékkártya",

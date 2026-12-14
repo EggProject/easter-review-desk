@@ -1,19 +1,22 @@
-import { mkdir, readFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
+import { Predicate } from "effect"
 import { startService } from "../../src/browser/service.ts"
 import type { StartedService } from "../../src/browser/service.ts"
-import { buildWeb } from "../app-shell/bundle.ts"
+import { buildInboxBundle } from "./bundle.ts"
 import {
   ALL_BY_ISSUE_OLDEST,
+  ALL_BY_KIND_OLDEST,
   EXPECTED_REVIEWS,
   INSTANT,
   ISSUE_SHOP_101_OLDEST,
   KIND_SINGLE_AND_TEXT_NEWEST,
   KIND_SINGLE_AND_TEXT_OLDEST,
   SESSION_W22_BY_ISSUE_OLDEST,
+  SESSION_W27_BY_ISSUE_NEWEST,
   SESSION_W27_BY_ISSUE_OLDEST,
   SIDEBAR_COUNTS,
   WAITING_AGENT_BY_ISSUE_OLDEST,
@@ -24,7 +27,7 @@ import {
   WAITING_BY_NONE_OLDEST,
   WAITING_BY_SESSION_NEWEST,
   WAITING_BY_SESSION_OLDEST,
-  type ExpectedList,
+  type ExpectedGroup,
   type ExpectedReview,
 } from "./expectations.ts"
 import { readCheckoutWidthShot } from "./fixture.ts"
@@ -33,7 +36,7 @@ import {
   PREVIEW_SELECTOR,
   readBreadcrumbPage,
   readFilterChips,
-  readGroupHeadings,
+  readGroups,
   readPreview,
   readRow,
   readRowIds,
@@ -53,18 +56,23 @@ interface ServeLine {
 }
 
 function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  const entries = Object.entries(value)
-  return typeof entries.find(([key]) => key === "url")?.[1] === "string"
+  return Predicate.isObject(value) && typeof value.url === "string"
 }
 
+let bundleDirectory: string | undefined
 let service: StartedService | undefined
 let deskUrl = ""
 let instant = ""
 
 test.beforeAll(async () => {
-  buildWeb()
-  service = await startService("packages/test-kit/browser/inbox/serve.ts")
+  bundleDirectory = await mkdtemp(fileURLToPath(new URL("./.bundle-", import.meta.url)))
+  buildInboxBundle(bundleDirectory)
+  process.env.INBOX_BROWSER_BUNDLE = bundleDirectory
+  try {
+    service = await startService("packages/test-kit/browser/inbox/serve.ts")
+  } finally {
+    delete process.env.INBOX_BROWSER_BUNDLE
+  }
   if (!isServeLine(service.line)) {
     throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   }
@@ -75,7 +83,11 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  await service?.stop()
+  try {
+    await service?.stop()
+  } finally {
+    if (bundleDirectory) await rm(bundleDirectory, { recursive: true, force: true })
+  }
 })
 
 async function openDesk(page: Page, options?: { readonly empty?: boolean }): Promise<void> {
@@ -99,9 +111,11 @@ function expectedReview(id: string): ExpectedReview {
   return expected
 }
 
-async function expectList(page: Page, expected: ExpectedList): Promise<void> {
-  await expect.poll(async () => readRowIds(page)).toEqual([...expected.ids])
-  await expect.poll(async () => readGroupHeadings(page)).toEqual([...expected.headings])
+async function expectList(page: Page, expected: readonly ExpectedGroup[]): Promise<void> {
+  await expect.poll(async () => readGroups(page), { message: "Ordered review IDs under each group heading" })
+    .toEqual(expected)
+  await expect.poll(async () => readRowIds(page), { message: "All visible review IDs in list order" })
+    .toEqual(expected.flatMap(({ ids }) => ids))
 }
 
 async function expectSelected(page: Page, id: string): Promise<void> {
@@ -155,8 +169,7 @@ async function stepKey(page: Page, key: string, expectedId: string): Promise<voi
   await page.keyboard.press(key)
   await expectSelected(page, expectedId)
   await expectPreview(page, expectedId)
-  const row = await readRow(page, expectedId)
-  expect(row.selected).toBe(true)
+  await expect(page.locator(`#inbox-row-${expectedId}`)).toBeFocused()
 }
 
 function toggleItem(page: Page, groupLabel: string, itemLabel: string): Locator {
@@ -191,6 +204,8 @@ function sidebarIssueButton(page: Page, key: string): Locator {
 }
 
 async function capture(page: Page, name: string): Promise<void> {
+  expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(1400)
+  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(2)
   await page.addStyleTag({
     content: "* { transition-duration: 0s !important; animation-duration: 0s !important; }",
   })
@@ -212,6 +227,12 @@ test("orders only the waiting-user rows by issue, oldest first, with matching si
   expect(sidebar.headerLines).toContain("2 session küld tételt")
   expect(sidebar.entries).toEqual([...SIDEBAR_COUNTS])
   await expectSelected(page, "r-checkout1")
+  const selected = page.locator("#inbox-row-r-checkout1")
+  const unselected = page.locator("#inbox-row-r-text")
+  await expect(selected).toHaveAttribute("data-variant", "muted")
+  await expect(unselected).toHaveAttribute("data-variant", "default")
+  await expect(selected).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await expect(unselected).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
   await expectPreview(page, "r-checkout1")
   await expectRow(page, "r-checkout1")
   await capture(page, "inbox-groups.png")
@@ -256,6 +277,9 @@ test("filters by waiting party and session and toggles the active issue", async 
 
   await clickToggle(page, "Kire vár", "Mind")
   await expectList(page, ALL_BY_ISSUE_OLDEST)
+  await clickToggle(page, "Csoportosítás", "Fajta")
+  await expectList(page, ALL_BY_KIND_OLDEST)
+  await clickToggle(page, "Csoportosítás", "Issue")
   await clickToggle(page, "Kire vár", "Rád vár")
   await expectList(page, WAITING_BY_ISSUE_OLDEST)
 
@@ -291,15 +315,16 @@ test("searches title, question, page name, issue key and tag and keeps exactly t
 }) => {
   await openDesk(page)
   const queries = [
-    { query: "helye", row: "r-price" },
-    { query: "alján", row: "r-price" },
-    { query: "navigáció", row: "r-menu" },
-    { query: "SHOP-101", row: "r-price" },
-    { query: "sürgős", row: "r-text" },
+    { field: "title", query: "Ár helye", row: "r-price" },
+    { field: "question", query: "Elfogadod", row: "r-price" },
+    { field: "page name", query: "Kategóriaválasztó", row: "r-menu" },
+    { field: "issue key", query: "SHOP-101", row: "r-price" },
+    { field: "tag", query: "sürgős", row: "r-text" },
   ] as const
-  for (const { query, row } of queries) {
+  for (const { field, query, row } of queries) {
     await page.locator("#inbox-query").fill(query)
-    await expect.poll(async () => readRowIds(page)).toEqual([row])
+    await expect.poll(async () => readRowIds(page), { message: `Matches for ${field} search "${query}"` })
+      .toEqual([row])
     await expectPreview(page, row)
     await expectRow(page, row)
     await page.locator("#inbox-query").fill("")
@@ -328,7 +353,8 @@ test("finds Ár by ar and AR beside two non-matching controls in the s-w27 sessi
 
   for (const query of ["ar", "AR"]) {
     await page.locator("#inbox-query").fill(query)
-    await expect.poll(async () => readRowIds(page)).toEqual(["r-price"])
+    await expect.poll(async () => readRowIds(page), { message: `Title matches for "${query}"` })
+      .toEqual(["r-price"])
     await expectPreview(page, "r-price")
     await expectRow(page, "r-price")
   }
@@ -342,6 +368,8 @@ test("resets from a non-matching filter to the starting order and focuses the se
   await expectSelected(page, "r-text")
   await page.getByRole("button", { name: "Szűrés erre a sessionre: s-w27", exact: true }).click()
   await expectList(page, SESSION_W27_BY_ISSUE_OLDEST)
+  await clickToggle(page, "Rendezés", "Legújabb")
+  await expectList(page, SESSION_W27_BY_ISSUE_NEWEST)
 
   await page.locator("#inbox-query").fill("nincsilyen")
   await expect.poll(async () => readRowIds(page)).toEqual([])
@@ -404,6 +432,15 @@ test("steps the selection and preview with J, K and the arrow keys before openin
   await expect(page.locator(PREVIEW_SELECTOR)).toHaveCount(0)
 })
 
+test("opens the oldest selected review with Enter on a fresh inbox before any row has focus", async ({ page }) => {
+  await openDesk(page)
+  await expectSelected(page, "r-checkout1")
+  await expect(page.locator(`${LIST_SELECTOR} [id^="inbox-row-"]:focus`)).toHaveCount(0)
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => readBreadcrumbPage(page)).toBe(expectedReview("r-checkout1").title)
+  await expect(page.locator(LIST_SELECTOR)).toHaveCount(0)
+})
+
 test("reads the saved price row, selects it on click and opens it on double click", async ({
   page,
 }) => {
@@ -440,12 +477,14 @@ test("shows the filled Megnyitás button with a visible Kbd indicator", async ({
   await expect(button).toBeVisible()
   await expect(button).toHaveAccessibleName(/Megnyitás\s+Enter/)
   const kbd = button.locator('kbd[data-slot="kbd"]')
+  const glyph = kbd.locator('span[aria-hidden="true"]')
   await expect(kbd).toBeVisible()
-  await expect(kbd.locator('span[aria-hidden="true"]')).toHaveText("⏎")
-  await expect(kbd.locator('span[aria-hidden="true"]')).toBeVisible()
+  await expect(glyph).toHaveText("⏎")
+  await expect(glyph).toBeVisible()
   await expect(kbd.locator("span.sr-only")).toHaveText("Enter")
   await button.scrollIntoViewIfNeeded()
   await expect(button).toBeInViewport()
+  await expect(glyph).toBeInViewport({ ratio: 1 })
   await capture(page, "inbox-enter.png")
 })
 
@@ -492,11 +531,11 @@ test("shows the session id s-w27 in the row badge, filter label, session group h
   await expect(sessionBadgeButton).toHaveText("s-w27")
 
   await clickToggle(page, "Csoportosítás", "Session")
-  await expect.poll(async () => readGroupHeadings(page)).toEqual(["s-w22 (1)", "s-w27 (3)"])
+  await expectList(page, WAITING_BY_SESSION_OLDEST)
   await expectPreview(page, "r-price")
 
   await sessionBadgeButton.click()
-  await expectList(page, { headings: ["s-w27 (3)"], ids: ["r-price", "r-text", "r-menu"] })
+  await expectList(page, [{ heading: "s-w27 (3)", ids: ["r-price", "r-text", "r-menu"] }])
   expect(await readFilterChips(page)).toEqual({ session: "s-w27" })
   const activeChip = page
     .locator('[data-slot="badge"]')
@@ -508,12 +547,14 @@ test("filters the waiting list from the r-price view by the issue row and restor
   page,
 }) => {
   await openDesk(page)
-  await page.locator("#inbox-row-r-price").click()
+  const issueButton = sidebarIssueButton(page, "SHOP-101")
+  await issueButton.click()
+  await expectList(page, ISSUE_SHOP_101_OLDEST)
+  expect(await readFilterChips(page)).toEqual({ issue: "SHOP-101" })
   await expectSelected(page, "r-price")
   await page.locator("#inbox-row-r-price").dblclick()
   await expect.poll(async () => readBreadcrumbPage(page)).toBe(expectedReview("r-price").title)
 
-  const issueButton = sidebarIssueButton(page, "SHOP-101")
   await issueButton.click()
   await expectList(page, ISSUE_SHOP_101_OLDEST)
   expect(await readFilterChips(page)).toEqual({ issue: "SHOP-101" })
@@ -533,6 +574,13 @@ test("uses the prototype 390/400 checkout header for the width warning in the ro
     measuredWidth: 400,
   })
   await openDesk(page)
+  const naturalWidth = await page.evaluate(async (src) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    return image.naturalWidth
+  }, shot.src)
+  expect(naturalWidth, "Decoded width of the checkout image labelled 390 px").toBe(400)
   await expectSelected(page, "r-checkout1")
   await page.keyboard.press("j")
   await expectSelected(page, "r-text")
@@ -558,7 +606,7 @@ test("uses the prototype 390/400 checkout header for the width warning in the ro
     .filter({ hasText: "Szélesség eltér" })
   await expect(rowWarning).toBeVisible()
   await expect(previewWarning).toBeVisible()
-  const response = await page.request.get(`${deskUrl}${shot.src}`)
-  await expect(response).toBeOK()
+  await expect(rowWarning).toBeInViewport({ ratio: 1 })
+  await expect(previewWarning).toBeInViewport({ ratio: 1 })
   await capture(page, "inbox-warning.png")
 })

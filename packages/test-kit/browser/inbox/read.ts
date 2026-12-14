@@ -10,13 +10,11 @@ export interface RowImage {
 }
 
 export interface RowFacts {
-  readonly id: string
   readonly title: string
   readonly question: string
   readonly badges: readonly string[]
   readonly images: readonly RowImage[]
   readonly selected: boolean
-  readonly focused: boolean
 }
 
 export interface PreviewImage {
@@ -91,13 +89,18 @@ export async function readRowIds(page: Page): Promise<string[]> {
   }, LIST_SELECTOR)
 }
 
-export async function readGroupHeadings(page: Page): Promise<string[]> {
+export async function readGroups(page: Page) {
   return page.evaluate((listSelector: string) => {
-    return [...document.querySelectorAll<HTMLElement>(`${listSelector} h2`)].map((heading) => {
-      if (!heading.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
+    return [...document.querySelectorAll(`${listSelector} section`)].map((section) => {
+      const heading = section.querySelector<HTMLElement>(":scope > h2")
+      if (heading && !heading.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
         throw new Error(`hidden group heading: ${heading.innerText}`)
       }
-      return heading.innerText
+      const rows = section.querySelectorAll(':scope > [data-slot="item-group"] > [id^="inbox-row-"]')
+      return {
+        heading: heading?.innerText ?? null,
+        ids: [...rows].map((row) => row.id.slice("inbox-row-".length)),
+      }
     })
   }, LIST_SELECTOR)
 }
@@ -132,9 +135,12 @@ export async function readRow(page: Page, id: string): Promise<RowFacts> {
     if (!title.checkVisibility(visibility) || !question.checkVisibility(visibility)) {
       throw new Error(`row ${rowId} title or question is hidden`)
     }
-    const badges = [...row.querySelectorAll('[data-slot="badge"]')].map((badge) =>
-      badge instanceof HTMLElement ? badge.innerText.trim() : ""
-    )
+    const badges = [...row.querySelectorAll<HTMLElement>('[data-slot="badge"]')].map((badge) => {
+      if (!badge.checkVisibility(visibility)) {
+        throw new Error(`hidden badge in row ${rowId}: ${badge.textContent}`)
+      }
+      return badge.innerText.trim()
+    })
     const images = await Promise.all(
       [...row.querySelectorAll("img")].map(async (image) => {
         await image.decode()
@@ -146,13 +152,11 @@ export async function readRow(page: Page, id: string): Promise<RowFacts> {
       })
     )
     return {
-      id: rowId,
       title: title.innerText,
       question: question.innerText,
       badges,
       images,
       selected: row.getAttribute("aria-current") === "true",
-      focused: document.activeElement === row,
     }
   }, { listSelector: LIST_SELECTOR, rowId: id })
 }
@@ -198,6 +202,12 @@ export async function readPreview(page: Page): Promise<PreviewFacts> {
             throw new Error("a preview option has no label or description")
           }
           const recommended = item.querySelector('[data-slot="badge"]')
+          if (!label.checkVisibility(visibility) || !description.checkVisibility(visibility)) {
+            throw new Error(`hidden preview option: ${label.textContent}`)
+          }
+          if (recommended && !recommended.checkVisibility(visibility)) {
+            throw new Error(`hidden recommendation for: ${label.textContent}`)
+          }
           return {
             label: label.innerText,
             description: description.innerText,

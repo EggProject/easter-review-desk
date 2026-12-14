@@ -1,7 +1,16 @@
 import { readdir } from "node:fs/promises"
+import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 
-const dist = new URL("../../../../apps/web/dist/", import.meta.url)
+const bundle = process.env.INBOX_BROWSER_BUNDLE
+if (!bundle) throw new Error("INBOX_BROWSER_BUNDLE must point to the inbox suite bundle")
+const dist = pathToFileURL(join(bundle, "index.html"))
 const media = new URL("../../fixtures/prototype/media/", import.meta.url)
+const checkoutSvg = await Bun.file(new URL("picture-13.svg", media)).text()
+// The prototype supplies the artwork and simulates the mismatch in metadata.
+const widthMismatchSvg = checkoutSvg.replace(/^(<svg [^>]*?\bwidth=")390"/, (_, prefix: string) =>
+  `${prefix}400"`
+)
 const snapshot = await Bun.file(new URL("./fixtures/snapshot.json", import.meta.url)).text()
 const emptySnapshot = await Bun.file(
   new URL("./fixtures/empty-snapshot.json", import.meta.url)
@@ -35,7 +44,7 @@ async function fileRoutes(folder: URL, prefix: string) {
   )
 }
 
-const index = Bun.file(new URL("index.html", dist))
+const index = Bun.file(dist)
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -49,6 +58,9 @@ const server = Bun.serve({
     },
     ...(await fileRoutes(new URL("assets/", dist), "/assets")),
     ...(await fileRoutes(media, "/api/media")),
+    "/api/media/picture-13.svg": {
+      GET: () => new Response(widthMismatchSvg, { headers: { "content-type": "image/svg+xml" } }),
+    },
   },
   fetch: () => new Response(null, { status: 404 }),
 })
