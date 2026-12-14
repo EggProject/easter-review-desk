@@ -16,7 +16,7 @@ import { makeFixtures } from "./fixtures.ts"
 
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
-const mediaRequest = (folder: string) => Effect.gen(function* () {
+const mediaRequest = Effect.fnUntraced(function* (folder: string) {
   const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(Layer.mergeAll(mediaHandlers(folder), HttpServer.layerServices, BunFileSystem.layer)))
   const web = yield* Effect.acquireRelease(Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })), (server) => Effect.promise(() => server.dispose()))
   return (key: string, range?: string) => web.handler(new Request(`http://localhost/api/media/${key}`, { headers: range === undefined ? {} : { range } }))
