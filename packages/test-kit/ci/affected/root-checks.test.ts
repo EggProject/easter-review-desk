@@ -22,6 +22,8 @@ it.effect("maps changed root files to the checks that read them", () =>
     expect(rootChecks(["scripts/quality/run.ts"])).toEqual(["root-typecheck", "root-lint", "quality"])
     expect(rootChecks(["tsconfig.base.json"])).toEqual(["quality"])
     expect(rootChecks(["eslint.config.mjs"])).toEqual(["quality"])
+    expect(rootChecks(["package.json"])).toEqual(["quality"])
+    expect(rootChecks(["turbo.json"])).toEqual(["ci-affected"])
     expect(rootChecks([".github/workflows/ci.yml"])).toEqual(["ci-affected"])
     expect(rootChecks([".github/scripts/affected/select.ts"])).toEqual(["ci-affected"])
     expect(rootChecks(["docs/prototype/src/index.html"])).toEqual(["prototype"])

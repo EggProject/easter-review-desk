@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { Effect } from "effect"
 
-const workspaceRoot = resolve(import.meta.dirname, "../../../..")
+export const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 export const turboBin = join(workspaceRoot, "node_modules", ".bin", "turbo")
 const selectScript = join(workspaceRoot, ".github", "scripts", "affected", "select.ts")
 
@@ -39,47 +39,74 @@ export function run(
 interface PackageDefinition {
   readonly name: string
   readonly path: string
-  readonly dependencies: readonly string[]
-  readonly devDependencies: readonly string[]
+  readonly scripts: readonly string[]
+  readonly dependencies: Readonly<Record<string, string>>
+  readonly devDependencies: Readonly<Record<string, string>>
 }
 
-const contract = "@easter-review-desk-mcp/contract"
-const markEngine = "@easter-review-desk-mcp/mark-engine"
-const testKit = "@easter-review-desk-mcp/test-kit"
-const web = "@easter-review-desk-mcp/web"
-const server = "@easter-review-desk-mcp/server"
-const mcp = "@easter-review-desk-mcp/mcp"
-const extension = "@easter-review-desk-mcp/extension"
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
 
-const packages: readonly PackageDefinition[] = [
-  { name: contract, path: "packages/contract", dependencies: [], devDependencies: [] },
-  { name: markEngine, path: "packages/mark-engine", dependencies: [], devDependencies: [] },
-  { name: testKit, path: "packages/test-kit", dependencies: [], devDependencies: [] },
-  { name: web, path: "apps/web", dependencies: [contract, markEngine], devDependencies: [] },
-  { name: server, path: "apps/server", dependencies: [contract], devDependencies: [testKit, web] },
-  { name: mcp, path: "apps/mcp", dependencies: [contract], devDependencies: [testKit] },
-  { name: extension, path: "docs/extension/product", dependencies: [contract, markEngine], devDependencies: [] },
-]
+function stringEntries(value: unknown): ReadonlyArray<[string, string]> {
+  if (!isRecord(value)) {
+    return []
+  }
+  return Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+}
+
+function workspaceVersions(value: unknown): Record<string, string> {
+  return Object.fromEntries(stringEntries(value).filter(([, version]) => version.startsWith("workspace:")))
+}
+
+interface RootManifest {
+  readonly workspaces: readonly string[]
+  readonly packageManager: string
+}
+
+function readRootManifest(): RootManifest {
+  const parsed: unknown = JSON.parse(readFileSync(join(workspaceRoot, "package.json"), "utf8"))
+  if (
+    !isRecord(parsed) ||
+    !Array.isArray(parsed.workspaces) ||
+    !parsed.workspaces.every((entry) => typeof entry === "string") ||
+    typeof parsed.packageManager !== "string"
+  ) {
+    throw new Error("the root manifest has no workspace list or package manager")
+  }
+  return { workspaces: parsed.workspaces, packageManager: parsed.packageManager }
+}
+
+function readPackageDefinition(path: string): PackageDefinition {
+  const parsed: unknown = JSON.parse(readFileSync(join(workspaceRoot, path, "package.json"), "utf8"))
+  if (!isRecord(parsed) || typeof parsed.name !== "string" || !isRecord(parsed.scripts)) {
+    throw new Error(`${path}: the manifest has no package name or scripts`)
+  }
+  return {
+    name: parsed.name,
+    path,
+    scripts: Object.keys(parsed.scripts),
+    dependencies: workspaceVersions(parsed.dependencies),
+    devDependencies: workspaceVersions(parsed.devDependencies),
+  }
+}
+
+const rootManifest = readRootManifest()
+
+const packages: readonly PackageDefinition[] = rootManifest.workspaces.map(readPackageDefinition)
 
 export const fixtureWorkspaces: readonly string[] = packages.map((definition) => definition.path)
-
-function dependencyMap(names: readonly string[]): Record<string, string> {
-  return Object.fromEntries(names.map((name) => [name, "workspace:*"]))
-}
 
 function manifestFor(definition: PackageDefinition): unknown {
   return {
     name: definition.name,
     private: true,
-    scripts: {
-      build: `echo build ${definition.name}`,
-      lint: `echo lint ${definition.name}`,
-      test: `echo test ${definition.name}`,
-      typecheck: `echo typecheck ${definition.name}`,
-    },
-    ...(definition.dependencies.length > 0 ? { dependencies: dependencyMap(definition.dependencies) } : {}),
-    ...(definition.devDependencies.length > 0
-      ? { devDependencies: dependencyMap(definition.devDependencies) }
+    scripts: Object.fromEntries(
+      definition.scripts.map((script) => [script, `echo ${script} ${definition.name}`]),
+    ),
+    ...(Object.keys(definition.dependencies).length > 0 ? { dependencies: definition.dependencies } : {}),
+    ...(Object.keys(definition.devDependencies).length > 0
+      ? { devDependencies: definition.devDependencies }
       : {}),
   }
 }
@@ -118,8 +145,8 @@ function createFixture(): Fixture {
     JSON.stringify(
       {
         private: true,
-        packageManager: "bun@1.4.5",
-        workspaces: fixtureWorkspaces,
+        packageManager: rootManifest.packageManager,
+        workspaces: rootManifest.workspaces,
       },
       null,
       2,

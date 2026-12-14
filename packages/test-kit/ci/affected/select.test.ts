@@ -38,23 +38,61 @@ const contractTasks = tasks(
   `${contract}#typecheck`,
   `${extension}#build`,
   `${extension}#lint`,
+  `${extension}#test`,
   `${extension}#typecheck`,
   `${markEngine}#build`,
   `${markEngine}#lint`,
   `${markEngine}#typecheck`,
   `${mcp}#build`,
   `${mcp}#lint`,
+  `${mcp}#test`,
   `${mcp}#typecheck`,
   `${server}#build`,
   `${server}#lint`,
+  `${server}#test`,
   `${server}#typecheck`,
   `${testKit}#build`,
   `${testKit}#lint`,
   `${testKit}#typecheck`,
   `${web}#build`,
   `${web}#lint`,
+  `${web}#test`,
   `${web}#typecheck`,
 )
+
+const testKitTasks = tasks(
+  `${contract}#build`,
+  `${contract}#lint`,
+  `${contract}#typecheck`,
+  `${markEngine}#build`,
+  `${markEngine}#lint`,
+  `${markEngine}#typecheck`,
+  `${mcp}#build`,
+  `${mcp}#lint`,
+  `${mcp}#test`,
+  `${mcp}#typecheck`,
+  `${server}#build`,
+  `${server}#lint`,
+  `${server}#test`,
+  `${server}#typecheck`,
+  `${testKit}#build`,
+  `${testKit}#lint`,
+  `${testKit}#test`,
+  `${testKit}#typecheck`,
+  `${web}#build`,
+  `${web}#lint`,
+  `${web}#typecheck`,
+)
+
+const sampleInputTasks = tasks(
+  `${contract}#build`,
+  `${markEngine}#build`,
+  `${server}#test`,
+  `${testKit}#build`,
+  `${web}#build`,
+)
+
+const allTasks = tasks(...packages.flatMap((name) => [`${name}#build`, `${name}#lint`, `${name}#test`, `${name}#typecheck`]))
 
 const toolchainTasks = tasks(
   ...packages.flatMap((name) => [`${name}#lint`, `${name}#typecheck`]),
@@ -87,7 +125,23 @@ it.effect("selects the contract tasks and its declared consumers for a contract 
     expect(result.checks).toEqual([])
     for (const consumer of [web, server, mcp, extension]) {
       expect(result.tasks).toContain(`${consumer}#build`)
+      expect(result.tasks).toContain(`${consumer}#test`)
     }
+  }), 20_000)
+
+it.effect("selects the consumer tests of the packages that depend on a test-kit change", () =>
+  withFixtureEffect((fixture) => {
+    const base = fixture.head
+    fixture.append("packages/test-kit/src/index.ts", "changed\n")
+    const head = fixture.commit("test-kit change")
+
+    const result = select(fixture.root, [base, head])
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.tasks).toEqual(testKitTasks)
+    expect(result.checks).toEqual([])
+    expect(result.tasks).toContain(`${server}#test`)
+    expect(result.tasks).toContain(`${mcp}#test`)
   }), 20_000)
 
 it.effect("selects the test that reads a changed test input", () =>
@@ -99,7 +153,8 @@ it.effect("selects the test that reads a changed test input", () =>
     const result = select(fixture.root, [base, head])
 
     expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual([`${server}#test`])
+    expect(result.tasks).toEqual(sampleInputTasks)
+    expect(result.tasks).toContain(`${server}#test`)
     expect(result.checks).toEqual(["prototype"])
   }), 20_000)
 
@@ -174,6 +229,35 @@ it.effect("selects the quality probe for a quality script change", () =>
     expect(result.checks).toEqual(["root-typecheck", "root-lint", "quality"])
   }), 20_000)
 
+it.effect("selects the quality check and no package task for a root manifest change", () =>
+  withFixtureEffect((fixture) => {
+    const base = fixture.head
+    fixture.append("package.json", "\n")
+    const head = fixture.commit("root manifest change")
+
+    const result = select(fixture.root, [base, head])
+    const plan = select(fixture.root, ["--plan", base, head])
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.tasks).toEqual([])
+    expect(result.checks).toEqual(["quality"])
+    expect(plan.install).toBe("true")
+    expect(plan.checks).toEqual(["quality"])
+  }), 20_000)
+
+it.effect("selects the selection test and every package task for a task graph change", () =>
+  withFixtureEffect((fixture) => {
+    const base = fixture.head
+    fixture.append("turbo.json", "\n")
+    const head = fixture.commit("task graph change")
+
+    const result = select(fixture.root, [base, head])
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.tasks).toEqual(allTasks)
+    expect(result.checks).toEqual(["ci-affected"])
+  }), 20_000)
+
 it.effect("gives the same task list on a detached head", () =>
   withFixtureEffect((fixture) => {
     const base = fixture.head
@@ -190,17 +274,17 @@ it.effect("gives the same task list on a detached head", () =>
 it.effect("covers the whole change range across several commits", () =>
   withFixtureEffect((fixture) => {
     const base = fixture.head
-    fixture.append("apps/mcp/src/index.ts", "changed\n")
-    fixture.commit("mcp change")
     fixture.append("packages/contract/src/index.ts", "changed\n")
-    const head = fixture.commit("contract change")
+    fixture.commit("contract change")
+    fixture.append("packages/mark-engine/src/index.ts", "changed\n")
+    const head = fixture.commit("mark-engine change")
 
     const result = select(fixture.root, [base, head])
 
     expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(tasks(...contractTasks, `${mcp}#test`))
+    expect(result.tasks).toEqual(tasks(...contractTasks, `${markEngine}#test`))
     expect(result.tasks).toContain(`${mcp}#test`)
-    expect(result.tasks).toContain(`${contract}#test`)
+    expect(result.tasks).toContain(`${markEngine}#test`)
   }), 20_000)
 
 it.effect("stops before selecting on a shallow history", () =>

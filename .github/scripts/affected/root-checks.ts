@@ -30,10 +30,13 @@ export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
       selected.add("root-typecheck")
       selected.add("root-lint")
     }
-    if (under(file, "scripts/quality") || isFile(file, ["tsconfig.base.json", "eslint.config.mjs"])) {
+    // The root manifest holds the entry points the quality probe exercises, and a
+    // task input change of it selects no package task at all.
+    if (under(file, "scripts/quality") || isFile(file, ["package.json", "tsconfig.base.json", "eslint.config.mjs"])) {
       selected.add("quality")
     }
-    if (under(file, ".github/workflows") || under(file, ".github/scripts")) {
+    // The selection tests read the real task graph, so a graph change must rerun them.
+    if (under(file, ".github/workflows") || under(file, ".github/scripts") || isFile(file, ["turbo.json"])) {
       selected.add("ci-affected")
     }
     if (under(file, "docs/prototype")) {
