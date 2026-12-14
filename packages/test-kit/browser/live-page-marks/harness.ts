@@ -214,38 +214,59 @@ export async function samplePicture(
   }
 }
 
+export interface PanelCrop {
+  y: number
+  height: number
+}
+
 export async function composeEvidence(
   context: BrowserContext,
   shots: EvidenceShots,
   panelWidth: number,
   filename: string,
-): Promise<void> {
+  panelCrop?: PanelCrop,
+): Promise<Buffer> {
   const composer = await context.newPage()
   try {
     await composer.setViewportSize({ width: 1400, height: 900 })
     await composer.setContent(
       "<style>html,body{margin:0;background:#dfe4ea;overflow:hidden}body{display:flex;align-items:flex-start;width:1400px;height:900px}" +
-        "img{display:block;height:auto}</style>" +
-        '<img id="page"><img id="panel">',
+        "img{display:block;height:auto}#panel-crop{position:relative;overflow:hidden}</style>" +
+        '<img id="page"><div id="panel-crop"><img id="panel"></div>',
     )
     await composer.evaluate(
-      ({ pageSource, panelSource, width, panel }) => {
+      ({ pageSource, panelSource, width, panel, crop }) => {
         const pageImage = document.querySelector<HTMLImageElement>("#page")
         const panelImage = document.querySelector<HTMLImageElement>("#panel")
-        if (!pageImage || !panelImage) throw new Error("evidence images missing")
+        const panelBox = document.querySelector<HTMLDivElement>("#panel-crop")
+        if (!pageImage || !panelImage || !panelBox) throw new Error("evidence images missing")
         pageImage.src = pageSource
-        pageImage.style.width = `${String(width - panel)}px`
         panelImage.src = panelSource
+        pageImage.style.width = `${String(width - panel)}px`
+        panelBox.style.width = `${String(panel)}px`
+        panelBox.style.height = `${String(crop ? crop.height : 900)}px`
         panelImage.style.width = `${String(panel)}px`
-        panelImage.style.height = "900px"
+        if (crop) {
+          panelImage.style.position = "absolute"
+          panelImage.style.left = "0"
+          panelImage.style.top = `${String(-crop.y)}px`
+        } else {
+          panelImage.style.height = "900px"
+        }
       },
-      { pageSource: dataUrl(shots.page), panelSource: dataUrl(shots.panel), panel: panelWidth, width: 1400 },
+      {
+        pageSource: dataUrl(shots.page),
+        panelSource: dataUrl(shots.panel),
+        panel: panelWidth,
+        width: 1400,
+        crop: panelCrop ?? null,
+      },
     )
     await composer.waitForFunction(() =>
       [...document.images].every((image) => image.complete && image.naturalWidth > 0),
     )
     await mkdir(fileURLToPath(evidence), { recursive: true })
-    await composer.screenshot({ path: fileURLToPath(new URL(filename, evidence)) })
+    return await composer.screenshot({ path: fileURLToPath(new URL(filename, evidence)) })
   } finally {
     await composer.close()
   }

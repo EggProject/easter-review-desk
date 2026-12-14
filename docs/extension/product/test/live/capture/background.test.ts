@@ -33,6 +33,17 @@ it("refuses a capture request that comes from a content script instead of the pa
   expect(captureVisibleTab).not.toHaveBeenCalled()
 })
 
+it("refuses a capture request that comes from the extension's options page", async () => {
+  const { handle, get, captureVisibleTab } = setup()
+  const reply = await handle(
+    { live: "capture", id: "c1", tabId: 12 },
+    { id: "extension-id", url: "chrome-extension://extension-id/options.html" },
+  )
+  expect(reply).toEqual({ live: "refused", id: "c1", reason: "panel" })
+  expect(get).not.toHaveBeenCalled()
+  expect(captureVisibleTab).not.toHaveBeenCalled()
+})
+
 it("ignores a message from another extension and a message that is not a capture request", () => {
   const { handle, captureVisibleTab } = setup()
   expect(handle({ live: "capture", id: "c1", tabId: 12 }, { ...panel, id: "other" })).toBeUndefined()

@@ -137,7 +137,7 @@ it("holds picking input while a live draft waits and resumes on the next marks s
   page.pointer("pointerdown")
   page.pointer("pointerup")
   const waiting = page.pointer("pointerdown")
-  expect(waiting.preventDefault).not.toHaveBeenCalled()
+  expect(waiting.preventDefault).toHaveBeenCalledOnce()
   expect(page.html.setPointerCapture.mock.calls).toEqual([[1]])
 
   page.runFrame()

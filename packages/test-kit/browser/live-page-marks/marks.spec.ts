@@ -71,12 +71,14 @@ async function markElement(
   page: Awaited<ReturnType<typeof startFixturePage>>["page"],
   panel: Awaited<ReturnType<typeof openPanel>>["panel"],
   expected: number,
+  whileWaiting?: () => Promise<void>,
 ) {
   const box = await page.locator("#cart-count").boundingBox()
   if (!box) throw new Error("the cart counter is missing")
   const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
   await markUntil(panel, expected, async () => {
     await page.locator("#cart-count").click()
+    if (whileWaiting) await whileWaiting()
   })
   return {
     left: (box.x / view.width) * 100,
@@ -101,7 +103,13 @@ test("marks the counter by a click and an area by a drag before a note, and keep
         .poll(() => opened.panel.evaluate('document.querySelector(\'button[aria-pressed="true"]\')?.textContent ?? ""'))
         .toBe("Jelölés rajzolása")
 
-      const counter = await markElement(page, opened.panel, 1)
+      const plus = await page.locator("#cart-plus").boundingBox()
+      if (!plus) throw new Error("the cart plus button is missing")
+      const counter = await markElement(page, opened.panel, 1, async () => {
+        expect(await readMarks(opened.panel)).toEqual([])
+        await page.mouse.click(plus.x + plus.width / 2, plus.y + plus.height / 2)
+      })
+      expect(await page.locator("#cart-count").textContent()).toBe("128")
       const first = (await readMarks(opened.panel))[0]
       if (!first) throw new Error("the first mark is missing")
       expect(first).toMatchObject({ kind: "element", note: "", image: true })
@@ -166,9 +174,18 @@ test("marks the counter by a click and an area by a drag before a note, and keep
         String(tabId),
       )
       const secondShots = await evidenceShots(page, opened.panel)
+      const areaCrop = await opened.panel.evaluate<{ y: number; height: number }>(`(() => {
+        const card = document.querySelectorAll('[data-slot="mark"]')[1]
+        if (!card) throw new Error("the area preview is missing")
+        const box = card.getBoundingClientRect()
+        const top = Math.max(0, box.top - 8)
+        const bottom = Math.min(innerHeight, box.bottom + 8)
+        return { y: top, height: bottom - top }
+      })()`)
       await composeEvidence(loaded.context, firstShots, 360, "live-page-element.png")
-      await composeEvidence(loaded.context, secondShots, 360, "live-page-area.png")
-      await composeEvidence(loaded.context, secondShots, 360, "side-panel-marks.png")
+      const areaShot = await composeEvidence(loaded.context, secondShots, 360, "live-page-area.png", areaCrop)
+      const marksShot = await composeEvidence(loaded.context, secondShots, 360, "side-panel-marks.png")
+      expect(areaShot.equals(marksShot)).toBe(false)
       const border = await samplePicture(loaded.context, secondShots.page, [
         { x: drag.x + 10, y: drag.y + 1 },
         { x: drag.x + 10, y: drag.y + 10 },

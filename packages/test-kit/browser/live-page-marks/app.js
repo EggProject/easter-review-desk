@@ -8,3 +8,12 @@ if (counter) {
     document.body.dataset.cartClicks = String(clicks)
   })
 }
+
+const plus = document.querySelector("#cart-plus")
+if (counter && plus) {
+  let count = Number(counter.textContent ?? "0")
+  plus.addEventListener("click", () => {
+    count += 1
+    counter.textContent = String(count)
+  })
+}

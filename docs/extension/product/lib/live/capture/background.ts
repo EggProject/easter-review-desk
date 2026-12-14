@@ -42,7 +42,7 @@ export function createLiveCaptureHandler(browser: LiveCaptureBrowser) {
   function fromPanel(sender: LiveSender): boolean {
     return sender.id === browser.runtime.id &&
       sender.tab === undefined &&
-      (sender.url?.startsWith(browser.runtime.getURL("")) ?? false)
+      sender.url === browser.runtime.getURL("sidepanel.html")
   }
 
   return (value: unknown, sender: LiveSender): Promise<CaptureReply> | undefined => {

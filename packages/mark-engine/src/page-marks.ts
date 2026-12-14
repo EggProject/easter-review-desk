@@ -298,10 +298,10 @@ export function pageMarks(
   }
   function input(event: Event) {
     if (!picking || !event.isTrusted || !currentBody()) return
-    if (pendingDraft) return
     if (event instanceof KeyboardEvent && !key(event)) return
     event.preventDefault()
     event.stopImmediatePropagation()
+    if (pendingDraft) return
     if (!(event instanceof PointerEvent)) return
     if (drag && drag.id !== event.pointerId) return
     if (event.type === "pointerdown") {
