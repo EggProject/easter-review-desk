@@ -55,9 +55,6 @@ let deskUrl: string
 let golden: PrototypeGolden
 let instant: string
 
-// The frame probe needs Chrome's native scrollbar paint in headless mode.
-test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
-
 test.beforeAll(async () => {
   buildWeb()
   service = await startService("packages/test-kit/fixtures/prototype/serve.ts")
