@@ -33,8 +33,8 @@ import {
 import { useDesk } from "@/lib/desk-context"
 import { waitingLabel } from "@/lib/review-logic"
 import type { Review } from "@/lib/types"
+import { refusalError } from "./refusal-error"
 import { outcomeLabel } from "./review-decision"
-import { refusalError } from "./use-record-decision"
 
 const decodeComment = Schema.decodeUnknownSync(Comment)
 

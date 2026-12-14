@@ -196,13 +196,14 @@ function DecisionForm({ review }: { review: Review }) {
   return (
     <FieldGroup>
       {review.options.length > 0 && <ReviewOptions options={review.options} />}
-      <Field>
+      <Field data-disabled={sending}>
         <FieldLabel htmlFor={noteId}>
           Megjegyzés vagy kért változtatás
         </FieldLabel>
         <Textarea
           id={noteId}
           value={note}
+          disabled={sending}
           onChange={(event) => {
             setNote(event.target.value)
           }}

@@ -1,31 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { DecisionRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
 import { sortReviews } from "@/lib/review-logic"
 import type { DeskState, Screen } from "@/lib/types"
+import { refusalError } from "./refusal-error"
 
 const decodeDecision = Schema.decodeUnknownSync(Decision)
-const decodeRefused = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Refused)
-)
-
-export async function refusalError(
-  subject: "decision" | "comment",
-  response: Response
-): Promise<Error> {
-  const refused = decodeRefused(await response.text())
-  const reason = Option.isSome(refused) ? refused.value.reason : undefined
-  const detail =
-    reason === undefined
-      ? String(response.status)
-      : `${reason} (${String(response.status)})`
-  return new Error(`The ${subject} was refused: ${detail}`)
-}
 
 async function postDecision(
   reviewId: string,

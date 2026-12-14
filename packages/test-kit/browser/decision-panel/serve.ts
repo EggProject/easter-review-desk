@@ -170,6 +170,7 @@ async function forward(request: Request): Promise<Response> {
 
 const refusedDecisionIds = new Set<string>()
 const refusedCommentIds = new Set<string>()
+const refusedHeldDecisionIds = new Set<string>()
 const unreadableDecisionIds = new Set<string>()
 const unreadableCommentIds = new Set<string>()
 let heldCommentReleased = false
@@ -247,7 +248,13 @@ async function handleFetch(request: Request): Promise<Response> {
         )
         if (refusal !== undefined) return refusal
       }
-      if (reviewId === itemId("r-held-decision")) await holdDecision()
+      if (reviewId === itemId("r-held-decision")) {
+        await holdDecision()
+        const refusal = refuseOnce(refusedHeldDecisionIds, reviewId, () =>
+          Response.json({ _tag: "Refused", reason: "status" }, { status: 409 })
+        )
+        if (refusal !== undefined) return refusal
+      }
     }
     if (match[2] === "comments") {
       if (reviewId === itemId("r-refusal-comment")) {

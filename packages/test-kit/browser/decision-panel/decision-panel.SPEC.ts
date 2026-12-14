@@ -403,6 +403,8 @@ test("shows a red toast with the server message and keeps the decision note when
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveClass(/text-destructive/)
   await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("The decision was refused: status (409)")
   await expect(noteField(page)).toHaveValue(note)
+  await expect(toast).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: join(evidenceFolder, "refusal-toast.png"), animations: "disabled" })
   await expect(noteField(page)).toBeEnabled()
   await expect(acceptButton(page)).toBeEnabled()
   await expect(changesButton(page)).toBeEnabled()
@@ -506,10 +508,11 @@ test("falls back to the HTTP status when the refused comment body is unreadable"
   await expect(send).toBeEnabled()
 })
 
-test("disables the three decision buttons while the decision request is held open", async ({ page }) => {
+test("disables the decision note and the three buttons while the decision request is held open, then re-enables them on refusal", async ({ page }) => {
   await open(page, "r-held-decision", "heldDecision")
   const note = "Az árnyék maradjon a kártyán."
   await noteField(page).fill(note)
+  await expect(noteField(page)).toBeEnabled()
   await expect(acceptButton(page)).toBeEnabled()
   await expect(changesButton(page)).toBeEnabled()
   await expect(rejectButton(page)).toBeEnabled()
@@ -532,6 +535,8 @@ test("disables the three decision buttons while the decision request is held ope
     return await response.text()
   }).toBe("held")
 
+  await expect(noteField(page)).toBeDisabled()
+  await expect(noteField(page)).toHaveValue(note)
   await expect(acceptButton(page)).toBeDisabled()
   await expect(changesButton(page)).toBeDisabled()
   await expect(rejectButton(page)).toBeDisabled()
@@ -546,8 +551,29 @@ test("disables the three decision buttons while the decision request is held ope
   })
   expect(release.ok).toBe(true)
   const answer = await posted
-  expect(answer.ok()).toBe(true)
-  const saved: unknown = await answer.json()
+  expect(answer.status()).toBe(409)
+  const toast = page.locator('[data-slot="toast"]')
+  await expect(toast).toBeVisible()
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("The decision was refused: status (409)")
+  await expect(noteField(page)).toBeEnabled()
+  await expect(noteField(page)).toHaveValue(note)
+  await expect(acceptButton(page)).toBeEnabled()
+  await expect(changesButton(page)).toBeEnabled()
+  await expect(rejectButton(page)).toBeEnabled()
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-held-decision"))
+  const refusedState = await storedState("r-held-decision")
+  expect(readString(refusedState, "status")).toBe("waiting-user")
+  expect(readArray(refusedState, "decisions")).toHaveLength(0)
+
+  const retried = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/decisions")
+  )
+  await acceptButton(page).click()
+  const retryAnswer = await retried
+  expect(retryAnswer.ok()).toBe(true)
+  const saved: unknown = await retryAnswer.json()
   expect(readString(saved, "outcome")).toBe("accepted")
   expect(readString(saved, "note")).toBe(note)
 
