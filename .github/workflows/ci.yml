@@ -64,8 +64,21 @@ jobs:
           echo "install=$install" >> "$GITHUB_OUTPUT"
           echo "checks=$checks" >> "$GITHUB_OUTPUT"
 
+      - name: Select browser tasks
+        id: browser
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          plan="$(bun run .github/scripts/browser/select.ts "$BASE" "$HEAD")"
+          printf '%s\n' "$plan"
+          tasks="$(printf '%s\n' "$plan" | sed -n 's/^task //p' | paste -sd' ' -)"
+          verify="$(printf '%s\n' "$plan" | sed -n 's/^verify //p')"
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          echo "verify=$verify" >> "$GITHUB_OUTPUT"
+
       - name: Install the dependencies
-        if: steps.plan.outputs.install == 'true'
+        if: steps.plan.outputs.install == 'true' || steps.browser.outputs.tasks != '' || steps.browser.outputs.verify == 'true'
         run: bun install --frozen-lockfile
 
       - name: Check pull request commits
@@ -111,3 +124,32 @@ jobs:
       - name: Run the affected root checks
         if: steps.plan.outputs.checks != ''
         run: bun run .github/scripts/check/run.ts ${{ steps.plan.outputs.checks }}
+
+      - name: Verify the browser selection
+        if: steps.browser.outputs.verify == 'true' && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk-mcp/test-kit#test ')
+        working-directory: packages/test-kit
+        run: bun run test:ci-browser
+
+      - name: Prepare pinned Chrome and run selected browser tasks
+        id: run_browser
+        if: steps.browser.outputs.tasks != ''
+        env:
+          BROWSER_TASKS: ${{ steps.browser.outputs.tasks }}
+        run: |
+          read -r -a tasks <<< "$BROWSER_TASKS"
+          filters=()
+          for task in "${tasks[@]:1}"; do
+            filters+=("browser/$task/")
+          done
+          bun run browser "${tasks[0]}" "${filters[@]}" --update-snapshots=none --trace retain-on-failure --output /repo/browser-results
+
+      - name: Upload browser traces and picture differences
+        if: failure() && steps.run_browser.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-browser-failures
+          path: |
+            browser-results/**/trace.zip
+            browser-results/**/*-diff.png
+          if-no-files-found: warn
+          overwrite: true
