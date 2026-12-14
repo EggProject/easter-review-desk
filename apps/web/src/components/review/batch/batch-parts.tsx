@@ -49,13 +49,13 @@ export function BatchToolbar({
         disabled={disabled}
         value={[String(width)]}
         onValueChange={(value) => {
-          if (value.length)
+          if (!disabled && value.length)
             onWidth(value[0] === "all" ? "all" : Number(value[0]))
         }}
       >
-        <ToggleGroupItem value="all">Mind</ToggleGroupItem>
+        <ToggleGroupItem value="all" disabled={disabled}>Mind</ToggleGroupItem>
         {batchWidths(review).map((item) => (
-          <ToggleGroupItem key={item} value={String(item)}>
+          <ToggleGroupItem key={item} value={String(item)} disabled={disabled}>
             {item} px
           </ToggleGroupItem>
         ))}

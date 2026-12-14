@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import { useBatchDetail } from "@/components/review/batch/batch-detail"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
 import {
   useBatchFrames,
@@ -11,7 +12,7 @@ import { useMaximized } from "@/components/review/review-maximized"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { batchChrome, type BatchReview } from "@/lib/batch-view"
+import { batchChrome, nextOpenFrameId, type BatchReview } from "@/lib/batch-view"
 
 /**
  * The editor place of the batch screen: the draft state of its middle editor and the content it
@@ -24,7 +25,7 @@ export interface BatchEditorPlace {
   /** Ends the half-written work, freeing the editor for another picture. */
   close: () => void
   /** The editor content of one picture: the picture with its marks, its buttons and its note field. */
-  content: (frame: Frame) => ReactNode
+  content: (frame: Frame, access: { focus: () => void; advance: () => void }) => ReactNode
 }
 
 export function BatchScreen({
@@ -33,9 +34,24 @@ export function BatchScreen({
   panel,
 }: {
   review: BatchReview
-  editor: BatchEditorPlace
+  editor?: BatchEditorPlace
   /** The right panel content of the batch, supplied by its caller. */
-  panel: ReactNode
+  panel?: ReactNode
+}) {
+  return editor
+    ? <BatchViewer review={review} editor={editor} panel={panel} />
+    : <BatchWithDetail key={review.id} review={review} panel={panel} />
+}
+
+function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: ReactNode }) {
+  const editor = useBatchDetail(review)
+  return <BatchViewer review={editor.review} editor={editor} panel={panel} />
+}
+
+function BatchViewer({ review, editor, panel }: {
+  review: BatchReview
+  editor: BatchEditorPlace
+  panel?: ReactNode
 }) {
   const focus = useRef<HTMLDivElement>(null)
   const batch = useBatchFrames(review, editor.draft)
@@ -90,6 +106,9 @@ function BatchLayout({
   select: (id: string) => void
   focus: RefObject<HTMLDivElement | null>
 }) {
+  function focusDetail() {
+    focus.current?.focus()
+  }
   // The prototype's cancel: the half-written work ends and the focus returns to the picture detail.
   useScreenKeys(
     batch.free
@@ -138,7 +157,15 @@ function BatchLayout({
         data-batch-detail
         className="min-w-0 p-1 pr-3 outline-none"
       >
-        {batch.selected && editor.content(batch.selected)}
+        {batch.selected && editor.content(batch.selected, {
+          focus: focusDetail,
+          advance: () => {
+            const id = batch.selected?.id
+            const next = id && nextOpenFrameId(batch.frames, id)
+            if (next) select(next)
+            else focusDetail()
+          },
+        })}
       </div>
     </ScrollArea>
   )

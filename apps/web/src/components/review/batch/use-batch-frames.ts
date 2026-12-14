@@ -13,7 +13,7 @@ export function useBatchFrames(review: BatchReview, draft: BatchEditorDraft) {
   const [width, setWidth] = useState<number | "all">("all")
   const [selectedId, setSelectedId] = useState<string>()
   const frames = visibleFrames(review, width)
-  const selected = selectedFrame(frames, selectedId)
+  const selected = selectedFrame(frames, draft?.frameId ?? selectedId)
   // The picture in the editor is held by its id. Chosen by the fallback only, it would give its place
   // to the next open picture the moment it gets a verdict, under the person's hands.
   if (selected && selected.id !== selectedId) setSelectedId(selected.id)
