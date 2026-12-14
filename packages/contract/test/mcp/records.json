@@ -1,0 +1,407 @@
+{
+  "intake": {
+    "first": {
+      "id": "r-round",
+      "title": "Kosár gomb",
+      "question": "Maradjon a rövidebb felirat?",
+      "issueKey": "",
+      "sessionId": "session-a",
+      "page": "",
+      "tags": [],
+      "status": "waiting-user",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "rounds": [
+        {
+          "n": 1,
+          "summary": "",
+          "at": "2026-03-01T10:00:00Z"
+        }
+      ],
+      "options": [],
+      "markers": [],
+      "comments": [],
+      "kind": "text",
+      "before": {
+        "label": "Régi",
+        "text": "Kosár megtekintése"
+      },
+      "after": {
+        "label": "Új",
+        "text": "Kosár"
+      }
+    },
+    "second": {
+      "id": "r-round",
+      "title": "Kosár gomb",
+      "question": "Maradjon a rövidebb felirat?",
+      "issueKey": "",
+      "sessionId": "session-a",
+      "page": "",
+      "tags": [],
+      "status": "waiting-user",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "rounds": [
+        {
+          "n": 1,
+          "summary": "",
+          "at": "2026-03-01T10:00:00Z"
+        },
+        {
+          "n": 2,
+          "summary": "A felirat rövidebb.",
+          "at": "2026-03-02T10:00:00Z"
+        }
+      ],
+      "options": [],
+      "markers": [],
+      "comments": [],
+      "kind": "text",
+      "before": {
+        "label": "Régi",
+        "text": "Kosár megtekintése"
+      },
+      "after": {
+        "label": "Új",
+        "text": "Kosár"
+      }
+    }
+  },
+  "annotate": {
+    "round": 1,
+    "comment": "A felirat rövidebb.",
+    "sideMark": {
+      "n": 1,
+      "note": "Itt nézd a gombot.",
+      "sideId": "a",
+      "width": 390,
+      "x": 0,
+      "y": 0.25,
+      "w": 1,
+      "h": 0.5,
+      "color": "blue"
+    },
+    "textMark": {
+      "n": 2,
+      "note": "Röviden.",
+      "passage": {
+        "side": "before",
+        "quote": "Kosár"
+      }
+    },
+    "videoMark": {
+      "n": 3,
+      "note": "Itt indul.",
+      "time": 2
+    },
+    "htmlMark": {
+      "n": 4,
+      "note": "Itt nézd a gombot.",
+      "optionId": "second",
+      "anchor": {
+        "selector": "#row-apron"
+      },
+      "color": "purple",
+      "x": 0,
+      "y": 0.25,
+      "w": 1,
+      "h": 0.5
+    },
+    "firstOption": {
+      "optionId": "first",
+      "selector": "#row-apron",
+      "markers": []
+    },
+    "secondOption": {
+      "optionId": "second",
+      "selector": "#row-apron",
+      "markers": [
+        {
+          "n": 4,
+          "note": "Itt nézd a gombot.",
+          "optionId": "second",
+          "anchor": {
+            "selector": "#row-apron"
+          },
+          "color": "purple",
+          "x": 0,
+          "y": 0.25,
+          "w": 1,
+          "h": 0.5
+        }
+      ]
+    }
+  },
+  "withdrawal": {
+    "before": {
+      "id": "r-withdraw",
+      "status": "waiting-user",
+      "rounds": [
+        {
+          "n": 1,
+          "summary": "",
+          "at": "2026-03-01T10:00:00Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "decision-both",
+          "outcome": "accepted",
+          "optionLabel": "Marad",
+          "note": "Mehet.",
+          "reviewTitle": "Elrendezés",
+          "at": "2026-03-02T10:00:00Z"
+        }
+      ]
+    },
+    "after": {
+      "id": "r-withdraw",
+      "status": "superseded",
+      "rounds": [
+        {
+          "n": 1,
+          "summary": "",
+          "at": "2026-03-01T10:00:00Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "decision-both",
+          "outcome": "accepted",
+          "optionLabel": "Marad",
+          "note": "Mehet.",
+          "reviewTitle": "Elrendezés",
+          "at": "2026-03-02T10:00:00Z"
+        }
+      ]
+    }
+  },
+  "cancellationReadback": {
+    "content": [],
+    "structuredContent": {
+      "status": "waiting-user",
+      "comments": []
+    }
+  },
+  "media": {
+    "local": {
+      "path": "/tmp/menu.png",
+      "bytes": 2000000
+    },
+    "singleZip": {
+      "path": "/tmp/menu.zip",
+      "entries": [
+        {
+          "path": "menu/390.png",
+          "bytes": 2000001,
+          "width": 390
+        }
+      ]
+    },
+    "pairZip": {
+      "path": "/tmp/pair.zip",
+      "entries": [
+        {
+          "path": "regi/390.png",
+          "width": 390,
+          "hash": "c00f27970f4b92306d18450a253971f0a3f80192e8270efc750dbdb6dfaea67d"
+        },
+        {
+          "path": "uj/1280.png",
+          "width": 1280,
+          "hash": "960f4784be5c24983cf8b0135a7145fe5d009e4e61561ccf754b66d701e3eb0db"
+        }
+      ]
+    },
+    "missingMedia": {
+      "path": "regi/391.png",
+      "reason": "a megnevezett fájl hiányzik a ZIP-ből."
+    },
+    "widthMismatch": {
+      "declared": 320,
+      "warning": "320-nak jelölve, 400 képpontnak mérve"
+    }
+  },
+  "crop": {
+    "path": "/tmp/review-crops/image.png",
+    "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII="
+  },
+  "searches": {
+    "match": {
+      "title": "Elrendezés",
+      "question": "Maradjon a rövidebb felirat?",
+      "kind": "text",
+      "before": {
+        "label": "Régi",
+        "text": "Kosár megtekintése"
+      },
+      "after": {
+        "label": "Új",
+        "text": "Kosár"
+      },
+      "page": "Termékkártya",
+      "issue": "SHOP-101"
+    },
+    "records": [
+      {
+        "page": "Kosár",
+        "issue": "SHOP-100",
+        "decision": {
+          "id": "decision-early",
+          "outcome": "rejected",
+          "optionLabel": "Marad",
+          "note": "Mehet.",
+          "reviewTitle": "Elrendezés",
+          "at": "2026-03-01T10:00:00Z"
+        }
+      },
+      {
+        "page": "Termékkártya",
+        "issue": "SHOP-101",
+        "decision": {
+          "id": "decision-match",
+          "outcome": "accepted",
+          "optionLabel": "Marad",
+          "note": "Mehet.",
+          "reviewTitle": "Elrendezés",
+          "at": "2026-03-02T10:00:00Z"
+        }
+      },
+      {
+        "page": "Fizetés",
+        "issue": "SHOP-102",
+        "decision": {
+          "id": "decision-late",
+          "outcome": "accepted-with-changes",
+          "optionLabel": "Marad",
+          "note": "Mehet.",
+          "reviewTitle": "Elrendezés",
+          "at": "2026-03-03T10:00:00Z"
+        }
+      }
+    ]
+  },
+  "assignments": {
+    "unassigned": [
+      {
+        "id": "sub-a",
+        "pageUrl": "https://example.com/sub-a",
+        "pageTitle": "Kosár",
+        "sentAt": "2026-03-02T10:00:00Z",
+        "marks": [
+          {
+            "note": "A kosár ikon.",
+            "picture": {
+              "src": "/tmp/review-crops/sub-a.png"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sub-b",
+        "pageUrl": "https://example.com/sub-b",
+        "pageTitle": "Termék",
+        "sentAt": "2026-03-02T10:00:00Z",
+        "marks": [
+          {
+            "note": "A kosár ikon.",
+            "picture": {
+              "src": "/tmp/review-crops/sub-b.png"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sub-c",
+        "pageUrl": "https://example.com/sub-c",
+        "pageTitle": "Fizetés",
+        "sentAt": "2026-03-02T10:00:00Z",
+        "marks": [
+          {
+            "note": "A kosár ikon.",
+            "picture": {
+              "src": "/tmp/review-crops/sub-c.png"
+            }
+          }
+        ]
+      }
+    ],
+    "assigned": [
+      {
+        "id": "sub-a",
+        "pageUrl": "https://example.com/sub-a",
+        "pageTitle": "Kosár",
+        "sentAt": "2026-03-02T10:00:00Z",
+        "marks": [
+          {
+            "note": "A kosár ikon.",
+            "picture": {
+              "src": "/tmp/review-crops/sub-a.png"
+            }
+          }
+        ],
+        "sessionId": "session-a",
+        "issueKey": "SHOP-101"
+      },
+      {
+        "id": "sub-b",
+        "pageUrl": "https://example.com/sub-b",
+        "pageTitle": "Termék",
+        "sentAt": "2026-03-02T10:00:00Z",
+        "marks": [
+          {
+            "note": "A kosár ikon.",
+            "picture": {
+              "src": "/tmp/review-crops/sub-b.png"
+            }
+          }
+        ],
+        "sessionId": "session-a"
+      },
+      {
+        "id": "sub-c",
+        "pageUrl": "https://example.com/sub-c",
+        "pageTitle": "Fizetés",
+        "sentAt": "2026-03-02T10:00:00Z",
+        "marks": [
+          {
+            "note": "A kosár ikon.",
+            "picture": {
+              "src": "/tmp/review-crops/sub-c.png"
+            }
+          }
+        ],
+        "issueKey": "SHOP-101"
+      }
+    ],
+    "alreadyAssignedAfter": {
+      "id": "sub-a",
+      "pageUrl": "https://example.com/sub-a",
+      "pageTitle": "Kosár",
+      "sentAt": "2026-03-02T10:00:00Z",
+      "marks": [
+        {
+          "note": "A kosár ikon.",
+          "picture": {
+            "src": "/tmp/review-crops/sub-a.png"
+          }
+        }
+      ],
+      "sessionId": "session-a",
+      "issueKey": "SHOP-101"
+    },
+    "withoutTargetAfter": {
+      "id": "sub-a",
+      "pageUrl": "https://example.com/sub-a",
+      "pageTitle": "Kosár",
+      "sentAt": "2026-03-02T10:00:00Z",
+      "marks": [
+        {
+          "note": "A kosár ikon.",
+          "picture": {
+            "src": "/tmp/review-crops/sub-a.png"
+          }
+        }
+      ]
+    }
+  }
+}

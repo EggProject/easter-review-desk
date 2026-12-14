@@ -1,0 +1,347 @@
+{
+  "withdrawalWorking": {"resultType":"task","status":"working","statusMessage":"Visszavont tétel","taskId":"task-withdraw","createdAt":"2026-03-01T10:00:00Z","lastUpdatedAt":"2026-03-01T10:00:00Z","ttlMs":null,"pollIntervalMs":30000},
+  "cancelledWorking": {"resultType":"task","status":"working","statusMessage":"Kosár gomb","taskId":"task-stop","createdAt":"2026-03-01T10:00:00Z","lastUpdatedAt":"2026-03-01T10:00:00Z","ttlMs":null,"pollIntervalMs":30000},
+  "decision": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-image",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "statusMessage": "Döntés mentve.",
+      "result": {
+        "content": [
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          }
+        ],
+        "structuredContent": {
+          "decisionId": "decision-image",
+          "outcome": "accepted-with-changes",
+          "optionId": "choose",
+          "note": "Maradjon ott.",
+          "markers": [
+            {
+              "n": 1,
+              "note": "Itt nézd a gombot.",
+              "sideId": "a",
+              "width": 390,
+              "x": 0,
+              "y": 0.25,
+              "w": 1,
+              "h": 0.5,
+              "color": "blue",
+              "cropPath": "/tmp/review-crops/image.png"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "comment": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-comment",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "result": {
+        "content": [],
+        "structuredContent": {
+          "status": "waiting-user",
+          "comments": [
+            "Miért került lejjebb?"
+          ]
+        }
+      }
+    }
+  },
+  "withdrawal": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-withdraw",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "result": {
+        "content": [],
+        "structuredContent": {
+          "status": "superseded",
+          "comments": []
+        }
+      }
+    }
+  },
+  "cancelled": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-stop",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "cancelled",
+      "statusMessage": "Leállítva."
+    }
+  },
+  "cancelAck": {
+    "jsonrpc": "2.0",
+    "id": "cancel-request",
+    "result": {
+      "resultType": "complete"
+    }
+  },
+  "roundFirst": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-round-1",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "result": {
+        "content": [],
+        "structuredContent": {
+          "status": "waiting-user",
+          "comments": []
+        }
+      }
+    }
+  },
+  "roundSecondWorking": {
+    "resultType": "task",
+    "status": "working",
+    "statusMessage": "Kosár gomb",
+    "taskId": "task-round-2",
+    "createdAt": "2026-03-02T10:00:00Z",
+    "lastUpdatedAt": "2026-03-02T10:00:00Z",
+    "ttlMs": null,
+    "pollIntervalMs": 30000
+  },
+  "roundSecond": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-round-2",
+      "createdAt": "2026-03-02T10:00:00Z",
+      "lastUpdatedAt": "2026-03-03T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "result": {
+        "content": [],
+        "structuredContent": {
+          "decisionId": "decision-round-2",
+          "outcome": "accepted",
+          "note": "Most jó.",
+          "markers": [
+            {
+              "n": 2,
+              "note": "Röviden.",
+              "passage": {
+                "side": "before",
+                "quote": "Kosár",
+                "start": 0,
+                "end": 5
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "roundFirstAgain": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-round-1",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "result": {
+        "content": [],
+        "structuredContent": {
+          "status": "waiting-user",
+          "comments": []
+        }
+      }
+    }
+  },
+  "htmlOption": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": {
+      "resultType": "complete",
+      "taskId": "task-html",
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastUpdatedAt": "2026-03-02T10:00:00Z",
+      "ttlMs": null,
+      "pollIntervalMs": 30000,
+      "status": "completed",
+      "result": {
+        "content": [],
+        "structuredContent": {
+          "decisionId": "decision-html",
+          "outcome": "accepted",
+          "optionId": "second",
+          "note": "Így marad.",
+          "markers": [
+            {
+              "n": 4,
+              "note": "Itt nézd a gombot.",
+              "optionId": "second",
+              "anchor": {
+                "selector": "#row-apron",
+                "text": "Kosár"
+              },
+              "color": "purple",
+              "width": 320,
+              "picture": {
+                "src": "/tmp/review-crops/html.png",
+                "x": 0,
+                "y": 0.25,
+                "w": 1,
+                "h": 0.5
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "invalidWithdrawal": [
+    {
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "resultType": "complete",
+          "taskId": "task-withdraw",
+          "createdAt": "2026-03-01T10:00:00Z",
+          "lastUpdatedAt": "2026-03-02T10:00:00Z",
+          "ttlMs": null,
+          "pollIntervalMs": 30000,
+          "status": "completed",
+          "result": {
+            "content": [],
+            "structuredContent": {
+              "comments": []
+            }
+          }
+        }
+      },
+      "path": [
+        "result",
+        "result",
+        "structuredContent",
+        "status"
+      ]
+    },
+    {
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "resultType": "complete",
+          "taskId": "task-withdraw",
+          "createdAt": "2026-03-01T10:00:00Z",
+          "lastUpdatedAt": "2026-03-02T10:00:00Z",
+          "ttlMs": null,
+          "pollIntervalMs": 30000,
+          "status": "completed",
+          "result": {
+            "content": [],
+            "structuredContent": {
+              "status": "superseded"
+            }
+          }
+        }
+      },
+      "path": [
+        "result",
+        "result",
+        "structuredContent",
+        "comments"
+      ]
+    },
+    {
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "resultType": "complete",
+          "taskId": "task-withdraw",
+          "createdAt": "2026-03-01T10:00:00Z",
+          "lastUpdatedAt": "2026-03-02T10:00:00Z",
+          "ttlMs": null,
+          "pollIntervalMs": 30000,
+          "status": "completed",
+          "result": {
+            "content": [],
+            "structuredContent": {
+              "status": 42,
+              "comments": []
+            }
+          }
+        }
+      },
+      "path": [
+        "result",
+        "result",
+        "structuredContent",
+        "status"
+      ]
+    },
+    {
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "resultType": "complete",
+          "taskId": "task-withdraw",
+          "createdAt": "2026-03-01T10:00:00Z",
+          "lastUpdatedAt": "2026-03-02T10:00:00Z",
+          "ttlMs": null,
+          "pollIntervalMs": 30000,
+          "status": "completed",
+          "result": {
+            "content": [],
+            "structuredContent": {
+              "status": "superseded",
+              "comments": "üres"
+            }
+          }
+        }
+      },
+      "path": [
+        "result",
+        "result",
+        "structuredContent",
+        "comments"
+      ]
+    }
+  ]
+}
