@@ -1,0 +1,140 @@
+import { readFileSync } from "node:fs"
+import { expect, it } from "@effect/vitest"
+import { JsonPointer, Predicate } from "effect"
+import { HttpApi, HttpApiSchema, OpenApi } from "effect/http-api"
+import { ReviewDeskApi } from "../../src/http/api.ts"
+import { serializeOpenApi } from "../../src/openapi/serialize.ts"
+
+const expectedRoutes = [
+  "GET /api/events",
+  "GET /api/media/{key}",
+  "POST /api/reviews",
+  "GET /api/reviews/{reviewId}",
+  "POST /api/reviews/{reviewId}/comments",
+  "POST /api/reviews/{reviewId}/decisions",
+  "PATCH /api/reviews/{reviewId}/frames/{frameId}",
+  "POST /api/reviews/{reviewId}/markers",
+  "DELETE /api/reviews/{reviewId}/markers/{markerId}",
+  "PATCH /api/reviews/{reviewId}/markers/{markerId}",
+  "POST /api/reviews/{reviewId}/withdrawal",
+  "POST /api/sessions",
+  "GET /api/sessions/{sessionId}",
+  "POST /api/submissions",
+  "PATCH /api/submissions/{submissionId}/assignment",
+  "POST /api/tasks",
+  "GET /api/tasks/{taskId}",
+]
+
+const methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const
+
+it("matches the checked-in bytes and declares OpenAPI 3.1", () => {
+  const document = OpenApi.fromApi(ReviewDeskApi)
+  expect(document.openapi).toBe("3.1.0")
+  const checkedIn = readFileSync(new URL("../../openapi.json", import.meta.url))
+  expect(Buffer.from(serializeOpenApi(document))).toEqual(checkedIn)
+})
+
+it("lists every declared method and route once with its request and response media types", () => {
+  const document = OpenApi.fromApi(ReviewDeskApi)
+  const actual = Object.entries(document.paths).flatMap(([path, item]) =>
+    Object.keys(item).map((method) => `${method.toUpperCase()} ${path}`),
+  )
+  expect(actual.sort()).toStrictEqual([...expectedRoutes].sort())
+
+  const declared: Array<string> = []
+  HttpApi.reflect(ReviewDeskApi, {
+    onGroup() {},
+    onEndpoint({ group, endpoint, successes, errors }) {
+      const path = endpoint.path.replace(/:(\w+)/g, "{$1}")
+      const route = `${endpoint.method} ${path}`
+      declared.push(route)
+      const method = methods.find((key) => key.toUpperCase() === endpoint.method)
+      const operation = method === undefined ? undefined : document.paths[path]?.[method]
+      expect(operation?.operationId, route).toBe(`${group.identifier}.${endpoint.identifier}`)
+      expect(Object.keys(operation?.requestBody?.content ?? {}).sort(), route).toStrictEqual(
+        Array.from(endpoint.payload.values(), ({ encoding }) => encoding.contentType).sort(),
+      )
+      const responses = Object.fromEntries(Object.entries(operation?.responses ?? {})
+        .map(([status, response]) => [status, Object.keys(response.content ?? {}).sort()]))
+      const expectedResponses = Object.fromEntries([...successes, ...errors].map(([status, schemas]) => {
+        const contentTypes = schemas.flatMap((schema) => {
+          const body = HttpApiSchema.isWithHeaders(schema) ? schema.schema : schema
+          return HttpApiSchema.isNoContent(body.ast) ? [] : [HttpApiSchema.getResponseEncodingSchema(schema).contentType]
+        })
+        return [status, [...new Set(contentTypes)].sort()]
+      }))
+      // Reflection groups buffered responses by status and leaves stream schemas on the endpoint.
+      if (route === "GET /api/events") {
+        const streamTypes = Array.from(endpoint.success, (schema) =>
+          Predicate.hasProperty(schema, "contentTypes") ? schema.contentTypes : undefined,
+        )
+        expect(streamTypes).toStrictEqual([["text/event-stream"]])
+        expectedResponses[200] = ["text/event-stream"]
+      }
+      expect(responses, route).toStrictEqual(expectedResponses)
+    },
+  })
+  expect(declared.sort()).toStrictEqual([...expectedRoutes].sort())
+})
+
+it("describes multipart uploads, binary media and the event stream", () => {
+  const { paths } = OpenApi.fromApi(ReviewDeskApi)
+  const upload = paths["/api/reviews"]?.post?.requestBody?.content["multipart/form-data"]
+  expect(upload?.schema).toMatchObject({
+    type: "object",
+    properties: { file: { anyOf: [{ type: "string", format: "binary" }, { type: "null" }] } },
+    required: ["meta"],
+  })
+  const media = paths["/api/media/{key}"]?.get?.responses
+  for (const status of [200, 206]) {
+    expect(media?.[status]?.content?.["application/octet-stream"]?.schema)
+      .toStrictEqual({ type: "string", format: "binary" })
+  }
+  const stream = paths["/api/events"]?.get?.responses[200]?.content?.["text/event-stream"]
+  expect(stream?.["x-effect-stream"]?.encoding).toBe("sse")
+})
+
+function checkReferences(document: OpenApi.OpenAPISpec, node: unknown): void {
+  if (!Predicate.isObjectOrArray(node)) return
+  const entries: ReadonlyArray<readonly [string, unknown]> = Object.entries(node)
+  for (const [key, value] of entries) {
+    if (key === "$ref") {
+      const tokens = Predicate.isString(value) ? JsonPointer.parseUriFragment(value) : undefined
+      const target = tokens?.reduce<unknown>((current, token) =>
+        Predicate.hasProperty(current, token) && Object.hasOwn(current, token) ? current[token] : undefined, document)
+      expect(target, Predicate.isString(value) ? value : "Invalid schema reference").toBeDefined()
+    } else {
+      checkReferences(document, value)
+    }
+  }
+}
+
+it("resolves every schema reference in the document", () => {
+  const document = OpenApi.fromApi(ReviewDeskApi)
+  checkReferences(document, document)
+})
+
+it("describes session announcement and reading with their exact id and folder fields", () => {
+  const { paths } = OpenApi.fromApi(ReviewDeskApi)
+  const announce = paths["/api/sessions"]?.post
+  const read = paths["/api/sessions/{sessionId}"]?.get
+  const bodySchema = {
+    type: "object",
+    additionalProperties: false,
+    properties: { id: { type: "string" }, folder: { type: "string" } },
+    required: ["id", "folder"],
+  }
+  expect(announce?.parameters).toStrictEqual([])
+  expect(announce?.requestBody).toStrictEqual({
+    required: true,
+    content: { "application/json": { schema: bodySchema } },
+  })
+  expect(read?.requestBody).toBeUndefined()
+  expect(read?.parameters).toStrictEqual([{
+    name: "sessionId", in: "path", required: true, schema: { type: "string", minLength: 1 },
+  }])
+  for (const operation of [announce, read]) {
+    expect(Object.keys(operation?.responses ?? {})).toStrictEqual(["200"])
+    expect(operation?.responses[200]?.content).toStrictEqual({ "application/json": { schema: bodySchema } })
+  }
+})
