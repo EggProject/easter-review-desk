@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 import type { ServerResponse } from "node:http"
-import { readFile } from "node:fs/promises"
+import { readFile, realpath } from "node:fs/promises"
 import { extname, resolve, sep } from "node:path"
 
 const contentTypes = new Map<string, string>([
@@ -43,16 +43,30 @@ export function startStaticServer(folder: string): Promise<StaticServer> {
 }
 
 async function send(root: string, requestUrl: string, response: ServerResponse): Promise<void> {
-  const pathname = decodeURIComponent(new URL(requestUrl, "http://127.0.0.1").pathname)
+  let pathname: string
+  try {
+    pathname = decodeURIComponent(new URL(requestUrl, "http://127.0.0.1").pathname)
+  } catch {
+    response.writeHead(400)
+    response.end()
+    return
+  }
   const file = resolve(root, pathname === "/" ? "index.html" : pathname.replace(/^\/+/, ""))
   const contentType = contentTypes.get(extname(file))
-  if ((file !== root && !file.startsWith(root + sep)) || contentType === undefined) {
+  if (contentType === undefined) {
     response.writeHead(404)
     response.end()
     return
   }
   try {
-    const body = await readFile(file)
+    const rootReal = await realpath(root)
+    const fileReal = await realpath(file)
+    if (fileReal !== rootReal && !fileReal.startsWith(rootReal + sep)) {
+      response.writeHead(404)
+      response.end()
+      return
+    }
+    const body = await readFile(fileReal)
     response.writeHead(200, { "content-type": contentType, "content-length": body.byteLength })
     response.end(body)
   } catch {

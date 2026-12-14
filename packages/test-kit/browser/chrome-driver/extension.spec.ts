@@ -64,18 +64,21 @@ test("loads the test extension in a separate profile and lists its service worke
 test("answers a capture request with the same id and a png of the recorded colours", async () => {
   const recorded = await readRecordedColours()
   const server = await startStaticServer(suiteFolder)
-  const loaded = await launchChromeWithExtension(extensionFolder)
   try {
-    const page = await loaded.context.newPage()
-    await page.goto(`${server.url}/index.html`)
-    await page.bringToFront()
-    const reply = await captureVisibleTab(page, captureRequestId, recorded)
-    expect(reply.answer).toBe("captured")
-    expect(reply.id).toBe(captureRequestId)
-    expect(reply.isPng).toBe(true)
-    assertSampleColours(reply.colours, recorded)
+    const loaded = await launchChromeWithExtension(extensionFolder)
+    try {
+      const page = await loaded.context.newPage()
+      await page.goto(`${server.url}/index.html`)
+      await page.bringToFront()
+      const reply = await captureVisibleTab(page, captureRequestId, recorded)
+      expect(reply.answer).toBe("captured")
+      expect(reply.id).toBe(captureRequestId)
+      expect(reply.isPng).toBe(true)
+      assertSampleColours(reply.colours, recorded)
+    } finally {
+      await loaded.close()
+    }
   } finally {
-    await loaded.close()
     await server.close()
   }
 })
@@ -83,20 +86,23 @@ test("answers a capture request with the same id and a png of the recorded colou
 test("fails the colour comparison for a wrong recorded colour", async () => {
   const recorded = await readRecordedColours()
   const server = await startStaticServer(suiteFolder)
-  const loaded = await launchChromeWithExtension(extensionFolder)
   try {
-    const page = await loaded.context.newPage()
-    await page.goto(`${server.url}/index.html`)
-    await page.bringToFront()
-    const reply = await captureVisibleTab(page, captureRequestId, recorded)
-    const wrong = recorded.map((entry, index) =>
-      index === 0 ? { ...entry, colour: differentColour(entry.colour) } : entry,
-    )
-    expect(() => {
-      assertSampleColours(reply.colours, wrong)
-    }).toThrow()
+    const loaded = await launchChromeWithExtension(extensionFolder)
+    try {
+      const page = await loaded.context.newPage()
+      await page.goto(`${server.url}/index.html`)
+      await page.bringToFront()
+      const reply = await captureVisibleTab(page, captureRequestId, recorded)
+      const wrong = recorded.map((entry, index) =>
+        index === 0 ? { ...entry, colour: differentColour(entry.colour) } : entry,
+      )
+      expect(() => {
+        assertSampleColours(reply.colours, wrong)
+      }).toThrow()
+    } finally {
+      await loaded.close()
+    }
   } finally {
-    await loaded.close()
     await server.close()
   }
 })

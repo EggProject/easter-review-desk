@@ -9,6 +9,9 @@ const feature = process.argv[2]
 if (feature === undefined) {
   console.error("usage: bun run browser <feature>")
   process.exitCode = 1
+} else if (!/^[a-z0-9][a-z0-9-]*$/.test(feature)) {
+  console.error(`no browser suite folder: packages/test-kit/browser/${feature}`)
+  process.exitCode = 1
 } else {
   const repositoryRoot = resolve(import.meta.dirname, "../..")
   const featureFolder = resolve(repositoryRoot, "packages/test-kit/browser", feature)

@@ -31,15 +31,39 @@ export async function captureVisibleTab(
 ): Promise<CaptureReply> {
   return page.evaluate(
     async (request: { id: string; points: readonly SamplePoint[] }): Promise<CaptureReply> => {
-      const answer = new Promise<CaptureAnswer>((resolve) => {
-        window.addEventListener("message", (event: MessageEvent<unknown>) => {
+      const answer = new Promise<CaptureAnswer>((resolve, reject) => {
+        function finish(settle: () => void): void {
+          clearTimeout(timer)
+          window.removeEventListener("message", onMessage)
+          settle()
+        }
+        function onMessage(event: MessageEvent<unknown>): void {
           const data = event.data
           if (typeof data !== "object" || data === null) return
-          if (!("reviewDesk" in data) || data.reviewDesk !== "captured") return
+          if (!("reviewDesk" in data)) return
           if (!("id" in data) || typeof data.id !== "string") return
+          const id = data.id
+          if (data.reviewDesk === "capture-failed") {
+            if (!("error" in data) || typeof data.error !== "string") return
+            const error = data.error
+            finish(() => {
+              reject(new Error(error))
+            })
+            return
+          }
+          if (data.reviewDesk !== "captured") return
           if (!("dataUrl" in data) || typeof data.dataUrl !== "string") return
-          resolve({ reviewDesk: "captured", id: data.id, dataUrl: data.dataUrl })
-        })
+          const dataUrl = data.dataUrl
+          finish(() => {
+            resolve({ reviewDesk: "captured", id, dataUrl })
+          })
+        }
+        const timer = setTimeout(() => {
+          finish(() => {
+            reject(new Error("no capture answer within 10 seconds"))
+          })
+        }, 10_000)
+        window.addEventListener("message", onMessage)
       })
       window.postMessage({ reviewDesk: "capture", id: request.id }, window.location.origin)
       const reply = await answer

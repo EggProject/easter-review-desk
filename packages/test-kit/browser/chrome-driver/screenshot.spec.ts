@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
@@ -19,7 +19,7 @@ async function openGoldenState(page: Page, url: string): Promise<void> {
   await activateMugPlus(page)
 }
 
-test("renders the same picture twice and matches the recorded golden", async ({ page }) => {
+test("renders the same picture twice and matches the recorded golden", async ({ page }, testInfo) => {
   const server = await startStaticServer(suiteFolder)
   try {
     await openGoldenState(page, `${server.url}/index.html`)
@@ -28,6 +28,8 @@ test("renders the same picture twice and matches the recorded golden", async ({ 
     const second = await page.screenshot()
     expect(sha256(first)).toBe(sha256(second))
     await expect(page).toHaveScreenshot("cart.png")
+    const golden = await readFile(testInfo.snapshotPath("cart.png", { kind: "screenshot" }))
+    expect(sha256(first)).toBe(sha256(golden))
   } finally {
     await server.close()
   }
@@ -50,15 +52,15 @@ test("detects a deliberately changed region", async ({ page }) => {
   }
 })
 
-test("writes the evidence screenshot", async ({ page }, testInfo) => {
+test("the committed evidence screenshot equals a fresh render", async ({ page }, testInfo) => {
   const server = await startStaticServer(suiteFolder)
   try {
     await openGoldenState(page, `${server.url}/index.html`)
     const image = await page.screenshot()
-    await mkdir(evidenceFolder, { recursive: true })
-    await writeFile(evidenceImage, image)
     const golden = await readFile(testInfo.snapshotPath("cart.png", { kind: "screenshot" }))
+    const evidence = await readFile(evidenceImage)
     expect(sha256(image)).toBe(sha256(golden))
+    expect(sha256(image)).toBe(sha256(evidence))
   } finally {
     await server.close()
   }

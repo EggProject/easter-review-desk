@@ -40,8 +40,11 @@ export async function launchChromeWithExtension(extensionPath: string): Promise<
       },
     }
   } catch (error) {
-    await context?.close()
-    await rm(profile, { recursive: true, force: true })
+    try {
+      await context?.close()
+    } finally {
+      await rm(profile, { recursive: true, force: true })
+    }
     throw error
   }
 }
