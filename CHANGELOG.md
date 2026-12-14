@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.4.0...v0.5.0) (2026-12-14)
+
+
+### Features
+
+* **web:** picture variant cards and enlarged compare ([#47](https://github.com/EggProject/easter-review-desk-mcp/issues/47)) ([7a7416f](https://github.com/EggProject/easter-review-desk-mcp/commit/7a7416f05a27d19a4aaff93486a79fbf48ff3f14))
+
+
+### Bug Fixes
+
+* **web:** follow new variant marks and name a failed delete ([#47](https://github.com/EggProject/easter-review-desk-mcp/issues/47)) ([5e91ee4](https://github.com/EggProject/easter-review-desk-mcp/commit/5e91ee40a4cfb002c1b40097f9615f45fd9bc3e0))
+* **web:** keep one copy of a saved variant mark ([#47](https://github.com/EggProject/easter-review-desk-mcp/issues/47)) ([06a075b](https://github.com/EggProject/easter-review-desk-mcp/commit/06a075bedd82e34b6f4c22424686a62a0a54843f))
+* **web:** save variant marks on the server and show a refused save ([#47](https://github.com/EggProject/easter-review-desk-mcp/issues/47)) ([2386da6](https://github.com/EggProject/easter-review-desk-mcp/commit/2386da6993e6e8ed6849610862a701fddb6b6011))
+
 ## [0.4.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.3.0...v0.4.0) (2026-12-14)
 
 
