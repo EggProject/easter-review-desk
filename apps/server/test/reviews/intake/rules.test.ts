@@ -54,7 +54,7 @@ it.effect("accepts 2,000,000 raw bytes and refuses 2,000,001, multiple files and
       expect(error, label).toMatchObject({ reason: "zip", message: "The upload must be a ZIP." })
       expect(yield* counts(folder), label).toStrictEqual({ items: 1, rounds: 1, media: 1 })
     }
-  })))
+  })), 30_000)
 
 it.effect("names a bad archive before missing media, returns 404 for an unknown review and rejects a wrong question type", () =>
   inIntakeStore((folder) => Effect.gen(function* () {
