@@ -1,0 +1,212 @@
+{
+  "recordedWith": "node packages/test-kit/browser/app-shell/record-prototype.ts inside the pinned browser image, after npm ci and npm run build in docs/prototype",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 2
+  },
+  "light": {
+    "firstRow": {
+      "id": "r-admin-batch",
+      "title": "Admin oldalak: 13 oldal két szélességben",
+      "question": "Rendben vannak az admin oldalak mobilon és asztali szélességen?"
+    },
+    "groupLabels": [
+      "SHOP-104 Admin felület (1)",
+      "SHOP-102 Pénztár lépései (5)",
+      "SHOP-103 Betöltési állapotok (2)",
+      "SHOP-101 Termékkártya és terméklista (3)",
+      "SHOP-105 Szövegek és díjak (1)"
+    ],
+    "selectedAfterJ": {
+      "id": "r-cart",
+      "title": "Kosár oldal: a referencia és a miénk",
+      "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?"
+    },
+    "preview": {
+      "title": "Kosár oldal: a referencia és a miénk",
+      "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?",
+      "latestComment": "Nézd meg az ajándékot és az összesítő helyét a két kosárban."
+    },
+    "tokens": {
+      "--background": "oklch(100% 0 0)",
+      "--foreground": "oklch(14.5% 0 0)",
+      "--card": "oklch(100% 0 0)",
+      "--card-foreground": "oklch(14.5% 0 0)",
+      "--popover": "oklch(100% 0 0)",
+      "--popover-foreground": "oklch(14.5% 0 0)",
+      "--primary": "oklch(48.8% .243 264.376)",
+      "--primary-foreground": "oklch(97% .014 254.604)",
+      "--secondary": "oklch(96.7% .001 286.375)",
+      "--secondary-foreground": "oklch(21% .006 285.885)",
+      "--muted": "oklch(97% 0 0)",
+      "--muted-foreground": "oklch(55.6% 0 0)",
+      "--accent": "oklch(97% 0 0)",
+      "--accent-foreground": "oklch(20.5% 0 0)",
+      "--destructive": "oklch(57.7% .245 27.325)",
+      "--border": "oklch(92.2% 0 0)",
+      "--input": "oklch(92.2% 0 0)",
+      "--ring": "oklch(70.8% 0 0)",
+      "--chart-1": "oklch(80.9% .105 251.813)",
+      "--chart-2": "oklch(62.3% .214 259.815)",
+      "--chart-3": "oklch(54.6% .245 262.881)",
+      "--chart-4": "oklch(48.8% .243 264.376)",
+      "--chart-5": "oklch(42.4% .199 265.638)",
+      "--sidebar": "oklch(98.5% 0 0)",
+      "--sidebar-foreground": "oklch(14.5% 0 0)",
+      "--sidebar-primary": "oklch(54.6% .245 262.881)",
+      "--sidebar-primary-foreground": "oklch(97% .014 254.604)",
+      "--sidebar-accent": "oklch(97% 0 0)",
+      "--sidebar-accent-foreground": "oklch(20.5% 0 0)",
+      "--sidebar-border": "oklch(92.2% 0 0)",
+      "--sidebar-ring": "oklch(70.8% 0 0)"
+    }
+  },
+  "dark": {
+    "firstRow": {
+      "id": "r-admin-batch",
+      "title": "Admin oldalak: 13 oldal két szélességben",
+      "question": "Rendben vannak az admin oldalak mobilon és asztali szélességen?"
+    },
+    "preview": {
+      "title": "Admin oldalak: 13 oldal két szélességben",
+      "question": "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
+      "latestComment": "Nézd át az admin képeket mindkét szélességen."
+    },
+    "tokens": {
+      "--background": "oklch(14.5% 0 0)",
+      "--foreground": "oklch(98.5% 0 0)",
+      "--card": "oklch(20.5% 0 0)",
+      "--card-foreground": "oklch(98.5% 0 0)",
+      "--popover": "oklch(20.5% 0 0)",
+      "--popover-foreground": "oklch(98.5% 0 0)",
+      "--primary": "oklch(42.4% .199 265.638)",
+      "--primary-foreground": "oklch(97% .014 254.604)",
+      "--secondary": "oklch(27.4% .006 286.033)",
+      "--secondary-foreground": "oklch(98.5% 0 0)",
+      "--muted": "oklch(26.9% 0 0)",
+      "--muted-foreground": "oklch(70.8% 0 0)",
+      "--accent": "oklch(26.9% 0 0)",
+      "--accent-foreground": "oklch(98.5% 0 0)",
+      "--destructive": "oklch(70.4% .191 22.216)",
+      "--border": "oklch(100% 0 0/.1)",
+      "--input": "oklch(100% 0 0/.15)",
+      "--ring": "oklch(55.6% 0 0)",
+      "--chart-1": "oklch(80.9% .105 251.813)",
+      "--chart-2": "oklch(62.3% .214 259.815)",
+      "--chart-3": "oklch(54.6% .245 262.881)",
+      "--chart-4": "oklch(48.8% .243 264.376)",
+      "--chart-5": "oklch(42.4% .199 265.638)",
+      "--sidebar": "oklch(20.5% 0 0)",
+      "--sidebar-foreground": "oklch(98.5% 0 0)",
+      "--sidebar-primary": "oklch(62.3% .214 259.815)",
+      "--sidebar-primary-foreground": "oklch(97% .014 254.604)",
+      "--sidebar-accent": "oklch(26.9% 0 0)",
+      "--sidebar-accent-foreground": "oklch(98.5% 0 0)",
+      "--sidebar-border": "oklch(100% 0 0/.1)",
+      "--sidebar-ring": "oklch(55.6% 0 0)"
+    }
+  },
+  "system": {
+    "darkTokens": {
+      "--background": "oklch(14.5% 0 0)",
+      "--foreground": "oklch(98.5% 0 0)",
+      "--card": "oklch(20.5% 0 0)",
+      "--card-foreground": "oklch(98.5% 0 0)",
+      "--popover": "oklch(20.5% 0 0)",
+      "--popover-foreground": "oklch(98.5% 0 0)",
+      "--primary": "oklch(42.4% .199 265.638)",
+      "--primary-foreground": "oklch(97% .014 254.604)",
+      "--secondary": "oklch(27.4% .006 286.033)",
+      "--secondary-foreground": "oklch(98.5% 0 0)",
+      "--muted": "oklch(26.9% 0 0)",
+      "--muted-foreground": "oklch(70.8% 0 0)",
+      "--accent": "oklch(26.9% 0 0)",
+      "--accent-foreground": "oklch(98.5% 0 0)",
+      "--destructive": "oklch(70.4% .191 22.216)",
+      "--border": "oklch(100% 0 0/.1)",
+      "--input": "oklch(100% 0 0/.15)",
+      "--ring": "oklch(55.6% 0 0)",
+      "--chart-1": "oklch(80.9% .105 251.813)",
+      "--chart-2": "oklch(62.3% .214 259.815)",
+      "--chart-3": "oklch(54.6% .245 262.881)",
+      "--chart-4": "oklch(48.8% .243 264.376)",
+      "--chart-5": "oklch(42.4% .199 265.638)",
+      "--sidebar": "oklch(20.5% 0 0)",
+      "--sidebar-foreground": "oklch(98.5% 0 0)",
+      "--sidebar-primary": "oklch(62.3% .214 259.815)",
+      "--sidebar-primary-foreground": "oklch(97% .014 254.604)",
+      "--sidebar-accent": "oklch(26.9% 0 0)",
+      "--sidebar-accent-foreground": "oklch(98.5% 0 0)",
+      "--sidebar-border": "oklch(100% 0 0/.1)",
+      "--sidebar-ring": "oklch(55.6% 0 0)"
+    },
+    "lightTokens": {
+      "--background": "oklch(100% 0 0)",
+      "--foreground": "oklch(14.5% 0 0)",
+      "--card": "oklch(100% 0 0)",
+      "--card-foreground": "oklch(14.5% 0 0)",
+      "--popover": "oklch(100% 0 0)",
+      "--popover-foreground": "oklch(14.5% 0 0)",
+      "--primary": "oklch(48.8% .243 264.376)",
+      "--primary-foreground": "oklch(97% .014 254.604)",
+      "--secondary": "oklch(96.7% .001 286.375)",
+      "--secondary-foreground": "oklch(21% .006 285.885)",
+      "--muted": "oklch(97% 0 0)",
+      "--muted-foreground": "oklch(55.6% 0 0)",
+      "--accent": "oklch(97% 0 0)",
+      "--accent-foreground": "oklch(20.5% 0 0)",
+      "--destructive": "oklch(57.7% .245 27.325)",
+      "--border": "oklch(92.2% 0 0)",
+      "--input": "oklch(92.2% 0 0)",
+      "--ring": "oklch(70.8% 0 0)",
+      "--chart-1": "oklch(80.9% .105 251.813)",
+      "--chart-2": "oklch(62.3% .214 259.815)",
+      "--chart-3": "oklch(54.6% .245 262.881)",
+      "--chart-4": "oklch(48.8% .243 264.376)",
+      "--chart-5": "oklch(42.4% .199 265.638)",
+      "--sidebar": "oklch(98.5% 0 0)",
+      "--sidebar-foreground": "oklch(14.5% 0 0)",
+      "--sidebar-primary": "oklch(54.6% .245 262.881)",
+      "--sidebar-primary-foreground": "oklch(97% .014 254.604)",
+      "--sidebar-accent": "oklch(97% 0 0)",
+      "--sidebar-accent-foreground": "oklch(20.5% 0 0)",
+      "--sidebar-border": "oklch(92.2% 0 0)",
+      "--sidebar-ring": "oklch(70.8% 0 0)"
+    }
+  },
+  "sidebar": {
+    "light": {
+      "gapWidth": 48,
+      "containerWidth": 48,
+      "containerClientWidth": 47,
+      "containerStyleWidth": "48px"
+    },
+    "dark": {
+      "gapWidth": 48,
+      "containerWidth": 48,
+      "containerClientWidth": 47,
+      "containerStyleWidth": "48px"
+    },
+    "tooltips": [
+      "Várakozók",
+      "Döntések",
+      "Beküldések"
+    ],
+    "expandedFocusTooltipCount": 0
+  },
+  "scroll": {
+    "list": {
+      "selector": "section[aria-label=\"Várakozók\"] [data-slot=\"scroll-area-viewport\"]",
+      "scrollHeight": 1437,
+      "clientHeight": 656,
+      "scrollTop": 0
+    },
+    "preview": {
+      "selector": "section[aria-label=\"Előnézet\"] [data-slot=\"scroll-area-viewport\"]",
+      "scrollHeight": 844,
+      "clientHeight": 844,
+      "scrollTop": 0
+    }
+  }
+}

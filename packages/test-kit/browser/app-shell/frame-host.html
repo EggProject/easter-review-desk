@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Beágyazott oldal kerete</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e5e7eb;
+      color: #222222;
+      font: 1rem/1.5 system-ui, sans-serif;
+      overflow: hidden;
+    }
+    header {
+      height: 3.5rem;
+      display: flex;
+      align-items: center;
+      padding-inline: 1rem;
+      background: #ffffff;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: calc(100vh - 3.5rem);
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header>A beágyazott oldal kerete</header>
+  <iframe src="overflow-frame.html" title="Túlcsorduló beágyazott oldal"></iframe>
+</body>
+</html>

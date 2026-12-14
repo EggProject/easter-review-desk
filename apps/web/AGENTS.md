@@ -31,14 +31,13 @@ are ported from the prototype in `docs/prototype`, and the application is bound 
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
-
-- `src/screens`
-- `src/components`
-- `src/hooks`
-- `src/lib`
-- `index.html`, `src/main.tsx` and `src/App.tsx`
-- `vite.config.ts` and `components.json`
+- `index.html`, `src/main.tsx` and `src/App.tsx` start the application
+- `src/index.css` holds the shared theme
+- `src/screens` holds the queue
+- `src/components` holds the shell and the registry components (`components/ui`, kept as the shadcn CLI wrote them and not linted)
+- `src/hooks` holds the browser hooks
+- `src/lib` holds the desk state, the snapshot handling and their tests
+- `vite.config.ts` and `components.json` hold the build and the registry
 
 ## Entry points
 
