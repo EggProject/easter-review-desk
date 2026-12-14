@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.10.0...v0.11.0) (2026-12-14)
+
+
+### Features
+
+* **mcp:** serve review_get with local mark media ([#71](https://github.com/EggProject/easter-review-desk-mcp/issues/71)) ([044712a](https://github.com/EggProject/easter-review-desk-mcp/commit/044712a358ed57815cab1d981a044b851b7edfb7))
+
+
+### Bug Fixes
+
+* **mcp:** return the crop image and name the failed download ([#71](https://github.com/EggProject/easter-review-desk-mcp/issues/71)) ([d26f4d7](https://github.com/EggProject/easter-review-desk-mcp/commit/d26f4d771081fa42e7bd25a45b9df3e415dd9304))
+
 ## [0.10.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.9.0...v0.10.0) (2026-12-14)
 
 
