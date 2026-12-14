@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
@@ -101,7 +101,15 @@ function BatchLayout({
           },
         }
   )
-  const chrome = batchChrome(useMaximized())
+  const maximized = useMaximized()
+  const wasMaximized = useRef(maximized)
+  useEffect(() => {
+    if (maximized && !wasMaximized.current) {
+      focus.current?.focus()
+    }
+    wasMaximized.current = maximized
+  }, [maximized, focus])
+  const chrome = batchChrome(maximized)
   const columns = wide && chrome.list
   const grid = (
     <FrameGrid

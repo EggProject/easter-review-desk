@@ -357,7 +357,12 @@ function ReviewLayout({
         <ResizablePanel
           defaultSize="32%"
           minSize="210px"
-          className={cn(!wide && "w-full flex-none! overflow-visible!")}
+          inert={maximized !== undefined}
+          aria-hidden={maximized !== undefined || undefined}
+          className={cn(
+            !wide && "w-full flex-none! overflow-visible!",
+            maximized && "invisible"
+          )}
         >
           {lowerRef ? (
             <ResizablePanelGroup

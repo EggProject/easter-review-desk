@@ -134,23 +134,7 @@ async function drawMark(page: Page): Promise<void> {
   await page.mouse.up()
 }
 
-test("scrolls the list, the editor and the right test block separately at 1400 x 1300", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
-  await openBatch(page, "r-admin-batch")
-
-  // The preloaded long draft note makes the editor content taller than its column.
-  await expect
-    .poll(async () => await overflows(page))
-    .toEqual({
-      list: true,
-      editor: true,
-      panel: true,
-      page: false,
-    })
-  await page.screenshot({ path: join(evidenceFolder, "batch-columns.png") })
-
+async function wheelIndependent(page: Page): Promise<void> {
   const before = await positions(page)
   await scrollPart(page, "list")
   await expect
@@ -178,6 +162,36 @@ test("scrolls the list, the editor and the right test block separately at 1400 x
   expect(afterPanel.list).toBe(afterEditor.list)
   expect(afterPanel.editor).toBe(afterEditor.editor)
   expect(afterPanel.page).toBe(0)
+}
+
+async function scrollPageToTop(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const viewport = document
+      .querySelector("[data-testid='fixture-screen']")
+      ?.closest("[data-slot='scroll-area-viewport']")
+    if (viewport instanceof HTMLElement) viewport.scrollTop = 0
+  })
+  await expect.poll(async () => (await positions(page)).page).toBe(0)
+}
+
+test("scrolls the list, the editor and the right test block separately at 1400 x 1300", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 1300 })
+  await openBatch(page, "r-admin-batch")
+
+  // The preloaded long draft note makes the editor content taller than its column.
+  await expect
+    .poll(async () => await overflows(page))
+    .toEqual({
+      list: true,
+      editor: true,
+      panel: true,
+      page: false,
+    })
+  await page.screenshot({ path: join(evidenceFolder, "batch-columns.png") })
+
+  await wheelIndependent(page)
 })
 
 test("keeps the three scrollers at 900 and stacks the parts under one page scroll at 899 and 800", async ({
@@ -194,47 +208,95 @@ test("keeps the three scrollers at 900 and stacks the parts under one page scrol
       page: false,
     })
   expect((await positions(page)).page).toBe(0)
+  await wheelIndependent(page)
 
   for (const width of [899, 800]) {
     await page.setViewportSize({ width, height: 800 })
     await expect(page.getByTestId("fixture-editor")).toBeVisible()
     await expect
-      .poll(async () => (await overflows(page)).page)
-      .toBe(true)
+      .poll(async () => await overflows(page))
+      .toEqual({
+        list: false,
+        editor: false,
+        panel: false,
+        page: true,
+      })
+
     const editorBox = await page
       .getByTestId("fixture-editor")
       .boundingBox()
     const listBox = await page.locator("[data-batch-list]").boundingBox()
+    const listViewportBox = await page
+      .locator("[data-batch-list] [data-slot='scroll-area-viewport']")
+      .boundingBox()
     const panelBox = await page
       .getByTestId("fixture-batch-panel")
       .boundingBox()
-    expect(editorBox && listBox && panelBox).toBeTruthy()
-    if (!editorBox || !listBox || !panelBox) continue
+    expect(editorBox && listBox && listViewportBox && panelBox).toBeTruthy()
+    if (!editorBox || !listBox || !listViewportBox || !panelBox) continue
 
-    expect(editorBox.y).toBeLessThan(listBox.y)
-    expect(editorBox.y).toBeLessThan(panelBox.y)
+    // Stacked without overlap: editor first, then list (including its viewport), then right panel.
+    expect(editorBox.y + editorBox.height).toBeLessThanOrEqual(listBox.y + 1)
+    expect(listBox.y + listBox.height).toBeLessThanOrEqual(panelBox.y + 1)
+    expect(listViewportBox.y + listViewportBox.height).toBeLessThanOrEqual(
+      panelBox.y + 1
+    )
 
-    // The header brings the one page scroll back to the top.
-    const back = page.getByRole("button", { name: "Vissza" })
-    await back.scrollIntoViewIfNeeded()
-    await back.focus()
-    await expect.poll(async () => (await positions(page)).page).toBe(0)
+    await scrollPageToTop(page)
 
     if (width === 899) {
       await page.screenshot({ path: join(evidenceFolder, "batch-stacked.png") })
     }
 
-    const before = await positions(page)
-    await page.keyboard.press("PageDown")
-    await expect
-      .poll(async () => (await positions(page)).page)
-      .toBeGreaterThan(before.page)
-    const after = await positions(page)
-    expect(after.editor).toBe(before.editor)
-    expect(after.list).toBe(before.list)
-    expect(after.panel).toBe(before.panel)
+    for (const part of ["editor", "list", "panel"] as const) {
+      await scrollPageToTop(page)
+      const locator = page.locator(areaSpots[part]).first()
+      await page.evaluate((selector) => {
+        const target = document.querySelector(selector)
+        const viewport = document
+          .querySelector("[data-testid='fixture-screen']")
+          ?.closest("[data-slot='scroll-area-viewport']")
+        if (!(target instanceof HTMLElement) || !(viewport instanceof HTMLElement))
+          return
+        const targetRect = target.getBoundingClientRect()
+        const viewportRect = viewport.getBoundingClientRect()
+        viewport.scrollTop += targetRect.top - viewportRect.top
+      }, areaSpots[part])
+      const before = await positions(page)
+      const box = await locator.boundingBox()
+      expect(box).toBeTruthy()
+      if (!box) continue
+      await page.mouse.move(
+        box.x + Math.min(box.width / 2, 120),
+        Math.max(0, box.y) + Math.min(box.height / 2, 120)
+      )
+      await page.mouse.wheel(0, 240)
+      await expect
+        .poll(async () => (await positions(page)).page)
+        .toBeGreaterThan(before.page)
+      const after = await positions(page)
+      expect(after.editor).toBe(0)
+      expect(after.list).toBe(0)
+      expect(after.panel).toBe(0)
+    }
   }
 })
+
+async function listCardDetails(
+  page: Page
+): Promise<{ widthText: string | null; label: string | null }[]> {
+  return page
+    .locator("[data-batch-list] [data-slot='card']")
+    .evaluateAll((cards) =>
+      cards.map((card) => ({
+        widthText:
+          card.querySelector("[data-slot='card-description']")?.textContent ??
+          null,
+        label:
+          card.querySelector("button")?.getAttribute("aria-label") ?? null,
+      }))
+    )
+}
 
 test("shows the open pictures, the width filter, the selection state and the progress of the prototype", async ({
   page,
@@ -251,42 +313,126 @@ test("shows the open pictures, the width filter, the selection state and the pro
   const wide = page.getByRole("button", { name: "1440 px", exact: true })
   await expect(mind).toBeDisabled()
   await expect(narrow).toBeDisabled()
-  await expect(page.getByRole("button", { name: "Rendben", exact: true })).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: "Rendben", exact: true })
+  ).toBeDisabled()
+
+  const firstSelected = page.getByRole("button", {
+    name: "Termék szerkesztése, 390 px kiválasztása",
+  })
+  const ordersNarrow = page.getByRole("button", {
+    name: "Rendelések, 390 px kiválasztása",
+  })
+  await expect(firstSelected).toBeEnabled()
+  await expect(ordersNarrow).toBeDisabled()
 
   await page.getByRole("button", { name: "Mégse" }).click()
   await expect(mind).toBeEnabled()
   await expect(narrow).toBeEnabled()
   await expect(wide).toBeEnabled()
+  await expect(ordersNarrow).toBeEnabled()
 
-  await expect(page.getByText("4 / 26 átnézve, 0 változtatás")).toBeVisible()
+  const progressText = "4 / 26 átnézve, 0 változtatás"
+  await expect(page.getByText(progressText)).toBeVisible()
+  await expect(mind).toHaveAttribute("aria-pressed", "true")
+  await expect(narrow).toHaveAttribute("aria-pressed", "false")
+  await expect(wide).toHaveAttribute("aria-pressed", "false")
+
   const cards = page.locator("[data-batch-list] [data-slot='card']")
   await expect(cards).toHaveCount(22)
   const list = page.locator("[data-batch-list]")
   await expect(list.getByText("Termék szerkesztése")).toHaveCount(2)
   await expect(list.getByText("Vezérlőpult")).toHaveCount(0)
 
-  const firstSelected = page.getByRole("button", {
-    name: "Termék szerkesztése, 390 px kiválasztása",
-  })
   await expect(firstSelected).toHaveAttribute("aria-current", "true")
-  await page
-    .getByRole("button", { name: "Rendelések, 390 px kiválasztása" })
-    .click()
+  const selectedBg = await firstSelected.evaluate(
+    (el) => getComputedStyle(el).backgroundColor
+  )
+  const unselectedBg = await ordersNarrow.evaluate(
+    (el) => getComputedStyle(el).backgroundColor
+  )
+  expect(selectedBg).not.toBe(unselectedBg)
+
+  await ordersNarrow.click()
+  await page.mouse.move(0, 0)
   await expect(page.getByTestId("fixture-editor")).toHaveAttribute(
     "data-frame-id",
     "f-orders-390"
   )
-  await expect(
-    page.getByRole("button", { name: "Rendelések, 390 px kiválasztása" })
-  ).toHaveAttribute("aria-current", "true")
+  await expect(ordersNarrow).toHaveAttribute("aria-current", "true")
   await expect(firstSelected).not.toHaveAttribute("aria-current")
+  await expect
+    .poll(() =>
+      ordersNarrow.evaluate((el) => getComputedStyle(el).backgroundColor)
+    )
+    .toBe(selectedBg)
+  await expect
+    .poll(() =>
+      firstSelected.evaluate((el) => getComputedStyle(el).backgroundColor)
+    )
+    .toBe(unselectedBg)
 
   await narrow.click()
+  await expect(narrow).toHaveAttribute("aria-pressed", "true")
+  await expect(mind).toHaveAttribute("aria-pressed", "false")
+  await expect(wide).toHaveAttribute("aria-pressed", "false")
   await expect(cards).toHaveCount(11)
+  const narrowCards = await listCardDetails(page)
+  expect(narrowCards.every((item) => item.widthText === "390 px")).toBe(true)
+  expect(narrowCards.map((item) => item.label)).toContain(
+    "Termék szerkesztése, 390 px kiválasztása"
+  )
+  expect(narrowCards.map((item) => item.label)).toContain(
+    "Rendelések, 390 px kiválasztása"
+  )
+  await expect(page.getByText(progressText)).toBeVisible()
+
   await wide.click()
+  await expect(wide).toHaveAttribute("aria-pressed", "true")
+  await expect(mind).toHaveAttribute("aria-pressed", "false")
+  await expect(narrow).toHaveAttribute("aria-pressed", "false")
   await expect(cards).toHaveCount(11)
+  const wideCards = await listCardDetails(page)
+  expect(wideCards.every((item) => item.widthText === "1440 px")).toBe(true)
+  expect(wideCards.map((item) => item.label)).toContain(
+    "Termék szerkesztése, 1440 px kiválasztása"
+  )
+  expect(wideCards.map((item) => item.label)).toContain(
+    "Rendelések, 1440 px kiválasztása"
+  )
+  await expect(page.getByText(progressText)).toBeVisible()
+
   await mind.click()
+  await expect(mind).toHaveAttribute("aria-pressed", "true")
   await expect(cards).toHaveCount(22)
+  await expect(page.getByText(progressText)).toBeVisible()
+
+  // A verdict update keeps the active decided card in the list until selection moves.
+  await ordersNarrow.click()
+  await page.mouse.move(0, 0)
+  await expect(page.getByTestId("fixture-editor")).toHaveAttribute(
+    "data-frame-id",
+    "f-orders-390"
+  )
+  await page.getByRole("button", { name: "Rendelések 390 jóváhagyása" }).click()
+  await expect(page.getByTestId("fixture-editor")).toHaveAttribute(
+    "data-frame-id",
+    "f-orders-390"
+  )
+  await expect(cards).toHaveCount(22)
+  await expect(ordersNarrow).toHaveAttribute("aria-current", "true")
+  await expect(
+    cards.filter({ has: ordersNarrow }).getByText("Rendben")
+  ).toBeVisible()
+  await expect(page.getByText("5 / 26 átnézve, 0 változtatás")).toBeVisible()
+
+  await firstSelected.click()
+  await expect(page.getByTestId("fixture-editor")).toHaveAttribute(
+    "data-frame-id",
+    "f-product-edit-390"
+  )
+  await expect(cards).toHaveCount(21)
+  await expect(ordersNarrow).toHaveCount(0)
 
   // A desk update that drops the 390 pictures leaves the 390 filter with no picture: the empty list.
   await narrow.click()
@@ -324,28 +470,38 @@ test("steps with the arrows between the filtered pictures and hides the chrome i
   await expect(editor).toHaveAttribute("data-frame-id", "f-orders-1440")
 
   await page.getByRole("button", { name: "Mind", exact: true }).click()
+  const panel = page.getByTestId("fixture-batch-panel")
+  await scrollPart(page, "panel")
+  await expect
+    .poll(async () => (await positions(page)).panel)
+    .toBeGreaterThan(0)
+  const panelScrollBefore = (await positions(page)).panel
+  const panelBoxBefore = await panel.boundingBox()
   await editor.locator("h2").first().click()
   await page.getByRole("button", { name: "Teljes képernyő" }).click()
   await expect(editor).toHaveAttribute("data-maximized", "true")
-  await editor.locator("h2").first().click()
+  await expect(page.locator("[data-batch-detail]")).toBeFocused()
   await expect(page.getByRole("group", { name: "Képszélesség" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Mind", exact: true })).toHaveCount(0)
   await expect(page.getByText("4 / 26 átnézve, 0 változtatás")).toHaveCount(0)
   await expect(page.locator("[data-batch-list]")).toHaveCount(0)
-  const panelCovered = await page.evaluate(() => {
-    const panel = document.querySelector("[data-testid='fixture-batch-panel']")
-    const maximized = document
-      .querySelector("[data-batch-detail]")
-      ?.closest(".fixed")
-    if (!panel || !maximized) return false
-    const box = panel.getBoundingClientRect()
-    const hit = document.elementFromPoint(
-      box.left + box.width / 2,
-      box.top + box.height / 2
+
+  await expect(panel).toBeHidden()
+  await expect(
+    page.getByRole("button", { name: "A 390 képek újrakészültek" })
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole("heading", { name: "Jobb oldali teszttartalom" })
+  ).toHaveCount(0)
+  const panelFocusBlocked = await page.evaluate(() => {
+    const button = document.querySelector(
+      "[data-testid='fixture-batch-panel'] button"
     )
-    return hit !== null && maximized.contains(hit)
+    if (!(button instanceof HTMLElement)) return false
+    button.focus()
+    return document.activeElement !== button
   })
-  expect(panelCovered).toBe(true)
+  expect(panelFocusBlocked).toBe(true)
 
   // The editor keeps its picture, buttons, marks and note field in full window.
   await expect(editor).toBeVisible()
@@ -356,34 +512,80 @@ test("steps with the arrows between the filtered pictures and hides the chrome i
     page.getByRole("button", { name: "Változtatni", exact: true })
   ).toBeVisible()
   await expect(page.getByRole("heading", { name: "Jelölések" })).toBeVisible()
-  await expect(page.getByText("Ehhez a képhez nincs jelölés")).toBeVisible()
   await expect(page.getByLabel("Megjegyzés az egész képhez")).toBeVisible()
 
-  // The arrows step in full window too, and the picture keeps its made width.
+  // Immediately after full-window entry, arrows step without clicking into the editor.
   await page.keyboard.press("ArrowLeft")
   await expect(editor).toHaveAttribute("data-frame-id", "f-orders-390")
-  const narrowBox = await page
+  await expect(
+    page.getByRole("button", { name: "1. jelölés, Rendelések, 390 px" })
+  ).toBeVisible()
+  await expect(page.getByText("Mentett jelölés a rendeléseken.")).toBeVisible()
+  const narrowImg = await page
     .locator("[data-batch-detail] img")
     .first()
-    .boundingBox()
-  expect(narrowBox?.width).toBe(390)
+    .evaluate((el) =>
+      el instanceof HTMLImageElement
+        ? {
+            src: el.getAttribute("src"),
+            complete: el.complete,
+            naturalWidth: el.naturalWidth,
+            width: el.getBoundingClientRect().width,
+          }
+        : null
+    )
+  expect(narrowImg).toEqual({
+    src: "/api/media/picture-30.svg",
+    complete: true,
+    naturalWidth: 390,
+    width: 390,
+  })
+
   await page.keyboard.press("ArrowLeft")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
-  const wideBox = await page
+  await expect(
+    page.getByRole("button", { name: /1\. jelölés/ })
+  ).toHaveCount(0)
+  await expect(page.getByText("Mentett jelölés a rendeléseken.")).toHaveCount(0)
+  await expect(page.getByText("Ehhez a képhez nincs jelölés")).toBeVisible()
+  const wideImg = await page
     .locator("[data-batch-detail] img")
     .first()
-    .boundingBox()
-  expect(wideBox?.width).toBe(1352)
+    .evaluate((el) =>
+      el instanceof HTMLImageElement
+        ? {
+            src: el.getAttribute("src"),
+            complete: el.complete,
+            naturalWidth: el.naturalWidth,
+            width: el.getBoundingClientRect().width,
+          }
+        : null
+    )
+  expect(wideImg).toEqual({
+    src: "/api/media/picture-29.svg",
+    complete: true,
+    naturalWidth: 1440,
+    width: 1352,
+  })
 
   await page.screenshot({ path: join(evidenceFolder, "batch-full.png") })
 
-  // Escape restores the normal layout with the same picture selected.
+  // Escape restores the normal layout and panel availability with the same picture selected.
   await page.keyboard.press("Escape")
   await expect(editor).toHaveAttribute("data-maximized", "false")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
   await expect(page.getByRole("group", { name: "Képszélesség" })).toBeVisible()
   await expect(page.getByText("4 / 26 átnézve, 0 változtatás")).toBeVisible()
   await expect(page.locator("[data-batch-list]")).toBeVisible()
+  await expect(panel).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "A 390 képek újrakészültek" })
+  ).toBeEnabled()
+  await expect(
+    page.getByRole("heading", { name: "Jobb oldali teszttartalom" })
+  ).toBeVisible()
+  expect((await positions(page)).panel).toBe(panelScrollBefore)
+  expect(await panel.boundingBox()).toEqual(panelBoxBefore)
 })
 
 test("keeps the selected picture and the half-written mark through full window toggles", async ({
@@ -392,42 +594,68 @@ test("keeps the selected picture and the half-written mark through full window t
   await page.setViewportSize({ width: 1400, height: 1300 })
   await openBatch(page, "r-admin-batch")
 
-  // The seeded draft holds the first open picture: neither arrow moves away.
+  // The seeded draft holds the first open picture: ArrowRight leaves it in place.
   const editor = page.getByTestId("fixture-editor")
   const note = page.getByLabel("Mit látsz itt?")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-390"
+  )
   await expect(note).toHaveValue(seededDraftNote)
-  await page.getByTestId("fixture-editor").locator("h2").first().click()
-  await page.keyboard.press("ArrowRight")
-  await page.keyboard.press("ArrowLeft")
-  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
-
-  await drawMark(page)
-  await expect(page.locator("[data-mark-draft]")).toBeVisible()
   await editor.locator("h2").first().click()
   await page.keyboard.press("ArrowRight")
-  await page.keyboard.press("ArrowLeft")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+
+  // Cancel the seeded draft and step to a middle frame with neighbours on both sides.
+  await page.getByRole("button", { name: "Mégse" }).click()
+  await expect(editor).toHaveAttribute("data-draft-frame-id", "")
+  await page.keyboard.press("ArrowRight")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+
+  await page.getByRole("button", { name: "Változtatni", exact: true }).click()
+  await note.fill("Középső kép piszkozat")
+  await drawMark(page)
+  await expect(page.locator("[data-mark-draft]")).toBeVisible()
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-1440"
+  )
+
+  // With neighbours on both sides, each arrow individually leaves the draft on its picture.
+  await editor.locator("h2").first().click()
+  await page.keyboard.press("ArrowRight")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+  await page.keyboard.press("ArrowLeft")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
 
   await page.getByRole("button", { name: "Teljes képernyő" }).click()
   await expect(editor).toHaveAttribute("data-maximized", "true")
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
-  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
-  await expect(note).toHaveValue(seededDraftNote)
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-1440"
+  )
+  await expect(note).toHaveValue("Középső kép piszkozat")
 
-  // While the draft is open, neither arrow selects another picture in full window either.
-  await editor.locator("h2").first().click()
+  // While the draft is open, each arrow individually stays on the picture in full window too.
   await page.keyboard.press("ArrowRight")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
   await page.keyboard.press("ArrowLeft")
-  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
 
   await page
     .getByRole("button", { name: "Kilépés a teljes képernyőből" })
     .click()
   await expect(editor).toHaveAttribute("data-maximized", "false")
-  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-1440"
+  )
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
-  await expect(note).toHaveValue(seededDraftNote)
+  await expect(note).toHaveValue("Középső kép piszkozat")
 
   // In full window the first Esc ends the draft, the second leaves the full window.
   await page.getByRole("button", { name: "Teljes képernyő" }).click()
@@ -436,30 +664,30 @@ test("keeps the selected picture and the half-written mark through full window t
   await expect(editor).toHaveAttribute("data-maximized", "true")
   await expect(page.locator("[data-mark-draft]")).toHaveCount(0)
   await expect(page.getByLabel("Mit látsz itt?")).toHaveCount(0)
-  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+  await expect(editor).toHaveAttribute("data-draft-frame-id", "")
   await page.keyboard.press("Escape")
   await expect(editor).toHaveAttribute("data-maximized", "false")
-  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute(
     "data-review-id",
     "r-admin-batch"
   )
 
-  // The programmatic focus draws no outline around the picture detail.
-  const outline = await page.evaluate(() => {
-    const detail = document.querySelector("[data-batch-detail]")
-    if (!(detail instanceof HTMLElement)) return "missing"
-    detail.focus()
-    return getComputedStyle(detail).outlineStyle
-  })
-  expect(outline).toBe("none")
-
-  // The boundary arrows keep the selection in place.
+  // Trigger a selection action, verify the detail receives programmatic focus, then check its outline.
   await page
     .locator("[data-batch-list] [data-slot='card']")
     .first()
     .getByRole("button")
     .click()
+  const detail = page.locator("[data-batch-detail]")
+  await expect(detail).toBeFocused()
+  const outline = await detail.evaluate(
+    (el) => getComputedStyle(el).outlineStyle
+  )
+  expect(outline).toBe("none")
+
+  // The boundary arrows keep the selection in place.
   const firstId = await editor.getAttribute("data-frame-id")
   expect(firstId).toBeTruthy()
   await page.keyboard.press("ArrowLeft")
@@ -488,34 +716,68 @@ test("the preloaded editor draft keeps its picture and text and the right test b
 
   const panel = page.getByTestId("fixture-batch-panel")
   await expect(panel).toBeVisible()
-  await expect(panel.getByRole("heading", { name: "Jobb oldali teszttartalom" })).toBeVisible()
+  await expect(
+    panel.getByRole("heading", { name: "Jobb oldali teszttartalom" })
+  ).toBeVisible()
 
   const editor = page.getByTestId("fixture-editor")
   const note = page.getByLabel("Mit látsz itt?")
+  await expect(editor).toHaveAttribute("data-maximized", "false")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-390"
+  )
   await expect(note).toHaveValue(seededDraftNote)
   await editor.locator("h2").first().click()
   await page.keyboard.press("ArrowRight")
-  await page.keyboard.press("ArrowLeft")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-390"
+  )
   await expect(note).toHaveValue(seededDraftNote)
 
   await page.getByRole("button", { name: "Teljes képernyő" }).click()
+  await expect(editor).toHaveAttribute("data-maximized", "true")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-390"
+  )
   await expect(note).toHaveValue(seededDraftNote)
-  await page.getByRole("button", { name: "Kilépés a teljes képernyőből" }).click()
+  await page.keyboard.press("ArrowRight")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+
+  await page
+    .getByRole("button", { name: "Kilépés a teljes képernyőből" })
+    .click()
+  await expect(editor).toHaveAttribute("data-maximized", "false")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-390"
+  )
   await expect(note).toHaveValue(seededDraftNote)
 
   // A clean editor steps to the neighbouring picture with the arrows.
   await page.getByRole("button", { name: "Mégse" }).click()
+  await expect(editor).toHaveAttribute("data-draft-frame-id", "")
   await page.keyboard.press("ArrowRight")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
   // Reopened, the draft belongs to the newly selected picture.
   await page.getByRole("button", { name: "Változtatni", exact: true }).click()
+  await expect(editor).toHaveAttribute(
+    "data-draft-frame-id",
+    "f-product-edit-1440"
+  )
   await expect(page.getByLabel("Mit látsz itt?")).toHaveValue("")
-  await expect(page.getByRole("button", { name: "Rendben", exact: true })).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: "Rendben", exact: true })
+  ).toBeDisabled()
   await editor.locator("h2").first().click()
   await page.keyboard.press("ArrowRight")
+  await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+  await page.keyboard.press("ArrowLeft")
   await expect(editor).toHaveAttribute("data-frame-id", "f-product-edit-1440")
 })

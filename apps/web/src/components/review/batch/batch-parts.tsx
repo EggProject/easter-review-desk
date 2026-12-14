@@ -98,7 +98,11 @@ export function FrameGrid({
   return (
     <ScrollArea
       data-batch-list
-      className={cn(wide ? "h-full min-h-0" : "max-h-96")}
+      className={cn(
+        wide
+          ? "h-full min-h-0"
+          : "*:data-[slot=scroll-area-viewport]:overflow-visible!"
+      )}
     >
       <div className="flex flex-col gap-3 p-1">
         {frames.map((frame) => (

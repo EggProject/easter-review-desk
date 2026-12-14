@@ -69,6 +69,7 @@ export const seededDraftNote =
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useId, useRef, useState } from "react"
+import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -199,6 +200,7 @@ function FixtureEditor({
       ref={rootRef}
       data-testid="fixture-editor"
       data-frame-id={frame.id}
+      data-draft-frame-id={mark?.frameId ?? ""}
       data-maximized={useMaximized() ? "true" : "false"}
       className="flex min-w-0 flex-col gap-3"
     >
@@ -271,7 +273,13 @@ function FixtureEditor({
   )
 }
 
-function FixtureBatchPanel({ onRecapture }: { onRecapture(): void }) {
+function FixtureBatchPanel({
+  onRecapture,
+  onMarkOrdersOk,
+}: {
+  onRecapture(): void
+  onMarkOrdersOk(): void
+}) {
   return (
     <div
       data-testid="fixture-batch-panel"
@@ -281,6 +289,9 @@ function FixtureBatchPanel({ onRecapture }: { onRecapture(): void }) {
       <Button variant="outline" onClick={onRecapture}>
         A 390 képek újrakészültek
       </Button>
+      <Button variant="outline" onClick={onMarkOrdersOk}>
+        Rendelések 390 jóváhagyása
+      </Button>
       {Array.from({ length: 60 }, (_, index) => (
         <p key={index}>Jobb oldali tesztsor {String(index + 1)}</p>
       ))}
@@ -288,18 +299,52 @@ function FixtureBatchPanel({ onRecapture }: { onRecapture(): void }) {
   )
 }
 
+const SAVED_MARKER: Marker = {
+  id: "m-fixture-orders-390",
+  n: 1,
+  author: "agent",
+  x: 0.1,
+  y: 0.2,
+  w: 0.4,
+  h: 0.3,
+  note: "Mentett jelölés a rendeléseken.",
+  frameId: "f-orders-390",
+}
+
 function FixtureBatchScreen({ review }: { review: BatchReview }) {
-  const editor = useFixtureEditor(review)
   // The recapture stands in for a desk update: the batch arrives again without its 390 pictures.
   const [recaptured, setRecaptured] = useState(false)
-  const frames = recaptured
+  const [ordersOk, setOrdersOk] = useState(false)
+  const baseFrames = recaptured
     ? review.frames.filter((frame) => frame.shot.width !== 390)
     : review.frames
+  const frames = ordersOk
+    ? baseFrames.map((frame) =>
+        frame.id === "f-orders-390"
+          ? { ...frame, verdict: "ok" as const }
+          : frame
+      )
+    : baseFrames
+  const updatedReview: BatchReview = {
+    ...review,
+    frames,
+    markers: [...review.markers, SAVED_MARKER],
+  }
+  const editor = useFixtureEditor(updatedReview)
   return (
     <BatchScreen
-      review={{ ...review, frames }}
+      review={updatedReview}
       editor={editor}
-      panel={<FixtureBatchPanel onRecapture={() => { setRecaptured(true) }} />}
+      panel={
+        <FixtureBatchPanel
+          onRecapture={() => {
+            setRecaptured(true)
+          }}
+          onMarkOrdersOk={() => {
+            setOrdersOk(true)
+          }}
+        />
+      }
     />
   )
 }
