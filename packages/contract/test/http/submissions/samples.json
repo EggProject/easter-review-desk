@@ -1,0 +1,6 @@
+[
+  {"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}]},
+  {"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}],"sessionId":"worker-27"},
+  {"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}],"issueKey":"SHOP-1"},
+  {"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}],"sessionId":"worker-27","issueKey":"SHOP-1"}
+]
