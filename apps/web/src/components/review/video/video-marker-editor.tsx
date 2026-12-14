@@ -1,23 +1,11 @@
-import { useCallback, useId, useState, type RefObject } from "react"
+import { useCallback, useState, type RefObject } from "react"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import { useReportDraft } from "@/components/review/leave-guard"
-import { MarkColorPicker } from "@/components/review/marks/mark-color-picker"
-import { MarkShapePicker } from "@/components/review/marks/mark-shape-picker"
-import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"
+import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type {
   MarkerRect,
   MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
-import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field"
-import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { formatTime } from "@/lib/video-view"
 
@@ -28,11 +16,6 @@ export type NewVideoMarker = Omit<Marker, "id" | "n" | "author"> & {
 }
 
 const noFrame: MarkerRect = { x: 0, y: 0, w: 0, h: 0 }
-
-// A form that opens under a tall picture would leave its colour picker and buttons below the fold.
-function revealForm(node: HTMLFormElement | null) {
-  node?.scrollIntoView({ block: "nearest" })
-}
 
 export function VideoMarkerEditor({
   draft,
@@ -53,7 +36,6 @@ export function VideoMarkerEditor({
   onClose: () => void
 }) {
   useReportDraft("draft")
-  const noteId = useId()
   const [note, setNote] = useState("")
   const focusNote = useCallback(
     (node: HTMLTextAreaElement | null) => {
@@ -80,62 +62,24 @@ export function VideoMarkerEditor({
   }
 
   return (
-    <form
-      ref={revealForm}
-      className="flex scroll-mb-4 flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        submit()
+    <PictureMarkForm
+      label="Mit látsz ennél a pillanatnál?"
+      hint={`Jelölés ideje: ${formatTime(time)}. A megállított képre keretet is húzhatsz.`}
+      noteRef={focusNote}
+      note={note}
+      setNote={setNote}
+      color={pen.color}
+      setColor={(color) => {
+        onPen({ ...pen, color })
       }}
-    >
-      <FieldGroup>
-        <Field data-disabled={saving || undefined}>
-          <FieldLabel htmlFor={noteId}>
-            Mit látsz ennél a pillanatnál?
-          </FieldLabel>
-          <Textarea
-            ref={focusNote}
-            id={noteId}
-            aria-describedby={`${noteId}-hint`}
-            value={note}
-            disabled={saving}
-            onChange={(event) => {
-              setNote(event.target.value)
-            }}
-            onKeyDown={(event) => {
-              cancelNoteOnEscape(event, onClose)
-            }}
-          />
-          <FieldDescription id={`${noteId}-hint`}>
-            {`Jelölés ideje: ${formatTime(time)}. A megállított képre keretet is húzhatsz.`}
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <FieldSet disabled={saving} className="contents">
-          <FieldLegend className="sr-only">A keret megjelenése</FieldLegend>
-          <MarkShapePicker
-            shape={pen.shape}
-            onChange={(shape) => {
-              onPen({ ...pen, shape })
-            }}
-          />
-          <MarkColorPicker
-            color={pen.color}
-            onChange={(color) => {
-              onPen({ ...pen, color })
-            }}
-          />
-        </FieldSet>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={saving || !note.trim()}>
-            Mentés
-          </Button>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Mégse
-          </Button>
-        </div>
-      </div>
-    </form>
+      shape={pen.shape}
+      setShape={(shape) => {
+        onPen({ ...pen, shape })
+      }}
+      disabled={saving}
+      canSave={!saving}
+      onSave={submit}
+      onCancel={onClose}
+    />
   )
 }
