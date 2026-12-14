@@ -1,15 +1,18 @@
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
-import { Effect, Result, Schema } from "effect"
+import { Effect, FileSystem, Layer, Result, Schema, Sink } from "effect"
+import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse, HttpRouter, HttpServer } from "effect/http"
+import { HttpApi, HttpApiBuilder, HttpApiClient } from "effect/http-api"
 import {
   BatchResultRequest,
   CommentRequest,
-  DeleteMarkRequest,
+  DecisionRequest,
   EditMarkRequest,
   MarkParams,
   ReviewParams,
   SaveMarkRequest,
   UploadMeta,
+  UploadRequest,
 } from "../../../src/http/reviews/requests.ts"
 import {
   CommentResponse,
@@ -28,14 +31,18 @@ const Samples = Schema.Struct({
   upload: Schema.Unknown,
   round: Schema.Unknown,
   decisions: Schema.Array(Schema.Unknown),
+  decisionRequests: Schema.Array(Schema.Unknown),
   uploadResult: Schema.Unknown,
   roundResult: Schema.Unknown,
   comment: Schema.Unknown,
   saveMark: Schema.Unknown,
   editMark: Schema.Unknown,
+  savedMark: Schema.Unknown,
+  editedMark: Schema.Unknown,
   deleteMark: Schema.Unknown,
   deletedMark: Schema.Unknown,
   batchResults: Schema.Array(Schema.Struct({ request: Schema.Unknown, response: Schema.Unknown })),
+  media: Schema.Struct({ whole: Schema.Array(Schema.Number) }),
 })
 const samples = Schema.decodeUnknownSync(Samples)(recorded)
 
@@ -90,8 +97,31 @@ it.effect("round trips the comment request and response", () => Effect.sync(() =
 it.effect("round trips saving, editing and deleting a mark", () => Effect.sync(() => {
   roundTrip(Schema.decodeUnknownSync(SaveMarkRequest), Schema.encodeSync(SaveMarkRequest), samples.saveMark)
   roundTrip(Schema.decodeUnknownSync(EditMarkRequest), Schema.encodeSync(EditMarkRequest), samples.editMark)
-  roundTrip(Schema.decodeUnknownSync(DeleteMarkRequest), Schema.encodeSync(DeleteMarkRequest), samples.deleteMark)
+  roundTrip(Schema.decodeUnknownSync(MarkParams), Schema.encodeSync(MarkParams), samples.deleteMark)
   roundTrip(Schema.decodeUnknownSync(MarkerResponse), Schema.encodeSync(MarkerResponse), samples.deletedMark)
+}))
+
+it.effect("accepts text upload metadata without a file", () => Effect.sync(() => {
+  const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
+  const meta = { ...upload, kind: "text", markers: [], before: { label: "Before", text: "Old" }, after: { label: "After", text: "New" } }
+  expect(Schema.decodeUnknownSync(UploadRequest)({ meta: JSON.stringify(meta) }).meta).toStrictEqual(meta)
+}))
+
+it.effect("rejects a non-text upload without a file", () => Effect.sync(() => {
+  expect(failure(Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(samples.upload) }))).toContain('["file"]')
+}))
+
+it.effect("rejects upload metadata without a session", () => Effect.sync(() => {
+  const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
+  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, sessionId: undefined }))).toContain('["sessionId"]')
+}))
+
+it.effect("accepts an HTML upload mark without a picture but requires one when saving", () => Effect.sync(() => {
+  const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
+  const mark = Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark)
+  const htmlMark = { ...mark, anchor: { selector: "#button", text: "Button" } }
+  expect(Schema.decodeUnknownSync(UploadMeta)({ ...upload, kind: "html", markers: [htmlMark] }).markers?.[0]?.anchor).toStrictEqual(htmlMark.anchor)
+  expect(failure(Schema.decodeUnknownResult(SaveMarkRequest)({ ...htmlMark, kind: "html" }))).toContain('["picture"]')
 }))
 
 it.effect("round trips the ok and change batch results", () => Effect.sync(() => {
@@ -123,3 +153,81 @@ it.effect("rejects a mark target that does not fit the item kind", () => Effect.
   const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
   expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, markers: [{ ...mark, passage }] }))).toContain('["markers"][0]["passage"]')
 }))
+
+it.effect("exercises the recorded requests and responses through the reviews endpoints", () => {
+  const api = HttpApi.make("review-desk").add(ReviewsGroup)
+  let received: unknown
+  let uploadIndex = 0
+  let decisionIndex = 0
+  let batchIndex = 0
+  const uploadResults = [samples.uploadResult, samples.roundResult].map((value) => Schema.decodeUnknownSync(UploadResponse)(value))
+  const decisionResults = samples.decisions.map((value) => Schema.decodeUnknownSync(DecisionResponse)(value))
+  const batchResults = samples.batchResults.map((item) => Schema.decodeUnknownSync(FrameResponse)(item.response))
+  const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
+    .handle("snapshot", (request) => { received = request.params; return Effect.succeed(Schema.decodeUnknownSync(SnapshotResponse)(samples.snapshot)) })
+    .handle("upload", (request) => { received = request.payload; const result = uploadResults[uploadIndex++]; if (result === undefined) throw new Error("Missing upload response"); return Effect.succeed(result) })
+    .handle("decide", (request) => { received = request; const result = decisionResults[decisionIndex++]; if (result === undefined) throw new Error("Missing decision response"); return Effect.succeed(result) })
+    .handle("comment", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(CommentResponse)(samples.comment)) })
+    .handle("saveMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.savedMark)) })
+    .handle("editMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.editedMark)) })
+    .handle("deleteMark", (request) => { received = request.params; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.deletedMark)) })
+    .handle("setFrameResult", (request) => { received = request; const result = batchResults[batchIndex++]; if (result === undefined) throw new Error("Missing batch response"); return Effect.succeed(result) }))
+  const fileSystem = FileSystem.layerNoop({ makeTempDirectoryScoped: () => Effect.succeed("/tmp"), sink: () => Sink.drain })
+  const testLayer = HttpApiBuilder.layer(api).pipe(Layer.provideMerge(Layer.mergeAll(handlers, HttpServer.layerServices, fileSystem)))
+  return Effect.acquireUseRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(testLayer, { disableLogger: true })),
+    ({ handler }) => Effect.gen(function*() {
+    const httpClient = HttpClient.make((request, _url, signal) => HttpClientRequest.toWeb(request, { signal }).pipe(
+      Effect.flatMap((webRequest) => Effect.promise(() => handler(webRequest))),
+      Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
+      Effect.mapError((cause) => new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request, cause }) })),
+    ))
+    const client = yield* HttpApiClient.makeWith(api, { httpClient, baseUrl: "http://localhost:3000" })
+    const params = Schema.decodeUnknownSync(ReviewParams)(samples.snapshotRequest)
+    expect(yield* client.reviews.snapshot({ params })).toStrictEqual(samples.snapshot)
+    expect(received).toStrictEqual(params)
+    for (const [index, meta] of [samples.upload, samples.round].entries()) {
+      const form = new FormData()
+      form.set("meta", JSON.stringify(meta))
+      form.set("file", new Blob([Uint8Array.from(samples.media.whole)]), "review.zip")
+      const result = yield* client.reviews.upload({ payload: form })
+      expect(result).toStrictEqual(index === 0 ? samples.uploadResult : samples.roundResult)
+      const decoded = Schema.decodeUnknownSync(Schema.Struct({ meta: UploadMeta, file: Schema.Unknown }))(received)
+      expect(decoded.meta).toStrictEqual(meta)
+      expect(decoded.file).toBeDefined()
+      if (index === 1) {
+        expect(result.reviewId).toBe("R-1")
+        expect(result.round).toBe(2)
+        expect(result.warnings).toStrictEqual(["320-nak jelölve, 400 képpontnak mérve"])
+        expect(result.earlierDecisions[0]?.outcome).toBe("accepted-with-changes")
+      }
+    }
+    for (const [index, sample] of samples.decisionRequests.entries()) {
+      const payload = Schema.decodeUnknownSync(DecisionRequest)(sample)
+      expect(yield* client.reviews.decide({ params, payload })).toStrictEqual(samples.decisions[index])
+      expect(received).toMatchObject({ params, payload: sample })
+    }
+    const comment = { author: "user", text: "Why did the button move up?" }
+    const commentPayload = Schema.decodeUnknownSync(CommentRequest)(comment)
+    expect(yield* client.reviews.comment({ params, payload: commentPayload })).toStrictEqual(samples.comment)
+    expect(received).toMatchObject({ params, payload: comment })
+    const save = Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark)
+    expect(yield* client.reviews.saveMark({ params, payload: save })).toStrictEqual(samples.savedMark)
+    expect(received).toMatchObject({ params, payload: samples.saveMark })
+    const markParams = Schema.decodeUnknownSync(MarkParams)(samples.deleteMark)
+    const edit = Schema.decodeUnknownSync(EditMarkRequest)(samples.editMark)
+    expect(yield* client.reviews.editMark({ params: markParams, payload: edit })).toStrictEqual(samples.editedMark)
+    expect(received).toMatchObject({ params: markParams, payload: samples.editMark })
+    expect(yield* client.reviews.deleteMark({ params: markParams })).toStrictEqual(samples.deletedMark)
+    expect(received).toStrictEqual(samples.deleteMark)
+    for (const sample of samples.batchResults) {
+      const frame = Schema.decodeUnknownSync(FrameResponse)(sample.response)
+      const frameParams = { ...params, frameId: frame.id }
+      const payload = Schema.decodeUnknownSync(BatchResultRequest)(sample.request)
+      expect(yield* client.reviews.setFrameResult({ params: frameParams, payload })).toStrictEqual(sample.response)
+      expect(received).toMatchObject({ params: frameParams, payload: sample.request })
+    }
+    }),
+    ({ dispose }) => Effect.promise(dispose),
+  )
+})

@@ -4,7 +4,7 @@ import { Effect, Layer, Schema } from "effect"
 import { HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiSchema, HttpApiTest } from "effect/http-api"
 import { MediaGroup } from "../../../src/http/media/group.ts"
-import { BinaryContentType, RangeFileResponse, RangeNotSatisfiable, WholeFileResponse } from "../../../src/http/media/responses.ts"
+import { RangeFileResponse, RangeNotSatisfiable, WholeFileResponse } from "../../../src/http/media/responses.ts"
 
 const recorded: unknown = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"))
 const Media = Schema.Struct({
@@ -45,7 +45,7 @@ it.effect("reads the whole file with the declared binary content type", () =>
       responseMode: "decoded-and-response",
     })
     expect(response.status).toBe(200)
-    expect(response.headers["content-type"]).toBe(BinaryContentType)
+    expect(response.headers["content-type"]).toBe("application/octet-stream")
     expect(Array.from(Schema.decodeUnknownSync(WholeFileResponse)(value))).toStrictEqual(media.whole)
   }).pipe(Effect.provide(TestLayer)))
 
@@ -58,7 +58,7 @@ it.effect("reads the 206 range with the Content-Range header", () =>
       responseMode: "decoded-and-response",
     })
     expect(response.status).toBe(206)
-    expect(response.headers["content-type"]).toBe(BinaryContentType)
+    expect(response.headers["content-type"]).toBe("application/octet-stream")
     if (!isRangeValue(value)) throw new Error("Expected the range answer")
     expect(value.headers["content-range"]).toBe(media.contentRange)
     expect(Array.from(value.body)).toStrictEqual(media.range)

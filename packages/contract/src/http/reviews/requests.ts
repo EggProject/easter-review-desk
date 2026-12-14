@@ -58,7 +58,7 @@ const requiredTargets = {
 
 type TargetIssue = { readonly path: ReadonlyArray<PropertyKey>; readonly issue: string }
 
-const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }): TargetIssue | undefined => {
+const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }, upload = false): TargetIssue | undefined => {
   const allowed: ReadonlyArray<TargetField> = allowedTargets[mark.kind]
   for (const field of targetFields) {
     if (mark[field] !== undefined && !allowed.includes(field)) {
@@ -66,7 +66,7 @@ const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }):
     }
   }
   for (const field of requiredTargets[mark.kind]) {
-    if (mark[field] === undefined) {
+    if (mark[field] === undefined && !(upload && mark.kind === "html" && field === "picture")) {
       return { path: [field], issue: `a ${mark.kind} item needs a ${field} mark` }
     }
   }
@@ -76,14 +76,11 @@ const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }):
 export const SaveMarkRequest = Schema.Struct({
   kind: ReviewKindSchema,
   ...Struct.omit(Marker.fields, ["id", "n"]),
-}).check(Schema.makeFilter(markTargetIssue))
+}).check(Schema.makeFilter((mark) => markTargetIssue(mark)))
 export type SaveMarkRequest = typeof SaveMarkRequest.Type
 
 export const EditMarkRequest = Schema.Struct(Struct.pick(Marker.fields, ["note", "color", "shape"]))
 export type EditMarkRequest = typeof EditMarkRequest.Type
-
-export const DeleteMarkRequest = MarkParams
-export type DeleteMarkRequest = typeof DeleteMarkRequest.Type
 
 export const BatchResultRequest = Schema.Struct({
   verdict: Schema.required(Frame.fields.verdict),
@@ -120,6 +117,7 @@ const UploadFrame = Schema.Struct({
 })
 
 const UploadMetaBase = Schema.Struct({
+  sessionId: Schema.NonEmptyString,
   title: Schema.String,
   question: Schema.String,
   kind: ReviewKindSchema,
@@ -140,7 +138,7 @@ const UploadMetaBase = Schema.Struct({
 const uploadMarkerIssues = (meta: typeof UploadMetaBase.Type): ReadonlyArray<Schema.FilterIssue> => {
   const issues: Array<Schema.FilterIssue> = []
   for (const [index, mark] of (meta.markers ?? []).entries()) {
-    const target = markTargetIssue({ ...mark, kind: meta.kind })
+    const target = markTargetIssue({ ...mark, kind: meta.kind }, true)
     if (target !== undefined) {
       issues.push({ path: ["markers", index, ...target.path], issue: target.issue })
     }
@@ -152,7 +150,7 @@ export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(uploadMarkerIss
 export type UploadMeta = typeof UploadMeta.Type
 
 export const UploadRequest = Schema.Struct({
-  file: Multipart.SingleFileSchema,
+  file: Schema.optional(Multipart.SingleFileSchema),
   meta: Schema.fromJsonString(UploadMeta),
-}).pipe(HttpApiSchema.asMultipart())
+}).check(Schema.makeFilter((request) => request.meta.kind === "text" || request.file !== undefined || { path: ["file"], issue: "A file is required" })).pipe(HttpApiSchema.asMultipart())
 export type UploadRequest = typeof UploadRequest.Type

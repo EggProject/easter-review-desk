@@ -106,6 +106,7 @@
     ]
   },
   "upload": {
+    "sessionId": "s-w27",
     "title": "Product card",
     "question": "Does the new card fit the grid?",
     "kind": "before-after",
@@ -132,6 +133,7 @@
     ]
   },
   "round": {
+    "sessionId": "s-w27",
     "title": "Product card",
     "question": "Does the new card fit the grid?",
     "kind": "before-after",
@@ -145,6 +147,11 @@
     "reviewId": "R-1",
     "summary": "The button moved back above the title."
   },
+  "decisionRequests": [
+    { "outcome": "accepted", "note": "Looks right." },
+    { "outcome": "accepted-with-changes", "optionId": "opt-1", "note": "Widen the gap, then it is ready." },
+    { "outcome": "rejected", "note": "This does not fit the grid." }
+  ],
   "decisions": [
     {
       "id": "D-0001",
@@ -231,6 +238,16 @@
     "note": "This button hangs off at 390.",
     "color": "yellow",
     "shape": "ellipse"
+  },
+  "savedMark": {
+    "id": "M-1", "n": 1, "author": "user", "color": "blue", "shape": "rect",
+    "x": 0.1, "y": 0.2, "w": 0.3, "h": 0.1, "note": "This button hangs off on mobile.",
+    "sideId": "a", "width": 390
+  },
+  "editedMark": {
+    "id": "M-1", "n": 1, "author": "user", "color": "yellow", "shape": "ellipse",
+    "x": 0.1, "y": 0.2, "w": 0.3, "h": 0.1, "note": "This button hangs off at 390.",
+    "sideId": "a", "width": 390
   },
   "deleteMark": {
     "reviewId": "R-1",
