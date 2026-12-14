@@ -15,8 +15,6 @@ const cartPicture = "cart.png"
 const removedPicture = "removed.png"
 const screenshot = { animations: "disabled", caret: "hide", scale: "device" } as const
 
-test.use({ headless: false })
-
 function hash(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex")
 }

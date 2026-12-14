@@ -6,6 +6,7 @@ import { ReviewDeskApi } from "../../src/http/api.ts"
 import { serializeOpenApi } from "../../src/openapi/serialize.ts"
 
 const expectedRoutes = [
+  "GET /api/decisions",
   "GET /api/events",
   "GET /api/media/{key}",
   "POST /api/reviews",
@@ -20,6 +21,7 @@ const expectedRoutes = [
   "POST /api/reviews/{reviewId}/withdrawal",
   "POST /api/sessions",
   "GET /api/sessions/{sessionId}",
+  "GET /api/sessions/{sessionId}/reviews",
   "POST /api/submissions",
   "PATCH /api/submissions/{submissionId}/assignment",
   "POST /api/tasks",

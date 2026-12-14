@@ -1,0 +1,32 @@
+{
+  "recordedWith": "the plan pictures szoveg.png and jeloles-szoveg.png of the plan page, light theme, 1440 x 900",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 2
+  },
+  "reviewId": "r-shipping-text",
+  "columns": 2,
+  "titles": [
+    "Jelenlegi szöveg",
+    "Javasolt szöveg"
+  ],
+  "removed": {
+    "token": "--mark-red",
+    "alpha": 0.3,
+    "decoration": "line-through"
+  },
+  "added": {
+    "token": "--mark-green",
+    "alpha": 0.3,
+    "decoration": "none"
+  },
+  "selection": {
+    "side": "before",
+    "start": 0,
+    "end": 43,
+    "quote": "A szállítás díja a rendelés értékétől függ."
+  },
+  "markButton": "Megjelölés",
+  "hint": "A jelölések az Egymás mellett nézetben látszanak."
+}

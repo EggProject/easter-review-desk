@@ -11,7 +11,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     browserName: "chromium",
-    headless: true,
+    headless: false,
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
     locale: "hu-HU",

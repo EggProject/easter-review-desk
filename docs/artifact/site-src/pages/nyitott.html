@@ -25,12 +25,12 @@
   <tr><td>Kap-e az agent képet a felületen összerakott nézetről?</td><td>Nem. Az agent a döntést, a megjegyzést, a jelöléseket és a kivágott képrészletet kapja.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Fut-e a prototípus ellenőrzése magától?</td><td>Igen. A repó folyamatos ellenőrzése pull requesteken fut, és a prototípus fájljainak változásakor lefuttatja a <code>docs/prototype</code> négy kapuját (típusellenőrzés, lint, teszt, build), kézi futtatás nem kell.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
 </table>
 </div>
 
 <h2>Ami a repóban még hiányzik</h2>
 <ul>
-  <li><strong>A prototípus tesztjei nem futnak automatikusan.</strong> A <code>docs/prototype</code> négy kapuja (típusellenőrzés, lint, teszt, build) kézzel fut. A repóban nincs beállítva folyamatos ellenőrzés. Ha a prototípusból termék lesz, ez az első lépés.</li>
-  <li><strong>A böngészőben mért viselkedésnek nincs a repóban futó tesztje.</strong> A prototípus tesztjei böngésző nélkül futnak, ezért a fókusz, a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte. Ha a prototípusból termék lesz, ezekből böngészős teszt kell.</li>
+  <li><strong>A böngészőben mért viselkedésnek van a repóban futó tesztfuttatója, de nem minden viselkedésnek tesztje.</strong> A futtató rögzített kiadású Chrome-konténerben valódi Chrome-ot indít, és tesztsoronként fut. Az első tesztsor a fókuszt, a mentett elvárt képpel való bájtonkénti összehasonlítást és a bővítmény képkérését fedi. A prototípus tesztjei böngésző nélkül futnak, ezért a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte, és ezekből böngészős teszt még nincs. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A prototípus mintaadattal fut.</strong> Semmit nem tárol és semmivel nem beszél. A gombok a memóriában lévő állapotot változtatják, az oldal újratöltése visszaállít mindent.</li>
 </ul>

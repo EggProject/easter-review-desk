@@ -1,0 +1,118 @@
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { frameDocument } from "../../src/html/frame-document.ts"
+import { uploadBundle, script, secondPage, secondPagePreamble, styles } from "./bundle.ts"
+import { withHtmlListeners } from "./listeners.ts"
+
+const get = (url: URL, destination = "document") =>
+  Effect.promise(() => fetch(url, { headers: { "sec-fetch-dest": destination } }))
+
+it.live("serves both documents of an uploaded ZIP with the sandbox header and local files on the HTML listener", () =>
+  withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
+    const stored = yield* uploadBundle(folder, desk)
+    const path = `/html/${stored.reviewId}/${String(stored.round)}/index.html`
+    const entry = new URL(path, html)
+    expect(entry.origin).not.toBe(new URL(desk).origin)
+    expect((yield* get(new URL(path, desk))).status, "Desk listener has no bundle route").toBe(404)
+    for (const [member, source] of [["index.html", stored.html], ["details/second.html", secondPage]] as const) {
+      for (const view of ["document", "iframe"]) {
+        const url = new URL(member, entry)
+        const response = yield* get(url, view)
+        const label = `${view} ${member}`
+        expect(response.status, label).toBe(200)
+        expect(response.url, label).toBe(url.href)
+        expect(response.headers.get("content-security-policy"), label).toBe("sandbox allow-scripts")
+        expect(response.headers.get("content-type"), label).toMatch(/^text\/html\b/)
+        expect(response.headers.get("vary"), label).toBe("Sec-Fetch-Dest")
+        expect(response.headers.get("cache-control"), label).toBe("no-store")
+        const content = yield* Effect.promise(() => response.text())
+        if (view === "iframe") {
+          const preamble = member === "index.html" ? "<!doctype html>" : secondPagePreamble
+          expect(content.startsWith(`${preamble}<script data-desk-frame `), `${label} doctype before bootstrap`).toBe(true)
+          expect(content, label).toContain("document.currentScript")
+          expect(content.replace(/<script data-desk-frame [^>]+>[\s\S]+?<\/script>/, ""), label).toBe(source)
+        } else {
+          expect(content, label).toBe(source)
+        }
+      }
+    }
+
+    for (const [member, mime, bytes] of [
+      ["style.css", "text/css", Buffer.from(styles)],
+      ["app.js", "javascript", Buffer.from(script)],
+      ["assets/fabric.png", "image/png", stored.image],
+      ["assets/order%20notes.txt", "text/plain", Buffer.from("Ready to ship.")],
+    ] as const) {
+      const response = yield* get(new URL(member, entry), "iframe")
+      expect(response.status, member).toBe(200)
+      expect(response.headers.get("content-type"), member).toContain(mime)
+      expect(Buffer.from(yield* Effect.promise(() => response.arrayBuffer())), member).toEqual(bytes)
+    }
+  })))
+
+it("keeps the doctype ahead of the frame bootstrap after a leading comment containing >", () => {
+  const preamble = "\uFEFF \n<!-- <html> -->\n<!-- second comment -->\n<!doctype html>"
+  const source = `${preamble}<html lang="en"><title>Sample</title></html>`
+  const bytes = frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979")
+  const framed = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)
+  expect(framed.slice(0, framed.indexOf("<script data-desk-frame "))).toBe(preamble)
+})
+
+it("puts the frame bootstrap before a script that an abruptly closed comment exposes", () => {
+  for (const opener of ["<!-->", "<!--->"]) {
+    const source = `${opener}<script>window.early = 1</script>--><!doctype html><p>page</p>`
+    const framed = new TextDecoder().decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    expect(framed.indexOf("<script data-desk-frame "), opener).toBeLessThan(framed.indexOf("window.early"))
+  }
+})
+
+it("puts the frame bootstrap after a doctype whose quoted PUBLIC or SYSTEM identifier contains a script", () => {
+  for (const [keyword, quote] of [
+    ["SYSTEM", '"'],
+    ["SYSTEM", "'"],
+    ["PUBLIC", '"'],
+    ["PUBLIC", "'"],
+  ] as const) {
+    const doctype = `<!doctype html ${keyword} ${quote}x>`
+    const source = `${doctype}<script>window.early = 1</script>${quote}>`
+    const framed = new TextDecoder("utf-8", { ignoreBOM: true })
+      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    const label = `${keyword} ${quote}`
+    expect(framed.startsWith(`${doctype}<script data-desk-frame `), label).toBe(true)
+    expect(framed.indexOf("<script data-desk-frame "), label).toBeLessThan(framed.indexOf("window.early"))
+  }
+})
+
+it("keeps the frame bootstrap after the doctype when a bogus comment precedes it", () => {
+  for (const bogus of ['<?xml version="1.0"?>', "<!x>", "</1>"]) {
+    const preamble = `${bogus}\n<!doctype html>`
+    const source = `${preamble}<script>window.early = 1</script>`
+    const framed = new TextDecoder("utf-8", { ignoreBOM: true })
+      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    expect(framed.startsWith(`${preamble}<script data-desk-frame `), bogus).toBe(true)
+    expect(framed.indexOf("<script data-desk-frame "), bogus).toBeLessThan(framed.indexOf("window.early"))
+  }
+})
+
+it.live("rejects invalid rounds and reads only members of the requested review and round", () =>
+  withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
+    const first = yield* uploadBundle(folder, desk, { probeReviewId: "seed-review" })
+    const next = yield* uploadBundle(folder, desk, { reviewId: first.reviewId })
+    expect(next.round).toBe(2)
+    const root = `/html/${first.reviewId}`
+    for (const [path, status] of [
+      [`${root}/0/index.html`, 400],
+      [`${root}/invalid/index.html`, 400],
+      [`${root}/3/index.html`, 404],
+      [`${root}/1/missing.html`, 404],
+      [`${root}/1/%2e%2e%2findex.html`, 404],
+      ["/html/missing-review/1/index.html", 404],
+    ] as const) {
+      expect((yield* get(new URL(path, html))).status, path).toBe(status)
+    }
+    for (const stored of [first, next]) {
+      const response = yield* get(new URL(`${root}/${String(stored.round)}/index.html`, html))
+      expect(response.status).toBe(200)
+      expect(yield* Effect.promise(() => response.text())).toBe(stored.html)
+    }
+  })))

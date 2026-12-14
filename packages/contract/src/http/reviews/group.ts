@@ -16,6 +16,7 @@ import {
   DecisionResponse,
   FrameResponse,
   MarkerResponse,
+  ReviewNotFoundResponse,
   SnapshotResponse,
   RefusedResponse,
   UploadRefusedResponse,
@@ -28,6 +29,7 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
     HttpApiEndpoint.get("snapshot", "/:reviewId", {
       params: ReviewParams,
       success: SnapshotResponse,
+      error: ReviewNotFoundResponse,
     }),
     HttpApiEndpoint.post("upload", "/", {
       payload: UploadRequest,

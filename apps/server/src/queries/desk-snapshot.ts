@@ -1,0 +1,17 @@
+import type { DeskSnapshot } from "@easter-review-desk-mcp/contract/http/events/events"
+import { Effect, Schema } from "effect"
+import { SqlClient } from "effect/sql"
+import { readDecisionRecords } from "./decision-records.ts"
+import { readReview } from "./review.ts"
+
+const decodeIds = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ id: Schema.String })))
+
+export const readDeskSnapshot = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  return yield* sql.withTransaction(Effect.gen(function* () {
+    const ids = decodeIds(yield* sql`SELECT DISTINCT review_id AS id FROM review_intake ORDER BY id`)
+    const reviews = yield* Effect.forEach(ids, ({ id }) => readReview(id))
+    const decisions = (yield* readDecisionRecords()).map(({ decision }) => decision)
+    return { reviews, decisions, submissions: [], sessions: [], issues: [] } satisfies typeof DeskSnapshot.Type
+  }))
+})

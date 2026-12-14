@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@easter-review-desk-mcp/contract": "workspace:*",
+    "@easter-review-desk-mcp/mark-engine": "workspace:*",
     "@effect/platform-bun": "4.2.1",
     "@effect/sql-sqlite-bun": "4.2.1",
     "sharp": "0.35.6",

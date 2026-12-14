@@ -16,6 +16,7 @@ import {
   isServeLine,
   layerVisible,
   missingBadge,
+  openMarkFrame,
   rectOf,
   removeRow,
   restoreRow,
@@ -32,7 +33,6 @@ const zoomShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/ancho
 interface HostPage {
   readonly page: Page
   readonly frame: Frame
-  // the sandboxed srcdoc frame runs out of process in a headed chrome, so its drawn boxes are readable only through a session on the frame target
   readonly session: CDPSession
   readonly pageSession: CDPSession
 }
@@ -49,10 +49,7 @@ async function openHost(
     return route.fulfill({ path: join(suiteFolder, name) })
   })
   await page.goto(`${line.url}/probe/index.html?token=${encodeURIComponent(line.token)}`)
-  const frameElement = await page.locator("#keret").elementHandle()
-  const frame = await frameElement.contentFrame()
-  if (!frame) throw new Error("no content frame")
-  const session = await context.newCDPSession(frame)
+  const { frame, session } = await openMarkFrame(page)
   const pageSession = await context.newCDPSession(page)
   return { page, frame, session, pageSession }
 }
