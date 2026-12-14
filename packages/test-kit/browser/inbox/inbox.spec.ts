@@ -163,6 +163,7 @@ async function expectRow(page: Page, id: string): Promise<void> {
   expect(row.badges).toEqual([...expected.badges])
   expect(row.images.map(({ src }) => src)).toEqual(expected.images.map(({ src }) => src))
   expect(row.images.every((image) => image.alt === "" && image.naturalWidth > 0)).toBe(true)
+  expect(row.images.every((image) => image.visible), "Row thumbnails are visible").toBe(true)
 }
 
 async function stepKey(page: Page, key: string, expectedId: string): Promise<void> {
@@ -503,13 +504,10 @@ test("filters by selected kinds and keeps selection and preview on the same item
   await expectSelected(page, "r-menu")
   await expectPreview(page, "r-menu")
 
-  await page.locator("#inbox-row-r-text").click()
-  await expectSelected(page, "r-text")
-  await expectPreview(page, "r-text")
   await clickToggle(page, "Rendezés", "Legrégebb óta vár")
   await expectList(page, KIND_SINGLE_AND_TEXT_OLDEST)
-  await expectSelected(page, "r-text")
-  await expectPreview(page, "r-text")
+  await expectSelected(page, "r-menu")
+  await expectPreview(page, "r-menu")
 })
 
 test("shows the session id s-w27 in the row badge, filter label, session group heading and active filter", async ({

@@ -7,6 +7,7 @@ export interface RowImage {
   readonly src: string
   readonly alt: string
   readonly naturalWidth: number
+  readonly visible: boolean
 }
 
 export interface RowFacts {
@@ -148,6 +149,7 @@ export async function readRow(page: Page, id: string): Promise<RowFacts> {
           src: image.getAttribute("src") ?? "",
           alt: image.getAttribute("alt") ?? "",
           naturalWidth: image.naturalWidth,
+          visible: image.checkVisibility(visibility),
         }
       })
     )
@@ -177,9 +179,12 @@ export async function readPreview(page: Page): Promise<PreviewFacts> {
     if (!heading.checkVisibility(visibility) || !question.checkVisibility(visibility)) {
       throw new Error("the preview title or question is hidden")
     }
-    const badges = [...header.querySelectorAll('[data-slot="badge"]')].map((badge) =>
-      badge instanceof HTMLElement ? badge.innerText.trim() : ""
-    )
+    const badges = [...header.querySelectorAll<HTMLElement>('[data-slot="badge"]')].map((badge) => {
+      if (!badge.checkVisibility(visibility)) {
+        throw new Error(`hidden badge in preview: ${badge.textContent}`)
+      }
+      return badge.innerText.trim()
+    })
     const issueButton = header.querySelector('button[aria-label^="Szűrés erre az issue-ra: "]')
     const sessionButton = header.querySelector('button[aria-label^="Szűrés erre a sessionre: "]')
     const images = await Promise.all(
@@ -274,6 +279,7 @@ export async function readBreadcrumbPage(page: Page): Promise<string> {
 
 export async function readSidebar(page: Page): Promise<SidebarFacts> {
   return page.evaluate(() => {
+    const visibility = { checkOpacity: true, checkVisibilityCSS: true }
     const header = document.querySelector('[data-slot="sidebar-header"]')
     const headerLines =
       header instanceof HTMLElement
@@ -282,7 +288,13 @@ export async function readSidebar(page: Page): Promise<SidebarFacts> {
     const entries = [...document.querySelectorAll('[data-sidebar="menu-item"]')].map((item) => {
       const button = item.querySelector('[data-sidebar="menu-button"]')
       if (!(button instanceof HTMLElement)) throw new Error("a sidebar menu item has no button")
+      if (!button.checkVisibility(visibility)) {
+        throw new Error(`hidden sidebar entry: ${button.textContent}`)
+      }
       const badge = item.querySelector('[data-slot="sidebar-menu-badge"]')
+      if (badge instanceof HTMLElement && !badge.checkVisibility(visibility)) {
+        throw new Error(`hidden sidebar badge: ${button.textContent}`)
+      }
       return {
         label: button.innerText.trim(),
         count: badge instanceof HTMLElement ? badge.innerText.trim() : null,
@@ -294,11 +306,15 @@ export async function readSidebar(page: Page): Promise<SidebarFacts> {
 
 export async function readFilterChips(page: Page): Promise<FilterChips> {
   return page.evaluate(() => {
+    const visibility = { checkOpacity: true, checkVisibilityCSS: true }
     function chipText(label: string): string | undefined {
       const button = document.querySelector(`button[aria-label="${label}"]`)
       if (!(button instanceof HTMLElement)) return undefined
       const badge = button.closest('[data-slot="badge"]')
       if (!(badge instanceof HTMLElement)) throw new Error(`filter chip for ${label} has no badge`)
+      if (!badge.checkVisibility(visibility)) {
+        throw new Error(`hidden filter chip for ${label}`)
+      }
       return badge.innerText.trim()
     }
     const issue = chipText("Issue-szűrő törlése")
