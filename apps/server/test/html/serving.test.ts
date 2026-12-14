@@ -1,0 +1,72 @@
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { uploadBundle, script, secondPage, styles } from "./bundle.ts"
+import { withHtmlListeners } from "./listeners.ts"
+
+const get = (url: URL, destination = "document") =>
+  Effect.promise(() => fetch(url, { headers: { "sec-fetch-dest": destination } }))
+
+it.live("serves both documents of an uploaded ZIP with the sandbox header and local files on the HTML listener", () =>
+  withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
+    const stored = yield* uploadBundle(folder, desk)
+    const path = `/html/${stored.reviewId}/${String(stored.round)}/index.html`
+    const entry = new URL(path, html)
+    expect(entry.origin).not.toBe(new URL(desk).origin)
+    expect((yield* get(new URL(path, desk))).status, "Desk listener has no bundle route").toBe(404)
+    for (const [member, source] of [["index.html", stored.html], ["details/second.html", secondPage]] as const) {
+      for (const view of ["document", "iframe"]) {
+        const url = new URL(member, entry)
+        const response = yield* get(url, view)
+        const label = `${view} ${member}`
+        expect(response.status, label).toBe(200)
+        expect(response.url, label).toBe(url.href)
+        expect(response.headers.get("content-security-policy"), label).toBe("sandbox allow-scripts")
+        expect(response.headers.get("content-type"), label).toMatch(/^text\/html\b/)
+        expect(response.headers.get("vary"), label).toBe("Sec-Fetch-Dest")
+        expect(response.headers.get("cache-control"), label).toBe("no-store")
+        const content = yield* Effect.promise(() => response.text())
+        if (view === "iframe") {
+          expect(content, label).toMatch(/^<!doctype html><script data-desk-frame /)
+          expect(content, label).toContain("document.currentScript")
+          expect(content.replace(/<script data-desk-frame [^>]+>[\s\S]+?<\/script>/, ""), label).toBe(source)
+        } else {
+          expect(content, label).toBe(source)
+        }
+      }
+    }
+
+    for (const [member, mime, bytes] of [
+      ["style.css", "text/css", Buffer.from(styles)],
+      ["app.js", "javascript", Buffer.from(script)],
+      ["assets/fabric.png", "image/png", stored.image],
+      ["assets/order%20notes.txt", "text/plain", Buffer.from("Ready to ship.")],
+    ] as const) {
+      const response = yield* get(new URL(member, entry), "iframe")
+      expect(response.status, member).toBe(200)
+      expect(response.headers.get("content-type"), member).toContain(mime)
+      expect(Buffer.from(yield* Effect.promise(() => response.arrayBuffer())), member).toEqual(bytes)
+    }
+  })))
+
+it.live("rejects invalid rounds and reads only members of the requested review and round", () =>
+  withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
+    const first = yield* uploadBundle(folder, desk, { probeReviewId: "seed-review" })
+    const next = yield* uploadBundle(folder, desk, { reviewId: first.reviewId })
+    expect(next.round).toBe(2)
+    const root = `/html/${first.reviewId}`
+    for (const [path, status] of [
+      [`${root}/0/index.html`, 400],
+      [`${root}/invalid/index.html`, 400],
+      [`${root}/3/index.html`, 404],
+      [`${root}/1/missing.html`, 404],
+      [`${root}/1/%2e%2e%2findex.html`, 404],
+      ["/html/missing-review/1/index.html", 404],
+    ] as const) {
+      expect((yield* get(new URL(path, html))).status, path).toBe(status)
+    }
+    for (const stored of [first, next]) {
+      const response = yield* get(new URL(`${root}/${String(stored.round)}/index.html`, html))
+      expect(response.status).toBe(200)
+      expect(yield* Effect.promise(() => response.text())).toBe(stored.html)
+    }
+  })))
