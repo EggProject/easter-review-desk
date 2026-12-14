@@ -39,7 +39,7 @@ export const WithdrawResponse = Schema.Struct({
 export type WithdrawResponse = typeof WithdrawResponse.Type
 
 export class Refused extends Schema.TaggedError<Refused>()("Refused", {
-  reason: Schema.Literals(["kind", "option", "note", "status", "reason", "author"]),
+  reason: Schema.Literals(["kind", "option", "note", "status", "reason", "author", "unreviewed"]),
 }) {}
 
 export const RefusedResponse = Refused.pipe(HttpApiSchema.status(409))

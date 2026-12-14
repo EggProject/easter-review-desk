@@ -25,7 +25,8 @@ const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("saveMark", () => Effect.die("Unexpected saveMark call"))
   .handle("editMark", () => Effect.die("Unexpected editMark call"))
   .handle("deleteMark", () => Effect.die("Unexpected deleteMark call"))
-  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call")))
+  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call"))
+  .handle("finishBatch", () => Effect.die("Unexpected finishBatch call")))
 
 const state = HttpRouter.add("GET", "/fixture/state/:reviewId", Effect.gen(function* () {
   const { reviewId } = yield* HttpRouter.schemaPathParams(ReviewParams)
