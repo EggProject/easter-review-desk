@@ -21,12 +21,12 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 ## Install and the gates that exist today
 
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
-- `bun run build` builds every package through Turborepo.
+- `bun run build` runs the `build` script of every package through Turborepo. A package's script is a placeholder until the issue that builds that package replaces it.
 - `bun run test` runs the tests of every package through Turborepo.
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
-- `bun run browser <feature>` opens a feature in a real Chrome browser from the root.
-- CI on a pull request runs `bun install --frozen-lockfile`, `bun run build` and `bun run test`, then the prototype's own gates. The repository has no branch protection and no required check, so the merger reads the CI run on the head commit itself.
+- `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
+- CI on a pull request that is not a draft runs `bun install --frozen-lockfile`, `bun run build` and `bun run test`, then the prototype's own gates. The repository has no branch protection and no required check, so the merger reads the CI run on the head commit itself.
 
 ## Work rules
 
@@ -40,7 +40,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - The graph has no cycle and lets independent issues run in parallel safely.
 - An issue starts only when every issue it is blocked by is closed. Independent issues run in parallel, and dependent issues run in the order of the graph.
 - No implementation starts on an issue before its structure, its acceptance criteria, its coverage of the plan and its place in the dependency graph are verified.
-- Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two open issues never write the same file.
+- Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two issues that run in parallel never write the same file.
 - An issue changes a manifest, `turbo.json`, a `tsconfig` or the lint configuration only when its own text lists that file among the files it may write.
 - Commits follow Conventional Commits.
 
@@ -52,7 +52,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - The inner structure of each package is logical and maintainable. Code is grouped by responsibility, and not everything goes into one folder.
 - YAGNI, and the shortest solution that works. Every new piece of code is justified by the behaviour it delivers, and needless code is cut back to what the behaviour needs.
 - Every package has its own `AGENTS.md` that describes its purpose, responsibility, content, structure and development rules.
-- Agents follow this file, `REVIEW.md` and the `AGENTS.md` of every package they touch. A package's own `AGENTS.md` is binding where it exists.
+- Agents follow this file, `REVIEW.md` and the `AGENTS.md` and `REVIEW.md` of every package they touch. A package's own documents are binding where they exist.
 
 ## Test rules
 

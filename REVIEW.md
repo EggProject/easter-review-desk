@@ -11,7 +11,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 2. Packages and their guides
 
-- For every changed package, name the `AGENTS.md` in its root and check the change against it. The guide is binding where it exists.
+- For every changed package, name the `AGENTS.md` in its root, and its `REVIEW.md` where one exists, and check the change against them. They are binding where they exist.
 - The package roots are the ones in the package table of `AGENTS.md`.
 - The review names each changed package and the guide that applies to it.
 
@@ -23,7 +23,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 4. Typed boundaries
 
-- A value that enters a package from outside is narrowed by a type guard or a schema before any field is read.
+- A value that enters the program from outside (parsed JSON, an HTTP body, a message, a file) is narrowed by a type guard or a schema before any field is read.
 - A cast such as `as Review` on parsed JSON, an HTTP body or a message fails the review.
 - A generic helper keeps its type parameter, and a helper that falls back to `any` fails.
 - Concrete example: a request handler parses a body to `unknown` and passes it to `isReview(value): value is Review`. Only after the guard returns true may the code read `value.marks`. A direct cast or an unchecked property read fails.
@@ -31,25 +31,25 @@ A reviewer walks a pull request in this order. Each step names what to check and
 ## 5. New code
 
 - Every new piece of code is justified by the behaviour it delivers. The review names the behaviour for each new file, function and option.
-- Needless code is cut back to what the behaviour needs. An abstraction, option or dependency that no acceptance criterion needs fails.
+- Needless code is cut back to what the behaviour needs. An abstraction, option or dependency that the delivered behaviour does not need fails.
 
 ## 6. Tests and checks
 
 - Every acceptance criterion is backed by a check the reviewer can run.
 - The test rules of `AGENTS.md` apply: real behaviour outweighs coverage, smoke and golden tests carry the weight, a browser-checkable function has a real-browser test, and invalid input, boundary values and error handling flows are covered.
-- A test that depends on another test's state, the clock or file order fails.
+- A test that depends on another test's state, the real clock or file order fails.
 
 ## 7. Evidence
 
 - Every acceptance criterion is ticked only with its proof: the command, the test or the screenshot that shows it.
 - A screenshot is committed in the pull request under `docs/evidence/issue-<number>/` and linked from the issue with a URL pinned to the exact commit. A branch link fails.
-- The visual and functional proof is in the pull request.
+- Where a change has a visible result, its screenshots are in the pull request.
 
 ## 8. Failed gate walk
 
-- When a gate fails, the cause is fixed in the code, the affected checks are run again, and their output is recorded in the issue.
+- When a gate fails, its cause is fixed, the affected checks are run again, and their output is recorded in the issue.
 - The reviewer reads the recorded output and reruns the affected checks where possible. A rerun that was not done, or output that is not recorded, keeps the issue open.
-- Acceptance criteria are never weakened or changed to make the failing implementation pass. A changed criterion fails the review.
+- Acceptance criteria are never weakened or changed to make a faulty or partial implementation pass. A criterion changed for that purpose fails the review.
 
 ## 9. Closing condition
 
