@@ -60,7 +60,8 @@ export const entryPage = (probe = "") => `<!doctype html>
 <section class="card"><h2>Order summary</h2><a href="details/second.html">Delivery details</a></section>
 </div></main><script src="app.js"></script><script>${probe}</script></body></html>`
 
-export const secondPage = `<!doctype html>
+export const secondPagePreamble = "<!-- <html> -->\n<!doctype html>"
+export const secondPage = `${secondPagePreamble}
 <html lang="en"><head><meta charset="utf-8"><title>Delivery details</title>
 <script>${startProbe}</script><link rel="stylesheet" href="../style.css"></head>
 <body><header>Storefront</header><main><h1>Delivery details</h1>

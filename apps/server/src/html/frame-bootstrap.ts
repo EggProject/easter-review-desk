@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+
 import { anchorCore } from "@easter-review-desk-mcp/mark-engine/anchor"
 import { frameMarks } from "@easter-review-desk-mcp/mark-engine/frame-marks"
 

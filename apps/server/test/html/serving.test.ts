@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { uploadBundle, script, secondPage, styles } from "./bundle.ts"
+import { frameDocument } from "../../src/html/frame-document.ts"
+import { uploadBundle, script, secondPage, secondPagePreamble, styles } from "./bundle.ts"
 import { withHtmlListeners } from "./listeners.ts"
 
 const get = (url: URL, destination = "document") =>
@@ -26,7 +27,8 @@ it.live("serves both documents of an uploaded ZIP with the sandbox header and lo
         expect(response.headers.get("cache-control"), label).toBe("no-store")
         const content = yield* Effect.promise(() => response.text())
         if (view === "iframe") {
-          expect(content, label).toMatch(/^<!doctype html><script data-desk-frame /)
+          const preamble = member === "index.html" ? "<!doctype html>" : secondPagePreamble
+          expect(content.startsWith(`${preamble}<script data-desk-frame `), `${label} doctype before bootstrap`).toBe(true)
           expect(content, label).toContain("document.currentScript")
           expect(content.replace(/<script data-desk-frame [^>]+>[\s\S]+?<\/script>/, ""), label).toBe(source)
         } else {
@@ -47,6 +49,14 @@ it.live("serves both documents of an uploaded ZIP with the sandbox header and lo
       expect(Buffer.from(yield* Effect.promise(() => response.arrayBuffer())), member).toEqual(bytes)
     }
   })))
+
+it("keeps the doctype ahead of the frame bootstrap after a leading comment containing >", () => {
+  const preamble = "\uFEFF \n<!-- <html> -->\n<!-- second comment -->\n<!doctype html>"
+  const source = `${preamble}<html lang="en"><title>Sample</title></html>`
+  const bytes = frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979")
+  const framed = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)
+  expect(framed.slice(0, framed.indexOf("<script data-desk-frame "))).toBe(preamble)
+})
 
 it.live("rejects invalid rounds and reads only members of the requested review and round", () =>
   withHtmlListeners((folder, desk, html) => Effect.gen(function* () {

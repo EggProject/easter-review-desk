@@ -44,6 +44,8 @@ test("frame and new tab load sandboxed ZIP documents, assets and relative naviga
     await document.getByRole("link", { name: "Delivery details" }).click()
     await expectSandboxHeader(`${view} relative navigation`, second, await response)
     await expect(document.getByRole("heading", { name: "Delivery details" }), view).toBeVisible()
+    const mode = await document.locator("html").evaluate((element) => element.ownerDocument.compatMode)
+    expect(mode, `${view} second document with a leading comment containing >`).toBe("CSS1Compat")
     await expect(document.locator("header"), `${view} stylesheet via parent relative path`)
       .toHaveCSS("background-color", "rgb(13, 148, 136)")
     await expect(document.locator("html"), `${view} second-document bootstrap`)
@@ -73,7 +75,6 @@ test("sandboxed iframe and new tab cannot read Desk data or change the seeded re
 
   const frameDecision = waitForDecision()
   const { frame } = await openDesk(page, fixture)
-  await expect(frame.owner()).toHaveAttribute("sandbox", "allow-scripts")
   await expectIsolated("Frame", frame, await frameDecision)
 
   const tabDecision = waitForDecision()

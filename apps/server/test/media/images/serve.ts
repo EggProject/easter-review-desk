@@ -51,7 +51,7 @@ const server = Bun.serve({
   port: 0,
   fetch(request) {
     const path = new URL(request.url).pathname
-    if (path === "/source.png") return new Response(source, { headers: { "content-type": "image/png" } })
+    if (path === "/source.png") return new Response(new Uint8Array(source), { headers: { "content-type": "image/png" } })
     if (path === "/crop") return cropResponse(request)
     return new Response("Not found", { status: 404 })
   },

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import { fileURLToPath } from "node:url"
 
 const { outputs: [bootstrap] } = await Bun.build({
-  entrypoints: [fileURLToPath(new URL("frame-bootstrap.js", import.meta.url))],
+  entrypoints: [fileURLToPath(new URL("frame-bootstrap.ts", import.meta.url))],
   target: "browser",
   format: "iife",
 })
@@ -12,7 +12,7 @@ const script = (await bootstrap.text())
   .replace(/<!--/g, "<\\!--")
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true })
 const encoder = new TextEncoder()
-const doctype = /^(?:\uFEFF)?(?:[\t\n\f\r ]|<!--(?:(?!-->|--!>)[^>])*-->)*<!doctype[^>]*>/i
+const doctype = /^(?:\uFEFF)?(?:[\t\n\f\r ]|<!--(?:(?!-->|--!>)[\s\S])*-->)*<!doctype[^>]*>/i
 
 export function frameDocument(body: Uint8Array, deskOrigin: string): Uint8Array {
   const token = randomBytes(16).toString("hex")
