@@ -11,7 +11,7 @@ flowchart TD
     B -->|igen| D["Kapcsolódik a megadott szerverhez"]
     D --> E{"A szerver elérhető?"}
     E -->|nem| X(["Az eszközök hibát adnak az okkal"])
-    E -->|igen| G["Bejelenti a sessiont: név, mappa, szerep"]
+    E -->|igen| G["Bejelenti a sessiont: azonosító, mappa"]
     G --> H(["Az eszközök hívhatók"])
 ```
 

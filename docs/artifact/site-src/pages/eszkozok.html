@@ -39,7 +39,7 @@
   <li><strong>Egy fájl sem kerülhet a célmappán kívülre.</strong> Abszolút útvonal és felfelé mutató útvonal (<code>../</code>) hibát ad.</li>
   <li><strong>Hivatkozás (symlink) nem lehet benne.</strong></li>
   <li><strong>A kicsomagolt méretre és a fájlok számára nincs korlát.</strong> A szerver a saját rendszereidben fut, ezért az első változat nem védi magát túl nagy csomag ellen.</li>
-  <li><strong>Ha bármi megbukik, semmi nem jön létre.</strong> A hiba megnevezi a fájlt és a szabályt.</li>
+  <li><strong>Ha bármi megbukik, semmi nem jön létre.</strong> A hiba megnevezi a fájlt és a szabályt. A szabályok: <code>unsafe-path</code>, <code>links-forbidden</code>, <code>missing-entry</code>, <code>damaged-archive</code>, <code>filesystem</code>. A kicsomagolás közben a szerver minden tag tárolt méretét és CRC-32 összegét összeveti a zip címlistájában szereplővel, és a sérült csomagot a <code>damaged-archive</code> szabállyal utasítja el. <span class="src invented">mi találtuk ki</span></li>
 </ul>
 
 <h2>review_send</h2>
@@ -52,7 +52,7 @@
   <tr><td><code>upload</code></td><td>Az egyetlen fájl vagy a zip útvonala a gépeden.</td></tr>
   <tr><td><code>issue</code>, <code>page</code>, <code>tags</code></td><td>Mihez tartozik: issue kulcs, az oldal vagy elem neve, szabad címkék. Ezekből lesz a csoportosítás és a keresés.</td></tr>
   <tr><td><code>sides</code></td><td>Képpárnál a két oldal neve és képei. Minden kép: a fájl neve a zipben, a szélesség, amelyen készült, és a commit, amelyről készült.</td></tr>
-  <tr><td><code>options</code></td><td>A javaslatok: név, egy mondat arról, mit jelent, opcionálisan saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e.</td></tr>
+  <tr><td><code>options</code></td><td>A javaslatok: név, egy mondat arról, mit jelent, saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e. Változatoknál a saját média kötelező: minden javaslat pontosan egyet visz belőle, saját képet vagy saját HTML csomagot.</td></tr>
   <tr><td><code>markers</code></td><td>Számozott jelölések, egy mondattal arról, mit kell ott nézni. Képen: melyik kép (oldal és szélesség, változat vagy a sorozat képe) és a terület a kép arányában. Szövegen: melyik oldal és az idézet. Videón: időpont. HTML oldalon: az elem útvonala az oldalon belül, opcionálisan egy terület az elem arányában. Képen és HTML oldalon a jelölés színt is kaphat (<code>color</code>: <code>red</code>, <code>blue</code>, <code>green</code>, <code>yellow</code> vagy <code>purple</code>), szín nélkül kék. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
   <tr><td><code>before</code>, <code>after</code></td><td>Szövegnél a két szöveg.</td></tr>
   <tr><td><code>frames</code></td><td>Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.</td></tr>
@@ -97,7 +97,7 @@
 </div>
 <ul>
   <li><strong>Megjegyzés döntés nélkül:</strong> ha visszakérdezel, a feladat a megjegyzéseddel zárul. Az agent a <code>review_annotate</code> eszközzel válaszol, és újra meghívja a <code>review_follow</code> eszközt.</li>
-  <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt.</li>
+  <li><strong>Új kör:</strong> a javítás után az agent új kört küld a <code>review_send</code> eszközzel, és újra követi a tételt. A még dolgozó követő feladatot az új kör sikeres mentése lezárja <code>completed</code> állapotban, a tétel akkor olvasható eredményével: rád vár, megjegyzés nélkül. A <code>cancelled</code> állapot, leállítva eredménnyel, csak a követés kifejezett leállításához tartozik. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>Hosszú várakozás:</strong> a követésnek nincs időkorlátja. A Claude Code órák múlva is követi a feladatot. <span class="src measured">igazolt</span></li>
   <li><strong>A feladat mezői</strong> (azonosító, élettartam, kérdezési köz) az <a href="#architektura">Architektúra</a> lapon állnak.</li>
 </ul>
