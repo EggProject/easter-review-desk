@@ -26,7 +26,19 @@
     "preview": {
       "title": "Kosár oldal: a referencia és a miénk",
       "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?",
-      "latestComment": "Nézd meg az ajándékot és az összesítő helyét a két kosárban."
+      "latestComment": "Nézd meg az ajándékot és az összesítő helyét a két kosárban.",
+      "images": [
+        {
+          "width": 1440,
+          "height": 392,
+          "hash": "8bba283063d315c37baa5ee0a4a0ef79044ecc08ba0fbdc7f06cfabc1000af11"
+        },
+        {
+          "width": 1440,
+          "height": 486,
+          "hash": "57231cd23118a423537b8ab9e4e40782e1d7168f917e32ec0001db0de1fbda58"
+        }
+      ]
     },
     "tokens": {
       "--background": "oklch(100% 0 0)",
@@ -71,7 +83,29 @@
     "preview": {
       "title": "Admin oldalak: 13 oldal két szélességben",
       "question": "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
-      "latestComment": "Nézd át az admin képeket mindkét szélességen."
+      "latestComment": "Nézd át az admin képeket mindkét szélességen.",
+      "images": [
+        {
+          "width": 390,
+          "height": 470,
+          "hash": "5b9f9fef922b38179f7f1feab5b953ec88e011bcd4a77411b5b42db22ecca5ae"
+        },
+        {
+          "width": 1440,
+          "height": 560,
+          "hash": "8aa72a77acf9787e169c75539383359f517be0f52346865dbdb5f22235f9a293"
+        },
+        {
+          "width": 390,
+          "height": 470,
+          "hash": "a10fd5c5557ac8155cb72a784d95eeb249f4d33bf9ca8f7317f1b595875e9578"
+        },
+        {
+          "width": 1440,
+          "height": 560,
+          "hash": "daf50562d2ba96a9aea756785586c9717b4126738681960fbada07fb52847e26"
+        }
+      ]
     },
     "tokens": {
       "--background": "oklch(14.5% 0 0)",
@@ -207,6 +241,29 @@
       "scrollHeight": 844,
       "clientHeight": 844,
       "scrollTop": 0
+    },
+    "geometry": {
+      "viewport": [
+        272,
+        192,
+        464.859375,
+        656
+      ],
+      "scrollbar": [
+        726.859375,
+        192,
+        10,
+        656
+      ],
+      "thumb": [
+        728.859375,
+        375.0459289550781,
+        7,
+        298.5468444824219
+      ],
+      "scrollHeight": 1437,
+      "clientHeight": 656,
+      "scrollTop": 400
     }
   }
 }

@@ -1,4 +1,4 @@
-import { themeTokenNames, type CollapsedSidebar, type PreviewText, type SelectedRow, type ThemeTokens, type ViewportOverflow } from "./measure.ts"
+import { themeTokenNames, type CollapsedSidebar, type PreviewText, type ScrollGeometry, type SelectedRow, type ThemeTokens, type ViewportOverflow } from "./measure.ts"
 
 export interface PrototypeGolden {
   recordedWith: string
@@ -22,7 +22,7 @@ export interface PrototypeGolden {
     tooltips: string[]
     expandedFocusTooltipCount: number
   }
-  scroll: { list: ViewportOverflow; preview: ViewportOverflow }
+  scroll: { list: ViewportOverflow; preview: ViewportOverflow; geometry: ScrollGeometry }
 }
 
 export const goldenFile = new URL("../../goldens/app-shell/prototype.json", import.meta.url)
@@ -69,7 +69,9 @@ function isPreviewText(value: unknown): value is PreviewText {
     isRecord(value) &&
     isString(lookup(value, "title")) &&
     isString(lookup(value, "question")) &&
-    isString(lookup(value, "latestComment"))
+    isString(lookup(value, "latestComment")) &&
+    Array.isArray(value.images) && value.images.every((image: unknown) =>
+      isRecord(image) && isNumber(image.width) && isNumber(image.height) && isString(image.hash))
   )
 }
 
@@ -91,6 +93,12 @@ function isViewportOverflow(value: unknown): value is ViewportOverflow {
     isNumber(lookup(value, "clientHeight")) &&
     isNumber(lookup(value, "scrollTop"))
   )
+}
+
+function isScrollGeometry(value: unknown): value is ScrollGeometry {
+  return isRecord(value) && [value.viewport, value.scrollbar, value.thumb].every(
+    (part) => Array.isArray(part) && part.length === 4 && part.every(isNumber)
+  ) && [value.scrollHeight, value.clientHeight, value.scrollTop].every(isNumber)
 }
 
 export function isPrototypeGolden(value: unknown): value is PrototypeGolden {
@@ -147,6 +155,7 @@ export function isPrototypeGolden(value: unknown): value is PrototypeGolden {
   return (
     isRecord(scroll) &&
     isViewportOverflow(lookup(scroll, "list")) &&
-    isViewportOverflow(lookup(scroll, "preview"))
+    isViewportOverflow(lookup(scroll, "preview")) &&
+    isScrollGeometry(lookup(scroll, "geometry"))
   )
 }

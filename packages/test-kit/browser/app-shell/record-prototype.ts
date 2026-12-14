@@ -11,10 +11,12 @@ import {
   readCollapsedSidebar,
   readGroupLabels,
   readPreview,
+  readScrollGeometry,
   readSelectedRow,
   readThemeTokens,
   readViewportOverflow,
   waitForSelection,
+  wheelQueue,
   chooseTheme,
 } from "./measure.ts"
 import { goldenFile, type PrototypeGolden } from "./golden.ts"
@@ -56,9 +58,10 @@ async function record(): Promise<PrototypeGolden> {
       timezoneId: "Europe/Budapest",
     })
     const page = await context.newPage()
-    await page.emulateMedia({ colorScheme: "light" })
+    await page.emulateMedia({ colorScheme: "dark" })
     await page.goto(serverUrl(server))
     await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
+    await chooseTheme(page, "Világos")
 
     const firstRow = await readSelectedRow(page)
     const groupLabels = await readGroupLabels(page)
@@ -67,10 +70,10 @@ async function record(): Promise<PrototypeGolden> {
     await waitForSelection(page, firstRow.id)
     const selectedAfterJ = await readSelectedRow(page)
     const preview = await readPreview(page)
-    const scroll = {
-      list: await readViewportOverflow(page, listViewport),
-      preview: await readViewportOverflow(page, previewViewport),
-    }
+    const list = await readViewportOverflow(page, listViewport)
+    const previewOverflow = await readViewportOverflow(page, previewViewport)
+    await wheelQueue(page, listViewport)
+    const scroll = { list, preview: previewOverflow, geometry: await readScrollGeometry(page, listViewport) }
 
     await collapseSidebar(page)
     const lightSidebar = await readCollapsedSidebar(page)
@@ -84,6 +87,7 @@ async function record(): Promise<PrototypeGolden> {
     await focusMenuButtonByKeyboard(page)
     const expandedFocusTooltipCount = await page.locator('[data-slot="tooltip-content"]').count()
 
+    await page.emulateMedia({ colorScheme: "light" })
     await page.reload()
     await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
     await chooseTheme(page, "Sötét")
@@ -96,6 +100,7 @@ async function record(): Promise<PrototypeGolden> {
     await page.mouse.move(0, 0)
     await expandSidebar(page)
 
+    await chooseTheme(page, "Sötét")
     await chooseTheme(page, "Rendszer")
     await page.emulateMedia({ colorScheme: "dark" })
     await page.waitForFunction(() => document.documentElement.classList.contains("dark"))

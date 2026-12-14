@@ -1,12 +1,15 @@
-import { mkdir, readFile, readdir } from "node:fs/promises"
+import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page, Request } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 import type { StartedService } from "../../src/browser/service.ts"
-import { goldenFile, isPrototypeGolden, isRecord } from "./golden.ts"
+import { buildWeb, expectCleanBundle, readFixture } from "./bundle.ts"
+import { goldenFile, isPrototypeGolden } from "./golden.ts"
 import type { PrototypeGolden } from "./golden.ts"
+import type { ScrollGeometry } from "./measure.ts"
+import { verifyProvenance } from "./provenance.ts"
 import {
   chooseTheme,
   collapseSidebar,
@@ -17,19 +20,19 @@ import {
   readCollapsedSidebar,
   readGroupLabels,
   readPreview,
+  readScrollGeometry,
   readSelectedRow,
   readThemeTokens,
   readViewportOverflow,
   themeTokenNames,
   waitForSelection,
+  wheelQueue,
 } from "./measure.ts"
 
 const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
 const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-36/", import.meta.url))
 const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.url)
-const snapshotFile = new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
 const webFolder = new URL("../../../../apps/web/", import.meta.url)
-const prototypeFolder = new URL("../../../../docs/prototype/src/components/ui/", import.meta.url)
 const listViewport = 'section[aria-label="Várakozók"] [data-slot="scroll-area-viewport"]'
 const previewViewport = 'section[aria-label="Előnézet"] [data-slot="scroll-area-viewport"]'
 
@@ -43,36 +46,20 @@ function isServeLine(value: unknown): value is ServeLine {
   return typeof entries.find(([key]) => key === "url")?.[1] === "string"
 }
 
-interface FixtureReview {
-  readonly id: string
-  readonly status: string
-}
-
-function waitingReviewIds(snapshot: unknown): string[] {
-  if (!isRecord(snapshot)) throw new Error("the fixture snapshot is not an object")
-  const reviews = Object.entries(snapshot).find(([key]) => key === "reviews")?.[1]
-  if (!Array.isArray(reviews)) throw new Error("the fixture snapshot has no reviews")
-  return reviews
-    .filter((review): review is FixtureReview => {
-      if (!isRecord(review)) return false
-      const id = Object.entries(review).find(([key]) => key === "id")?.[1]
-      const status = Object.entries(review).find(([key]) => key === "status")?.[1]
-      return typeof id === "string" && typeof status === "string"
-    })
-    .filter((review) => review.status === "waiting-user")
-    .map((review) => review.id)
-}
-
 function isEventsRequest(request: Request): boolean {
   return new URL(request.url()).pathname === "/api/events"
 }
 
-let service: StartedService
+let service: StartedService | undefined
 let deskUrl: string
 let golden: PrototypeGolden
 let instant: string
 
+// The frame probe needs Chrome's native scrollbar paint in headless mode.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
+
 test.beforeAll(async () => {
+  buildWeb()
   service = await startService("packages/test-kit/fixtures/prototype/serve.ts")
   if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   deskUrl = service.line.url
@@ -84,7 +71,7 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  await service.stop()
+  await service?.stop()
 })
 
 async function openDesk(page: Page, colorScheme: "light" | "dark"): Promise<void> {
@@ -99,7 +86,7 @@ test("loads the waiting queue from the fixture server without bundled sample dat
   await openDesk(page, "light")
   await eventsRequested
 
-  const waitingIds = waitingReviewIds(JSON.parse(await readFile(snapshotFile, "utf8")))
+  const { waitingIds, forbidden } = await readFixture()
   const renderedIds = await page.evaluate(() =>
     [...document.querySelectorAll('section[aria-label="Várakozók"] [id^="inbox-row-"]')].map(
       (row) => (row instanceof HTMLElement ? row.id.slice("inbox-row-".length) : "")
@@ -110,29 +97,12 @@ test("loads the waiting queue from the fixture server without bundled sample dat
   expect(await readGroupLabels(page)).toEqual(golden.light.groupLabels)
   await expect(page.getByRole("button", { name: "Új tétel érkezése (demó)" })).toHaveCount(0)
 
-  const indexHtml = await (await page.request.get(`${deskUrl}/`)).text()
-  const scripts = [...indexHtml.matchAll(/src="([^"]+\.js)"/g)]
-    .map((match) => match[1])
-    .filter((script): script is string => script !== undefined)
-  expect(scripts.length).toBeGreaterThan(0)
-  // Bundled sample data would carry the fixture titles and the prototype arrival control.
-  const forbidden = [
-    "sample-data",
-    "Új tétel érkezése",
-    golden.light.firstRow.title,
-    golden.light.selectedAfterJ.title,
-    golden.light.preview.question,
-  ]
-  for (const script of scripts) {
-    const body = await (await page.request.get(new URL(script, `${deskUrl}/`).toString())).text()
-    for (const value of forbidden) {
-      expect(body.includes(value), `the served bundle contains ${value}`).toBe(false)
-    }
-  }
+  await expectCleanBundle(page.request, deskUrl, [...forbidden, golden.light.preview.question])
 })
 
 test("matches the prototype shell in light theme after one J press", async ({ page }) => {
-  await openDesk(page, "light")
+  await openDesk(page, "dark")
+  await chooseTheme(page, "Világos")
   const tokens = await readThemeTokens(page)
   expect(tokens).toEqual(golden.light.tokens)
   for (const name of ["--primary", "--background", "--sidebar"] as const) {
@@ -145,32 +115,40 @@ test("matches the prototype shell in light theme after one J press", async ({ pa
   await waitForSelection(page, firstRow.id)
   expect(await readSelectedRow(page)).toEqual(golden.light.selectedAfterJ)
   expect(await readPreview(page)).toEqual(golden.light.preview)
+  expect(golden.light.preview.images.length).toBeGreaterThan(0)
   // The three main menu buttons precede the issue buttons of the second group.
-  const expandedLabels: string[] = []
   const expandedButtons = menuButtons(page)
   expect(await expandedButtons.count()).toBeGreaterThanOrEqual(3)
-  for (let index = 0; index < 3; index++) {
-    expandedLabels.push(((await expandedButtons.nth(index).textContent()) ?? "").trim())
+  for (const [index, label] of ["Várakozók", "Döntések", "Beküldések"].entries()) {
+    await expect(expandedButtons.nth(index).getByText(label, { exact: true })).toBeVisible()
   }
-  expect(expandedLabels).toEqual(["Várakozók", "Döntések", "Beküldések"])
   await page.screenshot({ path: join(evidenceFolder, "shell-light.png") })
 
+  await page.addStyleTag({ content: '* { transition-duration: 0s !important; }' })
   await collapseSidebar(page)
   const sidebar = await readCollapsedSidebar(page)
   expect(sidebar).toEqual(golden.sidebar.light)
   expect(sidebar.containerClientWidth).toBe(47)
+  await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS("width", "47px")
   const buttons = menuButtons(page)
   expect(await buttons.count()).toBe(3)
+  for (let index = 0; index < 3; index++) await expect(buttons.nth(index).locator("svg")).toBeVisible()
   const tooltips: string[] = []
   for (let index = 0; index < await buttons.count(); index++) {
     tooltips.push(await hoverTooltip(page, buttons.nth(index)))
   }
   expect(tooltips).toEqual(["Várakozók", "Döntések", "Beküldések"])
   expect(tooltips).toEqual(golden.sidebar.tooltips)
+  await page.mouse.move(0, 0)
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
   await hoverTooltip(page, buttons.first())
+  await expect(page.locator('[data-slot="tooltip-content"]:visible')).toHaveCount(1)
   await page.screenshot({ path: join(evidenceFolder, "sidebar-icons.png") })
   await page.mouse.move(0, 0)
   await expandSidebar(page)
+  for (const [index, label] of ["Várakozók", "Döntések", "Beküldések"].entries()) {
+    await expect(menuButtons(page).nth(index).getByText(label, { exact: true })).toBeVisible()
+  }
   await focusMenuButtonByKeyboard(page)
   expect(await page.locator('[data-slot="tooltip-content"]').count()).toBe(
     golden.sidebar.expandedFocusTooltipCount
@@ -190,14 +168,17 @@ test("matches the prototype shell in dark theme after choosing Sötét", async (
   }
   expect(await readSelectedRow(page)).toEqual(golden.dark.firstRow)
   expect(await readPreview(page)).toEqual(golden.dark.preview)
+  expect(golden.dark.preview.images.length).toBeGreaterThan(0)
   await page.screenshot({ path: join(evidenceFolder, "shell-dark.png") })
 
   await collapseSidebar(page)
   const sidebar = await readCollapsedSidebar(page)
   expect(sidebar).toEqual(golden.sidebar.dark)
   expect(sidebar.containerClientWidth).toBe(47)
+  await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS("width", "47px")
   const buttons = menuButtons(page)
   expect(await buttons.count()).toBe(3)
+  for (let index = 0; index < 3; index++) await expect(buttons.nth(index).locator("svg")).toBeVisible()
   const tooltips: string[] = []
   for (let index = 0; index < await buttons.count(); index++) {
     tooltips.push(await hoverTooltip(page, buttons.nth(index)))
@@ -207,7 +188,9 @@ test("matches the prototype shell in dark theme after choosing Sötét", async (
 
 test("switches the shared tokens with the system colour preference", async ({ page }) => {
   await openDesk(page, "light")
+  await chooseTheme(page, "Sötét")
   await chooseTheme(page, "Rendszer")
+  expect(await readThemeTokens(page)).toEqual(golden.system.lightTokens)
   await page.emulateMedia({ colorScheme: "dark" })
   await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
   const darkTokens = await readThemeTokens(page)
@@ -220,8 +203,29 @@ test("switches the shared tokens with the system colour preference", async ({ pa
   expect(lightTokens).toEqual(golden.light.tokens)
 })
 
+function expectThumbRatio(geometry: ScrollGeometry, scene: string): void {
+  const { scrollbar: [, trackTop, , trackHeight], thumb: [, thumbTop, , thumbHeight] } = geometry
+  const { scrollHeight, clientHeight, scrollTop } = geometry
+  expect(scrollHeight, `${scene} scroll height`).toBeGreaterThan(clientHeight)
+  expect(scrollTop, `${scene} wheel offset`).toBe(400)
+  const expectedHeight = trackHeight * clientHeight / scrollHeight
+  const expectedTop = trackTop +
+    scrollTop / (scrollHeight - clientHeight) * (trackHeight - thumbHeight)
+  expect(
+    Math.abs(thumbHeight - expectedHeight),
+    `${scene} thumb height: ${String(thumbHeight)}, expected ${String(expectedHeight)}`
+  ).toBeLessThanOrEqual(1)
+  expect(
+    Math.abs(thumbTop - expectedTop),
+    `${scene} thumb top: ${String(thumbTop)}, expected ${String(expectedTop)}`
+  ).toBeLessThanOrEqual(1)
+}
+
 test("scrolls the overflowing queue inside the shadcn scroll area without moving the page", async ({ page }) => {
   await openDesk(page, "light")
+  await page.keyboard.press("j")
+  await waitForSelection(page, golden.light.firstRow.id)
+  expect(await readSelectedRow(page)).toEqual(golden.light.selectedAfterJ)
   const list = await readViewportOverflow(page, listViewport)
   expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
   // The queue content wraps the session label, which the owner decided shows the session id
@@ -253,18 +257,23 @@ test("scrolls the overflowing queue inside the shadcn scroll area without moving
     pageClientHeight: document.scrollingElement?.clientHeight ?? 0,
     headerTop: document.querySelector("header")?.getBoundingClientRect().top ?? null,
   }))
-  await page.mouse.move(500, 450)
-  await page.mouse.wheel(0, 400)
-  await page.waitForFunction((selector: string) => {
-    const viewport = document.querySelector(selector)
-    return viewport instanceof HTMLElement && viewport.scrollTop > 0
-  }, listViewport)
+  await wheelQueue(page, listViewport)
   const after = await page.evaluate(() => ({
     pageScrollTop: document.scrollingElement?.scrollTop ?? 0,
     headerTop: document.querySelector("header")?.getBoundingClientRect().top ?? null,
   }))
-  const scrolled = await readViewportOverflow(page, listViewport)
-  expect(scrolled.scrollTop).toBeGreaterThan(0)
+  const scrollbar = page.locator('section[aria-label="Várakozók"] [data-slot="scroll-area-scrollbar"]')
+  await expect(scrollbar).toBeVisible()
+  const thumb = scrollbar.locator('[data-slot="scroll-area-thumb"]')
+  await expect(thumb).toBeVisible()
+  expect(await thumb.evaluate((element) => element.checkVisibility({ checkOpacity: true }))).toBe(true)
+  const scrolled = await readScrollGeometry(page, listViewport)
+  const reference = golden.scroll.geometry
+  expect(scrolled.viewport).toEqual(reference.viewport)
+  expect(scrolled.scrollbar).toEqual(reference.scrollbar)
+  expect([scrolled.thumb[0], scrolled.thumb[2]]).toEqual([reference.thumb[0], reference.thumb[2]])
+  expectThumbRatio(scrolled, "product")
+  expectThumbRatio(reference, "prototype")
   expect(after.pageScrollTop).toBe(before.pageScrollTop)
   expect(after.headerTop).toBe(before.headerTop)
   expect(before.pageScrollHeight).toBeLessThanOrEqual(before.pageClientHeight)
@@ -276,81 +285,49 @@ test("scrolls the framed html natively inside the frame", async ({ page }) => {
     return route.fulfill({ path: join(suiteFolder, name) })
   })
   await page.goto(`${deskUrl}/probe/frame-host.html`)
-  const frame = page.frames().find((candidate) => candidate.url().includes("overflow-frame.html"))
-  if (frame === undefined) throw new Error("the frame did not load")
-  await frame.waitForSelector("#frame-end")
+  expect(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgba(0, 0, 0, 0)")
+  const iframe = page.locator('iframe[src="overflow-frame.html"]')
+  const frame = iframe.contentFrame()
+  await expect(frame.locator("#frame-end")).toBeAttached()
 
   // Headless Chrome reports the reserved gutter in the body box, so the native scrollbar
   // space shows as the difference between the viewport and the body box.
-  const framed = await frame.evaluate(() => {
+  const framed = await frame.locator("html").evaluate(() => {
     if (!(document.body instanceof HTMLElement)) throw new Error("the framed page has no body")
     return {
       scrollHeight: document.documentElement.scrollHeight,
       clientHeight: document.documentElement.clientHeight,
       scrollbarWidth: window.innerWidth - document.body.clientWidth,
+      width: window.innerWidth,
+      height: window.innerHeight,
     }
   })
   expect(framed.scrollHeight).toBeGreaterThan(framed.clientHeight)
   expect(framed.scrollbarWidth).toBeGreaterThan(0)
 
+  const origin = await iframe.evaluate((element) => {
+    const { left, top } = element.getBoundingClientRect()
+    return { x: left + element.clientLeft, y: top + element.clientTop }
+  })
+  const clip = {
+    x: origin.x + framed.width - framed.scrollbarWidth,
+    y: origin.y,
+    width: framed.scrollbarWidth,
+    height: framed.height,
+  }
+  // Only scrollbar paint can change in this clipped strip when the frame scrolls.
+  const initialPaint = await page.screenshot({ clip })
   await page.mouse.move(720, 450)
   await page.mouse.wheel(0, 300)
-  await frame.waitForFunction(() => window.scrollY > 0)
+  await expect.poll(() => frame.locator("html").evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const scrolledPaint = await page.screenshot({ clip })
+  expect(scrolledPaint.equals(initialPaint), "the native scrollbar thumb changes the painted gutter as it moves").toBe(false)
   const hostScrollTop = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)
   expect(hostScrollTop).toBe(0)
 })
 
 test("binds the ui sources to the shadcn registries with one token set for both themes", async ({ page }) => {
-  const config: unknown = JSON.parse(await readFile(new URL("components.json", webFolder), "utf8"))
-  if (!isRecord(config)) throw new Error("components.json is not an object")
-  const style = Object.entries(config).find(([key]) => key === "style")?.[1]
-  const registries = Object.entries(config).find(([key]) => key === "registries")?.[1]
-  expect(style).toBe("base-nova")
-  if (!isRecord(registries)) throw new Error("no registries entry")
-  expect(Object.entries(registries).find(([key]) => key === "@diceui")?.[1]).toBe(
-    "https://diceui.com/r/{style}/{name}.json"
-  )
-
-  const appSidebar = await readFile(new URL("src/components/app-sidebar.tsx", webFolder), "utf8")
-  const collapsibleLine = appSidebar.slice(0, appSidebar.indexOf('collapsible="icon"')).split("\n").length
-  expect(appSidebar).toContain('collapsible="icon"')
-  test.info().annotations.push({
-    type: "source",
-    description: `apps/web/src/components/app-sidebar.tsx:${String(collapsibleLine)} collapsible="icon", the official sidebar-07 block`,
-  })
-
-  const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group"]
-  const appFiles = await readdir(new URL("src/", webFolder), { recursive: true })
-  const uiImports = new Set<string>()
-  for (const name of appFiles) {
-    if (!name.endsWith(".tsx")) continue
-    const contents = await readFile(new URL(`src/${name}`, webFolder), "utf8")
-    for (const match of contents.matchAll(/from "@\/components\/ui\/([a-z-]+)"/g)) {
-      const imported = match[1]
-      if (imported !== undefined) uiImports.add(imported)
-    }
-  }
-  expect(uiImports.size).toBeGreaterThan(0)
-  for (const name of uiImports) {
-    const file = await readFile(new URL(`src/components/ui/${name}.tsx`, webFolder), "utf8")
-    expect(file.length).toBeGreaterThan(0)
-  }
-  for (const name of shellComponents) {
-    expect(uiImports.has(name), `the app does not import the registry component ${name}`).toBe(true)
-    const product = await readFile(new URL(`src/components/ui/${name}.tsx`, webFolder), "utf8")
-    const prototype = await readFile(new URL(`${name}.tsx`, prototypeFolder), "utf8")
-    expect(product).toBe(prototype)
-    expect(product).toMatch(/className/)
-    expect(product).toMatch(/(?:\bflex|bg-|text-|size-|rounded-)/)
-  }
-  for (const name of ["compare-slider", "media-player"]) {
-    const dice = await readFile(new URL(`src/components/ui/${name}.tsx`, webFolder), "utf8")
-    expect(dice.length).toBeGreaterThan(0)
-    test.info().annotations.push({
-      type: "source",
-      description: `apps/web/src/components/ui/${name}.tsx, installed from the @diceui registry entry of components.json`,
-    })
-  }
+  const provenSources = await verifyProvenance()
 
   const css = await readFile(new URL("src/index.css", webFolder), "utf8")
   const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")))
@@ -365,19 +342,22 @@ test("binds the ui sources to the shadcn registries with one token set for both 
     expect(rootNames).toContain(name)
     expect(darkNames).toContain(name)
   }
-  test.info().annotations.push({
-    type: "source",
-    description: `apps/web/src/index.css defines ${String(new Set(rootNames).size)} shared token names in :root and .dark`,
-  })
+  const sharedCount = new Set(darkNames).size
+  for (const description of [
+    ...provenSources,
+    `apps/web/src/index.css defines ${String(sharedCount)} shared token names in :root and .dark`,
+  ]) {
+    test.info().annotations.push({ type: "source", description })
+    console.log(`source: ${description}`)
+  }
 
   await openDesk(page, "light")
   const lightTokens = await readThemeTokens(page)
   await chooseTheme(page, "Sötét")
   const darkTokens = await readThemeTokens(page)
   for (const name of ["--primary", "--background", "--sidebar"] as const) {
-    test.info().annotations.push({
-      type: "token",
-      description: `computed ${name} light: ${lightTokens[name]}, dark: ${darkTokens[name]}`,
-    })
+    const description = `computed ${name} light: ${lightTokens[name]}, dark: ${darkTokens[name]}`
+    test.info().annotations.push({ type: "token", description })
+    console.log(`token: ${description}`)
   }
 })
