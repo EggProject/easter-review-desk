@@ -41,7 +41,8 @@ export function TextWorkspace({
   layout: TextLayout
   setLayout: (value: TextLayout) => void
 }) {
-  const [marks, setMarks] = useState<readonly Marker[]>(review.markers)
+  const [addedMarks, setAddedMarks] = useState<readonly Marker[]>([])
+  const marks = [...review.markers, ...addedMarks]
   const [draft, setDraft] = useState<Passage | null>(null)
   useReportDraft(draft ? "draft" : null)
   const [note, setNote] = useState("")
@@ -70,7 +71,7 @@ export function TextWorkspace({
   function save() {
     if (!draft || !note.trim()) return
     const n = Math.max(0, ...marks.map((mark) => mark.n)) + 1
-    setMarks((current) => [
+    setAddedMarks((current) => [
       ...current,
       {
         id: `m-${review.id}-${String(n)}`,

@@ -1,13 +1,43 @@
 import { execFileSync } from "node:child_process"
+import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { startService } from "../../src/browser/service.ts"
 import { writeFixtureProject } from "./fixture-source.ts"
 
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "text-diff-fixture-"))
 const outDir = await writeFixtureProject(tmpRoot, webFolder)
+const marks = await startService("apps/server/test/reviews/marks/serve.ts")
+
+function isServeLine(value: unknown): value is { url: string } {
+  if (typeof value !== "object" || value === null) return false
+  return Object.entries(value).some(
+    ([key, field]) => key === "url" && typeof field === "string"
+  )
+}
+
+let stopped = false
+function stop() {
+  if (stopped) return
+  stopped = true
+  void marks.stop()
+  rmSync(tmpRoot, { recursive: true, force: true })
+}
+process.on("exit", stop)
+process.on("SIGTERM", () => {
+  stop()
+  process.exit(0)
+})
+process.on("SIGINT", () => {
+  stop()
+  process.exit(0)
+})
+
+if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
+const marksUrl = marks.line.url
 
 execFileSync(
   process.execPath,
@@ -42,6 +72,19 @@ async function fileRoutes(folder: string, prefix: string) {
   )
 }
 
+async function proxy(request: Request): Promise<Response> {
+  const url = new URL(request.url)
+  const target = new URL(url.pathname + url.search, marksUrl)
+  const headers = new Headers(request.headers)
+  headers.delete("host")
+  const hasBody = request.method !== "GET" && request.method !== "HEAD"
+  return fetch(target, {
+    method: request.method,
+    headers,
+    ...(hasBody ? { body: await request.arrayBuffer() } : {}),
+  })
+}
+
 const index = Bun.file(join(outDir, "index.html"))
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -56,7 +99,13 @@ const server = Bun.serve({
     },
     ...(await fileRoutes(join(outDir, "assets"), "/assets")),
   },
-  fetch: () => new Response(null, { status: 404 }),
+  fetch: (request) => {
+    const url = new URL(request.url)
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
+      return proxy(request)
+    }
+    return new Response(null, { status: 404 })
+  },
 })
 
 console.log(JSON.stringify({ url: server.url.origin }))

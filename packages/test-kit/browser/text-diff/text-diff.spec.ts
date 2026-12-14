@@ -55,7 +55,7 @@ test.afterAll(async () => {
   await service?.stop()
 })
 
-async function openText(page: Page): Promise<void> {
+async function openText(page: Page, query = ""): Promise<void> {
   page.on("pageerror", (error) => {
     console.error("PAGEERROR:", error)
   })
@@ -63,8 +63,8 @@ async function openText(page: Page): Promise<void> {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
   await page.emulateMedia({ colorScheme: "light" })
-  await page.goto(`${baseUrl}/?review=r-shipping-text`)
-  await page.waitForSelector('[data-testid="text-workspace"]', { timeout: 5000 })
+  await page.goto(`${baseUrl}/?review=r-shipping-text${query}`)
+  await page.waitForSelector('[data-testid="text-workspace"]', { timeout: 15000 })
 }
 
 async function charBox(page: Page, side: Side, index: number): Promise<CharBox> {
@@ -188,6 +188,78 @@ async function resolvedDiffColours(
     },
     { removed, added }
   )
+}
+
+interface StoredMarker {
+  readonly id: string
+  readonly n: number
+  readonly author: string
+  readonly note: string
+  readonly passage?: {
+    readonly side: string
+    readonly start: number
+    readonly end: number
+    readonly quote: string
+  }
+}
+
+function storedField(value: unknown, key: string): unknown {
+  if (typeof value !== "object" || value === null) {
+    throw new Error(`expected an object for ${key}`)
+  }
+  return Object.entries(value).find(([name]) => name === key)?.[1]
+}
+
+function storedString(value: unknown, key: string): string {
+  const field = storedField(value, key)
+  if (typeof field !== "string") throw new Error(`expected a string: ${key}`)
+  return field
+}
+
+function storedNumber(value: unknown, key: string): number {
+  const field = storedField(value, key)
+  if (typeof field !== "number") throw new Error(`expected a number: ${key}`)
+  return field
+}
+
+function readStoredMarker(value: unknown): StoredMarker {
+  const passage = storedField(value, "passage")
+  return {
+    id: storedString(value, "id"),
+    n: storedNumber(value, "n"),
+    author: storedString(value, "author"),
+    note: storedString(value, "note"),
+    ...(passage === undefined
+      ? {}
+      : {
+          passage: {
+            side: storedString(passage, "side"),
+            start: storedNumber(passage, "start"),
+            end: storedNumber(passage, "end"),
+            quote: storedString(passage, "quote"),
+          },
+        }),
+  }
+}
+
+function readStoredMarkers(value: unknown): StoredMarker[] {
+  const markers = storedField(value, "markers")
+  if (!Array.isArray(markers)) throw new Error("expected a marker array")
+  return markers.map(readStoredMarker)
+}
+
+async function storedMarkers(page: Page): Promise<StoredMarker[]> {
+  const reviewId = await page
+    .getByTestId("review-marks")
+    .getAttribute("data-review-id")
+  if (reviewId === null || reviewId === "") {
+    throw new Error("missing fixture review id")
+  }
+  const response = await page.request.get(
+    `${baseUrl}/fixture/state/${encodeURIComponent(reviewId)}`
+  )
+  expect(response.status()).toBe(200)
+  return readStoredMarkers(await response.json())
 }
 
 test("matches the plan picture state at 1440 x 900: two columns, red removals, green additions and the first sentence selected", async ({
@@ -507,4 +579,80 @@ test("shows the exact combined hint with a saved passage mark, without highlight
   await page.keyboard.press("m")
   await expect(draftForm(page)).toHaveCount(0)
   await expect(markButton(page)).toHaveCount(0)
+})
+
+test("edits an own text mark to a new note and deletes it through the real mark handlers while agent marks have no control", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await openText(page, "&marks=server")
+
+  const list = page.getByRole("list", { name: "Jelölések" })
+  const agentRow = list.getByRole("listitem").filter({
+    hasText: "Figyeld meg az ingyenes szállításra vonatkozó ígéretet.",
+  })
+  await expect(agentRow).toHaveCount(1)
+  await expect(
+    agentRow.getByRole("button", { name: /szerkesztése|törlése/ })
+  ).toHaveCount(0)
+
+  const ownNote = "Saját megjegyzés a szállítási díjhoz."
+  const ownRow = list.getByRole("listitem").filter({ hasText: ownNote })
+  await expect(ownRow).toHaveCount(1)
+  const ownItem = ownRow.getByTestId("text-mark-row")
+  await expect(ownItem).toHaveAttribute("data-mark-number", "2")
+  const ownMarkId = await ownItem.getAttribute("data-mark-id")
+  if (ownMarkId === null) throw new Error("missing own mark id")
+  await expect(
+    ownRow.getByRole("button", { name: "2. jelölés szerkesztése" })
+  ).toBeVisible()
+  await expect(
+    ownRow.getByRole("button", { name: "2. jelölés törlése" })
+  ).toBeVisible()
+  const before = await storedMarkers(page)
+  expect(before.map((mark) => mark.author)).toEqual(["agent", "user"])
+
+  await ownRow.getByRole("button", { name: "2. jelölés szerkesztése" }).click()
+  const editor = page.getByRole("textbox", { name: "A 2. jelölés szövege" })
+  await expect(editor).toBeVisible()
+  await expect(editor).toBeFocused()
+  await expect(editor).toHaveValue(ownNote)
+
+  const newNote = "Módosított megjegyzés a szállítási díjhoz."
+  await editor.fill(newNote)
+  await page.getByRole("button", { name: "Mentés" }).click()
+  await expect(editor).toHaveCount(0)
+  const editedRow = list.getByRole("listitem").filter({ hasText: newNote })
+  await expect(editedRow).toHaveCount(1)
+  const editedItem = editedRow.getByTestId("text-mark-row")
+  await expect(editedItem).toHaveAttribute("data-mark-id", ownMarkId)
+  await expect(editedItem).toHaveAttribute("data-passage-start", "0")
+  await expect(editedItem).toHaveAttribute("data-passage-end", "43")
+
+  const afterEdit = await storedMarkers(page)
+  expect(afterEdit).toHaveLength(2)
+  expect(afterEdit.find((mark) => mark.id === ownMarkId)).toEqual({
+    id: ownMarkId,
+    n: 2,
+    author: "user",
+    note: newNote,
+    passage: {
+      side: "before",
+      start: 0,
+      end: 43,
+      quote: "A szállítás díja a rendelés értékétől függ.",
+    },
+  })
+
+  await editedRow.getByRole("button", { name: "2. jelölés törlése" }).click()
+  await expect(editedRow).toHaveCount(0)
+  await expect(list.getByRole("listitem")).toHaveCount(1)
+  await expect(agentRow).toHaveCount(1)
+  await expect(
+    agentRow.getByRole("button", { name: /szerkesztése|törlése/ })
+  ).toHaveCount(0)
+  const afterDelete = await storedMarkers(page)
+  expect(afterDelete).toHaveLength(1)
+  expect(afterDelete[0]?.id).toBe(before[0]?.id)
+  expect(afterDelete[0]?.author).toBe("agent")
 })
