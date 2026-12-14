@@ -92,7 +92,6 @@ function ImageDraft({
     if (!active || !card || !viewer || !content) return
     const scroller = findVerticalScroller(viewer)
     placeCardOverViewer(card, viewer, scroller)
-    content.style.paddingTop = ""
     const frame = viewer.querySelector("[data-mark-draft]")
     if (frame) {
       const plan = uncoverPlan({
@@ -104,7 +103,8 @@ function ImageDraft({
         scroller.scrollTop -= plan.scrollDelta
       }
       if (plan.spacer > 0) {
-        content.style.paddingTop = `${String(plan.spacer)}px`
+        const currentSpacer = Number.parseFloat(content.style.paddingTop) || 0
+        content.style.paddingTop = `${String(currentSpacer + plan.spacer)}px`
       }
     }
     const observer = new ResizeObserver(() => {
@@ -114,7 +114,8 @@ function ImageDraft({
     if (scroller) observer.observe(scroller)
     return () => {
       observer.disconnect()
-      content.style.paddingTop = ""
+      // The spacer stays: a spacer is only needed when the scroller is already at its top,
+      // so there is no scroll room to trade it for, and clearing it would move the picture on close.
     }
   }, [
     active,

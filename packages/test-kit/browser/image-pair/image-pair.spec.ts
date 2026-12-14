@@ -1215,64 +1215,73 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(Math.abs((await statsOfImage(page)) - before), scenario.name + " picture still on close").toBeLessThan(1.5)
     }
 
-    const coveredSide: "a" | "b" = scenario.name === "wide" ? "b" : "a"
-    const coveredImage = sideImage(page, coveredSide)
-    await clickControl(drawToggle(page))
-    await scrollStickyContainer(page, 0)
-    const viewTop = await stickyViewportTop(page)
-    const topImage = await boxOf(coveredImage)
-    const neededScroll = Math.max(0, topImage.y - viewTop - 20)
-    await scrollStickyContainer(page, neededScroll)
-    const shiftedImage = await boxOf(coveredImage)
-    const before = shiftedImage.y
-    const frameTop = shiftedImage.y + 12
-    await dragScreen(
-      page,
-      shiftedImage.x + shiftedImage.width * 0.1,
-      frameTop,
-      shiftedImage.x + shiftedImage.width * 0.5,
-      frameTop + 70
-    )
-    await expect(page.getByTestId("image-draft-card")).toBeVisible()
-    const metrics = await stickyMetrics(page)
-    const coveredImageTop = (await boxOf(coveredImage)).y
-    expect(Math.abs(metrics.cardTop - metrics.viewTop), scenario.name + " sticky top with covered frame").toBeLessThan(1.5)
-    if (metrics.frameTop === null || metrics.formBottom === null) throw new Error("missing frame metrics")
-    expect(metrics.frameTop, scenario.name + " frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 15)
-    expect(metrics.frameTop, scenario.name + " frame just under form").toBeLessThanOrEqual(metrics.formBottom + 17)
-    expect(coveredImageTop, scenario.name + " picture moves down").toBeGreaterThan(before + 5)
-    await page.getByRole("button", { name: "Mégse", exact: true }).click()
-    await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
-    const afterClose = (await boxOf(coveredImage)).y
-    expect(
-      Math.abs(afterClose - coveredImageTop),
-      scenario.name + " covered picture stays still on close"
-    ).toBeLessThan(1.5)
-
     if (scenario.name === "wide") {
+      const spacerImage = sideImage(page, "a")
       await clickControl(drawToggle(page))
       await scrollStickyContainer(page, 0)
-      const topFirst = await boxOf(sideImage(page, "a"))
-      await scrollStickyContainer(page, Math.max(0, topFirst.y - viewTop - 20))
-      const shiftedFirst = await boxOf(sideImage(page, "a"))
-      const firstFrameTop = shiftedFirst.y + 12
+      const topImage = await boxOf(spacerImage)
+      const frameTop = topImage.y + 12
       await dragScreen(
         page,
-        shiftedFirst.x + shiftedFirst.width * 0.1,
-        firstFrameTop,
-        shiftedFirst.x + shiftedFirst.width * 0.5,
-        firstFrameTop + 70
+        topImage.x + topImage.width * 0.1,
+        frameTop,
+        topImage.x + topImage.width * 0.5,
+        frameTop + 70
       )
       await expect(page.getByTestId("image-draft-card")).toBeVisible()
-      const firstMetrics = await stickyMetrics(page)
-      if (firstMetrics.frameTop === null || firstMetrics.formBottom === null) {
-        throw new Error("missing first-image frame metrics")
+      const metrics = await stickyMetrics(page)
+      if (metrics.frameTop === null || metrics.formBottom === null) {
+        throw new Error("missing spacer frame metrics")
       }
-      expect(firstMetrics.frameTop).toBeGreaterThanOrEqual(firstMetrics.formBottom + 15)
-      expect(firstMetrics.frameTop).toBeLessThanOrEqual(firstMetrics.formBottom + 17)
+      expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide spacer sticky top").toBeLessThan(1.5)
+      expect(metrics.frameTop, "wide spacer frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 15)
+      expect(metrics.frameTop, "wide spacer frame just under form").toBeLessThanOrEqual(metrics.formBottom + 17)
+      const duringSpacer = (await boxOf(spacerImage)).y
+      expect(duringSpacer, "wide spacer picture moves down").toBeGreaterThan(topImage.y + 5)
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
       await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
-      expect(Math.abs((await statsOfImage(page)) - topFirst.y)).toBeLessThan(1.5)
+      expect(
+        Math.abs((await boxOf(spacerImage)).y - duringSpacer),
+        "wide spacer covered picture stays still on close"
+      ).toBeLessThan(1.5)
+    }
+
+    for (const side of ["a", "b"] as const) {
+      const coveredImage = sideImage(page, side)
+      await clickControl(drawToggle(page))
+      await scrollStickyContainer(page, 0)
+      const viewTop = await stickyViewportTop(page)
+      const topImage = await boxOf(coveredImage)
+      const neededScroll = Math.max(0, topImage.y - viewTop - 20)
+      await scrollStickyContainer(page, neededScroll)
+      const shiftedImage = await boxOf(coveredImage)
+      const before = shiftedImage.y
+      const frameTop = shiftedImage.y + 12
+      await dragScreen(
+        page,
+        shiftedImage.x + shiftedImage.width * 0.1,
+        frameTop,
+        shiftedImage.x + shiftedImage.width * 0.5,
+        frameTop + 70
+      )
+      await expect(page.getByTestId("image-draft-card")).toBeVisible()
+      const metrics = await stickyMetrics(page)
+      const coveredImageTop = (await boxOf(coveredImage)).y
+      expect(
+        Math.abs(metrics.cardTop - metrics.viewTop),
+        scenario.name + " side " + side + " sticky top with covered frame"
+      ).toBeLessThan(1.5)
+      if (metrics.frameTop === null || metrics.formBottom === null) throw new Error("missing frame metrics")
+      expect(metrics.frameTop, scenario.name + " side " + side + " frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 15)
+      expect(metrics.frameTop, scenario.name + " side " + side + " frame just under form").toBeLessThanOrEqual(metrics.formBottom + 17)
+      expect(coveredImageTop, scenario.name + " side " + side + " picture moves down").toBeGreaterThan(before + 5)
+      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+      const afterClose = (await boxOf(coveredImage)).y
+      expect(
+        Math.abs(afterClose - coveredImageTop),
+        scenario.name + " side " + side + " covered picture stays still on close"
+      ).toBeLessThan(1.5)
     }
   }
 })
