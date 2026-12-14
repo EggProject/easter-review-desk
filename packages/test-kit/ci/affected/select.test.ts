@@ -42,6 +42,7 @@ const contractTasks = tasks(
   `${extension}#typecheck`,
   `${markEngine}#build`,
   `${markEngine}#lint`,
+  `${markEngine}#test`,
   `${markEngine}#typecheck`,
   `${mcp}#build`,
   `${mcp}#lint`,
@@ -282,7 +283,7 @@ it.effect("covers the whole change range across several commits", () =>
     const result = select(fixture.root, [base, head])
 
     expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(tasks(...contractTasks, `${markEngine}#test`))
+    expect(result.tasks).toEqual(contractTasks)
     expect(result.tasks).toContain(`${mcp}#test`)
     expect(result.tasks).toContain(`${markEngine}#test`)
   }), 20_000)
