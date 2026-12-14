@@ -5,10 +5,13 @@
   "scripts": {
     "build": "bun -e \"import './package.json'\"",
     "test": "vitest run --isolate --passWithNoTests",
-    "test:mark-engine": "vitest run --isolate test"
+    "test:mark-engine": "vitest run --isolate test",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.1",
+    "@types/node": "26.6.12",
     "vitest": "5.1.2"
   },
   "exports": {

@@ -11,10 +11,14 @@
     "test:tool-contract": "vitest run --isolate test/mcp",
     "test:capture-contract": "vitest run --isolate test/extension",
     "openapi:generate": "bun run src/openapi/generate.ts",
-    "test:openapi": "vitest run --isolate test/openapi"
+    "test:openapi": "vitest run --isolate test/openapi",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.1",
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.12",
     "vitest": "5.1.2"
   },
   "exports": {

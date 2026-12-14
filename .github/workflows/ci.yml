@@ -37,6 +37,9 @@ jobs:
       - run: bunx turbo ls
       - run: bun run build
       - run: bun run test
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test:quality
 
       - name: Prototype gates
         working-directory: docs/prototype
