@@ -59,5 +59,5 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 10. Merge
 
-- The merger reads that the pull request is mergeable and that the CI run on its head commit is green, then merges it with an empty merge body.
+- The merger reads that the pull request is mergeable and that the CI run on its head commit is green, then merges it with a rebase-merge.
 - The repository has no branch protection and no required check, so the merger checks that CI run itself.
