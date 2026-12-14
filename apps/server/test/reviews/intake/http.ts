@@ -1,0 +1,69 @@
+import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { ReviewParams } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { BunHttpServer } from "@effect/platform-bun"
+import { ByteSize, Clock, Context, Effect, FileSystem, Layer } from "effect"
+import { HttpRouter, HttpServer, HttpServerResponse, Multipart } from "effect/http"
+import { HttpApi, HttpApiBuilder } from "effect/http-api"
+import { SqlClient } from "effect/sql"
+import { uploadHandler } from "../../../src/http/intake/upload.ts"
+import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
+import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
+import { withdrawHandler } from "../../../src/http/lifecycle/withdraw.ts"
+import { ImageService } from "../../../src/media/images/service.ts"
+import { IntakeDelivery } from "../../../src/reviews/intake/delivery.ts"
+import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
+import { MediaFinalizer } from "../../../src/storage/media.ts"
+import { readState } from "./state.ts"
+
+const api = HttpApi.make("review-desk").add(ReviewsGroup)
+const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
+  .handle("upload", uploadHandler)
+  .handle("decide", decideHandler)
+  .handle("comment", commentHandler)
+  .handle("withdraw", withdrawHandler)
+  .handle("snapshot", () => Effect.die("Unexpected snapshot call"))
+  .handle("saveMark", () => Effect.die("Unexpected saveMark call"))
+  .handle("editMark", () => Effect.die("Unexpected editMark call"))
+  .handle("deleteMark", () => Effect.die("Unexpected deleteMark call"))
+  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call")))
+
+const state = HttpRouter.add("GET", "/fixture/state/:reviewId", Effect.gen(function* () {
+  const { reviewId } = yield* HttpRouter.schemaPathParams(ReviewParams)
+  return yield* HttpServerResponse.json(yield* readState(reviewId))
+}).pipe(Effect.catchTag("MissingReview", () => Effect.succeed(HttpServerResponse.empty({ status: 404 })))))
+
+const routes = Layer.mergeAll(state, HttpApiBuilder.layer(api).pipe(Layer.provideMerge(handlers)))
+
+export const webIntake = Effect.gen(function* () {
+  const services = yield* Effect.context<
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+  >()
+  const requestContext = Context.make(Clock.Clock, yield* Clock.Clock)
+  const application = routes.pipe(
+    Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(services))),
+  )
+  const web = yield* Effect.acquireRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    ({ dispose }) => Effect.promise(dispose),
+  )
+  yield* Effect.promise(web.ready)
+  return (path: string, init?: RequestInit) =>
+    Effect.promise(() => web.handler(new Request(new URL(path, "http://localhost").href, init), requestContext))
+})
+
+export const bunDefaultBodyLimit = 128 * 1024 * 1024
+const raisedBodyLimit = 2 * bunDefaultBodyLimit
+const multipartLimits = Multipart.limitsServices({
+  maxFileSize: ByteSize.bytes(raisedBodyLimit),
+  maxTotalSize: ByteSize.bytes(raisedBodyLimit),
+})
+
+export const intakeServer = HttpRouter.serve(routes, {
+  disableListenLog: true,
+  disableLogger: true,
+  middleware: (request) => Effect.provideContext(request, multipartLimits),
+}).pipe(Layer.provideMerge(BunHttpServer.layer({
+  hostname: "127.0.0.1",
+  port: 0,
+  maxRequestBodySize: raisedBodyLimit,
+})))

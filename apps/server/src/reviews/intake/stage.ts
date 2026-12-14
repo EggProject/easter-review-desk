@@ -1,0 +1,75 @@
+import { join } from "node:path"
+import { uploadNeedsZip, type UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { UploadRefused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { ByteSize, Effect, FileSystem } from "effect"
+import type { Multipart } from "effect/http"
+import { checkAndExtractArchive } from "../../uploads/archive/index.ts"
+import { namesIn } from "./references.ts"
+
+interface StagedMedia {
+  readonly folder: string
+  readonly files: ReadonlyMap<string, string>
+}
+
+const zipRequired = () => new UploadRefused({ reason: "zip", message: "The upload must be a ZIP." })
+
+const isZip = Effect.fnUntraced(function* ({ name, contentType, path }: Multipart.PersistedFile) {
+  if (/\.zip$/i.test(name) || contentType === "application/zip" || contentType === "application/x-zip-compressed") {
+    return true
+  }
+  const header = yield* Effect.tryPromise({
+    try: () => Bun.file(path).slice(0, 4).arrayBuffer(),
+    catch: () => new UploadRefused({ reason: "archive", message: `Cannot read ${name}.` }),
+  })
+  if (header.byteLength !== 4) return false
+  const signature = new DataView(header).getUint32(0, true)
+  return signature === 0x04034b50 || signature === 0x06054b50 || signature === 0x08074b50
+})
+
+const listFiles = Effect.fnUntraced(function* (folder: string) {
+  const fs = yield* FileSystem.FileSystem
+  const paths = (yield* fs.readDirectory(folder, { recursive: true })).sort()
+  const files = new Map<string, string>()
+  for (const path of paths) {
+    if ((yield* fs.stat(join(folder, path))).type === "File") files.set(path, path)
+  }
+  return files
+})
+
+export const stageUpload = Effect.fnUntraced(function* (
+  dataFolder: string,
+  meta: UploadMeta,
+  uploads: readonly Multipart.PersistedFile[],
+) {
+  const fs = yield* FileSystem.FileSystem
+  const file = uploads[0]
+  if (uploads.length > 1) return yield* zipRequired()
+  const zip = file !== undefined && (yield* isZip(file))
+  if (!zip && (uploadNeedsZip(meta) || (file !== undefined &&
+    (yield* fs.stat(file.path)).size > ByteSize.bytes(2_000_000)))) {
+    return yield* zipRequired()
+  }
+
+  let staged: StagedMedia | undefined
+  if (file !== undefined) {
+    const temporary = yield* fs.makeTempDirectoryScoped({ directory: dataFolder, prefix: ".intake-" })
+    const folder = join(temporary, "payload")
+    if (zip) {
+      yield* checkAndExtractArchive(file.path, [], folder).pipe(
+        Effect.mapError(({ message }) => new UploadRefused({ reason: "archive", message })),
+      )
+      staged = { folder, files: yield* listFiles(folder) }
+    } else {
+      yield* fs.makeDirectory(folder)
+      yield* fs.copyFile(file.path, join(folder, "file"))
+      staged = { folder, files: new Map([[file.name, "file"]]) }
+    }
+  }
+
+  for (const name of namesIn(meta)) {
+    if (!staged?.files.has(name)) {
+      return yield* new UploadRefused({ reason: "missing", message: `Missing uploaded file: ${name}` })
+    }
+  }
+  return staged
+})

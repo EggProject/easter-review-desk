@@ -58,6 +58,34 @@
         ],
         "type": "object"
       },
+      "UploadRefusedEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "UploadRefused"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "zip",
+              "archive",
+              "missing"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "reason",
+          "message"
+        ],
+        "type": "object"
+      },
       "effect_HttpApiError_NotFoundEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -304,6 +332,20 @@
                         "type": "string"
                       },
                       {
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "prefixItems": [
+                          {
+                            "format": "binary",
+                            "type": "string"
+                          }
+                        ],
+                        "type": "array"
+                      },
+                      {
                         "type": "null"
                       }
                     ]
@@ -351,6 +393,45 @@
                               "required": [
                                 "label",
                                 "text"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "current": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "commit": {
+                                  "type": "string"
+                                },
+                                "path": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "enum": [
+                                        "NaN",
+                                        "Infinity",
+                                        "-Infinity"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "width",
+                                "commit"
                               ],
                               "type": "object"
                             },
@@ -1085,6 +1166,16 @@
                             }
                           ]
                         },
+                        "src": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "summary": {
                           "anyOf": [
                             {
@@ -1222,6 +1313,16 @@
                         }
                       ]
                     },
+                    "summary": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "warnings": {
                       "items": {
                         "type": "string"
@@ -1241,6 +1342,26 @@
               }
             },
             "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRefusedEncoded"
+                }
+              }
+            },
+            "description": "UploadRefused"
           }
         },
         "security": [],
