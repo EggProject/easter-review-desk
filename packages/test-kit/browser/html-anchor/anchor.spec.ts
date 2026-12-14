@@ -7,9 +7,10 @@ import {
   drawnBoxes,
   expectBadgesInFrame,
   expectFrameInCard,
-  expectNoSolidBoxOn,
+  expectRowClipped,
   expectRowClearOfBar,
   expectSolidBoxOn,
+  fixedBoxId,
   isServeLine,
   missingBadge,
   recentreRow,
@@ -70,9 +71,9 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
         box.scrollTop += delta
       }, offset)
 
-    const scrollRowOut = () => recentreRow(frame, 320)
-
-    const expectRowOutsideBox = async (): Promise<void> => {
+    const expectRowToClip = async (): Promise<void> => {
+      const previousFixedBoxId = await fixedBoxId(session)
+      await recentreRow(frame, 320)
       const outside = await frame.evaluate(() => {
         const box = document.getElementById("doboz")
         const row = document.getElementById("sor-20")
@@ -84,6 +85,9 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
         return rowRect.bottom <= boxRect.top || rowRect.top >= boxRect.bottom
       })
       expect(outside).toBe(true)
+      await expectRowClipped(session, previousFixedBoxId)
+      await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(1)
+      await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
     }
 
     await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(0)
@@ -113,7 +117,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expectRowClearOfBar(frame)
     await expectFrameInCard(page)
-    await expectBadgesInFrame(frame, session, "#fejlec")
+    await expectBadgesInFrame(frame, session)
     await page.screenshot({ path: scrollShot })
 
     await removeRow(frame)
@@ -126,7 +130,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await expectSolidBoxOn(frame, session, "#ragados")
     await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
     await expectFrameInCard(page)
-    await expectBadgesInFrame(frame, session, "#fejlec")
+    await expectBadgesInFrame(frame, session)
     const missingBadgeBox = await missingBadge(page, "Huszadik sor").boundingBox()
     expect(missingBadgeBox).not.toBeNull()
     if (missingBadgeBox) {
@@ -151,24 +155,22 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await expectSolidBoxOn(frame, session, "#ragados")
     await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
 
-    await scrollRowOut()
-    await expectRowOutsideBox()
-    await expectNoSolidBoxOn(frame, session, "#sor-20")
-    await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+    await expectRowToClip()
     await recentreRow(frame, 120)
     await expectSolidBoxOn(frame, session, "#sor-20")
 
+    const originalHeight = (await rectOf(frame, "#sor-20")).height
     await frame.evaluate(() => {
       const row = document.getElementById("sor-20")
       if (!(row instanceof HTMLElement)) throw new Error("no row")
-      row.textContent = "Huszadik sor másképp, csak a szöveg változott."
+      const text = row.firstChild
+      if (!(text instanceof Text)) throw new Error("no row text")
+      text.data = "Huszadik sor másképp, csak a szöveg változott. ".repeat(5)
     })
+    expect((await rectOf(frame, "#sor-20")).height).toBeGreaterThan(originalHeight)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
-    await scrollRowOut()
-    await expectRowOutsideBox()
-    await expectNoSolidBoxOn(frame, session, "#sor-20")
-    await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+    await expectRowToClip()
     await recentreRow(frame, 120)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await removeRow(frame)
@@ -176,6 +178,35 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await restoreRow(frame)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+
+    // The host needs room below the frame and a list that remains readable there.
+    const scrollLayout = await page.addStyleTag({ content: `
+      main { padding-bottom: 100vh }
+      .panel > section:first-child { position: fixed; top: 16px; width: 360px }
+      .panel > section:nth-child(2) { grid-column: 2 }
+    ` })
+    const hostFrame = page.locator("#keret")
+    const hostScroll = await page.evaluate(() => window.scrollY)
+    const frameOutsideHost = () => hostFrame.evaluate((element) => element.getBoundingClientRect().bottom <= 0)
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    })
+    await expect.poll(frameOutsideHost).toBe(true)
+    await removeRow(frame)
+    const badge = missingBadge(page, "Huszadik sor")
+    await expect(badge).toHaveText("Most nem látszik")
+    await expect(badge).toBeInViewport()
+    expect(await frameOutsideHost()).toBe(true)
+    await restoreRow(frame)
+    await page.evaluate((top) => {
+      window.scrollTo(0, top)
+    }, hostScroll)
+    await expect(hostFrame).toBeInViewport()
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expect(badge).toBeHidden()
+    await scrollLayout.evaluate((style) => {
+      style.parentNode?.removeChild(style)
+    })
 
     await page.locator("#kijeloles").click()
     const origin = await frameOrigin()

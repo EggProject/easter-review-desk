@@ -12,14 +12,16 @@ import {
   expectRowClearOfBar,
   expectRowInView,
   expectSolidBoxOn,
+  intersect,
   isServeLine,
   layerVisible,
   missingBadge,
   rectOf,
   removeRow,
   restoreRow,
+  scrollRowClearOfBar,
   tolerance,
-  type DrawnBox,
+  type ElementRect,
   type ServeLine,
 } from "./marks.ts"
 
@@ -58,18 +60,23 @@ async function openHost(
 function setBrowserZoom(page: Page, factor: number): Promise<void> {
   return page.evaluate((value) => {
     if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("invalid zoom factor")
+    const origin = window.location.origin
     return new Promise<void>((resolve, reject) => {
       const answer = (event: MessageEvent<unknown>): void => {
-        if (event.source !== window) return
+        if (event.source !== window || event.origin !== origin) return
         const data = event.data
-        if (typeof data !== "object" || data === null || !("reviewDesk" in data)) return
-        if (data.reviewDesk !== "zoom-set" && data.reviewDesk !== "zoom-failed") return
-        window.removeEventListener("message", answer)
-        if (data.reviewDesk === "zoom-set") resolve()
-        else reject(new Error(String("error" in data ? data.error : undefined)))
+        if (typeof data !== "object" || data === null || !("reviewDesk" in data) ||
+          !("factor" in data) || data.factor !== value) return
+        if (data.reviewDesk === "zoom-set") {
+          window.removeEventListener("message", answer)
+          resolve()
+        } else if (data.reviewDesk === "zoom-failed" && "error" in data && typeof data.error === "string") {
+          window.removeEventListener("message", answer)
+          reject(new Error(data.error))
+        }
       }
       window.addEventListener("message", answer)
-      window.postMessage({ reviewDesk: "set-zoom", factor: value }, "*")
+      window.postMessage({ reviewDesk: "set-zoom", factor: value }, origin)
     })
   }, factor)
 }
@@ -80,41 +87,59 @@ async function rowEdgeError(frame: Frame, session: CDPSession): Promise<number> 
   return Math.min(...boxes.map((box) => edgeError(box, rect)))
 }
 
-async function boxOn(frame: Frame, session: CDPSession, selector: string): Promise<DrawnBox> {
-  const rect = await rectOf(frame, selector)
-  const box = (await drawnBoxes(session))
-    .filter((item) => !item.dashed)
-    .find((item) => edgeError(item, rect) <= tolerance)
-  if (!box) throw new Error(`nincs rajzolt keret a következőn: ${selector}`)
-  return box
-}
-
-function formatBox(box: DrawnBox): string {
+function formatBox(box: ElementRect): string {
   return `{left: ${String(box.left)}, top: ${String(box.top)}, width: ${String(box.width)}, height: ${String(box.height)}}`
 }
 
-async function recordZoomCase(name: string, frame: Frame, session: CDPSession, page: Page): Promise<void> {
+function recordMeasurement(type: string, description: string): void {
+  test.info().annotations.push({ type, description })
+  console.log(`${type}: ${description}`)
+}
+
+async function recordZoomCase(name: string, { frame, session, page }: HostPage, expectedCssZoom: number): Promise<void> {
   const viewportScale = await frame.evaluate(() => {
     if (window.visualViewport === null) throw new Error("no visual viewport in the frame")
     return window.visualViewport.scale
   })
   const devicePixelRatio = await frame.evaluate(() => window.devicePixelRatio)
-  const cssZoom = await frame.evaluate(() =>
-    document.body.style.zoom === "" ? 1 : Number(document.body.style.zoom)
+  const cssZoom = await frame.evaluate(() => Number(getComputedStyle(document.body).zoom))
+  expect(cssZoom).toBeCloseTo(expectedCssZoom)
+  const host = await page.locator("#keret").evaluate((element) => {
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error("no visual viewport in the page")
+    const { left, top, width, height } = element.getBoundingClientRect()
+    return {
+      frame: { left, top, width, height },
+      viewport: { left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.width, height: viewport.height },
+      scale: viewport.scale,
+    }
+  })
+  const child = await frame.evaluate(() => ({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }))
+  const viewportInFrame = { ...host.viewport, left: host.viewport.left - host.frame.left, top: host.viewport.top - host.frame.top }
+  const clip = intersect({
+    ...child,
+    width: Math.min(child.width, host.frame.width),
+    height: Math.min(child.height, host.frame.height),
+  }, viewportInFrame)
+  if (!clip) throw new Error("frame is outside the host visual viewport")
+  const boxes = await drawnBoxes(session)
+  const visibleBox = async (selector: string, number: string): Promise<ElementRect> => {
+    const box = boxes.find((item) => item.number === number)
+    if (!box) throw new Error(`no numbered overlay for ${selector}`)
+    const visible = intersect(box, clip)
+    if (!visible) throw new Error(`overlay is outside the visual viewport: ${selector}`)
+    expect(edgeError(visible, box), `${selector} is clipped by the frame or host visual viewport`).toBeLessThanOrEqual(tolerance)
+    expect(edgeError(box, await rectOf(frame, selector))).toBeLessThanOrEqual(tolerance)
+    return box
+  }
+  await visibleBox("#sor-20", "1")
+  const fixedBox = await visibleBox("#fejlec", "2")
+  const stickyBox = await visibleBox("#ragados", "3")
+  recordMeasurement("zoom-case",
+    `${name}: visualViewport.scale ${String(viewportScale)}, devicePixelRatio ${String(devicePixelRatio)}, ` +
+    `css zoom ${String(cssZoom)}, page visualViewport.scale ${String(host.scale)}, ` +
+    `fixed box ${formatBox(fixedBox)}, sticky box ${formatBox(stickyBox)}`
   )
-  const pageScale = await page.evaluate(() => {
-    if (window.visualViewport === null) throw new Error("no visual viewport in the page")
-    return window.visualViewport.scale
-  })
-  const fixedBox = await boxOn(frame, session, "#fejlec")
-  const stickyBox = await boxOn(frame, session, "#ragados")
-  test.info().annotations.push({
-    type: "zoom-case",
-    description:
-      `${name}: visualViewport.scale ${String(viewportScale)}, devicePixelRatio ${String(devicePixelRatio)}, ` +
-      `css zoom ${String(cssZoom)}, page visualViewport.scale ${String(pageScale)}, ` +
-      `fixed box ${formatBox(fixedBox)}, sticky box ${formatBox(stickyBox)}`,
-  })
 }
 
 test("holds the drawn box on the twentieth row at every browser zoom level", async () => {
@@ -156,12 +181,35 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
       if (!style || styleIndex < 0) throw new Error("no overlay style")
       const { object } = await session.send("DOM.resolveNode", { backendNodeId: overlay.backendNodeId })
       if (!object.objectId) throw new Error("no overlay object")
+      const moveBadge = (translate: string) => session.send("Runtime.callFunctionOn", {
+        objectId: object.objectId,
+        functionDeclaration: "function(translate) { this.querySelector('span').style.translate = translate }",
+        arguments: [{ value: translate }],
+      })
+      await moveBadge("-100px")
+      await expect.soft(expectBadgesInFrame(frame, session)).rejects.toThrow("badge 1 is clipped")
+      await moveBadge("")
       await session.send("Runtime.callFunctionOn", { objectId: object.objectId,
         functionDeclaration: "function(style) { this.setAttribute('style', style) }",
         arguments: [{ value: `${style}transform:translateX(1px)` }] })
       expect(await rowEdgeError(frame, session)).toBeGreaterThan(tolerance)
       await session.send("Runtime.callFunctionOn", { objectId: object.objectId,
         functionDeclaration: "function(style) { this.setAttribute('style', style) }", arguments: [{ value: style }] })
+      await page.evaluate(() => {
+        const post = window.postMessage.bind(window)
+        const probe = document.documentElement.dataset
+        window.postMessage = (data: unknown, target?: string | WindowPostMessageOptions, transfer?: Transferable[]) => {
+          if (typeof data === "object" && data !== null && "reviewDesk" in data && data.reviewDesk === "set-zoom") {
+            window.postMessage = post
+            probe.zoomTargetOrigin = typeof target === "string" ? target : target?.targetOrigin
+            post({ reviewDesk: "zoom-failed", factor: 0.5, error: "stale zoom reply" }, window.location.origin)
+          }
+          if (typeof target === "string") post(data, target, transfer)
+          else post(data, target)
+        }
+      })
+      await expect.soft(setBrowserZoom(page, 1)).resolves.toBeUndefined()
+      expect.soft(await page.locator("html").getAttribute("data-zoom-target-origin")).toBe(service.line.url)
       const windowWidth = await page.evaluate(() => window.innerWidth)
       for (const level of [0.67, 0.9, 1.1, 1.25, 1.5, 2, 3]) {
         const percent = String(Math.round(level * 100))
@@ -185,10 +233,7 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
             message: `${percent} százalék: a rajzolt keret nem áll a huszadik sorra`,
           })
           .toBeLessThanOrEqual(tolerance)
-        test.info().annotations.push({
-          type: "browser-zoom",
-          description: `${percent} percent: edge error ${String(await rowEdgeError(frame, session))} CSS px`,
-        })
+        recordMeasurement("browser-zoom", `${percent} percent: edge error ${String(await rowEdgeError(frame, session))} CSS px`)
       }
     } finally {
       await loaded.close()
@@ -211,25 +256,37 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
         height: 1300,
       })
       expect(await page.evaluate(() => window.innerWidth)).toBe(1400)
-      // the recentre of the page load can run against a transient narrow layout, so the row goes back into view before the checks
-      await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
+      const fit = page.locator("#szelesseg-illesztes")
+      await expect(fit).toHaveAttribute("aria-pressed", "true")
+      // Reserve space above the target so wrapping preceding rows cannot scroll it out during zoom.
+      const reservedRows = await frame.addStyleTag({ content: "#doboz > p:nth-of-type(-n+19) { min-height: 60px }" })
+      await scrollRowClearOfBar(frame, 40)
       await expectSolidBoxOn(frame, session, "#sor-20")
+      const originalWidth = await frame.evaluate(() => window.innerWidth)
+      const originalRow = await rectOf(frame, "#sor-20")
       await setBrowserZoom(page, 1.5)
       await expect
         .poll(async () => Math.abs((await page.evaluate(() => window.innerWidth)) - 1400 / 1.5) <= 1, {
           message: "az 150 százalékos nagyítás nem állt be",
         })
         .toBe(true)
-      await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
+      await expect(fit).toHaveAttribute("aria-pressed", "true")
+      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThan(originalWidth)
+      await expect.poll(async () => (await rectOf(frame, "#sor-20")).height).toBeGreaterThan(originalRow.height)
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectSolidBoxOn(frame, session, "#fejlec")
       await expectSolidBoxOn(frame, session, "#ragados")
+      await expectRowClearOfBar(frame)
       const zoomedWidth = await frame.evaluate(() => window.innerWidth)
       await expect
         .poll(async () => Number(await page.locator("#mert-szelesseg").textContent()), {
           message: "a nézet nem a keretben mért szélességet rögzítette",
         })
         .toBe(zoomedWidth)
+      const zoomedRow = await rectOf(frame, "#sor-20")
+      recordMeasurement("fit-zoom",
+        `frame width ${String(originalWidth)} to ${String(zoomedWidth)} CSS px, row height ${String(originalRow.height)} to ${String(zoomedRow.height)} CSS px`
+      )
       await removeRow(frame)
       await expect(missingBadge(page, "Huszadik sor")).toBeVisible()
       await expect.poll(
@@ -240,9 +297,12 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
-      // the frame of the picture is set to 390 CSS px, and at this zoom it fits inside its card
-      await page.locator("#szelesseg-390").click()
-      await expect(page.locator("#szelesseg-390")).toHaveAttribute("aria-pressed", "true")
+      await reservedRows.evaluate((style) => {
+        style.parentNode?.removeChild(style)
+      })
+      // Fit must derive the evidence width from its container.
+      await page.addStyleTag({ content: 'section[aria-label="A jelölt oldal"] { width: 422px }' })
+      await expect(fit).toHaveAttribute("aria-pressed", "true")
       await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(389)
       await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(390)
       await expect.poll(async () => Number(await page.locator("#mert-szelesseg").textContent()))
@@ -251,7 +311,8 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectRowClearOfBar(frame)
       await expectFrameInCard(page)
-      await expectBadgesInFrame(frame, session, "#fejlec")
+      await expectBadgesInFrame(frame, session)
+      recordMeasurement("fit-evidence", `measured frame width ${String(await frame.evaluate(() => window.innerWidth))} CSS px`)
       await page.screenshot({ path: zoomShot })
     } finally {
       await loaded.close()
@@ -269,7 +330,8 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
     }
     const loaded = await launchChromeWithExtension(extensionFolder, 1)
     try {
-      const { page, frame, session, pageSession } = await openHost(loaded.context, service.line)
+      const host = await openHost(loaded.context, service.line, { width: 1600, height: 1100 })
+      const { page, frame, session, pageSession } = host
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
 
@@ -280,10 +342,13 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectSolidBoxOn(frame, session, "#fejlec")
       await expectSolidBoxOn(frame, session, "#ragados")
-      await recordZoomCase("css zoom 1.3", frame, session, page)
+      await recordZoomCase("css zoom 1.3", host, 1.3)
       await frame.evaluate(() => {
         document.body.style.zoom = ""
       })
+      // The fixed width keeps the header and the full row inside the halved visual viewport.
+      await page.locator("#szelesseg-390").click()
+      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBe(390)
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
 
       await pageSession.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 })
@@ -298,10 +363,15 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
             message: "az utánzott csippentés nem nagyította fel a lapot",
           },
         )
-        .toBeGreaterThan(1.5)
+        .toBeCloseTo(2)
       await expectSolidBoxOn(frame, session, "#sor-20")
-      await recordZoomCase("emulated pinch 2", frame, session, page)
-      await pageSession.send("Emulation.resetPageScaleFactor")
+      await expectSolidBoxOn(frame, session, "#fejlec")
+      await expectSolidBoxOn(frame, session, "#ragados")
+      await recordZoomCase("emulated pinch 2", host, 1)
+      await pageSession.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 })
+      await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBeCloseTo(1)
+      recordMeasurement("pinch-reset", `page visualViewport.scale ${String(await page.evaluate(() => window.visualViewport?.scale))}`)
+      await page.locator("#szelesseg-illesztes").click()
 
       const windowWidth = await page.evaluate(() => window.innerWidth)
       await setBrowserZoom(page, 1.5)
@@ -313,12 +383,14 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
       await frame.evaluate(() => {
         document.body.style.zoom = "1.3"
       })
-      // a frame that the combined zoom pushed below the visible area redraws from the timer of the engine, not from animation frames
+      await page.locator("#keret").evaluate((element) => {
+        element.scrollIntoView({ block: "start" })
+      })
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectSolidBoxOn(frame, session, "#fejlec")
       await expectSolidBoxOn(frame, session, "#ragados")
-      await recordZoomCase("browser 150 percent with css zoom 1.3", frame, session, page)
+      await recordZoomCase("browser 150 percent with css zoom 1.3", host, 1.3)
     } finally {
       await loaded.close()
     }

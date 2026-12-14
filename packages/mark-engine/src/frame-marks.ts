@@ -355,6 +355,7 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string, d
   window.addEventListener("resize", schedule)
   new ResizeObserver(schedule).observe(document.documentElement)
   new MutationObserver(schedule).observe(document.documentElement, {
+    characterData: true,
     childList: true,
     subtree: true,
     attributes: true,

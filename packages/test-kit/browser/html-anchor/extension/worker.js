@@ -7,7 +7,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (typeof tabId !== "number") return false
   chrome.tabs.setZoom(tabId, message.factor).then(
     () => sendResponse({ reviewDesk: "zoom-set", factor: message.factor }),
-    (error) => sendResponse({ reviewDesk: "zoom-failed", error: String(error) }),
+    (error) => sendResponse({ reviewDesk: "zoom-failed", factor: message.factor, error: String(error) }),
   )
   return true
 })

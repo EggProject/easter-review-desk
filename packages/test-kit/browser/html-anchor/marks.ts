@@ -29,6 +29,8 @@ export interface ElementRect {
 }
 
 export interface DrawnBox extends ElementRect {
+  readonly badge: ElementRect | null
+  readonly backendNodeId: number
   readonly dashed: boolean
   readonly number: string | null
 }
@@ -75,6 +77,14 @@ function collectBoxes(node: CdpNode, into: number[]): void {
   if (node.contentDocument) collectBoxes(node.contentDocument, into)
 }
 
+function isElementRect(value: unknown): value is ElementRect {
+  return typeof value === "object" && value !== null &&
+    "left" in value && typeof value.left === "number" &&
+    "top" in value && typeof value.top === "number" &&
+    "width" in value && typeof value.width === "number" &&
+    "height" in value && typeof value.height === "number"
+}
+
 export async function drawnBoxes(session: CDPSession): Promise<DrawnBox[]> {
   const tree = await session.send("DOM.getDocument", { depth: -1, pierce: true })
   const nodes: number[] = []
@@ -85,23 +95,25 @@ export async function drawnBoxes(session: CDPSession): Promise<DrawnBox[]> {
     const result = await session.send("Runtime.callFunctionOn", {
       objectId: object.objectId,
       functionDeclaration: `function() {
-        const rect = this.getBoundingClientRect()
+        const measure = (node) => {
+          const { left, top, width, height } = node.getBoundingClientRect()
+          return { left, top, width, height }
+        }
         const style = getComputedStyle(this)
-        return { left: rect.left, top: rect.top, width: rect.width, height: rect.height,
-          dashed: style.borderTopStyle === "dashed", number: this.querySelector("span")?.textContent ?? null }
+        const badge = this.querySelector("span")
+        return { rect: measure(this), dashed: style.borderTopStyle === "dashed",
+          number: badge?.textContent ?? null, badge: badge ? measure(badge) : null }
       }`,
       returnByValue: true,
     })
     const value: unknown = result.result.value
-    if (typeof value !== "object" || value === null || !("left" in value) ||
-      !("top" in value) || !("width" in value) || !("height" in value) ||
+    if (typeof value !== "object" || value === null ||
+      !("rect" in value) || !isElementRect(value.rect) ||
+      !("badge" in value) || (value.badge !== null && !isElementRect(value.badge)) ||
       !("dashed" in value) || !("number" in value) ||
-      typeof value.left !== "number" || typeof value.top !== "number" ||
-      typeof value.width !== "number" || typeof value.height !== "number" ||
       typeof value.dashed !== "boolean" ||
       (typeof value.number !== "string" && value.number !== null)) return null
-    return { left: value.left, top: value.top, width: value.width, height: value.height,
-      dashed: value.dashed, number: value.number }
+    return { ...value.rect, backendNodeId, badge: value.badge, dashed: value.dashed, number: value.number }
   }))
   return boxes.filter((box): box is DrawnBox => box !== null)
 }
@@ -144,15 +156,21 @@ export async function expectSolidBoxOn(
   ).toBe(true)
 }
 
-export async function expectNoSolidBoxOn(frame: Frame, session: CDPSession, selector: string): Promise<void> {
+export async function fixedBoxId(session: CDPSession): Promise<number> {
+  const fixed = (await drawnBoxes(session)).find((box) => box.number === "2")
+  if (!fixed) throw new Error("no fixed overlay")
+  return fixed.backendNodeId
+}
+
+export async function expectRowClipped(session: CDPSession, previousFixedBoxId: number): Promise<void> {
   await expect.poll(
     async () => {
-      const rect = await rectOf(frame, selector)
-      const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed)
-      return boxes.some((box) => closeEdges(box, rect))
+      const boxes = await drawnBoxes(session)
+      return boxes.some((box) => box.number === "2" && box.backendNodeId !== previousFixedBoxId) &&
+        !boxes.some((box) => box.number === "1")
     },
-    { message: `a következő elemre rajzolt keret nem tűnt el: ${selector}` },
-  ).toBe(false)
+    { message: "the fresh draw still contains the clipped row overlay or has not arrived" },
+  ).toBe(true)
 }
 
 export function missingBadge(page: Page, note: string): Locator {
@@ -295,13 +313,14 @@ export async function expectFrameInCard(page: Page): Promise<void> {
   expect(seen.frame.top + seen.frame.height).toBeLessThanOrEqual(seen.card.top + seen.card.height)
 }
 
-export async function expectBadgesInFrame(frame: Frame, session: CDPSession, pinned: string): Promise<void> {
-  // every number badge reaches 12 px left and above the top-left corner of its box, and the box of a position fixed header sits pinned on the frame corner, so its badge is cut by the frame in every picture
-  const fixed = await rectOf(frame, pinned)
-  const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed && !closeEdges(box, fixed))
+export async function expectBadgesInFrame(frame: Frame, session: CDPSession): Promise<void> {
+  // The fixed header is pinned to the frame corner, so its badge is clipped by design.
+  const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed && box.number !== "2")
+  const viewport = await frame.evaluate(() => ({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }))
   expect(boxes.length).toBeGreaterThan(0)
   for (const box of boxes) {
-    expect(box.left).toBeGreaterThanOrEqual(12)
-    expect(box.top).toBeGreaterThanOrEqual(12)
+    if (!box.badge) throw new Error("no badge on saved overlay")
+    const visible = intersect(box.badge, viewport)
+    expect(visible !== null && closeEdges(visible, box.badge), `badge ${box.number ?? ""} is clipped`).toBe(true)
   }
 }
