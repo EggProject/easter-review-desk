@@ -10,30 +10,36 @@ import { localScm } from "./local-scm.ts"
 const repo = "https://github.com/release-fixture/review-desk"
 const cases = [
   {
-    name: "keeps 0.1.0 for non-release commits",
-    from: "0.1.0", to: "0.1.0",
+    name: "keeps 0.0.0 for non-release commits",
+    from: "0.0.0", to: "0.0.0",
     messages: ["docs: revise the manual", "chore: tidy the fixtures", "unstructured message"],
     sections: [],
   },
   {
-    name: "bumps 0.1.0 to 0.1.1 for a fix",
-    from: "0.1.0", to: "0.1.1",
+    name: "starts at 0.1.0 without a previous tag",
+    from: "0.0.0", to: "0.1.0",
+    messages: ["feat: add review decisions"],
+    sections: ["### Features", "", "* add review decisions"],
+  },
+  {
+    name: "bumps 1.0.0 to 1.0.1 for a fix",
+    from: "1.0.0", to: "1.0.1",
     messages: ["fix: preserve review marks"],
-    sections: ["### Bug Fixes", "* preserve review marks"],
+    sections: ["### Bug Fixes", "", "* preserve review marks"],
   },
   {
     name: "bumps 0.1.0 to 0.2.0 for a feature",
     from: "0.1.0", to: "0.2.0",
     messages: ["feat: add review decisions"],
-    sections: ["### Features", "* add review decisions"],
+    sections: ["### Features", "", "* add review decisions"],
   },
   {
     name: "bumps 1.4.2 to 2.0.0 on breaking",
     from: "1.4.2", to: "2.0.0",
     messages: ["feat!: replace the review format"],
     sections: [
-      "### ⚠ BREAKING CHANGES", "* replace the review format",
-      "### Features", "* replace the review format",
+      "### ⚠ BREAKING CHANGES", "", "* replace the review format", "",
+      "### Features", "", "* replace the review format",
     ],
   },
   {
@@ -41,7 +47,7 @@ const cases = [
     from: "1.4.2", to: "1.4.3",
     messages: ["fix: recover a saved mark"],
     mergeTitle: "Merge pull request #42 from release-fixture/older-work",
-    sections: ["### Bug Fixes", "* recover a saved mark"],
+    sections: ["### Bug Fixes", "", "* recover a saved mark"],
   },
 ]
 
@@ -86,13 +92,21 @@ it.effect.each(cases)("$name", (example) =>
     if (sha === undefined) throw new Error(diagnostic)
     const link = ` ([${sha.slice(0, 7)}](${repo}/commit/${sha}))`
     const changelog = changes.get("CHANGELOG.md")?.content ?? ""
-    const headingsAndEntries = changelog.split("\n").filter(line => /^(?:### |\* )/u.test(line))
-    expect(headingsAndEntries, diagnostic).toEqual(
-      example.sections.map((line, index) => line.startsWith("* ") && index === example.sections.length - 1
-        ? line + link
-        : line),
-    )
-    expect(changelog, diagnostic).toContain(`## [${example.to}](${repo}/compare/v${example.from}...v${example.to})`)
+    const normalizeDate = /^(## .+ \()\d{4}-\d{2}-\d{2}(\))$/mu
+    const versionHeading = example.from === "0.0.0"
+      ? example.to
+      : `[${example.to}](${repo}/compare/v${example.from}...v${example.to})`
+    const sections = example.sections.map((line, index) =>
+      index === example.sections.length - 1 ? line + link : line)
+    expect(changelog.replace(normalizeDate, "$1YYYY-MM-DD$2").split("\n"), diagnostic).toEqual([
+      "# Changelog",
+      "",
+      `## ${versionHeading} (YYYY-MM-DD)`,
+      "",
+      "",
+      ...sections,
+      "",
+    ])
 
     for (const [file, { content }] of changes) {
       if (content === null) throw new Error(`Missing update for ${file}\n${diagnostic}`)

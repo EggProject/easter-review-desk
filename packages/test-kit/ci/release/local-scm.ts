@@ -9,6 +9,12 @@ export async function localScm(folder: string): Promise<GitHub> {
     return (await exec("git", args, { cwd: folder, encoding: "utf8" })).stdout
   }
 
+  async function* tags() {
+    for (const name of (await git(["tag", "--list"])).trim().split("\n").filter(Boolean)) {
+      yield { name, sha: (await git(["rev-parse", name])).trim() }
+    }
+  }
+
   const github = await GitHub.create({
     owner: "release-fixture",
     repo: "review-desk",
@@ -17,7 +23,7 @@ export async function localScm(folder: string): Promise<GitHub> {
   })
 
   const local: Pick<Parameters<typeof Manifest.fromManifest>[0],
-    "getFileContentsOnBranch" | "mergeCommitIterator" | "releaseIterator"> = {
+    "getFileContentsOnBranch" | "mergeCommitIterator" | "releaseIterator" | "tagIterator"> = {
     async getFileContentsOnBranch(path, branch) {
       const object = `${branch}:${path}`
       if (await git(["ls-tree", "--name-only", branch, "--", path]) === "") {
@@ -36,12 +42,13 @@ export async function localScm(folder: string): Promise<GitHub> {
         yield { sha, message: (await git(["show", "-s", "--format=%B", sha])).trimEnd(), files: [] }
       }
     },
+    tagIterator: tags,
     async *releaseIterator() {
-      for (const tagName of (await git(["tag", "--list"])).trim().split("\n").filter(Boolean)) {
+      for await (const { name: tagName, sha } of tags()) {
         yield {
           id: 1,
           tagName,
-          sha: (await git(["rev-parse", tagName])).trim(),
+          sha,
           url: `https://github.com/release-fixture/review-desk/releases/tag/${tagName}`,
         }
       }

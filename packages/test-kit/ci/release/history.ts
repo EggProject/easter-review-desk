@@ -39,8 +39,10 @@ export function releaseHistory(folder: string, version: string) {
   git(["add", "."])
   git(["commit", "--quiet", "-m", "chore: seed repository"], dates.beforeRelease)
   git(["branch", "older-work"])
-  git(["commit", "--quiet", "--allow-empty", "-m", `chore: release ${version}`], dates.release)
-  git(["tag", `v${version}`])
+  if (version !== "0.0.0") {
+    git(["commit", "--quiet", "--allow-empty", "-m", `chore: release ${version}`], dates.release)
+    git(["tag", `v${version}`])
+  }
 
   function commit(message: string, date = dates.afterRelease): string {
     git(["commit", "--quiet", "--allow-empty", "-m", message], date)
