@@ -92,6 +92,10 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - `REVIEW.md` tells a reviewer what to check in a pull request and when an issue may be closed.
 - A rule lives in one of the two files, and the other links to it.
 
+## shadcn
+
+The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
+
 ## Effect
 
 This repository uses the Effect TypeScript library. The project skill for Effect lives at `.agents/skills/effect-ts/SKILL.md`, and an agent opens it first when its work touches Effect.
