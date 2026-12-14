@@ -1,0 +1,52 @@
+import { SessionReviews } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { ReviewGetResult } from "@easter-review-desk-mcp/contract/mcp/review-get"
+import type { ReviewGetInput } from "@easter-review-desk-mcp/contract/mcp/review-get"
+import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/tools"
+import { Schema, Struct } from "effect"
+import { withMarkPictures } from "../../media/download/mark-pictures.ts"
+import { decisionMark } from "./markers.ts"
+import type { ReadServer } from "./server.ts"
+
+const decodeList = Schema.decodeUnknownSync(SessionReviews)
+const decodeSnapshot = Schema.decodeUnknownSync(Schema.Union(SnapshotResponse.members.map(({ fields }) => {
+  const relevant = Struct.pick(fields, ["kind", "status", "comments", "decision", "markers"])
+  return "frames" in fields
+    ? Schema.Struct({ ...relevant, frames: fields.frames })
+    : Schema.Struct({ ...relevant, frames: Schema.optionalKey(Schema.Never) })
+})))
+const decodeResult = Schema.decodeUnknownSync(ReviewGetResult, mcpParseOptions)
+
+async function json(response: Response): Promise<unknown> {
+  if (!response.ok) throw new Error(`${new URL(response.url).pathname}: HTTP ${String(response.status)}.`)
+  return response.json()
+}
+
+export async function readReviewGet(read: ReadServer, sessionId: string, { review_id }: ReviewGetInput) {
+  if (review_id === undefined) {
+    const response = await read(`/api/sessions/${encodeURIComponent(sessionId)}/reviews`)
+    return decodeResult({ content: [], structuredContent: decodeList(await json(response)) })
+  }
+  const response = await read(`/api/reviews/${encodeURIComponent(review_id)}`)
+  if (response.status === 404) throw new Error(`${review_id}: ismeretlen tétel.`)
+  const snapshot = decodeSnapshot(await json(response))
+  const { decision, status, comments, kind } = snapshot
+  if (decision === undefined) {
+    return decodeResult({ content: [], structuredContent: {
+      status, comments: comments.filter(({ author }) => author === "user").map(({ text }) => text),
+    } })
+  }
+
+  return withMarkPictures(read, async (download) => {
+    const markers = []
+    for (const mark of snapshot.markers) {
+      if (mark.author === "user") markers.push(await decisionMark(kind, mark, download))
+    }
+    const { id: decisionId, outcome, optionId, note } = decision
+    const batch = snapshot.frames !== undefined ? { frames: snapshot.frames.map(({ id, page, verdict, note }) =>
+      ({ id, page, verdict, ...(note === undefined ? {} : { note }) })) } : {}
+    return decodeResult({ content: [], structuredContent: {
+      decisionId, outcome, ...(optionId === undefined ? {} : { optionId }), note, markers, ...batch,
+    } })
+  })
+}

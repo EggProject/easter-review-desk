@@ -1,0 +1,106 @@
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { decodeDecision, patchFrame, send } from "../../../../server/test/reviews/batch/requests.ts"
+import { member, zipFile } from "../../../../server/test/reviews/intake/assets.ts"
+import { base, form } from "../../../../server/test/reviews/intake/requests.ts"
+import { changeMark } from "../../../../server/test/reviews/marks/requests.ts"
+import { asAgent, image, imageBytes, imageSide, region, textItem } from "../../../../server/test/reviews/marks/samples.ts"
+import { expectPicture, expectedCrop } from "./pictures.ts"
+import { decide, uploadAs } from "./seed.ts"
+import { withServer } from "./server.ts"
+import { decodeResult, withWire } from "./wire.ts"
+
+const area = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 }
+const own = { ...region, author: "user" } as const
+const option = { id: "plain", label: "Plain", description: "Keep it simple.", recommended: true }
+
+it.live("returns all three decision outcomes with exact IDs, chosen option, verbatim notes and text, video and side-image targets", () =>
+  withServer(({ address, request, folder }) => Effect.gen(function* () {
+    const source = yield* imageBytes
+    const crop = yield* Effect.promise(() => expectedCrop(source))
+    const sideMark = { ...own, kind: "single", sideId: "a", width: 390, note: "Maradjon a keretben.", color: "red" } as const
+    const passage = { side: "before", quote: "Kosár", start: 0, end: 5 } as const
+    const textMark = { ...own, kind: "text", passage, note: "Röviden." } as const
+    const videoMark = { ...own, kind: "video", time: 2, note: "Itt indul." } as const
+    const imageNote = "  Maradjon ott.\nA keret szélén. "
+    const textNote = "A szöveg így jó."
+    const videoNote = "Ezt még egyszer nézd meg.\nA gomb későn jelenik meg."
+    yield* uploadAs(request, "r-image", {
+      ...base, kind: "single", sides: [imageSide], options: [option], markers: [asAgent(sideMark)],
+    }, (meta) => form(meta, [image.path, new Blob([source], { type: "image/png" })]))
+    yield* uploadAs(request, "r-text", { ...textItem, before: { label: "Before", text: "Kosár üres." } }, form)
+    yield* uploadAs(request, "r-video", { ...base, kind: "video", src: "card.mp4" },
+      (meta) => form(meta, ["card.mp4", new Blob(["recording fixture"], { type: "video/mp4" })]))
+    yield* changeMark(request, "POST", "r-image/markers", sideMark)
+    yield* changeMark(request, "POST", "r-text/markers", textMark)
+    yield* changeMark(request, "POST", "r-video/markers", videoMark)
+    expect((yield* decide(request, "r-image", { outcome: "accepted-with-changes", optionId: "plain", note: imageNote })).id).toBe("D-0001")
+    expect((yield* decide(request, "r-text", { outcome: "accepted", note: textNote })).id).toBe("D-0002")
+    expect((yield* decide(request, "r-video", { outcome: "rejected", note: videoNote })).id).toBe("D-0003")
+
+    yield* withWire(address, folder, "new-session", async (call) => {
+      const imageResult = decodeResult(await call({ review_id: "r-image" }))
+      const imagePayload = imageResult.structuredContent
+      const mark = "markers" in imagePayload ? imagePayload.markers[0] : undefined
+      if (mark === undefined || !("cropPath" in mark)) throw new Error("Expected a side-image crop")
+      await expectPicture(folder, mark.cropPath, crop)
+      expect(imageResult).toStrictEqual({ content: [], structuredContent: {
+        decisionId: "D-0001", outcome: "accepted-with-changes", optionId: "plain", note: imageNote,
+        markers: [{ n: 2, note: "Maradjon a keretben.", sideId: "a", width: 390, ...area, color: "red", cropPath: mark.cropPath }],
+      } })
+      expect(decodeResult(await call({ review_id: "r-text" }))).toStrictEqual({ content: [], structuredContent: {
+        decisionId: "D-0002", outcome: "accepted", note: textNote,
+        markers: [{ n: 1, note: "Röviden.", passage: { side: "before", quote: "Kosár", start: 0, end: 5 } }],
+      } })
+      expect(decodeResult(await call({ review_id: "r-video" }))).toStrictEqual({ content: [], structuredContent: {
+        decisionId: "D-0003", outcome: "rejected", note: videoNote,
+        markers: [{ n: 1, note: "Itt indul.", time: 2 }],
+      } })
+    })
+  })))
+
+it.live("returns distinct picture option and batch frame targets, exact frame judgments and original crop bytes", () =>
+  withServer(({ address, request, folder }) => Effect.gen(function* () {
+    const source = yield* imageBytes
+    const crop = yield* Effect.promise(() => expectedCrop(source))
+    const frames = [
+      { id: "frame-01", page: "Kosár", image },
+      { id: "frame-02", page: "Fizetés", image: { ...image, path: "checkout.png" } },
+    ]
+    const archive = yield* zipFile(folder, frames.map(({ image }) => member(image.path, source)))
+    yield* uploadAs(request, "r-batch", { ...base, kind: "batch", frames },
+      (meta) => form(meta, ["frames.zip", archive]))
+    yield* uploadAs(request, "r-option", { ...base, kind: "variants", options: [{ ...option, image }] },
+      (meta) => form(meta, [image.path, new Blob([source], { type: "image/png" })]))
+    const frameNote = "A gomb mobilon lelóg."
+    yield* changeMark(request, "POST", "r-batch/markers", { ...own, kind: "batch", frameId: "frame-01", note: "Itt vágd." })
+    yield* changeMark(request, "POST", "r-option/markers", { ...own, kind: "variants", optionId: "plain", note: "Ez a gomb." })
+    yield* patchFrame(request, "r-batch", "frame-01", { verdict: "change", note: frameNote })
+    yield* patchFrame(request, "r-batch", "frame-02", { verdict: "ok" })
+    const batch = yield* decodeDecision(yield* send(request, "POST", "r-batch/frames/finish"))
+    expect(batch.id).toBe("D-0001")
+    expect((yield* decide(request, "r-option", { outcome: "accepted", optionId: "plain", note: "Ez marad." })).id).toBe("D-0002")
+
+    yield* withWire(address, folder, base.sessionId, async (call) => {
+      const batchResult = decodeResult(await call({ review_id: "r-batch" }))
+      const optionResult = decodeResult(await call({ review_id: "r-option" }))
+      const batchItem = batchResult.structuredContent
+      const optionItem = optionResult.structuredContent
+      const frameMark = "markers" in batchItem ? batchItem.markers[0] : undefined
+      const optionMark = "markers" in optionItem ? optionItem.markers[0] : undefined
+      if (frameMark === undefined || !("cropPath" in frameMark) || optionMark === undefined || !("cropPath" in optionMark)) {
+        throw new Error("Expected both the batch and option crops")
+      }
+      await expectPicture(folder, frameMark.cropPath, crop)
+      await expectPicture(folder, optionMark.cropPath, crop)
+      expect(batchResult).toStrictEqual({ content: [], structuredContent: {
+        decisionId: "D-0001", outcome: "accepted-with-changes", note: "Kosár, 390: A gomb mobilon lelóg.\nKosár, 390, 1. jelölés: Itt vágd.",
+        markers: [{ n: 1, note: "Itt vágd.", frameId: "frame-01", ...area, cropPath: frameMark.cropPath }],
+        frames: [{ id: "frame-01", page: "Kosár", verdict: "change", note: frameNote }, { id: "frame-02", page: "Fizetés", verdict: "ok" }],
+      } })
+      expect(optionResult).toStrictEqual({ content: [], structuredContent: {
+        decisionId: "D-0002", outcome: "accepted", optionId: "plain", note: "Ez marad.",
+        markers: [{ n: 1, note: "Ez a gomb.", optionId: "plain", ...area, cropPath: optionMark.cropPath }],
+      } })
+    })
+  })))
