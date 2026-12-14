@@ -91,3 +91,11 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - This file and `REVIEW.md` at the repository root are the rules and expectations of the project.
 - `REVIEW.md` tells a reviewer what to check in a pull request and when an issue may be closed.
 - A rule lives in one of the two files, and the other links to it.
+
+## Effect
+
+The project skill for Effect lives at `.agents/skills/effect-ts/SKILL.md`, and an agent opens it first when its work touches Effect.
+
+Before any Effect code is written or reviewed, read `node_modules/effect/AGENTS.md` completely, and follow the links in it where it says to. The guide ships with the pinned Effect release, so it describes the exact API of this checkout.
+
+When the guide does not answer a question about an API or a concept, read the source under `node_modules/effect/src`.
