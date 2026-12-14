@@ -20,7 +20,7 @@ export function registerDecisionsSearch(server: McpServer, args: readonly string
       await response.body?.cancel()
       return {
         isError: true,
-        content: [{ type: "text", text: `Decision query failed with HTTP ${String(response.status)}` }],
+        content: [{ type: "text", text: `DecisionQueryFailed: A döntések lekérdezése sikertelen (HTTP ${String(response.status)}).` }],
       } satisfies ToolError
     }
     return { content: [], structuredContent: decodePayload(await response.text()) } satisfies DecisionsSearchResult

@@ -1,3 +1,4 @@
+import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import { DecisionRow } from "@easter-review-desk-mcp/contract/mcp/decision-row"
 import { DecisionsSearchResult } from "@easter-review-desk-mcp/contract/mcp/decisions-search"
 import { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
@@ -46,6 +47,42 @@ it.effect.each(filterCases)("returns the expected IDs for $field", ({ input, ids
       expect(structuredContent.decisions.map(({ id }) => id)).toStrictEqual(ids)
     }))
   })))
+
+it.effect("returns only decision-match when all five filters are combined", () =>
+  withQueryServer((request, address) => Effect.gen(function* () {
+    yield* seedDecision(request, matchedDecision, matchPage)
+    const controls: readonly (Partial<Decision> & { id: string; page?: string })[] = [
+      { id: "control-text", page: "Másik oldal" },
+      { id: "control-issue", issueKey: "SHOP-102" },
+      { id: "control-outcome", outcome: "rejected" },
+      { id: "control-from", at: earlier },
+      { id: "control-to", at: "2026-01-04T12:00:00.000Z" },
+    ]
+    for (const { page = matchPage, ...control } of controls) {
+      yield* seedDecision(request, { ...matchedDecision, ...control, reviewId: `review-${control.id}` }, page)
+    }
+    yield* Effect.promise(() => withStdio(address, async (search) => {
+      const { structuredContent } = decodeResult(await search({
+        text: matchPage, issue: matchedDecision.issueKey, outcome: matchedDecision.outcome, period: { from: at, to: at },
+      }))
+      expect(structuredContent.decisions.map(({ id }) => id)).toStrictEqual(["decision-match"])
+    }))
+  })))
+
+it.effect("returns a Hungarian tool error without results when the server responds with HTTP 500", () =>
+  Effect.gen(function* () {
+    const server = yield* Effect.acquireRelease(
+      Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("Failure", { status: 500 }) })),
+      (running) => Effect.promise(() => running.stop(true)),
+    )
+    yield* Effect.promise(() => withStdio(server.url.origin, async (search) => {
+      const error = Schema.decodeUnknownSync(ToolError, mcpParseOptions)(await search({}))
+      expect(error).toStrictEqual({
+        isError: true,
+        content: [{ type: "text", text: "DecisionQueryFailed: A döntések lekérdezése sikertelen (HTTP 500)." }],
+      })
+    }))
+  }))
 
 it.effect.each([
   { field: "period.from", input: { period: { from: "2026-02-31T12:00:00Z" } } },
