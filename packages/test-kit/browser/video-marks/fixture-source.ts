@@ -67,6 +67,7 @@ import {
   MarkActionsProvider,
   type MarkActions,
 } from "@/components/review/marks/mark-actions"
+import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
@@ -419,11 +420,13 @@ export function FixtureRoot() {
   return (
     <DeskProvider initialState={initialState}>
       <TooltipProvider>
-        <LeaveGuardProvider>
-          <div data-testid="video-fixture">
-            <FixtureReview />
-          </div>
-        </LeaveGuardProvider>
+        <Toaster>
+          <LeaveGuardProvider>
+            <div data-testid="video-fixture">
+              <FixtureReview />
+            </div>
+          </LeaveGuardProvider>
+        </Toaster>
       </TooltipProvider>
     </DeskProvider>
   )

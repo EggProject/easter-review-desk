@@ -6,6 +6,7 @@ import type {
   MarkerRect,
   MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
+import { toast } from "@/components/ui/toast"
 import { formatTime } from "@/lib/video-view"
 
 export type VideoDraft = { time: number; rect: MarkerRect | null; pen: MarkPen }
@@ -54,7 +55,11 @@ export function VideoMarkerEditor({
       () => {},
       (error: unknown) => {
         setSaving(false)
-        console.error("Could not save the video mark", error)
+        toast.add({
+          title: "A jelölés mentése nem sikerült",
+          description: error instanceof Error ? error.message : String(error),
+          type: "error",
+        })
       }
     )
   }

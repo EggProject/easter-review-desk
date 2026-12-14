@@ -9,11 +9,13 @@ import { writeFixtureProject } from "./fixture-source.ts"
 
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "video-marks-fixture-"))
+let marks: Awaited<ReturnType<typeof startService>> | undefined
 // The cleanup is registered the moment the folder exists, so a later failed setup still removes it.
 let stopped = false
 function stopSync() {
   if (stopped) return
   stopped = true
+  void marks?.stop()
   rmSync(tmpRoot, { recursive: true, force: true })
 }
 process.on("exit", stopSync)
@@ -25,13 +27,29 @@ function isServeLine(value: unknown): value is { url: string } {
   )
 }
 
-let marks: Awaited<ReturnType<typeof startService>> | undefined
 let outDir = ""
+let marksUrl = ""
 try {
   outDir = await writeFixtureProject(tmpRoot, webFolder)
   marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
+  marksUrl = marks.line.url
+  execFileSync(
+    process.execPath,
+    [
+      join(webFolder, "node_modules/vite/bin/vite.js"),
+      "build",
+      "--config",
+      join(tmpRoot, "vite.config.mts"),
+      "--outDir",
+      outDir,
+      "--emptyOutDir",
+    ],
+    { cwd: webFolder, stdio: ["ignore", 2, 2] }
+  )
 } catch (error) {
   await marks?.stop()
+  stopSync()
   throw error
 }
 
@@ -49,23 +67,6 @@ process.on("SIGINT", () => {
     process.exit(0)
   })
 })
-
-if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
-const marksUrl = marks.line.url
-
-execFileSync(
-  process.execPath,
-  [
-    join(webFolder, "node_modules/vite/bin/vite.js"),
-    "build",
-    "--config",
-    join(tmpRoot, "vite.config.mts"),
-    "--outDir",
-    outDir,
-    "--emptyOutDir",
-  ],
-  { cwd: webFolder, stdio: ["ignore", 2, 2] }
-)
 
 const snapshot = await Bun.file(
   new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
@@ -129,6 +130,31 @@ async function fileRoutes(folder: string, prefix: string) {
   )
 }
 
+const refusalReasons = [
+  "kind",
+  "option",
+  "note",
+  "status",
+  "reason",
+  "author",
+  "unreviewed",
+] as const
+type RefusalReason = (typeof refusalReasons)[number]
+
+function isRefusalReason(value: unknown): value is RefusalReason {
+  return refusalReasons.some((reason) => reason === value)
+}
+
+function readRefusalReason(value: unknown): RefusalReason | undefined {
+  if (typeof value !== "object" || value === null) return undefined
+  const reason: unknown = Object.entries(value).find(
+    ([key]) => key === "reason"
+  )?.[1]
+  return isRefusalReason(reason) ? reason : undefined
+}
+
+let pendingRefusal: RefusalReason | undefined
+
 async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url)
   const target = new URL(url.pathname + url.search, marksUrl)
@@ -140,6 +166,15 @@ async function proxy(request: Request): Promise<Response> {
     headers,
     ...(hasBody ? { body: await request.arrayBuffer() } : {}),
   })
+}
+
+async function saveMark(request: Request): Promise<Response> {
+  if (pendingRefusal !== undefined) {
+    const reason = pendingRefusal
+    pendingRefusal = undefined
+    return Response.json({ _tag: "Refused", reason }, { status: 409 })
+  }
+  return proxy(request)
 }
 
 const index = Bun.file(join(outDir, "index.html"))
@@ -158,10 +193,25 @@ const server = Bun.serve({
     "/api/media/recording.mp4": {
       GET: (request) => serveRecording(request),
     },
+    "/fixture/refuse-next-mark": {
+      POST: async (request) => {
+        const raw: unknown = await request.json()
+        const reason = readRefusalReason(raw)
+        if (reason === undefined) return new Response(null, { status: 400 })
+        pendingRefusal = reason
+        return new Response(null, { status: 204 })
+      },
+    },
     ...(await fileRoutes(join(outDir, "assets"), "/assets")),
   },
   fetch: (request) => {
     const url = new URL(request.url)
+    if (
+      request.method === "POST" &&
+      /^\/api\/reviews\/[^/]+\/markers$/.test(url.pathname)
+    ) {
+      return saveMark(request)
+    }
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
       return proxy(request)
     }

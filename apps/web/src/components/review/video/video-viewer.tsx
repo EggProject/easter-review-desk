@@ -5,9 +5,10 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from "react"
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
@@ -30,6 +31,14 @@ import {
 import { VideoMarkerList, VideoMarkerTrack } from "./video-markers"
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
+const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
+
+async function refusalMessage(response: Response): Promise<string> {
+  const refused = decodeRefused(await response.text())
+  return Option.isSome(refused)
+    ? refused.value.reason
+    : `The video mark was refused: ${String(response.status)}`
+}
 
 async function postVideoMarker(
   reviewId: string,
@@ -49,7 +58,7 @@ async function postVideoMarker(
     }
   )
   if (!response.ok) {
-    throw new Error(`The video mark was refused: ${String(response.status)}`)
+    throw new Error(await refusalMessage(response))
   }
   const body: unknown = await response.json()
   return decodeMarker(body)

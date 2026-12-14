@@ -238,6 +238,13 @@ function trackMarkWrites(page: Page): string[] {
   return writes
 }
 
+async function refuseNextMarkSave(page: Page, reason: string): Promise<void> {
+  const response = await page.request.post(`${baseUrl}/fixture/refuse-next-mark`, {
+    data: { reason },
+  })
+  expect(response.status()).toBe(204)
+}
+
 /** Holds the video element's media requests back; the fixture's own marked copy passes through. */
 async function holdVideoRequests(page: Page): Promise<{
   release: () => Promise<void>
@@ -664,6 +671,69 @@ test("a save that outlives its draft leaves the reopened draft open and stores e
   )
   expect(saved).toHaveLength(1)
   expect(saved[0]?.author).toBe("user")
+})
+
+test("shows the refused save in a red toast with the server message, keeps the frame and note, and saves on the next press", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await openVideo(page, "&marks=server")
+
+  await timeline(page)
+    .getByRole("button", { name: "2. jelölés, 0:03,0" })
+    .click()
+  await waitForSeek(page, 3)
+
+  const before = await storedState(page)
+  await markHereButton(page).click()
+  const note = noteField(page)
+  await expect(note).toBeFocused()
+  await dragOnVideo(page, 0.2, 0.3, 0.55, 0.7)
+  await expect(note).toBeFocused()
+  const draft = page.locator("[data-mark-draft]")
+  await expect(draft).toBeVisible()
+  const draftBox = await draft.boundingBox()
+  if (draftBox === null) throw new Error("missing draft frame box")
+  const noteText = "Elutasított mentés után újra mentett jelölés."
+  await note.fill(noteText)
+
+  await refuseNextMarkSave(page, "status")
+  await saveButton(page).click()
+
+  const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(errorToast).toBeVisible()
+  await expect(errorToast).toContainText("A jelölés mentése nem sikerült")
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
+    "status"
+  )
+  await expect(
+    errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')
+  ).toHaveCount(1)
+  await expect(draft).toBeVisible()
+  expect(await draft.boundingBox()).toEqual(draftBox)
+  await expect(note).toHaveValue(noteText)
+  await expect(saveButton(page)).toBeEnabled()
+  expect(await storedState(page)).toEqual(before)
+
+  await saveButton(page).click()
+  await expect(note).toHaveCount(0)
+  await expect(draft).toHaveCount(0)
+  await expect(
+    markList(page).getByRole("listitem").filter({ hasText: noteText })
+  ).toHaveCount(1)
+
+  const after = await storedState(page)
+  expect(after.markers).toHaveLength(before.markers.length + 1)
+  const saved = after.markers.find((mark) => mark.note === noteText)
+  if (saved === undefined) throw new Error("missing retried video mark")
+  expect(saved.author).toBe("user")
+  expect(saved.time).toBe(3)
+  expect(saved.color).toBe("blue")
+  expect(saved.shape).toBe("rect")
+  expect(saved.x).toBeCloseTo(0.2, 2)
+  expect(saved.y).toBeCloseTo(0.3, 2)
+  expect(saved.w).toBeCloseTo(0.35, 2)
+  expect(saved.h).toBeCloseTo(0.4, 2)
 })
 
 test("draws no frame and highlights no row until the browser knows the recording's length", async ({
