@@ -10,7 +10,7 @@ export interface ChromeWithExtension {
   close(): Promise<void>
 }
 
-export async function launchChromeWithExtension(extensionPath: string): Promise<ChromeWithExtension> {
+export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor = 2): Promise<ChromeWithExtension> {
   const profile = await mkdtemp(join(tmpdir(), "review-desk-chrome-"))
   let context: BrowserContext | undefined
   try {
@@ -19,7 +19,8 @@ export async function launchChromeWithExtension(extensionPath: string): Promise<
       args: ["--enable-unsafe-extension-debugging"],
       ignoreDefaultArgs: ["--disable-extensions"],
       viewport: { width: 1440, height: 900 },
-      deviceScaleFactor: 2,
+      // Chromium 159 mis-sizes remote frames with an emulated scale factor of 2.
+      deviceScaleFactor,
     })
     const browser = context.browser()
     if (browser === null) {

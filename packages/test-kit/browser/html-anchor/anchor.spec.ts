@@ -23,6 +23,8 @@ const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
 const scrollShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-scroll.png", import.meta.url))
 const missingShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-missing.png", import.meta.url))
 
+test.use({ deviceScaleFactor: 1 })
+
 test("follows the anchored twentieth row through scrolling, reflow, removal and restore", async ({ page }) => {
   const service = await startService("packages/mark-engine/test/html-anchor/serve.ts")
   try {
@@ -35,7 +37,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
       return route.fulfill({ path: join(suiteFolder, name) })
     })
     await page.setViewportSize({ width: 1400, height: 1300 })
-    await page.goto(`${url}/probe/index.html?token=${encodeURIComponent(token)}`)
+    await page.goto(`${url}/probe/index.html?pick=1&token=${encodeURIComponent(token)}`)
 
     const frameElement = await page.locator("#keret").elementHandle()
     const frame = await frameElement.contentFrame()
@@ -84,6 +86,12 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
       expect(outside).toBe(true)
     }
 
+    await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(0)
+    await page.locator("#kijeloles").click()
+    await frame.locator("#sor-20").click()
+    await expect(page.locator("#piszkozat")).toHaveText("#sor-20")
+    await page.locator("#kijeloles").click()
+    await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(1)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expectSolidBoxOn(frame, session, "#fejlec")
     await expectSolidBoxOn(frame, session, "#ragados")
@@ -91,9 +99,13 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     expect((await rectOf(frame, "#vago")).height).toBeLessThan((await rectOf(frame, "#kilogo")).height)
     await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
 
+    const documentScroll = await frame.evaluate(() => window.scrollY)
     await scrollDocument(200)
+    await expect.poll(() => frame.evaluate(() => window.scrollY)).not.toBe(documentScroll)
     await expectSolidBoxOn(frame, session, "#sor-20")
+    const boxScroll = await frame.locator("#doboz").evaluate((element) => element.scrollTop)
     await scrollBox(60)
+    await expect.poll(() => frame.locator("#doboz").evaluate((element) => element.scrollTop)).not.toBe(boxScroll)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expectSolidBoxOn(frame, session, "#fejlec")
     await expectSolidBoxOn(frame, session, "#ragados")

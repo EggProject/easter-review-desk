@@ -1,7 +1,7 @@
 import type { DeskMessage, FrameMessage, Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import type { anchorCore, Box } from "./anchor.ts"
 
-export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
+export function frameMarks(core: ReturnType<typeof anchorCore>, token: string, deskOrigin: string) {
   const colors = {
     red: { value: "oklch(0.577 0.245 27.325)", foreground: "oklch(1 0 0)" },
     blue: { value: "oklch(0.546 0.245 262.881)", foreground: "oklch(1 0 0)" },
@@ -14,7 +14,34 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
   }
   const parent = window.parent
   if (parent === window) return
-  type Marks = Extract<DeskMessage, { desk: "marks" }>
+  type ContractMarks = Extract<DeskMessage, { desk: "marks" }>
+  type Marks = Omit<ContractMarks, "marks"> & {
+    marks: (Omit<ContractMarks["marks"][number], "color"> & { color?: string })[]
+  }
+  type Incoming = Marks | Exclude<DeskMessage, ContractMarks>
+  function record(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+  }
+  function rect(value: unknown): value is Record<string, unknown> & Rect {
+    return record(value) && [value.x, value.y, value.w, value.h].every(
+      (part) => typeof part === "number" && Number.isFinite(part)
+    )
+  }
+  function incoming(value: unknown): value is Incoming {
+    if (!record(value)) return false
+    switch (value.desk) {
+      case "mode": return typeof value.picking === "boolean"
+      case "reveal": return typeof value.id === "string"
+      case "marks":
+        return typeof value.visible === "boolean" && Array.isArray(value.marks) &&
+          Array.from(value.marks).every((mark: unknown) => rect(mark) &&
+            typeof mark.id === "string" && typeof mark.n === "number" &&
+            typeof mark.selector === "string" && typeof mark.selected === "boolean" &&
+            (mark.color === undefined || typeof mark.color === "string")) &&
+          (value.draft === null || (rect(value.draft) && typeof value.draft.selector === "string"))
+      default: return false
+    }
+  }
   const layer = document.createElement("desk-marks-layer")
   layer.style.cssText =
     "position:fixed;inset:0;pointer-events:none;z-index:2147483647"
@@ -63,8 +90,7 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
     return Object.hasOwn(colors, value)
   }
   function post(message: FrameMessage) {
-    // SHORTCUT: the prototype can be opened from a file, so the target origin is "*"; the real desk names its own origin.
-    parent.postMessage({ ...message, token }, "*")
+    parent.postMessage({ ...message, token }, deskOrigin)
   }
   function find(selector: string): Element | null {
     try {
@@ -303,8 +329,8 @@ export function frameMarks(core: ReturnType<typeof anchorCore>, token: string) {
     window.addEventListener(name, input, { capture: true, passive: false })
   window.addEventListener(
     "message",
-    (event: MessageEvent<DeskMessage | null | undefined>) => {
-      if (!event.isTrusted || event.source !== parent || !event.data) return
+    (event: MessageEvent<unknown>) => {
+      if (!event.isTrusted || event.source !== parent || !incoming(event.data)) return
       const message = event.data
       switch (message.desk) {
         case "marks":

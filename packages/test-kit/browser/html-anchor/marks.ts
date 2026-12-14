@@ -30,9 +30,12 @@ export interface ElementRect {
 
 export interface DrawnBox extends ElementRect {
   readonly dashed: boolean
+  readonly number: string | null
 }
 
 interface CdpNode {
+  readonly nodeId: number
+  readonly backendNodeId: number
   readonly nodeName: string
   readonly attributes?: string[]
   readonly children?: CdpNode[]
@@ -62,52 +65,45 @@ export function intersect(rect: ElementRect, clip: ElementRect): ElementRect | n
   return { left, top, width: right - left, height: bottom - top }
 }
 
-function styleOf(node: CdpNode): string | undefined {
-  const attributes = node.attributes
-  if (!attributes) return undefined
-  for (let index = 0; index + 1 < attributes.length; index += 2) {
-    if (attributes[index] === "style") return attributes[index + 1]
+function collectBoxes(node: CdpNode, into: number[]): void {
+  if (node.nodeName === "DESK-MARKS-LAYER") {
+    for (const root of node.shadowRoots ?? []) {
+      for (const child of root.children ?? []) if (child.nodeName === "DIV") into.push(child.backendNodeId)
+    }
   }
-  return undefined
-}
-
-function drawnFrom(style: string): DrawnBox | null {
-  const properties = new Map<string, string>()
-  for (const part of style.split(";")) {
-    const separator = part.indexOf(":")
-    if (separator === -1) continue
-    properties.set(part.slice(0, separator).trim(), part.slice(separator + 1).trim())
-  }
-  if (properties.get("box-sizing") !== "border-box") return null
-  const edge = (name: string): number | undefined => {
-    const value = properties.get(name)
-    if (value === undefined || !value.endsWith("px")) return undefined
-    return Number(value.slice(0, -2))
-  }
-  const left = edge("left")
-  const top = edge("top")
-  const width = edge("width")
-  const height = edge("height")
-  if (left === undefined || top === undefined || width === undefined || height === undefined) {
-    return null
-  }
-  return { dashed: properties.get("border")?.includes("dashed") === true, left, top, width, height }
-}
-
-function collectBoxes(node: CdpNode, into: DrawnBox[]): void {
-  const style = node.nodeName === "DIV" ? styleOf(node) : undefined
-  const box = style === undefined ? null : drawnFrom(style)
-  if (box) into.push(box)
   for (const child of node.children ?? []) collectBoxes(child, into)
-  for (const root of node.shadowRoots ?? []) collectBoxes(root, into)
   if (node.contentDocument) collectBoxes(node.contentDocument, into)
 }
 
 export async function drawnBoxes(session: CDPSession): Promise<DrawnBox[]> {
   const tree = await session.send("DOM.getDocument", { depth: -1, pierce: true })
-  const boxes: DrawnBox[] = []
-  collectBoxes(tree.root, boxes)
-  return boxes
+  const nodes: number[] = []
+  collectBoxes(tree.root, nodes)
+  const boxes = await Promise.all(nodes.map(async (backendNodeId) => {
+    const { object } = await session.send("DOM.resolveNode", { backendNodeId })
+    if (!object.objectId) return null
+    const result = await session.send("Runtime.callFunctionOn", {
+      objectId: object.objectId,
+      functionDeclaration: `function() {
+        const rect = this.getBoundingClientRect()
+        const style = getComputedStyle(this)
+        return { left: rect.left, top: rect.top, width: rect.width, height: rect.height,
+          dashed: style.borderTopStyle === "dashed", number: this.querySelector("span")?.textContent ?? null }
+      }`,
+      returnByValue: true,
+    })
+    const value: unknown = result.result.value
+    if (typeof value !== "object" || value === null || !("left" in value) ||
+      !("top" in value) || !("width" in value) || !("height" in value) ||
+      !("dashed" in value) || !("number" in value) ||
+      typeof value.left !== "number" || typeof value.top !== "number" ||
+      typeof value.width !== "number" || typeof value.height !== "number" ||
+      typeof value.dashed !== "boolean" ||
+      (typeof value.number !== "string" && value.number !== null)) return null
+    return { left: value.left, top: value.top, width: value.width, height: value.height,
+      dashed: value.dashed, number: value.number }
+  }))
+  return boxes.filter((box): box is DrawnBox => box !== null)
 }
 
 export function rectOf(frame: Frame, selector: string): Promise<ElementRect> {
@@ -119,10 +115,12 @@ export function rectOf(frame: Frame, selector: string): Promise<ElementRect> {
   }, selector)
 }
 
-async function layerVisible(frame: Frame): Promise<boolean> {
+export async function layerVisible(frame: Frame): Promise<boolean> {
   return frame.evaluate(() => {
     const layer = document.querySelector("desk-marks-layer")
-    return layer instanceof HTMLElement && layer.style.opacity !== "0"
+    if (!(layer instanceof HTMLElement)) return false
+    const style = getComputedStyle(layer)
+    return style.opacity !== "0" && style.display !== "none" && style.visibility === "visible"
   })
 }
 
@@ -137,7 +135,9 @@ export async function expectSolidBoxOn(
       const rect = await rectOf(frame, selector)
       const expected = clip === undefined ? rect : intersect(rect, await rectOf(frame, clip))
       if (expected === null) return false
-      const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed)
+      const numbers: Record<string, string> = { "#sor-20": "1", "#fejlec": "2", "#ragados": "3", "#kilogo": "4" }
+      const number = numbers[selector]
+      const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed && box.number === number)
       return (await layerVisible(frame)) && boxes.some((box) => closeEdges(box, expected))
     },
     { message: `a rajzolt keret nem áll a következő elemre: ${selector}` },

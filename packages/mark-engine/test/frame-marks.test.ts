@@ -9,7 +9,7 @@ const token = "0123456789abcdef0123456789abcdef"
 const whole = { x: 0, y: 0, w: 1, h: 1 }
 function pickingPage() {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({ desk: "mode", picking: true })
   return Object.assign(page, {
     drafts: () => page.posted.filter(({ desk }) => desk === "draft"),
@@ -36,16 +36,47 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it("ignores malformed marks messages without throwing or drawing", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), token, "https://desk.example")
+  page.listeners.get("message")?.({
+    source: page.parent,
+    data: { desk: "marks" },
+    isTrusted: true,
+  })
+  expect(() => page.draw()).not.toThrow()
+  expect(page.shadow.children).toHaveLength(0)
+})
+
+it("ignores sparse mark arrays without throwing or drawing", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), token, "https://desk.example")
+  page.listeners.get("message")?.({
+    source: page.parent,
+    data: { desk: "marks", visible: true, draft: null, marks: Array(1) },
+    isTrusted: true,
+  })
+  expect(() => page.draw()).not.toThrow()
+  expect(page.shadow.children).toHaveLength(0)
+})
+
+it("sends frame messages only to the trusted desk origin", () => {
+  const page = pageWithoutFrames()
+  const post = vi.spyOn(page.parent, "postMessage")
+  frameMarks(anchorCore(), token, "https://desk.example")
+  expect(post).toHaveBeenCalledWith({ desk: "ready", token }, "https://desk.example")
+})
+
 it("posts a ready message the desk accepts", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   expect(parseFrameMessage(page.posted[0], token)).toEqual({ desk: "ready" })
 })
 
 it("posts a zero width status that the desk rejects", () => {
   const page = pageWithoutFrames()
   Object.assign(window, { innerWidth: 0 })
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.draw()
   const status = page.posted.at(-1)
   expect(status).toEqual({ desk: "status", token, width: 0, found: [] })
@@ -55,7 +86,7 @@ it("posts a zero width status that the desk rejects", () => {
 it("reports which marks it found even when no animation frame comes", () => {
   const page = pageWithoutFrames()
   add(page.body, "summary")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   expect(page.posted).toEqual([{ desk: "ready", token }])
 
   page.send({
@@ -72,6 +103,10 @@ it("reports which marks it found even when no animation frame comes", () => {
     width: 390,
     found: ["m1"],
   })
+  expect(page.shadow.children).toHaveLength(1)
+  expect(page.shadow.children[0]?.style.cssText).toContain(
+    "left:10px;top:20px;width:100px;height:40px;"
+  )
 })
 
 it("does not start a drag with the secondary button", () => {
@@ -85,7 +120,7 @@ it("does not start a drag with the secondary button", () => {
 it("reveals a known mark and ignores an unknown mark", () => {
   const page = pageWithoutFrames()
   const target = add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -102,7 +137,7 @@ it("reveals a known mark and ignores an unknown mark", () => {
 it("reports hidden marks as found without drawing their boxes", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: false,
@@ -154,7 +189,7 @@ it.each(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "])(
 
 it("reports the new width after a resize", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.draw()
   expect(page.posted.at(-1)).toMatchObject({ desk: "status", width: 390 })
 
@@ -250,7 +285,7 @@ it("clips saved marks and the draft while reporting fully clipped marks as found
   panel.computedStyle.overflowY = "auto"
   add(panel, "outside", { left: 120, top: 20, width: 100, height: 40 })
   add(panel, "partial", { left: 60, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -290,7 +325,7 @@ it("intersects every clipping ancestor below the body", () => {
   })
   inner.computedStyle.overflowY = "auto"
   add(inner, "target", { left: 10, top: 10, width: 120, height: 80 })
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -347,7 +382,7 @@ it.each([
       height: 40,
     })
     target.computedStyle.position = position
-    frameMarks(anchorCore(), token)
+    frameMarks(anchorCore(), token, "https://desk.example")
     page.send({
       desk: "marks",
       visible: true,
@@ -369,7 +404,7 @@ it("skips every clipper outside a fixed ancestor", () => {
   const parent = add(panel, "parent")
   parent.computedStyle.position = "fixed"
   add(parent, "target", { left: 60, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -387,7 +422,7 @@ it("skips a static clipper outside an absolutely positioned ancestor", () => {
   const parent = add(panel, "parent")
   parent.computedStyle.position = "absolute"
   add(parent, "target", { left: 60, top: 20, width: 100, height: 40 })
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -400,7 +435,7 @@ it("skips a static clipper outside an absolutely positioned ancestor", () => {
 
 it("rejects untrusted events and keeps the original parent", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   const other = { postMessage: vi.fn() }
   Object.assign(window, { parent: other })
   page.listeners.get("message")?.({
@@ -425,7 +460,7 @@ it("rejects untrusted events and keeps the original parent", () => {
 it("sets and restores touch action in marking mode", () => {
   const page = pageWithoutFrames()
   page.html.style.touchAction = "pan-x"
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({ desk: "mode", picking: true })
   expect(page.html.style.touchAction).toBe("none")
   page.send({ desk: "mode", picking: false })
@@ -436,7 +471,7 @@ it.each(["duplicate", "no box"])("does not draw a selector with %s", (kind) => {
   const page = pageWithoutFrames()
   add(page.body, "target", kind === "no box" ? null : undefined)
   if (kind === "duplicate") add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -482,7 +517,7 @@ it.each(["ctrlKey", "altKey", "metaKey"] as const)(
 it("draws selected borders and numbered badges", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -504,7 +539,7 @@ it("draws selected borders and numbered badges", () => {
 
 it("rejects a mark targeting the layer", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -521,7 +556,7 @@ it.each(["scroll", "resize observer", "mutation"])(
   (event) => {
     const page = pageWithoutFrames()
     const target = add(page.body, "target")
-    frameMarks(anchorCore(), token)
+    frameMarks(anchorCore(), token, "https://desk.example")
     page.send({
       desk: "marks",
       visible: true,
@@ -542,7 +577,7 @@ it.each(["scroll", "resize observer", "mutation"])(
 it.each(["transitionend", "animationend"])("redraws after %s", (event) => {
   const page = pageWithoutFrames()
   const target = add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -560,7 +595,7 @@ it.each(["transitionend", "animationend"])("redraws after %s", (event) => {
 it("posts status only when width or found marks change", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.send({
     desk: "marks",
     visible: true,
@@ -587,7 +622,7 @@ it("posts status only when width or found marks change", () => {
 
 it("cancels the timer after an animation frame draws", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.runFrame()
   const first = page.shadow.children
   page.draw()
@@ -596,7 +631,7 @@ it("cancels the timer after an animation frame draws", () => {
 
 it("cancels the animation frame after the timer draws", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.draw()
   const first = page.shadow.children
   page.runFrame()
@@ -605,7 +640,7 @@ it("cancels the animation frame after the timer draws", () => {
 
 it("requests only one frame while a redraw is pending", () => {
   const page = pageWithoutFrames()
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   page.mutate()
   expect(page.frameRequests).toBe(1)
 })
@@ -814,7 +849,7 @@ it.each([undefined, "unknown"])(
   (color) => {
     const page = pageWithoutFrames()
     add(page.body, "target")
-    frameMarks(anchorCore(), token)
+    frameMarks(anchorCore(), token, "https://desk.example")
     page.listeners.get("message")?.({
       source: page.parent,
       data: {
@@ -839,7 +874,7 @@ it("matches the frame palette to the mark theme tokens", () => {
   )
   const page = pageWithoutFrames()
   add(page.body, "target")
-  frameMarks(anchorCore(), token)
+  frameMarks(anchorCore(), token, "https://desk.example")
   for (const color of ["red", "blue", "green", "yellow", "purple"] as const) {
     page.send({
       desk: "marks",

@@ -13,6 +13,7 @@ import {
   expectRowInView,
   expectSolidBoxOn,
   isServeLine,
+  layerVisible,
   missingBadge,
   rectOf,
   removeRow,
@@ -75,7 +76,7 @@ function setBrowserZoom(page: Page, factor: number): Promise<void> {
 
 async function rowEdgeError(frame: Frame, session: CDPSession): Promise<number> {
   const rect = await rectOf(frame, "#sor-20")
-  const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed)
+  const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed && box.number === "1")
   return Math.min(...boxes.map((box) => edgeError(box, rect)))
 }
 
@@ -122,17 +123,53 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
     if (!isServeLine(service.line)) {
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
-    const loaded = await launchChromeWithExtension(extensionFolder)
+    const loaded = await launchChromeWithExtension(extensionFolder, 1)
     try {
       const { page, frame, session } = await openHost(loaded.context, service.line)
       // a fixed frame width keeps the layout identical at every level, so each check measures the zoom alone
       await page.locator("#szelesseg-390").click()
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
+      await frame.evaluate(() => {
+        const layer = document.querySelector("desk-marks-layer")
+        if (!(layer instanceof HTMLElement)) throw new Error("no layer")
+        layer.style.visibility = "hidden"
+      })
+      expect(await layerVisible(frame)).toBe(false)
+      await frame.evaluate(() => {
+        const layer = document.querySelector("desk-marks-layer")
+        if (!(layer instanceof HTMLElement)) throw new Error("no layer")
+        layer.style.visibility = ""
+      })
+      await frame.evaluate(() => new Promise<void>((resolve) => {
+        requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
+      }))
+      const tree = await session.send("DOM.getDocument", { depth: -1, pierce: true })
+      const layer = tree.root.children?.flatMap((node) => node.children ?? [])
+        .find((node) => node.nodeName === "DESK-MARKS-LAYER")
+      const overlay = layer?.shadowRoots?.[0]?.children?.find((node) =>
+        node.children?.some((child) => child.children?.some((text) => text.nodeValue === "1"))
+      )
+      if (!overlay) throw new Error("no numbered row overlay")
+      const styleIndex = overlay.attributes?.indexOf("style") ?? -1
+      const style = overlay.attributes?.[styleIndex + 1]
+      if (!style || styleIndex < 0) throw new Error("no overlay style")
+      const { object } = await session.send("DOM.resolveNode", { backendNodeId: overlay.backendNodeId })
+      if (!object.objectId) throw new Error("no overlay object")
+      await session.send("Runtime.callFunctionOn", { objectId: object.objectId,
+        functionDeclaration: "function(style) { this.setAttribute('style', style) }",
+        arguments: [{ value: `${style}transform:translateX(1px)` }] })
+      expect(await rowEdgeError(frame, session)).toBeGreaterThan(tolerance)
+      await session.send("Runtime.callFunctionOn", { objectId: object.objectId,
+        functionDeclaration: "function(style) { this.setAttribute('style', style) }", arguments: [{ value: style }] })
       const windowWidth = await page.evaluate(() => window.innerWidth)
       for (const level of [0.67, 0.9, 1.1, 1.25, 1.5, 2, 3]) {
         const percent = String(Math.round(level * 100))
         await setBrowserZoom(page, level)
+        await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(389)
+        await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(390)
+        await expect.poll(async () => Number(await page.locator("#mert-szelesseg").textContent()))
+          .toBe(await frame.evaluate(() => window.innerWidth))
         await expect
           .poll(async () => Math.abs((await page.evaluate(() => window.innerWidth)) - windowWidth / level) <= 1, {
             message: `${percent} százalék: a böngésző nagyítása nem állt be`,
@@ -142,6 +179,7 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
           frame,
           `${percent} százalék: a huszadik sor nem maradt a belső doboz látható részében`,
         )
+        await expectSolidBoxOn(frame, session, "#sor-20")
         await expect
           .poll(() => rowEdgeError(frame, session), {
             message: `${percent} százalék: a rajzolt keret nem áll a huszadik sorra`,
@@ -166,7 +204,7 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
     if (!isServeLine(service.line)) {
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
-    const loaded = await launchChromeWithExtension(extensionFolder)
+    const loaded = await launchChromeWithExtension(extensionFolder, 1)
     try {
       const { page, frame, session } = await openHost(loaded.context, service.line, {
         width: 1400,
@@ -204,6 +242,11 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
       await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
       // the frame of the picture is set to 390 CSS px, and at this zoom it fits inside its card
       await page.locator("#szelesseg-390").click()
+      await expect(page.locator("#szelesseg-390")).toHaveAttribute("aria-pressed", "true")
+      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(389)
+      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(390)
+      await expect.poll(async () => Number(await page.locator("#mert-szelesseg").textContent()))
+        .toBe(await frame.evaluate(() => window.innerWidth))
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectRowClearOfBar(frame)
@@ -224,7 +267,7 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
     if (!isServeLine(service.line)) {
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
-    const loaded = await launchChromeWithExtension(extensionFolder)
+    const loaded = await launchChromeWithExtension(extensionFolder, 1)
     try {
       const { page, frame, session, pageSession } = await openHost(loaded.context, service.line)
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")

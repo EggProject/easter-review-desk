@@ -21,14 +21,14 @@ if (
 }
 
 const marks = [
-  { id: "sor-20", n: 1, selector: "#sor-20", note: "Huszadik sor" },
+  ...(params.has("pick") ? [] : [{ id: "sor-20", n: 1, selector: "#sor-20", note: "Huszadik sor" }]),
   { id: "fejlec", n: 2, selector: "#fejlec", note: "Rögzített fejléc" },
   { id: "ragados", n: 3, selector: "#ragados", note: "Ragadós sáv" },
   { id: "kilogo", n: 4, selector: "#kilogo", note: "Kilógó gyerek" },
 ]
 
 const badges = new Map()
-for (const mark of marks) {
+function addBadge(mark) {
   const row = document.createElement("li")
   const number = document.createElement("span")
   number.className = "szam"
@@ -43,6 +43,7 @@ for (const mark of marks) {
   list.appendChild(row)
   badges.set(mark.id, badge)
 }
+for (const mark of marks) addBadge(mark)
 
 function postMarks() {
   frame.contentWindow.postMessage(
@@ -124,6 +125,11 @@ window.addEventListener("message", (event) => {
     measuredWidth.textContent = String(message.width)
   } else if (message.desk === "draft") {
     draftLine.textContent = message.selector
+    if (params.has("pick") && !marks.some((mark) => mark.id === "sor-20")) {
+      const mark = { id: "sor-20", n: 1, selector: message.selector, note: "Huszadik sor" }
+      marks.unshift(mark)
+      addBadge(mark)
+    }
     postMarks()
   } else if (message.desk === "draft-cancel") draftLine.textContent = "nincs"
 })
@@ -139,6 +145,7 @@ fixedButton.addEventListener("click", () => applyWidth("fixed"))
 
 pickingButton.addEventListener("click", () => {
   picking = !picking
+  if (picking) draftLine.textContent = "nincs"
   pickingButton.textContent = picking ? "Kijelölés vége" : "Jelölés rajzolása"
   frame.contentWindow.postMessage({ desk: "mode", token, picking }, "*")
 })
