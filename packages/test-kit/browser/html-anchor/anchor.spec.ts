@@ -13,6 +13,7 @@ import {
   fixedBoxId,
   isServeLine,
   missingBadge,
+  openMarkFrame,
   recentreRow,
   rectOf,
   removeRow,
@@ -40,10 +41,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await page.setViewportSize({ width: 1400, height: 1300 })
     await page.goto(`${url}/probe/index.html?pick=1&token=${encodeURIComponent(token)}`)
 
-    const frameElement = await page.locator("#keret").elementHandle()
-    const frame = await frameElement.contentFrame()
-    if (!frame) throw new Error("no content frame")
-    const session = await page.context().newCDPSession(page)
+    const { frame, session } = await openMarkFrame(page)
 
     const centerOf = (selector: string): Promise<{ x: number; y: number }> =>
       frame.evaluate((target) => {
@@ -264,24 +262,26 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     }).toBe(true)
 
     const pressPoint = { x: Math.round(origin.x + 250), y: Math.round(origin.y + 600) }
+    const insidePoint = { x: pressPoint.x - 20, y: pressPoint.y + 20 }
+    const insideRect = dragRectOf(pressPoint, insidePoint)
     const outsidePoint = { x: 200, y: 700 }
-    const outsideRect = dragRectOf(pressPoint, outsidePoint)
+    await page.evaluate(() => {
+      window.addEventListener("pointerup", (event) => {
+        if (event.isTrusted) document.documentElement.dataset.hostPointerUp = "true"
+      }, { once: true })
+    })
     await page.mouse.move(pressPoint.x, pressPoint.y)
     await page.mouse.down()
+    // Let Chrome activate pointer capture in the child renderer before the pointer crosses into the host.
+    await page.mouse.move(insidePoint.x, insidePoint.y)
+    await expect.poll(() => dragHasBox(insideRect), {
+      message: "the drag did not start inside the frame before crossing into the host",
+    }).toBe(true)
     await page.mouse.move(outsidePoint.x, outsidePoint.y)
     await page.mouse.up()
-    await expect(page.locator("#piszkozat")).not.toHaveText("nincs")
-    await expect.poll(() => dragHasBox(outsideRect), {
-      message: "a kereten kívül elengedett piszkozat rajzolódva maradt",
-    }).toBe(false)
-    const bodyRect = await rectOf(frame, "body")
-    await expect.poll(async () => {
-      const dashed = (await drawnBoxes(session)).filter((box) => box.dashed)
-      const first = dashed[0]
-      return dashed.length === 1 && first !== undefined && closeEdges(first, bodyRect)
-    }, {
-      message: "a kereten kívüli elengedés után nem a lebegő körvonal maradt",
-    }).toBe(true)
+    await expect(page.locator("html"), "the host must receive the release outside the frame")
+      .toHaveAttribute("data-host-pointer-up", "true")
+    await expect(page.locator("#piszkozat")).toHaveText("nincs")
 
     const back = await centerOf("#fejlec")
     await page.mouse.move(Math.round(origin.x + back.x), Math.round(origin.y + back.y))
@@ -293,6 +293,14 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     }, {
       message: "gomb nélküli visszatérés után rajzolt piszkozat maradt",
     }).toBe(true)
+    await expect(page.locator("#piszkozat")).toHaveText("nincs")
+
+    await page.mouse.move(pressPoint.x, pressPoint.y)
+    await page.mouse.down()
+    await page.mouse.move(insidePoint.x, insidePoint.y)
+    await page.mouse.up()
+    await expect(page.locator("#piszkozat")).not.toHaveText("nincs")
+    await expect.poll(() => dragHasBox(insideRect)).toBe(false)
 
     await page.locator("#kijeloles").click()
     await expect.poll(async () => (await drawnBoxes(session)).filter((box) => box.dashed).length, {
