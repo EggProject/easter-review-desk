@@ -1,0 +1,164 @@
+import { useRef, useState, type RefObject } from "react"
+import type {
+  Marker,
+  Passage,
+} from "@easter-review-desk-mcp/contract/domain/mark"
+import { useReportDraft } from "@/components/review/leave-guard"
+import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
+import { useScreenKeys } from "@/hooks/use-screen-keys"
+import { diffStats, wordDiff } from "@/lib/text-view"
+import { TextControls, type TextLayout } from "./text-controls"
+import { TextMarkArea } from "./text-mark-area"
+import { TextPanels } from "./text-panels"
+import type { TextReview } from "./text-review"
+import { usePassageSelection } from "./use-passage-selection"
+
+function useMarkNavigation(
+  rootRef: RefObject<HTMLDivElement | null>,
+  setSelectedId: (id: string) => void,
+  setLayout: (value: TextLayout) => void
+) {
+  return function selectMark(id: string) {
+    setSelectedId(id)
+    setLayout("side")
+    requestAnimationFrame(() => {
+      const elements =
+        rootRef.current?.querySelectorAll<HTMLElement>("[data-mark-ids]")
+      Array.from(elements ?? [])
+        .find((element) => element.dataset.markIds?.split(" ").includes(id))
+        ?.scrollIntoView({ block: "nearest" })
+    })
+  }
+}
+
+export function TextWorkspace({
+  review,
+  layout,
+  setLayout,
+}: {
+  review: TextReview
+  layout: TextLayout
+  setLayout: (value: TextLayout) => void
+}) {
+  const [marks, setMarks] = useState<readonly Marker[]>(review.markers)
+  const [draft, setDraft] = useState<Passage | null>(null)
+  useReportDraft(draft ? "draft" : null)
+  const [note, setNote] = useState("")
+  const [selectedId, setSelectedId] = useState<string>()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const parts = wordDiff(review.before.text, review.after.text)
+  const stats = diffStats(parts)
+  const { beforeRef, afterRef, selection, place, setSelection } =
+    usePassageSelection(parts, layout === "side" && !draft, hostRef)
+  const waiting = review.status === "waiting-user"
+  function clearSelection() {
+    setSelection(null)
+    document.getSelection()?.removeAllRanges()
+  }
+  function clearDraft() {
+    setDraft(null)
+    setNote("")
+    clearSelection()
+  }
+  function closeForm() {
+    clearDraft()
+    rootRef.current?.focus()
+  }
+  const selectMark = useMarkNavigation(rootRef, setSelectedId, setLayout)
+  function save() {
+    if (!draft || !note.trim()) return
+    const n = Math.max(0, ...marks.map((mark) => mark.n)) + 1
+    setMarks((current) => [
+      ...current,
+      {
+        id: `m-${review.id}-${String(n)}`,
+        n,
+        author: "user",
+        x: 0,
+        y: 0,
+        w: 0,
+        h: 0,
+        note: note.trim(),
+        passage: draft,
+      },
+    ])
+    closeForm()
+  }
+  const canMark = waiting && layout === "side" && !draft
+  const mark =
+    canMark && selection
+      ? () => {
+          setDraft(selection)
+        }
+      : undefined
+  useScreenKeys({
+    ...(draft && { Escape: closeForm }),
+    ...(mark && { m: mark }),
+  })
+  return (
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      data-testid="text-workspace"
+      className="flex min-w-0 flex-col gap-4 p-4 outline-none"
+    >
+      <TextControls
+        layout={layout}
+        layoutDisabled={draft !== null}
+        onLayout={(value) => {
+          if (value === "combined") clearSelection()
+          setLayout(value)
+        }}
+        stats={stats}
+        canMark={canMark}
+      />
+      <TextPanels
+        review={review}
+        parts={parts}
+        layout={layout}
+        marks={marks}
+        draft={draft}
+        selectedId={selectedId}
+        beforeRef={beforeRef}
+        afterRef={afterRef}
+        hostRef={hostRef}
+        markButton={
+          mark &&
+          selection &&
+          place && (
+            <Button
+              type="button"
+              size="sm"
+              data-passage-side={selection.side}
+              data-passage-start={selection.start}
+              data-passage-end={selection.end}
+              data-passage-quote={selection.quote}
+              className="absolute -translate-x-1/2 -translate-y-[calc(100%+6px)] shadow-md"
+              style={place}
+              // The click must not take the selection it is about.
+              onMouseDown={(event) => {
+                event.preventDefault()
+              }}
+              onClick={mark}
+            >
+              Megjelölés{" "}
+              <Kbd data-icon="inline-end" className="translate-x-0.5">
+                M
+              </Kbd>
+            </Button>
+          )
+        }
+      />
+      <TextMarkArea
+        review={review}
+        marks={marks}
+        draft={draft}
+        form={{ note, setNote, closeForm, save }}
+        selectedId={selectedId}
+        selectMark={selectMark}
+      />
+    </div>
+  )
+}
