@@ -18,6 +18,7 @@ export interface ImageVariantsGolden {
   }
   readonly mark: {
     readonly option: string
+    readonly src: string
     readonly images: number
     readonly note: string
   }
@@ -75,8 +76,9 @@ export function isImageVariantsGolden(
     isString(at(compare, "option")) &&
     isNumber(at(compare, "images")) &&
     isStringArray(at(compare, "labels")) &&
-    isScene(mark, ["option", "images", "note"]) &&
+    isScene(mark, ["option", "src", "images", "note"]) &&
     isString(at(mark, "option")) &&
+    isString(at(mark, "src")) &&
     isNumber(at(mark, "images")) &&
     isString(at(mark, "note"))
   )

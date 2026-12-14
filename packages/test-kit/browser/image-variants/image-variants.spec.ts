@@ -1,4 +1,6 @@
-import { mkdir } from "node:fs/promises"
+import { spawn } from "node:child_process"
+import { mkdir, readdir } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
@@ -14,7 +16,42 @@ interface ServeLine {
 
 function isServeLine(value: unknown): value is ServeLine {
   if (typeof value !== "object" || value === null) return false
-  return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
+  return (
+    typeof Object.entries(value).find(([key]) => key === "url")?.[1] ===
+    "string"
+  )
+}
+
+interface StoredMarker {
+  readonly id: string
+  readonly n: number
+  readonly author: string
+  readonly note: string
+  readonly optionId?: string
+  readonly color?: string
+  readonly shape?: string
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+interface StoredState {
+  readonly markers: ReadonlyArray<StoredMarker>
+}
+
+interface RelativeBounds {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+interface Rect {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
 }
 
 let service: StartedService | undefined
@@ -35,7 +72,10 @@ test.afterAll(async () => {
   await service?.stop()
 })
 
-async function openGrid(page: Page, width = 1400): Promise<void> {
+async function openGrid(
+  page: Page,
+  options: { width?: number; server?: boolean } = {}
+): Promise<void> {
   page.on("pageerror", (error) => {
     console.error("PAGEERROR:", error)
   })
@@ -43,9 +83,13 @@ async function openGrid(page: Page, width = 1400): Promise<void> {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
   await page.emulateMedia({ colorScheme: "light" })
-  await page.setViewportSize({ width, height: 900 })
-  await page.goto(`${baseUrl}/?review=r-carousel`)
-  await page.waitForSelector('[data-testid="variants-fixture"]', { timeout: 20000 })
+  await page.setViewportSize({ width: options.width ?? 1400, height: 900 })
+  const marks = options.server === true ? "&marks=server" : ""
+  await page.goto(`${baseUrl}/?review=r-carousel${marks}`)
+  await page.waitForSelector(
+    '[data-testid="variants-fixture"][data-ready="true"]',
+    { timeout: 20000 }
+  )
   await expect(
     page.getByRole("button", { name: "Nyilak a cím sorában: Ezt választom" })
   ).toBeVisible()
@@ -55,17 +99,94 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
-function readWritesCount(value: unknown): number {
-  if (!isRecord(value)) throw new Error("unexpected writes state")
-  const count: unknown = value.count
-  if (typeof count !== "number") throw new Error("unexpected writes state")
-  return count
+function readField(value: unknown, name: string): unknown {
+  if (!isRecord(value)) throw new Error("not an object while reading " + name)
+  const field = value[name]
+  if (field === undefined) throw new Error("missing field: " + name)
+  return field
 }
 
-async function serverWrites(page: Page): Promise<number> {
-  const response = await page.request.get(`${baseUrl}/fixture/writes`)
+function readString(value: unknown, name: string): string {
+  const field = readField(value, name)
+  if (typeof field !== "string") throw new Error("field is not a string: " + name)
+  return field
+}
+
+function readNumber(value: unknown, name: string): number {
+  const field = readField(value, name)
+  if (typeof field !== "number") throw new Error("field is not a number: " + name)
+  return field
+}
+
+function readOptionalString(value: unknown, name: string): string | undefined {
+  if (!isRecord(value)) throw new Error("not an object while reading " + name)
+  const field = value[name]
+  if (field === undefined) return undefined
+  if (typeof field !== "string") throw new Error("field is not a string: " + name)
+  return field
+}
+
+function parseMarker(raw: unknown): StoredMarker {
+  const optionId = readOptionalString(raw, "optionId")
+  const color = readOptionalString(raw, "color")
+  const shape = readOptionalString(raw, "shape")
+  return {
+    id: readString(raw, "id"),
+    n: readNumber(raw, "n"),
+    author: readString(raw, "author"),
+    note: readString(raw, "note"),
+    ...(optionId === undefined ? {} : { optionId }),
+    ...(color === undefined ? {} : { color }),
+    ...(shape === undefined ? {} : { shape }),
+    x: readNumber(raw, "x"),
+    y: readNumber(raw, "y"),
+    w: readNumber(raw, "w"),
+    h: readNumber(raw, "h"),
+  }
+}
+
+function parseState(value: unknown): StoredState {
+  const markers = readField(value, "markers")
+  if (!Array.isArray(markers)) throw new Error("markers is not an array")
+  return { markers: markers.map(parseMarker) }
+}
+
+async function reviewIdOf(page: Page): Promise<string> {
+  const id = await page
+    .locator('[data-testid="variants-fixture"]')
+    .getAttribute("data-review-id")
+  if (id === null || id === "") throw new Error("missing fixture review id")
+  return id
+}
+
+async function storedState(page: Page): Promise<StoredState> {
+  const response = await page.request.get(
+    `${baseUrl}/fixture/state/${encodeURIComponent(await reviewIdOf(page))}`
+  )
   expect(response.status()).toBe(200)
-  return readWritesCount(await response.json())
+  return parseState(await response.json())
+}
+
+async function refuseNextSave(
+  page: Page,
+  message: string,
+  count = 1
+): Promise<void> {
+  const response = await page.request.post(`${baseUrl}/fixture/refuse-save`, {
+    data: { reviewId: await reviewIdOf(page), message, count },
+  })
+  expect(response.status()).toBe(204)
+}
+
+function trackWrites(page: Page): string[] {
+  const writes: string[] = []
+  page.on("request", (request) => {
+    const method = request.method()
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return
+    const path = new URL(request.url()).pathname
+    if (path.startsWith("/api/")) writes.push(method + " " + path)
+  })
+  return writes
 }
 
 function cards(page: Page): Locator {
@@ -76,8 +197,12 @@ function cardTitles(page: Page): Locator {
   return page.locator("[data-slot='card-title']")
 }
 
+function cardFor(page: Page, label: string): Locator {
+  return cards(page).filter({ hasText: label })
+}
+
 function dialog(page: Page): Locator {
-  return page.getByRole("dialog")
+  return page.locator("[data-slot='dialog-content']")
 }
 
 /** The enlarged window while the discard question covers it: the question hides it from the role tree. */
@@ -89,6 +214,16 @@ async function openEnlarged(page: Page, option: string): Promise<void> {
   await page.getByRole("button", { name: `${option} nagyítása` }).click()
   await expect(dialog(page)).toBeVisible()
   await expect(dialog(page).getByRole("heading", { name: option })).toBeVisible()
+}
+
+function variantPicture(page: Page): Locator {
+  return dialog(page).locator("[data-variant-picture]")
+}
+
+function overlayFrames(page: Page): Locator {
+  return variantPicture(page).locator(
+    "[class*='outline-mark-'], [data-mark-draft]"
+  )
 }
 
 function drawToggle(page: Page): Locator {
@@ -104,11 +239,15 @@ function markList(page: Page): Locator {
 }
 
 function discardQuestion(page: Page): Locator {
-  return page.getByRole("alertdialog", { name: "Eldobod a félkész megjegyzést?" })
+  return page.getByRole("alertdialog", {
+    name: "Eldobod a félkész megjegyzést?",
+  })
 }
 
 async function drawFrame(page: Page): Promise<void> {
-  const box = await dialog(page).getByAltText("Nyilak a cím sorában").boundingBox()
+  const image = variantPicture(page).locator("img")
+  await expect(image).toHaveCount(1)
+  const box = await image.boundingBox()
   if (box === null) throw new Error("missing the B variant picture")
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.3)
   await page.mouse.down()
@@ -118,13 +257,77 @@ async function drawFrame(page: Page): Promise<void> {
   await page.mouse.up()
 }
 
-async function drawHalfMark(page: Page): Promise<void> {
+async function drawHalfMark(
+  page: Page,
+  note = "A kártyák széle levágva."
+): Promise<void> {
   await drawToggle(page).click()
   await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "true")
   await drawFrame(page)
   await expect(noteField(page)).toBeVisible()
-  await noteField(page).fill("A kártyák széle levágva.")
+  await noteField(page).fill(note)
 }
+
+async function draftRelativeBounds(page: Page): Promise<RelativeBounds> {
+  const draft = await dialog(page).locator("[data-mark-draft]").boundingBox()
+  const image = await variantPicture(page).locator("img").boundingBox()
+  if (draft === null || image === null) {
+    throw new Error("missing the draft frame or the picture")
+  }
+  return {
+    x: (draft.x - image.x) / image.width,
+    y: (draft.y - image.y) / image.height,
+    width: draft.width / image.width,
+    height: draft.height / image.height,
+  }
+}
+
+function expectSameBounds(
+  after: RelativeBounds,
+  before: RelativeBounds
+): void {
+  expect(Math.abs(after.x - before.x)).toBeLessThan(0.005)
+  expect(Math.abs(after.y - before.y)).toBeLessThan(0.005)
+  expect(Math.abs(after.width - before.width)).toBeLessThan(0.005)
+  expect(Math.abs(after.height - before.height)).toBeLessThan(0.005)
+}
+
+async function draftRect(page: Page): Promise<Rect> {
+  const style = await dialog(page)
+    .locator("[data-mark-draft]")
+    .evaluate((element) => {
+      if (!(element instanceof HTMLElement)) throw new Error("not an HTML element")
+      return {
+        left: element.style.left,
+        top: element.style.top,
+        width: element.style.width,
+        height: element.style.height,
+      }
+    })
+  function percent(value: string): number {
+    if (!value.endsWith("%")) throw new Error("expected a percentage: " + value)
+    return Number(value.slice(0, -1)) / 100
+  }
+  return {
+    x: percent(style.left),
+    y: percent(style.top),
+    w: percent(style.width),
+    h: percent(style.height),
+  }
+}
+
+async function hasClass(locator: Locator, name: string): Promise<boolean> {
+  return locator.evaluate(
+    (element, className) => element.classList.contains(className),
+    name
+  )
+}
+
+const optionLabels = [
+  "Nyilak a kártyasor két szélén",
+  "Nyilak a cím sorában",
+  "Pontok a sor alatt",
+]
 
 test("stands the Mostani állapot and exactly three cards with exactly one Javasolt badge, and choosing B selects b", async ({
   page,
@@ -133,19 +336,27 @@ test("stands the Mostani állapot and exactly three cards with exactly one Javas
   await expect(cards(page)).toHaveCount(4)
   await expect(cardTitles(page)).toHaveText([
     "Mostani állapot",
-    "Nyilak a kártyasor két szélén",
-    "Nyilak a cím sorában",
-    "Pontok a sor alatt",
+    ...optionLabels,
   ])
-  await expect(cards(page).filter({ hasText: "Javasolt" })).toHaveCount(1)
-  await expect(cards(page).filter({ hasText: "Javasolt" })).toHaveText(
-    /Nyilak a cím sorában/
-  )
+  const recommended = cards(page)
+    .locator("[data-slot='badge']")
+    .filter({ hasText: /^Javasolt$/ })
+  await expect(recommended).toHaveCount(1)
+  await expect(recommended).toHaveText("Javasolt")
+  await expect(
+    cardFor(page, "Nyilak a cím sorában")
+      .locator("[data-slot='badge']")
+      .filter({ hasText: /^Javasolt$/ })
+  ).toHaveCount(1)
+  for (const label of optionLabels) {
+    const choose = page.getByRole("button", { name: `${label}: Ezt választom` })
+    await expect(choose).toBeVisible()
+    await expect(choose).toBeEnabled()
+  }
   await expect(cards(page).locator("img")).toHaveCount(4)
   // The agent mark of the B option is already on its card: one numbered frame.
   await expect(
-    cards(page)
-      .filter({ hasText: "Nyilak a cím sorában" })
+    cardFor(page, "Nyilak a cím sorában")
       .locator("[data-slot='badge']")
       .filter({ hasText: /^1$/ })
   ).toHaveCount(1)
@@ -232,9 +443,19 @@ test("enlarges B over the current state, the handle reveals both, and Jelölés 
 
   await drawToggle(page).click()
   await expect(slider).toHaveCount(0)
-  await expect(
-    dialog(page).getByAltText("Nyilak a cím sorában")
-  ).toBeVisible()
+  await expect(dialog(page).locator("img")).toHaveCount(1)
+  const standalone = variantPicture(page).locator("img")
+  await expect(standalone).toHaveAttribute("src", /picture-18\.svg$/)
+  await expect
+    .poll(() =>
+      standalone.evaluate(
+        (image) =>
+          image instanceof HTMLImageElement &&
+          image.complete &&
+          image.naturalWidth > 0
+      )
+    )
+    .toBe(true)
   await expect(
     dialog(page).getByRole("button", { name: "1. jelölés, Nyilak a cím sorában" })
   ).toBeVisible()
@@ -255,15 +476,19 @@ test("keeps the window open on an outside press without a frame, and locks the s
   await page.screenshot({ path: join(evidenceFolder, "variant-mark-draft.png") })
 
   const switchGroup = page.getByRole("group", { name: "Változatok" })
+  for (const label of optionLabels) {
+    await expect(switchGroup.getByRole("button", { name: label })).toBeDisabled()
+  }
   const otherOption = switchGroup.getByRole("button", {
     name: "Nyilak a kártyasor két szélén",
   })
-  await expect(otherOption).toBeDisabled()
   await otherOption.click({ force: true })
   await expect(
     dialog(page).getByRole("heading", { name: "Nyilak a cím sorában" })
   ).toBeVisible()
 
+  const beforeStay = await draftRelativeBounds(page)
+  const beforeRect = await draftRect(page)
   await dialog(page).getByRole("button", { name: "Bezárás" }).click()
   await expect(discardQuestion(page)).toBeVisible()
   await expect(windowPane(page)).toBeVisible()
@@ -273,44 +498,20 @@ test("keeps the window open on an outside press without a frame, and locks the s
   // Maradok kept the drawn frame and the typed note.
   await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
   await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
+  expectSameBounds(await draftRelativeBounds(page), beforeStay)
+  expect(await draftRect(page)).toEqual(beforeRect)
 
   await dialog(page).getByRole("button", { name: "Ezt választom" }).click()
   await expect(discardQuestion(page)).toBeVisible()
   await expect(windowPane(page)).toBeVisible()
   await discardQuestion(page).getByRole("button", { name: "Maradok" }).click()
   await expect(discardQuestion(page)).toHaveCount(0)
+  expectSameBounds(await draftRelativeBounds(page), beforeStay)
+  expect(await draftRect(page)).toEqual(beforeRect)
 
   await page.mouse.click(8, 8)
   await expect(discardQuestion(page)).toBeVisible()
   await expect(windowPane(page)).toBeVisible()
-})
-
-test("discards the half-done mark on Eldobom, saves nothing and returns the focus to the original Nagyítás button", async ({
-  page,
-}) => {
-  await openGrid(page)
-  await openEnlarged(page, "Nyilak a cím sorában")
-  await drawHalfMark(page)
-  await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
-
-  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
-  await expect(discardQuestion(page)).toBeVisible()
-  await discardQuestion(page).getByRole("button", { name: "Eldobom" }).click()
-  await expect(discardQuestion(page)).toHaveCount(0)
-  await expect(dialog(page)).toHaveCount(0)
-  await expect(
-    page.getByRole("button", { name: "Nyilak a cím sorában nagyítása" })
-  ).toBeFocused()
-
-  // The half-done mark was not saved: the B list still holds the agent mark alone.
-  await openEnlarged(page, "Nyilak a cím sorában")
-  await expect(markList(page).getByRole("listitem")).toHaveCount(1)
-  await expect(
-    markList(page).getByRole("listitem").filter({
-      hasText: "A kártyák széle levágva.",
-    })
-  ).toHaveCount(0)
-  await expect(dialog(page).locator("[data-mark-draft]")).toHaveCount(0)
 })
 
 test("turns marking off on the first Escape and closes the window on the second", async ({
@@ -323,6 +524,7 @@ test("turns marking off on the first Escape and closes the window on the second"
 
   await page.keyboard.press("Escape")
   await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
+  await expect(drawToggle(page)).toBeFocused()
   await expect(dialog(page)).toBeVisible()
 
   await page.keyboard.press("Escape")
@@ -332,12 +534,68 @@ test("turns marking off on the first Escape and closes the window on the second"
   ).toBeFocused()
 })
 
-test("saves the B mark to the B picture alone and leaves the other variants untouched", async ({
+test("exits marking from the focused draft textarea on Escape, focuses the toggle and closes the window on the second Escape", async ({
   page,
 }) => {
   await openGrid(page)
   await openEnlarged(page, "Nyilak a cím sorában")
   await drawHalfMark(page)
+  const note = noteField(page)
+  await expect(note).toBeFocused()
+  await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
+
+  await page.keyboard.press("Escape")
+  await expect(note).toHaveCount(0)
+  await expect(dialog(page).locator("[data-mark-draft]")).toHaveCount(0)
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
+  await expect(drawToggle(page)).toBeFocused()
+  await expect(dialog(page)).toBeVisible()
+
+  await page.keyboard.press("Escape")
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Nyilak a cím sorában nagyítása" })
+  ).toBeFocused()
+})
+
+test("closes only the discard question on Escape and keeps the draft frame and note", async ({
+  page,
+}) => {
+  await openGrid(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await drawHalfMark(page)
+  const beforeEscape = await draftRelativeBounds(page)
+  const beforeRect = await draftRect(page)
+
+  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+  await expect(discardQuestion(page)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(discardQuestion(page)).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+  await expect(windowPane(page)).toBeVisible()
+  await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
+  await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
+  expectSameBounds(await draftRelativeBounds(page), beforeEscape)
+  expect(await draftRect(page)).toEqual(beforeRect)
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "true")
+  const switchGroup = page.getByRole("group", { name: "Változatok" })
+  for (const label of optionLabels) {
+    await expect(switchGroup.getByRole("button", { name: label })).toBeDisabled()
+  }
+})
+
+test("saves the B mark to the B picture alone and leaves the other variants untouched", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
+  expect(before.markers).toHaveLength(1)
+  const agentBefore = before.markers.find((mark) => mark.author === "agent")
+  if (agentBefore === undefined) throw new Error("missing the agent mark")
+
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await drawHalfMark(page)
+  const drawn = await draftRect(page)
   await page.getByRole("button", { name: "Mentés", exact: true }).click()
   await expect(noteField(page)).toHaveCount(0)
   await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
@@ -345,6 +603,29 @@ test("saves the B mark to the B picture alone and leaves the other variants unto
     hasText: "A kártyák széle levágva.",
   })
   await expect(saved).toHaveCount(1)
+
+  const after = await storedState(page)
+  expect(after.markers).toHaveLength(2)
+  expect(after.markers.find((mark) => mark.id === agentBefore.id)).toEqual(
+    agentBefore
+  )
+  expect(after.markers.filter((mark) => mark.optionId === "a")).toEqual(
+    before.markers.filter((mark) => mark.optionId === "a")
+  )
+  expect(after.markers.filter((mark) => mark.optionId === "c")).toEqual(
+    before.markers.filter((mark) => mark.optionId === "c")
+  )
+  const own = after.markers.find((mark) => mark.author === "user")
+  if (own === undefined) throw new Error("missing the saved mark")
+  expect(own.optionId).toBe("b")
+  expect(own.note).toBe("A kártyák széle levágva.")
+  expect(own.color).toBe("blue")
+  expect(own.shape).toBe("rect")
+  expect(own.n).toBe(2)
+  expect(own.x).toBeCloseTo(drawn.x, 5)
+  expect(own.y).toBeCloseTo(drawn.y, 5)
+  expect(own.w).toBeCloseTo(drawn.w, 5)
+  expect(own.h).toBeCloseTo(drawn.h, 5)
 
   // Marking again shows the saved frame on the B picture beside the agent frame.
   await drawToggle(page).click()
@@ -379,24 +660,133 @@ test("saves the B mark to the B picture alone and leaves the other variants unto
   // The agent mark stayed on B, and the saved mark shows on the B card alone.
   await dialog(page).getByRole("button", { name: "Bezárás" }).click()
   await expect(dialog(page)).toHaveCount(0)
-  const bCard = cards(page).filter({ hasText: "Nyilak a cím sorában" })
-  const aCard = cards(page).filter({ hasText: "Nyilak a kártyasor két szélén" })
-  const cCard = cards(page).filter({ hasText: "Pontok a sor alatt" })
+  const bCard = cardFor(page, "Nyilak a cím sorában")
+  const aCard = cardFor(page, "Nyilak a kártyasor két szélén")
+  const cCard = cardFor(page, "Pontok a sor alatt")
   // The frames on the card are numbered: the saved mark shows on the B card alone.
   await expect(
     bCard.locator("[data-slot='badge']").filter({ hasText: /^2$/ })
   ).toHaveCount(1)
-  await expect(bCard.locator("[data-slot='badge']").filter({ hasText: /^1$/ })).toHaveCount(1)
+  await expect(
+    bCard.locator("[data-slot='badge']").filter({ hasText: /^1$/ })
+  ).toHaveCount(1)
   await expect(aCard.locator("[data-slot='badge']")).toHaveCount(0)
   await expect(cCard.locator("[data-slot='badge']")).toHaveCount(0)
   await expect(aCard.locator("img")).toHaveAttribute("src", /picture-17\.svg$/)
   await expect(cCard.locator("img")).toHaveAttribute("src", /picture-19\.svg$/)
+
+  // The saved marker survives a reload because it lives in the server store.
+  await page.reload()
+  await page.waitForSelector(
+    '[data-testid="variants-fixture"][data-ready="true"]',
+    { timeout: 20000 }
+  )
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await expect(
+    markList(page)
+      .getByRole("listitem")
+      .filter({ hasText: "A kártyák széle levágva." })
+  ).toBeVisible()
+  expect((await storedState(page)).markers).toEqual(after.markers)
+})
+
+test("edits and deletes the saved B marker through the mark handlers and updates both the list and the card", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await drawHalfMark(page)
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(noteField(page)).toHaveCount(0)
+
+  const saved = await storedState(page)
+  const own = saved.markers.find((mark) => mark.author === "user")
+  if (own === undefined) throw new Error("missing the saved mark")
+  const markerNumber = own.n
+  const ownRow = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: "A kártyák széle levágva." })
+  await expect(ownRow).toHaveCount(1)
+
+  await ownRow
+    .getByRole("button", {
+      name: `${String(markerNumber)}. jelölés szerkesztése`,
+    })
+    .click()
+  const editor = page.getByRole("textbox", {
+    name: `A ${String(markerNumber)}. jelölés szövege`,
+  })
+  await expect(editor).toBeVisible()
+  await expect(editor).toHaveValue("A kártyák széle levágva.")
+  const newNote = "A kártyák széle és a címe levágva."
+  await editor.fill(newNote)
+  await page.getByRole("button", { name: "Zöld", exact: true }).click()
+  await page.getByRole("button", { name: "Kör", exact: true }).click()
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(editor).toHaveCount(0)
+  const editedRow = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: newNote })
+  await expect(editedRow).toHaveCount(1)
+
+  const afterEdit = await storedState(page)
+  expect(afterEdit.markers).toHaveLength(2)
+  const edited = afterEdit.markers.find((mark) => mark.id === own.id)
+  if (edited === undefined) throw new Error("missing the edited mark")
+  expect(edited.note).toBe(newNote)
+  expect(edited.color).toBe("green")
+  expect(edited.shape).toBe("ellipse")
+  expect(edited.optionId).toBe("b")
+  expect(edited.x).toBe(own.x)
+  expect(edited.y).toBe(own.y)
+  expect(edited.w).toBe(own.w)
+  expect(edited.h).toBe(own.h)
+
+  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  const bCard = cardFor(page, "Nyilak a cím sorában")
+  const cardFrame = bCard
+    .locator("[class*='outline-mark-']")
+    .filter({ hasText: /^2$/ })
+  await expect(cardFrame).toHaveCount(1)
+  expect(await hasClass(cardFrame, "outline-mark-green")).toBe(true)
+  expect(await hasClass(cardFrame, "rounded-[50%]")).toBe(true)
+
+  await page.getByRole("button", { name: "Nyilak a cím sorában nagyítása" }).click()
+  await expect(dialog(page)).toBeVisible()
+  const rowAfterReopen = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: newNote })
+  await expect(rowAfterReopen).toHaveCount(1)
+  await rowAfterReopen
+    .getByRole("button", {
+      name: `${String(markerNumber)}. jelölés törlése`,
+    })
+    .click()
+  await expect(rowAfterReopen).toHaveCount(0)
+  await expect(markList(page).getByRole("listitem")).toHaveCount(1)
+
+  const afterDelete = await storedState(page)
+  expect(afterDelete.markers).toHaveLength(1)
+  expect(afterDelete.markers[0]?.author).toBe("agent")
+  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(
+    bCard.locator("[data-slot='badge']").filter({ hasText: /^2$/ })
+  ).toHaveCount(0)
+  await expect(
+    bCard.locator("[data-slot='badge']").filter({ hasText: /^1$/ })
+  ).toHaveCount(1)
+  await expect(
+    bCard.locator("[class*='outline-mark-']").filter({ hasText: /^2$/ })
+  ).toHaveCount(0)
 })
 
 test("closes on Ezt választom with the shared draft on b, the badge and radio selected, and zero server writes; the slider keeps the saved note in the list with no frame over the pictures", async ({
   page,
 }) => {
-  await openGrid(page)
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
   await openEnlarged(page, "Nyilak a cím sorában")
 
   await expect(
@@ -404,22 +794,151 @@ test("closes on Ezt választom with the shared draft on b, the badge and radio s
       .getByRole("listitem")
       .filter({ hasText: "Nézd meg a két lapozónyilat a cím sorában." })
   ).toBeVisible()
+  await expect(overlayFrames(page)).toHaveCount(0)
   await expect(dialog(page).locator("[data-mark-draft]")).toHaveCount(0)
-  await expect(
-    dialog(page).getByRole("button", { name: /^1\. jelölés,\s*$/ })
-  ).toHaveCount(0)
+  const slider = page.getByRole("slider", { name: "Képek összehasonlítása" })
+  await expect(slider).toBeVisible()
+  const writes = trackWrites(page)
+  expect(writes).toEqual([])
 
-  const before = await serverWrites(page)
   await dialog(page).getByRole("button", { name: "Ezt választom" }).click()
   await expect(dialog(page)).toHaveCount(0)
-  const after = await serverWrites(page)
-  expect(after - before).toBe(0)
-  expect(after).toBe(0)
+  expect(writes).toEqual([])
+  expect(await storedState(page)).toEqual(before)
 
   await expect(
     page.getByRole("button", { name: "Nyilak a cím sorában: Kiválasztva" })
   ).toBeVisible()
   await expect(page.getByRole("radio", { name: /Nyilak a cím sorában/ })).toBeChecked()
+})
+
+test("shows a red toast with the server message, keeps the draft open and retries the save", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  const refusalMessage = "A jelölés mentése most nem sikerül."
+  await refuseNextSave(page, refusalMessage, 1)
+  await drawHalfMark(page)
+  const drawn = await draftRect(page)
+
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  const toast = page
+    .locator("[data-slot='toast']")
+    .filter({ hasText: refusalMessage })
+  await expect(toast).toBeVisible()
+  await expect(toast).toContainText("A jelölés mentése nem sikerült")
+  await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
+    /text-destructive/
+  )
+  await expect(dialog(page)).toBeVisible()
+  await expect(noteField(page)).toBeVisible()
+  await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
+  await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "true")
+  expect(await draftRect(page)).toEqual(drawn)
+  expect(await storedState(page)).toEqual(before)
+  await expect(
+    markList(page)
+      .getByRole("listitem")
+      .filter({ hasText: "A kártyák széle levágva." })
+  ).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(noteField(page)).toHaveCount(0)
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
+  await expect(
+    markList(page)
+      .getByRole("listitem")
+      .filter({ hasText: "A kártyák széle levágva." })
+  ).toHaveCount(1)
+  const after = await storedState(page)
+  expect(after.markers).toHaveLength(2)
+  const own = after.markers.find((mark) => mark.author === "user")
+  expect(own?.optionId).toBe("b")
+  expect(own?.note).toBe("A kártyák széle levágva.")
+})
+
+test("discards the half-done mark on Eldobom after Bezárás, saves nothing and returns the focus to the original Nagyítás button", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  const writes = trackWrites(page)
+  await drawHalfMark(page)
+  await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
+
+  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+  await expect(discardQuestion(page)).toBeVisible()
+  await discardQuestion(page).getByRole("button", { name: "Eldobom" }).click()
+  await expect(discardQuestion(page)).toHaveCount(0)
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Nyilak a cím sorában nagyítása" })
+  ).toBeFocused()
+  expect(writes).toEqual([])
+  expect(await storedState(page)).toEqual(before)
+
+  // The half-done mark was not saved: the B list still holds the agent mark alone.
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await expect(markList(page).getByRole("listitem")).toHaveCount(1)
+  await expect(
+    markList(page).getByRole("listitem").filter({
+      hasText: "A kártyák széle levágva.",
+    })
+  ).toHaveCount(0)
+  await expect(dialog(page).locator("[data-mark-draft]")).toHaveCount(0)
+})
+
+test("discards the half-done mark on Eldobom after Ezt választom, chooses B and returns the focus to the original Nagyítás button", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  const writes = trackWrites(page)
+  await drawHalfMark(page)
+
+  await dialog(page).getByRole("button", { name: "Ezt választom" }).click()
+  await expect(discardQuestion(page)).toBeVisible()
+  await discardQuestion(page).getByRole("button", { name: "Eldobom" }).click()
+  await expect(discardQuestion(page)).toHaveCount(0)
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Nyilak a cím sorában: Kiválasztva" })
+  ).toBeVisible()
+  await expect(page.getByRole("radio", { name: /Nyilak a cím sorában/ })).toBeChecked()
+  await expect(
+    page.getByRole("radio", { name: /Nyilak a kártyasor két szélén/ })
+  ).not.toBeChecked()
+  await expect(
+    page.getByRole("button", { name: "Nyilak a cím sorában nagyítása" })
+  ).toBeFocused()
+  expect(writes).toEqual([])
+  expect(await storedState(page)).toEqual(before)
+})
+
+test("discards the half-done mark on Eldobom after an outside press, closes the window and returns the focus to the original Nagyítás button", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  const writes = trackWrites(page)
+  await drawHalfMark(page)
+
+  await page.mouse.click(8, 8)
+  await expect(discardQuestion(page)).toBeVisible()
+  await discardQuestion(page).getByRole("button", { name: "Eldobom" }).click()
+  await expect(discardQuestion(page)).toHaveCount(0)
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Nyilak a cím sorában nagyítása" })
+  ).toBeFocused()
+  expect(writes).toEqual([])
+  expect(await storedState(page)).toEqual(before)
 })
 
 test("closes the window over a half-done comment without a question and keeps the exact text", async ({
@@ -460,9 +979,10 @@ test("closes the window over a half-done decision note without a question and ke
 test("saves nothing on Mégse and returns the focus to the Jelölés rajzolása button", async ({
   page,
 }) => {
-  await openGrid(page)
+  await openGrid(page, { server: true })
+  const before = await storedState(page)
   await openEnlarged(page, "Nyilak a cím sorában")
-  const before = await serverWrites(page)
+  const writes = trackWrites(page)
   await drawHalfMark(page)
   await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
 
@@ -476,6 +996,38 @@ test("saves nothing on Mégse and returns the focus to the Jelölés rajzolása 
       hasText: "A kártyák széle levágva.",
     })
   ).toHaveCount(0)
-  const after = await serverWrites(page)
-  expect(after - before).toBe(0)
+  expect(writes).toEqual([])
+  expect(await storedState(page)).toEqual(before)
+})
+
+test("removes the temporary fixture folder and its child service when startup fails", async () => {
+  const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url))
+  const serveFile = fileURLToPath(new URL("./serve.ts", import.meta.url))
+  const before = new Set(await readdir(tmpdir()))
+  const child = spawn("bun", [serveFile], {
+    cwd: repoRoot,
+    env: { ...process.env, IMAGE_VARIANTS_FIXTURE_FAIL: "after-marks" },
+    stdio: ["ignore", "pipe", "ignore"],
+  })
+  let output = ""
+  const exitCode = await new Promise<number | null>((resolve, reject) => {
+    child.stdout.setEncoding("utf8")
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk
+      if (output.includes("\n")) {
+        child.kill("SIGTERM")
+        reject(new Error("the fixture startup did not fail: " + output))
+      }
+    })
+    child.once("error", reject)
+    child.once("exit", (code) => {
+      resolve(code)
+    })
+  })
+  expect(exitCode).not.toBe(0)
+  const after = await readdir(tmpdir())
+  const leftovers = after.filter(
+    (name) => name.startsWith("image-variants-fixture-") && !before.has(name)
+  )
+  expect(leftovers).toEqual([])
 })

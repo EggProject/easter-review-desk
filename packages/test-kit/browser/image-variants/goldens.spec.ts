@@ -48,7 +48,10 @@ async function openGrid(page: Page): Promise<void> {
   })
   await page.emulateMedia({ colorScheme: "light" })
   await page.goto(`${baseUrl}/?review=r-carousel`)
-  await page.waitForSelector('[data-testid="variants-fixture"]', { timeout: 20000 })
+  await page.waitForSelector(
+    '[data-testid="variants-fixture"][data-ready="true"]',
+    { timeout: 20000 }
+  )
   await expect(
     page.getByRole("button", { name: "Nyilak a cím sorában: Ezt választom" })
   ).toBeVisible()
@@ -72,8 +75,15 @@ test("matches the golden grid scene: four images, exactly one recommendation at 
     golden.grid.titles
   )
   await expect(
-    page.locator("[data-slot='card']").filter({ hasText: "Javasolt" })
+    page.locator("[data-slot='card'] [data-slot='badge']").filter({
+      hasText: /^Javasolt$/,
+    })
   ).toHaveCount(golden.grid.recommended)
+  for (const title of golden.grid.titles.slice(1)) {
+    const choose = page.getByRole("button", { name: `${title}: Ezt választom` })
+    await expect(choose).toBeVisible()
+    await expect(choose).toBeEnabled()
+  }
 })
 
 test("matches the golden first enlargement: two images and the handle over the current state", async ({
@@ -114,7 +124,20 @@ test("matches the golden B enlargement with marking: one markable image and the 
   await expect(window).toBeVisible()
 
   await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
-  const box = await window.getByAltText(golden.mark.option).boundingBox()
+  const standalone = window.locator("img")
+  await expect(standalone).toHaveCount(golden.mark.images)
+  await expect(standalone).toHaveAttribute("src", golden.mark.src)
+  await expect
+    .poll(() =>
+      standalone.evaluate(
+        (image) =>
+          image instanceof HTMLImageElement &&
+          image.complete &&
+          image.naturalWidth > 0
+      )
+    )
+    .toBe(true)
+  const box = await standalone.boundingBox()
   if (box === null) throw new Error("missing the B variant picture")
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.3)
   await page.mouse.down()
@@ -126,7 +149,7 @@ test("matches the golden B enlargement with marking: one markable image and the 
   const note = page.getByRole("textbox", { name: "Mit látsz itt?" })
   await expect(note).toBeVisible()
   await note.fill(golden.mark.note)
-  await expect(window.locator("img")).toHaveCount(golden.mark.images)
+  await expect(note).toHaveValue(golden.mark.note)
   const draft = await page.evaluate(() => {
     const element = document.querySelector<HTMLElement>("[data-mark-draft]")
     if (!element) return null
@@ -138,6 +161,7 @@ test("matches the golden B enlargement with marking: one markable image and the 
     }
   })
   expect(draft).toEqual({ left: "10%", top: "30%", width: "30%", height: "40%" })
+  await expect(note).toHaveValue(golden.mark.note)
   await expect(
     window.getByRole("button", { name: `1. jelölés, ${golden.mark.option}` })
   ).toBeVisible()

@@ -23,19 +23,3 @@ export type OptionMarkDraft = Pick<
   color: MarkColor
   shape: MarkShape
 }
-
-/** The marker a finished draft saves: the next number, the person as its author. */
-export function savedOptionMark(
-  reviewId: string,
-  marks: readonly Marker[],
-  draft: OptionMarkDraft
-): Marker {
-  const n = Math.max(0, ...marks.map((mark) => mark.n)) + 1
-  return {
-    ...draft,
-    note: draft.note.trim(),
-    id: `m-${reviewId}-${String(n)}`,
-    n,
-    author: "user",
-  }
-}

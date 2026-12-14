@@ -59,7 +59,7 @@ type VariantDialogProps = {
   option: Option
   /** The button that opened the dialog: the focus returns to it when the dialog closes. */
   returnFocus: RefObject<HTMLElement | null>
-  addMark: (draft: OptionMarkDraft) => void
+  saveMark: (draft: OptionMarkDraft) => Promise<boolean>
   onSelect: () => void
   onChange: (id: string) => void
   onClose: () => void
@@ -68,7 +68,7 @@ type VariantDialogProps = {
 type OpenChange = NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]>
 
 export function VariantDialog(props: VariantDialogProps) {
-  const { review, option, onSelect, onChange, onClose, addMark } = props
+  const { review, option, onSelect, onChange, onClose, saveMark } = props
   const cancelRef = useRef<VariantMarkControls | null>(null)
   const { state, asking, leave } = useLeaveGuard()
 
@@ -80,10 +80,12 @@ export function VariantDialog(props: VariantDialogProps) {
       leave(onClose, "window")
       return
     }
-    if (
-      details.reason === "escape-key" &&
-      (asking || cancelRef.current?.cancel())
-    ) {
+    if (details.reason === "escape-key" && asking) {
+      details.cancel()
+      details.allowPropagation()
+      return
+    }
+    if (details.reason === "escape-key" && cancelRef.current?.cancel()) {
       details.cancel()
       return
     }
@@ -121,7 +123,7 @@ export function VariantDialog(props: VariantDialogProps) {
               review={review}
               option={option}
               cancelRef={cancelRef}
-              addMark={addMark}
+              saveMark={saveMark}
             />
             <VariantActions
               canSelect={review.status === "waiting-user"}
@@ -164,12 +166,12 @@ function VariantContent({
   review,
   option,
   cancelRef,
-  addMark,
+  saveMark,
 }: {
   review: VariantsReview
   option: Option
   cancelRef: RefObject<VariantMarkControls | null>
-  addMark: (draft: OptionMarkDraft) => void
+  saveMark: (draft: OptionMarkDraft) => Promise<boolean>
 }) {
   if (option.shot) {
     return (
@@ -178,7 +180,7 @@ function VariantContent({
         review={review}
         option={{ ...option, shot: option.shot }}
         cancelRef={cancelRef}
-        addMark={addMark}
+        saveMark={saveMark}
       />
     )
   }

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { useReviewDraft } from "@/components/review/review-draft"
 import { Badge } from "@/components/ui/badge"
@@ -15,13 +16,10 @@ import {
 import { pictureMarks } from "@/lib/mark-view"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Option } from "@easter-review-desk-mcp/contract/domain/review"
-import {
-  markersOfOption,
-  savedOptionMark,
-  type OptionMarkDraft,
-} from "./variant-marks"
+import { markersOfOption } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 import { VariantDialog } from "./variant-dialog"
+import { useVariantMarkStore } from "./use-variant-mark-store"
 
 function OptionCard({
   option,
@@ -88,74 +86,70 @@ function OptionCard({
 export function VariantsViewer({ review }: { review: VariantsReview }) {
   const { optionId, setOptionId } = useReviewDraft()
   const [openId, setOpenId] = useState<string>()
-  const [addedMarks, setAddedMarks] = useState<readonly Marker[]>([])
   const opener = useRef<HTMLElement | null>(null)
-  // A mark saved in the dialog joins the review's own marks, so every card and the dialog see one list.
+  const { markers, actions, save } = useVariantMarkStore(review)
+  // The persisted marks feed every card and the dialog, so an edit or a delete reaches both.
   const marked: VariantsReview = {
     ...review,
-    markers: [...review.markers, ...addedMarks],
+    markers,
   }
   const openOption = review.options.find((option) => option.id === openId)
-  function addMark(draft: OptionMarkDraft) {
-    setAddedMarks((current) => [
-      ...current,
-      savedOptionMark(review.id, [...review.markers, ...current], draft),
-    ])
-  }
   return (
-    <div className="p-4">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
-        {review.current && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Mostani állapot</CardTitle>
-              <CardDescription className="sr-only">
-                A jelenlegi kép
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <img
-                src={review.current.src}
-                alt="Mostani állapot"
-                className="w-full"
-              />
-            </CardContent>
-            <CardFooter className="sr-only">Jelenlegi állapot</CardFooter>
-          </Card>
-        )}
-        {review.options.map((option) => (
-          <OptionCard
-            key={option.id}
-            option={option}
-            marks={markersOfOption(marked, option.id)}
-            selected={optionId === option.id}
-            disabled={review.status !== "waiting-user"}
-            choose={() => {
-              setOptionId(option.id)
+    <MarkActionsProvider actions={actions}>
+      <div className="p-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
+          {review.current && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Mostani állapot</CardTitle>
+                <CardDescription className="sr-only">
+                  A jelenlegi kép
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <img
+                  src={review.current.src}
+                  alt="Mostani állapot"
+                  className="w-full"
+                />
+              </CardContent>
+              <CardFooter className="sr-only">Jelenlegi állapot</CardFooter>
+            </Card>
+          )}
+          {review.options.map((option) => (
+            <OptionCard
+              key={option.id}
+              option={option}
+              marks={markersOfOption(marked, option.id)}
+              selected={optionId === option.id}
+              disabled={review.status !== "waiting-user"}
+              choose={() => {
+                setOptionId(option.id)
+              }}
+              enlarge={(button) => {
+                opener.current = button
+                setOpenId(option.id)
+              }}
+            />
+          ))}
+        </div>
+        {openOption && (
+          <VariantDialog
+            review={marked}
+            option={openOption}
+            returnFocus={opener}
+            saveMark={save}
+            onChange={setOpenId}
+            onClose={() => {
+              setOpenId(undefined)
             }}
-            enlarge={(button) => {
-              opener.current = button
-              setOpenId(option.id)
+            onSelect={() => {
+              setOptionId(openOption.id)
+              setOpenId(undefined)
             }}
           />
-        ))}
+        )}
       </div>
-      {openOption && (
-        <VariantDialog
-          review={marked}
-          option={openOption}
-          returnFocus={opener}
-          addMark={addMark}
-          onChange={setOpenId}
-          onClose={() => {
-            setOpenId(undefined)
-          }}
-          onSelect={() => {
-            setOptionId(openOption.id)
-            setOpenId(undefined)
-          }}
-        />
-      )}
-    </div>
+    </MarkActionsProvider>
   )
 }

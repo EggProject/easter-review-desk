@@ -67,7 +67,7 @@ function useVariantMarks(
   review: VariantsReview,
   option: PictureOption,
   cancelRef: RefObject<VariantMarkControls | null>,
-  addMark: (draft: OptionMarkDraft) => void
+  saveMark: (draft: OptionMarkDraft) => Promise<boolean>
 ) {
   const toggleRef = useRef<HTMLButtonElement>(null)
   const [drawing, setDrawing] = useState(false)
@@ -97,8 +97,9 @@ function useVariantMarks(
   })
   function save() {
     if (!active || !draft?.note.trim()) return
-    addMark({ ...draft, optionId: option.id })
-    finish()
+    void saveMark({ ...draft, optionId: option.id }).then((saved) => {
+      if (saved) finish()
+    })
   }
   return {
     toggleRef,
@@ -171,14 +172,14 @@ export function VariantPicture({
   review,
   option,
   cancelRef,
-  addMark,
+  saveMark,
 }: {
   review: VariantsReview
   option: PictureOption
   cancelRef: RefObject<VariantMarkControls | null>
-  addMark: (draft: OptionMarkDraft) => void
+  saveMark: (draft: OptionMarkDraft) => Promise<boolean>
 }) {
-  const state = useVariantMarks(review, option, cancelRef, addMark)
+  const state = useVariantMarks(review, option, cancelRef, saveMark)
   const {
     toggleRef,
     setDrawing,
@@ -204,37 +205,39 @@ export function VariantPicture({
       >
         Jelölés rajzolása
       </Toggle>
-      {active || !review.current ? (
-        <div className="relative">
-          <img
-            src={option.shot.src}
-            alt={option.label}
-            className="block w-full"
-          />
-          <PictureMarkOverlay
-            marks={marks}
-            label={option.label}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            drawing={active}
-            draft={draft}
-            onFinish={(rect) => {
-              setDraft((current) => {
-                const next = draftAfterDrag(current, rect)
-                return (
-                  next && {
-                    ...next,
-                    color: current?.color ?? defaultMarkColor,
-                    shape: current?.shape ?? "rect",
-                  }
-                )
-              })
-            }}
-          />
-        </div>
-      ) : (
-        <Comparison current={review.current} option={option} />
-      )}
+      <div className="relative" data-variant-picture>
+        {active || !review.current ? (
+          <>
+            <img
+              src={option.shot.src}
+              alt={option.label}
+              className="block w-full"
+            />
+            <PictureMarkOverlay
+              marks={marks}
+              label={option.label}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              drawing={active}
+              draft={draft}
+              onFinish={(rect) => {
+                setDraft((current) => {
+                  const next = draftAfterDrag(current, rect)
+                  return (
+                    next && {
+                      ...next,
+                      color: current?.color ?? defaultMarkColor,
+                      shape: current?.shape ?? "rect",
+                    }
+                  )
+                })
+              }}
+            />
+          </>
+        ) : (
+          <Comparison current={review.current} option={option} />
+        )}
+      </div>
       <VariantNotes state={state} />
     </div>
   )
