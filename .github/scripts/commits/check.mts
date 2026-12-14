@@ -23,7 +23,7 @@ function checkCommits(args: readonly string[]): number {
   }
 
   for (const sha of revisions) {
-    const message = execFileSync("git", ["show", "--no-show-signature", "--no-notes", "-s", "--format=%B", sha], {
+    const message = execFileSync("git", ["show", "--no-renames", "--no-show-signature", "--no-notes", "-s", "--format=%B", sha], {
       encoding: "utf8",
     })
     const result = spawnSync(commitlint, ["--config", resolve(workspace, "commitlint.config.mjs"), "--no-color", "--strict"], {

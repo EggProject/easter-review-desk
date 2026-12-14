@@ -1,3 +1,4 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { run, scripts, withProcessFixture } from "./process-fixture.ts"
@@ -69,3 +70,28 @@ it.effect("accepts an empty range and rejects a missing base commit", () =>
     expect(missing.status).not.toBe(0)
     expect(missing.stderr).toContain(`the base commit ${"0".repeat(40)} is not present`)
   }))
+
+it.effect("reads the messages of a blobless clone without fetching the blob of a deleted file", () =>
+  withProcessFixture((root) => {
+    const origin = join(root, "origin")
+    mkdirSync(origin)
+    const { git, commit } = repository(origin)
+    writeFileSync(join(origin, "old.txt"), "the removed file\n")
+    git("add", "old.txt")
+    const start = commit("test: add the file to remove")
+    rmSync(join(origin, "old.txt"))
+    writeFileSync(join(origin, "new.txt"), "a different new file\n")
+    git("add", "-A")
+    const head = commit("refactor: replace the removed file")
+    git("config", "uploadpack.allowFilter", "true")
+
+    const clone = join(root, "clone")
+    const cloned = run("git", ["clone", "-q", "--no-local", "--filter=blob:none", origin, clone], root)
+    expect(cloned.status, cloned.stderr).toBe(0)
+    // The CI checkout cannot fetch a missing object later, so the clone's remote must be unreachable here too.
+    expect(run("git", ["remote", "set-url", "origin", join(root, "missing")], clone).status).toBe(0)
+
+    const result = check(clone, start, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain(`commitlint checked 1 commits in ${start}..${head}`)
+  }), 30_000)
