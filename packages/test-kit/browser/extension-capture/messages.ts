@@ -15,6 +15,6 @@ export async function request(target: Page | Frame, kind: "hello" | "capture", i
       resolve(data)
     }
     window.addEventListener("message", receive)
-    window.postMessage({ reviewDesk: kind, id }, "*")
+    window.postMessage({ reviewDesk: kind, id }, window.origin === "null" ? "*" : window.origin)
   }), { kind, id })
 }

@@ -9,10 +9,14 @@ import { request } from "./messages.ts"
 
 declare const chrome: {
   tabs: {
-    query(query: { url: string }): Promise<Array<{ id?: number }>>
+    query(query: { url?: string; active?: boolean }): Promise<Array<{ id?: number; active?: boolean; url?: string }>>
     get(id: number): Promise<{ active?: boolean; windowId?: number }>
     update(id: number, properties: { active: boolean }): Promise<unknown>
   }
+}
+
+declare global {
+  var __tabsGetHook: { calls: number; original: typeof chrome.tabs.get } | undefined
 }
 
 const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
@@ -162,15 +166,21 @@ test("refuses an inactive tab at each of the three checks", async () => {
     expect(replies[0]).toEqual({ reviewDesk: "capture-failed", id: "inactive-arrival", error: "inactive" })
     for (const [check, id] of [[1, "inactive-before"], [2, "inactive-after"]] as const) {
       await page.bringToFront()
+      const activeBefore = await worker.evaluate(async (url) => {
+        const tabs = await chrome.tabs.query({ url: `${url}/` })
+        return tabs.length === 1 && tabs[0]?.active === true
+      }, server.url)
+      expect(activeBefore, `${id} active tab before request`).toBe(true)
       await worker.evaluate(async ({ check, url }) => {
         const tabs = await chrome.tabs.query({ url: `${url}/?other` })
         const otherId = tabs[0]?.id
         if (otherId === undefined) throw new Error("Other tab missing")
         const original = chrome.tabs.get.bind(chrome.tabs)
-        let calls = 0
+        const state = { calls: 0, original }
+        globalThis.__tabsGetHook = state
         Object.defineProperty(chrome.tabs, "get", { configurable: true, value: async (tabId: number) => {
-          calls += 1
-          if (calls === check) {
+          state.calls += 1
+          if (state.calls === check) {
             Object.defineProperty(chrome.tabs, "get", { configurable: true, value: original })
             await chrome.tabs.update(otherId, { active: true })
           }
@@ -179,6 +189,12 @@ test("refuses an inactive tab at each of the three checks", async () => {
       }, { check, url: server.url })
       const reply = await request(page, "capture", id)
       expect(reply).toEqual({ reviewDesk: "capture-failed", id, error: "inactive" })
+      const hookState = await worker.evaluate(() => {
+        const state = globalThis.__tabsGetHook
+        if (!state) throw new Error("Hook state missing")
+        return { calls: state.calls, restored: chrome.tabs.get === state.original }
+      })
+      expect(hookState).toEqual({ calls: check, restored: true })
       replies.push(reply)
     }
     await other.setViewportSize({ width: 1400, height: 1300 })
