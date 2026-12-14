@@ -66,6 +66,34 @@ it("puts the frame bootstrap before a script that an abruptly closed comment exp
   }
 })
 
+it("puts the frame bootstrap after a doctype whose quoted PUBLIC or SYSTEM identifier contains a script", () => {
+  for (const [keyword, quote] of [
+    ["SYSTEM", '"'],
+    ["SYSTEM", "'"],
+    ["PUBLIC", '"'],
+    ["PUBLIC", "'"],
+  ] as const) {
+    const doctype = `<!doctype html ${keyword} ${quote}x>`
+    const source = `${doctype}<script>window.early = 1</script>${quote}>`
+    const framed = new TextDecoder("utf-8", { ignoreBOM: true })
+      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    const label = `${keyword} ${quote}`
+    expect(framed.startsWith(`${doctype}<script data-desk-frame `), label).toBe(true)
+    expect(framed.indexOf("<script data-desk-frame "), label).toBeLessThan(framed.indexOf("window.early"))
+  }
+})
+
+it("keeps the frame bootstrap after the doctype when a bogus comment precedes it", () => {
+  for (const bogus of ['<?xml version="1.0"?>', "<!x>", "</1>"]) {
+    const preamble = `${bogus}\n<!doctype html>`
+    const source = `${preamble}<script>window.early = 1</script>`
+    const framed = new TextDecoder("utf-8", { ignoreBOM: true })
+      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    expect(framed.startsWith(`${preamble}<script data-desk-frame `), bogus).toBe(true)
+    expect(framed.indexOf("<script data-desk-frame "), bogus).toBeLessThan(framed.indexOf("window.early"))
+  }
+})
+
 it.live("rejects invalid rounds and reads only members of the requested review and round", () =>
   withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
     const first = yield* uploadBundle(folder, desk, { probeReviewId: "seed-review" })

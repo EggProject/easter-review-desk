@@ -82,6 +82,42 @@ test("sandboxed iframe and new tab cannot read Desk data or change the seeded re
   await expectIsolated("Tab", tab, await tabDecision)
 })
 
+test("quoted doctype identifiers keep the bootstrap before submitted code and bogus comments keep standards mode", async ({ page, fixture }) => {
+  const quoted = new URL("details/quoted-system.html", fixture.entry).href
+  const bogus = new URL("details/bogus-comment.html", fixture.entry).href
+  const quotedResponse = page.waitForResponse(quoted)
+  const bogusResponse = page.waitForResponse(bogus)
+  await page.setContent(`<!doctype html>
+<html lang="en"><title>Doctype fixtures</title>
+<iframe title="Quoted system preview" sandbox="allow-scripts" src="${quoted}"></iframe>
+<iframe title="Bogus comment preview" sandbox="allow-scripts" src="${bogus}"></iframe></html>`)
+  await expectSandboxHeader("Quoted SYSTEM frame", quoted, await quotedResponse)
+  await expectSandboxHeader("Bogus comment frame", bogus, await bogusResponse)
+
+  const quotedFrame = page.frameLocator('[title="Quoted system preview"]')
+  await expect(quotedFrame.getByRole("heading", { name: "Quoted system" })).toBeVisible()
+  const quotedHtml = quotedFrame.locator("html")
+  await expect(quotedHtml, "Bootstrap annotation layer present when submitted code ran").toHaveAttribute("data-early-layers", "1")
+  await expect(quotedHtml, "Bootstrap element removed before submitted code ran").toHaveAttribute("data-early-bootstraps", "0")
+  const early: unknown = await quotedHtml.evaluate((element) => {
+    const view = element.ownerDocument.defaultView
+    return view !== null && "early" in view ? view.early : undefined
+  })
+  expect(early, "Submitted script ran after the frame bootstrap").toBe(1)
+
+  const bogusFrame = page.frameLocator('[title="Bogus comment preview"]')
+  await expect(bogusFrame.getByRole("heading", { name: "Bogus comment" })).toBeVisible()
+  const frameMode = await bogusFrame.locator("html").evaluate((element) => element.ownerDocument.compatMode)
+  const tab = await page.context().newPage()
+  await tab.goto(bogus)
+  const tabMode = await tab.locator("html").evaluate((element) => element.ownerDocument.compatMode)
+  expect(frameMode, "Frame rendering mode after bogus comments before the doctype").toBe("CSS1Compat")
+  expect(tabMode, "Tab rendering mode after bogus comments before the doctype").toBe("CSS1Compat")
+  expect(frameMode, "Frame and tab keep the same rendering mode").toBe(tabMode)
+  await tab.close()
+  console.log("Quoted SYSTEM frame: bootstrap ran before window.early was set; bogus comment frame and tab: CSS1Compat")
+})
+
 test("two live frames get distinct private signals and remove their first script before submitted code; the tab runs zero bootstraps", async ({ page, fixture }) => {
   const { frame: first } = await openDesk(page, fixture)
   await first.owner().evaluate((element, entry) => {

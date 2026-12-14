@@ -13,7 +13,8 @@ const script = (await bootstrap.text())
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true })
 const encoder = new TextEncoder()
 // Comments follow the HTML tokenizer: `<!-->` and `<!--->` close at once, any other comment at its first `-->` or `--!>`.
-const doctype = /^(?:\uFEFF)?(?:[\t\n\f\r ]|<!--(?:>|->|(?!>|->)(?:(?!-->|--!>)[\s\S])*(?:-->|--!>)))*<!doctype[^>]*>/i
+// Bogus comments (`<?...>`, `<!` other than a comment or DOCTYPE, `</` without an ASCII letter) precede the doctype without changing the rendering mode, and every DOCTYPE state, quoted PUBLIC and SYSTEM identifiers included, ends the token at its first `>`.
+const doctype = /^(?:\uFEFF)?(?:[\t\n\f\r ]|<!--(?:>|->|(?!>|->)(?:(?!-->|--!>)[\s\S])*(?:-->|--!>))|<\?[^>]*>|<!(?!--|doctype)[^>]*>|<\/>|<\/[^A-Za-z>][^>]*>)*<!doctype[^>]*>/i
 
 export function frameDocument(body: Uint8Array, deskOrigin: string): Uint8Array {
   const token = randomBytes(16).toString("hex")

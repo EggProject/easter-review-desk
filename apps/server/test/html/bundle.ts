@@ -60,6 +60,23 @@ export const entryPage = (probe = "") => `<!doctype html>
 <section class="card"><h2>Order summary</h2><a href="details/second.html">Delivery details</a></section>
 </div></main><script src="app.js"></script><script>${probe}</script></body></html>`
 
+export const quotedSystemPage = `<!doctype html SYSTEM "x><script>
+  const earlyLayers = document.querySelectorAll("desk-marks-layer").length;
+  const earlyBootstraps = document.querySelectorAll("script[data-desk-frame]").length;
+  document.documentElement.dataset.earlyLayers = String(earlyLayers);
+  document.documentElement.dataset.earlyBootstraps = String(earlyBootstraps);
+  window.early = 1;
+</script>">
+<html lang="en"><head><meta charset="utf-8"><title>Quoted system</title></head>
+<body><h1>Quoted system</h1></body></html>`
+
+export const bogusCommentPage = `<?xml version="1.0"?>
+<!x>
+</1>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bogus comment</title></head>
+<body><h1>Bogus comment</h1></body></html>`
+
 export const secondPagePreamble = "<!-- <html> -->\n<!doctype html>"
 export const secondPage = `${secondPagePreamble}
 <html lang="en"><head><meta charset="utf-8"><title>Delivery details</title>
@@ -77,6 +94,8 @@ export const uploadBundle = Effect.fnUntraced(function* (
   const zip = yield* zipFile(folder, [
     member("index.html", Buffer.from(html)),
     member("details/second.html", Buffer.from(secondPage)),
+    member("details/quoted-system.html", Buffer.from(quotedSystemPage)),
+    member("details/bogus-comment.html", Buffer.from(bogusCommentPage)),
     member("style.css", Buffer.from(styles)),
     member("app.js", Buffer.from(script)),
     member("assets/fabric.png", image),
