@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Kivágások a szerverről</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #222222;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-width: 76rem;
+      margin-inline: auto;
+      padding: 1.25rem 2rem 2rem;
+    }
+    h1 { margin: 0 0 1.25rem; }
+    .panels {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    section {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1rem;
+    }
+    section h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+    .frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+      background: #e5e7eb;
+      border-radius: 0.5rem;
+    }
+    img {
+      display: block;
+      image-rendering: pixelated;
+    }
+    #source-picture { width: 25rem; }
+    #interior-picture { width: 10rem; }
+    #corner-picture { width: 6rem; height: 6rem; }
+    .values { margin: 0.75rem 0 0; }
+    .values p { margin: 0.25rem 0 0; }
+    .state { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kivágások a szerverről</h1>
+    <div class="panels">
+      <section aria-label="Forrás kép">
+        <h2>Forrás</h2>
+        <div class="frame"><img id="source-picture" alt="A szerverről betöltött rácskép"></div>
+        <div class="values">
+          <p>Méret: <span id="source-size">még nem mérve</span></p>
+        </div>
+      </section>
+      <section aria-label="Belső kivágás">
+        <h2>Belső kivágás</h2>
+        <div class="frame"><img id="interior-picture" alt="A belső terület kivágása"></div>
+        <div class="values">
+          <p>Méret: <span id="interior-size">még nem mérve</span></p>
+          <p>Összevetés az etalonnal: <span id="interior-state" class="state">még nem</span></p>
+        </div>
+      </section>
+      <section aria-label="Jobb alsó kivágás">
+        <h2>Jobb alsó kivágás</h2>
+        <div class="frame"><img id="corner-picture" alt="A jobb alsó sarok egyetlen képpontja"></div>
+        <div class="values">
+          <p>Méret: <span id="corner-size">még nem mérve</span></p>
+          <p>Képpont: <span id="corner-pixel">még nem mérve</span></p>
+          <p>Összevetés a forrással és a képlettel: <span id="corner-state" class="state">még nem</span></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { needsDependencies } from "../../../../.github/scripts/affected/select.ts"
+import { rootChecks } from "../../../../.github/scripts/affected/root-checks.ts"
+
+const workspaces = [
+  "apps/web",
+  "apps/server",
+  "apps/mcp",
+  "docs/extension/product",
+  "packages/contract",
+  "packages/mark-engine",
+  "packages/test-kit",
+]
+
+it.effect("maps changed root files to the checks that read them", () =>
+  Effect.sync(() => {
+    expect(rootChecks([])).toEqual([])
+    expect(rootChecks(["apps/mcp/src/index.ts"])).toEqual([])
+    expect(rootChecks(["docs/evidence/issue-1/shot.png"])).toEqual([])
+    expect(rootChecks(["scripts/browser/index.ts"])).toEqual(["root-typecheck", "root-lint"])
+    expect(rootChecks(["scripts/quality/run.ts"])).toEqual(["root-typecheck", "root-lint", "quality"])
+    expect(rootChecks(["tsconfig.base.json"])).toEqual(["quality"])
+    expect(rootChecks(["eslint.config.mjs"])).toEqual(["quality"])
+    expect(rootChecks(["package.json"])).toEqual(["quality"])
+    expect(rootChecks(["turbo.json"])).toEqual(["ci-affected"])
+    expect(rootChecks([".github/workflows/ci.yml"])).toEqual(["ci-affected"])
+    expect(rootChecks([".github/scripts/affected/select.ts"])).toEqual(["ci-affected"])
+    expect(rootChecks(["docs/prototype/src/index.html"])).toEqual(["prototype"])
+    expect(rootChecks(["scripts/quality/run.ts", "docs/prototype/src/index.html", "tsconfig.base.json"])).toEqual([
+      "root-typecheck",
+      "root-lint",
+      "quality",
+      "prototype",
+    ])
+  }))
+
+it.effect("needs dependencies only when some work can be selected", () =>
+  Effect.sync(() => {
+    expect(needsDependencies(["docs/evidence/issue-1/shot.png"], [], workspaces)).toBe(false)
+    expect(needsDependencies(["docs/plan/page.md"], [], workspaces)).toBe(false)
+    expect(needsDependencies(["README.md"], [], workspaces)).toBe(false)
+    expect(needsDependencies(["apps/mcp/src/index.ts"], [], workspaces)).toBe(true)
+    expect(needsDependencies(["docs/extension/product/src/index.ts"], [], workspaces)).toBe(true)
+    expect(needsDependencies(["bun.lock"], [], workspaces)).toBe(true)
+    expect(needsDependencies(["turbo.json"], [], workspaces)).toBe(true)
+    expect(needsDependencies(["README.md"], ["quality"], workspaces)).toBe(true)
+  }))

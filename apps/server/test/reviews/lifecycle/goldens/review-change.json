@@ -1,0 +1,41 @@
+{
+  "saved": {
+    "id": "D-0001",
+    "reviewId": "review-change",
+    "reviewTitle": "Button placement",
+    "issueKey": "buttons",
+    "sessionId": "review-session",
+    "outcome": "accepted-with-changes",
+    "optionLabel": "",
+    "note": "  Move the button.\nKeep its label.  ",
+    "at": "2026-01-03T00:00:00.000Z"
+  },
+  "state": {
+    "status": "waiting-agent",
+    "rounds": [
+      {
+        "n": 1,
+        "at": "2026-01-01T00:00:00.000Z",
+        "summary": "First submission",
+        "outcome": "accepted-with-changes",
+        "note": "  Move the button.\nKeep its label.  "
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-0001",
+        "reviewId": "review-change",
+        "reviewTitle": "Button placement",
+        "issueKey": "buttons",
+        "sessionId": "review-session",
+        "outcome": "accepted-with-changes",
+        "optionLabel": "",
+        "note": "  Move the button.\nKeep its label.  ",
+        "at": "2026-01-03T00:00:00.000Z"
+      }
+    ],
+    "comments": [],
+    "withdrawalReason": null
+  },
+  "waiting": []
+}

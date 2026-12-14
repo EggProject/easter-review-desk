@@ -95,6 +95,9 @@ export const DecisionRequest = Schema.Struct({
 })
 export type DecisionRequest = typeof DecisionRequest.Type
 
+export const WithdrawRequest = Schema.Struct({ reason: Schema.NonEmptyString })
+export type WithdrawRequest = typeof WithdrawRequest.Type
+
 export const CommentRequest = Schema.Struct(Struct.pick(Comment.fields, ["author", "text"]))
 export type CommentRequest = typeof CommentRequest.Type
 
@@ -131,6 +134,8 @@ const UploadMetaBase = Schema.Struct({
   after: Schema.optional(TextReview.fields.after),
   frames: Schema.optional(Schema.Array(UploadFrame)),
   html: Schema.optional(UploadBundle),
+  current: Schema.optional(UploadImage),
+  src: Schema.optional(Schema.String),
   reviewId: Schema.optional(Schema.NonEmptyString),
   summary: Schema.optional(Schema.String),
 })
@@ -149,8 +154,13 @@ const uploadMarkerIssues = (meta: typeof UploadMetaBase.Type): ReadonlyArray<Sch
 export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(uploadMarkerIssues))
 export type UploadMeta = typeof UploadMeta.Type
 
+export const uploadNeedsZip = (meta: UploadMeta): boolean =>
+  meta.kind === "html" || meta.html !== undefined || (meta.options ?? []).some(({ bundle }) => bundle !== undefined)
+
 export const UploadRequest = Schema.Struct({
-  file: Schema.optional(Multipart.SingleFileSchema),
+  file: Schema.optional(Schema.Union([Multipart.SingleFileSchema, Schema.NonEmptyArray(Multipart.PersistedFileSchema)])),
   meta: Schema.fromJsonString(UploadMeta),
-}).check(Schema.makeFilter((request) => request.meta.kind === "text" || request.file !== undefined || { path: ["file"], issue: "A file is required" })).pipe(HttpApiSchema.asMultipart())
+}).check(Schema.makeFilter(({ meta, file }) =>
+  meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
+)).pipe(HttpApiSchema.asMultipart())
 export type UploadRequest = typeof UploadRequest.Type

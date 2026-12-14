@@ -15,7 +15,7 @@ const samples = [
   { ...base, kind: "single", sides: [a] },
   { ...base, kind: "variants", options: [{ id: "a", label: "Option", description: "Description", recommended: true, bundle }] },
   { ...base, kind: "text", before: { label: "Before", text: "Old" }, after: { label: "After", text: "New" } },
-  { ...base, kind: "video", src: "video.mp4", duration: 10 },
+  { ...base, kind: "video", src: "video.mp4" },
   { ...base, kind: "batch", frames: [{ id: "frame", page: "Page", shot }] },
   { ...base, kind: "html", panes: [{ id: "a", label: "Pane", bundle }] },
 ]
@@ -24,11 +24,11 @@ const invalid = [
   { ...samples[3], sides: [] },
   { ...samples[4], options: [{ id: "a", label: "Option", description: "Description", recommended: true }] },
   { ...samples[5], after: { label: "After" } },
-  { ...samples[6], duration: "ten" },
+  { ...samples[6], src: 10 },
   { ...samples[7], frames: [{ id: "frame", page: "Page" }] },
   { ...samples[8], panes: [{ id: "a", label: "Pane" }] },
 ]
-const paths = ["[\"sides\"]", "[\"sides\"]", "[\"sides\"]", "[\"sides\"]", "[\"options\"][0][\"shot\"]", "[\"after\"][\"text\"]", "[\"duration\"]", "[\"frames\"][0][\"shot\"]", "[\"panes\"][0][\"bundle\"]"]
+const paths = ["[\"sides\"]", "[\"sides\"]", "[\"sides\"]", "[\"sides\"]", "[\"options\"][0][\"shot\"]", "[\"after\"][\"text\"]", "[\"src\"]", "[\"frames\"][0][\"shot\"]", "[\"panes\"][0][\"bundle\"]"]
 const recorded: unknown = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"))
 const goldens = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown))(recorded)
 

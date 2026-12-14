@@ -1,0 +1,37 @@
+{
+  "saved": {
+    "id": "D-0001",
+    "reviewId": "review-accept",
+    "reviewTitle": "Button placement",
+    "issueKey": "buttons",
+    "sessionId": "review-session",
+    "outcome": "accepted",
+    "optionId": "lower",
+    "optionLabel": "Lower button",
+    "note": "",
+    "at": "2026-01-03T00:00:00.000Z"
+  },
+  "state": {
+    "status": "decided",
+    "rounds": [
+      { "n": 1, "at": "2026-01-01T00:00:00.000Z", "summary": "First submission", "outcome": "accepted", "note": "" }
+    ],
+    "decisions": [
+      {
+        "id": "D-0001",
+        "reviewId": "review-accept",
+        "reviewTitle": "Button placement",
+        "issueKey": "buttons",
+        "sessionId": "review-session",
+        "outcome": "accepted",
+        "optionId": "lower",
+        "optionLabel": "Lower button",
+        "note": "",
+        "at": "2026-01-03T00:00:00.000Z"
+      }
+    ],
+    "comments": [],
+    "withdrawalReason": null
+  },
+  "waiting": []
+}

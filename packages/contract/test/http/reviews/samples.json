@@ -1,4 +1,6 @@
 {
+  "withdrawRequest": { "reason": "The item is obsolete." },
+  "withdrawResponse": { "reviewId": "R-1", "status": "superseded", "reason": "The item is obsolete." },
   "shot": {
     "id": "shot-a-390",
     "src": "/api/media/shot-a-390.png",
@@ -198,6 +200,7 @@
   "roundResult": {
     "reviewId": "R-1",
     "round": 2,
+    "summary": "The button moved back above the title.",
     "warnings": ["320-nak jelölve, 400 képpontnak mérve"],
     "earlierDecisions": [
       {
@@ -214,6 +217,26 @@
       }
     ],
     "delivery": "notification"
+  },
+  "variantsUpload": {
+    "sessionId": "s-w27",
+    "title": "Product card options",
+    "question": "Which option fits the grid?",
+    "kind": "variants",
+    "issueKey": "SHOP-101",
+    "page": "Product card",
+    "tags": [],
+    "current": { "path": "current/card.png", "width": 390, "commit": "abc1234" }
+  },
+  "videoUpload": {
+    "sessionId": "s-w27",
+    "title": "Product card recording",
+    "question": "Does the transition look right?",
+    "kind": "video",
+    "issueKey": "SHOP-101",
+    "page": "Product card",
+    "tags": [],
+    "src": "recordings/card.mp4"
   },
   "comment": {
     "id": "C-1",

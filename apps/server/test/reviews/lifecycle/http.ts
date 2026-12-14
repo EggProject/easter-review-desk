@@ -1,0 +1,39 @@
+import { Clock, Context, Effect, Layer } from "effect"
+import { HttpRouter, HttpServer } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
+import { SqlClient } from "effect/sql"
+import { lifecycleApi } from "../../../src/http/lifecycle/api.ts"
+import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
+import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
+import { withdrawHandler } from "../../../src/http/lifecycle/withdraw.ts"
+
+const lifecycleHandlers = HttpApiBuilder.group(lifecycleApi, "reviews", (group) => group
+  .handle("decide", decideHandler)
+  .handle("comment", commentHandler)
+  .handle("withdraw", withdrawHandler)
+  .handle("snapshot", () => Effect.die("Unexpected snapshot call"))
+  .handle("upload", () => Effect.die("Unexpected upload call"))
+  .handle("saveMark", () => Effect.die("Unexpected saveMark call"))
+  .handle("editMark", () => Effect.die("Unexpected editMark call"))
+  .handle("deleteMark", () => Effect.die("Unexpected deleteMark call"))
+  .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call")))
+
+export const lifecycleRoutes = HttpApiBuilder.layer(lifecycleApi).pipe(Layer.provideMerge(lifecycleHandlers))
+
+export const webLifecycle = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const requestContext = Context.make(Clock.Clock, yield* Clock.Clock)
+  const routes = lifecycleRoutes.pipe(
+    Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeed(SqlClient.SqlClient)(sql))),
+  )
+  const web = yield* Effect.acquireRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
+    ({ dispose }) => Effect.promise(dispose),
+  )
+  yield* Effect.promise(web.ready)
+  return (reviewId: string, endpoint: "decisions" | "comments" | "withdrawal", payload: unknown) =>
+    Effect.promise(() => web.handler(new Request(
+      `http://localhost/api/reviews/${encodeURIComponent(reviewId)}/${endpoint}`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) },
+    ), requestContext))
+})

@@ -1,0 +1,36 @@
+{
+  "saved": {
+    "reviewId": "review-withdraw",
+    "status": "superseded",
+    "reason": "  Replaced with the new design. "
+  },
+  "state": {
+    "status": "superseded",
+    "rounds": [
+      {
+        "n": 1,
+        "at": "2026-01-01T00:00:00.000Z",
+        "summary": "First submission",
+        "outcome": "accepted-with-changes",
+        "note": "Keep the original button spacing."
+      },
+      { "n": 2, "at": "2026-01-02T00:00:00.000Z", "summary": "Revised submission" }
+    ],
+    "decisions": [
+      {
+        "id": "D-0001",
+        "reviewId": "review-withdraw",
+        "reviewTitle": "Button placement",
+        "issueKey": "buttons",
+        "sessionId": "review-session",
+        "outcome": "accepted-with-changes",
+        "optionLabel": "",
+        "note": "Keep the original button spacing.",
+        "at": "2026-01-03T00:00:00.000Z"
+      }
+    ],
+    "comments": [],
+    "withdrawalReason": "  Replaced with the new design. "
+  },
+  "waiting": []
+}
