@@ -1,0 +1,62 @@
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
+import {
+  BatchResultRequest,
+  CommentRequest,
+  DecisionRequest,
+  EditMarkRequest,
+  FrameParams,
+  MarkParams,
+  ReviewParams,
+  SaveMarkRequest,
+  UploadRequest,
+} from "./requests.ts"
+import {
+  CommentResponse,
+  DecisionResponse,
+  FrameResponse,
+  MarkerResponse,
+  SnapshotResponse,
+  UploadResponse,
+} from "./responses.ts"
+
+export const ReviewsGroup = HttpApiGroup.make("reviews")
+  .add(
+    HttpApiEndpoint.get("snapshot", "/:reviewId", {
+      params: ReviewParams,
+      success: SnapshotResponse,
+    }),
+    HttpApiEndpoint.post("upload", "/", {
+      payload: UploadRequest,
+      success: UploadResponse,
+    }),
+    HttpApiEndpoint.post("decide", "/:reviewId/decisions", {
+      params: ReviewParams,
+      payload: DecisionRequest,
+      success: DecisionResponse,
+    }),
+    HttpApiEndpoint.post("comment", "/:reviewId/comments", {
+      params: ReviewParams,
+      payload: CommentRequest,
+      success: CommentResponse,
+    }),
+    HttpApiEndpoint.post("saveMark", "/:reviewId/markers", {
+      params: ReviewParams,
+      payload: SaveMarkRequest,
+      success: MarkerResponse,
+    }),
+    HttpApiEndpoint.patch("editMark", "/:reviewId/markers/:markerId", {
+      params: MarkParams,
+      payload: EditMarkRequest,
+      success: MarkerResponse,
+    }),
+    HttpApiEndpoint.delete("deleteMark", "/:reviewId/markers/:markerId", {
+      params: MarkParams,
+      success: MarkerResponse,
+    }),
+    HttpApiEndpoint.patch("setFrameResult", "/:reviewId/frames/:frameId", {
+      params: FrameParams,
+      payload: BatchResultRequest,
+      success: FrameResponse,
+    }),
+  )
+  .prefix("/api/reviews")

@@ -1,0 +1,295 @@
+{
+  "shot": {
+    "id": "shot-a-390",
+    "src": "/api/media/shot-a-390.png",
+    "width": 390,
+    "measuredWidth": 390,
+    "height": 800,
+    "capturedAt": "2026-01-01T09:00:00.000Z",
+    "commit": "abc1234"
+  },
+  "snapshotRequest": {
+    "reviewId": "R-1"
+  },
+  "snapshot": {
+    "id": "R-1",
+    "title": "Product card",
+    "question": "Does the new card fit the grid?",
+    "issueKey": "SHOP-101",
+    "sessionId": "s-w27",
+    "page": "Product card",
+    "tags": ["layout"],
+    "status": "waiting-user",
+    "createdAt": "2026-01-01T10:00:00.000Z",
+    "rounds": [
+      {
+        "n": 1,
+        "at": "2026-01-01T10:00:00.000Z",
+        "summary": "First version",
+        "outcome": "accepted-with-changes",
+        "note": "Widen the card."
+      }
+    ],
+    "options": [
+      {
+        "id": "opt-1",
+        "label": "Wide card",
+        "description": "A card that fills the grid.",
+        "recommended": true,
+        "shot": {
+          "id": "shot-opt-390",
+          "src": "/api/media/shot-opt-390.png",
+          "width": 390,
+          "measuredWidth": 390,
+          "height": 800,
+          "capturedAt": "2026-01-01T09:30:00.000Z",
+          "commit": "abc1234"
+        }
+      }
+    ],
+    "markers": [
+      {
+        "id": "M-1",
+        "n": 1,
+        "author": "agent",
+        "color": "blue",
+        "shape": "rect",
+        "x": 0.1,
+        "y": 0.2,
+        "w": 0.3,
+        "h": 0.1,
+        "note": "Check the button here.",
+        "sideId": "a",
+        "width": 390
+      }
+    ],
+    "comments": [
+      {
+        "id": "C-1",
+        "author": "user",
+        "text": "Why did the button move up?",
+        "at": "2026-01-02T09:00:00.000Z"
+      }
+    ],
+    "kind": "before-after",
+    "sides": [
+      {
+        "id": "a",
+        "label": "Before",
+        "shots": [
+          {
+            "id": "shot-a-390",
+            "src": "/api/media/shot-a-390.png",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 800,
+            "capturedAt": "2026-01-01T09:00:00.000Z",
+            "commit": "abc1234"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "After",
+        "shots": [
+          {
+            "id": "shot-b-390",
+            "src": "/api/media/shot-b-390.png",
+            "width": 390,
+            "measuredWidth": 390,
+            "height": 800,
+            "capturedAt": "2026-01-01T09:00:00.000Z",
+            "commit": "abc1234"
+          }
+        ]
+      }
+    ]
+  },
+  "upload": {
+    "title": "Product card",
+    "question": "Does the new card fit the grid?",
+    "kind": "before-after",
+    "issueKey": "SHOP-101",
+    "page": "Product card",
+    "tags": ["layout"],
+    "sides": [
+      { "id": "a", "label": "Before", "images": [{ "path": "regi/390.png", "width": 390, "commit": "abc1234" }] },
+      { "id": "b", "label": "After", "images": [{ "path": "uj/390.png", "width": 390, "commit": "abc1234" }] }
+    ],
+    "markers": [
+      {
+        "author": "agent",
+        "color": "blue",
+        "shape": "rect",
+        "x": 0.1,
+        "y": 0.2,
+        "w": 0.3,
+        "h": 0.1,
+        "note": "Check the button here.",
+        "sideId": "a",
+        "width": 390
+      }
+    ]
+  },
+  "round": {
+    "title": "Product card",
+    "question": "Does the new card fit the grid?",
+    "kind": "before-after",
+    "issueKey": "SHOP-101",
+    "page": "Product card",
+    "tags": [],
+    "sides": [
+      { "id": "a", "label": "Before", "images": [{ "path": "regi/390.png", "width": 390, "commit": "abc1234" }] },
+      { "id": "b", "label": "After", "images": [{ "path": "uj/390.png", "width": 390, "commit": "def5678" }] }
+    ],
+    "reviewId": "R-1",
+    "summary": "The button moved back above the title."
+  },
+  "decisions": [
+    {
+      "id": "D-0001",
+      "reviewId": "R-1",
+      "reviewTitle": "Product card",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "outcome": "accepted",
+      "optionLabel": "Wide card",
+      "note": "Looks right.",
+      "at": "2026-01-02T09:00:00.000Z"
+    },
+    {
+      "id": "D-0002",
+      "reviewId": "R-1",
+      "reviewTitle": "Product card",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "outcome": "accepted-with-changes",
+      "optionId": "opt-1",
+      "optionLabel": "Wide card",
+      "note": "Widen the gap, then it is ready.",
+      "at": "2026-01-03T09:00:00.000Z"
+    },
+    {
+      "id": "D-0003",
+      "reviewId": "R-1",
+      "reviewTitle": "Product card",
+      "issueKey": "SHOP-101",
+      "sessionId": "s-w27",
+      "outcome": "rejected",
+      "optionLabel": "Narrow card",
+      "note": "This does not fit the grid.",
+      "at": "2026-01-04T09:00:00.000Z"
+    }
+  ],
+  "uploadResult": {
+    "reviewId": "R-1",
+    "round": 1,
+    "warnings": ["320-nak jelölve, 400 képpontnak mérve"],
+    "earlierDecisions": [],
+    "delivery": "window"
+  },
+  "roundResult": {
+    "reviewId": "R-1",
+    "round": 2,
+    "warnings": ["320-nak jelölve, 400 képpontnak mérve"],
+    "earlierDecisions": [
+      {
+        "id": "D-0002",
+        "reviewId": "R-1",
+        "reviewTitle": "Product card",
+        "issueKey": "SHOP-101",
+        "sessionId": "s-w27",
+        "outcome": "accepted-with-changes",
+        "optionId": "opt-1",
+        "optionLabel": "Wide card",
+        "note": "Widen the gap, then it is ready.",
+        "at": "2026-01-03T09:00:00.000Z"
+      }
+    ],
+    "delivery": "notification"
+  },
+  "comment": {
+    "id": "C-1",
+    "author": "user",
+    "text": "Why did the button move up?",
+    "at": "2026-01-02T09:00:00.000Z"
+  },
+  "saveMark": {
+    "kind": "before-after",
+    "author": "user",
+    "color": "blue",
+    "shape": "rect",
+    "x": 0.1,
+    "y": 0.2,
+    "w": 0.3,
+    "h": 0.1,
+    "note": "This button hangs off on mobile.",
+    "sideId": "a",
+    "width": 390
+  },
+  "editMark": {
+    "note": "This button hangs off at 390.",
+    "color": "yellow",
+    "shape": "ellipse"
+  },
+  "deleteMark": {
+    "reviewId": "R-1",
+    "markerId": "M-1"
+  },
+  "deletedMark": {
+    "id": "M-1",
+    "n": 1,
+    "author": "user",
+    "color": "blue",
+    "shape": "rect",
+    "x": 0.1,
+    "y": 0.2,
+    "w": 0.3,
+    "h": 0.1,
+    "note": "This button hangs off on mobile.",
+    "sideId": "a",
+    "width": 390
+  },
+  "batchResults": [
+    {
+      "request": { "verdict": "ok" },
+      "response": {
+        "id": "frame-1",
+        "page": "Checkout",
+        "shot": {
+          "id": "shot-frame-1",
+          "src": "/api/media/shot-frame-1.png",
+          "width": 390,
+          "measuredWidth": 390,
+          "height": 800,
+          "capturedAt": "2026-01-01T09:00:00.000Z",
+          "commit": "abc1234"
+        },
+        "verdict": "ok"
+      }
+    },
+    {
+      "request": { "verdict": "change", "note": "The total wraps." },
+      "response": {
+        "id": "frame-2",
+        "page": "Cart",
+        "shot": {
+          "id": "shot-frame-2",
+          "src": "/api/media/shot-frame-2.png",
+          "width": 390,
+          "measuredWidth": 390,
+          "height": 800,
+          "capturedAt": "2026-01-01T09:00:00.000Z",
+          "commit": "abc1234"
+        },
+        "verdict": "change",
+        "note": "The total wraps."
+      }
+    }
+  ],
+  "media": {
+    "whole": [0, 1, 2, 3, 4, 5, 6, 7],
+    "range": [0, 1, 2, 3],
+    "contentRange": "bytes 0-3/8"
+  }
+}
