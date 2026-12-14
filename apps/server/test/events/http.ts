@@ -1,0 +1,48 @@
+import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
+import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { Clock, Context, Effect, FileSystem, Layer } from "effect"
+import { HttpRouter, HttpServer } from "effect/http"
+import { HttpApi } from "effect/http-api"
+import { SqlClient } from "effect/sql"
+import { LiveEvents } from "../../src/events/live.ts"
+import { deskRoutes } from "../../src/http/desk-routes.ts"
+import { postCommitHandlers } from "../../src/http/events/post-commit.ts"
+import { eventHandlers } from "../../src/http/events/stream.ts"
+import { ImageService } from "../../src/media/images/service.ts"
+import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
+import { IntakeFolder } from "../../src/reviews/intake/save.ts"
+import { MediaFinalizer } from "../../src/storage/media.ts"
+
+const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup)
+const routes = deskRoutes(api).pipe(Layer.provide([eventHandlers, postCommitHandlers]))
+
+export const openEventHttp = Effect.gen(function* () {
+  const services = yield* Effect.context<
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+  >()
+  const live = yield* Layer.build(LiveEvents.layer)
+  const clock = yield* Clock.Clock
+  const application = routes.pipe(
+    Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(
+      Context.merge(live, Context.add(services, Clock.Clock, clock)),
+    ))),
+  )
+  const web = yield* Effect.acquireRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    ({ dispose }) => Effect.promise(dispose),
+  )
+  yield* Effect.promise(web.ready)
+  const server = yield* Effect.acquireRelease(
+    Effect.sync(() => Bun.serve({
+      hostname: "127.0.0.1", port: 0, idleTimeout: 0,
+      fetch: (request) => web.handler(request),
+    })),
+    (running) => Effect.promise(() => running.stop(true)),
+  )
+  return {
+    events: Context.get(live, LiveEvents),
+    url: server.url.origin,
+    request: (path: string, init?: RequestInit) =>
+      Effect.promise((signal) => fetch(new URL(path, server.url), { ...init, signal })),
+  }
+})

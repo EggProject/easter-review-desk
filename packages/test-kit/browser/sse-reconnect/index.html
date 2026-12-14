@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Desk event stream</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: oklch(0.98 0 0);
+      --foreground: oklch(0.2 0 0);
+      --muted-foreground: oklch(0.43 0 0);
+      --border: oklch(0.87 0 0);
+    }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font: 1rem/1.5 system-ui, sans-serif;
+      margin: 0;
+    }
+    main { max-width: 76rem; margin-inline: auto; padding: 3rem 2rem; }
+    h1 { margin: 0 0 2rem; }
+    h2 { margin: 0; font-size: 1.25rem; }
+    .consumers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    [role="status"], th { color: var(--muted-foreground); }
+    table { text-align: left; width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.75rem 0.5rem; border-block-end: 1px solid var(--border); }
+    th:first-child, td:first-child { padding-inline-start: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Review Desk event stream</h1>
+    <div class="consumers"></div>
+  </main>
+  <template id="consumer">
+    <section>
+      <header>
+        <h2></h2>
+        <button type="button">Disconnect</button>
+      </header>
+      <p role="status" aria-label="Connection"></p>
+      <p><output></output></p>
+      <table aria-label="Review state">
+        <thead><tr><th scope="col">Review ID</th><th scope="col">Title</th><th scope="col">Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </template>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
