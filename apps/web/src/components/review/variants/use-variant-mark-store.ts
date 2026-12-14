@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { MarkActions } from "@/components/review/marks/mark-actions"
 import { toast } from "@/components/ui/toast"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
@@ -24,24 +24,35 @@ function reportFailure(title: string, error: unknown) {
 
 export function useVariantMarkStore(review: VariantsReview) {
   const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
+  const refreshState = useRef({ version: 0, seen: new Map<string, number>() })
 
   useEffect(() => {
+    const state = refreshState.current
+    state.version += 1
+    for (const marker of review.markers) {
+      state.seen.set(marker.id, state.version)
+    }
     setMarkers(review.markers)
   }, [review.id, review.markers])
 
   async function save(draft: OptionMarkDraft): Promise<boolean> {
     try {
+      const startedAt = refreshState.current.version
       const saved = await saveVariantMark(review.id, {
         kind: "variants",
         author: "user",
         ...draft,
         note: draft.note.trim(),
       })
-      setMarkers((current) =>
-        current.some((marker) => marker.id === saved.id)
-          ? current
-          : [...current, saved]
-      )
+      const suppliedByRefresh = (refreshState.current.seen.get(saved.id) ?? 0) > startedAt
+      // Once a refresh carried this mark, later refreshes alone decide whether it still exists.
+      if (!suppliedByRefresh) {
+        setMarkers((current) =>
+          current.some((marker) => marker.id === saved.id)
+            ? current
+            : [...current, saved]
+        )
+      }
       return true
     } catch (error) {
       reportFailure(SAVE_FAILED_TITLE, error)

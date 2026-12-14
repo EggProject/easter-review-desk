@@ -1138,6 +1138,68 @@ test("keeps one row and one frame when a refreshed review delivers the saved mar
   }
 })
 
+test("keeps a deleted variant mark gone when its late save answer arrives", async ({
+  page,
+}) => {
+  const label = "Nyilak a cím sorában"
+  const note = "A válasz előtt törölt jelölés."
+  await openGrid(page, { server: true })
+  await openEnlarged(page, label)
+  await drawHalfMark(page, note)
+  const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(await reviewIdOf(page))}/markers`
+  let releaseSave: (() => void) | undefined
+  let reportSaved: ((ok: boolean) => void) | undefined
+  const saved = new Promise<boolean>((resolve) => {
+    reportSaved = resolve
+  })
+  const released = new Promise<void>((resolve) => {
+    releaseSave = resolve
+  })
+  await page.route(markersUrl, async (route) => {
+    const response = await route.fetch()
+    reportSaved?.(response.ok())
+    await released
+    await route.fulfill({ response })
+  })
+
+  try {
+    await page.getByRole("button", { name: "Mentés", exact: true }).click()
+    expect(await saved).toBe(true)
+    const stored = (await storedState(page)).markers.find((mark) => mark.note === note)
+    if (stored === undefined) throw new Error("missing the saved mark")
+
+    const row = markList(page).getByRole("listitem").filter({ hasText: note })
+    const frame = dialog(page).getByRole("button", {
+      name: `${String(stored.n)}. jelölés, ${label}`,
+    })
+    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+    await expect(row).toHaveCount(1)
+    await expect(frame).toHaveCount(1)
+
+    // Deleting through the API makes the refresh responsible for removing the mark from this view.
+    const deletion = await page.request.delete(
+      `${markersUrl}/${encodeURIComponent(stored.id)}`,
+      { headers: { "content-type": "application/json" } }
+    )
+    expect(deletion.ok()).toBe(true)
+    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+    await expect(row).toHaveCount(0)
+    await expect(frame).toHaveCount(0)
+
+    releaseSave?.()
+    await expect(noteField(page)).toHaveCount(0)
+    await drawToggle(page).click()
+    await expect(variantPicture(page).locator("img")).toHaveCount(1)
+    expect({ rows: await row.count(), frames: await frame.count() }).toEqual({
+      rows: 0,
+      frames: 0,
+    })
+  } finally {
+    releaseSave?.()
+    await page.unroute(markersUrl)
+  }
+})
+
 test("names a refused delete as a failed delete, shows the server message and keeps the mark", async ({
   page,
 }) => {
