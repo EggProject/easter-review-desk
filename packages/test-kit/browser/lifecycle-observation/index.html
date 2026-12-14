@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Életciklus-megfigyelés</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #222222;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-width: 60rem;
+      margin-inline: auto;
+      padding: 1.5rem 2rem 2rem;
+    }
+    h1 { margin: 0 0 1.25rem; }
+    section {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-block: 0 1rem;
+    }
+    section h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+    .values p { margin: 0.25rem 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Életciklus-megfigyelés</h1>
+    <section aria-label="Döntés változtatással" id="step-change">
+      <h2>Döntés változtatással (review-change)</h2>
+      <div class="values">
+        <p>Kérés: <span id="change-request">még nem</span></p>
+        <p>Mentett döntés azonosítója: <span id="change-decision-id">még nem</span></p>
+        <p>Visszaolvasott állapot: <span id="change-status">még nem</span></p>
+        <p>Tárolt döntésjegyzet: <span id="change-note">még nem</span></p>
+      </div>
+    </section>
+    <section aria-label="Hozzászólás döntés nélkül" id="step-comment">
+      <h2>Hozzászólás döntés nélkül (review-comment)</h2>
+      <div class="values">
+        <p>Kérés: <span id="comment-request">még nem</span></p>
+        <p>Tárolt hozzászólás: <span id="comment-text">még nem</span></p>
+        <p>Visszaolvasott állapot: <span id="comment-status">még nem</span></p>
+        <p>Döntések száma: <span id="comment-decisions">még nem</span></p>
+      </div>
+    </section>
+    <section aria-label="Visszavonás" id="step-withdraw">
+      <h2>Visszavonás (review-withdraw)</h2>
+      <div class="values">
+        <p>Várólista a visszavonás előtt: <span id="withdraw-waiting-before">még nem</span></p>
+        <p>Döntések a visszavonás előtt: <span id="withdraw-decisions-before">még nem</span></p>
+        <p>Kérés: <span id="withdraw-request">még nem</span></p>
+        <p>Visszaolvasott állapot: <span id="withdraw-status">még nem</span></p>
+        <p>Várólista a visszavonás után: <span id="withdraw-waiting-after">még nem</span></p>
+        <p>Döntések a visszavonás után: <span id="withdraw-decisions-after">még nem</span></p>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
