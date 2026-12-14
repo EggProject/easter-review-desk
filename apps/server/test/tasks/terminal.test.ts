@@ -5,6 +5,7 @@ import { textItem } from "../reviews/marks/samples.ts"
 import { actedAt, answeredAt, expectWorking, later, reviewPath, sentAt, taskClient } from "./client.ts"
 import { rows } from "./database.ts"
 import { startTaskProcess } from "./process.ts"
+import { withTaskServer } from "./server.ts"
 
 it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
   "OA3 returns the full %s decision immediately and retains the same completed result after a Bun restart",
@@ -25,7 +26,8 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
       const terminal = { ...task, status: "completed", result }
       expect(yield* client.follow(id, actedAt), `${outcome} immediate`).toStrictEqual(result)
       expect(yield* client.read(task.taskId, actedAt), `${outcome} completed`).toStrictEqual(terminal)
-      expect(yield* client.cancel(task.taskId, actedAt), `${outcome} stays completed on cancel`).toStrictEqual(terminal)
+      yield* client.expectCancelConflict(task.taskId, actedAt)
+      expect(yield* client.read(task.taskId, actedAt), `${outcome} after refused cancel`).toStrictEqual(terminal)
       expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([{ task_id: task.taskId }])
       return terminal
     }))
@@ -33,6 +35,22 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
     expect(yield* client.read(closed.taskId, later), `${outcome} after restart`).toStrictEqual(closed)
   })),
 )
+
+// Owner decision OA3: a saved decision is always returned immediately, also after a withdrawal.
+it.effect("returns the saved decision when following a withdrawn waiting-agent review", () =>
+  Effect.scoped(Effect.flatMap(tempFolder, (folder) => withTaskServer(folder, "r-withdraw", (origin) =>
+    Effect.gen(function* () {
+      const client = taskClient(origin)
+      const id = "r-withdraw"
+      yield* client.send(sentAt, id)
+      const decision = yield* client.decide(id, answeredAt, "Please revise.", "accepted-with-changes")
+      expect(yield* client.review(id, answeredAt)).toMatchObject({ status: "waiting-agent", decision })
+      const reason = "The item was withdrawn."
+      expect(yield* client.post(`${reviewPath(id)}/withdrawal`, actedAt, { reason }))
+        .toStrictEqual({ reviewId: id, status: "superseded", reason })
+      expect(yield* client.follow(id, later)).toStrictEqual({ status: "decided", comments: [], decision })
+      expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+    })))))
 
 it.effect("completes withdrawal with the exact withdrawn result and retains it after a Bun restart", () =>
   Effect.scoped(Effect.gen(function* () {

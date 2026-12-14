@@ -34,7 +34,8 @@ it.effect.each(branches)("%s retains both exact task IDs and their independent r
           break
         case "r-stop":
           expect(yield* client.cancel(first.taskId, answeredAt), id).toStrictEqual(golden)
-          expect(yield* client.cancel(first.taskId, actedAt), `${id} retry`).toStrictEqual(golden)
+          yield* client.expectCancelConflict(first.taskId, actedAt)
+          expect(yield* client.read(first.taskId, actedAt), `${id} after refused retry`).toStrictEqual(golden)
           expect(yield* client.review(id, actedAt), `${id} still waiting`).toMatchObject({ id, status: "waiting-user" })
           break
         case "r-round": {

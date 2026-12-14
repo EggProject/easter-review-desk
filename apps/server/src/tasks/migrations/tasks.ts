@@ -1,7 +1,8 @@
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
+import { reopenOnOwnerMark } from "../../reviews/batch/migrations/owner-marks.ts"
 
-export const tasksMigration = Effect.gen(function* () {
+const createTasks = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   yield* sql`
     CREATE TABLE follow_task (
@@ -70,4 +71,7 @@ export const tasksMigration = Effect.gen(function* () {
       ) WHERE review_id = NEW.review_id AND status = 'working';
     END
   `
+  yield* reopenOnOwnerMark
 })
+
+export const tasksMigration = { id: 6, name: "tasks", run: createTasks }

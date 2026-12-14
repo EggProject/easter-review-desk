@@ -46,6 +46,11 @@ export const taskClient = (origin: string) => {
     follow: (id: string, at: string) => post("/api/tasks", at, { reviewId: id }),
     read: (id: string, at: string) => readJson(taskPath(id), at),
     cancel: (id: string, at: string) => post(`${taskPath(id)}/cancel`, at),
+    expectCancelConflict: Effect.fnUntraced(function* (id: string, at: string) {
+      const response = yield* request(`${taskPath(id)}/cancel`, at, requestJson("POST"))
+      expect(response.status, id).toBe(409)
+      expect(yield* json(response)).toStrictEqual({ _tag: "Refused", reason: "status" })
+    }),
   }
 }
 

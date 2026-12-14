@@ -18,7 +18,7 @@ const decodeRows = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
   capture: Schema.NullOr(Schema.String),
 })))
 
-export const readOwnMarkRows = Effect.fnUntraced(function* (reviewId: string, round?: number) {
+export const readStoredMarkRows = Effect.fnUntraced(function* (reviewId: string, round?: number) {
   const sql = yield* SqlClient.SqlClient
   const scope = round === undefined ? sql`` : sql`AND round = ${round}`
   return decodeRows(yield* sql`
@@ -29,6 +29,9 @@ export const readOwnMarkRows = Effect.fnUntraced(function* (reviewId: string, ro
     marker: { ...Struct.omit(marker, ["agentAt"]), id, n, author: marker.author ?? "user" } satisfies MarkerResponse,
   }))
 })
+
+export const readOwnMarkRows = (reviewId: string, round: number) =>
+  readStoredMarkRows(reviewId, round).pipe(Effect.map((rows) => rows.filter(({ marker }) => marker.author === "user")))
 
 const decodeNumber = Schema.decodeUnknownSync(Schema.Struct({ n: Schema.Int }))
 

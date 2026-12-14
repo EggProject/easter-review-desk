@@ -13042,6 +13042,16 @@
               }
             },
             "description": "NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusedEncoded"
+                }
+              }
+            },
+            "description": "Refused"
           }
         },
         "security": [],

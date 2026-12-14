@@ -44,7 +44,7 @@ const routes = Layer.mergeAll(
 const decodeFollow = Schema.decodeUnknownSync(FollowResponse)
 
 const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
-  yield* migrate([{ id: 6, name: "tasks", run: tasksMigration }])
+  yield* migrate([tasksMigration])
   const sql = yield* SqlClient.SqlClient
   if (fixtureId !== undefined) yield* sql`INSERT OR IGNORE INTO review_identity (id) VALUES (${fixtureId})`
 

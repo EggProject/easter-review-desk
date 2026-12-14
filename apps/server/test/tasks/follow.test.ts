@@ -70,8 +70,10 @@ it.effect("OA3 requires a strictly newer owner comment and ignores a later owner
       expect(result, "owner mark leaves the owner comment waiting").toMatchObject({
         status: "waiting-user", comments: [expect.anything(), expect.anything(), laterComment],
       })
-      expect(yield* client.read(first.taskId, later), "equal-time follow closes on later comment")
-        .toMatchObject({ status: "completed", result })
+      const terminal = { ...first, status: "completed", result }
+      expect(yield* client.read(first.taskId, later), "equal-time follow closes on later comment").toStrictEqual(terminal)
+      yield* client.expectCancelConflict(first.taskId, later)
+      expect(yield* client.read(first.taskId, later), "refusal preserves the comment result").toStrictEqual(terminal)
     })))))
 
 it.effect("OA4 r-live gives concurrent callers the same working task and commits exactly one live row", () =>

@@ -2,7 +2,7 @@ import { Effect } from "effect"
 import { readItem } from "../lifecycle/item.ts"
 import { MarkRefusal, MissingMark } from "./errors.ts"
 import { agentMarks, readCurrentMarkRound } from "./rounds.ts"
-import { readOwnMarkRows } from "./rows.ts"
+import { readStoredMarkRows } from "./rows.ts"
 
 export const requireOpenReview = Effect.fnUntraced(function* (reviewId: string) {
   const { status } = yield* readItem(reviewId)
@@ -13,7 +13,7 @@ export const readWritableMark = Effect.fnUntraced(function* (reviewId: string, m
   const item = yield* readItem(reviewId)
   const round = yield* readCurrentMarkRound(reviewId)
   const uploaded = agentMarks(round).some(({ id }) => id === markerId)
-  const marks = yield* readOwnMarkRows(reviewId, round.n)
+  const marks = yield* readStoredMarkRows(reviewId, round.n)
   const row = marks.find(({ marker }) => marker.id === markerId)
   if (uploaded || row !== undefined) {
     if (item.status !== "waiting-user") return yield* new MarkRefusal({ reason: "status" })

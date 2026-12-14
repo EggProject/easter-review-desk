@@ -1,3 +1,4 @@
+import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { TasksGroup } from "@easter-review-desk-mcp/contract/http/tasks/group"
 import { Effect, Layer } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
@@ -19,6 +20,7 @@ export const tasksHandlers = HttpApiBuilder.group(tasksApi, "tasks", (group) => 
   })))
   .handle("cancel", ({ params }) => cancelTask(params.taskId).pipe(Effect.catchTags({
     MissingTask: () => new HttpApiError.NotFound(),
+    TaskAlreadyClosed: () => new Refused({ reason: "status" }),
     SqlError: Effect.die,
   }))))
 

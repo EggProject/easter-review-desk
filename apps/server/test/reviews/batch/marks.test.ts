@@ -1,9 +1,12 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { readMarks } from "../../../src/reviews/marks/read.ts"
+import { migrate } from "../../../src/storage/migrator.ts"
+import { tasksMigration } from "../../../src/tasks/migrations/tasks.ts"
 import { upload } from "../intake/requests.ts"
 import { changeMark, getCapture } from "../marks/requests.ts"
 import { webBatch } from "./http.ts"
-import { patchFrame } from "./requests.ts"
+import { decodeDecision, patchFrame, send } from "./requests.ts"
 import { agentMark, batchUpload, firstNote, ownMark } from "./samples.ts"
 import { snapshot } from "./snapshot.ts"
 import { readFixtureState } from "./state.ts"
@@ -11,6 +14,27 @@ import { inBatchStore } from "./store.ts"
 
 const originalAgent = { ...agentMark, id: "agent-1-1", n: 1 }
 const frameId = ownMark.frameId
+
+it.effect("saving an agent mark preserves the batch approval, owner note and agent capture through verdict changes", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const request = yield* webBatch(folder)
+    const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), frameId)
+    const approved = yield* patchFrame(request, reviewId, frameId, { verdict: "ok" })
+    yield* migrate([tasksMigration])
+    const agent = yield* changeMark(request, "POST", `${reviewId}/markers`, { ...agentMark, kind: "batch" })
+    const capture = yield* getCapture(request, agent)
+    const readFrame = Effect.map(readFixtureState(reviewId), ({ frames }) => frames.find(({ id }) => id === frameId))
+    expect(yield* readFrame).toStrictEqual(approved)
+    yield* patchFrame(request, reviewId, frameId, { verdict: "change", note: firstNote })
+    expect(yield* readFrame).toStrictEqual({ ...approved, verdict: "change", note: firstNote })
+    yield* patchFrame(request, reviewId, frameId, { verdict: "ok" })
+    expect(yield* readFrame).toStrictEqual(approved)
+    expect((yield* readMarks(reviewId)).at(-1)?.markers).toStrictEqual([originalAgent, agent])
+    expect(yield* getCapture(request, agent)).toStrictEqual(capture)
+    yield* patchFrame(request, reviewId, frameId, { verdict: "change", note: firstNote })
+    const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+    expect(decision.note).toBe(`${approved.page}, ${String(approved.shot.width)}: ${firstNote}`)
+  })))
 
 const markedBatch = Effect.fnUntraced(function* (folder: string) {
   const request = yield* webBatch(folder)

@@ -126,6 +126,14 @@ function checkReferences(document: OpenApi.OpenAPISpec, node: unknown): void {
   }
 }
 
+it("declares the review conflict response for cancellation of a closed task", () => {
+  const { paths } = OpenApi.fromApi(ReviewDeskApi)
+  const cancel = paths["/api/tasks/{taskId}/cancel"]?.post?.responses
+  const decisionConflict = paths["/api/reviews/{reviewId}/decisions"]?.post?.responses[409]
+  expect(decisionConflict?.content?.["application/json"]).toBeDefined()
+  expect(cancel?.[409]).toStrictEqual(decisionConflict)
+})
+
 it("resolves every schema reference in the document", () => {
   const document = OpenApi.fromApi(ReviewDeskApi)
   checkReferences(document, document)
