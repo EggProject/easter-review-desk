@@ -2,6 +2,7 @@ import { Clock, Context, Effect, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
+import { deskRoutes } from "../../../src/http/desk-routes.ts"
 import { lifecycleApi } from "../../../src/http/lifecycle/api.ts"
 import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
 import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
@@ -19,7 +20,7 @@ const lifecycleHandlers = HttpApiBuilder.group(lifecycleApi, "reviews", (group) 
   .handle("setFrameResult", () => Effect.die("Unexpected setFrameResult call"))
   .handle("finishBatch", () => Effect.die("Unexpected finishBatch call")))
 
-export const lifecycleRoutes = HttpApiBuilder.layer(lifecycleApi).pipe(Layer.provideMerge(lifecycleHandlers))
+export const lifecycleRoutes = deskRoutes(lifecycleApi).pipe(Layer.provideMerge(lifecycleHandlers))
 
 export const webLifecycle = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
@@ -32,9 +33,10 @@ export const webLifecycle = Effect.gen(function* () {
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
-  return (reviewId: string, endpoint: "decisions" | "comments" | "withdrawal", payload: unknown) =>
-    Effect.promise(() => web.handler(new Request(
-      `http://localhost/api/reviews/${encodeURIComponent(reviewId)}/${endpoint}`,
-      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) },
-    ), requestContext))
+  return (reviewId: string, endpoint: "decisions" | "comments" | "withdrawal", payload: unknown,
+    headers: NonNullable<RequestInit["headers"]> = { "content-type": "application/json" },
+  ) => Effect.promise(() => web.handler(new Request(
+    `http://localhost/api/reviews/${encodeURIComponent(reviewId)}/${endpoint}`,
+    { method: "POST", headers, body: new Blob([JSON.stringify(payload)]) },
+  ), requestContext))
 })
