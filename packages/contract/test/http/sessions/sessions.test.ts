@@ -1,5 +1,5 @@
 import { it } from "@effect/vitest"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Result, Schema } from "effect"
 import { HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api"
 import { expect } from "vitest"
@@ -27,4 +27,15 @@ it.effect("keeps exactly the session identifier and folder in the stream snapsho
   expect(Object.keys(session).sort()).toStrictEqual(["folder", "id"])
   const snapshot = { kind: "snapshot", state: { reviews: [], decisions: [], submissions: [], sessions: [samples.session], issues: [] } }
   expect(Schema.encodeSync(LiveEvent)(Schema.decodeUnknownSync(LiveEvent)(snapshot))).toStrictEqual(snapshot)
+}))
+
+it.effect("refuses a session with a third key through the group schemas and the snapshot", () => Effect.sync(() => {
+  // The group declares this imported schema for the announce payload and the read success, and its endpoint properties hold top schemas the decoder rejects.
+  const announcePayload = Session
+  const readSuccess = Session
+  const withName = { ...samples.session, name: "coordinator" }
+  expect(Result.isFailure(Schema.decodeUnknownResult(announcePayload)(withName))).toBe(true)
+  expect(Result.isFailure(Schema.decodeUnknownResult(readSuccess)(withName))).toBe(true)
+  const snapshot = { kind: "snapshot", state: { reviews: [], decisions: [], submissions: [], sessions: [withName], issues: [] } }
+  expect(Result.isFailure(Schema.decodeUnknownResult(LiveEvent)(snapshot))).toBe(true)
 }))

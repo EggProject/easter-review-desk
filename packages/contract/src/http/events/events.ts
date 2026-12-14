@@ -14,7 +14,8 @@ const EventVariants = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("mark"), reviewId: Schema.String, mark: Marker }),
   Schema.Struct({ kind: Schema.Literal("submission"), submission: Submission }),
 ])
+const eventKinds = EventVariants.members.map((member) => member.fields.kind.literal)
 const EventInput = Schema.Record(Schema.String, Schema.Unknown).check(Schema.makeFilter((event) =>
-  ["snapshot", "review", "decision", "comment", "mark", "submission"].some((kind) => kind === event.kind) || { path: ["kind"], issue: "Unknown event kind" },
+  eventKinds.some((kind) => kind === event.kind) || { path: ["kind"], issue: "Unknown event kind" },
 ))
 export const LiveEvent = EventInput.pipe(Schema.decodeTo(EventVariants))

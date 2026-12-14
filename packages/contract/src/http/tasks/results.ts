@@ -1,10 +1,15 @@
 import { Schema } from "effect"
 import { Decision } from "../../domain/decision.ts"
-import { Comment } from "../../domain/review.ts"
+import { Comment, ReviewStatus } from "../../domain/review.ts"
+
+const decided = "decided" satisfies ReviewStatus
+const undecidedStatuses: ReadonlyArray<Exclude<ReviewStatus, typeof decided>> = ReviewStatus.literals.filter(
+  (status): status is Exclude<ReviewStatus, typeof decided> => status !== decided,
+)
 
 export const ItemResult = Schema.Union([
-  Schema.Struct({ status: Schema.Literal("decided"), comments: Schema.Array(Comment), decision: Decision }),
-  Schema.Struct({ status: Schema.Literals(["waiting-user", "waiting-agent", "superseded"]), comments: Schema.Array(Comment) }),
+  Schema.Struct({ status: Schema.Literal(decided), comments: Schema.Array(Comment), decision: Decision }),
+  Schema.Struct({ status: Schema.Literals(undecidedStatuses), comments: Schema.Array(Comment) }),
 ])
 export const WithdrawalResult = Schema.Struct({ status: Schema.Literal("withdrawn") })
 export const StopResult = Schema.Struct({ status: Schema.Literal("stopped") })
