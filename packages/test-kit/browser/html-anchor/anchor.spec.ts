@@ -1,0 +1,308 @@
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, test } from "@playwright/test"
+import { startService } from "../../src/browser/service.ts"
+import {
+  closeEdges,
+  drawnBoxes,
+  expectBadgesInFrame,
+  expectFrameInCard,
+  expectRowClipped,
+  expectRowClearOfBar,
+  expectSolidBoxOn,
+  fixedBoxId,
+  isServeLine,
+  missingBadge,
+  recentreRow,
+  rectOf,
+  removeRow,
+  restoreRow,
+  scrollRowClearOfBar,
+} from "./marks.ts"
+
+const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
+const scrollShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-scroll.png", import.meta.url))
+const missingShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-missing.png", import.meta.url))
+
+test.use({ deviceScaleFactor: 1 })
+
+test("follows the anchored twentieth row through scrolling, reflow, removal and restore", async ({ page }) => {
+  const service = await startService("packages/mark-engine/test/html-anchor/serve.ts")
+  try {
+    if (!isServeLine(service.line)) {
+      throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
+    }
+    const { url, token } = service.line
+    await page.route(`${url}/probe/**`, (route) => {
+      const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
+      return route.fulfill({ path: join(suiteFolder, name) })
+    })
+    await page.setViewportSize({ width: 1400, height: 1300 })
+    await page.goto(`${url}/probe/index.html?pick=1&token=${encodeURIComponent(token)}`)
+
+    const frameElement = await page.locator("#keret").elementHandle()
+    const frame = await frameElement.contentFrame()
+    if (!frame) throw new Error("no content frame")
+    const session = await page.context().newCDPSession(page)
+
+    const centerOf = (selector: string): Promise<{ x: number; y: number }> =>
+      frame.evaluate((target) => {
+        const element = document.querySelector(target)
+        if (!(element instanceof HTMLElement)) throw new Error(`no element: ${target}`)
+        const rect = element.getBoundingClientRect()
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      }, selector)
+
+    const frameOrigin = async (): Promise<{ x: number; y: number }> => {
+      const box = await page.locator("#keret").boundingBox()
+      if (!box) throw new Error("no frame box")
+      return { x: box.x, y: box.y }
+    }
+
+    const scrollDocument = (top: number) =>
+      frame.evaluate((target) => {
+        window.scrollTo(0, target)
+      }, top)
+
+    const scrollBox = (offset: number) =>
+      frame.evaluate((delta) => {
+        const box = document.getElementById("doboz")
+        if (!(box instanceof HTMLElement)) throw new Error("no box")
+        box.scrollTop += delta
+      }, offset)
+
+    const expectRowToClip = async (): Promise<void> => {
+      const previousFixedBoxId = await fixedBoxId(session)
+      await recentreRow(frame, 320)
+      const outside = await frame.evaluate(() => {
+        const box = document.getElementById("doboz")
+        const row = document.getElementById("sor-20")
+        if (!(box instanceof HTMLElement) || !(row instanceof HTMLElement)) {
+          throw new Error("no box or row")
+        }
+        const boxRect = box.getBoundingClientRect()
+        const rowRect = row.getBoundingClientRect()
+        return rowRect.bottom <= boxRect.top || rowRect.top >= boxRect.bottom
+      })
+      expect(outside).toBe(true)
+      await expectRowClipped(session, previousFixedBoxId)
+      await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(1)
+      await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+    }
+
+    await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(0)
+    await page.locator("#kijeloles").click()
+    await frame.locator("#sor-20").click()
+    await expect(page.locator("#piszkozat")).toHaveText("#sor-20")
+    await page.locator("#kijeloles").click()
+    await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(1)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expectSolidBoxOn(frame, session, "#fejlec")
+    await expectSolidBoxOn(frame, session, "#ragados")
+    await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
+    expect((await rectOf(frame, "#vago")).height).toBeLessThan((await rectOf(frame, "#kilogo")).height)
+    await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+
+    const documentScroll = await frame.evaluate(() => window.scrollY)
+    await scrollDocument(200)
+    await expect.poll(() => frame.evaluate(() => window.scrollY)).not.toBe(documentScroll)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    const boxScroll = await frame.locator("#doboz").evaluate((element) => element.scrollTop)
+    await scrollBox(60)
+    await expect.poll(() => frame.locator("#doboz").evaluate((element) => element.scrollTop)).not.toBe(boxScroll)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expectSolidBoxOn(frame, session, "#fejlec")
+    await expectSolidBoxOn(frame, session, "#ragados")
+    await scrollRowClearOfBar(frame, 40)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expectRowClearOfBar(frame)
+    await expectFrameInCard(page)
+    await expectBadgesInFrame(frame, session)
+    await page.screenshot({ path: scrollShot })
+
+    await removeRow(frame)
+    await expect(missingBadge(page, "Huszadik sor")).toBeVisible()
+    await expect.poll(
+      async () => (await drawnBoxes(session)).filter((box) => !box.dashed).length,
+      { message: "az eltávolított sor rajza nem tűnt el" },
+    ).toBe(3)
+    await expectSolidBoxOn(frame, session, "#fejlec")
+    await expectSolidBoxOn(frame, session, "#ragados")
+    await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
+    await expectFrameInCard(page)
+    await expectBadgesInFrame(frame, session)
+    const missingBadgeBox = await missingBadge(page, "Huszadik sor").boundingBox()
+    expect(missingBadgeBox).not.toBeNull()
+    if (missingBadgeBox) {
+      expect(missingBadgeBox.x + missingBadgeBox.width).toBeLessThanOrEqual(1400)
+      expect(missingBadgeBox.y + missingBadgeBox.height).toBeLessThanOrEqual(1300)
+    }
+    await page.screenshot({ path: missingShot })
+    await restoreRow(frame)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+
+    const shortHeight = (await rectOf(frame, "#sor-20")).height
+    await page.locator("#keret").evaluate((element, width) => {
+      element.style.width = width
+    }, "520px")
+    await expect.poll(async () => (await rectOf(frame, "#sor-20")).height, {
+      message: "az átrendeződés nem történt meg",
+    }).toBeGreaterThan(shortHeight)
+    await recentreRow(frame, 120)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expectSolidBoxOn(frame, session, "#fejlec")
+    await expectSolidBoxOn(frame, session, "#ragados")
+    await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
+
+    await expectRowToClip()
+    await recentreRow(frame, 120)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+
+    const originalHeight = (await rectOf(frame, "#sor-20")).height
+    await frame.evaluate(() => {
+      const row = document.getElementById("sor-20")
+      if (!(row instanceof HTMLElement)) throw new Error("no row")
+      const text = row.firstChild
+      if (!(text instanceof Text)) throw new Error("no row text")
+      text.data = "Huszadik sor másképp, csak a szöveg változott. ".repeat(5)
+    })
+    expect((await rectOf(frame, "#sor-20")).height).toBeGreaterThan(originalHeight)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+    await expectRowToClip()
+    await recentreRow(frame, 120)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await removeRow(frame)
+    await expect(missingBadge(page, "Huszadik sor")).toBeVisible()
+    await restoreRow(frame)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
+
+    // The host needs room below the frame and a list that remains readable there.
+    const scrollLayout = await page.addStyleTag({ content: `
+      main { padding-bottom: 100vh }
+      .panel > section:first-child { position: fixed; top: 16px; width: 360px }
+      .panel > section:nth-child(2) { grid-column: 2 }
+    ` })
+    const hostFrame = page.locator("#keret")
+    const hostScroll = await page.evaluate(() => window.scrollY)
+    const frameOutsideHost = () => hostFrame.evaluate((element) => element.getBoundingClientRect().bottom <= 0)
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    })
+    await expect.poll(frameOutsideHost).toBe(true)
+    await removeRow(frame)
+    const badge = missingBadge(page, "Huszadik sor")
+    await expect(badge).toHaveText("Most nem látszik")
+    await expect(badge).toBeInViewport()
+    expect(await frameOutsideHost()).toBe(true)
+    await restoreRow(frame)
+    await page.evaluate((top) => {
+      window.scrollTo(0, top)
+    }, hostScroll)
+    await expect(hostFrame).toBeInViewport()
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expect(badge).toBeHidden()
+    await scrollLayout.evaluate((style) => {
+      style.parentNode?.removeChild(style)
+    })
+
+    await page.locator("#kijeloles").click()
+    const origin = await frameOrigin()
+    const dragRectOf = (start: { x: number; y: number }, end: { x: number; y: number }) => ({
+      left: Math.min(start.x, end.x) - origin.x,
+      top: Math.min(start.y, end.y) - origin.y,
+      width: Math.abs(start.x - end.x),
+      height: Math.abs(start.y - end.y),
+    })
+    const dragHasBox = async (rect: { left: number; top: number; width: number; height: number }) =>
+      (await drawnBoxes(session)).some((box) => box.dashed && closeEdges(box, rect))
+
+    const innerStart = { x: Math.round(origin.x + 250), y: Math.round(origin.y + 400) }
+    const innerEnd = { x: Math.round(origin.x + 320), y: Math.round(origin.y + 500) }
+    const innerRect = dragRectOf(innerStart, innerEnd)
+    await page.mouse.move(innerStart.x, innerStart.y)
+    await page.mouse.down()
+    await page.mouse.move(innerEnd.x, innerEnd.y)
+    await expect.poll(() => dragHasBox(innerRect), {
+      message: "a húzás közbeni piszkozat nem rajzolódott ki",
+    }).toBe(true)
+
+    const captured = await frame.evaluate(() => {
+      for (let id = 1; id <= 10; id += 1) {
+        if (document.documentElement.hasPointerCapture(id)) {
+          document.documentElement.releasePointerCapture(id)
+          return id
+        }
+      }
+      return 0
+    })
+    expect(captured).toBeGreaterThan(0)
+    const afterCancel = { x: innerEnd.x + 2, y: innerEnd.y + 2 }
+    await page.mouse.move(afterCancel.x, afterCancel.y)
+    await expect.poll(() => dragHasBox(innerRect), {
+      message: "a megszakított húzás piszkozata rajzolódva maradt",
+    }).toBe(false)
+    await page.mouse.up()
+    await expect(page.locator("#piszkozat")).toHaveText("nincs")
+    const hoverRect = await frame.evaluate(
+      (point) => {
+        const element = document.elementFromPoint(point.x, point.y)
+        if (!(element instanceof HTMLElement)) throw new Error("no element under the pointer")
+        const rect = element.getBoundingClientRect()
+        return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+      },
+      { x: afterCancel.x - origin.x, y: afterCancel.y - origin.y },
+    )
+    await expect.poll(async () => {
+      const dashed = (await drawnBoxes(session)).filter((box) => box.dashed)
+      const first = dashed[0]
+      return dashed.length === 1 && first !== undefined && closeEdges(first, hoverRect)
+    }, {
+      message: "a megszakított húzás után nem csak a lebegő körvonal maradt",
+    }).toBe(true)
+
+    const pressPoint = { x: Math.round(origin.x + 250), y: Math.round(origin.y + 600) }
+    const outsidePoint = { x: 200, y: 700 }
+    const outsideRect = dragRectOf(pressPoint, outsidePoint)
+    await page.mouse.move(pressPoint.x, pressPoint.y)
+    await page.mouse.down()
+    await page.mouse.move(outsidePoint.x, outsidePoint.y)
+    await page.mouse.up()
+    await expect(page.locator("#piszkozat")).not.toHaveText("nincs")
+    await expect.poll(() => dragHasBox(outsideRect), {
+      message: "a kereten kívül elengedett piszkozat rajzolódva maradt",
+    }).toBe(false)
+    const bodyRect = await rectOf(frame, "body")
+    await expect.poll(async () => {
+      const dashed = (await drawnBoxes(session)).filter((box) => box.dashed)
+      const first = dashed[0]
+      return dashed.length === 1 && first !== undefined && closeEdges(first, bodyRect)
+    }, {
+      message: "a kereten kívüli elengedés után nem a lebegő körvonal maradt",
+    }).toBe(true)
+
+    const back = await centerOf("#fejlec")
+    await page.mouse.move(Math.round(origin.x + back.x), Math.round(origin.y + back.y))
+    const backRect = await rectOf(frame, "#fejlec")
+    await expect.poll(async () => {
+      const dashed = (await drawnBoxes(session)).filter((box) => box.dashed)
+      const first = dashed[0]
+      return dashed.length === 1 && first !== undefined && closeEdges(first, backRect)
+    }, {
+      message: "gomb nélküli visszatérés után rajzolt piszkozat maradt",
+    }).toBe(true)
+
+    await page.locator("#kijeloles").click()
+    await expect.poll(async () => (await drawnBoxes(session)).filter((box) => box.dashed).length, {
+      message: "a kijelölés kikapcsolása után körvonal maradt",
+    }).toBe(0)
+    await expectSolidBoxOn(frame, session, "#sor-20")
+    await expectSolidBoxOn(frame, session, "#fejlec")
+    await expectSolidBoxOn(frame, session, "#ragados")
+    await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
+  } finally {
+    await service.stop()
+  }
+})

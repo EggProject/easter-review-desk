@@ -114,6 +114,9 @@
     },
     "packages/mark-engine": {
       "name": "@easter-review-desk-mcp/mark-engine",
+      "dependencies": {
+        "@easter-review-desk-mcp/contract": "workspace:*",
+      },
       "devDependencies": {
         "@effect/vitest": "4.2.1",
         "@types/node": "26.6.12",

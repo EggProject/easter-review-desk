@@ -25,9 +25,9 @@ the live-page part of the extension.
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
-
-- `src/`
+- `src/anchor.ts`
+- `src/frame-marks.ts`
+- `src/width.ts`
 - `test/`
 
 ## Entry points
