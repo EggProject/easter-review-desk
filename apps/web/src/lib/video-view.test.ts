@@ -37,15 +37,15 @@ it("formats minutes and two-digit seconds, rounds down to tenths and clamps inva
 })
 
 it("steps by one frame at 30 fps and clamps at zero, duration and invalid numbers", () => {
-  expect(stepTime(1.01, 1, 8)).toBeCloseTo(1.01 + 1 / 30)
-  expect(stepTime(1.01, -1, 8)).toBeCloseTo(1.01 - 1 / 30)
+  expect(stepTime(1.01, 1, 8)).toBeCloseTo(1.01 + 1 / 30, 4)
+  expect(stepTime(1.01, -1, 8)).toBeCloseTo(1.01 - 1 / 30, 4)
   expect(stepTime(0, -1, 8)).toBe(0)
   expect(stepTime(0.01, -1, 8)).toBe(0)
   expect(stepTime(8, 1, 8)).toBe(8)
   expect(stepTime(7.99, 1, 8)).toBe(8)
   expect(stepTime(0, 1, 0)).toBe(0)
   expect(stepTime(1, 1, Number.NaN)).toBe(0)
-  expect(stepTime(Number.NaN, 1, 8)).toBeCloseTo(1 / 30)
+  expect(stepTime(Number.NaN, 1, 8)).toBeCloseTo(1 / 30, 4)
 })
 
 it("sorts timed markers without changing the original order", () => {

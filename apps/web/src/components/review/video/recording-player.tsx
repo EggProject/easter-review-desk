@@ -17,24 +17,34 @@ const { I18nProvider } = createI18n()
 
 const FALLBACK_FRAME_DURATION = 1 / 30
 
+export interface PresentedFrame {
+  readonly mediaTime: number
+  readonly frameDuration: number
+}
+
 interface FrameClock {
   mediaTime: number | null
   frameDuration: number | null
   previous: { mediaTime: number; presentedFrames: number } | null
 }
 
-export function RecordingPlayer(
-  props: Pick<
-    ComponentProps<typeof MediaPlayerVideo>,
-    "src" | "onLoadedMetadata" | "onTimeUpdate" | "onSeeked"
-  >
-) {
+export function RecordingPlayer({
+  onPresentedFrame,
+  ...props
+}: Pick<
+  ComponentProps<typeof MediaPlayerVideo>,
+  "src" | "onLoadedMetadata" | "onTimeUpdate" | "onSeeked"
+> & {
+  onPresentedFrame?: (frame: PresentedFrame) => void
+}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const clockRef = useRef<FrameClock>({
     mediaTime: null,
     frameDuration: null,
     previous: null,
   })
+  const onPresentedFrameRef = useRef(onPresentedFrame)
+  onPresentedFrameRef.current = onPresentedFrame
 
   // The media player can miss the presented frame of a paused seek, so the recording keeps its own.
   useEffect(() => {
@@ -67,6 +77,10 @@ export function RecordingPlayer(
           presentedFrames: frame.presentedFrames,
         }
         clock.mediaTime = frame.mediaTime
+        onPresentedFrameRef.current?.({
+          mediaTime: frame.mediaTime,
+          frameDuration: clock.frameDuration ?? FALLBACK_FRAME_DURATION,
+        })
         watch()
       })
     }
@@ -121,6 +135,8 @@ export function RecordingPlayer(
       mediaTime !== null && Math.abs(currentTime - mediaTime) < frameDuration
         ? mediaTime + frameDuration * (direction > 0 ? 1.5 : -0.5)
         : currentTime + frameDuration * direction
+    // Each presented frame guides one step only, so a quick next press continues from the target.
+    clock.mediaTime = null
     video.currentTime = Math.min(Math.max(time, 0), video.duration)
   }
 

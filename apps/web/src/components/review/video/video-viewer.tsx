@@ -22,7 +22,7 @@ import {
   timeMarkers,
   type VideoReview,
 } from "@/lib/video-view"
-import { RecordingPlayer } from "./recording-player"
+import { RecordingPlayer, type PresentedFrame } from "./recording-player"
 import {
   VideoMarkerEditor,
   type NewVideoMarker,
@@ -93,6 +93,56 @@ function useRecording() {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const presentedFrame = useRef<PresentedFrame | null>(null)
+  const frameWaiters = useRef<Array<() => void>>([])
+
+  function onPresentedFrame(frame: PresentedFrame) {
+    presentedFrame.current = frame
+    const waiters = frameWaiters.current
+    frameWaiters.current = []
+    for (const wake of waiters) wake()
+  }
+
+  function waitForPresentedFrame(
+    video: HTMLVideoElement,
+    target: number
+  ): Promise<boolean> {
+    const matches = () => {
+      const frame = presentedFrame.current
+      return (
+        frame !== null &&
+        Math.abs(frame.mediaTime - target) < frame.frameDuration + 1e-6
+      )
+    }
+    const aborted = () => !video.paused || video.currentTime !== target
+    return new Promise((resolve) => {
+      let settled = false
+      const finish = (matched: boolean) => {
+        if (settled) return
+        settled = true
+        video.removeEventListener("play", check)
+        resolve(matched)
+      }
+      function check() {
+        if (settled) return
+        if (aborted()) {
+          finish(false)
+          return
+        }
+        if (matches()) {
+          finish(true)
+          return
+        }
+        frameWaiters.current.push(check)
+      }
+      if (matches()) {
+        finish(!aborted())
+        return
+      }
+      video.addEventListener("play", check)
+      frameWaiters.current.push(check)
+    })
+  }
 
   function rememberVideo(event: SyntheticEvent<HTMLVideoElement>) {
     const video = event.currentTarget
@@ -129,11 +179,18 @@ function useRecording() {
     seek(stepTime(video.currentTime, direction, limit))
   }
 
-  function pauseAtCurrentTime(): Promise<number | undefined> {
+  async function pauseAtCurrentTime(): Promise<number | undefined> {
     const video = videoRef.current
-    if (!video) return Promise.resolve(undefined)
+    if (!video) return undefined
     video.pause()
-    return drawable(video).then(() => video.currentTime)
+    const target = video.currentTime
+    const isPausedAtTarget = () =>
+      video.paused && !video.seeking && video.currentTime === target
+    await drawable(video)
+    if (!isPausedAtTarget()) return undefined
+    if (!(await waitForPresentedFrame(video, target))) return undefined
+    if (!isPausedAtTarget()) return undefined
+    return target
   }
 
   return {
@@ -144,6 +201,7 @@ function useRecording() {
     seek,
     step,
     pauseAtCurrentTime,
+    onPresentedFrame,
   }
 }
 
@@ -205,7 +263,16 @@ export function VideoViewer({ review }: { review: VideoReview }) {
   // One collection: the create path appends here, and a refreshed review (an edit
   // or a delete elsewhere) replaces the whole list with the stored truth.
   const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
+  const refreshState = useRef({
+    version: 0,
+    seen: new Map<string, number>(),
+  })
   useEffect(() => {
+    const state = refreshState.current
+    state.version += 1
+    for (const marker of review.markers) {
+      state.seen.set(marker.id, state.version)
+    }
     setMarkers(review.markers)
   }, [review.markers])
   const timedMarkers = timeMarkers({ markers })
@@ -250,13 +317,18 @@ export function VideoViewer({ review }: { review: VideoReview }) {
   async function saveMarker(marker: NewVideoMarker) {
     // A slow save may outlive its draft: its result may close only the draft it was submitted for.
     const submitted = openDraftToken.current
+    const startedAt = refreshState.current.version
     const saved = await postVideoMarker(review.id, marker)
-    // A refresh may already carry the stored mark before its save answer reaches the viewer.
-    setMarkers((current) =>
-      current.some((existing) => existing.id === saved.id)
-        ? current
-        : [...current, saved]
-    )
+    const { seen } = refreshState.current
+    const suppliedByRefresh = (seen.get(saved.id) ?? 0) > startedAt
+    // Once a refresh carried this mark, later refreshes alone decide whether it still exists.
+    if (!suppliedByRefresh) {
+      setMarkers((current) =>
+        current.some((existing) => existing.id === saved.id)
+          ? current
+          : [...current, saved]
+      )
+    }
     if (openDraftToken.current === submitted) closeMarker()
   }
 
@@ -271,6 +343,7 @@ export function VideoViewer({ review }: { review: VideoReview }) {
           onLoadedMetadata={recording.rememberVideo}
           onTimeUpdate={recording.updateTime}
           onSeeked={recording.updateTime}
+          onPresentedFrame={recording.onPresentedFrame}
         />
         {/* While a mark is being made the drawing surface covers the player, so the picture stays on the marked moment. */}
         <PictureMarkOverlay
