@@ -36,6 +36,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 - `src/http/<group>`
 - `src/mcp`
 - `src/extension`
+- `src/frame`
 - `src/openapi`
 - `test/` with the same sub-folders
 - `openapi.json` in the package root

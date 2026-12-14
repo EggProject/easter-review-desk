@@ -9,6 +9,9 @@
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
+  "dependencies": {
+    "@easter-review-desk-mcp/contract": "workspace:*"
+  },
   "devDependencies": {
     "@effect/vitest": "4.2.1",
     "@types/node": "26.6.12",
