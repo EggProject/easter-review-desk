@@ -1664,10 +1664,12 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["review_follow hívás"] --&gt; B{"A tétel létezik?"}
     B --&gt;|nem| X(["Hiba az okkal"])
-    B --&gt;|igen| W{"Vissza lett vonva a tétel?"}
+    B --&gt;|igen| D{"Van döntés az aktuális körről?"}
+    D --&gt;|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])
+    D --&gt;|nem| W{"Vissza lett vonva a tétel?"}
     W --&gt;|igen| V(["Azonnal visszaadja a visszavonást, feladat nélkül"])
-    W --&gt;|nem| C{"Van döntés az aktuális körről vagy az agent utolsó műveleténél újabb tulajdonosi megjegyzés?"}
-    C --&gt;|igen| R(["Azonnal visszaadja a válaszodat, feladat nélkül"])
+    W --&gt;|nem| C{"Az agent utolsó műveleténél újabb tulajdonosi megjegyzés vár?"}
+    C --&gt;|igen| R
     C --&gt;|nem| Q{"A hívás lehet feladat?"}
     Q --&gt;|nem| S(["Azonnal visszaadja: még rád vár"])
     Q --&gt;|igen| T["A meglévő élő feladatot vagy egy új feladatot ad vissza"]
@@ -1683,7 +1685,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Nincs visszaadható válaszod.</td><td>A meglévő dolgozó követést adja vissza, vagy újat indít, ha egyik sem él. A feladat szövege a tétel címe. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Már döntöttél az aktuális körről, vagy a megjegyzésed újabb az agent utolsó műveleténél.</td><td>Feladat nélkül, azonnal visszaadja a válaszodat. A beküldés, az agent megjegyzése vagy jelölése, illetve az új kör számít műveletnek. <span class="src invented">mi találtuk ki</span> A döntés és a váró megjegyzés kézbesítési nyugta nélkül olvasható. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Döntesz, vagy döntés nélkül megjegyzést írsz.</td><td>A feladat lezárul. Az eredménye ugyanaz, amit a <code>review_get</code> ad.</td></tr>
-  <tr><td>Az agent visszavonja a tételt.</td><td>A feladat lezárul azzal, hogy a tétel vissza lett vonva. A visszavont tételt a <code>review_follow</code> korábbi döntés esetén is azonnal <code>{"status":"withdrawn"}</code> eredménnyel adja vissza. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az agent visszavonja a tételt.</td><td>A feladat lezárul azzal, hogy a tétel vissza lett vonva. A visszavont tételt a <code>review_follow</code> azonnal <code>{"status":"withdrawn"}</code> eredménnyel adja vissza. Ha a tételről már van mentett döntés, a döntést adja vissza, mert a döntés mindig azonnal visszajön. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Az agent vagy te leállítod a feladatot a Claude Code-ban.</td><td>A követés megszűnik. A tétel rád vár tovább, a döntésed megmarad, és a <code>review_get</code> kiolvassa. Új <code>review_follow</code> hívással a tétel újra követhető.</td></tr>
   <tr><td>A hívás nem lehet feladat, például egyszeri, nem interaktív futásban.</td><td>Azonnal visszaadja a tétel állását, ahogy a <code>review_get</code>. Soha nem tartja nyitva a hívást.</td></tr>
 </table>
