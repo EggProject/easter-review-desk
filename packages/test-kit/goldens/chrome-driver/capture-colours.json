@@ -1,0 +1,6 @@
+[
+  { "point": "header background", "x": 100, "y": 10, "colour": "#0d9488" },
+  { "point": "page background", "x": 10, "y": 400, "colour": "#f3f4f6" },
+  { "point": "cart row", "x": 880, "y": 200, "colour": "#ffffff" },
+  { "point": "checkout button", "x": 925, "y": 210, "colour": "#65a30d" }
+]
