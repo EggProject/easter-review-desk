@@ -75,17 +75,30 @@ import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
-import { ReviewHtmlScreen, type HtmlReview } from "@/screens/review-html"
+import { ReviewHtmlScreen, type HtmlPaneEntryUrls, type HtmlReview } from "@/screens/review-html"
 
 interface FixtureConfig {
   readonly htmlOrigin: string
+  readonly entryUrlsByReview: Record<string, HtmlPaneEntryUrls>
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function isPaneEntryUrls(value: unknown): value is HtmlPaneEntryUrls {
+  if (!isRecord(value)) return false
+  return Object.entries(value).every(
+    ([key, entry]) =>
+      (key === "a" || key === "b") &&
+      (entry === undefined || typeof entry === "string")
+  )
 }
 
 function isFixtureConfig(value: unknown): value is FixtureConfig {
-  if (typeof value !== "object" || value === null) return false
-  return Object.entries(value).some(
-    ([key, field]) => key === "htmlOrigin" && typeof field === "string"
-  )
+  if (!isRecord(value) || typeof value.htmlOrigin !== "string") return false
+  if (!isRecord(value.entryUrlsByReview)) return false
+  return Object.values(value.entryUrlsByReview).every(isPaneEntryUrls)
 }
 
 function StandInUpperPanel() {
@@ -131,15 +144,48 @@ function isHtmlReview(
   return review?.kind === "html"
 }
 
-function FixtureShell({ htmlOrigin }: { htmlOrigin: string }) {
+function entryUrlsForMode(
+  review: HtmlReview,
+  configured: HtmlPaneEntryUrls,
+  mode: string | null
+): HtmlPaneEntryUrls {
+  const firstPane = review.panes[0]
+  if (mode === "media" && firstPane) {
+    return { a: firstPane.bundle.files[firstPane.bundle.entry] }
+  }
+  if (mode === "desk" && firstPane) {
+    const round = review.rounds.at(-1)?.n ?? 1
+    return {
+      a: window.location.origin + "/html/" + encodeURIComponent(review.id) + "/" + String(round) + "/" + firstPane.bundle.entry,
+    }
+  }
+  if (mode === "wrong-route" && firstPane) {
+    const base = configured.a
+    if (base) {
+      const origin = new URL(base).origin
+      return { a: origin + "/api/media/" + firstPane.bundle.entry }
+    }
+  }
+  return configured
+}
+
+function FixtureShell({ config }: { config: FixtureConfig }) {
   const { state, openScreen } = useDesk()
-  const useRealTabs =
-    new URLSearchParams(window.location.search).get("panel") === "tabs"
+  const params = new URLSearchParams(window.location.search)
+  const useRealTabs = params.get("panel") === "tabs"
+  const entryMode = params.get("entry")
   const activeReview =
     state.screen.name === "review"
       ? state.reviews.find((review) => review.id === state.screen.reviewId)
       : undefined
   const htmlReview = isHtmlReview(activeReview) ? activeReview : undefined
+  const entryUrls = htmlReview
+    ? entryUrlsForMode(
+        htmlReview,
+        config.entryUrlsByReview[htmlReview.id] ?? {},
+        entryMode
+      )
+    : {}
 
   return (
     <SidebarProvider>
@@ -158,7 +204,8 @@ function FixtureShell({ htmlOrigin }: { htmlOrigin: string }) {
             {htmlReview ? (
               <ReviewHtmlScreen
                 review={htmlReview}
-                htmlOrigin={htmlOrigin}
+                htmlOrigin={config.htmlOrigin}
+                entryUrls={entryUrls}
                 panel={useRealTabs ? undefined : <StandInUpperPanel />}
                 lowerContent={<StandInLowerPanel />}
               />
@@ -191,7 +238,7 @@ function FixtureShell({ htmlOrigin }: { htmlOrigin: string }) {
 
 export function FixtureRoot() {
   const [initialState, setInitialState] = useState<DeskState>()
-  const [htmlOrigin, setHtmlOrigin] = useState<string>()
+  const [config, setConfig] = useState<FixtureConfig>()
   const [error, setError] = useState<string>()
 
   useEffect(() => {
@@ -209,7 +256,7 @@ export function FixtureRoot() {
         if (!isFixtureConfig(value)) {
           throw new Error("Invalid HTML fixture config")
         }
-        if (active) setHtmlOrigin(value.htmlOrigin)
+        if (active) setConfig(value)
       })
       .catch((cause: unknown) => {
         if (active) {
@@ -228,7 +275,7 @@ export function FixtureRoot() {
       </p>
     )
   }
-  if (!initialState || htmlOrigin === undefined) return null
+  if (!initialState || config === undefined) return null
 
   return (
     <DeskProvider initialState={initialState}>
@@ -236,7 +283,7 @@ export function FixtureRoot() {
         <Toaster>
           <LeaveGuardProvider>
             <InboxFilterProvider>
-              <FixtureShell htmlOrigin={htmlOrigin} />
+              <FixtureShell config={config} />
             </InboxFilterProvider>
           </LeaveGuardProvider>
         </Toaster>

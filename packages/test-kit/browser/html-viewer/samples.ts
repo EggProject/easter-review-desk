@@ -72,25 +72,6 @@ export function buildStoredZip(files: readonly BundleFile[]): Uint8Array {
   return Buffer.concat([...locals, ...centrals, end])
 }
 
-export function readStoredZip(archive: Uint8Array): Map<string, Uint8Array> {
-  const buffer = Buffer.from(archive)
-  const entries = new Map<string, Uint8Array>()
-  let offset = 0
-  while (offset + 30 <= buffer.length) {
-    const signature = buffer.readUInt32LE(offset)
-    if (signature !== 0x04034b50) break
-    const packedSize = buffer.readUInt32LE(offset + 18)
-    const nameLength = buffer.readUInt16LE(offset + 26)
-    const extraLength = buffer.readUInt16LE(offset + 28)
-    const nameStart = offset + 30
-    const dataStart = nameStart + nameLength + extraLength
-    const name = buffer.subarray(nameStart, nameStart + nameLength).toString("utf8")
-    entries.set(name, new Uint8Array(buffer.subarray(dataStart, dataStart + packedSize)))
-    offset = dataStart + packedSize
-  }
-  return entries
-}
-
 const ordersCss = `* { box-sizing: border-box; }
 body {
   margin: 0;

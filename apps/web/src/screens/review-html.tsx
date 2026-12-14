@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "cn"
 import { HtmlBadge } from "@/components/review/html/html-badge"
-import { HtmlFrame } from "@/components/review/html/html-frame"
+import { HtmlFrame, resolveHtmlEntryUrl } from "@/components/review/html/html-frame"
 import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
 import { ReviewFrame } from "@/components/review/review-frame"
@@ -14,6 +14,7 @@ import type { Review } from "@/lib/types"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 
 export type HtmlReview = Extract<Review, { kind: "html" }>
+export type HtmlPaneEntryUrls = Readonly<Partial<Record<HtmlPane["id"], string>>>
 
 function mergedWidths(panes: readonly HtmlPane[]): number[] {
   return [...new Set(panes.flatMap(({ bundle }) => bundle.widths))]
@@ -24,11 +25,11 @@ function mergedWidths(panes: readonly HtmlPane[]): number[] {
 function HtmlPaneView({
   pane,
   width,
-  htmlOrigin,
+  src,
 }: {
   pane: HtmlPane
   width: number | "fit"
-  htmlOrigin?: string
+  src: string | undefined
 }) {
   return (
     <div
@@ -39,18 +40,9 @@ function HtmlPaneView({
       <div className="flex flex-wrap items-center gap-2">
         <h2>{pane.label}</h2>
         <HtmlBadge bundle={pane.bundle} />
-        <OpenInTabButton
-          bundle={pane.bundle}
-          label={pane.label}
-          htmlOrigin={htmlOrigin}
-        />
+        <OpenInTabButton src={src} label={pane.label} />
       </div>
-      <HtmlFrame
-        bundle={pane.bundle}
-        title={pane.label}
-        width={width}
-        htmlOrigin={htmlOrigin}
-      />
+      <HtmlFrame src={src} title={pane.label} width={width} />
     </div>
   )
 }
@@ -58,10 +50,12 @@ function HtmlPaneView({
 function HtmlViewer({
   review,
   htmlOrigin,
+  entryUrls,
   lowerContent,
 }: {
   review: HtmlReview
-  htmlOrigin?: string
+  htmlOrigin: string
+  entryUrls: HtmlPaneEntryUrls
   lowerContent?: ReactNode
 }) {
   const [width, setWidth] = useState<number | "fit">("fit")
@@ -70,6 +64,7 @@ function HtmlViewer({
   const lowerPanel = useLowerPanel()
   const widths = mergedWidths(review.panes)
   const isSideBySide = wide && review.panes.length === 2 && !stacked
+  const latestRound = review.rounds.at(-1)?.n
 
   return (
     <div
@@ -102,7 +97,13 @@ function HtmlViewer({
             key={pane.id}
             pane={pane}
             width={width}
-            htmlOrigin={htmlOrigin}
+            src={resolveHtmlEntryUrl({
+              entryUrl: entryUrls[pane.id],
+              htmlOrigin,
+              reviewId: review.id,
+              round: latestRound,
+              bundle: pane.bundle,
+            })}
           />
         ))}
       </div>
@@ -126,11 +127,13 @@ function HtmlViewer({
 export function ReviewHtmlScreen({
   review,
   htmlOrigin,
+  entryUrls,
   panel,
   lowerContent,
 }: {
   review: HtmlReview
-  htmlOrigin?: string
+  htmlOrigin: string
+  entryUrls: HtmlPaneEntryUrls
   panel?: ReactNode
   lowerContent?: ReactNode
 }) {
@@ -144,6 +147,7 @@ export function ReviewHtmlScreen({
         key={review.id}
         review={review}
         htmlOrigin={htmlOrigin}
+        entryUrls={entryUrls}
         lowerContent={lowerContent}
       />
     </ReviewFrame>

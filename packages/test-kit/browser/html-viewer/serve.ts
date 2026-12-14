@@ -1,19 +1,19 @@
 import { execFileSync } from "node:child_process"
 import { rmSync } from "node:fs"
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises"
+import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { extname, join } from "node:path"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { startService, type StartedService } from "../../src/browser/service.ts"
 import { writeFixtureProject } from "./fixture-source.ts"
-import { buildStoredZip, readStoredZip, SAMPLE_SPECS, type SampleBundleSpec } from "./samples.ts"
+import { buildStoredZip, SAMPLE_SPECS, type SampleBundleSpec } from "./samples.ts"
 
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "html-viewer-fixture-"))
-const zipFolder = join(tmpRoot, "zips")
-await mkdir(zipFolder, { recursive: true })
 const outDir = await writeFixtureProject(tmpRoot, webFolder)
 
 const servers: Array<ReturnType<typeof Bun.serve>> = []
+let htmlService: StartedService | undefined
 let stopped = false
 
 function stop() {
@@ -22,6 +22,7 @@ function stop() {
   for (const server of servers) {
     void server.stop(true)
   }
+  void htmlService?.stop()
   rmSync(tmpRoot, { recursive: true, force: true })
 }
 process.on("exit", stop)
@@ -34,84 +35,136 @@ process.on("SIGINT", () => {
   process.exit(0)
 })
 
-execFileSync(
-  process.execPath,
-  [
-    join(webFolder, "node_modules/vite/bin/vite.js"),
-    "build",
-    "--config",
-    join(tmpRoot, "vite.config.mts"),
-    "--outDir",
-    outDir,
-    "--emptyOutDir",
-  ],
-  { cwd: webFolder, stdio: ["ignore", 2, 2] }
-)
-
-const storedArchives = new Map<string, Map<string, Uint8Array>>()
-for (const spec of SAMPLE_SPECS) {
-  const allFiles = spec.panes.flatMap((pane) => pane.files)
-  const zipBytes = buildStoredZip(allFiles)
-  const zipPath = join(zipFolder, `${spec.reviewId}.zip`)
-  await writeFile(zipPath, zipBytes)
-  const loaded = await readFile(zipPath)
-  storedArchives.set(`${spec.reviewId}/1`, readStoredZip(loaded))
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-const MIME_BY_EXT: Record<string, string> = {
-  ".html": "text/html;charset=utf-8",
-  ".css": "text/css;charset=utf-8",
-  ".js": "application/javascript;charset=utf-8",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".txt": "text/plain;charset=utf-8",
+function isHtmlServiceLine(value: unknown): value is { desk: string; entry: string } {
+  return (
+    isRecord(value) &&
+    typeof value.desk === "string" &&
+    typeof value.entry === "string"
+  )
 }
 
-function contentTypeFor(path: string): string {
-  return MIME_BY_EXT[extname(path).toLowerCase()] ?? "application/octet-stream"
+function isUploadResponse(value: unknown): value is { reviewId: string; round: number } {
+  return (
+    isRecord(value) &&
+    typeof value.reviewId === "string" &&
+    typeof value.round === "number"
+  )
 }
 
-const htmlServer = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
-  fetch: (request) => {
-    if (request.method !== "GET") {
-      return new Response(null, { status: 405 })
-    }
-    const url = new URL(request.url)
-    const match = /^\/html\/([^/]+)\/([1-9]\d*)\/(.+)$/.exec(url.pathname)
-    if (match === null) {
-      return new Response(null, { status: 404 })
-    }
-    const reviewId = match[1]
-    const round = match[2]
-    const rawPath = match[3]
-    if (reviewId === undefined || round === undefined || rawPath === undefined) {
-      return new Response(null, { status: 404 })
-    }
-    const path = decodeURIComponent(rawPath)
-    if (path.includes("..")) {
-      return new Response(null, { status: 404 })
-    }
-    const archive = storedArchives.get(`${reviewId}/${round}`)
-    const bytes = archive?.get(path)
-    if (bytes === undefined) {
-      return new Response(null, { status: 404 })
-    }
-    return new Response(Buffer.from(bytes), {
-      headers: {
-        "content-type": contentTypeFor(path),
-        "content-security-policy": "sandbox allow-scripts",
-        "cache-control": "no-store",
-        "x-content-type-options": "nosniff",
-        vary: "Sec-Fetch-Dest",
-      },
-    })
-  },
-})
-servers.push(htmlServer)
+interface StoredMediaFile {
+  readonly path: string
+  readonly name: string
+  readonly hash: string
+}
 
-const htmlOrigin = htmlServer.url.origin
+interface StoredHtmlState {
+  readonly label: string
+  readonly folder: string
+  readonly entry: string
+}
+
+interface StoredRound {
+  readonly n: number
+  readonly at: string
+  readonly summary: string
+}
+
+interface StoredHtmlReview {
+  readonly id: string
+  readonly title: string
+  readonly question: string
+  readonly issueKey: string
+  readonly sessionId: string
+  readonly page: string
+  readonly tags: readonly string[]
+  readonly status: string
+  readonly n: number
+  readonly at: string
+  readonly summary: string
+  readonly html: {
+    readonly flavor: "mockup" | "prototype"
+    readonly widths: readonly number[]
+    readonly states: readonly StoredHtmlState[]
+  }
+  readonly media: {
+    readonly files: readonly StoredMediaFile[]
+  }
+  readonly rounds: readonly StoredRound[]
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string")
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "number")
+}
+
+function isStoredMediaFile(value: unknown): value is StoredMediaFile {
+  return (
+    isRecord(value) &&
+    typeof value.path === "string" &&
+    typeof value.name === "string" &&
+    typeof value.hash === "string"
+  )
+}
+
+function isStoredHtmlState(value: unknown): value is StoredHtmlState {
+  return (
+    isRecord(value) &&
+    typeof value.label === "string" &&
+    typeof value.folder === "string" &&
+    typeof value.entry === "string"
+  )
+}
+
+function isStoredRound(value: unknown): value is StoredRound {
+  return (
+    isRecord(value) &&
+    typeof value.n === "number" &&
+    typeof value.at === "string" &&
+    typeof value.summary === "string"
+  )
+}
+
+function isStoredHtmlReview(value: unknown): value is StoredHtmlReview {
+  if (!isRecord(value)) return false
+  if (
+    typeof value.id !== "string" ||
+    typeof value.title !== "string" ||
+    typeof value.question !== "string" ||
+    typeof value.issueKey !== "string" ||
+    typeof value.sessionId !== "string" ||
+    typeof value.page !== "string" ||
+    !isStringArray(value.tags) ||
+    typeof value.status !== "string" ||
+    typeof value.n !== "number" ||
+    typeof value.at !== "string" ||
+    typeof value.summary !== "string"
+  ) {
+    return false
+  }
+  if (!isRecord(value.html) || !isRecord(value.media) || !Array.isArray(value.rounds)) {
+    return false
+  }
+  const flavor = value.html.flavor
+  if (flavor !== "mockup" && flavor !== "prototype") return false
+  if (
+    !isNumberArray(value.html.widths) ||
+    !Array.isArray(value.html.states) ||
+    !value.html.states.every(isStoredHtmlState)
+  ) {
+    return false
+  }
+  if (!Array.isArray(value.media.files) || !value.media.files.every(isStoredMediaFile)) {
+    return false
+  }
+  return value.rounds.every(isStoredRound)
+}
 
 interface RawSnapshot {
   reviews: Record<string, unknown>[]
@@ -120,60 +173,183 @@ interface RawSnapshot {
 
 function isRawSnapshot(value: unknown): value is RawSnapshot {
   return (
-    typeof value === "object" &&
-    value !== null &&
+    isRecord(value) &&
     "reviews" in value &&
-    Array.isArray(value.reviews)
+    Array.isArray(value.reviews) &&
+    value.reviews.every(isRecord)
   )
 }
 
-function reviewFromSpec(spec: SampleBundleSpec): Record<string, unknown> {
-  return {
-    id: spec.reviewId,
-    title: spec.title,
-    question: spec.question,
-    issueKey: "SHOP-101",
-    sessionId: "s-w27",
-    page: "Rendelések",
-    tags: ["html", spec.flavor],
-    status: "waiting-user",
-    createdAt: "2026-12-11T20:15:00.000Z",
-    rounds: [
-      {
-        n: 1,
-        at: "2026-12-11T20:15:00.000Z",
-        summary: spec.title,
-      },
-    ],
-    options: [],
-    markers: [],
-    comments: [],
-    kind: "html",
-    panes: spec.panes.map((pane) => {
-      const prefix =
-        pane.folder === "" || pane.folder === "."
-          ? ""
-          : `${pane.folder.replace(/\/+$/, "")}/`
-      return {
-        id: pane.id,
-        label: pane.label,
-        bundle: {
-          id: `${spec.reviewId}-${pane.id}`,
-          flavor: spec.flavor,
+function normalizeFolderPrefix(folder: string): string {
+  return folder === "" || folder === "." ? "" : `${folder.replace(/\/+$/, "")}/`
+}
+
+async function uploadSpec(
+  deskOrigin: string,
+  spec: SampleBundleSpec
+): Promise<StoredHtmlReview> {
+  const allFiles = spec.panes.flatMap((pane) => pane.files)
+  const zipBytes = buildStoredZip(allFiles)
+  const body = new FormData()
+  body.set(
+    "meta",
+    JSON.stringify({
+      sessionId: "s-w27",
+      title: spec.title,
+      question: spec.question,
+      kind: "html",
+      issueKey: "SHOP-101",
+      page: "Rendelések",
+      tags: ["html", spec.flavor],
+      html: {
+        flavor: spec.flavor,
+        widths: [...spec.widths],
+        states: spec.panes.map((pane) => ({
+          label: pane.label,
+          folder: pane.folder,
           entry: pane.entry,
-          files: Object.fromEntries(
-            pane.files.map((file) => {
-              const rel = file.path.startsWith(prefix)
-                ? file.path.slice(prefix.length)
-                : file.path
-              return [rel, `/html/${spec.reviewId}/1/${file.path}`]
-            })
-          ),
-          widths: [...spec.widths],
-        },
-      }
-    }),
+        })),
+      },
+    })
+  )
+  body.append(
+    "file",
+    new Blob([Buffer.from(zipBytes)], { type: "application/zip" }),
+    `${spec.reviewId}.zip`
+  )
+
+  const uploadResponse = await fetch(new URL("/api/reviews/", deskOrigin), {
+    method: "POST",
+    headers: { "x-review-desk": "1" },
+    body,
+  })
+  const uploadResult: unknown = await uploadResponse.json()
+  if (!uploadResponse.ok || !isUploadResponse(uploadResult)) {
+    throw new Error(
+      `Failed HTML bundle upload for ${spec.reviewId}: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`
+    )
   }
+
+  const stateResponse = await fetch(
+    new URL(`/fixture/state/${encodeURIComponent(uploadResult.reviewId)}`, deskOrigin)
+  )
+  const stateResult: unknown = await stateResponse.json()
+  if (!stateResponse.ok || !isStoredHtmlReview(stateResult)) {
+    throw new Error(
+      `Failed stored state read for ${uploadResult.reviewId}: ${String(stateResponse.status)}`
+    )
+  }
+  return stateResult
+}
+
+function snapshotReviewFromStored(
+  stored: StoredHtmlReview,
+  htmlOrigin: string
+): {
+  review: Record<string, unknown>
+  entryUrls: Partial<Record<"a" | "b", string>>
+} {
+  const sideIds = ["a", "b"] as const
+  const entryUrls: Partial<Record<"a" | "b", string>> = {}
+
+  const panes = stored.html.states.map((state, index) => {
+    const id = sideIds[index]
+    if (id === undefined) {
+      throw new Error(`Invalid stored HTML pane index ${String(index)} for ${stored.id}`)
+    }
+    const prefix = normalizeFolderPrefix(state.folder)
+    const entryPath = `${prefix}${state.entry}`
+    if (!stored.media.files.some((file) => file.path === entryPath)) {
+      throw new Error(`Missing stored entry ${entryPath} for ${stored.id}`)
+    }
+    entryUrls[id] = new URL(
+      `/html/${encodeURIComponent(stored.id)}/${String(stored.n)}/${entryPath}`,
+      htmlOrigin
+    ).href
+
+    return {
+      id,
+      label: state.label,
+      bundle: {
+        id: `${stored.id}/${String(stored.n)}/${id}`,
+        flavor: stored.html.flavor,
+        entry: state.entry,
+        files: Object.fromEntries(
+          stored.media.files
+            .filter((file) => file.path.startsWith(prefix))
+            .map((file) => [
+              file.path.slice(prefix.length),
+              `/api/media/${encodeURIComponent(file.name)}`,
+            ])
+        ),
+        widths: [...stored.html.widths],
+      },
+    }
+  })
+
+  return {
+    review: {
+      id: stored.id,
+      title: stored.title,
+      question: stored.question,
+      issueKey: stored.issueKey,
+      sessionId: stored.sessionId,
+      page: stored.page,
+      tags: [...stored.tags],
+      status: stored.status,
+      createdAt: stored.at,
+      rounds: stored.rounds.map((round) => ({
+        n: round.n,
+        at: round.at,
+        summary: round.summary,
+      })),
+      options: [],
+      markers: [],
+      comments: [],
+      kind: "html",
+      panes,
+    },
+    entryUrls,
+  }
+}
+
+let htmlOrigin = ""
+const uploadedReviews: Array<Record<string, unknown>> = []
+const reviewIds: Record<string, string> = {}
+const entryUrlsByReview: Record<string, Partial<Record<"a" | "b", string>>> = {}
+
+try {
+  execFileSync(
+    process.execPath,
+    [
+      join(webFolder, "node_modules/vite/bin/vite.js"),
+      "build",
+      "--config",
+      join(tmpRoot, "vite.config.mts"),
+      "--outDir",
+      outDir,
+      "--emptyOutDir",
+    ],
+    { cwd: webFolder, stdio: ["ignore", 2, 2] }
+  )
+
+  htmlService = await startService("apps/server/test/html/serve.ts")
+  if (!isHtmlServiceLine(htmlService.line)) {
+    throw new Error(`Unexpected HTML service line: ${JSON.stringify(htmlService.line)}`)
+  }
+  const deskOrigin = htmlService.line.desk
+  htmlOrigin = new URL(htmlService.line.entry).origin
+
+  for (const spec of SAMPLE_SPECS) {
+    const stored = await uploadSpec(deskOrigin, spec)
+    const { review, entryUrls } = snapshotReviewFromStored(stored, htmlOrigin)
+    uploadedReviews.push(review)
+    reviewIds[spec.reviewId] = stored.id
+    entryUrlsByReview[stored.id] = entryUrls
+  }
+} catch (error) {
+  stop()
+  throw error
 }
 
 const rawText = await Bun.file(
@@ -181,6 +357,7 @@ const rawText = await Bun.file(
 ).text()
 const parsedSnapshot: unknown = JSON.parse(rawText)
 if (!isRawSnapshot(parsedSnapshot)) {
+  stop()
   throw new Error("Invalid prototype snapshot")
 }
 
@@ -218,10 +395,13 @@ const invalidReview: Record<string, unknown> = {
     },
   ],
 }
+entryUrlsByReview["r-invalid-html"] = {
+  a: "blob:https://example.invalid/not-allowed",
+}
 
 const snapshot = {
   ...parsedSnapshot,
-  reviews: [...SAMPLE_SPECS.map(reviewFromSpec), invalidReview, ...remainingReviews],
+  reviews: [...uploadedReviews, invalidReview, ...remainingReviews],
 }
 
 const snapshotEvent = `{"kind":"snapshot","state":${JSON.stringify(snapshot)}}`
@@ -254,7 +434,7 @@ const deskServer = Bun.serve({
     },
     "/fixture/config": {
       GET: () =>
-        Response.json({ htmlOrigin }),
+        Response.json({ htmlOrigin, entryUrlsByReview }),
     },
     "/favicon.ico": { GET: () => new Response(null, { status: 204 }) },
     ...(await fileRoutes(join(outDir, "assets"), "/assets")),
@@ -263,4 +443,4 @@ const deskServer = Bun.serve({
 })
 servers.push(deskServer)
 
-console.log(JSON.stringify({ url: deskServer.url.origin, htmlOrigin }))
+console.log(JSON.stringify({ url: deskServer.url.origin, htmlOrigin, reviewIds }))

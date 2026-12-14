@@ -1,19 +1,13 @@
 import { ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
-import { resolveBundleEntryUrl } from "./html-frame"
 
 export function OpenInTabButton({
-  bundle,
+  src,
   label,
-  htmlOrigin,
 }: {
-  bundle: HtmlBundle
+  src: string | undefined
   label: string
-  htmlOrigin?: string
 }) {
-  const src = resolveBundleEntryUrl(bundle, htmlOrigin)
-
   return (
     <Button
       variant="outline"

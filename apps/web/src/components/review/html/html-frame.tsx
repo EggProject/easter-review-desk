@@ -6,28 +6,126 @@ import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"])
 
-export function resolveBundleEntryUrl(
-  bundle: Pick<HtmlBundle, "entry" | "files">,
-  htmlOrigin?: string
-): string | undefined {
-  const entry = bundle.entry.trim()
-  if (entry === "") return undefined
-  const resource = bundle.files[entry]?.trim()
-  if (resource === undefined || resource === "") return undefined
+export interface HtmlEntryTarget {
+  readonly entryUrl: string | undefined
+  readonly htmlOrigin: string
+  readonly reviewId: string
+  readonly round: number | undefined
+  readonly bundle: Pick<HtmlBundle, "entry" | "files">
+}
+
+function parseServingOrigin(htmlOrigin: string): URL | undefined {
+  const trimmed = htmlOrigin.trim()
+  if (trimmed === "") return undefined
   try {
-    const trimmedOrigin = htmlOrigin?.trim()
-    const base =
-      trimmedOrigin !== undefined && trimmedOrigin !== ""
-        ? trimmedOrigin
-        : typeof window !== "undefined"
-          ? window.location.href
-          : undefined
-    const url =
-      base !== undefined ? new URL(resource, base) : new URL(resource)
-    return ALLOWED_PROTOCOLS.has(url.protocol) ? url.href : undefined
+    const url = new URL(trimmed)
+    if (!ALLOWED_PROTOCOLS.has(url.protocol) || url.origin === "null") {
+      return undefined
+    }
+    if (url.pathname !== "/" || url.search !== "" || url.hash !== "") {
+      return undefined
+    }
+    return url
   } catch {
     return undefined
   }
+}
+
+function decodePathSegments(pathname: string): string[] | undefined {
+  const raw = pathname.split("/")
+  const decoded: string[] = []
+  for (const part of raw) {
+    try {
+      decoded.push(decodeURIComponent(part))
+    } catch {
+      return undefined
+    }
+  }
+  return decoded
+}
+
+export function resolveHtmlEntryUrl({
+  entryUrl,
+  htmlOrigin,
+  reviewId,
+  round,
+  bundle,
+}: HtmlEntryTarget): string | undefined {
+  const originUrl = parseServingOrigin(htmlOrigin)
+  if (originUrl === undefined) return undefined
+
+  const trimmedReviewId = reviewId.trim()
+  if (
+    trimmedReviewId === "" ||
+    round === undefined ||
+    !Number.isInteger(round) ||
+    round <= 0
+  ) {
+    return undefined
+  }
+
+  const entry = bundle.entry.trim()
+  if (entry === "" || !Object.hasOwn(bundle.files, entry)) return undefined
+  const mediaPath = bundle.files[entry]?.trim()
+  if (mediaPath === undefined || mediaPath === "") return undefined
+
+  const normalizedEntry = entry.replace(/^\.\//, "")
+  if (
+    normalizedEntry === "" ||
+    normalizedEntry.split("/").some((segment) => segment === "" || segment === "." || segment === "..")
+  ) {
+    return undefined
+  }
+
+  const candidateText = entryUrl?.trim()
+  if (candidateText === undefined || candidateText === "") return undefined
+
+  let candidate: URL
+  try {
+    candidate = new URL(candidateText)
+  } catch {
+    return undefined
+  }
+
+  if (
+    !ALLOWED_PROTOCOLS.has(candidate.protocol) ||
+    candidate.origin !== originUrl.origin
+  ) {
+    return undefined
+  }
+
+  const segments = decodePathSegments(candidate.pathname)
+  if (
+    segments === undefined ||
+    segments.length < 5 ||
+    segments[0] !== "" ||
+    segments[1] !== "html" ||
+    segments[2] !== trimmedReviewId ||
+    segments[3] !== String(round)
+  ) {
+    return undefined
+  }
+
+  const rest = segments.slice(4)
+  if (
+    rest.some(
+      (segment) =>
+        segment === "" ||
+        segment === "." ||
+        segment === ".." ||
+        segment.includes("/") ||
+        segment.includes("\\")
+    )
+  ) {
+    return undefined
+  }
+
+  const restPath = rest.join("/")
+  if (restPath !== normalizedEntry && !restPath.endsWith(`/${normalizedEntry}`)) {
+    return undefined
+  }
+
+  return candidate.href
 }
 
 function normalizeWidth(width: number | "fit"): number | "fit" {
@@ -36,10 +134,9 @@ function normalizeWidth(width: number | "fit"): number | "fit" {
 }
 
 export type HtmlFrameProps = {
-  bundle: HtmlBundle
+  src: string | undefined
   title: string
   width: number | "fit"
-  htmlOrigin?: string
   className?: string
   tabIndex?: number
   ref?: Ref<HTMLIFrameElement>
@@ -47,16 +144,14 @@ export type HtmlFrameProps = {
 }
 
 export function HtmlFrame({
-  bundle,
+  src,
   title,
   width,
-  htmlOrigin,
   className,
   tabIndex,
   ref,
   onLoad,
 }: HtmlFrameProps) {
-  const src = resolveBundleEntryUrl(bundle, htmlOrigin)
   const resolvedWidth = normalizeWidth(width)
 
   if (src === undefined) {

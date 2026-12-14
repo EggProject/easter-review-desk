@@ -11,10 +11,6 @@ export function HtmlWidthToggle({
   onChange: (width: number | "fit") => void
   disabled?: boolean
 }) {
-  const items = [...new Set(widths)]
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .sort((a, b) => a - b)
-
   return (
     <ToggleGroup
       aria-label="Nézet szélessége"
@@ -34,7 +30,7 @@ export function HtmlWidthToggle({
       className="max-w-full flex-wrap"
     >
       <ToggleGroupItem value="fit">Illesztés</ToggleGroupItem>
-      {items.map((item) => (
+      {widths.map((item) => (
         <ToggleGroupItem key={item} value={String(item)}>
           {item} px
         </ToggleGroupItem>

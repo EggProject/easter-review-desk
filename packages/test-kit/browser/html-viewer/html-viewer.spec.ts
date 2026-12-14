@@ -11,21 +11,38 @@ const evidenceFolder = fileURLToPath(
 interface ServeLine {
   readonly url: string
   readonly htmlOrigin: string
+  readonly reviewIds: Readonly<Record<string, string>>
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return (
-    "url" in value &&
-    typeof value.url === "string" &&
-    "htmlOrigin" in value &&
-    typeof value.htmlOrigin === "string"
-  )
+  if (!isRecord(value)) return false
+  if (typeof value.url !== "string" || typeof value.htmlOrigin !== "string") {
+    return false
+  }
+  if (!isRecord(value.reviewIds)) return false
+  return Object.values(value.reviewIds).every((entry) => typeof entry === "string")
 }
 
 let service: StartedService | undefined
 let baseUrl: string
 let htmlOrigin: string
+let reviewIds: Readonly<Record<string, string>>
+
+function idFor(specId: string): string {
+  const resolved = reviewIds[specId]
+  if (!resolved) {
+    throw new Error(`Missing uploaded reviewId for spec ${specId}`)
+  }
+  return resolved
+}
+
+function expectedEntryUrl(reviewId: string, entryPath: string): string {
+  return new URL(`/html/${encodeURIComponent(reviewId)}/1/${entryPath}`, htmlOrigin).href
+}
 
 test.beforeAll(async () => {
   service = await startService("packages/test-kit/browser/html-viewer/serve.ts")
@@ -34,6 +51,7 @@ test.beforeAll(async () => {
   }
   baseUrl = service.line.url
   htmlOrigin = service.line.htmlOrigin
+  reviewIds = service.line.reviewIds
   await mkdir(evidenceFolder, { recursive: true })
 })
 
@@ -44,7 +62,7 @@ test.afterAll(async () => {
 async function openHtmlReview(
   page: Page,
   reviewId: string,
-  options: { panel?: "tabs" | "standin" } = {}
+  options: { panel?: "tabs" | "standin"; entry?: "media" | "desk" | "wrong-route" } = {}
 ): Promise<void> {
   page.on("pageerror", (error) => {
     console.error("PAGEERROR:", error)
@@ -53,11 +71,10 @@ async function openHtmlReview(
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
   await page.emulateMedia({ colorScheme: "light" })
-  const query =
-    options.panel === "tabs"
-      ? `review=${encodeURIComponent(reviewId)}&panel=tabs`
-      : `review=${encodeURIComponent(reviewId)}`
-  await page.goto(`${baseUrl}/?${query}`)
+  const params = new URLSearchParams({ review: reviewId })
+  if (options.panel === "tabs") params.set("panel", "tabs")
+  if (options.entry) params.set("entry", options.entry)
+  await page.goto(`${baseUrl}/?${params.toString()}`)
   await page.waitForSelector(
     `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`,
     { timeout: 15000 }
@@ -98,23 +115,43 @@ async function measureFrame(iframe: Locator, frame: FrameLocator) {
   }
 }
 
-test("shows HTML mockup and HTML prototípus badges and interactive state inside sandboxed frames", async ({
+async function requireBox(locator: Locator, label: string) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error(`missing bounding box for ${label}`)
+  return box
+}
+
+function rightSplitPanels(page: Page) {
+  const handle = page.getByRole("separator", {
+    name: "A döntési panel és a jelölések listájának méretezése",
+  })
+  const verticalGroup = handle.locator("..")
+  const panels = verticalGroup.locator(':scope > [data-slot="resizable-panel"]')
+  return {
+    handle,
+    panels,
+    upperPanel: panels.nth(0),
+    lowerPanel: panels.nth(1),
+  }
+}
+
+test("shows HTML mockup and HTML prototípus badges, prototype order, and interactive state inside sandboxed frames", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
 
-  await openHtmlReview(page, "r-orders-mockup")
+  const ordersId = idFor("r-orders-mockup")
+  await openHtmlReview(page, ordersId)
   const mockupBadge = page.locator('[data-html-pane="a"] [data-slot="badge"]')
   await expect(mockupBadge, "mockup badge").toHaveText("HTML mockup")
   const { iframe: mockupIframe, frame: mockupFrame } = await waitForFrameReady(
     page,
     "Rendelések"
   )
-  const mockupSrc = await mockupIframe.getAttribute("src")
-  expect(mockupSrc, "mockup iframe src at HTML origin").toBeTruthy()
-  if (!mockupSrc) return
-  expect(new URL(mockupSrc).origin).toBe(htmlOrigin)
-  expect(new URL(mockupSrc).origin).not.toBe(new URL(baseUrl).origin)
+  const expectedOrdersUrl = expectedEntryUrl(ordersId, "index.html")
+  await expect(mockupIframe).toHaveAttribute("src", expectedOrdersUrl)
+  expect(new URL(expectedOrdersUrl).origin).toBe(htmlOrigin)
+  expect(new URL(expectedOrdersUrl).origin).not.toBe(new URL(baseUrl).origin)
 
   await mockupFrame.locator('[data-order-id="1042"]').click()
   await expect(
@@ -125,7 +162,8 @@ test("shows HTML mockup and HTML prototípus badges and interactive state inside
     "Rendelés #1042 részletei"
   )
 
-  await openHtmlReview(page, "r-cart-html", { panel: "tabs" })
+  const cartId = idFor("r-cart-html")
+  await openHtmlReview(page, cartId, { panel: "tabs" })
   const protoBadge = page.locator('[data-html-pane="a"] [data-slot="badge"]')
   await expect(protoBadge, "prototype badge").toHaveText("HTML prototípus")
 
@@ -138,17 +176,62 @@ test("shows HTML mockup and HTML prototípus badges and interactive state inside
   await expect(
     widthGroup.getByRole("button", { name: "Illesztés" })
   ).toHaveAttribute("aria-pressed", "true")
-  await expect(
-    page.getByRole("button", { name: "Új kosár oldal megnyitása új fülön" })
-  ).toContainText("Új fülön")
+  const openTabButton = page.getByRole("button", {
+    name: "Új kosár oldal megnyitása új fülön",
+  })
+  await expect(openTabButton).toContainText("Új fülön")
 
-  await expect(page.getByRole("tab", { name: "Döntés" })).toBeVisible()
-  await expect(page.getByRole("tab", { name: /Megjegyzések/ })).toBeVisible()
-  await expect(page.getByTestId("lower-test-block")).toHaveText(
-    "Alsó panel próbatartalma"
+  const { iframe: cartIframe, frame: cartFrame } = await waitForFrameReady(
+    page,
+    "Új kosár oldal"
+  )
+  await expect(cartIframe).toHaveAttribute(
+    "src",
+    expectedEntryUrl(cartId, "index.html")
   )
 
-  const { frame: cartFrame } = await waitForFrameReady(page, "Új kosár oldal")
+  const widthBox = await requireBox(widthGroup, "width group")
+  const badgeBox = await requireBox(protoBadge, "prototype badge")
+  const openTabBox = await requireBox(openTabButton, "open in tab button")
+  const cartIframeBox = await requireBox(cartIframe, "cart iframe")
+  expect(
+    widthBox.y + widthBox.height,
+    "width controls appear above pane badge"
+  ).toBeLessThanOrEqual(badgeBox.y)
+  expect(
+    badgeBox.x + badgeBox.width,
+    "pane badge appears before open-in-tab button"
+  ).toBeLessThanOrEqual(openTabBox.x)
+  expect(
+    Math.max(badgeBox.y + badgeBox.height, openTabBox.y + openTabBox.height),
+    "pane badge and open-in-tab button appear above frame"
+  ).toBeLessThanOrEqual(cartIframeBox.y)
+
+  const { handle, panels, upperPanel, lowerPanel } = rightSplitPanels(page)
+  await expect(handle).toBeVisible()
+  await expect(panels).toHaveCount(2)
+  const tabs = upperPanel.getByRole("tablist").getByRole("tab")
+  await expect(tabs).toHaveCount(4)
+  expect(await tabs.allTextContents()).toEqual([
+    "Döntés",
+    "Megjegyzések (0)",
+    "Körök (1)",
+    "Adatok",
+  ])
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true")
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "false")
+  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "false")
+  await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "false")
+  await expect(lowerPanel.getByTestId("lower-test-block")).toHaveText(
+    "Alsó panel próbatartalma"
+  )
+  const upperPanelBox = await requireBox(upperPanel, "upper right panel")
+  const lowerPanelBox = await requireBox(lowerPanel, "lower right panel")
+  expect(
+    upperPanelBox.y + upperPanelBox.height,
+    "tabs panel stays above lower list panel"
+  ).toBeLessThanOrEqual(lowerPanelBox.y)
+
   await cartFrame.locator('#row-mug [data-step="1"]').click()
   await expect(cartFrame.locator("#row-mug [data-quantity]")).toHaveText("2")
   await expect(cartFrame.locator("[data-total]")).toHaveText("15 970 Ft")
@@ -161,12 +244,16 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openHtmlReview(page, "r-orders-mockup", { panel: "tabs" })
+  await openHtmlReview(page, idFor("r-orders-mockup"), { panel: "tabs" })
   const { iframe, frame } = await waitForFrameReady(page, "Rendelések")
+  const paneViewport = page.locator(
+    '[data-html-pane="a"] [data-slot="scroll-area-viewport"]'
+  )
 
   await frame.locator('[data-order-id="1042"]').click()
   const details = frame.locator("#order-details")
   await expect(details).toBeVisible()
+  await expect(details).toBeInViewport()
   await expect(frame.locator("[data-detail-title]")).toHaveText(
     "Rendelés #1042 részletei"
   )
@@ -175,7 +262,11 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
   )
 
   const fitMeasured = await measureFrame(iframe, frame)
-  expect(fitMeasured.cssWidth, "Illesztés fills container").toBeGreaterThan(500)
+  const availableWidth = await paneViewport.evaluate((el) => el.clientWidth)
+  expect(
+    Math.abs(fitMeasured.cssWidth - (availableWidth - 2)),
+    `Illesztés width ${String(fitMeasured.cssWidth)} fills pane available width ${String(availableWidth - 2)}`
+  ).toBeLessThanOrEqual(2)
   await page.screenshot({ path: join(evidenceFolder, "html-single.png") })
 
   const measuredWidths: Array<{
@@ -212,6 +303,22 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
     await expect(frame.locator("[data-detail-title]")).toHaveText(
       "Rendelés #1042 részletei"
     )
+    if (width > availableWidth) {
+      const overflowX = await paneViewport.evaluate(
+        (el) => el.scrollWidth - el.clientWidth
+      )
+      expect(overflowX, `viewer scroll area overflows at ${String(width)} px`).toBeGreaterThan(0)
+      await paneViewport.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth - el.clientWidth
+      })
+      const scrolledLeft = await paneViewport.evaluate((el) => el.scrollLeft)
+      expect(scrolledLeft, `viewer scroll area scrolled at ${String(width)} px`).toBeGreaterThan(0)
+    }
+    await details.scrollIntoViewIfNeeded()
+    await expect(
+      details,
+      `order details intersect viewport at ${String(width)} px`
+    ).toBeInViewport()
     measuredWidths.push({ label: `${String(width)} px`, ...afterMetrics })
   }
 
@@ -222,11 +329,11 @@ test("opens the same HTML bundle resource in a separate tab at the HTML serving 
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openHtmlReview(page, "r-orders-mockup")
+  const ordersId = idFor("r-orders-mockup")
+  await openHtmlReview(page, ordersId)
   const { iframe } = await waitForFrameReady(page, "Rendelések")
-  const frameSrc = await iframe.getAttribute("src")
-  expect(frameSrc).toBeTruthy()
-  if (!frameSrc) return
+  const frameSrc = expectedEntryUrl(ordersId, "index.html")
+  await expect(iframe).toHaveAttribute("src", frameSrc)
   expect(new URL(frameSrc).origin).toBe(htmlOrigin)
   expect(new URL(frameSrc).origin).not.toBe(new URL(baseUrl).origin)
 
@@ -254,10 +361,10 @@ test("opens the same HTML bundle resource in a separate tab at the HTML serving 
 
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute(
     "data-review-id",
-    "r-orders-mockup"
+    ordersId
   )
   await expect(iframe).toHaveAttribute("src", frameSrc)
-  console.log(`New tab URL: ${tab.url()} (Desk stayed on r-orders-mockup at ${page.url()})`)
+  console.log(`New tab URL: ${tab.url()} (Desk stayed on ${ordersId} at ${page.url()})`)
   await tab.close()
 })
 
@@ -265,11 +372,13 @@ test("controls both old and new live HTML panes with one width selector and pres
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openHtmlReview(page, "r-cart-old-new-html", { panel: "tabs" })
+  const pairId = idFor("r-cart-old-new-html")
+  await openHtmlReview(page, pairId, { panel: "tabs" })
 
   const widthGroups = page.getByRole("group", { name: "Nézet szélessége" })
   await expect(widthGroups, "single width selector for two panes").toHaveCount(1)
 
+  const layoutGroup = page.getByRole("group", { name: "A két oldal elrendezése" })
   const sideToggle = page.getByRole("button", { name: "Egymás mellett" })
   const stackToggle = page.getByRole("button", { name: "Egymás alatt" })
   await expect(sideToggle).toHaveAttribute("aria-pressed", "true")
@@ -283,8 +392,50 @@ test("controls both old and new live HTML panes with one width selector and pres
     page,
     "Új állapot"
   )
+  await expect(oldIframe).toHaveAttribute(
+    "src",
+    expectedEntryUrl(pairId, "old/index.html")
+  )
+  await expect(newIframe).toHaveAttribute(
+    "src",
+    expectedEntryUrl(pairId, "new/index.html")
+  )
+  await expect(oldFrame.getByRole("heading", { level: 1 })).toHaveText(
+    "Kosár (régi nézet)"
+  )
+  await expect(newFrame.getByRole("heading", { level: 1 })).toHaveText(
+    "Kosár (új nézet)"
+  )
+
+  const widthBox = await requireBox(widthGroups, "width group")
+  const layoutBox = await requireBox(layoutGroup, "layout group")
+  expect(
+    widthBox.x + widthBox.width,
+    "width selector appears before layout toggle"
+  ).toBeLessThanOrEqual(layoutBox.x)
+  for (const [paneSelector, iframe] of [
+    ['[data-html-pane="a"]', oldIframe],
+    ['[data-html-pane="b"]', newIframe],
+  ] as const) {
+    const paneBadge = page.locator(`${paneSelector} [data-slot="badge"]`)
+    const paneOpenTab = page.locator(paneSelector).getByRole("button", {
+      name: /megnyitása új fülön/,
+    })
+    const badgeBox = await requireBox(paneBadge, `${paneSelector} badge`)
+    const openTabBox = await requireBox(paneOpenTab, `${paneSelector} open tab`)
+    const iframeBox = await requireBox(iframe, `${paneSelector} iframe`)
+    expect(widthBox.y + widthBox.height).toBeLessThanOrEqual(badgeBox.y)
+    expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(openTabBox.x)
+    expect(
+      Math.max(badgeBox.y + badgeBox.height, openTabBox.y + openTabBox.height)
+    ).toBeLessThanOrEqual(iframeBox.y)
+  }
+
   await oldFrame.locator("[data-toggle-details]").click()
   await expect(oldFrame.locator("[data-details]")).toBeVisible()
+  await expect(oldFrame.locator("[data-details]")).toContainText(
+    "Régi szállítási összegző"
+  )
   await newFrame.locator('#row-apron [data-step="1"]').click()
   await expect(newFrame.locator("#row-apron [data-quantity]")).toHaveText("2")
 
@@ -292,13 +443,12 @@ test("controls both old and new live HTML panes with one width selector and pres
 
   const paneA = page.locator('[data-html-pane="a"]')
   const paneB = page.locator('[data-html-pane="b"]')
-  const sideBoxA = await paneA.boundingBox()
-  const sideBoxB = await paneB.boundingBox()
-  if (!sideBoxA || !sideBoxB) throw new Error("missing side-by-side pane boxes")
+  const sideBoxA = await requireBox(paneA, "pane a side-by-side")
+  const sideBoxB = await requireBox(paneB, "pane b side-by-side")
   expect(
     sideBoxA.x + sideBoxA.width,
     "Egymás mellett keeps pane a left of pane b"
-  ).toBeLessThanOrEqual(sideBoxB.x + 1)
+  ).toBeLessThanOrEqual(sideBoxB.x)
 
   const twoPaneWidths: Array<{ width: number; a: number; b: number }> = []
   for (const width of [390, 768, 1280] as const) {
@@ -318,22 +468,48 @@ test("controls both old and new live HTML panes with one width selector and pres
 
   await stackToggle.click()
   await expect(stackToggle).toHaveAttribute("aria-pressed", "true")
+  await expect(sideToggle).toHaveAttribute("aria-pressed", "false")
   await expect(page.getByTestId("html-panes")).toHaveAttribute(
     "data-layout",
     "stack"
   )
-  const stackBoxA = await paneA.boundingBox()
-  const stackBoxB = await paneB.boundingBox()
-  if (!stackBoxA || !stackBoxB) throw new Error("missing stacked pane boxes")
+  const stackBoxA = await requireBox(paneA, "pane a stacked")
+  const stackBoxB = await requireBox(paneB, "pane b stacked")
   expect(
     stackBoxA.y + stackBoxA.height,
     "Egymás alatt keeps pane a above pane b"
-  ).toBeLessThanOrEqual(stackBoxB.y + 1)
+  ).toBeLessThanOrEqual(stackBoxB.y)
 
   const stackedA = await measureFrame(oldIframe, oldFrame)
   const stackedB = await measureFrame(newIframe, newFrame)
   expect(stackedA.cssWidth).toBe(1280)
   expect(stackedB.cssWidth).toBe(1280)
+  await expect(oldFrame.locator("[data-details]")).toBeVisible()
+  await expect(newFrame.locator("#row-apron [data-quantity]")).toHaveText("2")
+
+  await sideToggle.click()
+  await expect(sideToggle).toHaveAttribute("aria-pressed", "true")
+  await expect(stackToggle).toHaveAttribute("aria-pressed", "false")
+  await expect(page.getByTestId("html-panes")).toHaveAttribute(
+    "data-layout",
+    "side"
+  )
+  const restoredBoxA = await requireBox(paneA, "pane a restored side-by-side")
+  const restoredBoxB = await requireBox(paneB, "pane b restored side-by-side")
+  expect(
+    restoredBoxA.x + restoredBoxA.width,
+    "Returning to Egymás mellett keeps pane a left of pane b"
+  ).toBeLessThanOrEqual(restoredBoxB.x)
+  const restoredA = await measureFrame(oldIframe, oldFrame)
+  const restoredB = await measureFrame(newIframe, newFrame)
+  expect(restoredA.cssWidth).toBe(1280)
+  expect(restoredB.cssWidth).toBe(1280)
+  await expect(oldFrame.getByRole("heading", { level: 1 })).toHaveText(
+    "Kosár (régi nézet)"
+  )
+  await expect(newFrame.getByRole("heading", { level: 1 })).toHaveText(
+    "Kosár (új nézet)"
+  )
   await expect(oldFrame.locator("[data-details]")).toBeVisible()
   await expect(newFrame.locator("#row-apron [data-quantity]")).toHaveText("2")
   console.log(`Two-pane shared widths: ${JSON.stringify(twoPaneWidths)}`)
@@ -343,39 +519,32 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openHtmlReview(page, "r-cart-old-new-html")
+  await openHtmlReview(page, idFor("r-cart-old-new-html"))
   await waitForFrameReady(page, "Régi állapot")
   await waitForFrameReady(page, "Új állapot")
 
-  const upperBlock = page.getByTestId("upper-test-block")
-  const lowerBlock = page.getByTestId("lower-test-block")
+  const { handle, panels, upperPanel, lowerPanel } = rightSplitPanels(page)
+  await expect(handle).toBeVisible()
+  await expect(panels).toHaveCount(2)
+
+  const upperBlock = upperPanel.getByTestId("upper-test-block")
+  const lowerBlock = lowerPanel.getByTestId("lower-test-block")
   await expect(upperBlock).toHaveText("Felső panel próbatartalma")
   await expect(lowerBlock).toHaveText("Alsó panel próbatartalma")
 
-  const handle = page.getByRole("separator", {
-    name: "A döntési panel és a jelölések listájának méretezése",
-  })
-  await expect(handle).toBeVisible()
-  const verticalGroup = handle.locator("..")
-  const panels = verticalGroup.locator(':scope > [data-slot="resizable-panel"]')
-  await expect(panels).toHaveCount(2)
-  const upperPanel = panels.nth(0)
-  const lowerPanel = panels.nth(1)
-
-  const upperBox = await upperPanel.boundingBox()
-  const lowerBox = await lowerPanel.boundingBox()
-  if (!upperBox || !lowerBox) throw new Error("missing right panel split boxes")
+  const upperBox = await requireBox(upperPanel, "upper panel")
+  const lowerBox = await requireBox(lowerPanel, "lower panel")
   const totalHeight = upperBox.height + lowerBox.height
   const initialUpperRatio = upperBox.height / totalHeight
   const initialLowerRatio = lowerBox.height / totalHeight
   expect(
-    Math.abs(initialUpperRatio - 0.55),
-    `initial upper ratio ${initialUpperRatio.toFixed(3)} near 0.55`
-  ).toBeLessThan(0.03)
+    Math.abs(upperBox.height - totalHeight * 0.55),
+    `upper height ${upperBox.height.toFixed(2)} within 1px of 55% of ${totalHeight.toFixed(2)}`
+  ).toBeLessThanOrEqual(1)
   expect(
-    Math.abs(initialLowerRatio - 0.45),
-    `initial lower ratio ${initialLowerRatio.toFixed(3)} near 0.45`
-  ).toBeLessThan(0.03)
+    Math.abs(lowerBox.height - totalHeight * 0.45),
+    `lower height ${lowerBox.height.toFixed(2)} within 1px of 45% of ${totalHeight.toFixed(2)}`
+  ).toBeLessThanOrEqual(1)
 
   await page.screenshot({ path: join(evidenceFolder, "html-panel.png") })
 
@@ -386,44 +555,50 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   const lowerScrollBefore = await lowerViewport.evaluate((el) => el.scrollTop)
   expect(upperScrollBefore).toBe(0)
   expect(lowerScrollBefore).toBe(0)
+  await expect(upperBlock).not.toBeInViewport()
 
   const upperOverflow = await upperViewport.evaluate(
     (el) => el.scrollHeight - el.clientHeight
   )
   expect(upperOverflow, "upper panel overflows vertically").toBeGreaterThan(20)
-  await upperViewport.evaluate((el) => {
-    el.scrollTop = el.scrollHeight
-  })
+  const upperRect = await requireBox(upperViewport, "upper viewport")
+  await page.mouse.move(
+    upperRect.x + upperRect.width / 2,
+    upperRect.y + upperRect.height / 2
+  )
+  await page.mouse.wheel(0, upperOverflow + 160)
+  await expect
+    .poll(async () => await upperViewport.evaluate((el) => el.scrollTop), {
+      message: "upper panel scrollTop should increase from mouse wheel",
+    })
+    .toBeGreaterThanOrEqual(upperOverflow - 2)
   const upperScrollAfterUpper = await upperViewport.evaluate((el) => el.scrollTop)
   const lowerScrollAfterUpper = await lowerViewport.evaluate((el) => el.scrollTop)
-  expect(upperScrollAfterUpper, "upper scrollTop increased").toBeGreaterThan(0)
   expect(lowerScrollAfterUpper, "lower scrollTop unchanged").toBe(0)
-
-  const upperRect = await upperViewport.boundingBox()
-  const blockRect = await upperBlock.boundingBox()
-  if (!upperRect || !blockRect) throw new Error("missing upper block bounding box")
-  expect(
-    blockRect.y + blockRect.height,
-    "upper test block reachable inside upper panel viewport"
-  ).toBeLessThanOrEqual(upperRect.y + upperRect.height + 2)
-  expect(blockRect.y).toBeGreaterThanOrEqual(upperRect.y - 2)
+  await expect(upperBlock).toBeInViewport()
 
   const lowerOverflow = await lowerViewport.evaluate(
     (el) => el.scrollHeight - el.clientHeight
   )
   expect(lowerOverflow, "lower panel overflows vertically").toBeGreaterThan(20)
-  await lowerViewport.evaluate((el) => {
-    el.scrollTop = 140
-  })
+  const lowerRect = await requireBox(lowerViewport, "lower viewport")
+  await page.mouse.move(
+    lowerRect.x + lowerRect.width / 2,
+    lowerRect.y + lowerRect.height / 2
+  )
+  await page.mouse.wheel(0, 140)
+  await expect
+    .poll(async () => await lowerViewport.evaluate((el) => el.scrollTop), {
+      message: "lower panel scrollTop should increase from mouse wheel",
+    })
+    .toBeGreaterThan(0)
   const upperScrollAfterLower = await upperViewport.evaluate((el) => el.scrollTop)
   const lowerScrollAfterLower = await lowerViewport.evaluate((el) => el.scrollTop)
-  expect(lowerScrollAfterLower, "lower scrollTop increased").toBeGreaterThan(0)
   expect(upperScrollAfterLower, "upper scrollTop unchanged").toBe(
     upperScrollAfterUpper
   )
 
-  const handleBox = await handle.boundingBox()
-  if (!handleBox) throw new Error("missing vertical resize handle")
+  const handleBox = await requireBox(handle, "vertical resize handle")
   const cx = handleBox.x + handleBox.width / 2
   const cy = handleBox.y + handleBox.height / 2
   await page.mouse.move(cx, cy)
@@ -431,11 +606,8 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   await page.mouse.move(cx, cy - 110, { steps: 10 })
   await page.mouse.up()
 
-  const draggedUpperBox = await upperPanel.boundingBox()
-  const draggedLowerBox = await lowerPanel.boundingBox()
-  if (!draggedUpperBox || !draggedLowerBox) {
-    throw new Error("missing resized right panel boxes")
-  }
+  const draggedUpperBox = await requireBox(upperPanel, "dragged upper panel")
+  const draggedLowerBox = await requireBox(lowerPanel, "dragged lower panel")
   const draggedUpperRatio =
     draggedUpperBox.height / (draggedUpperBox.height + draggedLowerBox.height)
   expect(
@@ -452,7 +624,8 @@ test("stacks both live panes in order at 899 px with equal width, preserved deta
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openHtmlReview(page, "r-cart-old-new-html")
+  const pairId = idFor("r-cart-old-new-html")
+  await openHtmlReview(page, pairId)
   const { iframe: oldIframe, frame: oldFrame } = await waitForFrameReady(
     page,
     "Régi állapot"
@@ -461,11 +634,31 @@ test("stacks both live panes in order at 899 px with equal width, preserved deta
     page,
     "Új állapot"
   )
+  await expect(oldIframe).toHaveAttribute(
+    "src",
+    expectedEntryUrl(pairId, "old/index.html")
+  )
+  await expect(newIframe).toHaveAttribute(
+    "src",
+    expectedEntryUrl(pairId, "new/index.html")
+  )
+  await expect(oldFrame.getByRole("heading", { level: 1 })).toHaveText(
+    "Kosár (régi nézet)"
+  )
+  await expect(newFrame.getByRole("heading", { level: 1 })).toHaveText(
+    "Kosár (új nézet)"
+  )
 
   await oldFrame.locator("[data-toggle-details]").click()
   await newFrame.locator("[data-toggle-details]").click()
   await expect(oldFrame.locator("[data-details]")).toBeVisible()
+  await expect(oldFrame.locator("[data-details]")).toContainText(
+    "Régi szállítási összegző"
+  )
   await expect(newFrame.locator("[data-details]")).toBeVisible()
+  await expect(newFrame.locator("[data-details]")).toContainText(
+    "Új szállítási összegző"
+  )
 
   await page.getByRole("button", { name: "390 px" }).click()
   await expect
@@ -484,31 +677,57 @@ test("stacks both live panes in order at 899 px with equal width, preserved deta
     page.getByRole("button", { name: "Egymás alatt" })
   ).toHaveCount(0)
 
-  const boxA = await oldIframe.boundingBox()
-  const boxB = await newIframe.boundingBox()
+  const boxA = await requireBox(oldIframe, "stacked old iframe")
+  const boxB = await requireBox(newIframe, "stacked new iframe")
   const lowerSlot = page.getByTestId("html-lower-slot")
   await expect(lowerSlot).toBeVisible()
-  await expect(page.getByTestId("lower-test-block")).toHaveText(
+  await expect(lowerSlot.getByTestId("lower-test-block")).toHaveText(
     "Alsó panel próbatartalma"
   )
-  const lowerBox = await lowerSlot.boundingBox()
-  if (!boxA || !boxB || !lowerBox) {
-    throw new Error("missing stacked frame or lower slot boxes at 899 px")
-  }
+  const lowerBox = await requireBox(lowerSlot, "stacked lower slot")
 
   expect(Math.round(boxA.width), "pane a keeps 390 px at 899 px").toBe(390)
   expect(Math.round(boxB.width), "pane b keeps 390 px at 899 px").toBe(390)
   expect(
     boxA.y + boxA.height,
     "upper frame bottom does not extend over second frame"
-  ).toBeLessThanOrEqual(boxB.y + 1)
+  ).toBeLessThanOrEqual(boxB.y)
   expect(
     lowerBox.y,
     "lower list stands below second frame at 899 px"
-  ).toBeGreaterThanOrEqual(boxB.y + boxB.height - 1)
+  ).toBeGreaterThanOrEqual(boxB.y + boxB.height)
 
   await expect(oldFrame.locator("[data-details]")).toBeVisible()
   await expect(newFrame.locator("[data-details]")).toBeVisible()
+
+  const outerViewport = page.getByTestId("fixture-screen").locator("..")
+  await oldFrame.locator("html").evaluate((el) => {
+    el.ownerDocument.defaultView?.scrollTo(0, el.scrollHeight)
+  })
+  await newFrame.locator("html").evaluate((el) => {
+    el.ownerDocument.defaultView?.scrollTo(0, 0)
+  })
+  const seamY = (boxA.y + boxA.height + boxB.y) / 2
+  await outerViewport.evaluate((el, targetTop) => {
+    el.scrollTop = targetTop
+  }, Math.max(0, Math.round(seamY - 450)))
+
+  await expect(
+    oldFrame.locator("[data-details]"),
+    "old details in stacked viewport"
+  ).toBeInViewport()
+  await expect(
+    page.locator('[data-html-pane="b"]').getByRole("heading", { name: "Új állapot" }),
+    "new pane heading in stacked viewport"
+  ).toBeInViewport()
+  await expect(
+    newFrame.getByRole("heading", { level: 1 }),
+    "new heading in stacked viewport"
+  ).toBeInViewport()
+  await expect(
+    newFrame.locator("#row-mug"),
+    "new cart row in stacked viewport"
+  ).toBeInViewport()
 
   await page.screenshot({ path: join(evidenceFolder, "html-stacked.png") })
   console.log(
@@ -516,11 +735,11 @@ test("stacks both live panes in order at 899 px with equal width, preserved deta
   )
 })
 
-test("enforces 900 px breakpoint boundary, rejects blob URLs, and returns 404 for unknown HTML resources", async ({
+test("enforces 900 px breakpoint boundary and rejects invalid HTML entry URLs", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 900, height: 900 })
-  await openHtmlReview(page, "r-cart-old-new-html")
+  await openHtmlReview(page, idFor("r-cart-old-new-html"))
   await waitForFrameReady(page, "Régi állapot")
   await waitForFrameReady(page, "Új állapot")
 
@@ -546,12 +765,16 @@ test("enforces 900 px breakpoint boundary, rejects blob URLs, and returns 404 fo
     page.getByRole("button", { name: "Hibás csomag megnyitása új fülön" })
   ).toBeDisabled()
 
-  const missingResponse = await page.request.get(
-    `${htmlOrigin}/html/r-orders-mockup/1/missing.html`
-  )
-  expect(missingResponse.status()).toBe(404)
-  const traversalResponse = await page.request.get(
-    `${htmlOrigin}/html/r-orders-mockup/1/%2e%2e/index.html`
-  )
-  expect(traversalResponse.status()).toBe(404)
+  const ordersId = idFor("r-orders-mockup")
+  for (const mode of ["media", "desk", "wrong-route"] as const) {
+    await openHtmlReview(page, ordersId, { entry: mode })
+    await expect(
+      page.getByText("A HTML csomag belépési oldala nem érhető el"),
+      `empty state shown when entry mode is ${mode}`
+    ).toBeVisible()
+    await expect(page.locator("iframe")).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Rendelések megnyitása új fülön" })
+    ).toBeDisabled()
+  }
 })
