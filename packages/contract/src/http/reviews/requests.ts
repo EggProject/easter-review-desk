@@ -26,10 +26,7 @@ export type MarkParams = typeof MarkParams.Type
 export const FrameParams = Schema.Struct({ reviewId: Schema.NonEmptyString, frameId: Schema.NonEmptyString })
 export type FrameParams = typeof FrameParams.Type
 
-const MarkInput = Schema.Struct({
-  ...Struct.omit(Marker.fields, ["id", "n"]),
-  htmlPage: Schema.optional(Schema.NonEmptyString),
-})
+const MarkInput = Schema.Struct(Struct.omit(Marker.fields, ["id", "n"]))
 type MarkInput = typeof MarkInput.Type
 
 const targetFields = ["sideId", "width", "optionId", "frameId", "anchor", "picture", "passage", "time", "htmlPage"] as const

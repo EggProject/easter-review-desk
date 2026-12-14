@@ -45,7 +45,7 @@ export class Refused extends Schema.TaggedError<Refused>()("Refused", {
 export const RefusedResponse = Refused.pipe(HttpApiSchema.status(409))
 export type RefusedResponse = typeof RefusedResponse.Type
 
-export const MarkerResponse = Schema.Struct({ ...Marker.fields, htmlPage: Schema.optional(Schema.NonEmptyString) })
+export const MarkerResponse = Marker
 export type MarkerResponse = typeof MarkerResponse.Type
 
 export const FrameResponse = Frame

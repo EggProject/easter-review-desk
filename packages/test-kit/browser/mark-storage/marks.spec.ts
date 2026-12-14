@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
@@ -12,6 +13,7 @@ interface ServeLine {
 }
 
 interface StoredMark {
+  readonly raw: unknown
   readonly id: string
   readonly n: number
   readonly author: string
@@ -91,6 +93,7 @@ function parseMark(raw: unknown): StoredMark {
     src: readString(rawPicture, "src"),
   }
   return {
+    raw,
     id: readString(raw, "id"),
     n: readNumber(raw, "n"),
     author: readString(raw, "author"),
@@ -179,13 +182,16 @@ test("saves, edits, reloads and deletes own marks through the real mark handlers
 
     const pictureBefore = await readSampleState(page, "picture")
     const agentMarkBefore = pictureBefore.markers.find((mark) => mark.author === "agent")
-    expect(agentMarkBefore).toBeDefined()
+    if (agentMarkBefore === undefined) throw new Error("missing agent picture mark")
     const ownPictureBefore = pictureBefore.markers.find((mark) => mark.author === "user")
     if (ownPictureBefore?.picture === undefined) throw new Error("missing crop on own picture mark")
     const ownCropBytesBefore = await fetchBytes(page, `${url}${ownPictureBefore.picture.src}`)
     expect(ownCropBytesBefore.length).toBeGreaterThan(0)
     const agentCropBefore = pictureBefore.media.files.find((file) => file.path === "agent-crop.png")
     if (agentCropBefore === undefined) throw new Error("missing agent-crop.png in picture media")
+    const agentCropUrl = `${url}/api/media/${encodeURIComponent(agentCropBefore.name)}`
+    const agentCropBytesBefore = await fetchBytes(page, agentCropUrl)
+    expect(createHash("sha256").update(Buffer.from(agentCropBytesBefore)).digest("hex")).toBe(agentCropBefore.hash)
 
     const ownPictureRow = sampleRow(page, "picture", "user")
     await ownPictureRow.locator('input[data-field="note"]').fill("Javított jegyzet.")
@@ -206,17 +212,20 @@ test("saves, edits, reloads and deletes own marks through the real mark handlers
     expect(await fetchBytes(page, `${url}${ownPictureAfterReload.picture.src}`)).toStrictEqual(ownCropBytesBefore)
     await expect(sampleRow(page, "picture", "user").locator('input[data-field="note"]')).toHaveValue("Javított jegyzet.")
 
+    const pictureFrame = page.locator('#sample-picture [data-mark-frame][data-author="user"]')
+    await expect(pictureFrame).toHaveCount(1)
     await sampleRow(page, "picture", "user").locator('button[data-action="delete"]').click()
     await waitUntilIdle(page)
-    await expect(page.locator('#sample-picture [data-mark-frame][data-author="user"]')).toHaveCount(0)
+    await expect(pictureFrame).toHaveCount(0)
     await expect(sampleRow(page, "picture", "user")).toHaveCount(0)
     const deletedCropResponse = await page.request.get(`${url}${ownPictureAfterReload.picture.src}`)
     expect(deletedCropResponse.status()).toBe(404)
 
     const pictureAfterDelete = await readSampleState(page, "picture")
-    expect(pictureAfterDelete.markers).toStrictEqual(agentMarkBefore === undefined ? [] : [agentMarkBefore])
+    expect(pictureAfterDelete.markers.map(({ raw }) => raw)).toStrictEqual([agentMarkBefore.raw])
     const agentCropAfter = pictureAfterDelete.media.files.find((file) => file.path === "agent-crop.png")
     expect(agentCropAfter).toStrictEqual(agentCropBefore)
+    expect(await fetchBytes(page, agentCropUrl)).toStrictEqual(agentCropBytesBefore)
 
     const htmlBefore = await readSampleState(page, "html")
     const ownHtmlBefore = htmlBefore.markers.find((mark) => mark.author === "user")
@@ -242,14 +251,18 @@ test("saves, edits, reloads and deletes own marks through the real mark handlers
     const htmlSelectionBytesAfter = await fetchBytes(page, `${url}${ownHtmlAfterEdit.picture.src}`)
     expect(htmlSelectionBytesAfter).toStrictEqual(htmlSelectionBytesBefore)
 
+    const textHighlight = page.locator('#sample-text [data-mark-highlight][data-author="user"]')
+    await expect(textHighlight).toHaveCount(1)
     await sampleRow(page, "text", "user").locator('button[data-action="delete"]').click()
     await waitUntilIdle(page)
-    await expect(page.locator('#sample-text [data-mark-highlight][data-author="user"]')).toHaveCount(0)
+    await expect(textHighlight).toHaveCount(0)
 
     for (const sampleKey of ["video", "batch", "html"] as const) {
+      const frame = page.locator(`#sample-${sampleKey} [data-mark-frame][data-author="user"]`)
+      await expect(frame).toHaveCount(1)
       await sampleRow(page, sampleKey, "user").locator('button[data-action="delete"]').click()
       await waitUntilIdle(page)
-      await expect(page.locator(`#sample-${sampleKey} [data-mark-frame][data-author="user"]`)).toHaveCount(0)
+      await expect(frame).toHaveCount(0)
     }
 
     await page.evaluate(() => {

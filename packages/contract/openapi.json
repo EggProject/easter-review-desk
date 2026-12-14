@@ -1527,6 +1527,17 @@
                                 "minimum": 0,
                                 "type": "number"
                               },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -2379,6 +2390,17 @@
                                 "maximum": 1,
                                 "minimum": 0,
                                 "type": "number"
+                              },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -3233,6 +3255,17 @@
                                 "minimum": 0,
                                 "type": "number"
                               },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -4086,6 +4119,17 @@
                                 "minimum": 0,
                                 "type": "number"
                               },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -4922,6 +4966,17 @@
                                 "minimum": 0,
                                 "type": "number"
                               },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -5607,6 +5662,17 @@
                                 "minimum": 0,
                                 "type": "number"
                               },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -6261,6 +6327,17 @@
                                 "maximum": 1,
                                 "minimum": 0,
                                 "type": "number"
+                              },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -7151,6 +7228,17 @@
                                 "minimum": 0,
                                 "type": "number"
                               },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -7804,6 +7892,17 @@
                                 "maximum": 1,
                                 "minimum": 0,
                                 "type": "number"
+                              },
+                              "htmlPage": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "id": {
                                 "type": "string"
