@@ -10,7 +10,8 @@ export default defineConfig({
     name: "Review Desk",
     version: "0.1.0",
     host_permissions: ["<all_urls>"],
-    permissions: ["storage"],
+    permissions: ["storage", "sidePanel", "scripting"],
+    action: { default_title: "Review Desk" },
   },
   hooks: {
     "config:resolved": ({ config }) => {

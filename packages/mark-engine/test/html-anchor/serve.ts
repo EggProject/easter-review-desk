@@ -4,6 +4,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { anchorCore } from "../../src/anchor.ts"
 import { frameMarks } from "../../src/frame-marks.ts"
+import { pageMarks } from "../../src/page-marks.ts"
 
 const folder = dirname(fileURLToPath(import.meta.url))
 const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -13,6 +14,7 @@ const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
 function framedDocument(page: string, origin: string): string {
   const script = `(function() {
     document.currentScript.remove();
+    const pageMarks = ${pageMarks.toString()};
     (${frameMarks.toString()})((${anchorCore.toString()})(), ${JSON.stringify(token)}, ${JSON.stringify(origin)});
   })();`
   const escaped = script
