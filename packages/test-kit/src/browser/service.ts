@@ -16,23 +16,26 @@ export function startService(entry: string): Promise<StartedService> {
   return new Promise((resolveService, rejectService) => {
     let buffer = ""
     let lineArrived = false
+    let firstLineError: Error | undefined
     child.stdout.setEncoding("utf8")
     child.stdout.on("data", (chunk: string) => {
       if (lineArrived) return
       buffer += chunk
       const newline = buffer.indexOf("\n")
       if (newline === -1) return
-      lineArrived = true
       try {
         const line: unknown = JSON.parse(buffer.slice(0, newline))
+        lineArrived = true
         resolveService({ line, stop: () => stop(child) })
       } catch (error) {
-        rejectService(error instanceof Error ? error : new Error("the first line is not JSON"))
+        // the rejection waits for the exit, so the caller never holds a handle that no longer ends a live process
+        firstLineError = error instanceof Error ? error : new Error("the first line is not JSON")
+        child.kill()
       }
     })
     child.once("exit", (code, signal) => {
       if (lineArrived) return
-      rejectService(new Error(`the service ended before its first line (code ${String(code)}, signal ${String(signal)})`))
+      rejectService(firstLineError ?? new Error(`the service ended before its first line (code ${String(code)}, signal ${String(signal)})`))
     })
     child.once("error", (error) => {
       if (lineArrived) return

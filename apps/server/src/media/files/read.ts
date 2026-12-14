@@ -8,9 +8,12 @@ export const openMedia = Effect.fnUntraced(function* (folder: string, key: strin
   }
   const fs = yield* FileSystem.FileSystem
   const file = yield* fs.open(join(folder, "media", key), { noFollow: true }).pipe(
-    Effect.catch((error) => error.reason._tag === "NotFound"
-      ? Effect.fail(new HttpApiError.NotFound())
-      : Effect.die(error)),
+    Effect.catch((error) => {
+      const tag = error.reason._tag
+      return tag === "NotFound" || tag === "BadResource" || tag === "BadArgument"
+        ? Effect.fail(new HttpApiError.NotFound())
+        : Effect.die(error)
+    }),
   )
   const info = yield* file.stat.pipe(Effect.orDie)
   if (info.type !== "File") return yield* new HttpApiError.NotFound()

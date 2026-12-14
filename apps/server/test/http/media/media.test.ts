@@ -30,7 +30,19 @@ it.effect("returns stored PNG and crop hashes and missing file answers", () => w
   }
   const fs = yield* FileSystem.FileSystem
   yield* fs.writeFile(join(folder, "media", ".staged.tmp"), fixture.png.bytes)
-  for (const key of ["unknown", "%2Fsecret", ".staged.tmp"]) {
+  yield* fs.symlink(join(folder, "media", fixture.png.key), join(folder, "media", "link"))
+  for (const key of ["unknown", "%2Fsecret", ".staged.tmp", "%00", "link"]) {
+    const response = yield* Effect.promise(() => request(key))
+    expect(response.status).toBe(404)
+    expect(yield* Effect.promise(() => response.json())).toEqual({ _tag: "NotFound" })
+  }
+}).pipe(Effect.provide(BunFileSystem.layer))))
+
+it.effect("answers a traversal or folder key as missing", () => withFixture((fixture, request, folder) => Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  yield* fs.writeFile(join(folder, "secret.txt"), fixture.png.bytes)
+  yield* fs.makeDirectory(join(folder, "media", "folder"))
+  for (const key of ["..%2Fsecret.txt", "folder"]) {
     const response = yield* Effect.promise(() => request(key))
     expect(response.status).toBe(404)
     expect(yield* Effect.promise(() => response.json())).toEqual({ _tag: "NotFound" })
