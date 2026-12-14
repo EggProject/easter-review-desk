@@ -1,0 +1,417 @@
+// The vitest run of this package filters paths by substring and this folder's name carries "ci",
+// so the upper-case extension keeps the browser suite out of it. Playwright collects it either way.
+import { mkdir } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, test, type Locator, type Page } from "@playwright/test"
+import { startService, type StartedService } from "../../src/browser/service.ts"
+import {
+  AGENT_COMMENT,
+  ROUND_NOTE,
+  SECOND_ROUND_SUMMARY,
+  itemNamed,
+} from "./fixture-data.ts"
+
+const evidenceFolder = fileURLToPath(
+  new URL("../../../../docs/evidence/issue-41/", import.meta.url)
+)
+
+const userComment = "Miért került lejjebb a gomb?"
+
+interface ServeLine {
+  readonly url: string
+  readonly reviews: Readonly<Record<string, string>>
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null
+}
+
+function isUrlLine(value: unknown): value is { readonly url: string } {
+  return isRecord(value) && typeof value["url"] === "string"
+}
+
+function isServeLine(value: unknown): value is ServeLine {
+  if (!isRecord(value)) return false
+  const url = value["url"]
+  const listed = value["reviews"]
+  return (
+    typeof url === "string" &&
+    isRecord(listed) &&
+    Object.values(listed).every((id) => typeof id === "string")
+  )
+}
+
+function readField(value: unknown, name: string): unknown {
+  if (typeof value !== "object" || value === null)
+    throw new Error(`not an object while reading ${name}`)
+  const entry = Object.entries(value).find(([key]) => key === name)
+  if (entry === undefined) throw new Error(`missing field: ${name}`)
+  return entry[1]
+}
+
+function readString(value: unknown, name: string): string {
+  const field = readField(value, name)
+  if (typeof field !== "string") throw new Error(`field is not a string: ${name}`)
+  return field
+}
+
+function readArray(value: unknown, name: string): ReadonlyArray<unknown> {
+  const field = readField(value, name)
+  if (!Array.isArray(field)) throw new Error(`field is not an array: ${name}`)
+  return field
+}
+
+function readOptionalString(value: unknown, name: string): string | undefined {
+  if (typeof value !== "object" || value === null)
+    throw new Error(`not an object while reading ${name}`)
+  const entry = Object.entries(value).find(([key]) => key === name)
+  if (entry === undefined) return undefined
+  if (typeof entry[1] !== "string") throw new Error(`field is not a string: ${name}`)
+  return entry[1]
+}
+
+let intake: StartedService | undefined
+let fixture: StartedService | undefined
+let baseUrl = ""
+let reviews: Readonly<Record<string, string>> = {}
+
+function id(name: string): string {
+  const value = reviews[name]
+  if (value === undefined) throw new Error(`no fixture item: ${name}`)
+  return value
+}
+
+test.beforeAll(async () => {
+  intake = await startService("apps/server/test/reviews/intake/serve.ts")
+  if (!isUrlLine(intake.line))
+    throw new Error(`unexpected serve line: ${JSON.stringify(intake.line)}`)
+  process.env["REVIEW_DESK_INTAKE_URL"] = intake.line.url
+  fixture = await startService("packages/test-kit/browser/decision-panel/serve.ts")
+  if (!isServeLine(fixture.line))
+    throw new Error(`unexpected serve line: ${JSON.stringify(fixture.line)}`)
+  baseUrl = fixture.line.url
+  reviews = fixture.line.reviews
+  await mkdir(evidenceFolder, { recursive: true })
+})
+
+test.afterAll(async () => {
+  await fixture?.stop()
+  await intake?.stop()
+})
+
+async function open(page: Page, name: string, set: string): Promise<void> {
+  page.on("pageerror", (error) => {
+    console.error("PAGEERROR:", error)
+  })
+  page.on("console", (message) => {
+    if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
+  })
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.goto(`${baseUrl}/?review=${encodeURIComponent(id(name))}&set=${encodeURIComponent(set)}`)
+  await page.waitForSelector(
+    `[data-testid="fixture-screen"][data-review-id="${id(name)}"]`,
+    { timeout: 5000 }
+  )
+}
+
+async function storedState(name: string): Promise<unknown> {
+  const response = await fetch(
+    `${baseUrl}/fixture/state/${encodeURIComponent(id(name))}`
+  )
+  if (!response.ok)
+    throw new Error(`the server did not read ${name}: ${String(response.status)}`)
+  const body: unknown = await response.json()
+  return body
+}
+
+async function attempt(button: Locator): Promise<void> {
+  // A disabled button refuses the press, and the refused write leaves the item as it was.
+  await button.dispatchEvent("click")
+}
+
+function noteField(page: Page): Locator {
+  return page.getByLabel("Megjegyzés vagy kért változtatás")
+}
+
+function acceptButton(page: Page): Locator {
+  return page.getByRole("button", { name: "Elfogadom", exact: true })
+}
+
+function changesButton(page: Page): Locator {
+  return page.getByRole("button", { name: "Elfogadom változtatással" })
+}
+
+function rejectButton(page: Page): Locator {
+  return page.getByRole("button", { name: "Egyik sem jó" })
+}
+
+test("shows the four tabs, the options with the recommended badge and the note field of the decision panel", async ({ page }) => {
+  await open(page, "r-price", "controls")
+
+  await expect(page.getByRole("tab", { name: "Döntés" })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "Megjegyzések (0)" })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "Körök (1)" })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "Adatok" })).toBeVisible()
+
+  await expect(page.getByText("Lehetőségek")).toBeVisible()
+  const radios = page.getByRole("radio")
+  await expect(radios).toHaveCount(2)
+  const lower = page.getByRole("radio", { name: /Alsó gomb/ })
+  const upper = page.getByRole("radio", { name: /Felső gomb/ })
+  await expect(lower).not.toBeChecked()
+  await expect(upper).not.toBeChecked()
+  await expect(page.getByText("Javasolt", { exact: true })).toBeVisible()
+  await expect(noteField(page)).toBeVisible()
+
+  await upper.click()
+  await expect(upper).toBeChecked()
+  await expect(lower).not.toBeChecked()
+  await expect(acceptButton(page)).toBeEnabled()
+
+  await page.screenshot({ path: join(evidenceFolder, "decision-controls.png") })
+})
+
+test("disables both accept buttons without a choice and the note buttons with a blank note", async ({ page }) => {
+  await open(page, "r-price", "controls")
+
+  await expect(acceptButton(page)).toBeDisabled()
+  await expect(changesButton(page)).toBeDisabled()
+  await expect(rejectButton(page)).toBeDisabled()
+  await attempt(acceptButton(page))
+  await attempt(changesButton(page))
+  await attempt(rejectButton(page))
+
+  await page.getByRole("radio", { name: /Felső gomb/ }).click()
+  await expect(acceptButton(page)).toBeEnabled()
+  await expect(changesButton(page)).toBeDisabled()
+  await expect(rejectButton(page)).toBeDisabled()
+
+  await noteField(page).fill("   ")
+  await expect(acceptButton(page)).toBeEnabled()
+  await expect(changesButton(page)).toBeDisabled()
+  await expect(rejectButton(page)).toBeDisabled()
+  await attempt(changesButton(page))
+  await attempt(rejectButton(page))
+
+  await noteField(page).fill("A felső gomb jó, de a kártya alja lecsúszik.")
+  await expect(changesButton(page)).toBeEnabled()
+  await expect(rejectButton(page)).toBeEnabled()
+  await noteField(page).fill("")
+  await expect(changesButton(page)).toBeDisabled()
+  await expect(rejectButton(page)).toBeDisabled()
+
+  const state = await storedState("r-price")
+  expect(readArray(state, "decisions")).toHaveLength(0)
+  expect(readString(state, "status")).toBe("waiting-user")
+})
+
+test("names the missing choice and the missing note as two separate hints and refuses both writes", async ({ page }) => {
+  await open(page, "r-price", "controls")
+  const missingChoice = page.getByText("Az elfogadáshoz válassz egy lehetőséget.", { exact: true })
+  const missingNote = page.getByText("A változtatáshoz vagy az elutasításhoz írj megjegyzést.", { exact: true })
+
+  // The note is filled, so the choice is the only thing an acceptance misses.
+  await noteField(page).fill("A kártya alja lecsúszik.")
+  await expect(missingChoice).toBeVisible()
+  await expect(missingNote).toHaveCount(0)
+  await expect(acceptButton(page)).toBeDisabled()
+  await attempt(acceptButton(page))
+
+  // The choice is made, so the empty note is the only thing a change and a rejection miss.
+  await page.getByRole("radio", { name: /Felső gomb/ }).click()
+  await noteField(page).fill("")
+  await expect(missingChoice).toHaveCount(0)
+  await expect(missingNote).toBeVisible()
+  await expect(changesButton(page)).toBeDisabled()
+  await expect(rejectButton(page)).toBeDisabled()
+  await attempt(changesButton(page))
+  await attempt(rejectButton(page))
+
+  const state = await storedState("r-price")
+  expect(readArray(state, "decisions")).toHaveLength(0)
+  expect(readString(state, "status")).toBe("waiting-user")
+})
+
+test("records an acceptance with the chosen option and opens the next waiting item", async ({ page }) => {
+  await open(page, "r-change", "accept")
+  await page.getByRole("radio", { name: /Mentés gomb/ }).click()
+  await acceptButton(page).click()
+
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-change-next"))
+  const state = await storedState("r-change")
+  expect(readString(state, "status")).toBe("decided")
+  const decisions = readArray(state, "decisions")
+  expect(decisions).toHaveLength(1)
+  const [decision] = decisions
+  if (decision === undefined) throw new Error("no decision was stored")
+  expect(readString(decision, "outcome")).toBe("accepted")
+  expect(readString(decision, "reviewId")).toBe(id("r-change"))
+  expect(readString(decision, "note")).toBe("")
+  expect(readOptionalString(decision, "optionId")).toBe("save")
+  expect(readString(decision, "optionLabel")).toBe("Mentés gomb")
+})
+
+test("records an acceptance with changes, its note and its option, then opens the next waiting item", async ({ page }) => {
+  await open(page, "r-modify", "changes")
+  await page.getByRole("radio", { name: /Külön sorban/ }).click()
+  await noteField(page).fill("A jelvény kerüljön a cím alá, kisebb betűvel.")
+  await changesButton(page).click()
+
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-modify-next"))
+  const state = await storedState("r-modify")
+  expect(readString(state, "status")).toBe("waiting-agent")
+  const decisions = readArray(state, "decisions")
+  expect(decisions).toHaveLength(1)
+  const [decision] = decisions
+  if (decision === undefined) throw new Error("no decision was stored")
+  expect(readString(decision, "outcome")).toBe("accepted-with-changes")
+  expect(readString(decision, "reviewId")).toBe(id("r-modify"))
+  expect(readString(decision, "note")).toBe("A jelvény kerüljön a cím alá, kisebb betűvel.")
+  expect(readOptionalString(decision, "optionId")).toBe("row")
+})
+
+test("records a rejection with its note and without the chosen option, then opens the next waiting item", async ({ page }) => {
+  await open(page, "r-reject", "reject")
+  await page.getByRole("radio", { name: /Keskeny kártya/ }).click()
+  await noteField(page).fill("Egyik változat sem illik a listához.")
+  await rejectButton(page).click()
+
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-reject-next"))
+  const state = await storedState("r-reject")
+  expect(readString(state, "status")).toBe("waiting-agent")
+  const decisions = readArray(state, "decisions")
+  expect(decisions).toHaveLength(1)
+  const [decision] = decisions
+  if (decision === undefined) throw new Error("no decision was stored")
+  expect(readString(decision, "outcome")).toBe("rejected")
+  expect(readString(decision, "reviewId")).toBe(id("r-reject"))
+  expect(readString(decision, "note")).toBe("Egyik változat sem illik a listához.")
+  expect(readOptionalString(decision, "optionId")).toBeUndefined()
+})
+
+test("records an acceptance without options, notes or a choice, and opens the waiting list", async ({ page }) => {
+  await open(page, "r-plain", "plain")
+  await expect(acceptButton(page)).toBeEnabled()
+  await expect(noteField(page)).toHaveValue("")
+  await acceptButton(page).click()
+
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+  await expect(page.getByTestId("fixture-inbox")).toBeVisible()
+  const state = await storedState("r-plain")
+  expect(readString(state, "status")).toBe("decided")
+  const decisions = readArray(state, "decisions")
+  expect(decisions).toHaveLength(1)
+  const [decision] = decisions
+  if (decision === undefined) throw new Error("no decision was stored")
+  expect(readString(decision, "outcome")).toBe("accepted")
+  expect(readString(decision, "note")).toBe("")
+  expect(readOptionalString(decision, "optionId")).toBeUndefined()
+})
+
+test("sends a whole-item comment, keeps the focus, and marks the agent with a robot icon and the info bubble", async ({ page }) => {
+  await open(page, "r-comment", "comments")
+  await page.getByRole("tab", { name: /^Megjegyzések/ }).click()
+
+  const agentRow = page.locator('[data-slot="item"]').filter({ hasText: AGENT_COMMENT })
+  await expect(agentRow.locator("svg.lucide-bot")).toHaveCount(1)
+
+  const field = page.getByLabel("Új megjegyzés az egész tételhez")
+  const send = page.getByRole("button", { name: "Küldés", exact: true })
+  await field.fill("   ")
+  await expect(send).toBeDisabled()
+  await field.fill(userComment)
+  await expect(send).toBeEnabled()
+  await send.click()
+
+  await expect(page.getByText(userComment, { exact: true })).toBeVisible()
+  await expect(field).toHaveValue("")
+  await expect(field).toBeFocused()
+  const state = await storedState("r-comment")
+  expect(readString(state, "status")).toBe("waiting-user")
+
+  const info = page.getByRole("button", { name: "Mihez tartozik ez a megjegyzés?" })
+  await info.hover()
+  await expect(
+    page.getByText("Az egész tételhez tartozik, nem egy képhez vagy jelöléshez. Egy részlethez rajzolj jelölést.")
+  ).toBeVisible()
+  await page.screenshot({ path: join(evidenceFolder, "comments-info.png") })
+})
+
+test("shows both submitted rounds and the earlier decision after a real second round", async ({ page }) => {
+  await open(page, "r-rounds", "rounds")
+
+  const form = new FormData()
+  form.set(
+    "meta",
+    JSON.stringify({
+      ...itemNamed("r-rounds").meta,
+      reviewId: id("r-rounds"),
+      summary: SECOND_ROUND_SUMMARY,
+    })
+  )
+  const response = await fetch(`${baseUrl}/api/reviews/`, {
+    method: "POST",
+    headers: { "X-Review-Desk": "1" },
+    body: form,
+  })
+  expect(response.status).toBe(200)
+
+  await page.reload()
+  await page.waitForSelector(
+    `[data-testid="fixture-screen"][data-review-id="${id("r-rounds")}"]`,
+    { timeout: 5000 }
+  )
+  await page.getByRole("tab", { name: "Körök (2)" }).click()
+  await expect(page.getByText("2. kör", { exact: true })).toBeVisible()
+  await expect(page.getByText("1. kör", { exact: true })).toBeVisible()
+  await expect(page.getByText(SECOND_ROUND_SUMMARY)).toBeVisible()
+  await expect(page.getByText("a súgó a kártya alatt nyílik meg")).toBeVisible()
+  await expect(page.getByText("Te döntöttél")).toBeVisible()
+  await expect(page.getByText("Elfogadva változtatással", { exact: true })).toBeVisible()
+  await expect(page.getByText(ROUND_NOTE)).toBeVisible()
+
+  await page.screenshot({ path: join(evidenceFolder, "round-history.png") })
+})
+
+test("shows the five fact rows from the controlled clock in separate label and value columns", async ({ page }) => {
+  await open(page, "r-price", "facts")
+  await page.getByRole("tab", { name: "Adatok" }).click()
+
+  const facts = page.locator("dl")
+  await expect(facts.locator("dt")).toHaveText([
+    "Issue",
+    "Session",
+    "Oldal",
+    "Címkék",
+    "Érkezett",
+  ])
+  const rows = facts.locator("> div")
+  await expect(rows).toHaveCount(5)
+  for (const row of await rows.all()) {
+    await expect(row.locator("dt")).toHaveCount(1)
+    await expect(row.locator("dd")).toHaveCount(1)
+  }
+  await expect(facts.locator("dd").nth(0)).toHaveText("SHOP-101 · Termékkártya és terméklista")
+  await expect(facts.locator("dd").nth(1)).toHaveText("s-w27")
+  await expect(facts.locator("dd").nth(2)).toHaveText("Pénztár")
+  await expect(facts.locator("dd").nth(3).getByText("mobil")).toBeVisible()
+  await expect(facts.locator("dd").nth(3).getByText("kosár")).toBeVisible()
+  await expect(facts.locator("dd").nth(4)).toHaveText("25 perce")
+})
+
+test("hides the whole tags row for an item saved with an empty tag list and shows one row on the control item", async ({ page }) => {
+  await open(page, "r-plain", "facts")
+  await page.getByRole("tab", { name: "Adatok" }).click()
+  await expect(page.getByText("Címkék")).toHaveCount(0)
+  await expect(page.locator("dl").locator("dt")).toHaveCount(4)
+
+  await open(page, "r-price", "facts")
+  await page.getByRole("tab", { name: "Adatok" }).click()
+  await expect(page.getByText("Címkék")).toHaveCount(1)
+  const row = page.locator("dl").locator("> div").filter({ hasText: "Címkék" })
+  await expect(row).toHaveCount(1)
+  await expect(row.getByText("mobil")).toBeVisible()
+  await expect(row.getByText("kosár")).toBeVisible()
+})

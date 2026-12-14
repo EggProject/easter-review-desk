@@ -1,0 +1,218 @@
+// The fixed data of the decision panel suite: the items, their upload meta, the controlled arrival
+// time and clock, and the writes seeded before the browser opens.
+
+export const CLOCK = "2026-05-14T10:25:00.000Z"
+export const ARRIVED_LONG_AGO = "2026-05-14T09:40:00.000Z"
+export const ISSUE = { key: "SHOP-101", title: "Termékkártya és terméklista" }
+export const SESSION = "s-w27"
+export const IMAGE = "kartya.png"
+export const IMAGE_WIDTH = 1
+
+const IMAGE_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+export function imageBytes(): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(Buffer.from(IMAGE_BASE64, "base64"))
+}
+
+export interface UploadPicture {
+  readonly path: string
+  readonly width: number
+  readonly commit: string
+}
+
+export interface UploadOption {
+  readonly id: string
+  readonly label: string
+  readonly description: string
+  readonly recommended: boolean
+  readonly image: UploadPicture
+}
+
+export interface UploadText {
+  readonly label: string
+  readonly text: string
+}
+
+export interface UploadMeta {
+  readonly sessionId: string
+  readonly title: string
+  readonly question: string
+  readonly kind: "variants" | "text"
+  readonly issueKey: string
+  readonly page: string
+  readonly tags: ReadonlyArray<string>
+  readonly options?: ReadonlyArray<UploadOption>
+  readonly before?: UploadText
+  readonly after?: UploadText
+  readonly summary?: string
+  readonly reviewId?: string
+}
+
+export interface FixtureItem {
+  readonly name: string
+  readonly sets: ReadonlyArray<string>
+  readonly createdAt: string
+  readonly meta: UploadMeta
+}
+
+const picture: UploadPicture = { path: IMAGE, width: IMAGE_WIDTH, commit: "a1b2c3d" }
+
+function options(
+  first: { id: string; label: string; description: string },
+  second: { id: string; label: string; description: string }
+): ReadonlyArray<UploadOption> {
+  return [
+    { ...first, recommended: false, image: picture },
+    { ...second, recommended: true, image: picture },
+  ]
+}
+
+function text(title: string, question: string, page: string): UploadMeta {
+  return {
+    sessionId: SESSION,
+    title,
+    question,
+    kind: "text",
+    issueKey: ISSUE.key,
+    page,
+    tags: [],
+    before: { label: "Mostani", text: "A súgó a kártya alatt, a lista alján nyílik meg." },
+    after: { label: "Javasolt", text: "A súgó a képernyő jobb szélén, a lista mellett nyílik meg." },
+  }
+}
+
+export const ITEMS: ReadonlyArray<FixtureItem> = [
+  {
+    name: "r-price",
+    sets: ["controls", "facts"],
+    createdAt: "2026-05-14T10:00:00.000Z",
+    meta: {
+      sessionId: SESSION,
+      title: "Árkártya a terméklistán",
+      question: "A gomb a kártyán belül marad 1280 képponton?",
+      kind: "variants",
+      issueKey: ISSUE.key,
+      page: "Pénztár",
+      tags: ["mobil", "kosár"],
+      options: options(
+        { id: "also", label: "Alsó gomb", description: "A kártya alján, a szélétől 12 képpontra." },
+        { id: "felso", label: "Felső gomb", description: "A cím alatt, a kép felső sarkában." }
+      ),
+    },
+  },
+  {
+    name: "r-plain",
+    sets: ["plain", "facts"],
+    createdAt: ARRIVED_LONG_AGO,
+    meta: text("Súgó a terméklistán", "Hol nyíljon meg a súgó?", "Pénztár"),
+  },
+  {
+    name: "r-change",
+    sets: ["accept"],
+    createdAt: "2026-05-14T10:05:00.000Z",
+    meta: {
+      sessionId: SESSION,
+      title: "Mentés gomb a terméklistán",
+      question: "Hova kerüljön a mentés gomb?",
+      kind: "variants",
+      issueKey: ISSUE.key,
+      page: "Terméklista",
+      tags: ["mobil"],
+      options: options(
+        { id: "save", label: "Mentés gomb", description: "A kártya alján, a lista fölött." },
+        { id: "link", label: "Hivatkozás gomb", description: "A cím mellett, a sor jobb végén." }
+      ),
+    },
+  },
+  {
+    name: "r-change-next",
+    sets: ["accept"],
+    createdAt: "2026-05-14T10:06:00.000Z",
+    meta: text("Kosár összegzése", "Jó a kosár összegzése?", "Kosár"),
+  },
+  {
+    name: "r-modify",
+    sets: ["changes"],
+    createdAt: "2026-05-14T10:20:00.000Z",
+    meta: {
+      sessionId: SESSION,
+      title: "Akciós jelvény a kártyán",
+      question: "Hova kerüljön az akciós jelvény?",
+      kind: "variants",
+      issueKey: ISSUE.key,
+      page: "Terméklista",
+      tags: ["kosár"],
+      options: options(
+        { id: "badge", label: "Jelvény a címen", description: "A cím mellett, kisebb betűvel." },
+        { id: "row", label: "Külön sorban", description: "A cím alatt, saját sorban." }
+      ),
+    },
+  },
+  {
+    name: "r-modify-next",
+    sets: ["changes"],
+    createdAt: "2026-05-14T10:21:00.000Z",
+    meta: text("Szállítási sáv", "Jó a szállítási sáv szövege?", "Kosár"),
+  },
+  {
+    name: "r-reject",
+    sets: ["reject"],
+    createdAt: "2026-05-14T10:30:00.000Z",
+    meta: {
+      sessionId: SESSION,
+      title: "Kártyák szélessége",
+      question: "Hogyan álljanak a kártyák a listában?",
+      kind: "variants",
+      issueKey: ISSUE.key,
+      page: "Terméklista",
+      tags: ["mobil", "kosár"],
+      options: options(
+        { id: "wide", label: "Széles kártya", description: "Két termék egy sorban." },
+        { id: "narrow", label: "Keskeny kártya", description: "Egy termék egy sorban." }
+      ),
+    },
+  },
+  {
+    name: "r-reject-next",
+    sets: ["reject"],
+    createdAt: "2026-05-14T10:31:00.000Z",
+    meta: text("Kedvencek gomb", "A kedvencek gomb a kártyán legyen?", "Terméklista"),
+  },
+  {
+    name: "r-comment",
+    sets: ["comments"],
+    createdAt: "2026-05-14T10:40:00.000Z",
+    meta: text("Kártya magassága", "Jó a kártya magassága 1280 képponton?", "Terméklista"),
+  },
+  {
+    name: "r-rounds",
+    sets: ["rounds"],
+    createdAt: "2026-05-14T10:15:00.000Z",
+    meta: {
+      ...text("A súgó helye", "Hol nyíljon meg a súgó?", "Pénztár"),
+      summary: "a súgó a kártya alatt nyílik meg",
+    },
+  },
+]
+
+export const SETS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  controls: ["r-price"],
+  facts: ["r-price", "r-plain"],
+  plain: ["r-plain"],
+  accept: ["r-change", "r-change-next"],
+  changes: ["r-modify", "r-modify-next"],
+  reject: ["r-reject", "r-reject-next"],
+  comments: ["r-comment"],
+  rounds: ["r-rounds"],
+}
+
+export const AGENT_COMMENT = "A kártya alja 1280 képponton lecsúszik."
+export const ROUND_NOTE = "Tedd beljebb a gombot 1280-on."
+export const SECOND_ROUND_SUMMARY = "a súgó a jobb szélen nyílik meg"
+
+export function itemNamed(name: string): FixtureItem {
+  const item = ITEMS.find((entry) => entry.name === name)
+  if (item === undefined) throw new Error(`no fixture item: ${name}`)
+  return item
+}
