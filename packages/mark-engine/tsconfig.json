@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "files": ["../../scripts/quality/empty.ts"],
+  "include": ["**/*"]
+}

@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun", "node"]
+  },
+  "files": ["../../scripts/quality/empty.ts"],
+  "include": ["**/*"]
+}

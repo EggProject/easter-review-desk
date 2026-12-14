@@ -11,7 +11,9 @@
     "test:tool-contract": "vitest run --isolate test/mcp",
     "test:capture-contract": "vitest run --isolate test/extension",
     "openapi:generate": "bun run src/openapi/generate.ts",
-    "test:openapi": "vitest run --isolate test/openapi"
+    "test:openapi": "vitest run --isolate test/openapi",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.1",
