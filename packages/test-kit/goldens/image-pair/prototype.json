@@ -1,0 +1,128 @@
+{
+  "recordedWith": "the prototype sources and sample data of docs/prototype, mirrored for the image-pair Chrome suite",
+  "viewport": { "width": 1440, "height": 900, "deviceScaleFactor": 2 },
+  "reviews": {
+    "r-price": {
+      "kind": "before-after",
+      "labels": ["Előtte", "Utána"],
+      "widths": [320, 390, 768, 1280, 1440],
+      "defaultWidth": 390
+    },
+    "r-checkout1": {
+      "kind": "spec-vs-result",
+      "labels": ["Terv", "Megvalósítás"],
+      "widths": [390, 1440],
+      "defaultWidth": 1440
+    },
+    "r-cart": {
+      "kind": "reference-vs-ours",
+      "labels": ["Referencia", "A miénk"],
+      "widths": [1440],
+      "defaultWidth": 1440
+    },
+    "r-menu": {
+      "kind": "single",
+      "labels": ["Mostani állapot"],
+      "widths": [390],
+      "defaultWidth": 390
+    }
+  },
+  "tooltips": {
+    "visibility": "Megmutatja vagy elrejti a képre rajzolt jelöléseket. Rajzolni csak látható jelölések mellett lehet.",
+    "drawing": "Húzz keretet a képre, és írd mellé, mit látsz ott.",
+    "widths": {
+      "320": "A 320 képpont széles képernyőn készült képek.",
+      "390": "A 390 képpont széles képernyőn készült képek.",
+      "768": "A 768 képpont széles képernyőn készült képek.",
+      "1280": "A 1280 képpont széles képernyőn készült képek.",
+      "1440": "A 1440 képpont széles képernyőn készült képek."
+    },
+    "views": {
+      "side": "A két kép egymás mellett áll.",
+      "stack": "A két kép egymás alatt áll, mindegyik a teljes szélességet kapja.",
+      "slider": "A két kép egymáson van, a fogantyú húzásával váltasz köztük.",
+      "fade": "A két kép egymáson van, a csúszkával állítod, melyik mennyire látszik.",
+      "difference": "Csak az eltérés látszik: ami egyezik, fekete, ami eltér, világos."
+    },
+    "sizes": {
+      "fit": "A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb.",
+      "100": "A kép az eredeti méretében látszik.",
+      "200": "A kép kétszeres méretben látszik."
+    }
+  },
+  "fit": {
+    "windowWidth": 2000,
+    "imageWidth": 390,
+    "gap": 16
+  },
+  "warning": {
+    "reviewId": "r-checkout1",
+    "width": 390,
+    "title": "Szélesség eltér",
+    "label": "Megvalósítás",
+    "message": "Megvalósítás: Jelölt szélesség: 390, mért szélesség: 400"
+  },
+  "narrow": {
+    "width": 390,
+    "height": 844,
+    "reviewId": "r-price"
+  },
+  "scenes": {
+    "default": {
+      "reviewId": "r-price",
+      "width": 390,
+      "view": "side",
+      "size": "fit",
+      "labels": ["Előtte", "Utána"],
+      "sources": ["/api/media/picture-2.svg", "/api/media/picture-7.svg"]
+    },
+    "slider": {
+      "reviewId": "r-price",
+      "width": 390,
+      "view": "slider",
+      "size": "fit",
+      "labels": ["Előtte", "Utána"],
+      "sources": ["/api/media/picture-2.svg", "/api/media/picture-7.svg"]
+    },
+    "difference": {
+      "reviewId": "r-price",
+      "width": 390,
+      "view": "difference",
+      "size": "fit",
+      "labels": ["Előtte", "Utána"],
+      "sources": ["/api/media/picture-2.svg", "/api/media/picture-7.svg"]
+    },
+    "warning": {
+      "reviewId": "r-checkout1",
+      "width": 390,
+      "view": "side",
+      "size": "fit",
+      "labels": ["Terv", "Megvalósítás"],
+      "sources": ["/api/media/picture-11.svg", "/api/media/picture-13.svg"]
+    },
+    "narrow": {
+      "reviewId": "r-price",
+      "width": 390,
+      "view": "side",
+      "size": "fit",
+      "labels": ["Előtte", "Utána"],
+      "sources": ["/api/media/picture-2.svg", "/api/media/picture-7.svg"]
+    },
+    "markColor": {
+      "reviewId": "r-price",
+      "width": 390,
+      "sideId": "b",
+      "from": { "x": 0, "y": 0.1 },
+      "to": { "x": 0.62, "y": 0.58 },
+      "color": "green",
+      "note": "Az ár és a gomb között kevés a hely."
+    }
+  },
+  "differenceTest": {
+    "width": 390,
+    "changed": { "x": 16, "y": 16 },
+    "changedMin": 250,
+    "control": { "x": 0, "y": 0 },
+    "controlMax": 5
+  }
+}
