@@ -22,8 +22,9 @@ async function json(response: Response): Promise<unknown> {
   return response.json()
 }
 
-export async function readReviewGet(read: ReadServer, sessionId: string, { review_id }: ReviewGetInput) {
+export async function readReviewGet(read: ReadServer, sessionId: string | undefined, { review_id }: ReviewGetInput) {
   if (review_id === undefined) {
+    if (!sessionId) throw new Error("Hiányzik a CLAUDE_CODE_SESSION_ID környezeti változó.")
     const response = await read(`/api/sessions/${encodeURIComponent(sessionId)}/reviews`)
     return decodeResult({ content: [], structuredContent: decodeList(await json(response)) })
   }
@@ -39,13 +40,21 @@ export async function readReviewGet(read: ReadServer, sessionId: string, { revie
 
   return withMarkPictures(read, async (download) => {
     const markers = []
+    const content: ReviewGetResult["content"][number][] = []
     for (const mark of snapshot.markers) {
-      if (mark.author === "user") markers.push(await decisionMark(kind, mark, download))
+      if (mark.author !== "user") continue
+      markers.push(await decisionMark(kind, mark, async (src) => {
+        const { path, bytes } = await download(src)
+        if (kind !== "batch" && kind !== "variants" && mark.anchor === undefined) {
+          content.push({ type: "image", data: bytes.toString("base64"), mimeType: "image/png" })
+        }
+        return path
+      }))
     }
     const { id: decisionId, outcome, optionId, note } = decision
     const batch = snapshot.frames !== undefined ? { frames: snapshot.frames.map(({ id, page, verdict, note }) =>
       ({ id, page, verdict, ...(note === undefined ? {} : { note }) })) } : {}
-    return decodeResult({ content: [], structuredContent: {
+    return decodeResult({ content, structuredContent: {
       decisionId, outcome, ...(optionId === undefined ? {} : { optionId }), note, markers, ...batch,
     } })
   })

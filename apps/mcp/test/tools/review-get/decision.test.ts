@@ -17,7 +17,7 @@ const option = { id: "plain", label: "Plain", description: "Keep it simple.", re
 it.live("returns all three decision outcomes with exact IDs, chosen option, verbatim notes and text, video and side-image targets", () =>
   withServer(({ address, request, folder }) => Effect.gen(function* () {
     const source = yield* imageBytes
-    const crop = yield* Effect.promise(() => expectedCrop(source))
+    const crop = yield* Effect.promise(expectedCrop)
     const sideMark = { ...own, kind: "single", sideId: "a", width: 390, note: "Maradjon a keretben.", color: "red" } as const
     const passage = { side: "before", quote: "Kosár", start: 0, end: 5 } as const
     const textMark = { ...own, kind: "text", passage, note: "Röviden." } as const
@@ -32,6 +32,7 @@ it.live("returns all three decision outcomes with exact IDs, chosen option, verb
     yield* uploadAs(request, "r-video", { ...base, kind: "video", src: "card.mp4" },
       (meta) => form(meta, ["card.mp4", new Blob(["recording fixture"], { type: "video/mp4" })]))
     yield* changeMark(request, "POST", "r-image/markers", sideMark)
+    yield* changeMark(request, "POST", "r-image/markers", { ...sideMark, note: "A következő jelölés." })
     yield* changeMark(request, "POST", "r-text/markers", textMark)
     yield* changeMark(request, "POST", "r-video/markers", videoMark)
     expect((yield* decide(request, "r-image", { outcome: "accepted-with-changes", optionId: "plain", note: imageNote })).id).toBe("D-0001")
@@ -42,12 +43,26 @@ it.live("returns all three decision outcomes with exact IDs, chosen option, verb
       const imageResult = decodeResult(await call({ review_id: "r-image" }))
       const imagePayload = imageResult.structuredContent
       const mark = "markers" in imagePayload ? imagePayload.markers[0] : undefined
-      if (mark === undefined || !("cropPath" in mark)) throw new Error("Expected a side-image crop")
+      const second = "markers" in imagePayload ? imagePayload.markers[1] : undefined
+      if (mark === undefined || !("cropPath" in mark) || second === undefined || !("cropPath" in second)) {
+        throw new Error("Expected two side-image crops")
+      }
       await expectPicture(folder, mark.cropPath, crop)
-      expect(imageResult).toStrictEqual({ content: [], structuredContent: {
+      await expectPicture(folder, second.cropPath, crop)
+      expect(imageResult.content).toHaveLength(2)
+      for (const block of imageResult.content) {
+        expect(block.type).toBe("image")
+        if (block.type !== "image") throw new Error("Expected an inline image")
+        expect(block.mimeType).toBe("image/png")
+        expect(block.data === crop.toString("base64")).toBe(true)
+      }
+      expect(imagePayload).toStrictEqual({
         decisionId: "D-0001", outcome: "accepted-with-changes", optionId: "plain", note: imageNote,
-        markers: [{ n: 2, note: "Maradjon a keretben.", sideId: "a", width: 390, ...area, color: "red", cropPath: mark.cropPath }],
-      } })
+        markers: [
+          { n: 2, note: "Maradjon a keretben.", sideId: "a", width: 390, ...area, color: "red", cropPath: mark.cropPath },
+          { n: 3, note: "A következő jelölés.", sideId: "a", width: 390, ...area, color: "red", cropPath: second.cropPath },
+        ],
+      })
       expect(decodeResult(await call({ review_id: "r-text" }))).toStrictEqual({ content: [], structuredContent: {
         decisionId: "D-0002", outcome: "accepted", note: textNote,
         markers: [{ n: 1, note: "Röviden.", passage: { side: "before", quote: "Kosár", start: 0, end: 5 } }],
@@ -62,7 +77,7 @@ it.live("returns all three decision outcomes with exact IDs, chosen option, verb
 it.live("returns distinct picture option and batch frame targets, exact frame judgments and original crop bytes", () =>
   withServer(({ address, request, folder }) => Effect.gen(function* () {
     const source = yield* imageBytes
-    const crop = yield* Effect.promise(() => expectedCrop(source))
+    const crop = yield* Effect.promise(expectedCrop)
     const frames = [
       { id: "frame-01", page: "Kosár", image },
       { id: "frame-02", page: "Fizetés", image: { ...image, path: "checkout.png" } },

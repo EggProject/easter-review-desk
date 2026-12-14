@@ -3,12 +3,11 @@ import type { ReviewKind } from "@easter-review-desk-mcp/contract/domain/review"
 import { DecisionMark } from "@easter-review-desk-mcp/contract/mcp/markers"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/tools"
 import { Schema } from "effect"
-import type { DownloadPicture } from "../../media/download/mark-pictures.ts"
 
 const decodeMark = Schema.decodeUnknownSync(DecisionMark, mcpParseOptions)
 const area = ({ x, y, w, h }: Pick<Marker, "x" | "y" | "w" | "h">) => ({ x, y, w, h })
 
-export async function decisionMark(kind: ReviewKind, mark: Marker, download: DownloadPicture) {
+export async function decisionMark(kind: ReviewKind, mark: Marker, download: (src: string) => Promise<string>) {
   const { n, note, passage, time, anchor, picture, sideId, width, optionId, frameId, color } = mark
   const common = { n, note }
   if (kind === "text") return decodeMark({ ...common, passage })

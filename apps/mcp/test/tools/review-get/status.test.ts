@@ -68,21 +68,21 @@ it.live("reports unknown IDs and missing media through stdio and removes earlier
       expect(await call({ review_id: "r-missing" })).toStrictEqual({
         isError: true, content: [{ type: "text", text: "r-missing: ismeretlen tétel." }],
       })
-      const error = await call({ review_id: reviewId })
-      const { content: [{ text }] } = decodeError(error)
-      expect(text).toContain(join(folder, "review-crops-"))
-      expect(text.endsWith(`/${key}.png: a kivágott kép nem olvasható.`)).toBe(true)
-      expect(error).toStrictEqual({ isError: true, content: [{ type: "text", text }] })
+      expect(await call({ review_id: reviewId })).toStrictEqual({
+        isError: true, content: [{ type: "text", text: `${picture.src}: a kivágott kép nem olvasható. HTTP 404.` }],
+      })
       expect((await readdir(folder)).filter((name) => name.startsWith("review-crops-"))).toStrictEqual([])
     })
   })))
 
-it.live("rejects malformed input and names the missing session variable for either input branch", () =>
-  withServer(({ address, folder }) => Effect.gen(function* () {
+it.live("rejects malformed input and requires the session variable only for an ID-free list", () =>
+  withServer(({ address, request, folder }) => Effect.gen(function* () {
+    yield* uploadAs(request, "r-explicit", textItem, form)
     yield* withWire(address, folder, undefined, async (call) => {
       expect(decodeError(await call({ review_id: 42 })).content[0].text).toContain("review_id")
-      for (const args of [{}, { review_id: "r-missing" }]) {
-        expect(decodeError(await call(args)).content[0].text).toContain("CLAUDE_CODE_SESSION_ID")
-      }
+      expect(decodeError(await call()).content[0].text).toContain("CLAUDE_CODE_SESSION_ID")
+      expect(decodeResult(await call({ review_id: "r-explicit" }))).toStrictEqual({
+        content: [], structuredContent: { status: "waiting-user", comments: [] },
+      })
     })
   })))

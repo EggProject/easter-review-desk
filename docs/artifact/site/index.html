@@ -1719,11 +1719,15 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <p>Az agent ezzel olvassa ki egy tétel állását, követés nélkül. A hívás mindig azonnal visszatér, akkor is, ha még nem döntöttél. A fő út a <code>review_follow</code>. A <code>review_get</code> akkor kell, ha az agent nem követi a tételt: új sessionben, vagy a követés leállítása után. <span class="src decided">döntötted</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["review_get hívás"] --&gt; B{"Van tétel azonosító?"}
-    B --&gt;|nincs| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
+    B --&gt;|nincs| S{"Van session azonosító?"}
+    S --&gt;|van| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
+    S --&gt;|nincs| X
     B --&gt;|van| C{"A tétel létezik?"}
     C --&gt;|nem| X(["Hiba az okkal"])
     C --&gt;|igen| D{"Döntöttél már?"}
-    D --&gt;|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések a kivágott képek útvonalával"])
+    D --&gt;|igen| M{"Letölthetők a jelölések képei?"}
+    M --&gt;|nem| X
+    M --&gt;|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések képútvonalai és a képoldalak beágyazott PNG-kivágásai"])
     D --&gt;|nem| T(["Azonnal visszaadja: még rád vár, a döntés nélkül írt megjegyzéseiddel"])</pre></div>
 <p><strong>Amit visszaad, ha döntöttél:</strong></p>
 <ul>
@@ -1734,8 +1738,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
-<p><strong>Azonosító nélkül</strong> a hívó session összes tételét sorolja fel állapottal.</p>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. A kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
+<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. Tételazonosítóval a hívó session azonosítója nélkül is kiolvassa a tételt. <span class="src invented">mi találtuk ki</span></p>
+<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet, és visszaadja a helyi útvonalát. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>

@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { isAbsolute, relative } from "node:path"
 import { expect } from "@effect/vitest"
-import sharp from "../../../../server/node_modules/sharp"
 
 export async function expectPicture(folder: string, path: string, bytes: Buffer) {
   expect(isAbsolute(path)).toBe(true)
@@ -9,5 +8,5 @@ export async function expectPicture(folder: string, path: string, bytes: Buffer)
   expect(await readFile(path)).toStrictEqual(bytes)
 }
 
-export const expectedCrop = (source: Buffer) =>
-  sharp(source).extract({ left: 39, top: 10, width: 117, height: 20 }).png().toBuffer()
+export const expectedCrop = () => readFile(new URL("./crop.png", import.meta.url))
+export const expectedHtmlSelection = () => readFile(new URL("./html-selection.png", import.meta.url))

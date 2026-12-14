@@ -15,7 +15,6 @@ export function registerReviewGet(server: McpServer) {
   server.registerTool("review_get", { inputSchema, outputSchema }, async (args) => {
     try {
       const sessionId = process.env.CLAUDE_CODE_SESSION_ID
-      if (!sessionId) throw new Error("Hiányzik a CLAUDE_CODE_SESSION_ID környezeti változó.")
       const { content, structuredContent } = await readReviewGet(readServer, sessionId, args)
       return { content: [...content], structuredContent }
     } catch (cause) {

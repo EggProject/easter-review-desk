@@ -163,11 +163,15 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["review_get hívás"] --> B{"Van tétel azonosító?"}
-    B -->|nincs| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
+    B -->|nincs| S{"Van session azonosító?"}
+    S -->|van| L(["Azonnal visszaadja: a session összes tétele az állapotával"])
+    S -->|nincs| X
     B -->|van| C{"A tétel létezik?"}
     C -->|nem| X(["Hiba az okkal"])
     C -->|igen| D{"Döntöttél már?"}
-    D -->|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések a kivágott képek útvonalával"])
+    D -->|igen| M{"Letölthetők a jelölések képei?"}
+    M -->|nem| X
+    M -->|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések képútvonalai és a képoldalak beágyazott PNG-kivágásai"])
     D -->|nem| T(["Azonnal visszaadja: még rád vár, a döntés nélkül írt megjegyzéseiddel"])
 ```
 

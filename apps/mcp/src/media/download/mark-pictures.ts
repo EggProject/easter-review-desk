@@ -1,8 +1,16 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { Predicate } from "effect"
 
-export type DownloadPicture = (src: string) => Promise<string>
+type DownloadPicture = (src: string) => Promise<{ path: string; bytes: Buffer }>
+
+function failureDetail(cause: unknown) {
+  if (Predicate.hasProperty(cause, "syscall") && Predicate.hasProperty(cause, "code") && typeof cause.code === "string") {
+    return `Fájlrendszerhiba (${cause.code}).`
+  }
+  return cause instanceof Error ? cause.message : String(cause)
+}
 
 export async function withMarkPictures<A>(
   read: (path: string) => Promise<Response>,
@@ -11,19 +19,18 @@ export async function withMarkPictures<A>(
   let folder: string | undefined
   const download: DownloadPicture = async (src) => {
     const key = /^\/api\/media\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(src)?.[1]
-    let path = src
     try {
       if (key === undefined) throw new Error("Érvénytelen médiaútvonal.")
       folder ??= await mkdtemp(join(tmpdir(), "review-crops-"))
-      path = join(folder, key.endsWith(".png") ? key : `${key}.png`)
+      const path = join(folder, key.endsWith(".png") ? key : `${key}.png`)
       const response = await read(src)
-      if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
-      const bytes = await response.arrayBuffer()
+      if (!response.ok) throw new Error(`HTTP ${String(response.status)}.`)
+      const bytes = Buffer.from(await response.arrayBuffer())
       if (bytes.byteLength === 0) throw new Error("A kép üres.")
-      await writeFile(path, new Uint8Array(bytes), { mode: 0o600 })
-      return path
+      await writeFile(path, bytes, { mode: 0o600 })
+      return { path, bytes }
     } catch (cause) {
-      throw new Error(`${path}: a kivágott kép nem olvasható.`, { cause })
+      throw new Error(`${src}: a kivágott kép nem olvasható. ${failureDetail(cause)}`, { cause })
     }
   }
   try {

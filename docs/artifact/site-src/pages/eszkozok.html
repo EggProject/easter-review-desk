@@ -125,8 +125,8 @@
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
-<p><strong>Azonosító nélkül</strong> a hívó session összes tételét sorolja fel állapottal.</p>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. A kivágott képet az MCP letölti a gépedre, és annak az útvonalát adja vissza, mert az agent csak helyi fájlt tud megnyitni. <span class="src invented">mi találtuk ki</span></p>
+<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. Tételazonosítóval a hívó session azonosítója nélkül is kiolvassa a tételt. <span class="src invented">mi találtuk ki</span></p>
+<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet, és visszaadja a helyi útvonalát. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>

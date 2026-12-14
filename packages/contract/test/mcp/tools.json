@@ -95,7 +95,7 @@
     {"tool":"review_send","reason":"unknown correction review","source":"docs/artifact/site-src/diagrams.md:118","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
     {"tool":"review_follow","reason":"unknown review","source":"docs/artifact/site-src/diagrams.md:131","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
     {"tool":"review_get","reason":"unknown review","source":"docs/artifact/site-src/diagrams.md:163","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
-    {"tool":"review_get","reason":"missing crop bytes","source":"docs/artifact/site-src/pages/eszkozok.html:128","response":{"content":[{"type":"text","text":"/tmp/review-crops/missing.png: a kivágott kép nem olvasható."}],"isError":true}},
+    {"tool":"review_get","reason":"missing crop bytes","source":"docs/artifact/site-src/pages/eszkozok.html:129","response":{"content":[{"type":"text","text":"/api/media/missing.png: a kivágott kép nem olvasható. HTTP 404."}],"isError":true}},
     {"tool":"desk_open","reason":"without Chrome","source":"docs/artifact/site-src/diagrams.md:177","response":{"content":[{"type":"text","text":"Hiba: a Review Desk felülete Chrome-ot kíván"}],"isError":true}},
     {"tool":"submission_assign","reason":"already assigned","source":"docs/artifact/site-src/pages/eszkozok.html:151","response":{"content":[{"type":"text","text":"sub-a: a beküldést már hozzárendelték."}],"isError":true}},
     {"tool":"submission_assign","reason":"empty assignment","source":"docs/artifact/site-src/diagrams.md:330","response":{"content":[{"type":"text","text":"sub-a: munkamenet vagy issue megadása kötelező."}],"isError":true}}
