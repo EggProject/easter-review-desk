@@ -140,11 +140,10 @@ it("declares the submission and assignment refusal statuses and JSON schemas", (
   const submit = paths["/api/submissions"]?.post?.responses
   const assign = paths["/api/submissions/{submissionId}/assignment"]?.patch?.responses
   expect(Object.keys(submit ?? {})).toStrictEqual(["200", "400"])
-  expect(Object.keys(assign ?? {})).toStrictEqual(["200", "400", "404", "409"])
+  expect(Object.keys(assign ?? {})).toStrictEqual(["200", "404", "409"])
   expect(submit?.[400]?.content?.["application/json"]?.schema).toStrictEqual({
     $ref: "#/components/schemas/SubmissionInputRefusedEncoded",
   })
-  expect(assign?.[400]).toStrictEqual(submit?.[400])
   expect(assign?.[404]?.content?.["application/json"]?.schema).toStrictEqual({
     $ref: "#/components/schemas/effect_HttpApiError_NotFoundEncoded",
   })

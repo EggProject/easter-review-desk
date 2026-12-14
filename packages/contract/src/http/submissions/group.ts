@@ -13,6 +13,6 @@ export const SubmissionsGroup = HttpApiGroup.make("submissions").add(
     params: SubmissionParams,
     payload: AssignmentRequest,
     success: Submission,
-    error: [SubmissionInputRefusedResponse, HttpApiError.NotFound, SubmissionAssignmentRefusedResponse],
+    error: [HttpApiError.NotFound, SubmissionAssignmentRefusedResponse],
   }),
 ).prefix("/api/submissions")

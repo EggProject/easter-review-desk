@@ -12864,16 +12864,6 @@
             },
             "description": "Success"
           },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmissionInputRefusedEncoded"
-                }
-              }
-            },
-            "description": "SubmissionInputRefused"
-          },
           "404": {
             "content": {
               "application/json": {

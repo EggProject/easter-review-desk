@@ -20,7 +20,7 @@ export const submissionHandlers = (folder: string) => HttpApiBuilder.group(api, 
   ))
   .handle("assign", ({ params, payload }) => publishAfterCommit(assignSubmission(params.submissionId, payload), event).pipe(
     Effect.catchTags({
-      SubmissionRefusal: ({ reason, message }) => new SubmissionInputRefused({ reason, message }),
+      SubmissionRefusal: Effect.die,
       SubmissionAssignmentRefusal: ({ reason, message }) => reason === "not-found"
         ? new HttpApiError.NotFound()
         : new SubmissionAssignmentRefused({ reason, message }),
