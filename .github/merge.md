@@ -37,5 +37,15 @@ flowchart TD
 
 ## Automated version pull requests
 
-E09-04 owns the procedure for automated version pull requests. Follow its
-release checks and merge instructions. [Release issue #82](https://github.com/EggProject/easter-review-desk-mcp/issues/82)
+1. Inspect the release app's pull request from `release-please--branches--main`
+   to `main`. Check that the root `package.json`, `.release-please-manifest.json`
+   and new `CHANGELOG.md` section agree on the version. Confirm that `bun.lock`
+   and the workspace manifests have no changes.
+2. On the current head, verify that CI passed the `Check pull request commits`
+   step in `gates` and skipped the affected and browser checks.
+3. Use your own GitHub CLI credentials and run
+   `bun .github/scripts/commits/merge-pr.ts <pr-number>`. The script requires
+   a mergeable head and uses the inspected SHA and an empty merge body.
+4. On the resulting main commit, check the Release workflow and verify that
+   the private repository has one `v<version>` tag and one matching release.
+   Rerunning Release should leave the same tag and release in place.
