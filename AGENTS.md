@@ -1,0 +1,93 @@
+# AGENTS.md
+
+Review Desk is a review workspace for screenshots, HTML pages, text and video, with marks, decisions and submissions. It is a Turborepo monorepo built with Bun, and it is built by several coding agents, one GitHub issue at a time.
+
+## Packages
+
+| Package | Root |
+| --- | --- |
+| `@easter-review-desk-mcp/web` | `apps/web` |
+| `@easter-review-desk-mcp/server` | `apps/server` |
+| `@easter-review-desk-mcp/mcp` | `apps/mcp` |
+| `@easter-review-desk-mcp/extension` | `docs/extension/product` |
+| `@easter-review-desk-mcp/contract` | `packages/contract` |
+| `@easter-review-desk-mcp/mark-engine` | `packages/mark-engine` |
+| `@easter-review-desk-mcp/test-kit` | `packages/test-kit` |
+
+The source packages `contract`, `mark-engine` and `test-kit` are imported as `@easter-review-desk-mcp/<package>/<path under src>`.
+
+`docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
+
+## Install and the gates that exist today
+
+- `bun install --frozen-lockfile` installs every workspace from the root lockfile.
+- `bun run build` runs the `build` script of every package through Turborepo. A package's script is a placeholder until the issue that builds that package replaces it.
+- `bun run test` runs the tests of every package through Turborepo.
+- `bun run test:sessions` runs the session tests through Turborepo.
+- A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
+- `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
+- CI on a pull request that is not a draft runs `bun install --frozen-lockfile`, `bun run build` and `bun run test`, then the prototype's own gates. The repository has no branch protection and no required check, so the merger reads the CI run on the head commit itself.
+
+## Work rules
+
+- A leaf issue is one unit of work: one agent, one branch and one pull request, verifiable on its own.
+- Larger work is split into smaller issues that can each be done and verified on their own, with parent and child links set on the GitHub issues.
+- Every issue has real, detailed, task-specific acceptance criteria that are objectively checkable and state the behaviour and the result to prove.
+- Every function that can be checked in a browser has a real-browser test among the issue's mandatory acceptance criteria.
+- Where it makes sense, an issue carries detailed diagrams, pictures, screenshots, flowcharts or architecture diagrams.
+- Issues and their acceptance criteria follow the plan pages and the prototype strictly.
+- The full, safe dependency graph of execution is defined, with direct and indirect dependencies, and each dependency is an edge between the GitHub issues themselves.
+- The graph has no cycle and lets independent issues run in parallel safely.
+- An issue starts only when every issue it is blocked by is closed. Independent issues run in parallel, and dependent issues run in the order of the graph.
+- No implementation starts on an issue before its structure, its acceptance criteria, its coverage of the plan and its place in the dependency graph are verified.
+- Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two issues that run in parallel never write the same file.
+- An issue changes a manifest, `turbo.json`, a `tsconfig` or the lint configuration only when its own text lists that file among the files it may write.
+- Commits follow Conventional Commits.
+
+## Code rules
+
+- Strongly typed TypeScript with proper generics, interfaces and type guards.
+- TypeScript is strict and the lint rules are strict.
+- One TypeScript file has exactly one well defined responsibility.
+- The inner structure of each package is logical and maintainable. Code is grouped by responsibility, and not everything goes into one folder.
+- YAGNI, and the shortest solution that works. Every new piece of code is justified by the behaviour it delivers, and needless code is cut back to what the behaviour needs.
+- Every package has its own `AGENTS.md` that describes its purpose, responsibility, content, structure and development rules.
+- Agents follow this file, `REVIEW.md` and the `AGENTS.md` and `REVIEW.md` of every package they touch. A package's own documents are binding where they exist.
+
+## Test rules
+
+- Tests use what Effect offers for testing.
+- The coverage percentage is not the main measure. The objective proof of real behaviour is.
+- Smoke tests, golden tests and input and output based checks and measurements carry the weight.
+- Tests meet the quality bar for software built with LLM agents in 2026: deterministic, isolated from each other, and checking behaviour rather than implementation detail.
+- Every function that can be checked in a browser is tested in a real Chrome browser.
+- Where it makes sense, screenshots prove the visual and functional result.
+- Checks cover invalid input, boundary values and error handling flows.
+- The agent that implements a function verifies it for real before it opens the pull request.
+- A failed check is fixed, and the affected checks run again.
+- Test results and the evidence of the checks are recorded in the GitHub issue they belong to.
+
+## Evidence rules
+
+- The state of each issue always shows the real state of the work. The work done, the test results and the fulfilment of each acceptance criterion are written into the issue.
+- Where it makes sense, screenshots in the issue prove the work.
+- Screenshots of an issue are committed in its pull request under `docs/evidence/issue-<number>/`, where the number is the GitHub issue number.
+- The issue links a screenshot with a URL pinned to the exact commit that contains it, never to a branch.
+
+## Plan and prototype
+
+- The plan pages in `docs/artifact/site-src/pages` and the prototype in `docs/prototype` and `docs/extension` decide what the product does and how it looks.
+- The prototype is the visual and functional reference of the implementation.
+- No solution is invented that differs from the accepted plan or the prototype.
+
+## Failed gate
+
+- A gate that fails is fixed at its cause. The affected checks are run again, and their output is recorded in the issue.
+- An issue is closed only after the fixed checks pass and the recorded output shows it.
+- Acceptance criteria are never weakened or changed to make a faulty or partial implementation pass.
+
+## Binding documents
+
+- This file and `REVIEW.md` at the repository root are the rules and expectations of the project.
+- `REVIEW.md` tells a reviewer what to check in a pull request and when an issue may be closed.
+- A rule lives in one of the two files, and the other links to it.
