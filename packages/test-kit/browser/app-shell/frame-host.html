@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Beágyazott oldal kerete</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 1rem/1.5 system-ui, sans-serif;
+      overflow: hidden;
+    }
+    header {
+      height: 3.5rem;
+      display: flex;
+      align-items: center;
+      padding-inline: 1rem;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: calc(100vh - 3.5rem);
+      border: 1px solid transparent;
+    }
+  </style>
+</head>
+<body>
+  <header>A beágyazott oldal kerete</header>
+  <iframe src="overflow-frame.html" title="Túlcsorduló beágyazott oldal"></iframe>
+</body>
+</html>
