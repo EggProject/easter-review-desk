@@ -14,6 +14,17 @@ it.effect("round trips a decision and its first round, including an empty questi
     }
     const decoded = Schema.decodeUnknownSync(DecisionDetail)(sample)
     expect(Schema.encodeSync(DecisionDetail)(decoded)).toStrictEqual(sample)
+    const before = { label: "Before", text: "" }
+    const after = { label: "After", text: "Revised text." }
+    for (const sides of [{ before }, { after }, { before, after }]) {
+      const withText = { ...sample, round: { ...sample.round, ...sides } }
+      expect(Schema.encodeSync(DecisionDetail)(Schema.decodeUnknownSync(DecisionDetail)(withText))).toStrictEqual(withText)
+    }
+    for (const sides of [{ before: { ...before, text: 0 } }, { after: { text: after.text } }]) {
+      expect(Result.isFailure(Schema.decodeUnknownResult(DecisionDetail)({
+        ...sample, round: { ...sample.round, ...sides },
+      }))).toBe(true)
+    }
     expect(Result.isFailure(Schema.decodeUnknownResult(DecisionDetail)({
       ...sample, round: { ...sample.round, n: 0 },
     }))).toBe(true)

@@ -1,9 +1,11 @@
 import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
+import { decodeDecision, patchFrame, send } from "../reviews/batch/requests.ts"
+import { batchUpload } from "../reviews/batch/samples.ts"
 import { inBatchStore } from "../reviews/batch/store.ts"
 import { hash, member, picture, zipFile } from "../reviews/intake/assets.ts"
-import { base, decide, form, upload } from "../reviews/intake/requests.ts"
+import { base, decide, form, textItem, upload } from "../reviews/intake/requests.ts"
 import { openQueryHttp, type QueryRequest } from "./http.ts"
 import { readJson } from "./seed.ts"
 
@@ -78,6 +80,50 @@ for (const kind of ["before-after", "html"] as const) {
       expect(originalHashes[0]?.[1]).not.toBe(originalHashes[1]?.[1])
     })))
 }
+
+it.effect("returns the saved option ID in the archived decision", () =>
+  inBatchStore(() => Effect.gen(function* () {
+    const { request } = yield* openQueryHttp
+    const option = { id: "keep", label: "Keep it", description: "Use the submitted text.", recommended: true }
+    const { reviewId } = yield* upload(request, form({ ...textItem, options: [option] }), "text with an option")
+    const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/decisions`, {
+      outcome: "accepted", optionId: option.id, note: "Keep the copy.",
+    }))
+    const detail = yield* readDetail(request, decision.id)
+    expect(detail.decision.optionId).toBe(option.id)
+    expect(detail.decision).toStrictEqual(decision)
+  })))
+
+it.effect("returns the original frames for a saved batch decision", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const { request } = yield* openQueryHttp
+    const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), "one batch frame")
+    const { id, page, shot } = yield* patchFrame(request, reviewId, "frame-01", { verdict: "ok" })
+    const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+    const detail = yield* readDetail(request, decision.id)
+    expect(detail.decision).toStrictEqual(decision)
+    expect(detail.round.kind).toBe("batch")
+    expect(detail.round.frames).toStrictEqual([{ id, page, shot }])
+    expect(yield* sourceHashes(request, [shot.src])).toStrictEqual([hash(yield* picture(shot.width, 0))])
+  })))
+
+it.effect("keeps both original texts in the archived decision after a new text round", () =>
+  inBatchStore(() => Effect.gen(function* () {
+    const { request } = yield* openQueryHttp
+    const { reviewId } = yield* upload(request, form(textItem), "first text round")
+    const decision = yield* decide(request, reviewId, "Keep the first revision.")
+    const next = yield* upload(request, form({
+      ...textItem, reviewId, question: "Keep the second revision?",
+      before: { label: "Previous revision", text: "New text." },
+      after: { label: "Second revision", text: "Another text." },
+    }), "second text round")
+    expect(next).toMatchObject({ reviewId, round: 2 })
+    const detail = yield* readDetail(request, decision.id)
+    expect(detail.decision).toStrictEqual(decision)
+    expect(detail.round).toMatchObject({
+      n: 1, kind: "text", question: textItem.question, before: textItem.before, after: textItem.after,
+    })
+  })))
 
 it.effect("returns the declared not-found error for an unknown decision ID", () =>
   inBatchStore(() => Effect.gen(function* () {

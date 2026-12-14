@@ -338,6 +338,38 @@
                     "round": {
                       "additionalProperties": false,
                       "properties": {
+                        "after": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "text"
+                          ],
+                          "type": "object"
+                        },
+                        "before": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "text"
+                          ],
+                          "type": "object"
+                        },
                         "current": {
                           "additionalProperties": false,
                           "properties": {

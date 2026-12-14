@@ -30,7 +30,7 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
 
   const { n, roundAt, content, media, optionId, ...decision } = decode(row)
   const key = `${decision.reviewId}/${String(n)}`
-  const { options, sides, panes, current, src } = reviewContent({ n, content, media }, roundAt, key)
+  const { options, sides, panes, current, src, before, after } = reviewContent({ n, content, media }, roundAt, key)
   const { shot } = roundMedia(media, roundAt, key)
   const frames = content.frames?.map(({ id, page, image }) => ({ id, page, shot: shot(id, image) }))
   return {
@@ -41,6 +41,8 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
       ...(panes === undefined ? {} : { panes }),
       ...(current === undefined ? {} : { current }),
       ...(src === undefined ? {} : { src }),
+      ...(before === undefined ? {} : { before }),
+      ...(after === undefined ? {} : { after }),
       ...(frames === undefined ? {} : { frames }),
     },
   } satisfies typeof DecisionDetail.Type
