@@ -1,4 +1,10 @@
-import { useRef, useState, type RefObject, type SyntheticEvent } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+  type SyntheticEvent,
+} from "react"
 import { Schema } from "effect"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
@@ -49,6 +55,20 @@ async function postVideoMarker(
   return decodeMarker(body)
 }
 
+/** The paused picture settles here, so a mark never lands on a frame still seeking. */
+function seeked(video: HTMLVideoElement): Promise<void> {
+  if (!video.seeking) return Promise.resolve()
+  return new Promise((resolve) => {
+    video.addEventListener(
+      "seeked",
+      () => {
+        resolve()
+      },
+      { once: true }
+    )
+  })
+}
+
 function useRecording() {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
@@ -73,8 +93,8 @@ function useRecording() {
     const video = videoRef.current
     if (!video) return
     video.pause()
+    // The displayed time follows the settled position through the media events, as the prototype does.
     video.currentTime = time
-    setCurrentTime(video.currentTime)
   }
 
   function step(direction: 1 | -1) {
@@ -87,12 +107,11 @@ function useRecording() {
     seek(stepTime(video.currentTime, direction, limit))
   }
 
-  function pauseAtCurrentTime() {
+  function pauseAtCurrentTime(): Promise<number | undefined> {
     const video = videoRef.current
-    if (!video) return undefined
+    if (!video) return Promise.resolve(undefined)
     video.pause()
-    setCurrentTime(video.currentTime)
-    return video.currentTime
+    return seeked(video).then(() => video.currentTime)
   }
 
   return {
@@ -157,26 +176,33 @@ function VideoFrameControls({
   )
 }
 
-export function VideoViewer({
-  review,
-  onAddMarker,
-}: {
-  review: VideoReview
-  onAddMarker?: (marker: NewVideoMarker) => void | Promise<void>
-}) {
+export function VideoViewer({ review }: { review: VideoReview }) {
   const recording = useRecording()
   const markerButton = useRef<HTMLButtonElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
-  const [draft, setDraft] = useState<VideoDraft | null>(null)
-  const [addedMarks, setAddedMarks] = useState<readonly Marker[]>([])
-  const allMarkers = onAddMarker
-    ? review.markers
-    : [...review.markers, ...addedMarks]
-  const markers = timeMarkers({ markers: allMarkers })
-  const activeId = nearestTimeMarker(markers, recording.currentTime)?.id
+  // One collection: the create path appends here, and a refreshed review (an edit
+  // or a delete elsewhere) replaces the whole list with the stored truth.
+  const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
+  useEffect(() => {
+    setMarkers(review.markers)
+  }, [review.markers])
+  const timedMarkers = timeMarkers({ markers })
+  const [draft, setDraft] = useState<{
+    token: number
+    value: VideoDraft
+  } | null>(null)
+  const nextDraftToken = useRef(0)
+  const openDraftToken = useRef<number | null>(null)
   const canEdit = review.status === "waiting-user"
+  // Nothing time-bound is drawn before the browser knows the length of the recording.
+  const hasDuration =
+    Number.isFinite(recording.duration) && recording.duration > 0
+  const activeId = hasDuration
+    ? nearestTimeMarker(timedMarkers, recording.currentTime)?.id
+    : undefined
 
   function closeMarker() {
+    openDraftToken.current = null
     setDraft(null)
     markerButton.current?.focus()
   }
@@ -185,19 +211,26 @@ export function VideoViewer({
 
   function startMarker() {
     if (!canEdit) return
-    const time = recording.pauseAtCurrentTime()
-    if (time !== undefined) {
+    void recording.pauseAtCurrentTime().then((time) => {
+      if (time === undefined) return
+      openDraftToken.current = ++nextDraftToken.current
       setDraft({
-        time,
-        rect: null,
-        pen: { color: defaultMarkColor, shape: "rect" },
+        token: openDraftToken.current,
+        value: {
+          time,
+          rect: null,
+          pen: { color: defaultMarkColor, shape: "rect" },
+        },
       })
-    }
+    })
   }
 
-  async function saveDefaultMarker(marker: NewVideoMarker) {
+  async function saveMarker(marker: NewVideoMarker) {
+    // A slow save may outlive its draft: its result may close only the draft it was submitted for.
+    const submitted = openDraftToken.current
     const saved = await postVideoMarker(review.id, marker)
-    setAddedMarks((current) => [...current, saved])
+    setMarkers((current) => [...current, saved])
+    if (openDraftToken.current === submitted) closeMarker()
   }
 
   return (
@@ -214,12 +247,24 @@ export function VideoViewer({
         />
         {/* While a mark is being made the drawing surface covers the player, so the picture stays on the marked moment. */}
         <PictureMarkOverlay
-          marks={framesAt(markers, draft?.time ?? recording.currentTime)}
+          marks={
+            hasDuration
+              ? framesAt(
+                  timedMarkers,
+                  draft?.value.time ?? recording.currentTime
+                )
+              : []
+          }
           drawing={draft !== null}
-          pen={draft?.pen}
-          draft={draft?.rect && { ...draft.rect, ...draft.pen }}
+          pen={draft?.value.pen}
+          draft={
+            draft?.value.rect && { ...draft.value.rect, ...draft.value.pen }
+          }
           onFinish={(rect) => {
-            if (rect) setDraft((current) => current && { ...current, rect })
+            if (rect)
+              setDraft((current) =>
+                current && { ...current, value: { ...current.value, rect } }
+              )
             // The drag took the focus off the note, and the person goes on typing.
             noteRef.current?.focus()
           }}
@@ -233,24 +278,26 @@ export function VideoViewer({
         markerButton={markerButton}
       />
       <VideoMarkerTrack
-        markers={markers}
+        markers={timedMarkers}
         activeId={activeId}
         duration={recording.duration}
         onSeek={recording.seek}
       />
       {draft && (
         <VideoMarkerEditor
-          draft={draft}
+          draft={draft.value}
           noteRef={noteRef}
           onPen={(pen) => {
-            setDraft((current) => current && { ...current, pen })
+            setDraft((current) =>
+              current && { ...current, value: { ...current.value, pen } }
+            )
           }}
-          onSave={onAddMarker ?? saveDefaultMarker}
+          onSave={saveMarker}
           onClose={closeMarker}
         />
       )}
       <VideoMarkerList
-        markers={markers}
+        markers={timedMarkers}
         activeId={activeId}
         onSeek={recording.seek}
         editReviewId={canEdit ? review.id : undefined}

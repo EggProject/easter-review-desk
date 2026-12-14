@@ -67,7 +67,6 @@ import {
   MarkActionsProvider,
   type MarkActions,
 } from "@/components/review/marks/mark-actions"
-import type { NewVideoMarker } from "@/components/review/video/video-marker-editor"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
@@ -75,6 +74,7 @@ import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
 import type { VideoReview } from "@/lib/video-view"
 import { ReviewVideoScreen } from "@/screens/review-video"
+import type { ReviewStatus } from "@easter-review-desk-mcp/contract/domain/review"
 import type {
   MarkColor,
   Marker,
@@ -155,8 +155,22 @@ function readMediaSrc(value: Record<string, unknown>): string | undefined {
   return typeof name === "string" ? "/api/media/" + encodeURIComponent(name) : undefined
 }
 
+function readStatus(value: Record<string, unknown>): ReviewStatus {
+  const field = value.status
+  if (
+    field === "waiting-user" ||
+    field === "waiting-agent" ||
+    field === "decided" ||
+    field === "superseded"
+  ) {
+    return field
+  }
+  throw new Error("invalid review status")
+}
+
 function readState(value: unknown): {
   id: string
+  status: ReviewStatus
   markers: Marker[]
   src?: string
 } {
@@ -166,6 +180,7 @@ function readState(value: unknown): {
   const src = readMediaSrc(value)
   return {
     id: readString(value, "id"),
+    status: readStatus(value),
     markers: value.markers.map(readMarker),
     ...(src === undefined ? {} : { src }),
   }
@@ -192,14 +207,50 @@ async function requestJson(path: string, init?: RequestInit): Promise<unknown> {
   return value
 }
 
-async function ensureServerReview(baseReview: VideoReview): Promise<string> {
+async function ensureServerReview(
+  baseReview: VideoReview,
+  options: { zeroFrame: boolean; closed: boolean }
+): Promise<string> {
   const saved = sessionStorage.getItem(REVIEW_KEY)
   if (saved !== null) return saved
-  const mediaResponse = await fetch(baseReview.src)
+  // This copy is marked with a header, so a test can hold back the video element's own requests alone.
+  const mediaResponse = await fetch(baseReview.src, {
+    headers: { "x-fixture-prefetch": "1" },
+  })
   if (!mediaResponse.ok) {
     throw new Error("Could not load video fixture: " + String(mediaResponse.status))
   }
   const videoBlob = await mediaResponse.blob()
+  const markers = baseReview.markers.flatMap((mark) =>
+    mark.time === undefined
+      ? []
+      : [
+          {
+            author: mark.author,
+            x: mark.x,
+            y: mark.y,
+            w: mark.w,
+            h: mark.h,
+            note: mark.note,
+            time: mark.time,
+            ...(mark.color === undefined ? {} : { color: mark.color }),
+            ...(mark.shape === undefined ? {} : { shape: mark.shape }),
+          },
+        ]
+  )
+  if (options.zeroFrame) {
+    markers.push({
+      author: "agent",
+      x: 0.55,
+      y: 0.2,
+      w: 0.3,
+      h: 0.3,
+      note: "Keretes agent jelölés a felvétel legelején.",
+      time: 0,
+      color: "red",
+      shape: "rect",
+    })
+  }
   const meta = {
     sessionId: baseReview.sessionId,
     title: baseReview.title,
@@ -209,23 +260,7 @@ async function ensureServerReview(baseReview: VideoReview): Promise<string> {
     page: baseReview.page,
     tags: baseReview.tags,
     src: "recording.mp4",
-    markers: baseReview.markers.flatMap((mark) =>
-      mark.time === undefined
-        ? []
-        : [
-            {
-              author: mark.author,
-              x: mark.x,
-              y: mark.y,
-              w: mark.w,
-              h: mark.h,
-              note: mark.note,
-              time: mark.time,
-              ...(mark.color === undefined ? {} : { color: mark.color }),
-              ...(mark.shape === undefined ? {} : { shape: mark.shape }),
-            },
-          ]
-    ),
+    markers,
   }
   const body = new FormData()
   body.set("meta", JSON.stringify(meta))
@@ -237,14 +272,26 @@ async function ensureServerReview(baseReview: VideoReview): Promise<string> {
       body,
     })
   )
+  if (options.closed) {
+    await requestJson(
+      "/api/reviews/" + encodeURIComponent(uploaded.reviewId) + "/decisions",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ outcome: "accepted", note: "" }),
+      }
+    )
+  }
   sessionStorage.setItem(REVIEW_KEY, uploaded.reviewId)
   return uploaded.reviewId
 }
 
 function FixtureReview() {
   const { state } = useDesk()
-  const serverMode =
-    new URLSearchParams(window.location.search).get("marks") === "server"
+  const params = new URLSearchParams(window.location.search)
+  const serverMode = params.get("marks") === "server"
+  const zeroFrame = params.get("zero") === "1"
+  const closed = params.get("closed") === "1"
   const snapshot = state.reviews.find(
     (candidate) => candidate.id === "r-skeleton-video"
   )
@@ -261,6 +308,7 @@ function FixtureReview() {
         current && {
           ...current,
           id: next.id,
+          status: next.status,
           markers: next.markers,
           ...(next.src === undefined ? {} : { src: next.src }),
         }
@@ -271,7 +319,7 @@ function FixtureReview() {
     if (!serverMode || baseReview === undefined) return
     let active = true
     async function load(source: VideoReview) {
-      const reviewId = await ensureServerReview(source)
+      const reviewId = await ensureServerReview(source, { zeroFrame, closed })
       const next = readState(
         await requestJson("/fixture/state/" + encodeURIComponent(reviewId))
       )
@@ -279,6 +327,7 @@ function FixtureReview() {
       setServerReview({
         ...source,
         id: next.id,
+        status: next.status,
         markers: next.markers,
         src: next.src ?? source.src,
       })
@@ -291,27 +340,10 @@ function FixtureReview() {
     return () => {
       active = false
     }
-  }, [serverMode, baseReview])
+  }, [serverMode, baseReview, zeroFrame, closed])
 
   function reportFailure(error: unknown) {
     setFailure(error instanceof Error ? error.message : String(error))
-  }
-
-  async function addServerMarker(marker: NewVideoMarker) {
-    if (serverReview === undefined) return
-    await requestJson(
-      "/api/reviews/" + encodeURIComponent(serverReview.id) + "/markers",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          kind: "video",
-          author: "user",
-          ...marker,
-        }),
-      }
-    )
-    await refresh(serverReview.id)
   }
 
   const actions: MarkActions = {
@@ -368,10 +400,7 @@ function FixtureReview() {
   return (
     <MarkActionsProvider actions={actions}>
       <div data-testid="review-marks" data-review-id={review.id}>
-        <ReviewVideoScreen
-          review={review}
-          onAddMarker={serverMode ? addServerMarker : undefined}
-        />
+        <ReviewVideoScreen review={review} />
       </div>
     </MarkActionsProvider>
   )

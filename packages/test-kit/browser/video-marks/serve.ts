@@ -9,8 +9,14 @@ import { writeFixtureProject } from "./fixture-source.ts"
 
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "video-marks-fixture-"))
-const outDir = await writeFixtureProject(tmpRoot, webFolder)
-const marks = await startService("apps/server/test/reviews/marks/serve.ts")
+// The cleanup is registered the moment the folder exists, so a later failed setup still removes it.
+let stopped = false
+function stopSync() {
+  if (stopped) return
+  stopped = true
+  rmSync(tmpRoot, { recursive: true, force: true })
+}
+process.on("exit", stopSync)
 
 function isServeLine(value: unknown): value is { url: string } {
   if (typeof value !== "object" || value === null) return false
@@ -19,21 +25,29 @@ function isServeLine(value: unknown): value is { url: string } {
   )
 }
 
-let stopped = false
-function stop() {
-  if (stopped) return
-  stopped = true
-  void marks.stop()
-  rmSync(tmpRoot, { recursive: true, force: true })
+let marks: Awaited<ReturnType<typeof startService>> | undefined
+let outDir = ""
+try {
+  outDir = await writeFixtureProject(tmpRoot, webFolder)
+  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+} catch (error) {
+  await marks?.stop()
+  throw error
 }
-process.on("exit", stop)
+
+async function stop() {
+  if (marks !== undefined) await marks.stop()
+  stopSync()
+}
 process.on("SIGTERM", () => {
-  stop()
-  process.exit(0)
+  void stop().then(() => {
+    process.exit(0)
+  })
 })
 process.on("SIGINT", () => {
-  stop()
-  process.exit(0)
+  void stop().then(() => {
+    process.exit(0)
+  })
 })
 
 if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")

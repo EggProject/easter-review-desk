@@ -27,7 +27,8 @@ export function VideoMarkerEditor({
   /** The viewer gives the focus back to the note after a drag on the picture. */
   noteRef: RefObject<HTMLTextAreaElement | null>
   onPen: (pen: MarkPen) => void
-  onSave: (marker: NewVideoMarker) => void | Promise<void>
+  /** Resolves when the mark is stored. The viewer closes the draft, and only the draft this save was submitted for. */
+  onSave: (marker: NewVideoMarker) => Promise<void>
   onClose: () => void
 }) {
   useReportDraft("draft")
@@ -48,21 +49,14 @@ export function VideoMarkerEditor({
     const marker: NewVideoMarker = rect
       ? { ...rect, ...pen, note, time }
       : { ...noFrame, note, time }
-    const pending = onSave(marker)
-    if (pending instanceof Promise) {
-      setSaving(true)
-      void pending.then(
-        () => {
-          onClose()
-        },
-        (error: unknown) => {
-          setSaving(false)
-          console.error("Could not save the video mark", error)
-        }
-      )
-      return
-    }
-    onClose()
+    setSaving(true)
+    void onSave(marker).then(
+      () => {},
+      (error: unknown) => {
+        setSaving(false)
+        console.error("Could not save the video mark", error)
+      }
+    )
   }
 
   return (
