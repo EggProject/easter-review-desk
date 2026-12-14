@@ -1,12 +1,18 @@
 import {
   useCallback,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
+import { Button } from "@/components/ui/button"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Textarea } from "@/components/ui/textarea"
+import { MarkColorPicker } from "@/components/review/marks/mark-color-picker"
+import { MarkShapePicker } from "@/components/review/marks/mark-shape-picker"
+import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
   ImageToolbar,
@@ -93,6 +99,7 @@ function ImageDraft({
   spacerRef: RefObject<number>
   applySpacer: (nextSpacer: number) => void
 }) {
+  const noteId = useId()
   const cardRef = useRef<HTMLDivElement>(null)
   const focusNote = useCallback(
     (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true }),
@@ -140,8 +147,13 @@ function ImageDraft({
 
     syncPositionAndClearance()
 
-    const observer = new ResizeObserver(() => {
-      syncPositionAndClearance()
+    const observer = new ResizeObserver((entries) => {
+      // Scrolling consumes spacer padding and shrinks the viewer; only card or picture-area resizes recheck frame clearance.
+      if (entries.some((entry) => entry.target !== viewer)) {
+        syncPositionAndClearance()
+        return
+      }
+      placeCardOverViewer(card, viewer)
     })
     observer.observe(card)
     observer.observe(viewer)
@@ -195,25 +207,72 @@ function ImageDraft({
         <CardTitle>{`${draftSide.label} · ${String(width)} px`}</CardTitle>
       </CardHeader>
       <CardContent>
-        <PictureMarkForm
-          noteRef={focusNote}
-          color={marks.draft.color}
-          setColor={marks.setColor}
-          shape={marks.draft.shape}
-          setShape={marks.setShape}
-          note={marks.draft.note}
-          setNote={marks.setNote}
-          canSave={!marks.saving}
-          onSave={() => {
-            void marks.save().then((saved) => {
-              if (saved) restoreFocus()
-            })
+        <form
+          className="flex scroll-mb-4 flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!marks.saving && marks.draft?.note.trim()) {
+              void marks.save().then((saved) => {
+                if (saved) restoreFocus()
+              })
+            }
           }}
-          onCancel={() => {
-            restoreFocus()
-            marks.toggleDrawing(false)
-          }}
-        />
+        >
+          <FieldGroup>
+            <Field data-disabled={marks.saving || undefined}>
+              <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>
+              <Textarea
+                ref={focusNote}
+                id={noteId}
+                disabled={marks.saving}
+                value={marks.draft.note}
+                onChange={(event) => {
+                  marks.setNote(event.target.value)
+                }}
+                onKeyDown={(event) => {
+                  cancelNoteOnEscape(event, () => {
+                    restoreFocus()
+                    marks.toggleDrawing(false)
+                  })
+                }}
+              />
+            </Field>
+          </FieldGroup>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            {/* Fieldset disables the colour and shape toggle groups uniformly without changing the shared picker API. */}
+            <fieldset
+              disabled={marks.saving}
+              className="flex flex-wrap items-center gap-x-4 gap-y-3"
+            >
+              <MarkShapePicker
+                shape={marks.draft.shape}
+                onChange={marks.setShape}
+              />
+              <MarkColorPicker
+                color={marks.draft.color}
+                onChange={marks.setColor}
+              />
+            </fieldset>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                disabled={marks.saving || !marks.draft.note.trim()}
+              >
+                Mentés
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  restoreFocus()
+                  marks.toggleDrawing(false)
+                }}
+              >
+                Mégse
+              </Button>
+            </div>
+          </div>
+        </form>
       </CardContent>
     </Card>
   )
@@ -287,12 +346,13 @@ function ImageViewer({ review }: { review: ImageReview }) {
       const target = event.target
       if (!(target instanceof HTMLElement)) return
       if (target !== findVerticalScroller(viewer)) return
+      const scrollTop = target.scrollTop
       const currentSpacer = spacerRef.current
-      if (currentSpacer <= 0 || target.scrollTop <= 0) return
+      if (currentSpacer <= 0 || scrollTop <= 0) return
       // Consume the temporary uncover offset before scrolling past it so no blank gap stays at the top.
-      const consumed = Math.min(currentSpacer, target.scrollTop)
+      const consumed = Math.min(currentSpacer, scrollTop)
       applySpacer(currentSpacer - consumed)
-      target.scrollTop -= consumed
+      target.scrollTop = scrollTop - consumed
     }
 
     const doc = viewer.ownerDocument

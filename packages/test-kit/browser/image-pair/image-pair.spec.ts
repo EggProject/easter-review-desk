@@ -385,6 +385,59 @@ async function scrollStickyContainer(page: Page, amount: number): Promise<number
   }, amount)
 }
 
+async function scrollStickyContainerBy(page: Page, delta: number): Promise<void> {
+  await page.evaluate((step) => {
+    const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
+    let node: Element | null = viewer
+    while (node !== null && node !== document.documentElement) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+        const overflow = getComputedStyle(node).overflowY
+        if (overflow === "auto" || overflow === "scroll") {
+          node.scrollTop += step
+          return
+        }
+      }
+      node = node.parentElement
+    }
+    throw new Error("missing vertical scroller")
+  }, delta)
+}
+
+async function scrollStickyContainerToBottom(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
+    let node: Element | null = viewer
+    while (node !== null && node !== document.documentElement) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+        const overflow = getComputedStyle(node).overflowY
+        if (overflow === "auto" || overflow === "scroll") {
+          node.scrollTop = node.scrollHeight
+          return
+        }
+      }
+      node = node.parentElement
+    }
+    throw new Error("missing vertical scroller")
+  })
+}
+
+async function stickyBottomGap(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
+    let node: Element | null = viewer
+    while (node !== null && node !== document.documentElement) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+        const overflow = getComputedStyle(node).overflowY
+        if (overflow === "auto" || overflow === "scroll") {
+          return node.scrollHeight - node.clientHeight - node.scrollTop
+        }
+      }
+      node = node.parentElement
+    }
+    throw new Error("missing vertical scroller")
+  })
+}
+
 async function stickyViewportTop(page: Page): Promise<number> {
   return page.evaluate(() => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
@@ -1076,7 +1129,76 @@ async function holdNextMarkSave(page: Page): Promise<{
   }
 }
 
-test("guards against duplicate mark submits and keeps a newer or edited draft when a held save finishes", async ({
+async function holdNextStateRefresh(page: Page): Promise<{
+  readonly reached: Promise<void>
+  release: () => Promise<void>
+}> {
+  let refreshReached!: () => void
+  let releaseRefresh!: () => void
+  const reached = new Promise<void>((resolve) => {
+    refreshReached = resolve
+  })
+  const releasePromise = new Promise<void>((resolve) => {
+    releaseRefresh = resolve
+  })
+  let held = false
+  const handler = async (route: Route) => {
+    if (held || route.request().method() !== "GET") {
+      await route.continue()
+      return
+    }
+    held = true
+    const response = await route.fetch()
+    refreshReached()
+    await releasePromise
+    await route.fulfill({ response })
+  }
+  await page.route("**/fixture/state/*", handler)
+  const response = page.waitForResponse(
+    (res) =>
+      res.request().method() === "GET" &&
+      /\/fixture\/state\/[^/]+$/.test(new URL(res.url()).pathname)
+  )
+  return {
+    reached,
+    async release() {
+      releaseRefresh()
+      await response
+      await page.unroute("**/fixture/state/*", handler)
+    },
+  }
+}
+
+async function expectMarkFormLocked(page: Page, locked: boolean): Promise<void> {
+  const card = page.getByTestId("image-draft-card")
+  const note = noteField(page)
+  const colors = card.getByRole("group", { name: "A jelölés színe" }).getByRole("button")
+  const shapes = card.getByRole("group", { name: "A jelölés alakja" }).getByRole("button")
+  const save = card.getByRole("button", { name: "Mentés", exact: true })
+  expect(await colors.count()).toBeGreaterThan(1)
+  expect(await shapes.count()).toBeGreaterThan(1)
+  if (locked) {
+    await expect(note).toBeDisabled()
+    await expect(save).toBeDisabled()
+    for (let index = 0; index < (await colors.count()); index += 1) {
+      await expect(colors.nth(index)).toBeDisabled()
+    }
+    for (let index = 0; index < (await shapes.count()); index += 1) {
+      await expect(shapes.nth(index)).toBeDisabled()
+    }
+  } else {
+    await expect(note).toBeEnabled()
+    await expect(save).toBeEnabled()
+    for (let index = 0; index < (await colors.count()); index += 1) {
+      await expect(colors.nth(index)).toBeEnabled()
+    }
+    for (let index = 0; index < (await shapes.count()); index += 1) {
+      await expect(shapes.nth(index)).toBeEnabled()
+    }
+  }
+}
+
+test("guards against duplicate mark submits, locks the form while saving, and keeps a newer draft when a held save finishes", async ({
   page,
 }) => {
   await openReview(page, "r-price", { width: 1440, height: 900 })
@@ -1090,7 +1212,7 @@ test("guards against duplicate mark submits and keeps a newer or edited draft wh
   const save = page.getByRole("button", { name: "Mentés", exact: true })
   await save.click()
   await duplicateHold.reached
-  await expect(save).toBeDisabled()
+  await expectMarkFormLocked(page, true)
   await page.locator('[data-testid="image-draft-card"] form').evaluate((form) => {
     if (form instanceof HTMLFormElement) form.requestSubmit()
   })
@@ -1104,6 +1226,7 @@ test("guards against duplicate mark submits and keeps a newer or edited draft wh
   await clickControl(toggle)
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.35 }, { x: 0.5, y: 0.45 })
   await noteField(page).fill("Első piszkozat.")
+  await expectMarkFormLocked(page, false)
   const cancelHold = await holdNextMarkSave(page)
   await save.click()
   await cancelHold.reached
@@ -1113,10 +1236,12 @@ test("guards against duplicate mark submits and keeps a newer or edited draft wh
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.5 }, { x: 0.5, y: 0.6 })
   await noteField(page).fill("Második piszkozat.")
   await cancelHold.release()
-  await nextFrame(page)
+  await expect(page.getByRole("button", { name: "4. jelölés, Utána", exact: true })).toBeVisible()
+  await expect(listOf(page).getByRole("listitem").filter({ hasText: "Első piszkozat." })).toBeVisible()
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
   await expect(noteField(page)).toHaveValue("Második piszkozat.")
+  await expectMarkFormLocked(page, false)
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
 
   await clickControl(toggle)
@@ -1132,7 +1257,8 @@ test("guards against duplicate mark submits and keeps a newer or edited draft wh
     { x: 0.4, y: 0.7 }
   )
   await redrawHold.release()
-  await nextFrame(page)
+  await expect(page.getByRole("button", { name: "5. jelölés, Utána", exact: true })).toBeVisible()
+  await expect(listOf(page).getByRole("listitem").filter({ hasText: "Átrajzolt piszkozat." })).toBeVisible()
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(noteField(page)).toHaveValue("Átrajzolt piszkozat.")
   const draftBox = await boxOf(page.locator("[data-mark-draft]"))
@@ -1140,37 +1266,9 @@ test("guards against duplicate mark submits and keeps a newer or edited draft wh
   expect(Math.abs((draftBox.x - sideBBox.x) / sideBBox.width - redrawn.x)).toBeLessThan(0.005)
   expect(Math.abs((draftBox.y - sideBBox.y) / sideBBox.height - redrawn.y)).toBeLessThan(0.005)
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
-
-  await clickControl(toggle)
-  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.3 }, { x: 0.5, y: 0.4 })
-  await noteField(page).fill("Mentés előtti szöveg.")
-  const editHold = await holdNextMarkSave(page)
-  await save.click()
-  await editHold.reached
-  await noteField(page).fill("Mentés közben átírt szöveg.")
-  await page.getByRole("button", { name: "Zöld", exact: true }).click()
-  await page.getByRole("button", { name: "Kör", exact: true }).click()
-  await editHold.release()
-  await nextFrame(page)
-  await expect(page.getByTestId("image-draft-card")).toBeVisible()
-  await expect(noteField(page)).toHaveValue("Mentés közben átírt szöveg.")
-  await expect(page.locator("[data-mark-draft]")).toHaveClass(/outline-mark-green/)
-  await expect(page.locator("[data-mark-draft]")).toHaveClass(/rounded-\[50%\]/)
-  await expect(save).toBeEnabled()
-  await save.click()
-  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
-  const storedAfterEdit = await storedMarkers(page)
-  expect(
-    storedAfterEdit.some(
-      (marker) =>
-        marker.note === "Mentés közben átírt szöveg." &&
-        marker.color === "green" &&
-        marker.shape === "ellipse"
-    )
-  ).toBe(true)
 })
 
-test("shows a red error toast and keeps the draft open when the server refuses a mark", async ({
+test("shows a red error toast, unlocks after refusal, and keeps the draft open when the server refuses a mark", async ({
   page,
 }) => {
   await openReview(page, "r-price", { width: 1440, height: 900 })
@@ -1182,8 +1280,12 @@ test("shows a red error toast and keeps the draft open when the server refuses a
   await page.request.post(baseUrl + "/fixture/refuse-next-mark", {
     data: { status: 409, message: "A szerver elutasította a jelölést." },
   })
+  const refusalHold = await holdNextMarkSave(page)
   const save = page.getByRole("button", { name: "Mentés", exact: true })
   await save.click()
+  await refusalHold.reached
+  await expectMarkFormLocked(page, true)
+  await refusalHold.release()
 
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
@@ -1192,15 +1294,20 @@ test("shows a red error toast and keeps the draft open when the server refuses a
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
   await expect(noteField(page)).toHaveValue(note)
-  await expect(save).toBeEnabled()
+  await expectMarkFormLocked(page, false)
   expect(await storedMarkers(page)).toHaveLength(2)
 
+  await page.getByRole("button", { name: "Zöld", exact: true }).click()
+  await page.getByRole("button", { name: "Kör", exact: true }).click()
   await save.click()
   await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
   await expect(page.locator("[data-mark-draft]")).toHaveCount(0)
   const stored = await storedMarkers(page)
   expect(stored).toHaveLength(3)
-  expect(stored.find((marker) => marker.author === "user")?.note).toBe(note)
+  const saved = stored.find((marker) => marker.author === "user")
+  expect(saved?.note).toBe(note)
+  expect(saved?.color).toBe("green")
+  expect(saved?.shape).toBe("ellipse")
 })
 
 test("keeps one copy of a saved mark when a refreshed review delivers it before the save response", async ({
@@ -1234,6 +1341,54 @@ test("keeps one copy of a saved mark when a refreshed review delivers it before 
   await expect(row.locator("span.wrap-anywhere")).toHaveText(note)
   await expect(row.locator('[data-slot="badge"]')).toHaveText("3")
   expect(await storedMarkers(page)).toHaveLength(3)
+})
+
+test("retains a saved mark when a pre-save refresh resolves after the save and lets later edits and deletes through", async ({
+  page,
+}) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  const fixture = page.getByTestId("image-pair-fixture")
+  await clickControl(drawToggle(page))
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
+  const note = "Előre olvasott frissítés utáni jelölés."
+  await noteField(page).fill(note)
+
+  const preSaveRefresh = await holdNextStateRefresh(page)
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("fixture-refresh"))
+  })
+  await preSaveRefresh.reached
+
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
+  const row = listOf(page).getByRole("listitem").filter({ hasText: note })
+  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+  await expect(frame).toBeVisible()
+  await expect(row).toBeVisible()
+
+  await preSaveRefresh.release()
+  await expect(fixture).toHaveAttribute("data-refresh-count", "1")
+  await expect(frame).toHaveCount(1)
+  await expect(row).toHaveCount(1)
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("fixture-refresh"))
+  })
+  await expect(fixture).toHaveAttribute("data-refresh-count", "2")
+  await expect(frame).toHaveCount(1)
+  await expect(row).toHaveCount(1)
+
+  await page.getByRole("button", { name: "3. jelölés szerkesztése", exact: true }).click()
+  const editedNote = "Frissítés után szerkesztett jelölés."
+  await page.getByRole("textbox", { name: "A 3. jelölés szövege" }).fill(editedNote)
+  await listOf(page).getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(fixture).toHaveAttribute("data-refresh-count", "3")
+  await expect(listOf(page).getByRole("listitem").filter({ hasText: editedNote })).toHaveCount(1)
+
+  await page.getByRole("button", { name: "3. jelölés törlése", exact: true }).click()
+  await expect(fixture).toHaveAttribute("data-refresh-count", "4")
+  await expect(frame).toHaveCount(0)
+  await expect(listOf(page).getByRole("listitem").filter({ hasText: editedNote })).toHaveCount(0)
 })
 
 test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side by side pictures and the decision panel below", async ({
@@ -1377,6 +1532,65 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(
         Math.abs((await boxOf(spacerImage)).y - baseTop),
         "wide spacer consumed after scrolling through offset"
+      ).toBeLessThan(1.5)
+
+      await clickControl(drawToggle(page))
+      await scrollStickyContainer(page, 0)
+      const smallScrollBox = await boxOf(spacerImage)
+      await dragScreen(
+        page,
+        smallScrollBox.x + smallScrollBox.width * 0.1,
+        smallScrollBox.y + 12,
+        smallScrollBox.x + smallScrollBox.width * 0.5,
+        smallScrollBox.y + 82
+      )
+      await expect(page.getByTestId("image-draft-card")).toBeVisible()
+      await noteField(page).fill("Kis görgetések közbeni jegyzet.")
+      let previousScrollImageTop = (await boxOf(spacerImage)).y
+      for (let step = 0; step < 4; step += 1) {
+        await scrollStickyContainerBy(page, 15)
+        await nextFrame(page)
+        await nextFrame(page)
+        const nextImageTop = (await boxOf(spacerImage)).y
+        expect(
+          nextImageTop,
+          "wide covered draft advances on small scroll step " + String(step)
+        ).toBeLessThan(previousScrollImageTop - 12)
+        previousScrollImageTop = nextImageTop
+        const stepMetrics = await stickyMetrics(page)
+        expect(
+          Math.abs(stepMetrics.cardTop - stepMetrics.viewTop),
+          "wide sticky top stays pinned during small scroll step " + String(step)
+        ).toBeLessThan(1.5)
+        await expect(noteField(page)).toHaveValue("Kis görgetések közbeni jegyzet.")
+      }
+      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+
+      await scrollStickyContainer(page, 0)
+      await nextFrame(page)
+      await clickControl(drawToggle(page))
+      const bottomTestBox = await boxOf(spacerImage)
+      await dragScreen(
+        page,
+        bottomTestBox.x + bottomTestBox.width * 0.1,
+        bottomTestBox.y + 12,
+        bottomTestBox.x + bottomTestBox.width * 0.5,
+        bottomTestBox.y + 82
+      )
+      await expect(page.getByTestId("image-draft-card")).toBeVisible()
+      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+      await scrollStickyContainerToBottom(page)
+      await nextFrame(page)
+      await nextFrame(page)
+      const bottomGap = await stickyBottomGap(page)
+      expect(bottomGap, "single scroll reaches the bottom after closing a covered draft").toBeLessThanOrEqual(1.5)
+      await scrollStickyContainer(page, 0)
+      await nextFrame(page)
+      expect(
+        Math.abs((await boxOf(spacerImage)).y - baseTop),
+        "wide spacer consumed after single bottom scroll"
       ).toBeLessThan(1.5)
 
       for (const action of ["width", "view", "size"] as const) {

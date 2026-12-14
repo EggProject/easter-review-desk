@@ -38,8 +38,17 @@ export function useImageMarks(
   // Version counter binds an async save to its exact draft so a late response never clears a newer draft.
   const draftVersionRef = useRef(0)
   const pendingVersionRef = useRef<number | null>(null)
+  // Retain acknowledged saves until a refresh carries them so stale pre-save reads cannot drop them.
+  const acknowledgedRef = useRef<Map<string, Marker>>(new Map())
   useEffect(() => {
-    setMarkers(review.markers)
+    const incomingIds = new Set(review.markers.map((marker) => marker.id))
+    for (const id of acknowledgedRef.current.keys()) {
+      if (incomingIds.has(id)) acknowledgedRef.current.delete(id)
+    }
+    const retained = [...acknowledgedRef.current.values()]
+    setMarkers(
+      retained.length > 0 ? [...review.markers, ...retained] : review.markers
+    )
   }, [review.markers])
   const { canDraw, canToggleVisible } = markControls({
     showable: viewShowsMarks(view),
@@ -77,20 +86,17 @@ export function useImageMarks(
   }
 
   function setNote(note: string) {
-    if (!draft || draft.note === note) return
-    bumpDraft()
+    if (pendingVersionRef.current !== null) return
     setDraft((current) => current && { ...current, note })
   }
 
   function setColor(color: MarkColor) {
-    if (!draft || draft.color === color) return
-    bumpDraft()
+    if (pendingVersionRef.current !== null) return
     setDraft((current) => current && { ...current, color })
   }
 
   function setShape(shape: MarkShape) {
-    if (!draft || draft.shape === shape) return
-    bumpDraft()
+    if (pendingVersionRef.current !== null) return
     setDraft((current) => current && { ...current, shape })
   }
 
@@ -115,6 +121,7 @@ export function useImageMarks(
     }
     try {
       const saved = await saveImageMark(review.id, request)
+      acknowledgedRef.current.set(saved.id, saved)
       setMarkers((current) =>
         current.some((marker) => marker.id === saved.id)
           ? current

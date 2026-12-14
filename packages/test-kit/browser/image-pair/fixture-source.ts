@@ -509,6 +509,7 @@ function FixtureReview() {
   const baseRaw = state.reviews.find((candidate) => candidate.id === activeId)
   const baseReview = isImageReview(baseRaw) ? baseRaw : undefined
   const [markersOverride, setMarkersOverride] = useState<{ id: string; markers: Marker[] }>()
+  const [refreshCount, setRefreshCount] = useState(0)
   const [failure, setFailure] = useState<string>()
 
   const refresh = useCallback(async (id: string) => {
@@ -516,6 +517,7 @@ function FixtureReview() {
       await requestJson("/fixture/state/" + encodeURIComponent(id))
     )
     setMarkersOverride({ id: next.id, markers: next.markers })
+    setRefreshCount((count) => count + 1)
   }, [])
 
   useEffect(() => {
@@ -584,6 +586,7 @@ function FixtureReview() {
       data-testid="image-pair-fixture"
       data-ready={review !== undefined ? "true" : "false"}
       data-review-id={review?.id ?? ""}
+      data-refresh-count={String(refreshCount)}
       className={wide ? "[&>section]:h-dvh!" : "w-full"}
     >
       {review === undefined ? null : (
