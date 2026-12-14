@@ -1,6 +1,6 @@
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
-import { DecisionFilters, DecisionResults, SessionReviews } from "./shapes.ts"
+import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api"
+import { DecisionDetail, DecisionFilters, DecisionParams, DecisionResults, SessionReviews } from "./shapes.ts"
 
 export const QueriesGroup = HttpApiGroup.make("queries").add(
   HttpApiEndpoint.get("sessionReviews", "/sessions/:sessionId/reviews", {
@@ -10,5 +10,10 @@ export const QueriesGroup = HttpApiGroup.make("queries").add(
   HttpApiEndpoint.get("searchDecisions", "/decisions", {
     query: DecisionFilters,
     success: DecisionResults,
+  }),
+  HttpApiEndpoint.get("decisionDetail", "/decisions/:decisionId", {
+    params: DecisionParams,
+    success: DecisionDetail,
+    error: HttpApiError.NotFound,
   }),
 ).prefix("/api")

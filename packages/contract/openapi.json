@@ -255,6 +255,675 @@
         ]
       }
     },
+    "/api/decisions/{decisionId}": {
+      "get": {
+        "operationId": "queries.decisionDetail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decisionId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "decision": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "issueKey": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "optionId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "optionLabel": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "enum": [
+                            "accepted",
+                            "accepted-with-changes",
+                            "rejected"
+                          ],
+                          "type": "string"
+                        },
+                        "reviewId": {
+                          "type": "string"
+                        },
+                        "reviewTitle": {
+                          "type": "string"
+                        },
+                        "sessionId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reviewId",
+                        "reviewTitle",
+                        "issueKey",
+                        "sessionId",
+                        "outcome",
+                        "optionLabel",
+                        "note",
+                        "at"
+                      ],
+                      "type": "object"
+                    },
+                    "round": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "current": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "capturedAt": {
+                              "type": "string"
+                            },
+                            "commit": {
+                              "type": "string"
+                            },
+                            "height": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "enum": [
+                                    "Infinity",
+                                    "-Infinity",
+                                    "NaN"
+                                  ],
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "measuredWidth": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "enum": [
+                                    "Infinity",
+                                    "-Infinity",
+                                    "NaN"
+                                  ],
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "src": {
+                              "type": "string"
+                            },
+                            "width": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "enum": [
+                                    "Infinity",
+                                    "-Infinity",
+                                    "NaN"
+                                  ],
+                                  "type": "string"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "src",
+                            "width",
+                            "measuredWidth",
+                            "height",
+                            "capturedAt",
+                            "commit"
+                          ],
+                          "type": "object"
+                        },
+                        "frames": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "page": {
+                                "type": "string"
+                              },
+                              "shot": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "capturedAt": {
+                                    "type": "string"
+                                  },
+                                  "commit": {
+                                    "type": "string"
+                                  },
+                                  "height": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "enum": [
+                                          "Infinity",
+                                          "-Infinity",
+                                          "NaN"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "measuredWidth": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "enum": [
+                                          "Infinity",
+                                          "-Infinity",
+                                          "NaN"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "src": {
+                                    "type": "string"
+                                  },
+                                  "width": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "enum": [
+                                          "Infinity",
+                                          "-Infinity",
+                                          "NaN"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "src",
+                                  "width",
+                                  "measuredWidth",
+                                  "height",
+                                  "capturedAt",
+                                  "commit"
+                                ],
+                                "type": "object"
+                              },
+                              "verdict": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "ok",
+                                      "change"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "page",
+                              "shot"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "kind": {
+                          "enum": [
+                            "before-after",
+                            "spec-vs-result",
+                            "reference-vs-ours",
+                            "single",
+                            "variants",
+                            "text",
+                            "video",
+                            "batch",
+                            "html"
+                          ],
+                          "type": "string"
+                        },
+                        "n": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        "options": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "bundle": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "entry": {
+                                        "type": "string"
+                                      },
+                                      "files": {
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "flavor": {
+                                        "enum": [
+                                          "mockup",
+                                          "prototype"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "widths": {
+                                        "items": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "flavor",
+                                      "entry",
+                                      "files",
+                                      "widths"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "recommended": {
+                                "type": "boolean"
+                              },
+                              "shot": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "capturedAt": {
+                                        "type": "string"
+                                      },
+                                      "commit": {
+                                        "type": "string"
+                                      },
+                                      "height": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "enum": [
+                                              "Infinity",
+                                              "-Infinity",
+                                              "NaN"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "measuredWidth": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "enum": [
+                                              "Infinity",
+                                              "-Infinity",
+                                              "NaN"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "src": {
+                                        "type": "string"
+                                      },
+                                      "width": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "enum": [
+                                              "Infinity",
+                                              "-Infinity",
+                                              "NaN"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "src",
+                                      "width",
+                                      "measuredWidth",
+                                      "height",
+                                      "capturedAt",
+                                      "commit"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "description",
+                              "recommended"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "panes": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "bundle": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "entry": {
+                                    "type": "string"
+                                  },
+                                  "files": {
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    },
+                                    "type": "object"
+                                  },
+                                  "flavor": {
+                                    "enum": [
+                                      "mockup",
+                                      "prototype"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "widths": {
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "enum": [
+                                            "Infinity",
+                                            "-Infinity",
+                                            "NaN"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "flavor",
+                                  "entry",
+                                  "files",
+                                  "widths"
+                                ],
+                                "type": "object"
+                              },
+                              "id": {
+                                "enum": [
+                                  "a",
+                                  "b"
+                                ],
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "bundle"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question": {
+                          "type": "string"
+                        },
+                        "sides": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "enum": [
+                                  "a",
+                                  "b"
+                                ],
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "shots": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "capturedAt": {
+                                      "type": "string"
+                                    },
+                                    "commit": {
+                                      "type": "string"
+                                    },
+                                    "height": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "enum": [
+                                            "Infinity",
+                                            "-Infinity",
+                                            "NaN"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "measuredWidth": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "enum": [
+                                            "Infinity",
+                                            "-Infinity",
+                                            "NaN"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "src": {
+                                      "type": "string"
+                                    },
+                                    "width": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "enum": [
+                                            "Infinity",
+                                            "-Infinity",
+                                            "NaN"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "src",
+                                    "width",
+                                    "measuredWidth",
+                                    "height",
+                                    "capturedAt",
+                                    "commit"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "shots"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "src": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "n",
+                        "question",
+                        "kind",
+                        "options"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "decision",
+                    "round"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/effect_HttpApiError_NotFoundEncoded"
+                }
+              }
+            },
+            "description": "NotFound"
+          }
+        },
+        "security": [],
+        "tags": [
+          "queries"
+        ]
+      }
+    },
     "/api/events": {
       "get": {
         "operationId": "events.stream",

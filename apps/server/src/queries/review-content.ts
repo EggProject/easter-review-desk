@@ -4,18 +4,23 @@ import type { MarkRound } from "../reviews/marks/rounds.ts"
 
 const sideIds = ["a", "b"] as const
 
-export const reviewContent = ({ content, media }: MarkRound, at: string, key: string) => {
+export const roundMedia = (media: MarkRound["media"], at: string, key: string) => {
   const mediaUrl = (name: string) => `/api/media/${encodeURIComponent(name)}`
   const source = (path: string) => {
     const file = media.files.find((entry) => entry.path === path)
     if (file === undefined) throw new Error(`Missing stored media for ${key}: ${path}`)
     return mediaUrl(file.name)
   }
-  const shot = (id: string, { path, width, commit }: NonNullable<typeof content.current>): Shot => {
+  const shot = (id: string, { path, width, commit }: NonNullable<MarkRound["content"]["current"]>): Shot => {
     const picture = media.pictures.find((entry) => entry.path === path)
     if (picture === undefined) throw new Error(`Missing stored picture measurements for ${key}: ${path}`)
     return { id, src: source(path), width, commit, measuredWidth: picture.measuredWidth, height: picture.height, capturedAt: at }
   }
+  return { mediaUrl, source, shot }
+}
+
+export const reviewContent = ({ content, media }: MarkRound, at: string, key: string) => {
+  const { mediaUrl, source, shot } = roundMedia(media, at, key)
   const bundle = ({ flavor, widths }: NonNullable<typeof content.html>, id: string, folder: string, entry: string): HtmlBundle => {
     const prefix = folder === "" || folder === "." ? "" : `${folder.replace(/\/+$/, "")}/`
     return {

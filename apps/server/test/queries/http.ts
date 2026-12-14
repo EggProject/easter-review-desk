@@ -1,4 +1,5 @@
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
+import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
 import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { Clock, Context, Effect, FileSystem, Layer } from "effect"
@@ -15,6 +16,7 @@ import { withdrawHandler } from "../../src/http/lifecycle/withdraw.ts"
 import { deleteMarkHandler } from "../../src/http/marks/delete.ts"
 import { editMarkHandler } from "../../src/http/marks/edit.ts"
 import { saveMarkHandler } from "../../src/http/marks/save.ts"
+import { mediaHandlers } from "../../src/http/media/handler.ts"
 import { deskSnapshotHandler } from "../../src/http/queries/desk-snapshot.ts"
 import { reviewSnapshotHandler } from "../../src/http/queries/review.ts"
 import { queryHandlers } from "../../src/http/queries/search-and-list.ts"
@@ -23,8 +25,9 @@ import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
 
-const api = HttpApi.make("review-desk").add(EventsGroup, QueriesGroup, ReviewsGroup)
-const routes = deskRoutes(api).pipe(Layer.provide([
+const api = HttpApi.make("review-desk").add(EventsGroup, MediaGroup, QueriesGroup, ReviewsGroup)
+const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
+  mediaHandlers(folder),
   queryHandlers,
   HttpApiBuilder.group(api, "events", (group) => group.handle("stream", deskSnapshotHandler)),
   HttpApiBuilder.group(api, "reviews", (group) => group
@@ -41,11 +44,12 @@ const routes = deskRoutes(api).pipe(Layer.provide([
 ]))
 
 export const openQueryHttp = Effect.gen(function* () {
+  const folder = yield* IntakeFolder
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
   >()
   const clock = yield* TestClock.make()
-  const application = routes.pipe(
+  const application = routes(folder).pipe(
     Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(
       Context.add(services, Clock.Clock, clock),
     ))),

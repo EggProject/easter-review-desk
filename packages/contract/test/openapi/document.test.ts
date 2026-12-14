@@ -7,6 +7,7 @@ import { serializeOpenApi } from "../../src/openapi/serialize.ts"
 
 const expectedRoutes = [
   "GET /api/decisions",
+  "GET /api/decisions/{decisionId}",
   "GET /api/events",
   "GET /api/media/{key}",
   "POST /api/reviews",
