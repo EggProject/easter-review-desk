@@ -64,17 +64,28 @@ async function postVideoMarker(
   return decodeMarker(body)
 }
 
-/** The paused picture settles here, so a mark never lands on a frame still seeking. */
-function seeked(video: HTMLVideoElement): Promise<void> {
-  if (!video.seeking) return Promise.resolve()
+const HAVE_CURRENT_DATA = 2
+
+function isDrawable(video: HTMLVideoElement): boolean {
+  return !video.seeking && video.readyState >= HAVE_CURRENT_DATA
+}
+
+/** The paused picture is settled here, so a mark never lands on a frame still seeking or not yet drawn. */
+function drawable(video: HTMLVideoElement): Promise<void> {
+  if (isDrawable(video)) return Promise.resolve()
   return new Promise((resolve) => {
-    video.addEventListener(
-      "seeked",
-      () => {
-        resolve()
-      },
-      { once: true }
-    )
+    const check = () => {
+      if (!isDrawable(video)) return
+      video.removeEventListener("seeked", check)
+      video.removeEventListener("loadeddata", check)
+      video.removeEventListener("canplay", check)
+      video.removeEventListener("timeupdate", check)
+      resolve()
+    }
+    video.addEventListener("seeked", check)
+    video.addEventListener("loadeddata", check)
+    video.addEventListener("canplay", check)
+    video.addEventListener("timeupdate", check)
   })
 }
 
@@ -94,8 +105,10 @@ function useRecording() {
   }
 
   function updateTime(event: SyntheticEvent<HTMLVideoElement>) {
+    const video = event.currentTarget
     rememberVideo(event)
-    setCurrentTime(event.currentTarget.currentTime)
+    if (video.seeking) return
+    setCurrentTime(video.currentTime)
   }
 
   function seek(time: number) {
@@ -120,7 +133,7 @@ function useRecording() {
     const video = videoRef.current
     if (!video) return Promise.resolve(undefined)
     video.pause()
-    return seeked(video).then(() => video.currentTime)
+    return drawable(video).then(() => video.currentTime)
   }
 
   return {
@@ -238,7 +251,12 @@ export function VideoViewer({ review }: { review: VideoReview }) {
     // A slow save may outlive its draft: its result may close only the draft it was submitted for.
     const submitted = openDraftToken.current
     const saved = await postVideoMarker(review.id, marker)
-    setMarkers((current) => [...current, saved])
+    // A refresh may already carry the stored mark before its save answer reaches the viewer.
+    setMarkers((current) =>
+      current.some((existing) => existing.id === saved.id)
+        ? current
+        : [...current, saved]
+    )
     if (openDraftToken.current === submitted) closeMarker()
   }
 

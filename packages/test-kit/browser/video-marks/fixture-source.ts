@@ -316,6 +316,19 @@ function FixtureReview() {
     )
   }, [])
 
+  // A test can ask for a review refresh at a chosen moment, like a live update arriving.
+  useEffect(() => {
+    const reviewId = serverReview?.id
+    if (reviewId === undefined) return
+    const onRefresh = () => {
+      void refresh(reviewId)
+    }
+    window.addEventListener("fixture-refresh", onRefresh)
+    return () => {
+      window.removeEventListener("fixture-refresh", onRefresh)
+    }
+  }, [refresh, serverReview?.id])
+
   useEffect(() => {
     if (!serverMode || baseReview === undefined) return
     let active = true
