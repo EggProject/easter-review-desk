@@ -33,7 +33,7 @@ export const saveMedia = Effect.fn("storage.saveMedia")(function* <A, E, R>(
     }))
   })
   return yield* operation.pipe(
-    Effect.onError(() => fs.remove(final, { force: true }).pipe(Effect.orDie)),
-    Effect.ensuring(fs.remove(staged, { force: true }).pipe(Effect.orDie)),
+    // a moved file is kept on failure: a failed commit is not proven to be a rollback, and a row without its file cannot be recovered
+    Effect.ensuring(fs.remove(staged, { force: true }).pipe(Effect.ignore)),
   )
 })
