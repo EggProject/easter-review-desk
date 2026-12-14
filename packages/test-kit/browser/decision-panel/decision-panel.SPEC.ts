@@ -217,7 +217,9 @@ test("names the missing choice and the missing note as two separate hints and re
   await expect(missingChoice).toBeVisible()
   await expect(missingNote).toHaveCount(0)
   await expect(acceptButton(page)).toBeDisabled()
+  await expect(changesButton(page)).toBeDisabled()
   await attempt(acceptButton(page))
+  await attempt(changesButton(page))
 
   // The choice is made, so the empty note is the only thing a change and a rejection miss.
   await page.getByRole("radio", { name: /Felső gomb/ }).click()
@@ -251,12 +253,23 @@ test("records an acceptance with the chosen option and opens the next waiting it
   expect(readString(decision, "note")).toBe("")
   expect(readOptionalString(decision, "optionId")).toBe("save")
   expect(readString(decision, "optionLabel")).toBe("Mentés gomb")
+
+  // The decided item left the local waiting list, so the next decision moves on instead of
+  // reopening it.
+  await acceptButton(page).click()
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+  const inbox = page.getByTestId("fixture-inbox")
+  await expect(inbox.getByRole("button", { name: "Mentés gomb a terméklistán" })).toHaveCount(0)
+  await expect(inbox.getByRole("button", { name: "Kosár összegzése" })).toHaveCount(0)
+  const second = await storedState("r-change-next")
+  expect(readString(second, "status")).toBe("decided")
+  expect(readArray(second, "decisions")).toHaveLength(1)
 })
 
 test("records an acceptance with changes, its note and its option, then opens the next waiting item", async ({ page }) => {
   await open(page, "r-modify", "changes")
   await page.getByRole("radio", { name: /Külön sorban/ }).click()
-  await noteField(page).fill("A jelvény kerüljön a cím alá, kisebb betűvel.")
+  await noteField(page).fill("  A jelvény kerüljön a cím alá, kisebb betűvel.  ")
   await changesButton(page).click()
 
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-modify-next"))
@@ -319,13 +332,26 @@ test("sends a whole-item comment, keeps the focus, and marks the agent with a ro
 
   const field = page.getByLabel("Új megjegyzés az egész tételhez")
   const send = page.getByRole("button", { name: "Küldés", exact: true })
+  await expect(send).toBeDisabled()
   await field.fill("   ")
   await expect(send).toBeDisabled()
-  await field.fill(userComment)
+  await field.fill(`  ${userComment}  `)
   await expect(send).toBeEnabled()
+
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/comments")
+  )
   await send.click()
+  const answer = await posted
+  expect(answer.ok()).toBe(true)
+  const comment: unknown = await answer.json()
+  expect(readString(comment, "author")).toBe("user")
+  expect(readString(comment, "text")).toBe(userComment)
 
   await expect(page.getByText(userComment, { exact: true })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "Megjegyzések (2)" })).toBeVisible()
   await expect(field).toHaveValue("")
   await expect(field).toBeFocused()
   const state = await storedState("r-comment")
@@ -337,6 +363,26 @@ test("sends a whole-item comment, keeps the focus, and marks the agent with a ro
     page.getByText("Az egész tételhez tartozik, nem egy képhez vagy jelöléshez. Egy részlethez rajzolj jelölést.")
   ).toBeVisible()
   await page.screenshot({ path: join(evidenceFolder, "comments-info.png") })
+})
+
+test("guards an unsent comment when a successful decision changes the screen", async ({ page }) => {
+  await open(page, "r-guard", "guard")
+  await page.getByRole("tab", { name: /^Megjegyzések/ }).click()
+  await page.getByLabel("Új megjegyzés az egész tételhez").fill("Félkész hozzászólás")
+
+  await page.getByRole("tab", { name: "Döntés" }).click()
+  await acceptButton(page).click()
+
+  const dialog = page.getByRole("alertdialog")
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText("Eldobod a félkész megjegyzést?")).toBeVisible()
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", id("r-guard"))
+  const state = await storedState("r-guard")
+  expect(readString(state, "status")).toBe("decided")
+  expect(readArray(state, "decisions")).toHaveLength(1)
+
+  await dialog.getByRole("button", { name: "Eldobom" }).click()
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
 })
 
 test("shows both submitted rounds and the earlier decision after a real second round", async ({ page }) => {
@@ -364,13 +410,23 @@ test("shows both submitted rounds and the earlier decision after a real second r
     { timeout: 5000 }
   )
   await page.getByRole("tab", { name: "Körök (2)" }).click()
-  await expect(page.getByText("2. kör", { exact: true })).toBeVisible()
-  await expect(page.getByText("1. kör", { exact: true })).toBeVisible()
-  await expect(page.getByText(SECOND_ROUND_SUMMARY)).toBeVisible()
-  await expect(page.getByText("a súgó a kártya alatt nyílik meg")).toBeVisible()
-  await expect(page.getByText("Te döntöttél")).toBeVisible()
-  await expect(page.getByText("Elfogadva változtatással", { exact: true })).toBeVisible()
-  await expect(page.getByText(ROUND_NOTE)).toBeVisible()
+  const firstRound = page
+    .locator('[data-slot="item"]')
+    .filter({ has: page.getByText("1. kör", { exact: true }) })
+  const secondRound = page
+    .locator('[data-slot="item"]')
+    .filter({ has: page.getByText("2. kör", { exact: true }) })
+  await expect(secondRound).toHaveCount(1)
+  await expect(firstRound).toHaveCount(1)
+
+  await expect(secondRound.getByText(SECOND_ROUND_SUMMARY)).toBeVisible()
+  await expect(secondRound.getByText("Te döntöttél")).toHaveCount(0)
+
+  await expect(firstRound.getByText("a súgó a kártya alatt nyílik meg")).toBeVisible()
+  await expect(firstRound.getByText("Te döntöttél")).toBeVisible()
+  await expect(firstRound.getByText("Elfogadva változtatással", { exact: true })).toBeVisible()
+  await expect(firstRound.getByText(ROUND_NOTE)).toBeVisible()
+  await expect(secondRound.getByText(ROUND_NOTE)).toHaveCount(0)
 
   await page.screenshot({ path: join(evidenceFolder, "round-history.png") })
 })
@@ -392,12 +448,19 @@ test("shows the five fact rows from the controlled clock in separate label and v
   for (const row of await rows.all()) {
     await expect(row.locator("dt")).toHaveCount(1)
     await expect(row.locator("dd")).toHaveCount(1)
+    const label = await row.locator("dt").boundingBox()
+    const value = await row.locator("dd").boundingBox()
+    if (label === null || value === null)
+      throw new Error("a fact row has no label or value box")
+    expect(value.x).toBeGreaterThanOrEqual(label.x + label.width)
   }
   await expect(facts.locator("dd").nth(0)).toHaveText("SHOP-101 · Termékkártya és terméklista")
   await expect(facts.locator("dd").nth(1)).toHaveText("s-w27")
   await expect(facts.locator("dd").nth(2)).toHaveText("Pénztár")
-  await expect(facts.locator("dd").nth(3).getByText("mobil")).toBeVisible()
-  await expect(facts.locator("dd").nth(3).getByText("kosár")).toBeVisible()
+  await expect(facts.locator("dd").nth(3).locator('[data-slot="badge"]')).toHaveText([
+    "mobil",
+    "kosár",
+  ])
   await expect(facts.locator("dd").nth(4)).toHaveText("25 perce")
 })
 
@@ -412,6 +475,5 @@ test("hides the whole tags row for an item saved with an empty tag list and show
   await expect(page.getByText("Címkék")).toHaveCount(1)
   const row = page.locator("dl").locator("> div").filter({ hasText: "Címkék" })
   await expect(row).toHaveCount(1)
-  await expect(row.getByText("mobil")).toBeVisible()
-  await expect(row.getByText("kosár")).toBeVisible()
+  await expect(row.locator('[data-slot="badge"]')).toHaveText(["mobil", "kosár"])
 })

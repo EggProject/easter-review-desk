@@ -41,9 +41,9 @@ function readReviewId(value: unknown): string {
   return entry[1]
 }
 
-async function upload(meta: UploadMeta, withPicture: boolean, reviewId?: string): Promise<string> {
+async function upload(meta: UploadMeta, withPicture: boolean): Promise<string> {
   const form = new FormData()
-  form.set("meta", JSON.stringify({ ...meta, ...(reviewId === undefined ? {} : { reviewId }) }))
+  form.set("meta", JSON.stringify(meta))
   if (withPicture) form.set("file", new Blob([imageBytes()], { type: "image/png" }), IMAGE)
   const response = await fetch(new URL("/api/reviews/", intakeUrl).href, {
     method: "POST",

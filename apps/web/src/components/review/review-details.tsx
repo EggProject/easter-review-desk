@@ -64,23 +64,22 @@ function AuthorAvatar({ author }: { author: Comment["author"] }) {
 }
 
 export function ReviewComments({ review }: { review: Review }) {
-  const { state } = useDesk()
+  const { state, addComment } = useDesk()
   const [text, setText] = useState("")
-  // The comment is written to the server, and the answer it gives is the row shown here.
-  const [sent, setSent] = useState<readonly Comment[]>([])
   useReportDraft(text.trim() ? "note" : null)
   const fieldId = useId()
   const field = useRef<HTMLTextAreaElement>(null)
-  const comments = [...review.comments, ...sent].sort(
+  const comments = [...review.comments].sort(
     (a, b) => Date.parse(a.at) - Date.parse(b.at)
   )
 
   function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!text.trim()) return
-    void postComment(review.id, text)
-      .then((comment) => {
-        setSent((current) => [...current, comment])
+    const comment = text.trim()
+    if (!comment) return
+    void postComment(review.id, comment)
+      .then((saved) => {
+        addComment(review.id, saved)
         setText("")
         field.current?.focus()
       })

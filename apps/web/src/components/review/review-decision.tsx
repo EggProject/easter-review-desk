@@ -1,4 +1,4 @@
-import { useLeaveGuard, useReportDraft } from "@/components/review/leave-guard"
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -26,6 +26,9 @@ const outcomes: Record<Outcome, string> = {
   "accepted-with-changes": "Elfogadva változtatással",
   rejected: "Elutasítva",
 }
+
+// The server stores no option label for a rejection or an item without options.
+const noOptionLabel = "Egyik sem"
 
 export function outcomeLabel(outcome: Outcome): string {
   return outcomes[outcome]
@@ -158,11 +161,9 @@ function DecisionButtons({
 
 function DecisionForm({ review }: { review: Review }) {
   const [note, setNote] = useState("")
-  // Asks before the screen changes, and locks nothing: the buttons under the field send this note.
-  useReportDraft(note.trim() ? "note" : null)
   const noteId = useId()
   const { optionId } = useReviewDraft()
-  const record = useRecordDecision(review.id)
+  const record = useRecordDecision(review.id, note)
   const option = review.options.find((item) => item.id === optionId)
   const acceptedProblem = decisionProblem(review, {
     outcome: "accepted",
@@ -183,10 +184,10 @@ function DecisionForm({ review }: { review: Review }) {
     record(
       {
         outcome,
-        note,
+        note: note.trim(),
         ...(choice ? { optionId: choice.id } : {}),
       },
-      choice?.label ?? "Egyik sem"
+      choice?.label ?? noOptionLabel
     )
   }
 
@@ -232,7 +233,7 @@ export function ReviewDecision({ review }: { review: Review }) {
       </AlertTitle>
       {decision && (
         <AlertDescription className="flex flex-col gap-1">
-          <div>{decision.optionLabel}</div>
+          <div>{decision.optionLabel || noOptionLabel}</div>
           {decision.note && (
             <div className="whitespace-pre-wrap">{decision.note}</div>
           )}

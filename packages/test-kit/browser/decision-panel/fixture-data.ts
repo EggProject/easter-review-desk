@@ -51,7 +51,6 @@ export interface UploadMeta {
 
 export interface FixtureItem {
   readonly name: string
-  readonly sets: ReadonlyArray<string>
   readonly createdAt: string
   readonly meta: UploadMeta
 }
@@ -85,7 +84,6 @@ function text(title: string, question: string, page: string): UploadMeta {
 export const ITEMS: ReadonlyArray<FixtureItem> = [
   {
     name: "r-price",
-    sets: ["controls", "facts"],
     createdAt: "2026-05-14T10:00:00.000Z",
     meta: {
       sessionId: SESSION,
@@ -103,13 +101,11 @@ export const ITEMS: ReadonlyArray<FixtureItem> = [
   },
   {
     name: "r-plain",
-    sets: ["plain", "facts"],
     createdAt: ARRIVED_LONG_AGO,
     meta: text("Súgó a terméklistán", "Hol nyíljon meg a súgó?", "Pénztár"),
   },
   {
     name: "r-change",
-    sets: ["accept"],
     createdAt: "2026-05-14T10:05:00.000Z",
     meta: {
       sessionId: SESSION,
@@ -127,13 +123,11 @@ export const ITEMS: ReadonlyArray<FixtureItem> = [
   },
   {
     name: "r-change-next",
-    sets: ["accept"],
     createdAt: "2026-05-14T10:06:00.000Z",
     meta: text("Kosár összegzése", "Jó a kosár összegzése?", "Kosár"),
   },
   {
     name: "r-modify",
-    sets: ["changes"],
     createdAt: "2026-05-14T10:20:00.000Z",
     meta: {
       sessionId: SESSION,
@@ -151,13 +145,11 @@ export const ITEMS: ReadonlyArray<FixtureItem> = [
   },
   {
     name: "r-modify-next",
-    sets: ["changes"],
     createdAt: "2026-05-14T10:21:00.000Z",
     meta: text("Szállítási sáv", "Jó a szállítási sáv szövege?", "Kosár"),
   },
   {
     name: "r-reject",
-    sets: ["reject"],
     createdAt: "2026-05-14T10:30:00.000Z",
     meta: {
       sessionId: SESSION,
@@ -175,24 +167,26 @@ export const ITEMS: ReadonlyArray<FixtureItem> = [
   },
   {
     name: "r-reject-next",
-    sets: ["reject"],
     createdAt: "2026-05-14T10:31:00.000Z",
     meta: text("Kedvencek gomb", "A kedvencek gomb a kártyán legyen?", "Terméklista"),
   },
   {
     name: "r-comment",
-    sets: ["comments"],
     createdAt: "2026-05-14T10:40:00.000Z",
     meta: text("Kártya magassága", "Jó a kártya magassága 1280 képponton?", "Terméklista"),
   },
   {
     name: "r-rounds",
-    sets: ["rounds"],
     createdAt: "2026-05-14T10:15:00.000Z",
     meta: {
       ...text("A súgó helye", "Hol nyíljon meg a súgó?", "Pénztár"),
       summary: "a súgó a kártya alatt nyílik meg",
     },
+  },
+  {
+    name: "r-guard",
+    createdAt: "2026-05-14T10:45:00.000Z",
+    meta: text("Kosár ikon", "A kosár ikon a fejlécben legyen?", "Terméklista"),
   },
 ]
 
@@ -205,6 +199,7 @@ export const SETS: Readonly<Record<string, ReadonlyArray<string>>> = {
   reject: ["r-reject", "r-reject-next"],
   comments: ["r-comment"],
   rounds: ["r-rounds"],
+  guard: ["r-guard"],
 }
 
 export const AGENT_COMMENT = "A kártya alja 1280 képponton lecsúszik."

@@ -1,6 +1,8 @@
+import { useEffect, useId } from "react"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { DecisionRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
 import { sortReviews } from "@/lib/review-logic"
@@ -39,13 +41,26 @@ function screenAfterDecision(state: DeskState, reviewId: string): Screen {
 }
 
 export function useRecordDecision(
-  reviewId: string
+  reviewId: string,
+  note: string
 ): (request: DecisionRequest, optionLabel: string) => void {
-  const { state, openScreen } = useDesk()
+  const { state, applyDecision } = useDesk()
+  const { store, openScreen } = useLeaveGuard()
+  const noteReport = useId()
+  // The buttons under the field send this note, so until they do, a screen change would lose it.
+  useEffect(() => {
+    store.report(noteReport, note.trim() ? "note" : null)
+    return () => {
+      store.report(noteReport, null)
+    }
+  }, [store, noteReport, note])
 
   return (request, optionLabel) => {
     void postDecision(reviewId, request)
       .then((decision) => {
+        // The write saved the note, so the leave guard asks only about what the write left behind.
+        store.report(noteReport, null)
+        applyDecision(decision)
         toast.add({
           title: "Döntés rögzítve",
           description: `${decision.id} · ${optionLabel}`,
