@@ -48,7 +48,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `apps/mcp`.
+Run the package commands below from `apps/mcp`.
 
 - The whole test suite: `bun run test`.
 - Single test scripts:

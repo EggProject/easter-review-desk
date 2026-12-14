@@ -51,7 +51,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `docs/extension/product`.
+Run the package commands below from `docs/extension/product`.
 
 - The whole test suite: `bun run test`.
 - The manifest has no single test script. The install check is

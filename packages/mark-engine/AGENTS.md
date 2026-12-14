@@ -38,7 +38,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `packages/mark-engine`.
+Run the package commands below from `packages/mark-engine`.
 
 - The whole test suite: `bun run test`.
 - The single test script: `bun run test:mark-engine`.

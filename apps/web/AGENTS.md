@@ -49,7 +49,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `apps/web`.
+Run the package commands below from `apps/web`.
 
 - The whole test suite: `bun run test`.
 - Single test scripts: `bun run test:text` and `bun run test:frame-messages`.

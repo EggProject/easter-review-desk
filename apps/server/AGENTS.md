@@ -47,7 +47,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `apps/server`.
+Run the package commands below from `apps/server`.
 
 - The whole test suite: `bun run test`.
 - Single test scripts:
@@ -78,7 +78,7 @@ real Chrome browser.
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- Every stored or served shape comes from the contract package. This package adds no second
-  definition of it.
+- An API shape or another shared shape comes from the contract package. This package adds no
+  second definition of it.
 - The window, the views and the marks drawing are not implemented here. The owning package is named
   above.

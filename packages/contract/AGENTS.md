@@ -50,7 +50,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `packages/contract`.
+Run the package commands below from `packages/contract`.
 
 - The whole test suite: `bun run test`.
 - Single test scripts:

@@ -47,7 +47,7 @@ The package holds only `package.json` and `tsconfig.json` today. The planned lay
 
 ## Commands
 
-Run every command from `packages/test-kit`.
+Run the package commands below from `packages/test-kit`.
 
 - The whole test suite: `bun run test`.
 - Single test scripts:
@@ -74,6 +74,5 @@ The single test scripts run from the package folder, `packages/test-kit`.
   rules. Follow them first.
 - A launcher here starts the real service, the real stdio entry or the real Chrome. It does not
   import a product package at runtime.
-- Fixtures and golden inputs are shared by several suites, so they stand in `fixtures/` and
-  `goldens/` here, and not in the packages that use them.
-- The code under test is never copied here. A fixture is data, and a harness is a launcher.
+- Fixtures and golden inputs that several suites share stand in `fixtures/` and `goldens/` here.
+- The code under test is never copied here.
