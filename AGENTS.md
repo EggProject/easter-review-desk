@@ -94,7 +94,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 
 ## Effect
 
-The project skill for Effect lives at `.agents/skills/effect-ts/SKILL.md`, and an agent opens it first when its work touches Effect.
+This repository uses the Effect TypeScript library. The project skill for Effect lives at `.agents/skills/effect-ts/SKILL.md`, and an agent opens it first when its work touches Effect.
 
 Before any Effect code is written or reviewed, read `node_modules/effect/AGENTS.md` completely, and follow the links in it where it says to. The guide ships with the pinned Effect release, so it describes the exact API of this checkout.
 
