@@ -4,27 +4,19 @@ import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { startService } from "../../src/browser/service.ts"
 import { writeFixtureProject } from "./fixture-source.ts"
 
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
-const marksEntry = fileURLToPath(
-  new URL("../../../../apps/server/test/reviews/marks/serve.ts", import.meta.url)
-)
-const repositoryRoot = fileURLToPath(new URL("../../../..", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "image-marks-fixture-"))
 const outDir = await writeFixtureProject(tmpRoot, webFolder)
-
-const marksProcess = Bun.spawn([process.execPath, marksEntry], {
-  cwd: repositoryRoot,
-  stdout: "pipe",
-  stderr: "inherit",
-})
+const marks = await startService("apps/server/test/reviews/marks/serve.ts")
 
 let stopped = false
 function stop() {
   if (stopped) return
   stopped = true
-  marksProcess.kill()
+  void marks.stop()
   rmSync(tmpRoot, { recursive: true, force: true })
 }
 process.on("exit", stop)
@@ -42,21 +34,8 @@ function isServeLine(value: unknown): value is { url: string } {
   return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
 }
 
-const decoder = new TextDecoder()
-let marksBuffer = ""
-let marksUrl: string | undefined
-const reader = marksProcess.stdout.getReader()
-while (marksUrl === undefined) {
-  const chunk = await reader.read()
-  if (chunk.done) throw new Error("The mark service ended before its first line")
-  marksBuffer += decoder.decode(chunk.value, { stream: true })
-  const newline = marksBuffer.indexOf("\n")
-  if (newline === -1) continue
-  const line: unknown = JSON.parse(marksBuffer.slice(0, newline))
-  if (!isServeLine(line)) throw new Error("unexpected mark service line")
-  marksUrl = line.url
-}
-reader.releaseLock()
+if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
+const marksUrl = marks.line.url
 
 execFileSync(
   process.execPath,
