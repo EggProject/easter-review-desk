@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.9.0...v0.10.0) (2026-12-14)
+
+
+### Features
+
+* **web:** mark a series picture and confirm the delete on OK ([#51](https://github.com/EggProject/easter-review-desk-mcp/issues/51)) ([2ff4fe7](https://github.com/EggProject/easter-review-desk-mcp/commit/2ff4fe7a0caf7432950f2829ab260dcc5f2dce3c))
+
+
+### Bug Fixes
+
+* **web:** ignore blank note edits and show colors in the form shot ([#51](https://github.com/EggProject/easter-review-desk-mcp/issues/51)) ([3e8f42b](https://github.com/EggProject/easter-review-desk-mcp/commit/3e8f42ba029581505c1b734d47074b1303a876e3))
+
 ## [0.9.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.8.0...v0.9.0) (2026-12-14)
 
 
