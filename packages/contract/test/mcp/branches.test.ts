@@ -1,13 +1,69 @@
 import { it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, type Schema } from "effect"
 import { tools } from "../../src/mcp/tools.ts"
 import { alter, rejectsAt } from "./payload.ts"
 import samples from "./tools.json" with { type: "json" }
 
-const request = (name: keyof typeof tools, fixture: string) => {
+const sampleOf = (name: keyof typeof tools, fixture: string) => {
   const sample = samples.cases[name].find((item) => item.name === fixture)
-  if (sample === undefined) throw new Error(`Missing golden request ${name} ${fixture}`)
-  return sample.request
+  if (sample === undefined) throw new Error(`Missing golden ${name} ${fixture}`)
+  return sample
+}
+const request = (name: keyof typeof tools, fixture: string) => sampleOf(name, fixture).request
+
+const rejected: ReadonlyArray<{
+  name: string
+  schema: Schema.Codec<unknown, unknown>
+  sample: unknown
+  path: ReadonlyArray<string | number>
+  replacement: unknown
+  errorPath?: ReadonlyArray<string | number>
+}> = [
+  { name: "ZIP upload on a local single image", schema: tools.review_send.input,
+    sample: request("review_send", "one local image of 2000000 bytes"), path: ["upload"], replacement: "/tmp/menu.zip" },
+  { name: "ZIP upload on a local video", schema: tools.review_send.input,
+    sample: request("review_send", "local video"), path: ["upload"], replacement: "/tmp/clip.zip" },
+  { name: "malformed decision timestamp", schema: tools.review_send.result,
+    sample: sampleOf("review_send", "ZIP with multi-file media only").response,
+    path: ["structuredContent", "previousDecisions", 0, "at"], replacement: "2026-02-31T10:00:00Z" },
+  { name: "malformed submission timestamp", schema: tools.submissions_list.result,
+    sample: sampleOf("submissions_list", "unassigned default").response,
+    path: ["structuredContent", "submissions", 0, "sentAt"], replacement: "2026-03-02" },
+  { name: "HTML bundle folder outside the archive", schema: tools.review_send.input,
+    sample: request("review_send", "two HTML options sharing a selector"),
+    path: ["options", 0, "bundle", "folder"], replacement: "../first" },
+  { name: "unavailable delivery with empty warnings", schema: tools.review_send.result,
+    sample: sampleOf("review_send", "saved when delivery is unavailable").response,
+    path: ["structuredContent", "warnings"], replacement: [] },
+  { name: "an option with a shot and a bundle", schema: tools.review_send.input,
+    sample: request("review_send", "picture options and archive current"),
+    path: ["options", 0, "bundle"], replacement: { flavor: "prototype", folder: "first", entry: "index.html", widths: [320] } },
+  { name: "an archive current with no upload or option media", schema: tools.review_send.input,
+    sample: alter(request("review_send", "options without media"), ["current"], "current/menu.png"),
+    path: ["upload"], replacement: undefined },
+  { name: "an option shot with no upload or current", schema: tools.review_send.input,
+    sample: alter(request("review_send", "picture options and archive current"), ["current"]),
+    path: ["upload"], replacement: undefined },
+  { name: "an HTML mark on a picture option", schema: tools.review_send.input,
+    sample: request("review_send", "picture options and archive current"), path: ["markers", 0],
+    errorPath: ["markers", 0, "optionId"],
+    replacement: { n: 1, note: "Kosár.", optionId: "plain", anchor: { selector: "#row-apron" } } },
+  { name: "a picture mark on an HTML option", schema: tools.review_send.input,
+    sample: request("review_send", "two HTML options sharing a selector"), path: ["markers", 0],
+    errorPath: ["markers", 0, "optionId"],
+    replacement: { n: 4, note: "Kosár.", optionId: "second", x: 0, y: 0.25, w: 1, h: 0.5 } },
+  { name: "a nonfinite video mark time", schema: tools.review_annotate.input,
+    sample: request("review_annotate", "video mark"), path: ["markers", 0, "time"], replacement: Infinity },
+  { name: "a batch with no frames", schema: tools.review_send.input,
+    sample: request("review_send", "batch"), path: ["frames"], errorPath: ["frames", 0], replacement: [] },
+  { name: "a tool error with no content", schema: tools.review_send.error,
+    sample: samples.errors[0]?.response, path: ["content"], errorPath: ["content", 0], replacement: [] },
+]
+
+for (const { name, schema, sample, path, replacement, errorPath = path } of rejected) {
+  it.effect(`rejects ${name}`, () => Effect.sync(() => {
+    rejectsAt(schema, alter(sample, path, replacement), errorPath, name)
+  }))
 }
 
 it.effect("rejects incomplete correction, ZIP and media branches at their own keys", () => Effect.sync(() => {

@@ -434,7 +434,7 @@
     },
     "withdrawInput": {
       "review_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:134"},
-      "reason": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:134"}
+      "reason": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/eszkozok.html:134"}
     },
     "searchInput": {
       "text?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},

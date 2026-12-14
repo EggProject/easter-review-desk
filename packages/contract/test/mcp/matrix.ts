@@ -1,11 +1,16 @@
 import { expect } from "@effect/vitest"
-import { Predicate, SchemaAST } from "effect"
+import { Predicate, Schema, SchemaAST } from "effect"
 import golden from "./matrix.json" with { type: "json" }
 
 type Field = { readonly shape: string; readonly source: string }
 type Definition = ReadonlyArray<string> | Readonly<Record<string, Field>>
 const definitions: Readonly<Record<string, Definition>> = golden.definitions
 const sourceExcerpts: Readonly<Record<string, string>> = golden.sourceExcerpts
+
+export const scalarPatterns = {
+  timestamp: /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/,
+  archivePath: /^(?![A-Za-z]:|\/)(?!.*(?:^|\/)\.\.(?:\/|$))[^\\\u0000]+$/,
+}
 
 type Shape =
   | { kind: "scalar"; name: string }
@@ -60,6 +65,20 @@ function assertNumber(ast: SchemaAST.Number, name: string, context: string) {
   }
 }
 
+function assertString(ast: SchemaAST.String, name: string, context: string) {
+  const checks = ast.checks?.map((check) => check.annotations?.representation) ?? []
+  if (name === "timestamp" || name === "archivePath") {
+    const { source, flags } = scalarPatterns[name]
+    expect(checks, context).toContainEqual({ id: "effect/schema/isPattern", payload: { source, flags } })
+  } else if (name === "nonEmptyString") {
+    expect(checks, context).toContainEqual({ id: "effect/schema/isMinLength", payload: { minLength: 1 } })
+  } else if (name === "localPath") {
+    const accepts = Schema.is(Schema.make<Schema.String>(ast))
+    expect(accepts("/tmp/media.png"), context).toBe(true)
+    expect(accepts("/tmp/media.ZIP"), context).toBe(false)
+  }
+}
+
 export function assertDeclaration(ast: SchemaAST.AST, shape: Shape, context: string): void {
   if (shape.kind === "literal" && ast._tag === "Union" && ast.types.length === 1 && ast.types[0] !== undefined) {
     assertDeclaration(ast.types[0], shape, context)
@@ -78,11 +97,12 @@ export function assertDeclaration(ast: SchemaAST.AST, shape: Shape, context: str
       }
       const tags: Readonly<Record<string, string>> = {
         number: "Number", integer: "Number", finite: "Number", fraction: "Number",
-        string: "String", timestamp: "String", archivePath: "String", localPath: "String",
+        string: "String", nonEmptyString: "String", timestamp: "String", archivePath: "String", localPath: "String",
         boolean: "Boolean", null: "Null",
       }
       expect(ast._tag, context).toBe(tags[shape.name])
       if (ast._tag === "Number") assertNumber(ast, shape.name, context)
+      if (ast._tag === "String") assertString(ast, shape.name, context)
       return
     }
     case "union":

@@ -1,7 +1,7 @@
 import { expect } from "@effect/vitest"
-import { Predicate, Result, Schema, SchemaIssue } from "effect"
+import { DateTime, Option, Predicate, Result, Schema, SchemaIssue } from "effect"
 import { mcpParseOptions } from "../../src/mcp/tools.ts"
-import type { Shape } from "./matrix.ts"
+import { scalarPatterns, type Shape } from "./matrix.ts"
 
 export type Path = ReadonlyArray<string | number>
 type Mutation = { path: Path; value?: unknown }
@@ -24,14 +24,20 @@ function scalarMatches(name: string, value: unknown): boolean {
   switch (name) {
     case "json": return true
     case "null": return value === null
-    case "timestamp":
-    case "archivePath":
+    case "timestamp": {
+      if (typeof value !== "string" || !scalarPatterns.timestamp.test(value)) return false
+      const date = value.slice(0, 10)
+      return Option.isSome(DateTime.make(value)) &&
+        DateTime.formatIsoDateUtc(DateTime.makeUnsafe(`${date}T00:00:00Z`)) === date
+    }
+    case "archivePath": return typeof value === "string" && scalarPatterns.archivePath.test(value)
+    case "nonEmptyString": return typeof value === "string" && value.length > 0
     case "string": return typeof value === "string"
     case "localPath": return typeof value === "string" && !value.toLowerCase().endsWith(".zip")
-    case "number":
-    case "integer":
-    case "finite":
-    case "fraction": return typeof value === "number"
+    case "number": return typeof value === "number"
+    case "integer": return typeof value === "number" && Number.isInteger(value)
+    case "finite": return typeof value === "number" && Number.isFinite(value)
+    case "fraction": return typeof value === "number" && value >= 0 && value <= 1
     case "boolean": return typeof value === "boolean"
     default: throw new Error(`Unknown golden scalar ${name}`)
   }

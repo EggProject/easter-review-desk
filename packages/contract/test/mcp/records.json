@@ -185,8 +185,7 @@
   "media": {
     "local": {
       "path": "/tmp/menu.png",
-      "bytes": 2000000,
-      "width": 390
+      "bytes": 2000000
     },
     "singleZip": {
       "path": "/tmp/menu.zip",
@@ -215,13 +214,10 @@
     },
     "missingMedia": {
       "path": "regi/391.png",
-      "reason": "a megnevezett fájl hiányzik a ZIP-ből.",
-      "reviewsBefore": [],
-      "reviewsAfter": []
+      "reason": "a megnevezett fájl hiányzik a ZIP-ből."
     },
     "widthMismatch": {
       "declared": 320,
-      "measured": 400,
       "warning": "320-nak jelölve, 400 képpontnak mérve"
     }
   },

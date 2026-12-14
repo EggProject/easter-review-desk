@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, type Schema, SchemaAST } from "effect"
 import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
@@ -21,6 +22,19 @@ it.effect("declares exactly nine tools and every required and optional wire key"
   assertDeclaration(TasksGetResponse.ast, shapeOf(matrix.protocol.tasks_get), "tasks/get response")
   assertDeclaration(TasksCancelResponse.ast, shapeOf(matrix.protocol.tasks_cancel), "tasks/cancel response")
   assertDeclaration(ProtocolError.ast, shapeOf(matrix.protocol.error), "JSON-RPC error")
+}))
+
+it.effect("rejects malformed scalar values in the independent matrix", () => Effect.sync(() => {
+  for (const [kind, value] of [
+    ["timestamp", "2026-02-31T10:00:00Z"],
+    ["archivePath", "../menu.png"],
+    ["nonEmptyString", ""],
+    ["integer", 390.5],
+    ["finite", Infinity],
+    ["fraction", 1.01],
+  ] as const) {
+    expect(() => mutationsOf(shapeOf(kind), value, kind)).toThrow(`${kind} does not match the independent matrix`)
+  }
 }))
 
 const isToolName = (name: string): name is keyof typeof tools => Object.hasOwn(tools, name)
@@ -64,6 +78,20 @@ for (const error of samples.errors) {
     rejectsAt(ProtocolError, error.response, ["error"], error.source)
   }))
 }
+
+it.effect.each([
+  { reason: "missing ZIP member", rule: "melyik név hiányzik a zipből" },
+  { reason: "unreadable upload", rule: 'Z -->|nem| V(["Hiba az okkal.' },
+  { reason: "large file requires ZIP", rule: "Hiba: zipben kell átadni." },
+  { reason: "unknown correction review", rule: 'E -->|nem| Y(["Hiba az okkal"]' },
+])("cites the review_send diagram rule for $reason", ({ reason, rule }) => Effect.sync(() => {
+  const file = "docs/artifact/site-src/diagrams.md"
+  const lines = readFileSync(new URL(`../../../../${file}`, import.meta.url), "utf8").split("\n")
+  const source = samples.errors.find((sample) => sample.tool === "review_send" && sample.reason === reason)?.source
+  const line = Number(source?.slice(file.length + 1))
+  expect(source).toBe(`${file}:${String(line)}`)
+  expect(lines[line - 1], source).toContain(rule)
+}))
 
 it.effect("publishes the local file size, shared ZIP, HTML and relative member rules", () => Effect.sync(() => {
   const { description } = tools.review_send

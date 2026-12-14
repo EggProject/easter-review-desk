@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { Review } from "../../src/domain/review.ts"
+import { HtmlOptionMark } from "../../src/mcp/markers.ts"
 import { ReviewGetResult } from "../../src/mcp/review-get.ts"
 import { TasksCancelResponse, TasksGetResponse, WorkingTask } from "../../src/mcp/tasks.ts"
 import { tools } from "../../src/mcp/tools.ts"
@@ -56,7 +57,9 @@ it.effect("pins the raw cancelled poll and separate cancel acknowledgment", () =
     ["result", "result"], "cancelled poll with inner result")
   const ack = roundTrip(TasksCancelResponse, tasks.cancelAck, "cancel acknowledgment")
   expect(ack.result).toStrictEqual({ resultType: "complete" })
-  expect(ordinary("waiting with no owner reply")).toStrictEqual(records.cancellationReadback)
+  expect(ordinary("waiting with no owner reply")).toStrictEqual(
+    roundTrip(ReviewGetResult, records.cancellationReadback, "cancelled review readback"),
+  )
 }))
 
 it.effect("pins the withdrawal completion and four structuredContent error paths", () => Effect.sync(() => {
@@ -105,18 +108,23 @@ it.effect("keeps the first task result after the replacement round completes", (
   expect(after.result.structuredContent).toStrictEqual({ status: "waiting-user", comments: [] })
 }))
 
+const optionRecord = Schema.Struct({ optionId: Schema.String, selector: Schema.String, markers: Schema.Array(HtmlOptionMark) })
+
 it.effect("keeps both HTML readbacks on the second option sharing the selector", () => Effect.sync(() => {
+  const first = roundTrip(optionRecord, records.annotate.firstOption, "first HTML option")
+  const second = roundTrip(optionRecord, records.annotate.secondOption, "second HTML option")
+  const mark = roundTrip(HtmlOptionMark, records.annotate.htmlMark, "HTML annotation")
   const saved = ordinary("saved HTML variant decision")
   const followed = completed(tasks.htmlOption, "HTML decision").result
   expect(followed).toStrictEqual(saved)
   if (!("markers" in followed.structuredContent)) throw new Error("Missing HTML decision")
   expect(followed.structuredContent.markers).toHaveLength(1)
   expect(followed.structuredContent.markers[0]).toMatchObject({
-    optionId: records.annotate.secondOption.optionId, note: records.annotate.htmlMark.note,
-    anchor: { selector: records.annotate.firstOption.selector },
+    optionId: second.optionId, note: mark.note, anchor: { selector: first.selector },
   })
-  expect(records.annotate.firstOption.markers).toStrictEqual([])
-  expect(records.annotate.secondOption.markers).toStrictEqual([records.annotate.htmlMark])
+  expect(second.selector).toBe(first.selector)
+  expect(first.markers).toStrictEqual([])
+  expect(second.markers).toStrictEqual([mark])
   rejectsAt(TasksGetResponse, alter(tasks.htmlOption, ["result", "result", "structuredContent", "markers", 0, "optionId"]),
     ["result", "result", "structuredContent", "markers", 0, "optionId"], "HTML readback without option")
 }))
