@@ -82,7 +82,20 @@ it("describes multipart uploads, binary media and the event stream", () => {
   const upload = paths["/api/reviews"]?.post?.requestBody?.content["multipart/form-data"]
   expect(upload?.schema).toMatchObject({
     type: "object",
-    properties: { file: { anyOf: [{ type: "string", format: "binary" }, { type: "null" }] } },
+    properties: {
+      file: {
+        anyOf: [
+          { type: "string", format: "binary" },
+          {
+            type: "array",
+            prefixItems: [{ type: "string", format: "binary" }],
+            minItems: 1,
+            items: { type: "string", format: "binary" },
+          },
+          { type: "null" },
+        ],
+      },
+    },
     required: ["meta"],
   })
   const media = paths["/api/media/{key}"]?.get?.responses

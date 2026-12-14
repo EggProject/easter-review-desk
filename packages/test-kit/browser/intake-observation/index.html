@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>Beadvány és új kör</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #222222;
+      font: 0.9375rem/1.45 system-ui, sans-serif;
+    }
+    main {
+      max-width: 76rem;
+      margin-inline: auto;
+      padding: 1.25rem 2rem 1.5rem;
+    }
+    h1 { margin: 0 0 1rem; font-size: 1.375rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    section {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+    }
+    section h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .values p { margin: 0.125rem 0 0; }
+    .values span { font-weight: 600; overflow-wrap: anywhere; }
+    code { font-size: 0.8125rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Beadvány és új kör</h1>
+    <div class="grid">
+      <section aria-label="Képpár beküldése" id="step-upload">
+        <h2>1. Képpár beküldése</h2>
+        <div class="values">
+          <p>Kérés: <span id="upload-request">még nem</span></p>
+          <p>Mentett azonosító: <span id="upload-id">még nem</span></p>
+          <p>Tárolt kérdés: <span id="upload-question">még nem</span></p>
+          <p>Figyelmeztetés: <span id="upload-warning">még nem</span></p>
+        </div>
+      </section>
+      <section aria-label="Döntés az első körre" id="step-decision">
+        <h2>2. Döntés az első körre</h2>
+        <div class="values">
+          <p>Kérés: <span id="decision-request">még nem</span></p>
+          <p>Döntés azonosítója: <span id="decision-id">még nem</span></p>
+          <p>Visszaolvasott állapot: <span id="decision-status">még nem</span></p>
+          <p>Tárolt döntésjegyzet: <span id="decision-note">még nem</span></p>
+        </div>
+      </section>
+      <section aria-label="Javítás ugyanarra az azonosítóra" id="step-correction">
+        <h2>3. Javítás ugyanarra az azonosítóra</h2>
+        <div class="values">
+          <p>Kérés: <span id="correction-request">még nem</span></p>
+          <p>Kör: <span id="correction-round">még nem</span></p>
+          <p>Összefoglaló: <span id="correction-summary">még nem</span></p>
+        </div>
+      </section>
+      <section aria-label="Visszaolvasott állapot" id="step-state">
+        <h2>4. Visszaolvasott állapot</h2>
+        <div class="values">
+          <p>Azonosító: <span id="state-id">még nem</span></p>
+          <p>Körök: <span id="state-rounds">még nem</span></p>
+          <p>Állapot: <span id="state-status">még nem</span></p>
+          <p>Első kör döntése: <span id="state-round-one-decision">még nem</span></p>
+          <p>Első kör jegyzete: <span id="state-round-one-note">még nem</span></p>
+          <p>Első kör médiája változatlan: <span id="state-media-retained">még nem</span></p>
+          <p>Második kör médiája új: <span id="state-media-fresh">még nem</span></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

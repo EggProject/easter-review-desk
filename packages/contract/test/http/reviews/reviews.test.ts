@@ -22,6 +22,7 @@ import {
   MarkerResponse,
   SnapshotResponse,
   Refused,
+  UploadRefused,
   UploadResponse,
   WithdrawResponse,
 } from "../../../src/http/reviews/responses.ts"
@@ -35,6 +36,8 @@ const Samples = Schema.Struct({
   snapshot: Schema.Unknown,
   upload: Schema.Unknown,
   round: Schema.Unknown,
+  variantsUpload: Schema.Unknown,
+  videoUpload: Schema.Unknown,
   decisions: Schema.Array(Schema.Unknown),
   decisionRequests: Schema.Array(Schema.Unknown),
   uploadResult: Schema.Unknown,
@@ -73,12 +76,23 @@ it.effect("declares the upload as a multipart request", () => Effect.sync(() => 
   expect([...payload.values()][0]?.encoding._tag).toBe("Multipart")
 }))
 
+it.effect("round trips the current screenshot and recording paths and rejects wrong field types", () => Effect.sync(() => {
+  for (const sample of [samples.variantsUpload, samples.videoUpload]) {
+    roundTrip(Schema.decodeUnknownSync(UploadMeta), Schema.encodeSync(UploadMeta), sample)
+  }
+  const variants = Schema.decodeUnknownSync(UploadMeta)(samples.variantsUpload)
+  const video = Schema.decodeUnknownSync(UploadMeta)(samples.videoUpload)
+  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...variants, current: "card.png" }))).toContain('["current"]')
+  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...video, src: 390 }))).toContain('["src"]')
+}))
+
 it.effect("round trips the upload answers with the item id, the round, the warning and the earlier decision", () => Effect.sync(() => {
   roundTrip(Schema.decodeUnknownSync(UploadResponse), Schema.encodeSync(UploadResponse), samples.uploadResult)
   roundTrip(Schema.decodeUnknownSync(UploadResponse), Schema.encodeSync(UploadResponse), samples.roundResult)
   const answer = Schema.decodeUnknownSync(UploadResponse)(samples.roundResult)
   expect(answer.reviewId).toBe("R-1")
   expect(answer.round).toBe(2)
+  expect(answer.summary).toBe("The button moved back above the title.")
   expect(answer.warnings).toStrictEqual(["320-nak jelölve, 400 képpontnak mérve"])
   expect(answer.earlierDecisions[0]?.outcome).toBe("accepted-with-changes")
 }))
@@ -107,6 +121,16 @@ it.effect("round trips withdrawal and rejects an empty reason", () => Effect.syn
 
 it.effect("rejects an unknown refusal reason", () => Effect.sync(() => {
   expect(failure(Schema.decodeUnknownResult(Refused)({ _tag: "Refused", reason: "unknown" }))).toContain('["reason"]')
+}))
+
+it.effect("round trips all three upload refusal reasons with their message", () => Effect.sync(() => {
+  for (const reason of ["zip", "archive", "missing"] as const) {
+    const sample = { _tag: "UploadRefused", reason, message: "Named cause" }
+    roundTrip(Schema.decodeUnknownSync(UploadRefused), Schema.encodeSync(UploadRefused), sample)
+  }
+  expect(failure(Schema.decodeUnknownResult(UploadRefused)({
+    _tag: "UploadRefused", reason: "unknown", message: "Named cause",
+  }))).toContain('["reason"]')
 }))
 
 it.effect("round trips saving, editing and deleting a mark", () => Effect.sync(() => {
@@ -158,6 +182,8 @@ it.effect("rejects invalid identifiers at the named field", () => Effect.sync(()
 it.effect("rejects a wrong field type at the named field", () => Effect.sync(() => {
   const mark = Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark)
   expect(failure(Schema.decodeUnknownResult(SaveMarkRequest)({ ...mark, width: "390" }))).toContain('["width"]')
+  const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
+  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, question: ["Wrong"] }))).toContain('["question"]')
 }))
 
 it.effect("rejects a mark target that does not fit the item kind", () => Effect.sync(() => {
