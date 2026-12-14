@@ -10,6 +10,7 @@ import { writeFixtureProject } from "./fixture-source.ts"
 const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const tmpRoot = await mkdtemp(join(tmpdir(), "video-marks-fixture-"))
 let marks: Awaited<ReturnType<typeof startService>> | undefined
+let startingMarks: ReturnType<typeof startService> | undefined
 // The cleanup is registered the moment the folder exists, so a later failed setup still removes it.
 let stopped = false
 function stopSync() {
@@ -35,7 +36,9 @@ const recordingPath = fileURLToPath(
 )
 
 async function stop() {
-  if (marks !== undefined) await marks.stop()
+  // The process group can interrupt the service before it has announced its URL.
+  const service = marks ?? await startingMarks?.catch(() => undefined)
+  await service?.stop()
   stopSync()
 }
 process.on("SIGTERM", () => {
@@ -250,7 +253,8 @@ async function saveMark(request: Request): Promise<Response> {
 
 try {
   outDir = await writeFixtureProject(tmpRoot, webFolder)
-  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  startingMarks = startService("apps/server/test/reviews/marks/serve.ts")
+  marks = await startingMarks
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
   execFileSync(

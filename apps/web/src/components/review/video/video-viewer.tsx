@@ -65,6 +65,7 @@ async function postVideoMarker(
 }
 
 const HAVE_CURRENT_DATA = 2
+const FRAME_TIME_EPSILON = 1e-6
 
 function isDrawable(video: HTMLVideoElement): boolean {
   return !video.seeking && video.readyState >= HAVE_CURRENT_DATA
@@ -94,53 +95,61 @@ function useRecording() {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const presentedFrame = useRef<PresentedFrame | null>(null)
-  const frameWaiters = useRef<Array<() => void>>([])
+  const confirmedPause = useRef<number | null>(null)
+  const frameWaiters = useRef(new Set<() => void>())
 
   function onPresentedFrame(frame: PresentedFrame) {
     presentedFrame.current = frame
-    const waiters = frameWaiters.current
-    frameWaiters.current = []
-    for (const wake of waiters) wake()
+    for (const wake of frameWaiters.current) wake()
   }
 
   function waitForPresentedFrame(
     video: HTMLVideoElement,
-    target: number
+    target: number,
+    afterPlayback = false
   ): Promise<boolean> {
     const matches = () => {
       const frame = presentedFrame.current
+      if (frame === null) return false
+      const offset = target - frame.mediaTime
+      const { frameDuration } = frame
+      if (confirmedPause.current === target) return true
+      if (afterPlayback) {
+        return Math.abs(offset) < (frameDuration ?? 1 / 30) + FRAME_TIME_EPSILON
+      }
+      if (offset < -FRAME_TIME_EPSILON) return false
+      if (frameDuration === null) {
+        // Until playback gives us a frame interval, trust a report at the same seek position.
+        return offset <= FRAME_TIME_EPSILON || frame.playbackTime === target
+      }
+      // The next picture owns the boundary, even when Chrome rounds its timestamp.
       return (
-        frame !== null &&
-        Math.abs(frame.mediaTime - target) < frame.frameDuration + 1e-6
+        offset < frameDuration - FRAME_TIME_EPSILON ||
+        (target === video.duration && offset <= frameDuration + FRAME_TIME_EPSILON)
       )
     }
-    const aborted = () => !video.paused || video.currentTime !== target
+    const aborted = () =>
+      !video.paused || video.seeking || video.currentTime !== target
     return new Promise((resolve) => {
-      let settled = false
       const finish = (matched: boolean) => {
-        if (settled) return
-        settled = true
+        frameWaiters.current.delete(check)
         video.removeEventListener("play", check)
+        video.removeEventListener("seeking", check)
         resolve(matched)
       }
       function check() {
-        if (settled) return
         if (aborted()) {
           finish(false)
           return
         }
         if (matches()) {
           finish(true)
-          return
         }
-        frameWaiters.current.push(check)
-      }
-      if (matches()) {
-        finish(!aborted())
-        return
       }
       video.addEventListener("play", check)
-      frameWaiters.current.push(check)
+      video.addEventListener("seeking", check)
+      frameWaiters.current.add(check)
+      check()
     })
   }
 
@@ -152,6 +161,10 @@ function useRecording() {
         current === video.duration ? current : video.duration
       )
     }
+  }
+
+  function forgetPause() {
+    confirmedPause.current = null
   }
 
   function updateTime(event: SyntheticEvent<HTMLVideoElement>) {
@@ -182,14 +195,17 @@ function useRecording() {
   async function pauseAtCurrentTime(): Promise<number | undefined> {
     const video = videoRef.current
     if (!video) return undefined
+    const afterPlayback = !video.paused && !video.seeking
     video.pause()
     const target = video.currentTime
     const isPausedAtTarget = () =>
       video.paused && !video.seeking && video.currentTime === target
     await drawable(video)
     if (!isPausedAtTarget()) return undefined
-    if (!(await waitForPresentedFrame(video, target))) return undefined
+    if (!(await waitForPresentedFrame(video, target, afterPlayback)))
+      return undefined
     if (!isPausedAtTarget()) return undefined
+    confirmedPause.current = target
     return target
   }
 
@@ -202,6 +218,7 @@ function useRecording() {
     step,
     pauseAtCurrentTime,
     onPresentedFrame,
+    forgetPause,
   }
 }
 
@@ -282,6 +299,10 @@ export function VideoViewer({ review }: { review: VideoReview }) {
   } | null>(null)
   const nextDraftToken = useRef(0)
   const openDraftToken = useRef<number | null>(null)
+  const savingToken = useRef<number | null>(null)
+  const [savingDraftToken, setSavingDraftToken] = useState<number | null>(null)
+  const saving = draft !== null && savingDraftToken === draft.token
+  const returnFocus = useRef(false)
   const canEdit = review.status === "waiting-user"
   // Nothing time-bound is drawn before the browser knows the length of the recording.
   const hasDuration =
@@ -292,16 +313,26 @@ export function VideoViewer({ review }: { review: VideoReview }) {
 
   function closeMarker() {
     openDraftToken.current = null
+    savingToken.current = null
+    setSavingDraftToken(null)
     setDraft(null)
-    markerButton.current?.focus()
+    returnFocus.current = true
   }
+
+  // A mark closed while its save was on its way focuses the button again once the button is enabled.
+  useEffect(() => {
+    if (draft === null && returnFocus.current) {
+      returnFocus.current = false
+      markerButton.current?.focus()
+    }
+  }, [draft])
 
   useScreenKeys(draft ? { Escape: closeMarker } : {})
 
   function startMarker() {
-    if (!canEdit) return
+    if (!canEdit || savingToken.current !== null) return
     void recording.pauseAtCurrentTime().then((time) => {
-      if (time === undefined) return
+      if (time === undefined || savingToken.current !== null) return
       openDraftToken.current = ++nextDraftToken.current
       setDraft({
         token: openDraftToken.current,
@@ -317,19 +348,29 @@ export function VideoViewer({ review }: { review: VideoReview }) {
   async function saveMarker(marker: NewVideoMarker) {
     // A slow save may outlive its draft: its result may close only the draft it was submitted for.
     const submitted = openDraftToken.current
-    const startedAt = refreshState.current.version
-    const saved = await postVideoMarker(review.id, marker)
-    const { seen } = refreshState.current
-    const suppliedByRefresh = (seen.get(saved.id) ?? 0) > startedAt
-    // Once a refresh carried this mark, later refreshes alone decide whether it still exists.
-    if (!suppliedByRefresh) {
-      setMarkers((current) =>
-        current.some((existing) => existing.id === saved.id)
-          ? current
-          : [...current, saved]
-      )
+    if (submitted === null || savingToken.current !== null) return
+    savingToken.current = submitted
+    setSavingDraftToken(submitted)
+    try {
+      const startedAt = refreshState.current.version
+      const saved = await postVideoMarker(review.id, marker)
+      const { seen } = refreshState.current
+      const suppliedByRefresh = (seen.get(saved.id) ?? 0) > startedAt
+      // Once a refresh carried this mark, later refreshes alone decide whether it still exists.
+      if (!suppliedByRefresh) {
+        setMarkers((current) =>
+          current.some((existing) => existing.id === saved.id)
+            ? current
+            : [...current, saved]
+        )
+      }
+      if (openDraftToken.current === submitted) closeMarker()
+    } finally {
+      if (savingToken.current === submitted) {
+        savingToken.current = null
+        setSavingDraftToken(null)
+      }
     }
-    if (openDraftToken.current === submitted) closeMarker()
   }
 
   return (
@@ -343,6 +384,8 @@ export function VideoViewer({ review }: { review: VideoReview }) {
           onLoadedMetadata={recording.rememberVideo}
           onTimeUpdate={recording.updateTime}
           onSeeked={recording.updateTime}
+          onSeeking={recording.forgetPause}
+          onPlay={recording.forgetPause}
           onPresentedFrame={recording.onPresentedFrame}
         />
         {/* While a mark is being made the drawing surface covers the player, so the picture stays on the marked moment. */}
@@ -360,21 +403,27 @@ export function VideoViewer({ review }: { review: VideoReview }) {
           draft={
             draft?.value.rect && { ...draft.value.rect, ...draft.value.pen }
           }
-          onFinish={(rect) => {
-            if (rect)
-              setDraft((current) =>
-                current && { ...current, value: { ...current.value, rect } }
-              )
-            // The drag took the focus off the note, and the person goes on typing.
-            noteRef.current?.focus()
-          }}
+          onFinish={
+            saving ? undefined : (rect) => {
+              if (savingToken.current !== null) return
+              if (rect)
+                setDraft((current) =>
+                  current && { ...current, value: { ...current.value, rect } }
+                )
+              // The drag took the focus off the note, and the person goes on typing.
+              noteRef.current?.focus()
+            }
+          }
         />
+        {saving && (
+          <div aria-hidden="true" className="absolute inset-0 cursor-not-allowed" />
+        )}
       </div>
       <VideoFrameControls
         time={recording.currentTime}
         onStep={recording.step}
         onAddMarker={startMarker}
-        canEdit={canEdit}
+        canEdit={canEdit && !saving}
         markerButton={markerButton}
       />
       <VideoMarkerTrack
@@ -385,9 +434,12 @@ export function VideoViewer({ review }: { review: VideoReview }) {
       />
       {draft && (
         <VideoMarkerEditor
+          key={draft.token}
           draft={draft.value}
           noteRef={noteRef}
+          saving={saving}
           onPen={(pen) => {
+            if (savingToken.current !== null) return
             setDraft((current) =>
               current && { ...current, value: { ...current.value, pen } }
             )

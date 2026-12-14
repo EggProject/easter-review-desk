@@ -418,6 +418,62 @@ async function trackPresentedFrames(page: Page): Promise<{
   }
 }
 
+interface PresentationHoldState {
+  target: number | null
+  held: Array<() => void>
+}
+
+declare global {
+  interface Window {
+    videoPresentationHold?: PresentationHoldState
+  }
+}
+
+/** Lets a test delay the compositor's report of a chosen picture past the seeked event. */
+async function installPresentationHold(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const video = document.querySelector("video")
+    if (video === null) throw new Error("missing video element")
+    const original = video.requestVideoFrameCallback.bind(video)
+    const hold: PresentationHoldState = { target: null, held: [] }
+    window.videoPresentationHold = hold
+    video.requestVideoFrameCallback = (callback) =>
+      original((now, metadata) => {
+        if (
+          hold.target !== null &&
+          Math.abs(metadata.mediaTime - hold.target) < 0.005
+        ) {
+          hold.held.push(() => {
+            callback(now, metadata)
+          })
+          return
+        }
+        callback(now, metadata)
+      })
+  })
+}
+
+async function holdPresentationAt(page: Page, mediaTime: number): Promise<void> {
+  await page.evaluate((target) => {
+    const hold = window.videoPresentationHold
+    if (hold === undefined) throw new Error("missing presentation hold")
+    hold.target = target
+  }, mediaTime)
+}
+
+async function waitForHeldPresentation(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.videoPresentationHold?.held.length)
+}
+
+async function releasePresentations(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const hold = window.videoPresentationHold
+    if (hold === undefined) throw new Error("missing presentation hold")
+    hold.target = null
+    for (const run of hold.held.splice(0)) run()
+  })
+}
+
 /** Records which presented frame was on screen when the video note field first appeared. */
 async function trackNoteOpening(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -640,6 +696,9 @@ test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await openVideo(page)
+  await installPresentationHold(page)
+  const presented = await trackPresentedFrames(page)
+  expect(await page.evaluate(() => window.innerWidth)).toBe(1400)
 
   const list = markList(page)
   const firstRow = list
@@ -655,17 +714,31 @@ test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 
 
   await firstRow.click()
   await waitForSeek(page, 2.5)
+  await expect
+    .poll(async () => (await presented.latest()).mediaTime, { timeout: 5000 })
+    .toBeCloseTo(2.5, 2)
   expect((await videoState(page)).paused).toBe(true)
   await expect(currentTimeLabel(page)).toHaveText("Aktuális idő: 0:02,5")
   await expect(firstRow).toHaveAttribute("aria-current", "true")
 
+  await holdPresentationAt(page, 3)
   await secondRow.click()
   await waitForSeek(page, 3)
+  await waitForHeldPresentation(page)
+  expect((await presented.latest()).mediaTime).toBeCloseTo(2.5, 2)
   expect((await videoState(page)).paused).toBe(true)
   await expect(currentTimeLabel(page)).toHaveText("Aktuális idő: 0:03,0")
   await expect(secondRow).toHaveAttribute("aria-current", "true")
 
-  await page.screenshot({ path: join(evidenceFolder, "video-time.png") })
+  const capture = async () => {
+    await expect
+      .poll(async () => (await presented.latest()).mediaTime)
+      .toBeCloseTo(3, 2)
+    expect((await presented.latest()).mediaTime).toBeCloseTo(3, 2)
+    await page.screenshot({ path: join(evidenceFolder, "video-time.png") })
+  }
+  // Keep the 3 s report held until the capture has started checking for it.
+  await Promise.all([capture(), releasePresentations(page)])
 
   const track = timeline(page)
   await track.getByRole("button", { name: "1. jelölés, 0:02,5" }).click()
@@ -741,56 +814,42 @@ test("steps one frame back and forward on comma and period in Media Player while
   const backward = await frames.waitForNext(atThree)
   expect(backward.mediaTime).toBeCloseTo(atThree.mediaTime - frameDuration, 2)
   expect((await videoState(page)).paused).toBe(true)
-
-  // Two consecutive presses before the next frame callback keep one frame per press.
-  const beforeDoubleBack = await frames.latest()
-  await thirdSecond.click()
-  await waitForSeek(page, 3)
-  const doubleBackStart = await frames.waitForNext(beforeDoubleBack)
-  expect(doubleBackStart.mediaTime).toBeCloseTo(3, 2)
-  await playerPlay.focus()
-  await page.evaluate(() => {
-    const target = document.activeElement
-    if (target === null) throw new Error("missing focused control")
-    for (let index = 0; index < 2; index += 1) {
-      target.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: ",",
-          bubbles: true,
-          cancelable: true,
-        })
-      )
-    }
-  })
-  await expect
-    .poll(async () => (await frames.latest()).mediaTime, { timeout: 5000 })
-    .toBeCloseTo(doubleBackStart.mediaTime - 2 * frameDuration, 2)
-  expect((await videoState(page)).paused).toBe(true)
-
-  const beforeDoubleForward = await frames.latest()
-  await thirdSecond.click()
-  await waitForSeek(page, 3)
-  const doubleForwardStart = await frames.waitForNext(beforeDoubleForward)
-  expect(doubleForwardStart.mediaTime).toBeCloseTo(3, 2)
-  await playerPlay.focus()
-  await page.evaluate(() => {
-    const target = document.activeElement
-    if (target === null) throw new Error("missing focused control")
-    for (let index = 0; index < 2; index += 1) {
-      target.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: ".",
-          bubbles: true,
-          cancelable: true,
-        })
-      )
-    }
-  })
-  await expect
-    .poll(async () => (await frames.latest()).mediaTime, { timeout: 5000 })
-    .toBeCloseTo(doubleForwardStart.mediaTime + 2 * frameDuration, 2)
-  expect((await videoState(page)).paused).toBe(true)
 })
+
+for (const { key, direction } of [
+  { key: ",", direction: -1 },
+  { key: ".", direction: 1 },
+]) {
+  test(`presents four frames for four ${key} presses on a recording that has never played`, async ({
+    page,
+  }) => {
+    await openVideo(page)
+    const frames = await trackPresentedFrames(page)
+    const before = await frames.latest()
+    await timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" }).click()
+    await waitForSeek(page, 3)
+    const start = await frames.waitForNext(before)
+    expect(start.mediaTime).toBeCloseTo(3, 2)
+    await page.locator('[data-slot="media-player-play"]').focus()
+    await page.evaluate((pressedKey) => {
+      const target = document.activeElement
+      if (target === null) throw new Error("missing focused control")
+      for (let index = 0; index < 4; index += 1) {
+        target.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: pressedKey,
+            bubbles: true,
+            cancelable: true,
+          })
+        )
+      }
+    }, key)
+    await expect
+      .poll(async () => (await frames.latest()).mediaTime)
+      .toBeCloseTo(start.mediaTime + (4 * direction) / 24, 2)
+    expect((await videoState(page)).paused).toBe(true)
+  })
+}
 
 test("pauses on Jelölés ide, focuses note, keeps focus after drag, shows colour and shape controls, and closes on Esc returning focus", async ({
   page,
@@ -888,8 +947,9 @@ test("a save that outlives its draft leaves the reopened draft open and stores e
   await firstNote.fill("Lassú mentés, közben eldobom.")
   await saveButton(page).click()
   await expect(saveButton(page)).toBeDisabled()
+  await expect(cancelButton(page)).toBeEnabled()
 
-  await page.keyboard.press("Escape")
+  await cancelButton(page).click()
   await expect(firstNote).toHaveCount(0)
   await expect(markHereButton(page)).toBeFocused()
 
@@ -939,6 +999,41 @@ test("keeps one row and one frame when a refresh brings the saved mark before it
   await saveButton(page).click()
   await expect.poll(() => pending.pending()).toBe(1)
 
+  const draft = page.locator("[data-mark-draft]")
+  await expect(draft).toBeVisible()
+  const draftBox = await draft.boundingBox()
+  if (draftBox === null) throw new Error("missing draft frame box")
+  await expect(note).toBeDisabled()
+  for (const label of [
+    "Téglalap",
+    "Kör",
+    "Piros",
+    "Kék",
+    "Zöld",
+    "Sárga",
+    "Lila",
+  ]) {
+    await expect(
+      page.getByRole("button", { name: label, exact: true })
+    ).toBeDisabled()
+  }
+  await expect(saveButton(page)).toBeDisabled()
+  await expect(cancelButton(page)).toBeEnabled()
+  await expect(markHereButton(page)).toBeDisabled()
+  await page.evaluate(() => {
+    const button = Array.from(document.querySelectorAll("button")).find(
+      (item) => item.getAttribute("aria-label") === "Kör"
+    )
+    if (!(button instanceof HTMLButtonElement)) {
+      throw new Error("missing shape button")
+    }
+    button.click()
+  })
+  await expectActiveOnly(page, "A jelölés alakja", "Téglalap")
+  await dragOnVideo(page, 0.62, 0.12, 0.88, 0.45)
+  expect(await draft.boundingBox()).toEqual(draftBox)
+  await expect(note).toHaveValue(noteText)
+
   const savedRow = markList(page)
     .getByRole("listitem")
     .filter({ hasText: noteText })
@@ -948,6 +1043,7 @@ test("keeps one row and one frame when a refresh brings the saved mark before it
 
   await pending.release()
   await expect(note).toHaveCount(0)
+  await expect(markHereButton(page)).toBeEnabled()
   await expect(savedRow).toHaveCount(1)
   await expect(visibleFrames(page)).toHaveCount(1)
 
@@ -1185,12 +1281,85 @@ test("does not open the editor on a moving picture when playback resumes during 
   expect((await videoState(page)).paused).toBe(false)
 })
 
+test("does not open the editor on the adjacent cached frame shown before the target picture arrives after seeked", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await openVideo(page, "&marks=server")
+  const frames = await trackPresentedFrames(page)
+  await installPresentationHold(page)
+  const track = timeline(page)
+  const thirdSecond = track.getByRole("button", { name: "2. jelölés, 0:03,0" })
+
+  // Play a few frames at 3 s so the player learns the 24 fps interval, then pause.
+  let before = await frames.latest()
+  await thirdSecond.click()
+  await waitForSeek(page, 3)
+  const atThree = await frames.waitForNext(before)
+  expect(atThree.mediaTime).toBeCloseTo(3, 2)
+  await page.locator('[data-slot="media-player-play"]').click()
+  await page.waitForFunction(() => {
+    const video = document.querySelector("video")
+    return video !== null && !video.paused && video.currentTime > 3.3
+  })
+  await page.evaluate(() => {
+    const video = document.querySelector("video")
+    if (!video) throw new Error("missing video element")
+    video.pause()
+  })
+  await page.waitForFunction(() => {
+    const video = document.querySelector("video")
+    return video !== null && video.paused
+  })
+  const played = await frames.latest()
+  expect(played.mediaTime).toBeGreaterThan(3.2)
+
+  // Stand on the frame just before 3 s, whose cached picture the old tolerance accepted for a seek to 3 s.
+  const adjacentTime = 71 / 24
+  before = await frames.latest()
+  await page.evaluate((time) => {
+    const video = document.querySelector("video")
+    if (!video) throw new Error("missing video element")
+    video.currentTime = time
+  }, adjacentTime)
+  await waitForSeek(page, adjacentTime)
+  const adjacent = await frames.waitForNext(before)
+  expect(adjacent.mediaTime).toBeCloseTo(adjacentTime, 2)
+
+  // Hold the target picture's report past seeked, then ask for a mark on the settled target time.
+  await holdPresentationAt(page, 3)
+  await trackNoteOpening(page)
+  await thirdSecond.click()
+  await waitForSeek(page, 3)
+  await waitForHeldPresentation(page)
+  const note = noteField(page)
+  await markHereButton(page).click()
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve()
+          })
+        })
+      })
+  )
+  await expect(note).toHaveCount(0)
+
+  await releasePresentations(page)
+  await expect(note).toBeVisible()
+  await expect(note).toBeFocused()
+  const opened = await noteOpening(page)
+  expect(opened.mediaTime).toBeCloseTo(3, 2)
+})
+
 test("saves red rectangle at 3s, hides frame two frames later, edits to green ellipse leaving one row and one frame, and saves circle and frameless marks through the same path", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await openVideo(page, "&marks=server")
   // The loading recording has 24 frames per second.
+  expect(await page.evaluate(() => window.innerWidth)).toBe(1400)
   const frameDuration = 1 / 24
   const presented = await trackPresentedFrames(page)
   const beforeThree = await presented.latest()
