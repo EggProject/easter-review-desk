@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kosár | Zöldpolc</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="summary-right">
+  <header>Zöldpolc</header>
+  <main>
+    <h1>Kosár</h1>
+    <div class="cart">
+      <ul class="cart-items" aria-label="A kosár tartalma">
+        <li id="row-mug" class="cart-row" data-price="3490">
+    <div class="product">
+      <strong>Kerámia bögre</strong>
+      <span>3 490 Ft / db</span>
+    </div>
+    <div class="quantity">
+      <button type="button" data-step="-1" aria-label="Mennyiség csökkentése: Kerámia bögre">−</button>
+      <span data-quantity>1</span> db
+      <button type="button" data-step="1" aria-label="Mennyiség növelése: Kerámia bögre">+</button>
+    </div>
+    <strong data-row-total>3 490 Ft</strong>
+  </li>
+<li id="row-apron" class="cart-row" data-price="8990">
+    <div class="product">
+      <strong>Lenvászon kötény</strong>
+      <span>8 990 Ft / db</span>
+    </div>
+    <div class="quantity">
+      <button type="button" data-step="-1" aria-label="Mennyiség csökkentése: Lenvászon kötény">−</button>
+      <span data-quantity>1</span> db
+      <button type="button" data-step="1" aria-label="Mennyiség növelése: Lenvászon kötény">+</button>
+    </div>
+    <strong data-row-total>8 990 Ft</strong>
+  </li>
+<li id="row-board" class="cart-row" data-price="5490">
+    <div class="product">
+      <strong>Bambusz vágódeszka</strong>
+      <span>5 490 Ft / db</span>
+    </div>
+    <div class="quantity">
+      <button type="button" data-step="-1" aria-label="Mennyiség csökkentése: Bambusz vágódeszka">−</button>
+      <span data-quantity>1</span> db
+      <button type="button" data-step="1" aria-label="Mennyiség növelése: Bambusz vágódeszka">+</button>
+    </div>
+    <strong data-row-total>5 490 Ft</strong>
+  </li>
+      </ul>
+      <section id="summary" class="summary" aria-label="Kosárösszesítő">
+        <p>Összesen <strong data-total aria-live="polite">17 970 Ft</strong></p>
+        <button id="checkout" type="button">Tovább a pénztárhoz</button>
+      </section>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

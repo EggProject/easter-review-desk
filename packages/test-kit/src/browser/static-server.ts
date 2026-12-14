@@ -1,0 +1,62 @@
+import { createServer } from "node:http"
+import type { ServerResponse } from "node:http"
+import { readFile } from "node:fs/promises"
+import { extname, resolve, sep } from "node:path"
+
+const contentTypes = new Map<string, string>([
+  [".css", "text/css; charset=utf-8"],
+  [".html", "text/html; charset=utf-8"],
+  [".js", "text/javascript; charset=utf-8"],
+])
+
+export interface StaticServer {
+  readonly url: string
+  close(): Promise<void>
+}
+
+export function startStaticServer(folder: string): Promise<StaticServer> {
+  const root = resolve(folder)
+  const server = createServer((request, response) => {
+    void send(root, request.url ?? "/", response)
+  })
+  return new Promise((resolveServer, rejectServer) => {
+    server.once("error", rejectServer)
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address()
+      if (address === null || typeof address === "string") {
+        server.close()
+        rejectServer(new Error("static server has no port"))
+        return
+      }
+      resolveServer({
+        url: `http://127.0.0.1:${String(address.port)}`,
+        close: () =>
+          new Promise((resolveClose, rejectClose) => {
+            server.close((error) => {
+              if (error === undefined) resolveClose()
+              else rejectClose(error)
+            })
+          }),
+      })
+    })
+  })
+}
+
+async function send(root: string, requestUrl: string, response: ServerResponse): Promise<void> {
+  const pathname = decodeURIComponent(new URL(requestUrl, "http://127.0.0.1").pathname)
+  const file = resolve(root, pathname === "/" ? "index.html" : pathname.replace(/^\/+/, ""))
+  const contentType = contentTypes.get(extname(file))
+  if ((file !== root && !file.startsWith(root + sep)) || contentType === undefined) {
+    response.writeHead(404)
+    response.end()
+    return
+  }
+  try {
+    const body = await readFile(file)
+    response.writeHead(200, { "content-type": contentType, "content-length": body.byteLength })
+    response.end(body)
+  } catch {
+    response.writeHead(404)
+    response.end()
+  }
+}
