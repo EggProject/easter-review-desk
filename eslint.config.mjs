@@ -3,6 +3,8 @@ import tseslint from "typescript-eslint"
 
 export default defineConfig(
   globalIgnores(["**/dist/", "**/.output/", "**/.wxt/"]),
+  // Keep the shadcn registry files as generated.
+  globalIgnores(["docs/extension/product/entrypoints/options/components/ui/"]),
   {
     files: [
       "apps/{web,server,mcp}/**/*.{ts,tsx,mts,cts}",
