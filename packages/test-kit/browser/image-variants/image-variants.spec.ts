@@ -1069,6 +1069,75 @@ test("takes a new mark from a refreshed review into the list and card while keep
   ).toHaveCount(1)
 })
 
+test("keeps one row and one frame when a refreshed review delivers the saved mark before its save response arrives", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const reviewId = await reviewIdOf(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  const savedNote = "A kártyák széle levágva."
+  await drawHalfMark(page, savedNote)
+
+  const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
+  let releaseSave: (() => void) | undefined
+  let markPersisted: (() => void) | undefined
+  const savePersisted = new Promise<void>((resolve) => {
+    markPersisted = resolve
+  })
+  const saveReleased = new Promise<void>((resolve) => {
+    releaseSave = resolve
+  })
+  await page.route(markersUrl, async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue()
+      return
+    }
+    const response = await route.fetch()
+    markPersisted?.()
+    await saveReleased
+    await route.fulfill({ response })
+  })
+
+  try {
+    await page.getByRole("button", { name: "Mentés", exact: true }).click()
+    await savePersisted
+
+    const savedRow = markList(page)
+      .getByRole("listitem")
+      .filter({ hasText: savedNote })
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("fixture-refresh"))
+    })
+    await expect(savedRow).toHaveCount(1)
+
+    releaseSave?.()
+    await expect(noteField(page)).toHaveCount(0)
+    await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
+
+    await expect(savedRow).toHaveCount(1)
+    await expect(markList(page).getByRole("listitem")).toHaveCount(2)
+
+    await drawToggle(page).click()
+    await expect(
+      dialog(page).getByRole("button", { name: "2. jelölés, Nyilak a cím sorában" })
+    ).toHaveCount(1)
+    await drawToggle(page).click()
+
+    await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+    await expect(dialog(page)).toHaveCount(0)
+    const bCard = cardFor(page, "Nyilak a cím sorában")
+    await expect(
+      bCard.locator("[class*='outline-mark-']").filter({ hasText: /^2$/ })
+    ).toHaveCount(1)
+    await expect(
+      bCard.locator("[data-slot='badge']").filter({ hasText: /^2$/ })
+    ).toHaveCount(1)
+  } finally {
+    releaseSave?.()
+    await page.unroute(markersUrl)
+  }
+})
+
 test("names a refused delete as a failed delete, shows the server message and keeps the mark", async ({
   page,
 }) => {

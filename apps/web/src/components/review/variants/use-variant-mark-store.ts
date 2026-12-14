@@ -37,7 +37,11 @@ export function useVariantMarkStore(review: VariantsReview) {
         ...draft,
         note: draft.note.trim(),
       })
-      setMarkers((current) => [...current, saved])
+      setMarkers((current) =>
+        current.some((marker) => marker.id === saved.id)
+          ? current
+          : [...current, saved]
+      )
       return true
     } catch (error) {
       reportFailure(SAVE_FAILED_TITLE, error)
