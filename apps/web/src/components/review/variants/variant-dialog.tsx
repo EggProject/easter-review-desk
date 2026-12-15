@@ -1,4 +1,5 @@
 import { useRef, type ComponentProps, type RefObject } from "react"
+import { VariantHtml, type VariantHtmlEntries } from "@/components/review/html/variant-html"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import {
@@ -57,6 +58,8 @@ function OptionSwitch({
 type VariantDialogProps = {
   review: VariantsReview
   option: Option
+  htmlOrigin?: string
+  entries?: VariantHtmlEntries
   /** The button that opened the dialog: the focus returns to it when the dialog closes. */
   returnFocus: RefObject<HTMLElement | null>
   saveMark: (draft: OptionMarkDraft) => Promise<boolean>
@@ -68,7 +71,7 @@ type VariantDialogProps = {
 type OpenChange = NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]>
 
 export function VariantDialog(props: VariantDialogProps) {
-  const { review, option, onSelect, onChange, onClose, saveMark } = props
+  const { review, option, htmlOrigin, entries, onSelect, onChange, onClose, saveMark } = props
   const cancelRef = useRef<VariantMarkControls | null>(null)
   const { state, asking, leave } = useLeaveGuard()
 
@@ -122,6 +125,8 @@ export function VariantDialog(props: VariantDialogProps) {
             <VariantContent
               review={review}
               option={option}
+              htmlOrigin={htmlOrigin}
+              entries={entries}
               cancelRef={cancelRef}
               saveMark={saveMark}
             />
@@ -165,14 +170,30 @@ function VariantActions({
 function VariantContent({
   review,
   option,
+  htmlOrigin,
+  entries,
   cancelRef,
   saveMark,
 }: {
   review: VariantsReview
   option: Option
+  htmlOrigin?: string
+  entries?: VariantHtmlEntries
   cancelRef: RefObject<VariantMarkControls | null>
   saveMark: (draft: OptionMarkDraft) => Promise<boolean>
 }) {
+  if (option.bundle) {
+    return (
+      <VariantHtml
+        key={option.id}
+        review={review}
+        option={{ ...option, bundle: option.bundle }}
+        htmlOrigin={htmlOrigin}
+        entry={entries?.[option.id]}
+        cancelRef={cancelRef}
+      />
+    )
+  }
   if (option.shot) {
     return (
       <VariantPicture
@@ -184,6 +205,5 @@ function VariantContent({
       />
     )
   }
-  // An HTML bundle option enlarges to its own viewer, which is a later issue's work.
   return <p>{option.description}</p>
 }

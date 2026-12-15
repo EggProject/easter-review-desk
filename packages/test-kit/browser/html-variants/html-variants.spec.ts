@@ -1,0 +1,386 @@
+import { mkdir } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test"
+import { Schema } from "effect"
+import { observeFrames, markNumbers } from "../frame-messages/instrumentation.ts"
+import { test } from "./fixture.ts"
+import { CART_VARIANTS } from "./samples.ts"
+
+const evidenceFolder = fileURLToPath(
+  new URL("../../../../docs/evidence/issue-56/", import.meta.url)
+)
+
+// Chromium 159 halves the viewport of an out-of-process iframe at deviceScaleFactor 2.
+test.use({
+  viewport: { width: 1400, height: 1300 },
+  deviceScaleFactor: 1,
+  colorScheme: "light",
+})
+
+const decodeDecidedReview = Schema.decodeUnknownSync(
+  Schema.Struct({
+    id: Schema.String,
+    status: Schema.Literal("decided"),
+    decision: Schema.Struct({
+      outcome: Schema.Literal("accepted"),
+      optionId: Schema.optional(Schema.String),
+      optionLabel: Schema.String,
+    }),
+  })
+)
+
+function variantCard(page: Page, label: string): Locator {
+  return page.locator('[data-slot="card"]').filter({ hasText: label })
+}
+
+function dialog(page: Page): Locator {
+  return page.locator('[data-slot="dialog-content"]')
+}
+
+async function waitForFrameReady(
+  iframe: Locator
+): Promise<{ iframe: Locator; frame: FrameLocator }> {
+  await expect(iframe).toBeVisible()
+  await expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
+  const frame = iframe.contentFrame()
+  const body = frame.locator("body")
+  await expect(body).toBeVisible()
+  await expect
+    .poll(() => body.evaluate((element) => element.ownerDocument.readyState))
+    .toBe("complete")
+  return { iframe, frame }
+}
+
+async function requireBox(locator: Locator, label: string) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error(`Missing bounding box for ${label}`)
+  return box
+}
+
+test.beforeAll(async () => {
+  await mkdir(evidenceFolder, { recursive: true })
+})
+
+test("loads three distinct cart HTML bundles on cards with one Javasolt badge, read-only mark on card A, no card mark form, and distinct layouts", async ({
+  page,
+  fixture,
+}) => {
+  await observeFrames(page)
+  await fixture.open()
+
+  const loadedUrls: string[] = []
+  for (const variant of CART_VARIANTS) {
+    const card = variantCard(page, variant.label)
+    await expect(card).toBeVisible()
+    await expect(card.locator('[data-slot="badge"]', { hasText: "HTML mockup" })).toBeVisible()
+
+    const recommendationBadge = card.locator('[data-slot="badge"]', {
+      hasText: "Javasolt",
+    })
+    if (variant.recommended) {
+      await expect(recommendationBadge).toHaveCount(1)
+    } else {
+      await expect(recommendationBadge).toHaveCount(0)
+    }
+
+    const iframe = card.locator(`iframe[title="${variant.label}"]`)
+    const { frame } = await waitForFrameReady(iframe)
+    const expectedUrl = fixture.bundleUrl(variant.id)
+    await expect(iframe).toHaveAttribute("src", expectedUrl)
+    expect(new URL(expectedUrl).origin).toBe(fixture.htmlOrigin)
+    expect(new URL(expectedUrl).origin).not.toBe(fixture.deskOrigin)
+    loadedUrls.push(expectedUrl)
+
+    await expect(iframe).toHaveAttribute("tabindex", "-1")
+    await expect(iframe).toHaveCSS("pointer-events", "none")
+    await expect(frame.locator("body")).toHaveClass(new RegExp(variant.layout))
+  }
+  expect(new Set(loadedUrls).size).toBe(3)
+
+  await expect(page.getByRole("button", { name: "Jelölés rajzolása" })).toHaveCount(0)
+  await expect(page.getByRole("textbox", { name: /Mit látsz itt/ })).toHaveCount(0)
+
+  const cardADoc = variantCard(page, CART_VARIANTS[0].label)
+    .locator("iframe")
+    .contentFrame()
+    .locator("html")
+  const cardBDoc = variantCard(page, CART_VARIANTS[1].label)
+    .locator("iframe")
+    .contentFrame()
+    .locator("html")
+  const cardCDoc = variantCard(page, CART_VARIANTS[2].label)
+    .locator("iframe")
+    .contentFrame()
+    .locator("html")
+
+  await expect.poll(() => markNumbers(cardADoc)).toEqual(["1"])
+  await expect.poll(() => markNumbers(cardBDoc)).toEqual([])
+  await expect.poll(() => markNumbers(cardCDoc)).toEqual([])
+
+  await page.screenshot({
+    path: join(evidenceFolder, "html-variant-cards.png"),
+    scale: "css",
+  })
+
+  // Verify the three layout positions (right, below, sticky) at wide frame width.
+  await variantCard(page, CART_VARIANTS[0].label)
+    .getByRole("button", { name: "Nagyítás" })
+    .click()
+  const enlarged = dialog(page)
+  await expect(enlarged).toBeVisible()
+
+  await enlarged.getByRole("button", { name: "768 px" }).click()
+  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const aItems = await requireBox(aEnlarged.frame.locator(".cart-items"), "A items")
+  const aSummary = await requireBox(aEnlarged.frame.locator("#summary"), "A summary")
+  expect(aSummary.x).toBeGreaterThanOrEqual(aItems.x + aItems.width)
+
+  await enlarged
+    .getByRole("group", { name: "Változatok" })
+    .getByRole("button", { name: CART_VARIANTS[1].label })
+    .click()
+  await enlarged.getByRole("button", { name: "768 px" }).click()
+  const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const bItems = await requireBox(bEnlarged.frame.locator(".cart-items"), "B items")
+  const bSummary = await requireBox(bEnlarged.frame.locator("#summary"), "B summary")
+  expect(bSummary.y).toBeGreaterThanOrEqual(bItems.y + bItems.height)
+  await expect(bEnlarged.frame.locator("#summary")).not.toHaveCSS("position", "fixed")
+
+  await enlarged
+    .getByRole("group", { name: "Változatok" })
+    .getByRole("button", { name: CART_VARIANTS[2].label })
+    .click()
+  await enlarged.getByRole("button", { name: "768 px" }).click()
+  const cEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  await expect(cEnlarged.frame.locator("#summary")).toHaveCSS("position", "fixed")
+  const cFrameHeight = await cEnlarged.frame
+    .locator("html")
+    .evaluate((el) => el.ownerDocument.defaultView?.innerHeight ?? 0)
+  const cIframeBox = await requireBox(cEnlarged.iframe, "C iframe")
+  const cSummaryBox = await requireBox(cEnlarged.frame.locator("#summary"), "C summary")
+  expect(Math.abs(cSummaryBox.y + cSummaryBox.height - (cIframeBox.y + cFrameHeight))).toBeLessThanOrEqual(2)
+})
+
+test("opens enlarged B with width toggle and Ezt választom, shows read-only marks, and updates cart totals at 390 px", async ({
+  page,
+  fixture,
+}) => {
+  await observeFrames(page)
+  await fixture.open()
+
+  await page
+    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
+    .click()
+  const enlarged = dialog(page)
+  await expect(enlarged).toBeVisible()
+  await expect(enlarged.getByRole("heading", { name: CART_VARIANTS[1].label })).toBeVisible()
+
+  const widthGroup = enlarged.getByRole("group", { name: "Nézet szélessége" })
+  await expect(widthGroup).toBeVisible()
+  expect(
+    await widthGroup.locator('[data-slot="toggle-group-item"]').allTextContents()
+  ).toEqual(["Illesztés", "390 px", "768 px", "1280 px"])
+  await expect(
+    widthGroup.getByRole("button", { name: "Illesztés" })
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(enlarged.getByRole("button", { name: "Ezt választom" })).toBeVisible()
+  await expect(enlarged.getByRole("button", { name: "Bezárás" })).toBeVisible()
+
+  // Switch to A in the dialog to confirm read-only mark display, then back to B.
+  await enlarged
+    .getByRole("group", { name: "Változatok" })
+    .getByRole("button", { name: CART_VARIANTS[0].label })
+    .click()
+  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  await expect
+    .poll(() => markNumbers(aEnlarged.frame.locator("html")))
+    .toEqual(["1"])
+  await expect(
+    enlarged
+      .getByRole("region", { name: "Jelölések" })
+      .getByRole("listitem")
+      .filter({
+        hasText: "Nézd meg az összesítő helyét a terméklista jobb oldalán.",
+      })
+  ).toBeVisible()
+
+  await enlarged
+    .getByRole("group", { name: "Változatok" })
+    .getByRole("button", { name: CART_VARIANTS[1].label })
+    .click()
+  const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  await expect(
+    enlarged.getByRole("region", { name: "Jelölések" })
+  ).toContainText("Nincs jelölés")
+  await expect
+    .poll(() => markNumbers(bEnlarged.frame.locator("html")))
+    .toEqual([])
+
+  const width390 = widthGroup.getByRole("button", { name: "390 px" })
+  await width390.click()
+  await expect(width390).toHaveAttribute("aria-pressed", "true")
+  await expect(bEnlarged.iframe).toHaveCSS("width", "390px")
+  await expect
+    .poll(() =>
+      bEnlarged.frame
+        .locator("html")
+        .evaluate((el) => el.ownerDocument.defaultView?.innerWidth ?? 0)
+    )
+    .toBe(390)
+
+  await page.screenshot({
+    path: join(evidenceFolder, "html-variant-enlarged.png"),
+    scale: "css",
+  })
+
+  await expect(bEnlarged.frame.locator("#row-mug [data-quantity]")).toHaveText("1")
+  await expect(bEnlarged.frame.locator("#row-mug [data-row-total]")).toHaveText(
+    "3 490 Ft"
+  )
+  await expect(bEnlarged.frame.locator("[data-total]")).toHaveText("17 970 Ft")
+
+  await bEnlarged.frame
+    .getByRole("button", { name: "Mennyiség növelése: Kerámia bögre" })
+    .click()
+
+  await expect(bEnlarged.frame.locator("#row-mug [data-quantity]")).toHaveText("2")
+  await expect(bEnlarged.frame.locator("#row-mug [data-row-total]")).toHaveText(
+    "6 980 Ft"
+  )
+  await expect(bEnlarged.frame.locator("[data-total]")).toHaveText("21 460 Ft")
+})
+
+test("selects B into the shared draft with zero writes on Ezt választom, then records optionId b on the real decision panel", async ({
+  page,
+  fixture,
+}) => {
+  await fixture.open()
+
+  await page
+    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
+    .click()
+  const enlarged = dialog(page)
+  await expect(enlarged).toBeVisible()
+  expect(fixture.writes).toEqual([])
+
+  await enlarged.getByRole("button", { name: "Ezt választom" }).click()
+  await expect(enlarged).toHaveCount(0)
+  expect(fixture.writes).toEqual([])
+
+  await expect(
+    page.getByRole("button", { name: `${CART_VARIANTS[1].label}: Kiválasztva` })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("radio", { name: new RegExp(CART_VARIANTS[1].label) })
+  ).toBeChecked()
+
+  const decideResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname ===
+        `/api/reviews/${encodeURIComponent(fixture.reviewId)}/decisions`
+  )
+  await page.getByRole("button", { name: "Elfogadom", exact: true }).click()
+  const response = await decideResponse
+  expect(response.status()).toBe(200)
+
+  const readback = decodeDecidedReview(await fixture.readReview())
+  expect(readback.status).toBe("decided")
+  expect(readback.decision.outcome).toBe("accepted")
+  expect(readback.decision.optionId).toBe("b")
+  expect(readback.decision.optionLabel).toBe("Összesítő a sorok alatt")
+
+  // Reloading from the server snapshot confirms the decided state and option label in the UI.
+  await fixture.open()
+  await expect(page.getByRole("alert")).toContainText("Elfogadva")
+  await expect(page.getByRole("alert")).toContainText("Összesítő a sorok alatt")
+  await expect(
+    page.getByRole("button", { name: `${CART_VARIANTS[1].label}: Ezt választom` })
+  ).toBeDisabled()
+})
+
+test("closes the enlarged HTML dialog immediately over a half-written decision note without confirmation and preserves the text", async ({
+  page,
+  fixture,
+}) => {
+  await fixture.open()
+  const note = page.getByRole("textbox", {
+    name: "Megjegyzés vagy kért változtatás",
+  })
+  const typed = "Ez a döntési megjegyzés félig kész."
+  await note.fill(typed)
+
+  await page
+    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
+    .click()
+  const enlarged = dialog(page)
+  await expect(enlarged).toBeVisible()
+
+  await enlarged.getByRole("button", { name: "Bezárás" }).click()
+  await expect(enlarged).toHaveCount(0)
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  await expect(note).toHaveValue(typed)
+})
+
+test("closes the enlarged HTML dialog immediately over a half-written comment without confirmation and preserves the text", async ({
+  page,
+  fixture,
+}) => {
+  await fixture.open()
+  await page.getByRole("tab", { name: /Megjegyzések/ }).click()
+  const comment = page.getByRole("textbox", {
+    name: "Új megjegyzés az egész tételhez",
+  })
+  const typed = "Ez a hozzászólás félig kész."
+  await comment.fill(typed)
+
+  await page
+    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
+    .click()
+  const enlarged = dialog(page)
+  await expect(enlarged).toBeVisible()
+
+  await enlarged.getByRole("button", { name: "Bezárás" }).click()
+  await expect(enlarged).toHaveCount(0)
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  await expect(comment).toHaveValue(typed)
+})
+
+test("opens the enlarged variant bundle in a new tab at the HTML origin and rejects invalid entry URLs", async ({
+  page,
+  context,
+  fixture,
+}) => {
+  await fixture.open()
+  await page
+    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
+    .click()
+  const enlarged = dialog(page)
+  const openTab = enlarged.getByRole("button", {
+    name: `${CART_VARIANTS[1].label} megnyitása új fülön`,
+  })
+  const [popup] = await Promise.all([
+    context.waitForEvent("page"),
+    openTab.click(),
+  ])
+  await popup.waitForLoadState("domcontentloaded")
+  expect(popup.url()).toBe(fixture.bundleUrl("b"))
+  await popup.close()
+  await expect(enlarged).toBeVisible()
+
+  await fixture.open({ entry: "invalid" })
+  const cardA = variantCard(page, CART_VARIANTS[0].label)
+  await expect(
+    cardA.getByText("A HTML csomag belépési oldala nem érhető el")
+  ).toBeVisible()
+  await cardA.getByRole("button", { name: "Nagyítás" }).click()
+  await expect(
+    dialog(page).getByText("A HTML csomag belépési oldala nem érhető el")
+  ).toBeVisible()
+  await expect(
+    dialog(page).getByRole("button", {
+      name: `${CART_VARIANTS[0].label} megnyitása új fülön`,
+    })
+  ).toBeDisabled()
+})

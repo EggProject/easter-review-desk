@@ -1,4 +1,11 @@
 import { useRef, useState } from "react"
+import { HtmlBadge } from "@/components/review/html/html-badge"
+import { HtmlFrame } from "@/components/review/html/html-frame"
+import {
+  resolveVariantHtmlUrl,
+  type VariantHtmlEntries,
+  type VariantHtmlEntry,
+} from "@/components/review/html/variant-html"
 import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { useReviewDraft } from "@/components/review/review-draft"
@@ -21,21 +28,32 @@ import type { VariantsReview } from "./variants-review"
 import { VariantDialog } from "./variant-dialog"
 import { useVariantMarkStore } from "./use-variant-mark-store"
 
+const noop = () => {}
+
 function OptionCard({
+  review,
   option,
   marks,
+  htmlOrigin,
+  entry,
   selected,
   disabled,
   choose,
   enlarge,
 }: {
+  review: VariantsReview
   option: Option
   marks: Marker[]
+  htmlOrigin: string | undefined
+  entry: VariantHtmlEntry | undefined
   selected: boolean
   disabled: boolean
   choose: () => void
   enlarge: (button: HTMLElement) => void
 }) {
+  const resolved = option.bundle
+    ? resolveVariantHtmlUrl({ review, htmlOrigin, entry })
+    : undefined
   return (
     <Card>
       <CardHeader>
@@ -47,8 +65,36 @@ function OptionCard({
           </CardAction>
         )}
       </CardHeader>
-      {/* An HTML bundle option has no picture to show here; its viewer is a later issue's work. */}
-      {option.shot && (
+      {option.bundle && (
+        <CardContent>
+          <div className="flex flex-col gap-2">
+            <HtmlBadge bundle={option.bundle} />
+            <HtmlFrame
+              src={resolved?.src}
+              marks={
+                resolved
+                  ? {
+                      reviewId: review.id,
+                      round: resolved.round,
+                      entryPath: resolved.entry.path,
+                      bundle: option.bundle,
+                      markers: marks,
+                      picking: false,
+                      onStatus: noop,
+                      onDraft: noop,
+                      onCancel: noop,
+                    }
+                  : undefined
+              }
+              title={option.label}
+              width="fit"
+              className="pointer-events-none h-[240px]"
+              tabIndex={-1}
+            />
+          </div>
+        </CardContent>
+      )}
+      {!option.bundle && option.shot && (
         <CardContent>
           <div className="relative">
             <img
@@ -83,7 +129,15 @@ function OptionCard({
   )
 }
 
-export function VariantsViewer({ review }: { review: VariantsReview }) {
+export function VariantsViewer({
+  review,
+  htmlOrigin,
+  entries,
+}: {
+  review: VariantsReview
+  htmlOrigin?: string
+  entries?: VariantHtmlEntries
+}) {
   const { optionId, setOptionId } = useReviewDraft()
   const [openId, setOpenId] = useState<string>()
   const opener = useRef<HTMLElement | null>(null)
@@ -119,8 +173,11 @@ export function VariantsViewer({ review }: { review: VariantsReview }) {
           {review.options.map((option) => (
             <OptionCard
               key={option.id}
+              review={marked}
               option={option}
               marks={markersOfOption(marked, option.id)}
+              htmlOrigin={htmlOrigin}
+              entry={entries?.[option.id]}
               selected={optionId === option.id}
               disabled={review.status !== "waiting-user"}
               choose={() => {
@@ -137,6 +194,8 @@ export function VariantsViewer({ review }: { review: VariantsReview }) {
           <VariantDialog
             review={marked}
             option={openOption}
+            htmlOrigin={htmlOrigin}
+            entries={entries}
             returnFocus={opener}
             saveMark={save}
             onChange={setOpenId}

@@ -1,0 +1,107 @@
+import { expect, test as base } from "@playwright/test"
+import { Schema } from "effect"
+import { startService } from "../../src/browser/service.ts"
+
+const decodeService = Schema.decodeUnknownSync(
+  Schema.Struct({
+    desk: Schema.String,
+    viewer: Schema.String,
+    htmlOrigin: Schema.String,
+    reviewId: Schema.String,
+  })
+)
+
+export interface HtmlVariantsFixture {
+  readonly reviewId: string
+  readonly htmlOrigin: string
+  readonly deskOrigin: string
+  open(options?: { entry?: "invalid" }): Promise<void>
+  bundleUrl(optionId: "a" | "b" | "c"): string
+  readReview(): Promise<unknown>
+  readonly writes: string[]
+}
+
+export const test = base.extend<{ fixture: HtmlVariantsFixture }>({
+  fixture: async ({ page, request }, use) => {
+    const service = await startService(
+      "packages/test-kit/browser/html-variants/serve.ts"
+    )
+    try {
+      const { desk, viewer, htmlOrigin, reviewId } = decodeService(service.line)
+      const deskOrigin = new URL(desk).origin
+      const viewerOrigin = new URL(viewer).origin
+      const writes: string[] = []
+
+      page.on("pageerror", (error) => {
+        console.error("PAGEERROR:", error)
+      })
+      page.on("console", (message) => {
+        if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
+      })
+      page.on("request", (req) => {
+        const url = new URL(req.url())
+        if (url.pathname.startsWith("/api/") && req.method() !== "GET") {
+          writes.push(`${req.method()} ${url.pathname}`)
+        }
+      })
+
+      // The frame bootstrap validates requests against deskOrigin, so load the fixture from it.
+      await page.route(`${deskOrigin}/**`, async (route) => {
+        const url = new URL(route.request().url())
+        if (url.pathname === "/favicon.ico") {
+          await route.fulfill({ status: 204 })
+          return
+        }
+        if (
+          url.pathname === "/" ||
+          url.pathname.startsWith("/assets/") ||
+          url.pathname === "/api/events" ||
+          url.pathname === "/fixture/config"
+        ) {
+          await route.continue({
+            url: new URL(url.pathname + url.search, viewerOrigin).href,
+          })
+          return
+        }
+        await route.continue()
+      })
+
+      await use({
+        reviewId,
+        htmlOrigin,
+        deskOrigin,
+        open: async (options) => {
+          const params = new URLSearchParams({ review: reviewId })
+          if (options?.entry) params.set("entry", options.entry)
+          await page.goto(
+            new URL(`/?${params.toString()}`, deskOrigin).href,
+            { waitUntil: "domcontentloaded" }
+          )
+          await page.waitForSelector(
+            `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`,
+            { timeout: 15000 }
+          )
+        },
+        bundleUrl: (optionId) =>
+          new URL(
+            `/html/${encodeURIComponent(reviewId)}/1/${optionId}/index.html`,
+            htmlOrigin
+          ).href,
+        readReview: async () => {
+          const response = await request.get(
+            new URL(`/api/reviews/${encodeURIComponent(reviewId)}`, deskOrigin)
+              .href
+          )
+          expect(response.ok()).toBe(true)
+          const body: unknown = await response.json()
+          return body
+        },
+        writes,
+      })
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" })
+      await page.close()
+      await service.stop()
+    }
+  },
+})
