@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.20.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.19.0...v0.20.0) (2026-12-15)
+
+
+### Features
+
+* **web:** keep the desk state live across windows and reconnects ([#42](https://github.com/EggProject/easter-review-desk-mcp/issues/42)) ([cdcc892](https://github.com/EggProject/easter-review-desk-mcp/commit/cdcc892944a05ba53b0912f3323be70626ec5488))
+
+
+### Bug Fixes
+
+* **web:** block frame drags while a variant mark saves ([#196](https://github.com/EggProject/easter-review-desk-mcp/issues/196)) ([320961e](https://github.com/EggProject/easter-review-desk-mcp/commit/320961e66da0d0ed1083071cacdd679e991c230a))
+* **web:** free the variant mark form on every save outcome ([#196](https://github.com/EggProject/easter-review-desk-mcp/issues/196)) ([ef07d77](https://github.com/EggProject/easter-review-desk-mcp/commit/ef07d77a7b28d3cc04dd546911064ded790db0d6))
+* **web:** lock the variant mark form while saving ([#196](https://github.com/EggProject/easter-review-desk-mcp/issues/196)) ([b39dc63](https://github.com/EggProject/easter-review-desk-mcp/commit/b39dc63f3589fcb5dc2d3086a543f3955173a76b))
+* **web:** show the refusal reason of a typed write ([#42](https://github.com/EggProject/easter-review-desk-mcp/issues/42)) ([eecbc2c](https://github.com/EggProject/easter-review-desk-mcp/commit/eecbc2c0beba25868d1539d63ed6b52936a97572))
+
 ## [0.19.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.18.0...v0.19.0) (2026-12-15)
 
 
