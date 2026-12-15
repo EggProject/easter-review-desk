@@ -36,7 +36,6 @@ function HtmlPaneView({
 }) {
   return (
     <div
-      key={pane.id}
       data-html-pane={pane.id}
       className="flex min-w-0 flex-col gap-2"
     >
