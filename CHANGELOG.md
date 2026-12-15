@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.27.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.26.0...v0.27.0) (2026-12-15)
+
+
+### Features
+
+* **mcp:** annotate and withdraw a review from the agent ([#72](https://github.com/EggProject/easter-review-desk-mcp/issues/72)) ([96156b9](https://github.com/EggProject/easter-review-desk-mcp/commit/96156b946bf17d30efadfe202fda3b29e9eff33b))
+
+
+### Bug Fixes
+
+* **mcp:** keep the region and width an agent sends on HTML ([#72](https://github.com/EggProject/easter-review-desk-mcp/issues/72)) ([6173743](https://github.com/EggProject/easter-review-desk-mcp/commit/6173743f9332e42d97d4cd59a0ffe33c8a8e4111))
+* **mcp:** prove the stored withdrawal reason and every round ([#72](https://github.com/EggProject/easter-review-desk-mcp/issues/72)) ([135d2cd](https://github.com/EggProject/easter-review-desk-mcp/commit/135d2cdede4066162d8c7b19fc4eb2713493f76a))
+* **mcp:** save an annotation through the one-transaction endpoint ([#72](https://github.com/EggProject/easter-review-desk-mcp/issues/72)) ([694afb0](https://github.com/EggProject/easter-review-desk-mcp/commit/694afb0b3bcdda6253b27c5920fb0490cdfe4af5))
+
 ## [0.26.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.25.1...v0.26.0) (2026-12-15)
 
 
