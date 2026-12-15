@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.31.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.30.1...v0.31.0) (2026-12-15)
+
+
+### Features
+
+* **web:** validate the mark messages from the HTML frames ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([c73e1d9](https://github.com/EggProject/easter-review-desk-mcp/commit/c73e1d9384efb2521f79dad96c71da6a7366f940))
+
+
+### Bug Fixes
+
+* **web:** answer each batched draft exactly once ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([f9c9ae7](https://github.com/EggProject/easter-review-desk-mcp/commit/f9c9ae72ab72c1da9ead9b8564aff2540ba6a0fd))
+* **web:** bound the frame lists and prove each frame state ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([0342864](https://github.com/EggProject/easter-review-desk-mcp/commit/0342864e67fa82cf68fc38d5347eee27749011cd))
+* **web:** bound the frame receipt and prove each exchange ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([a8dd31b](https://github.com/EggProject/easter-review-desk-mcp/commit/a8dd31b5a78caa5e574c8a49d47d18882b25945a))
+* **web:** drop late drafts, draw only on waiting reviews ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([4c6564b](https://github.com/EggProject/easter-review-desk-mcp/commit/4c6564b9a7b6c94762f136b377df2b190ad4ebb0))
+* **web:** lock the width during a draft, prove each frame guard ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([e2b33fb](https://github.com/EggProject/easter-review-desk-mcp/commit/e2b33fb0617577250145646bec44572e94b7b567))
+* **web:** prove the frame width limit in Chrome ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([a29a8fc](https://github.com/EggProject/easter-review-desk-mcp/commit/a29a8fcd9607d5cb7b9dee3ab841dee308ff7834))
+* **web:** toast a broken receipt read and prove every frame guard ([#57](https://github.com/EggProject/easter-review-desk-mcp/issues/57)) ([cb3e2b2](https://github.com/EggProject/easter-review-desk-mcp/commit/cb3e2b2c24f04727474aa30f09bff3587c83c527))
+
 ## [0.30.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.30.0...v0.30.1) (2026-12-15)
 
 
