@@ -221,6 +221,23 @@ test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independe
   expect(storedEllipse.y).toBeCloseTo(ellipseRect.y, 3)
   expect(storedEllipse.w).toBeCloseTo(ellipseRect.w, 3)
   expect(storedEllipse.h).toBeCloseTo(ellipseRect.h, 3)
+  const renderedEllipse = await overlayGeometry(savedMarker)
+  expect(Number.parseFloat(renderedEllipse.left)).toBeCloseTo(
+    ellipseRect.x * 100,
+    3
+  )
+  expect(Number.parseFloat(renderedEllipse.top)).toBeCloseTo(
+    ellipseRect.y * 100,
+    3
+  )
+  expect(Number.parseFloat(renderedEllipse.width)).toBeCloseTo(
+    ellipseRect.w * 100,
+    3
+  )
+  expect(Number.parseFloat(renderedEllipse.height)).toBeCloseTo(
+    ellipseRect.h * 100,
+    3
+  )
 
   await page.screenshot({
     path: testInfo.outputPath("sorozat-atnezett.png"),
@@ -260,6 +277,11 @@ test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note prese
     })
   ).toBeVisible()
 
+  await page.screenshot({
+    path: testInfo.outputPath("sorozat-rendben-kerdes.png"),
+    animations: "disabled",
+  })
+
   await dialog
     .getByRole("button", { name: golden.scenes.sorozatRendbenKerdes.cancel })
     .click()
@@ -279,7 +301,7 @@ test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note prese
   )
 
   await page.screenshot({
-    path: testInfo.outputPath("sorozat-rendben-kerdes.png"),
+    path: testInfo.outputPath("sorozat-teljes.png"),
     animations: "disabled",
   })
 })

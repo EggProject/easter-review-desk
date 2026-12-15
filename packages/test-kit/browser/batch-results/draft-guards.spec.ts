@@ -627,6 +627,14 @@ test("removes picture editing controls when a mounted series receives a decision
   await expect(ui.change).toBeVisible()
   await expect(ui.whole).toBeVisible()
 
+  const draftMark = "Félkész jelölés a lezárás előtt."
+  await ui.change.click()
+  await drag(page, ui.picture)
+  await ui.mark.fill(draftMark)
+  await expect(ui.mark).toHaveValue(draftMark)
+  await expect(ui.save).toBeEnabled()
+  await expect(ui.draft).toBeVisible()
+
   await batch.publish({
     kind: "decision",
     decision: {
@@ -645,6 +653,9 @@ test("removes picture editing controls when a mounted series receives a decision
   await expect(ui.ok).toHaveCount(0)
   await expect(ui.change).toHaveCount(0)
   await expect(ui.whole).toHaveCount(0)
+  await expect(ui.mark).toHaveCount(0)
+  await expect(ui.save).toHaveCount(0)
+  await expect(ui.draft).toHaveCount(0)
   await expect(ui.close).toHaveCount(0)
   await expect(ui.frame).toHaveAttribute("data-frame-id", activeId ?? "")
   await expect(page.getByText("Elfogadva", { exact: true })).toBeVisible()
@@ -765,15 +776,26 @@ test("allows leaving during pending bulk approval without a dialog and finishes 
     releasePatch?.()
   }
 
-  // The background save completes while the destination stays the current page.
-  await expect.poll(() => patchStatuses).toEqual([200, 200])
-  expect(
-    (await batch.read()).frames.filter((frame) => frame.verdict === "ok")
-  ).toHaveLength(26)
+  // The background save completes in the browser while the destination stays the current page.
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-fixture-frame-writes",
+    "2"
+  )
+  await page.evaluate(() => {
+    return new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve()
+      })
+    })
+  })
+  expect(patchStatuses).toEqual([200, 200])
   await expect(
     page.getByLabel("Útvonal").locator("[data-slot='breadcrumb-page']")
   ).toHaveText("Döntések")
   await expect(ui.frame).toHaveCount(0)
+  expect(
+    (await batch.read()).frames.filter((frame) => frame.verdict === "ok")
+  ).toHaveLength(26)
 
   // Reopening the series shows the saved verdicts and the unlocked controls.
   await page.getByRole("button", { name: "Várakozók" }).click()
@@ -857,6 +879,86 @@ test("applies saved bulk approvals to a series reopened before the held answer a
   await expect(page.getByLabel("Útvonal")).toContainText(
     "Admin oldalak: 13 oldal két szélességben"
   )
+})
+
+test("keeps a newer saved verdict and note when a late bulk approval answer arrives", async ({
+  page,
+  batch,
+  request,
+}) => {
+  await batch.open({ approveInitial: 24 })
+  const ui = editor(page)
+
+  let patchIntercepted: (() => void) | undefined
+  const patchSeen = new Promise<void>((resolve) => {
+    patchIntercepted = resolve
+  })
+  let releasePatch: (() => void) | undefined
+  const patchGate = new Promise<void>((resolve) => {
+    releasePatch = resolve
+  })
+  let patchRequests = 0
+  let savedFrame: unknown
+
+  await page.route("**/api/reviews/*/frames/*", async (route) => {
+    if (route.request().method() !== "PATCH") {
+      await route.fallback()
+      return
+    }
+    patchRequests++
+    if (patchRequests === 1) {
+      const path = new URL(route.request().url()).pathname
+      const response = await route.fetch({ url: `${batch.apiUrl}${path}` })
+      savedFrame = await response.json()
+      patchIntercepted?.()
+      await patchGate
+      await route.fulfill({ response, json: savedFrame })
+      return
+    }
+    await route.fallback()
+  })
+
+  const newerNote = "A későbbi mentett megjegyzés."
+  try {
+    await ui.restOk.click()
+    await patchSeen
+
+    const saveResponse = await request.patch(
+      `${batch.apiUrl}/api/reviews/${encodeURIComponent(batch.id)}/frames/f-login-390`,
+      { data: { verdict: "change", note: newerNote } }
+    )
+    expect(saveResponse.ok(), await saveResponse.text()).toBe(true)
+    await batch.publish({ kind: "review", review: await batch.review() })
+
+    await expect(ui.frame).toHaveAttribute("data-frame-id", "f-login-390")
+    await expect(ui.verdict).toHaveText("Változtatás kell")
+    await expect(ui.whole).toHaveValue(newerNote)
+  } finally {
+    releasePatch?.()
+  }
+
+  await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
+  await expect(ui.verdict).toHaveText("Változtatás kell")
+  await expect(ui.whole).toHaveValue(newerNote)
+  const reviewedRow = ui.reviewed
+    .getByRole("listitem")
+    .filter({ hasText: "Belépés · 390 px" })
+  await expect(reviewedRow).toHaveCount(1)
+  await expect(reviewedRow.locator("[data-slot='badge']")).toHaveText(
+    "Változtatás kell"
+  )
+  await expect(reviewedRow).toContainText(newerNote)
+  const stored = await batch.read()
+  expect(stored.frames.find((frame) => frame.id === "f-login-390")).toMatchObject(
+    { verdict: "change", note: newerNote }
+  )
+  expect(stored.frames.find((frame) => frame.id === "f-login-1440")).toMatchObject(
+    { verdict: "ok" }
+  )
+  expect(patchRequests).toBe(2)
+  await expect(
+    page.locator('[data-slot="toast"][data-type="error"]')
+  ).toHaveCount(0)
 })
 
 test("allows leaving during pending bulk approval without a dialog and shows red error toast on current screen on refusal", async ({

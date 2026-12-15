@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
 import { Array as Arr } from "effect"
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
@@ -62,7 +62,6 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
   const [busy, setBusy] = useState(false)
 
   const sameContent =
-    source.id === review.id &&
     source.frames === review.frames &&
     source.markers === review.markers
   const activeEditorSource =
@@ -88,7 +87,7 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
     markers: editor.review.markers,
   }
   const latestReviewRef = useRef(mergedReview)
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestReviewRef.current = mergedReview
   })
 
@@ -97,7 +96,9 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
     const currentReview = latestReviewRef.current
     const next: BatchReview = {
       ...currentReview,
-      frames: Arr.map(currentReview.frames, (frame) => byId.get(frame.id) ?? frame),
+      frames: Arr.map(currentReview.frames, (frame) =>
+        frame.verdict === undefined ? byId.get(frame.id) ?? frame : frame
+      ),
     }
     setEditorSource(next)
   }

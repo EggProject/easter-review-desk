@@ -29,6 +29,33 @@ const StoredPayload = Schema.Struct({
 
 const decodeStored = Schema.decodeUnknownSync(StoredPayload)
 
+document.documentElement.dataset.fixtureFrameWrites = "0"
+const browserFetch = window.fetch.bind(window)
+window.fetch = async (input, init) => {
+  const response = await browserFetch(input, init)
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url
+  if (
+    init?.method !== "PATCH" ||
+    !new URL(url, location.href).pathname.includes("/frames/")
+  )
+    return response
+  const read = response.json.bind(response)
+  response.json = async () => {
+    const body = await read()
+    const root = document.documentElement
+    root.dataset.fixtureFrameWrites = String(
+      Number(root.dataset.fixtureFrameWrites ?? "0") + 1
+    )
+    return body
+  }
+  return response
+}
+
 function toBatchReview(raw: unknown): {
   review: BatchReview
   decisions: Decision[]
@@ -134,6 +161,17 @@ function FixtureShell({
   const deskReview = state.reviews.find(
     (item) => item.id === loaded.review.id && item.kind === "batch"
   )
+  const [liveDesk, setLiveDesk] = useState<BatchReview>()
+  const previousDesk = useRef(deskReview)
+  const previousLoaded = useRef(loaded.review)
+  if (previousLoaded.current !== loaded.review) {
+    previousLoaded.current = loaded.review
+    previousDesk.current = deskReview
+    setLiveDesk(undefined)
+  } else if (previousDesk.current !== deskReview) {
+    previousDesk.current = deskReview
+    if (deskReview && deskReview.kind === "batch") setLiveDesk(deskReview)
+  }
   const currentReview: BatchReview = useMemo(() => {
     if (!deskReview || deskReview.kind !== "batch") return loaded.review
     const closedInDesk = deskReview.status !== "waiting-user"
@@ -149,8 +187,9 @@ function FixtureShell({
         deskReview.comments.length > loaded.review.comments.length
           ? deskReview.comments
           : loaded.review.comments,
+      ...(liveDesk ? { frames: liveDesk.frames, markers: liveDesk.markers } : {}),
     }
-  }, [deskReview, loaded.review])
+  }, [deskReview, loaded.review, liveDesk])
 
   return (
     <SidebarProvider>

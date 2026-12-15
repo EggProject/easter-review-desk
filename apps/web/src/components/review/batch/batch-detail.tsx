@@ -50,7 +50,8 @@ export function useBatchDetail(source: BatchReview) {
   const [note, setNote] = useState<{ frameId: string; text: string }>()
   const [pending, setPending] = useState<BatchEditorDraft>(null)
   const sending = useRef(false)
-  const draft = mark ?? edit ?? note ?? pending
+  const waiting = review.status === "waiting-user"
+  const draft = waiting ? mark ?? edit ?? note ?? pending : null
   const locked = Boolean(draft)
   useReportDraft(locked ? "draft" : null)
 
@@ -93,7 +94,6 @@ export function useBatchDetail(source: BatchReview) {
     }
   }
 
-  const waiting = review.status === "waiting-user"
   const root = `/api/reviews/${encodeURIComponent(review.id)}`
   return {
     review,
@@ -170,7 +170,7 @@ export function useBatchDetail(source: BatchReview) {
               })
             }}
             onSaveMark={() => {
-              if (!mark?.rect || !mark.note.trim()) return
+              if (!waiting || !mark?.rect || !mark.note.trim()) return
               const request: SaveMarkRequest = {
                 ...mark.rect, ...mark.pen, kind: "batch", author: "user", frameId: frame.id, note: mark.note,
               }
@@ -258,9 +258,9 @@ function FrameDetail({
         <FramePicture
           review={review}
           frame={frame}
-          editing={Boolean(mark)}
+          editing={waiting && Boolean(mark)}
           pen={pen}
-          draft={mark?.rect ? { ...mark.rect, ...pen } : null}
+          draft={waiting && mark?.rect ? { ...mark.rect, ...pen } : null}
           markEditing={{
             editingId,
             setEditingId: (value) => {
@@ -268,7 +268,7 @@ function FrameDetail({
             },
           }}
           onDraw={(rect) => {
-            if (!mark || pending) return
+            if (!waiting || !mark || pending) return
             if (rect) setMark({ ...mark, rect })
             noteRef.current?.focus()
           }}
@@ -282,7 +282,7 @@ function FrameDetail({
               </Button>
             </>
           }
-          form={mark && (
+          form={waiting && mark && (
             <PictureMarkForm
               hint={mark.rect ? undefined : "Húzz keretet a képre."}
               noteRef={attachNote}

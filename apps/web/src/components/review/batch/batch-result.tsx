@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useSyncExternalStore,
   type RefObject,
@@ -35,9 +36,11 @@ const activeCloseTargets = new Map<string, RefObject<CloseTarget | null>>()
 /** Keeps the pending close target reachable while its series screen is mounted. */
 export function useCloseTarget(reviewId: string, target: CloseTarget | null) {
   const targetRef = useRef<CloseTarget | null>(target)
-  targetRef.current = target
   const registered = target !== null
-  useEffect(() => {
+  useLayoutEffect(() => {
+    targetRef.current = target
+  })
+  useLayoutEffect(() => {
     if (!registered) return
     activeCloseTargets.set(reviewId, targetRef)
     return () => {
@@ -81,7 +84,7 @@ export function BatchDecision({
     subscribeClose,
     () => pendingCloses.has(review.id)
   )
-  const { open, ok, change } = batchProgress(review)
+  const { open } = batchProgress(review)
 
   function applySavedFrames(frames: Frame[]) {
     activeCloseTargets.get(review.id)?.current?.acceptRemaining(frames)
@@ -144,7 +147,7 @@ export function BatchDecision({
       applyDecision(decision)
       toast.add({
         title: "Döntés rögzítve",
-        description: `${decision.id} · ${String(ok)} rendben, ${String(change)} változtatás kell`,
+        description: `${decision.id} · ${decision.optionLabel}`,
         type: "success",
       })
       const target = activeCloseTargets.get(review.id)?.current

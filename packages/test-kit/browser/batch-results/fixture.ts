@@ -12,6 +12,7 @@ import {
   type Page,
 } from "@playwright/test"
 import { Schema } from "effect"
+import { Batch } from "@easter-review-desk-mcp/contract/domain/review"
 import { startService } from "../../src/browser/service.ts"
 
 const serviceUrl = Schema.decodeUnknownSync(
@@ -97,6 +98,17 @@ const SnapshotBatch = Schema.Struct({
 })
 
 const decodeSnapshot = Schema.decodeUnknownSync(SnapshotBatch)
+
+const FixtureReviewState = Schema.Struct({
+  status: Batch.fields.status,
+  rounds: Batch.fields.rounds,
+  comments: Batch.fields.comments,
+  frames: Batch.fields.frames,
+  markers: Batch.fields.markers,
+  decisions: Schema.Array(Schema.Struct({ id: Schema.String })),
+})
+const decodeFixtureReviewState = Schema.decodeUnknownSync(FixtureReviewState)
+const decodeBatch = Schema.decodeUnknownSync(Batch)
 
 interface BatchFrameMeta {
   readonly id: string
@@ -277,6 +289,33 @@ async function createBatch(
   return {
     id,
     apiUrl: url,
+    review: async () => {
+      const response = await request.get(
+        `${url}/fixture/state/${encodeURIComponent(id)}`
+      )
+      expect(response.ok()).toBe(true)
+      const stored = decodeFixtureReviewState(await response.json())
+      const decision = stored.decisions.at(-1)
+      return decodeBatch({
+        id,
+        kind: "batch",
+        status: stored.status,
+        frames: stored.frames,
+        markers: stored.markers,
+        rounds: stored.rounds,
+        comments: stored.comments,
+        ...(decision === undefined ? {} : { decisionId: decision.id }),
+        title: "Admin oldalak: 13 oldal két szélességben",
+        question:
+          "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
+        issueKey: "SHOP-104",
+        sessionId: "s-w22",
+        page: "Admin oldalak",
+        tags: ["admin", "képcsoport"],
+        options: [],
+        createdAt: "2026-12-11T15:30:00.000Z",
+      })
+    },
     publish: async (event: unknown) => {
       const response = await request.post(`${webUrl}/event-feed/publish`, {
         data: event,
