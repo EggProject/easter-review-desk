@@ -1,6 +1,6 @@
-export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState } from "react"
+export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
-import { DeskProvider } from "@/lib/desk-context"
+import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
@@ -16,6 +16,11 @@ declare global {
   interface Window {
     fixtureCommit?: () => void
   }
+}
+
+function FixtureScreen({ children }: { children: ReactNode }) {
+  const { state } = useDesk()
+  return state.screen.name === "review" ? children : <output data-testid="fixture-screen">{state.screen.name}</output>
 }
 
 export function FixtureRoot() {
@@ -58,9 +63,11 @@ export function FixtureRoot() {
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
-            <ReviewHtmlScreen review={displayed} htmlOrigin={htmlOrigin}
-              entries={{ a: entry("old/index.html"), b: entry(shared ? "old/index.html" : "new/index.html") }}
-              onDraftChange={reportDraft} />
+            <FixtureScreen>
+              <ReviewHtmlScreen review={displayed} htmlOrigin={htmlOrigin}
+                entries={{ a: entry("old/index.html"), b: entry(shared ? "old/index.html" : "new/index.html") }}
+                onDraftChange={reportDraft} />
+            </FixtureScreen>
             <output hidden data-testid="received-draft" data-commit={observed.commit}>{JSON.stringify(observed.draft ?? null)}</output>
           </LeaveGuardProvider>
         </Toaster>

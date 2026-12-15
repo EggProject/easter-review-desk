@@ -14,6 +14,7 @@ import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Toggle } from "@/components/ui/toggle"
 import { useMinWidth } from "@/hooks/use-min-width"
+import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { Review } from "@/lib/types"
 import { marksOnPage } from "@/lib/html-marks"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
@@ -80,6 +81,13 @@ function HtmlViewer({
   const toggle = useRef<HTMLButtonElement>(null)
   const canDraw = review.status === "waiting-user"
   const picking = canDraw && marks.picking
+  function cancelDrawing() {
+    // A queued draft can arrive before React commits the cancellation in both panes.
+    flushSync(() => { marks.changeDrawing(false) })
+    toggle.current?.focus()
+  }
+  useScreenKeys(picking ? { Escape: cancelDrawing } : {})
+
   const isSideBySide = wide && review.panes.length === 2 && !stacked
   const latestRound = review.rounds.at(-1)?.n
   const panes = review.panes.map((pane) => ({
@@ -102,7 +110,8 @@ function HtmlViewer({
       <div className="flex flex-wrap items-center gap-3">
         <HtmlWidthToggle widths={widths} width={marks.width} onChange={marks.changeWidth}
           disabled={marks.draft !== undefined} />
-        <Toggle ref={toggle} variant="outline" pressed={picking} disabled={!canDraw} onPressedChange={marks.changeDrawing}>
+        <Toggle ref={toggle} variant="outline" pressed={picking} disabled={!canDraw}
+          onPressedChange={(pressed) => { marks.changeDrawing(pressed, review.panes[0]?.id) }}>
           Jelölés rajzolása
         </Toggle>
         {wide && review.panes.length === 2 && (
@@ -141,11 +150,7 @@ function HtmlViewer({
             picking,
             onStatus: (status) => { marks.reportStatus(pane.id, status) },
             onDraft: (draft, page) => { marks.reportDraft(pane.id, page, draft) },
-            onCancel: () => {
-              // A queued draft can arrive before React commits the cancellation in both panes.
-              flushSync(() => { marks.changeDrawing(false) })
-              toggle.current?.focus()
-            },
+            onCancel: cancelDrawing,
           } satisfies HtmlFrameMarks : undefined
           return <HtmlPaneView key={pane.id} pane={pane} width={marks.width} src={src}
             frameMarks={frameMarks} attachFrame={marks.attachFrame} />

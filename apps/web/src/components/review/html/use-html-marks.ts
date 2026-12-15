@@ -80,9 +80,10 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
     applyDraft(next)
   }
 
-  function changeDrawing(pressed: boolean) {
+  function changeDrawing(pressed: boolean, sideId?: Side) {
     setPicking(pressed)
     if (!pressed) applyDraft(undefined)
+    else if (sideId !== undefined) frames.current.get(sideId)?.focus()
   }
 
   return {

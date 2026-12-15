@@ -148,6 +148,43 @@ test("keeps numbered marks and lists on their own pane and package page, and ope
     element instanceof HTMLImageElement && element.complete && element.naturalWidth)).toBe(18)
 })
 
+test("focuses the first frame when drawing starts and cancels with untargeted Escape", async ({ page, fixture }) => {
+  await fixture.open()
+  const frames = page.getByTestId("html-panes").locator("iframe")
+  await expect(frames).toHaveCount(2)
+  const first = frames.first()
+  const document = first.contentFrame().locator("html")
+  const toggle = page.getByRole("button", { name: "Jelölés rajzolása" })
+
+  await toggle.click()
+  await expect(first).toBeFocused()
+  await expect(document).toHaveCSS("touch-action", "none")
+  await page.keyboard.press("Escape")
+
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await expect(toggle).toBeFocused()
+  await expect(document).not.toHaveCSS("touch-action", "none")
+})
+
+test("cancels drawing from the width control before Escape can leave the review", async ({ page, fixture }) => {
+  await fixture.open()
+  const toggle = page.getByRole("button", { name: "Jelölés rajzolása" })
+  const width = page.getByRole("button", { name: "390 px", exact: true })
+
+  await toggle.click()
+  await width.click()
+  await expect(width).toBeFocused()
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await page.keyboard.press("Escape")
+
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await expect(toggle).toBeFocused()
+  await expect(page.getByTestId("html-viewer")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByTestId("fixture-screen")).toHaveText("inbox")
+  await expect(page.getByTestId("html-viewer")).toHaveCount(0)
+})
+
 test("separates marks on a shared page and locks only width changes during a draft", async ({ page, fixture }) => {
   await observeFrames(page)
   await fixture.open("shared")
