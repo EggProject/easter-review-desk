@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.15.0...v0.16.0) (2026-12-15)
+
+
+### Features
+
+* **web:** search the decision log and open a decision ([#40](https://github.com/EggProject/easter-review-desk-mcp/issues/40)) ([f802918](https://github.com/EggProject/easter-review-desk-mcp/commit/f8029184cc7090d8bd5f794244ac45c8b52f65d5))
+
+
+### Bug Fixes
+
+* **web:** launch the decision log fixture from the server tests ([#40](https://github.com/EggProject/easter-review-desk-mcp/issues/40)) ([429d60c](https://github.com/EggProject/easter-review-desk-mcp/commit/429d60c45f50fb55a71326dce3ff50f276edc0a0))
+
 ## [0.15.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.14.2...v0.15.0) (2026-12-15)
 
 
