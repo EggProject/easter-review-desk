@@ -605,3 +605,27 @@ for (const gesture of ["outside release", "browser cancellation"] as const) {
     expect(fixture.writes).toEqual([])
   })
 }
+
+test("keeps the same document without another ready on a synthetic persisted pageshow", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await fixture.open()
+  const aDoc = pane(page, "a").frame.locator("html")
+  await expect.poll(() => markNumbers(aDoc)).toEqual(["1"])
+  const readyCount = () => page.evaluate(() => window.deskTrace?.filter(({ side, data }) =>
+    side === "a" && typeof data === "object" && data !== null && "desk" in data && data.desk === "ready").length)
+  const before = await readyCount()
+  expect(before).toBeGreaterThan(0)
+  const navigations: string[] = []
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.url() === fixture.bundleUrl("old/index.html")) {
+      navigations.push(request.url())
+    }
+  })
+  await aDoc.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+  })
+  await sendFrameMessage(page, aDoc, { desk: "marker" }, 1)
+  expect(navigations).toEqual([])
+  expect(await aDoc.evaluate(() => window.frameTrace?.pageshows)).toEqual([false, true])
+  expect(await readyCount()).toBe(before)
+})

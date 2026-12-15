@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
+import { frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
 import { frameReady, fromFrame, parseFrameMessage } from "./html-marks-messages"
 
 const token = "a".repeat(32)
@@ -23,6 +24,20 @@ describe("frame message acceptance", () => {
     const ready = { desk: "ready", token: challenge, receipt: JSON.stringify(binding) }
     expect(frameReady(ready, challenge)).toEqual(binding)
     expect(frameReady(ready, "d".repeat(32))).toBeUndefined()
+  })
+
+  it("fits the longest escaped ZIP path and accepts receipts only through the length limit", () => {
+    const binding = {
+      reviewId: "00000000-0000-4000-8000-000000000000", round: Number.MAX_SAFE_INTEGER,
+      path: "\u0001".repeat(0xffff), token, proof: "b".repeat(64),
+    }
+    const challenge = "c".repeat(32)
+    const encoded = JSON.stringify(binding)
+    expect(encoded.length).toBeLessThanOrEqual(frameReceiptLimit)
+    // Trailing whitespace keeps both sizes valid JSON.
+    const ready = { desk: "ready", token: challenge, receipt: encoded.padEnd(frameReceiptLimit) }
+    expect(frameReady(ready, challenge)).toEqual(binding)
+    expect(frameReady({ ...ready, receipt: ready.receipt + " " }, challenge)).toBeUndefined()
   })
 
   it("accepts a one-character selector with exact draft fields", () => {
