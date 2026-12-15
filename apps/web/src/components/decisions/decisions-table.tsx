@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table"
 import { waitingLabel } from "@/lib/review-logic"
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { outcomeLabel } from "./outcome-label"
+import { outcomeLabel } from "@/components/review/review-decision"
 
 type OpenDecision = (decisionId: string, opener: HTMLButtonElement) => void
 

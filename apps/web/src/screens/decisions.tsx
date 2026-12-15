@@ -25,10 +25,8 @@ export function DecisionsScreen({
 }) {
   const { state } = useDesk()
   const [filter, setFilter] = useState<DecisionsFilter>({ query: "", issue: "all", outcome: "all" })
-  const [results, setResults] = useState<{
-    filter: DecisionsFilter
-    ids: readonly string[]
-  }>()
+  const [busy, setBusy] = useState(true)
+  const [results, setResults] = useState<readonly string[]>()
   const [selection, setSelection] = useState<{
     detail: Detail
     opener: HTMLButtonElement
@@ -39,6 +37,7 @@ export function DecisionsScreen({
   useEffect(() => {
     const { query, issue, outcome } = filter
     const controller = new AbortController()
+    setBusy(true)
     void searchDecisions({
       text: query,
       ...(issue === "all" ? {} : { issue }),
@@ -50,8 +49,12 @@ export function DecisionsScreen({
       const ids = matches.filter(({ id, reviewTitle, optionLabel, note }) =>
         [id, reviewTitle, optionLabel, note].some((value) => normalizeText(value).includes(term))
       ).map(({ id }) => id)
-      setResults({ filter, ids })
-    }).catch((error: unknown) => { reportError(error, controller.signal) })
+      setResults(ids)
+    }).catch((error: unknown) => {
+      reportError(error, controller.signal)
+    }).finally(() => {
+      if (!controller.signal.aborted) setBusy(false)
+    })
     return () => { controller.abort() }
   }, [filter, state.decisions])
 
@@ -67,7 +70,7 @@ export function DecisionsScreen({
   }
 
   const decisions = new Map(state.decisions.map((decision) => [decision.id, decision]))
-  const rows = results?.ids.flatMap((id) => {
+  const rows = results?.flatMap((id) => {
     const decision = decisions.get(id)
     return decision ? [decision] : []
   })
@@ -84,7 +87,7 @@ export function DecisionsScreen({
           setFilter((current) => ({ ...current, ...patch }))
         }}
       />
-      <div aria-busy={results?.filter !== filter}>
+      <div aria-busy={busy}>
         {rows && <DecisionsTable rows={rows} now={state.now} onOpen={openDecision} />}
       </div>
       {selection && (

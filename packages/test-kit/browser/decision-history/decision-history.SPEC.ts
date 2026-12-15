@@ -152,5 +152,7 @@ test("reports the server message in an error toast and preserves typed search", 
   const error = page.locator('[data-slot="toast"]').filter({ hasText: "A döntések most nem érhetők el." })
   await expect(error).toBeVisible()
   await expect(error.locator(".text-destructive")).toBeVisible()
+  await expect(page.getByRole("region", { name: "Döntések" }).locator("[aria-busy]"))
+    .toHaveAttribute("aria-busy", "false")
   await expect(search(page)).toHaveValue("Betűköz")
 })

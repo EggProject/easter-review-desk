@@ -1,10 +1,10 @@
 import { Effect } from "effect"
-import type { QueryRequest } from "../../../../apps/server/test/queries/http.ts"
-import type { uploadReview } from "../../../../apps/server/test/queries/seed.ts"
-import { decodeDecision } from "../../../../apps/server/test/reviews/batch/requests.ts"
-import { hash, member, picture, zipFile } from "../../../../apps/server/test/reviews/intake/assets.ts"
-import { base, form, upload } from "../../../../apps/server/test/reviews/intake/requests.ts"
-import { prototypePictures } from "./cases.ts"
+import type { QueryRequest } from "../queries/http.ts"
+import type { uploadReview } from "../queries/seed.ts"
+import { decodeDecision } from "../reviews/batch/requests.ts"
+import { hash, member, picture, zipFile } from "../reviews/intake/assets.ts"
+import { base, form, upload } from "../reviews/intake/requests.ts"
+import { prototypePictures } from "../../../../packages/test-kit/browser/decision-history/cases.ts"
 
 type UploadMeta = Parameters<typeof uploadReview>[2]
 type DecisionRequest = Pick<Effect.Success<ReturnType<typeof decodeDecision>>, "outcome" | "optionId" | "note">
@@ -39,7 +39,7 @@ export const submitRound = Effect.fnUntraced(function* (
     if (isHtml) return Effect.succeed(Buffer.from(`<!doctype html><p>Round ${String(n)}, source ${path}</p>`))
     if (original) {
       return Effect.promise(async () => new Uint8Array(await Bun.file(
-        new URL(`../../fixtures/prototype/media/${path}`, import.meta.url)
+        new URL(`../../../../packages/test-kit/fixtures/prototype/media/${path}`, import.meta.url)
       ).arrayBuffer()))
     }
     return picture(390, 160 + index)

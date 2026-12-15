@@ -7,7 +7,7 @@ const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }
 
 export const test = base.extend<{ deskUrl: string }>({
   deskUrl: async ({}, use) => {
-    const service = await startService("packages/test-kit/browser/decision-history/serve.ts")
+    const service = await startService("apps/server/test/decision-history/serve.ts")
     try {
       await use(decodeLine(service.line).url)
     } finally {
