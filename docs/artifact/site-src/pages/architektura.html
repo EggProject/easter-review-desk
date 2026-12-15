@@ -134,7 +134,7 @@
   </tr>
   <tr>
     <td><strong>A feladat azonosítója</strong></td>
-    <td>A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi. Így az MCP újraindulása után is megválaszolható.</td>
+    <td>A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi. A <code>tasks/get</code> és a <code>tasks/cancel</code> ugyanazon a szerveren csak a feladatazonosítót kéri, másik MCP folyamatból és másik sessionből is. Ez eltér a <a href="https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#security-considerations">Tasks kiegészítés</a> hitelesítési és jogosultság-ellenőrzési követelményétől. <span class="src decided">döntötted</span></td>
     <td><span class="src measured">igazolt</span> a Claude Code egy folytatott session új kapcsolatán ugyanarra az azonosítóra kérdez rá. <span class="src invented">mi találtuk ki</span> hogy a szerver őrzi.</td>
   </tr>
   <tr>
@@ -158,8 +158,8 @@
     <td><span class="src measured">igazolt</span> a folytatás szabálya, és az, hogy a helyben futó MCP folyamata kilépéskor leáll. <span class="src invented">mi találtuk ki</span> hogy a feladat azért éli ezt túl, mert a szerveren él. Ilyen felállásról mérést senki nem közölt.</td>
   </tr>
   <tr>
-    <td><strong>Ahol a követés nem folytatódik</strong></td>
-    <td>Új sessionben, elágaztatott sessionben és egyszeri, nem interaktív folytatásban. Ott az agent a <code>review_get</code> eszközzel olvassa ki a döntést.</td>
+    <td><strong>Ahol a Claude Code nem folytatja automatikusan a követést</strong></td>
+    <td>Új sessionben, elágaztatott sessionben és egyszeri, nem interaktív folytatásban. Ott az agent a <code>review_get</code> eszközzel olvashatja ki a döntést, vagy a feladatazonosító birtokában a <code>tasks/get</code> hívással kérdezheti le a feladatot. <span class="src decided">döntötted</span></td>
     <td><span class="src measured">igazolt</span> a Claude Code dokumentációja és három független írás szerint.</td>
   </tr>
   <tr>

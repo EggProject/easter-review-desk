@@ -1,0 +1,48 @@
+import { UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { expect } from "@effect/vitest"
+import { Effect, Schema } from "effect"
+import { base, form, uploadHeaders } from "../../../../server/test/reviews/intake/requests.ts"
+import { image, imageBytes, imageSide, textItem } from "../../../../server/test/reviews/marks/samples.ts"
+
+export const instant = (minute: number) => `2026-12-14T10:${String(minute).padStart(2, "0")}:00.000Z`
+export const question = "Miért került lejjebb?"
+export const reply = "Az ár alatt fér el."
+export const correction = "A gomb már elfér."
+export const note = "Most jó."
+export const title = textItem.title
+export const waiting = (comments: readonly string[] = []) => ({ status: "waiting-user", comments })
+export const answer = (structuredContent: object) => ({ content: [], structuredContent })
+export const option = { id: "b", label: "B", description: "Új változat", recommended: true }
+
+export function stimuli(address: string, id: string) {
+  const path = `/api/reviews/${id}`
+  const send = async (target: string, minute: number, init?: RequestInit): Promise<unknown> => {
+    const headers = new Headers(init?.headers)
+    headers.set("x-test-clock", instant(minute))
+    const response = await fetch(new URL(target, address), { ...init, headers })
+    const body: unknown = await response.json()
+    expect(response.status, JSON.stringify(body)).toBe(200)
+    return body
+  }
+  const submit = async (upload: FormData, minute: number) => Schema.decodeUnknownSync(UploadResponse)(
+    await send("/api/reviews", minute, { method: "POST", headers: uploadHeaders, body: upload }),
+  )
+  const change = (route: string, minute: number, body?: object, method = "POST") =>
+    send(`${path}/${route}`, minute, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+
+  return {
+    submit,
+    text: (minute: number, summary?: string) => submit(form({ ...textItem, reviewId: id, summary, options: [option] }), minute),
+    image: async (minute: number) => submit(form({
+      ...base, kind: "single", reviewId: id, sides: [imageSide], options: [option],
+    }, [image.path, new Blob([await Effect.runPromise(imageBytes)], { type: "image/png" })]), minute),
+    snapshot: (minute: number) => send(path, minute),
+    comment: (minute: number, author: "user" | "agent", text: string) => change("comments", minute, { author, text }),
+    mark: (minute: number, marker: object) => change("markers", minute, marker),
+    decide: (minute: number, outcome: "accepted" | "accepted-with-changes" = "accepted") =>
+      change("decisions", minute, { outcome, optionId: "b", note }),
+    withdraw: (minute: number) => change("withdrawal", minute, { reason: "A terv megváltozott." }),
+    frame: (minute: number, frame: string, body: object) => change(`frames/${frame}`, minute, body, "PATCH"),
+    finish: (minute: number) => change("frames/finish", minute),
+  }
+}

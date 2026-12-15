@@ -5,7 +5,7 @@ import { callToolResult } from "./tool-result.ts"
 import { Timestamp } from "./wire-values.ts"
 
 const metadata = {
-  taskId: Schema.String,
+  taskId: Schema.NonEmptyString,
   createdAt: Timestamp,
   lastUpdatedAt: Timestamp,
   ttlMs: Schema.Null,
@@ -23,19 +23,26 @@ export type WorkingTask = typeof WorkingTask.Type
 export const FollowAnswer = callToolResult(ReviewItem)
 export type FollowAnswer = typeof FollowAnswer.Type
 
-const terminal = {
+const poll = {
   ...metadata,
+  _meta: Schema.Struct({
+    "io.modelcontextprotocol/serverInfo": Schema.Struct({
+      name: Schema.Literal("review-desk"),
+      version: Schema.Literal("0.0.0"),
+    }),
+  }),
   resultType: Schema.Literals(["complete"]),
   statusMessage: Schema.optionalKey(Schema.String),
 }
-const Completed = Schema.Struct({ ...terminal, status: Schema.Literals(["completed"]), result: FollowAnswer })
-const Cancelled = Schema.Struct({ ...terminal, status: Schema.Literals(["cancelled"]) })
+const Working = Schema.Struct({ ...poll, status: Schema.Literals(["working"]), statusMessage: Schema.String })
+const Completed = Schema.Struct({ ...poll, status: Schema.Literals(["completed"]), result: FollowAnswer })
+const Cancelled = Schema.Struct({ ...poll, status: Schema.Literals(["cancelled"]) })
 
-export const TasksGetResponse = Schema.Struct({ ...jsonRpc, result: Schema.Union([Completed, Cancelled]) })
+export const TasksGetResponse = Schema.Struct({ ...jsonRpc, result: Schema.Union([Working, Completed, Cancelled]) })
 export type TasksGetResponse = typeof TasksGetResponse.Type
 
 export const TasksCancelResponse = Schema.Struct({
   ...jsonRpc,
-  result: Schema.Struct({ resultType: Schema.Literal("complete") }),
+  result: Schema.Struct({ resultType: Schema.Literal("complete"), _meta: poll._meta }),
 })
 export type TasksCancelResponse = typeof TasksCancelResponse.Type

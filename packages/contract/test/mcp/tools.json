@@ -33,7 +33,8 @@
       {"name":"working task","request":{"review_id":"r-round"},"response":{"resultType":"task","status":"working","statusMessage":"Kosár gomb","taskId":"task-round-1","createdAt":"2026-03-01T10:00:00Z","lastUpdatedAt":"2026-03-01T10:00:00Z","ttlMs":null,"pollIntervalMs":30000}},
       {"name":"immediate saved decision","request":{"review_id":"r-image"},"response":{"content":[{"type":"image","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=","mimeType":"image/png"}],"structuredContent":{"decisionId":"decision-image","outcome":"accepted-with-changes","optionId":"choose","note":"Maradjon ott.","markers":[{"n":1,"note":"Itt nézd a gombot.","sideId":"a","width":390,"x":0,"y":0.25,"w":1,"h":0.5,"color":"blue","cropPath":"/tmp/review-crops/image.png"}]}}},
       {"name":"immediate owner comment","request":{"review_id":"r-comment"},"response":{"content":[],"structuredContent":{"status":"waiting-user","comments":["Miért került lejjebb?"]}}},
-      {"name":"ordinary waiting status","request":{"review_id":"r-round"},"response":{"content":[],"structuredContent":{"status":"waiting-user","comments":[]}}}
+      {"name":"ordinary waiting status","request":{"review_id":"r-round"},"response":{"content":[],"structuredContent":{"status":"waiting-user","comments":[]}}},
+      {"name":"immediate withdrawal","request":{"review_id":"r-withdraw"},"response":{"content":[],"structuredContent":{"status":"withdrawn"}}}
     ],
     "review_annotate": [
       {"name":"mark only","request":{"review_id":"review-pair","markers":[{"n":1,"note":"Itt nézd a gombot.","sideId":"a","width":390,"x":0,"y":0.25,"w":1,"h":0.5,"color":"blue"}]},"response":{"content":[{"type":"text","text":"Jelölés mentve."}]}},

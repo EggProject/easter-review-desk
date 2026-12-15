@@ -1,10 +1,16 @@
 {
   "withdrawalWorking": {"resultType":"task","status":"working","statusMessage":"Visszavont tétel","taskId":"task-withdraw","createdAt":"2026-03-01T10:00:00Z","lastUpdatedAt":"2026-03-01T10:00:00Z","ttlMs":null,"pollIntervalMs":30000},
   "cancelledWorking": {"resultType":"task","status":"working","statusMessage":"Kosár gomb","taskId":"task-stop","createdAt":"2026-03-01T10:00:00Z","lastUpdatedAt":"2026-03-01T10:00:00Z","ttlMs":null,"pollIntervalMs":30000},
+  "working": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},"resultType":"complete","status":"working","statusMessage":"Kosár gomb","taskId":"task-stop","createdAt":"2026-03-01T10:00:00Z","lastUpdatedAt":"2026-03-01T10:00:00Z","ttlMs":null,"pollIntervalMs":30000}
+  },
   "decision": {
     "jsonrpc": "2.0",
     "id": 6,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-image",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -48,6 +54,7 @@
     "jsonrpc": "2.0",
     "id": 7,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-comment",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -70,6 +77,7 @@
     "jsonrpc": "2.0",
     "id": 8,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-withdraw",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -90,6 +98,7 @@
     "jsonrpc": "2.0",
     "id": 9,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-stop",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -104,6 +113,7 @@
     "jsonrpc": "2.0",
     "id": "cancel-request",
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete"
     }
   },
@@ -111,6 +121,7 @@
     "jsonrpc": "2.0",
     "id": 10,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-round-1",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -141,6 +152,7 @@
     "jsonrpc": "2.0",
     "id": 11,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-round-2",
       "createdAt": "2026-03-02T10:00:00Z",
@@ -174,6 +186,7 @@
     "jsonrpc": "2.0",
     "id": 12,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-round-1",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -194,6 +207,7 @@
     "jsonrpc": "2.0",
     "id": 13,
     "result": {
+      "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
       "resultType": "complete",
       "taskId": "task-html",
       "createdAt": "2026-03-01T10:00:00Z",
@@ -238,6 +252,7 @@
         "jsonrpc": "2.0",
         "id": 8,
         "result": {
+          "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
           "resultType": "complete",
           "taskId": "task-withdraw",
           "createdAt": "2026-03-01T10:00:00Z",
@@ -265,6 +280,7 @@
         "jsonrpc": "2.0",
         "id": 8,
         "result": {
+          "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
           "resultType": "complete",
           "taskId": "task-withdraw",
           "createdAt": "2026-03-01T10:00:00Z",
@@ -292,6 +308,7 @@
         "jsonrpc": "2.0",
         "id": 8,
         "result": {
+          "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
           "resultType": "complete",
           "taskId": "task-withdraw",
           "createdAt": "2026-03-01T10:00:00Z",
@@ -320,6 +337,7 @@
         "jsonrpc": "2.0",
         "id": 8,
         "result": {
+          "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
           "resultType": "complete",
           "taskId": "task-withdraw",
           "createdAt": "2026-03-01T10:00:00Z",

@@ -1,0 +1,72 @@
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { rows } from "../../../../server/test/tasks/database.ts"
+import { completed, working, workingPoll } from "./golden.ts"
+import { startServer } from "./process.ts"
+import { answer, stimuli, waiting } from "./stimuli.ts"
+import { call, cancel, expectResult, extensions, meta, poll, result, wire } from "./wire.ts"
+
+it.effect("discovers Tasks, switches capability per request and polls a durable task immediately", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const id = "r-protocol"
+    const folder = yield* tempFolder
+    const address = yield* startServer(folder, id)
+    yield* Effect.promise(async () => {
+      await stimuli(address, id).text(0)
+      await wire(address, folder, "protocol", async (rpc) => {
+        const discover = result(await rpc("server/discover", { _meta: meta() }))
+        expect(discover).toHaveProperty("capabilities.extensions", extensions)
+        const ordinary = await call(rpc, "review_get", id)
+        expect(await call(rpc, "review_follow", id, false)).toStrictEqual({ ...ordinary, id: 3 })
+        expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+        const task = working(await call(rpc, "review_follow", id), 0)
+        expectResult(await poll(rpc, task.taskId), workingPoll(task))
+        expect(await call(rpc, "review_follow", id, false)).toStrictEqual({ ...ordinary, id: 6 })
+        const required = { code: -32021, data: { requiredCapabilities: { extensions } } }
+        expect(await poll(rpc, task.taskId, false)).toMatchObject({ error: required })
+        expect(await cancel(rpc, task.taskId, false)).toMatchObject({ error: required })
+        expect(await poll(rpc, "unknown")).toMatchObject({ error: { code: -32602, message: "unknown: ismeretlen feladat." } })
+        expect(await cancel(rpc, "unknown")).toMatchObject({ error: { code: -32602, message: "unknown: ismeretlen feladat." } })
+        expect(await rpc("tasks/get", { taskId: "", _meta: meta() })).toMatchObject({ error: { code: -32602 } })
+        expectResult(await call(rpc, "review_follow", "r-missing"), {
+          resultType: "complete", content: [{ type: "text", text: "r-missing: ismeretlen tétel." }], isError: true,
+        })
+      })
+    })
+  })))
+
+it.effect("returns one durable live task for concurrent follows", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const id = "r-live"
+    const folder = yield* tempFolder
+    const address = yield* startServer(folder, id)
+    yield* Effect.promise(async () => {
+      await stimuli(address, id).text(0)
+      const handles: string[] = []
+      await Promise.all(["first", "second"].map((session) => wire(address, folder, session, async (rpc) => {
+        handles.push(working(await call(rpc, "review_follow", id), 0).taskId)
+      })))
+      expect(handles).toHaveLength(2)
+      expect(handles[1]).toBe(handles[0])
+      expect(rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: handles[0] }])
+    })
+  })))
+
+it.effect("completes withdrawal and returns the withdrawn status immediately on a new follow", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const id = "r-withdraw"
+    const folder = yield* tempFolder
+    const address = yield* startServer(folder, id)
+    yield* Effect.promise(async () => {
+      const fixture = stimuli(address, id)
+      await fixture.text(0)
+      await wire(address, folder, "withdraw", async (rpc) => {
+        const task = working(await call(rpc, "review_follow", id), 0)
+        await fixture.withdraw(1)
+        expectResult(await poll(rpc, task.taskId), completed(task, 1, answer({ status: "superseded", comments: [] })))
+        expectResult(await call(rpc, "review_follow", id), { resultType: "complete", ...answer({ status: "withdrawn" }) })
+        expectResult(await call(rpc, "review_get", id), { resultType: "complete", ...answer({ ...waiting(), status: "superseded" }) })
+      })
+    })
+  })))

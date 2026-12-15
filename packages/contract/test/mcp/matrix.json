@@ -513,13 +513,20 @@
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
       "structuredContent": {"shape": "listProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
     },
-    "followResult": ["immediate","working"],
+    "followResult": ["immediate","working","immediateWithdrawal"],
+    "immediateWithdrawal": {
+      "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
+      "structuredContent": {"shape": "withdrawalPayload", "source": "docs/artifact/site-src/pages/eszkozok.html:93"}
+    },
+    "withdrawalPayload": {
+      "status": {"shape": "=withdrawn", "source": "docs/artifact/site-src/pages/eszkozok.html:93"}
+    },
     "immediate": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
       "structuredContent": {"shape": "item", "source": "docs/artifact/site-src/pages/eszkozok.html:91"}
     },
     "working": {
-      "taskId": {"shape": "string", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
@@ -529,7 +536,8 @@
       "statusMessage": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:90"}
     },
     "completed": {
-      "taskId": {"shape": "string", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
@@ -540,7 +548,8 @@
       "result": {"shape": "immediate", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
     },
     "cancelled": {
-      "taskId": {"shape": "string", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
@@ -552,11 +561,30 @@
     "taskGet": {
       "jsonrpc": {"shape": "=2.0", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "id": {"shape": "requestId", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
-      "result": {"shape": "taskTerminal", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
+      "result": {"shape": "taskPoll", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
     },
-    "taskTerminal": ["completed","cancelled"],
+    "taskPoll": ["workingPoll","completed","cancelled"],
+    "workingPoll": {
+      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
+      "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
+      "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
+      "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
+      "pollIntervalMs": {"shape": "=30000", "source": "docs/artifact/site-src/pages/architektura.html:162"},
+      "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
+      "status": {"shape": "=working", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
+      "statusMessage": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:90"}
+    },
     "cancelAck": {
+      "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"},
       "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"}
+    },
+    "serverMetadata": {
+      "io.modelcontextprotocol/serverInfo": {"shape": "serverInfo", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
+    },
+    "serverInfo": {
+      "name": {"shape": "=review-desk", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
+      "version": {"shape": "=0.0.0", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
     },
     "taskCancel": {
       "jsonrpc": {"shape": "=2.0", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
@@ -636,6 +664,7 @@
     }
   },
   "sourceExcerpts": {
+    "docs/artifact/site-src/pages/eszkozok.html:93": "A visszavont tételt a review_follow azonnal {status: withdrawn} eredménnyel adja vissza.",
     "docs/artifact/site-src/pages/eszkozok.html:13": "Megnyitja neked az appot egy tételen vagy egy képernyőn.",
     "docs/artifact/site-src/pages/eszkozok.html:26": "Két vagy több fájl: képpár, több szélesség, változatok, sorozat",
     "docs/artifact/site-src/pages/eszkozok.html:27": "Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.",

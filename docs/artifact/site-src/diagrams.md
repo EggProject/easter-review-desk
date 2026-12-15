@@ -154,8 +154,9 @@ flowchart TD
     C --> D{"Hogyan folytatod?"}
     D -->|"ugyanaz a session, interaktívan"| E["Az MCP újraindul, a Claude Code újra rákérdez a feladatra"]
     E --> F(["Az agent megkapja a döntésedet"])
-    D -->|"új session, elágaztatott session vagy egyszeri futás"| G["A feladatot senki nem követi"]
+    D -->|"új session, elágaztatott session vagy egyszeri futás"| G["A Claude Code nem folytatja automatikusan a követést"]
     G --> H(["Az agent a review_get eszközzel olvassa ki a döntést"])
+    G --> I(["Az agent a feladatazonosítóval lekérdezheti a feladatot: tasks/get"])
 ```
 
 ## tool-get

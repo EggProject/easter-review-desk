@@ -90,7 +90,7 @@
   <tr><td>Nincs visszaadható válaszod.</td><td>A meglévő dolgozó követést adja vissza, vagy újat indít, ha egyik sem él. A feladat szövege a tétel címe. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Már döntöttél az aktuális körről, vagy a megjegyzésed újabb az agent utolsó műveleténél.</td><td>Feladat nélkül, azonnal visszaadja a válaszodat. A beküldés, az agent megjegyzése vagy jelölése, illetve az új kör számít műveletnek. <span class="src invented">mi találtuk ki</span> A döntés és a váró megjegyzés kézbesítési nyugta nélkül olvasható. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Döntesz, vagy döntés nélkül megjegyzést írsz.</td><td>A feladat lezárul. Az eredménye ugyanaz, amit a <code>review_get</code> ad.</td></tr>
-  <tr><td>Az agent visszavonja a tételt.</td><td>A feladat lezárul azzal, hogy a tétel vissza lett vonva. A visszavont tételt a <code>review_follow</code> azonnal <code>{"status":"withdrawn"}</code> eredménnyel adja vissza. Ha a tételről már van mentett döntés, a döntést adja vissza, mert a döntés mindig azonnal visszajön. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Az agent visszavonja a tételt.</td><td>A futó feladat lezáráskori eredménye <code>{"status":"superseded","comments":[]}</code>. A visszavont tételt a <code>review_follow</code> azonnal <code>{"status":"withdrawn"}</code> eredménnyel adja vissza. Ha a tételről már van mentett döntés, a döntést adja vissza, mert a döntés mindig azonnal visszajön. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Az agent vagy te leállítod a feladatot a Claude Code-ban.</td><td>A követés megszűnik. A tétel rád vár tovább, a döntésed megmarad, és a <code>review_get</code> kiolvassa. Új <code>review_follow</code> hívással a tétel újra követhető.</td></tr>
   <tr><td>A hívás nem lehet feladat, például egyszeri, nem interaktív futásban.</td><td>Azonnal visszaadja a tétel állását, ahogy a <code>review_get</code>. Soha nem tartja nyitva a hívást.</td></tr>
 </table>
@@ -110,7 +110,7 @@
 <ul>
   <li><strong>Ugyanaz a session, interaktívan</strong> (<code>claude --resume</code>, <code>claude --continue</code> vagy <code>/resume</code>): a Claude Code újra követi a feladatot, és az agent megkapja a közben született döntést. <span class="src measured">igazolt</span> a folytatás szabálya. <span class="src invented">mi találtuk ki</span> hogy a feladat a szerveren él, ezért éli túl az MCP folyamatának leállását.</li>
   <li><strong>Feltétel:</strong> az MCP neve és a szerver címe a <code>.mcp.json</code> fájlban ugyanaz, mint a kilépés előtt. <span class="src measured">igazolt</span></li>
-  <li><strong>Új session, elágaztatott session, egyszeri nem interaktív folytatás:</strong> ezek nem követik tovább a feladatot. Az agent a <code>review_get</code> eszközzel olvassa ki a döntést. <span class="src measured">igazolt</span></li>
+  <li><strong>Új session, elágaztatott session, egyszeri nem interaktív folytatás:</strong> a Claude Code itt nem folytatja automatikusan a követést. <span class="src measured">igazolt</span> Az agent a <code>review_get</code> eszközzel olvashatja ki a döntést, vagy a feladatazonosító birtokában a <code>tasks/get</code> hívással kérdezheti le a feladatot. <span class="src decided">döntötted</span></li>
 </ul>
 
 <h2>review_get</h2>

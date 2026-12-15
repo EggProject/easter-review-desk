@@ -49,6 +49,8 @@ it.effect("agrees with ordinary review_get for immediate and completed decisions
 
 it.effect("pins the raw cancelled poll and separate cancel acknowledgment", () => Effect.sync(() => {
   const live = roundTrip(WorkingTask, tasks.cancelledWorking, "working before cancellation")
+  expect(roundTrip(TasksGetResponse, tasks.working, "working poll").result)
+    .toStrictEqual({ ...live, resultType: "complete", _meta: tasks.cancelAck.result._meta })
   const response = roundTrip(TasksGetResponse, tasks.cancelled, "cancelled poll")
   expect(response.result.status).toBe("cancelled")
   expect([response.result.taskId, response.result.createdAt]).toStrictEqual([live.taskId, live.createdAt])
@@ -56,7 +58,10 @@ it.effect("pins the raw cancelled poll and separate cancel acknowledgment", () =
   rejectsAt(TasksGetResponse, { ...tasks.cancelled, result: { ...tasks.cancelled.result, result: tasks.decision.result.result } },
     ["result", "result"], "cancelled poll with inner result")
   const ack = roundTrip(TasksCancelResponse, tasks.cancelAck, "cancel acknowledgment")
-  expect(ack.result).toStrictEqual({ resultType: "complete" })
+  expect(ack.result).toStrictEqual({
+    resultType: "complete",
+    _meta: { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } },
+  })
   expect(ordinary("waiting with no owner reply")).toStrictEqual(
     roundTrip(ReviewGetResult, records.cancellationReadback, "cancelled review readback"),
   )
@@ -130,7 +135,7 @@ it.effect("keeps both HTML readbacks on the second option sharing the selector",
 }))
 
 it.effect("reports malformed fields at the raw Tasks response paths", () => Effect.sync(() => {
-  for (const [name, response] of [["completed", tasks.decision], ["cancelled", tasks.cancelled]] as const) {
+  for (const [name, response] of [["working", tasks.working], ["completed", tasks.decision], ["cancelled", tasks.cancelled]] as const) {
     for (const { path, value } of mutationsOf(shapeOf("taskGet"), response, name)) {
       rejectsAt(TasksGetResponse, alter(response, path, value), path, name)
     }
