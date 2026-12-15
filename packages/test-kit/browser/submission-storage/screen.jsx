@@ -12,6 +12,8 @@ let record
 let source
 let snapshots = 0
 let updates = 0
+let sessions = []
+let issues = []
 let pending = Promise.resolve()
 
 function Group({ title, items }) {
@@ -56,11 +58,24 @@ function Group({ title, items }) {
   )
 }
 
+function Targets({ title, values }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3">
+      <h2>{title} ({values.length})</h2>
+      <ul className="flex flex-wrap gap-2">
+        {values.map((value) => <li key={value}><Badge variant="secondary">{value}</Badge></li>)}
+      </ul>
+    </section>
+  )
+}
+
 function render() {
   const assigned = record?.submission.sessionId !== undefined || record?.submission.issueKey !== undefined
   root.render(
     <main className="flex min-w-0 flex-col gap-6 p-4" data-snapshots={snapshots} data-updates={updates}>
       <h1>Beküldések</h1>
+      <Targets title="Munkamenetek" values={sessions} />
+      <Targets title="Feladatok" values={issues} />
       <Group title="Nem hozzárendelt" items={record && !assigned ? [record] : []} />
       <Group title="Hozzárendelt" items={record && assigned ? [record] : []} />
     </main>
@@ -87,6 +102,8 @@ function connect() {
         record = await loadRecord(event.submission)
         updates++
       } else if (event.kind === "snapshot") {
+        sessions = event.state.sessions.map(({ id }) => id)
+        issues = event.state.issues.map(({ key }) => key)
         const [submission] = event.state.submissions
         record = submission === undefined ? undefined : await loadRecord(submission)
         snapshots++

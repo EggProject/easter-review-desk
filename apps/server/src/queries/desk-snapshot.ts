@@ -7,6 +7,9 @@ import { readReview } from "./review.ts"
 
 const decodeIds = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ id: Schema.String })))
 
+const knownValues = (values: ReadonlyArray<string | undefined>) =>
+  [...new Set(values.filter((value): value is string => value !== undefined && value !== ""))].sort()
+
 export const readDeskSnapshot = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   return yield* sql.withTransaction(Effect.gen(function* () {
@@ -14,6 +17,14 @@ export const readDeskSnapshot = Effect.gen(function* () {
     const reviews = yield* Effect.forEach(ids, ({ id }) => readReview(id))
     const decisions = (yield* readDecisionRecords()).map(({ decision }) => decision)
     const submissions = yield* readAllSubmissions
-    return { reviews, decisions, submissions, sessions: [], issues: [] } satisfies typeof DeskSnapshot.Type
+    const sessions = knownValues([
+      ...reviews.map(({ sessionId }) => sessionId),
+      ...submissions.map(({ sessionId }) => sessionId),
+    ]).map((id) => ({ id, folder: "" }))
+    const issues = knownValues([
+      ...reviews.map(({ issueKey }) => issueKey),
+      ...submissions.map(({ issueKey }) => issueKey),
+    ]).map((key) => ({ key, title: "" }))
+    return { reviews, decisions, submissions, sessions, issues } satisfies typeof DeskSnapshot.Type
   }))
 })

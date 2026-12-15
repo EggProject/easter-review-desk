@@ -110,7 +110,9 @@ it.effect("opens fresh SSE snapshots with all saved assignments in order before 
     const expected = {
       kind: "snapshot",
       state: {
-        reviews: [], decisions: [], sessions: [], issues: [],
+        reviews: [], decisions: [],
+        sessions: [{ id: cartTargets.sessionId, folder: "" }],
+        issues: [{ key: cartTargets.issueKey, title: "" }],
         submissions: [both, ...[unassigned, issue, session].sort((a, b) => a.id.localeCompare(b.id))],
       },
     }

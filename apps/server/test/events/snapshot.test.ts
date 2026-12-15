@@ -17,7 +17,11 @@ it.effect("starts SSE with the full saved snapshot and the expected review and d
     expect(first.kind, "first SSE frame").toBe("snapshot")
     if (first.kind !== "snapshot") throw new Error(`Expected a snapshot, received ${JSON.stringify(first)}`)
     const { reviews, ...rest } = first.state
-    expect(rest).toStrictEqual({ decisions: [decision], submissions: [], sessions: [], issues: [] })
+    expect(rest).toStrictEqual({
+      decisions: [decision], submissions: [],
+      sessions: [{ id: "review-session", folder: "" }],
+      issues: [{ key: "SHOP-101", title: "" }],
+    })
     expect(reviews.map(({ id }) => id)).toStrictEqual([waiting.reviewId, closed.reviewId].sort())
     expect(reviews.find(({ id }) => id === waiting.reviewId)).toMatchObject({
       ...textItem, title: "Waiting item", status: "waiting-user", comments: [], markers: [],
