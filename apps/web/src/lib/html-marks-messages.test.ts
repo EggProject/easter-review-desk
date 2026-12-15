@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { fromFrame, parseFrameMessage } from "./html-marks-messages"
+import { frameReady, fromFrame, parseFrameMessage } from "./html-marks-messages"
 
 const token = "a".repeat(32)
 const pane = {}
@@ -15,6 +15,14 @@ function receive(data: unknown, source = pane) {
 describe("frame message acceptance", () => {
   it.each(["ready", "draft-cancel"])("returns only the kind for %s", (desk) => {
     expect(receive({ desk, token, width: 10001, path: "other.html" })).toEqual({ desk })
+  })
+
+  it("decodes a ready receipt only for the matching challenge", () => {
+    const binding = { reviewId: "review", round: 1, path: "index.html", token, proof: "b".repeat(64) }
+    const challenge = "c".repeat(32)
+    const ready = { desk: "ready", token: challenge, receipt: JSON.stringify(binding) }
+    expect(frameReady(ready, challenge)).toEqual(binding)
+    expect(frameReady(ready, "d".repeat(32))).toBeUndefined()
   })
 
   it("accepts a one-character selector with exact draft fields", () => {

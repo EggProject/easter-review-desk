@@ -395,7 +395,10 @@ test("answers each of two batched drafts with its own geometry", async ({ page, 
   }
   await sendFrameMessages(page, bDoc, [{ ...first, sequence: 1 }, { ...second, sequence: 2 }])
   await expect.poll(async () => (await sentMarks(bDoc)).length).toBe(initial.length + 2)
-  const replies = (await sentMarks(bDoc)).slice(initial.length)
+  await commit(page)
+  const messages = await sentMarks(bDoc)
+  expect(messages).toHaveLength(initial.length + 2)
+  const replies = messages.slice(initial.length)
   const marks = [{ id: "agent-1-2", n: 2, selector: "#target", selected: false, color: "blue",
     x: 0.1, y: 0.1, w: 0.75, h: 0.7 }]
   expect(replies).toEqual([
