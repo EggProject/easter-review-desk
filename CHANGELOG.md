@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.12.0...v0.13.0) (2026-12-15)
+
+
+### Features
+
+* **extension:** load the unpacked extension with a Chrome script ([#61](https://github.com/EggProject/easter-review-desk-mcp/issues/61)) ([e7c2ea2](https://github.com/EggProject/easter-review-desk-mcp/commit/e7c2ea2799076901143eec8389cea9c6767e0ff5))
+
+
+### Bug Fixes
+
+* **extension:** clean up on every exit and update the install plan ([#61](https://github.com/EggProject/easter-review-desk-mcp/issues/61)) ([805257a](https://github.com/EggProject/easter-review-desk-mcp/commit/805257aa405c94ced2a4481256443d999ffcc5d6))
+
 ## [0.12.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.11.0...v0.12.0) (2026-12-15)
 
 
