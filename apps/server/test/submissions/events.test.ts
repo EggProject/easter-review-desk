@@ -98,8 +98,8 @@ it.effect("opens fresh SSE snapshots with all saved assignments in order before 
       Effect.flatMap(write(request, "POST", "", { ...sample, ...target }), savedRecord)
 
     const unassigned = yield* save({})
-    const issue = yield* save({ issueKey: cartTargets.issueKey })
-    const session = yield* save({ sessionId: cartTargets.sessionId })
+    const issue = yield* save({ issueKey: "ONLY-TASK" })
+    const session = yield* save({ sessionId: "s-only" })
     yield* TestClock.setTime(at + 1)
     const latest = yield* save({})
     const path = `${latest.id}/assignment`
@@ -111,8 +111,8 @@ it.effect("opens fresh SSE snapshots with all saved assignments in order before 
       kind: "snapshot",
       state: {
         reviews: [], decisions: [],
-        sessions: [{ id: cartTargets.sessionId, folder: "" }],
-        issues: [{ key: cartTargets.issueKey, title: "" }],
+        sessions: [{ id: cartTargets.sessionId, folder: "" }, { id: "s-only", folder: "" }],
+        issues: [{ key: "ONLY-TASK", title: "" }, { key: cartTargets.issueKey, title: "" }],
         submissions: [both, ...[unassigned, issue, session].sort((a, b) => a.id.localeCompare(b.id))],
       },
     }

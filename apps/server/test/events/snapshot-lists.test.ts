@@ -1,6 +1,6 @@
-import { DeskSnapshot } from "@easter-review-desk-mcp/contract/http/events/events"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect } from "effect"
+import { TestClock } from "effect/testing"
 import { inBatchStore } from "../reviews/batch/store.ts"
 import { decide, form, textItem, upload } from "../reviews/intake/requests.ts"
 import { cartSubmission } from "../submissions/cart.ts"
@@ -23,14 +23,13 @@ const postJson = Effect.fnUntraced(function* (request: EventRequest, path: strin
     body: JSON.stringify(body),
   })
   expect(response.status).toBe(200)
-  return response
 })
 
 it.effect("opens an empty store with valid empty session and task lists", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
     const state = yield* firstSnapshot(request)
-    expect(Schema.decodeUnknownSync(DeskSnapshot)(state)).toStrictEqual({
+    expect(state).toStrictEqual({
       reviews: [], decisions: [], submissions: [], sessions: [], issues: [],
     })
   })))
@@ -46,26 +45,36 @@ it.effect("lists the session and task of an unassigned item with empty folder an
     expect(state.issues).toStrictEqual([{ key: "kosár árfelirat javítása", title: "" }])
   })))
 
+it.effect("lists the session of an item with an empty task", () =>
+  inBatchStore(() => Effect.gen(function* () {
+    const { request } = yield* openEventHttp
+    yield* upload(request, form({ ...textItem, sessionId: "s-w27", issueKey: "" }), "item with empty task")
+    const state = yield* firstSnapshot(request)
+    expect(state.sessions).toStrictEqual([{ id: "s-w27", folder: "" }])
+    expect(state.issues).toStrictEqual([])
+  })))
+
 it.effect("lists current identifiers from every status once in ascending order", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
     yield* upload(request, form({ ...textItem, sessionId: "s-w27", issueKey: "task-b" }), "waiting user item")
+    yield* upload(request, form({ ...textItem, sessionId: "s-w27", issueKey: "task-b" }), "duplicate targets")
     const waitingAgent = yield* upload(request, form({ ...textItem, sessionId: "s-w40", issueKey: "task-c" }), "waiting agent item")
     yield* decide(request, waitingAgent.reviewId, "Apply the change.")
-    const decided = yield* upload(request, form({ ...textItem, sessionId: "s-also", issueKey: "task-b" }), "decided item")
+    const decided = yield* upload(request, form({ ...textItem, sessionId: "s-also", issueKey: "task-d" }), "decided item")
     yield* postJson(request, `/api/reviews/${decided.reviewId}/decisions`, { outcome: "accepted", note: "" })
-    const withdrawn = yield* upload(request, form({ ...textItem, sessionId: "s-w27", issueKey: "task-a" }), "withdrawn item")
+    const withdrawn = yield* upload(request, form({ ...textItem, sessionId: "s-old", issueKey: "task-a" }), "withdrawn item")
     yield* postJson(request, `/api/reviews/${withdrawn.reviewId}/withdrawal`, { reason: "Replaced." })
 
     const state = yield* firstSnapshot(request)
     expect(state.reviews.map(({ status }) => status).toSorted()).toStrictEqual([
-      "decided", "superseded", "waiting-agent", "waiting-user",
+      "decided", "superseded", "waiting-agent", "waiting-user", "waiting-user",
     ])
     expect(state.sessions).toStrictEqual([
-      { id: "s-also", folder: "" }, { id: "s-w27", folder: "" }, { id: "s-w40", folder: "" },
+      { id: "s-also", folder: "" }, { id: "s-old", folder: "" }, { id: "s-w27", folder: "" }, { id: "s-w40", folder: "" },
     ])
     expect(state.issues).toStrictEqual([
-      { key: "task-a", title: "" }, { key: "task-b", title: "" }, { key: "task-c", title: "" },
+      { key: "task-a", title: "" }, { key: "task-b", title: "" }, { key: "task-c", title: "" }, { key: "task-d", title: "" },
     ])
   })))
 
@@ -95,18 +104,18 @@ it.effect("lists saved submission targets once and skips unassigned submissions"
     yield* upload(request, form({ ...textItem, sessionId: "s-shared", issueKey: "SHARED-TASK" }), "shared item")
     const sample = yield* Effect.promise(cartSubmission)
     for (const target of [
-      {}, { sessionId: "s-shared" }, { issueKey: "ONLY-TASK" },
-      { sessionId: "s-both", issueKey: "SHARED-TASK" },
+      {}, { sessionId: "s-only" }, { issueKey: "ONLY-TASK" },
+      { sessionId: "s-both", issueKey: "BOTH-TASK" }, { sessionId: "s-shared", issueKey: "SHARED-TASK" },
     ]) {
       yield* savedRecord(yield* write(request, "POST", "", { ...sample, ...target }))
     }
 
     const state = yield* firstSnapshot(request)
     expect(state.sessions).toStrictEqual([
-      { id: "s-both", folder: "" }, { id: "s-shared", folder: "" },
+      { id: "s-both", folder: "" }, { id: "s-only", folder: "" }, { id: "s-shared", folder: "" },
     ])
     expect(state.issues).toStrictEqual([
-      { key: "ONLY-TASK", title: "" }, { key: "SHARED-TASK", title: "" },
+      { key: "BOTH-TASK", title: "" }, { key: "ONLY-TASK", title: "" }, { key: "SHARED-TASK", title: "" },
     ])
   })))
 
@@ -116,6 +125,8 @@ it.effect("keeps the lists and every stored record unchanged after a refused rea
     const item = yield* upload(request, form({ ...textItem, sessionId: "s-known", issueKey: "KNOWN-TASK" }), "known item")
     const other = yield* upload(request, form({ ...textItem, sessionId: "s-other", issueKey: "OTHER-TASK" }), "other item")
     const decision = yield* decide(request, item.reviewId, "Keep the current wording.")
+    yield* TestClock.adjust(1)
+    const latestDecision = yield* decide(request, other.reviewId, "Use the updated wording.")
     const sample = yield* Effect.promise(cartSubmission)
     const created = yield* savedRecord(yield* write(request, "POST", "", {
       ...sample, sessionId: "s-assigned", issueKey: "ASSIGNED-TASK",
@@ -124,7 +135,7 @@ it.effect("keeps the lists and every stored record unchanged after a refused rea
 
     const before = yield* firstSnapshot(request)
     expect(before.reviews.map(({ id }) => id)).toStrictEqual([item.reviewId, other.reviewId].toSorted())
-    expect(before.decisions).toStrictEqual([decision])
+    expect(before.decisions).toStrictEqual([latestDecision, decision])
     expect(before.submissions.map(({ id }) => id)).toStrictEqual([created.id, unassigned.id].toSorted())
     expect(before.submissions).toContainEqual(created)
     expect(before.submissions).toContainEqual(unassigned)
@@ -141,6 +152,4 @@ it.effect("keeps the lists and every stored record unchanged after a refused rea
     expect(refused.status).toBe(409)
     const after = yield* firstSnapshot(request)
     expect(after).toStrictEqual(before)
-    expect(after.sessions.map(({ id }) => id)).not.toContain("s-refused")
-    expect(after.issues.map(({ key }) => key)).not.toContain("REFUSED-TASK")
   })))

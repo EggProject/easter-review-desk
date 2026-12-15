@@ -61,7 +61,7 @@ function Group({ title, items }) {
 function Targets({ title, values }) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
-      <h2>{title} ({values.length})</h2>
+      <h2>{title}</h2>
       <ul className="flex flex-wrap gap-2">
         {values.map((value) => <li key={value}><Badge variant="secondary">{value}</Badge></li>)}
       </ul>

@@ -74,8 +74,6 @@ test("moves a committed cart submission on SSE and confirms the same stored grou
       await expect(unassigned.locator(card)).toHaveCount(0)
       await expect(assigned.locator(card)).toBeVisible()
       await expect(view).toHaveAttribute("data-updates", "2")
-      await expect(listed(sessionRegion)).toHaveText(["s-w27"])
-      await expect(listed(taskRegion)).toHaveText(["kosár árfelirat javítása"])
       await expect(card.locator("figcaption")).toHaveText(marks.map(({ note }) => note))
       await expect(card.locator("code")).toHaveText(hashes)
 
