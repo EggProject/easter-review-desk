@@ -73,6 +73,7 @@ function useVariantMarks(
   const [drawing, setDrawing] = useState(false)
   const [draft, setDraft] = useState<PictureDraft | null>(null)
   const [selectedId, setSelectedId] = useState<string>()
+  const [saving, setSaving] = useState(false)
   const marks = pictureMarks(markersOfOption(review, option.id))
   const canDraw = review.status === "waiting-user"
   const active = drawing && canDraw
@@ -97,7 +98,9 @@ function useVariantMarks(
   })
   function save() {
     if (!active || !draft?.note.trim()) return
+    setSaving(true)
     void saveMark({ ...draft, optionId: option.id }).then((saved) => {
+      setSaving(false)
       if (saved) finish()
     })
   }
@@ -112,6 +115,7 @@ function useVariantMarks(
     canDraw,
     reviewId: review.id,
     active,
+    saving,
     finish,
     save,
   }
@@ -130,6 +134,7 @@ function VariantNotes({
     active,
     draft,
     setDraft,
+    saving,
     finish,
     save,
     marks,
@@ -153,6 +158,8 @@ function VariantNotes({
           setNote={(note) => {
             setDraft((current) => current && { ...current, note })
           }}
+          disabled={saving}
+          canSave={!saving}
           onSave={save}
           onCancel={finish}
         />

@@ -871,6 +871,60 @@ test("shows a red toast with the server message, keeps the draft open and retrie
   expect(own?.note).toBe("A kártyák széle levágva.")
 })
 
+test("locks the note field, the shape and colour pickers and Mentés while the save answer is on the way and frees them after it", async ({
+  page,
+}) => {
+  await openGrid(page, { server: true })
+  const reviewId = await reviewIdOf(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await refuseNextSave(page, "A jelölés mentése most nem sikerül.", 1)
+  await drawHalfMark(page)
+
+  const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
+  let releaseAnswer: (() => void) | undefined
+  const answerReleased = new Promise<void>((resolve) => {
+    releaseAnswer = resolve
+  })
+  await page.route(markersUrl, async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue()
+      return
+    }
+    const response = await route.fetch()
+    await answerReleased
+    await route.fulfill({ response })
+  })
+
+  const save = page.getByRole("button", { name: "Mentés", exact: true })
+  const pickerButtons = dialog(page).locator(
+    '[aria-label="A jelölés alakja"] button, [aria-label="A jelölés színe"] button'
+  )
+  try {
+    await expect(save).toBeEnabled()
+    await save.click()
+
+    await expect(noteField(page)).toBeDisabled()
+    await expect(save).toBeDisabled()
+    const pickers = await pickerButtons.all()
+    expect(pickers.length).toBeGreaterThan(0)
+    for (const picker of pickers) await expect(picker).toBeDisabled()
+  } finally {
+    releaseAnswer?.()
+  }
+
+  await expect(
+    page
+      .locator("[data-slot='toast']")
+      .filter({ hasText: "A jelölés mentése most nem sikerül." })
+  ).toBeVisible()
+  await expect(noteField(page)).toBeEnabled()
+  await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
+  await expect(save).toBeEnabled()
+  for (const picker of await pickerButtons.all()) {
+    await expect(picker).toBeEnabled()
+  }
+})
+
 test("discards the half-done mark on Eldobom after Bezárás, saves nothing and returns the focus to the original Nagyítás button", async ({
   page,
 }) => {
