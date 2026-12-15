@@ -552,21 +552,8 @@ function FixtureReview() {
         }
       })()
     },
-    deleteMark(id, markerId) {
-      void (async () => {
-        try {
-          await requestJson(
-            "/api/reviews/" + encodeURIComponent(id) + "/markers/" + encodeURIComponent(markerId),
-            {
-              method: "DELETE",
-              headers: { "content-type": "application/json" },
-            }
-          )
-          await refresh(id)
-        } catch (error) {
-          reportFailure(error)
-        }
-      })()
+    deleteMark() {
+      throw new Error("The image screen owns mark deletion")
     },
   }
 

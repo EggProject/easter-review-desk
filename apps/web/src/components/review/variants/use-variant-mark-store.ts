@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from "react"
 import type { MarkActions } from "@/components/review/marks/mark-actions"
+import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { toast } from "@/components/ui/toast"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import {
-  deleteVariantMark,
-  editVariantMark,
-  saveVariantMark,
-} from "./variant-mark-api"
+  deleteReviewMark,
+  editReviewMark,
+  saveReviewMark,
+} from "@/components/review/image/review-mark-api"
 import type { OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 
@@ -23,36 +22,18 @@ function reportFailure(title: string, error: unknown) {
 }
 
 export function useVariantMarkStore(review: VariantsReview) {
-  const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
-  const refreshState = useRef({ version: 0, seen: new Map<string, number>() })
-
-  useEffect(() => {
-    const state = refreshState.current
-    state.version += 1
-    for (const marker of review.markers) {
-      state.seen.set(marker.id, state.version)
-    }
-    setMarkers(review.markers)
-  }, [review.id, review.markers])
+  const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.id, review.markers)
 
   async function save(draft: OptionMarkDraft): Promise<boolean> {
     try {
-      const startedAt = refreshState.current.version
-      const saved = await saveVariantMark(review.id, {
+      const startedAt = startSave()
+      const saved = await saveReviewMark(review.id, {
         kind: "variants",
         author: "user",
         ...draft,
         note: draft.note.trim(),
       })
-      const suppliedByRefresh = (refreshState.current.seen.get(saved.id) ?? 0) > startedAt
-      // Once a refresh carried this mark, later refreshes alone decide whether it still exists.
-      if (!suppliedByRefresh) {
-        setMarkers((current) =>
-          current.some((marker) => marker.id === saved.id)
-            ? current
-            : [...current, saved]
-        )
-      }
+      acknowledge(saved, startedAt)
       return true
     } catch (error) {
       reportFailure(SAVE_FAILED_TITLE, error)
@@ -62,24 +43,16 @@ export function useVariantMarkStore(review: VariantsReview) {
 
   const actions: MarkActions = {
     updateMark(reviewId, markerId, change) {
-      void editVariantMark(reviewId, markerId, change)
-        .then((updated) => {
-          setMarkers((current) =>
-            current.map((marker) =>
-              marker.id === updated.id ? updated : marker
-            )
-          )
-        })
+      void editReviewMark(reviewId, markerId, change)
+        .then(replace)
         .catch((error: unknown) => {
           reportFailure(SAVE_FAILED_TITLE, error)
         })
     },
     deleteMark(reviewId, markerId) {
-      void deleteVariantMark(reviewId, markerId)
+      void deleteReviewMark(reviewId, markerId)
         .then(() => {
-          setMarkers((current) =>
-            current.filter((marker) => marker.id !== markerId)
-          )
+          remove(markerId)
         })
         .catch((error: unknown) => {
           reportFailure(DELETE_FAILED_TITLE, error)

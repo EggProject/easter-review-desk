@@ -1103,6 +1103,62 @@ test("keeps a deleted mark gone when its late save answer arrives", async ({
   ).toHaveLength(0)
 })
 
+test("retains a saved video mark through a pre-save refresh until a refresh carries it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await openVideo(page, "&marks=server")
+  await timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" }).click()
+  await waitForSeek(page, 3)
+  await markHereButton(page).click()
+  await dragOnVideo(page, 0.2, 0.3, 0.55, 0.7)
+  const note = "A frissítés olvasása után mentett jelölés."
+  await noteField(page).fill(note)
+  const fixture = page.getByTestId("review-marks")
+  const reviewId = await fixture.getAttribute("data-review-id")
+  if (reviewId === null) throw new Error("missing fixture review id")
+  const read = Promise.withResolvers<undefined>()
+  const release = Promise.withResolvers<undefined>()
+  await page.route(`${baseUrl}/fixture/state/${encodeURIComponent(reviewId)}`, async (route) => {
+    const response = await route.fetch()
+    read.resolve(undefined)
+    await release.promise
+    await route.fulfill({ response })
+  }, { times: 1 })
+
+  const row = markList(page).getByRole("listitem").filter({ hasText: note })
+  const frames = visibleFrames(page)
+  try {
+    await refreshFixture(page)
+    await read.promise
+    await saveButton(page).click()
+    await expect(noteField(page)).toHaveCount(0)
+    await expect(row).toHaveCount(1)
+    await expect(frames).toHaveCount(1)
+  } finally {
+    release.resolve(undefined)
+  }
+  await expect(fixture).toHaveAttribute("data-refresh-count", "1")
+  await expect(row).toHaveCount(1)
+  await expect(frames).toHaveCount(1)
+
+  await refreshFixture(page)
+  await expect(fixture).toHaveAttribute("data-refresh-count", "2")
+  await expect(row).toHaveCount(1)
+  await expect(frames).toHaveCount(1)
+  const saved = (await storedState(page)).markers.find((marker) => marker.note === note)
+  if (saved === undefined) throw new Error("missing the saved mark")
+  const deletion = await page.request.delete(
+    `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers/${encodeURIComponent(saved.id)}`,
+    { headers: { "content-type": "application/json" } }
+  )
+  expect(deletion.ok()).toBe(true)
+  await refreshFixture(page)
+  await expect(fixture).toHaveAttribute("data-refresh-count", "3")
+  await expect(row).toHaveCount(0)
+  await expect(frames).toHaveCount(0)
+})
+
 test("shows the refused save in a red toast with the server message, keeps the frame and note, and saves on the next press", async ({
   page,
 }) => {

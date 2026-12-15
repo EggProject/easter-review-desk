@@ -10,8 +10,12 @@ import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
+import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
+import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
+import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
+import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import {
@@ -277,21 +281,7 @@ export function VideoViewer({ review }: { review: VideoReview }) {
   const recording = useRecording()
   const markerButton = useRef<HTMLButtonElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
-  // One collection: the create path appends here, and a refreshed review (an edit
-  // or a delete elsewhere) replaces the whole list with the stored truth.
-  const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
-  const refreshState = useRef({
-    version: 0,
-    seen: new Map<string, number>(),
-  })
-  useEffect(() => {
-    const state = refreshState.current
-    state.version += 1
-    for (const marker of review.markers) {
-      state.seen.set(marker.id, state.version)
-    }
-    setMarkers(review.markers)
-  }, [review.markers])
+  const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.id, review.markers)
   const timedMarkers = timeMarkers({ markers })
   const [draft, setDraft] = useState<{
     token: number
@@ -352,18 +342,9 @@ export function VideoViewer({ review }: { review: VideoReview }) {
     savingToken.current = submitted
     setSavingDraftToken(submitted)
     try {
-      const startedAt = refreshState.current.version
+      const startedAt = startSave()
       const saved = await postVideoMarker(review.id, marker)
-      const { seen } = refreshState.current
-      const suppliedByRefresh = (seen.get(saved.id) ?? 0) > startedAt
-      // Once a refresh carried this mark, later refreshes alone decide whether it still exists.
-      if (!suppliedByRefresh) {
-        setMarkers((current) =>
-          current.some((existing) => existing.id === saved.id)
-            ? current
-            : [...current, saved]
-        )
-      }
+      acknowledge(saved, startedAt)
       if (openDraftToken.current === submitted) closeMarker()
     } finally {
       if (savingToken.current === submitted) {
@@ -371,6 +352,33 @@ export function VideoViewer({ review }: { review: VideoReview }) {
         setSavingDraftToken(null)
       }
     }
+  }
+
+  function reportFailure(title: string, error: unknown) {
+    toast.add({
+      title,
+      description: error instanceof Error ? error.message : String(error),
+      type: "error",
+    })
+  }
+
+  const actions: MarkActions = {
+    updateMark(reviewId, markerId, change) {
+      void editReviewMark(reviewId, markerId, change)
+        .then(replace)
+        .catch((error: unknown) => {
+          reportFailure("A jelölés mentése nem sikerült", error)
+        })
+    },
+    deleteMark(reviewId, markerId) {
+      void deleteReviewMark(reviewId, markerId)
+        .then(() => {
+          remove(markerId)
+        })
+        .catch((error: unknown) => {
+          reportFailure("A jelölés törlése nem sikerült", error)
+        })
+    },
   }
 
   return (
@@ -448,12 +456,14 @@ export function VideoViewer({ review }: { review: VideoReview }) {
           onClose={closeMarker}
         />
       )}
-      <VideoMarkerList
-        markers={timedMarkers}
-        activeId={activeId}
-        onSeek={recording.seek}
-        editReviewId={canEdit ? review.id : undefined}
-      />
+      <MarkActionsProvider actions={actions}>
+        <VideoMarkerList
+          markers={timedMarkers}
+          activeId={activeId}
+          onSeek={recording.seek}
+          editReviewId={canEdit ? review.id : undefined}
+        />
+      </MarkActionsProvider>
     </div>
   )
 }

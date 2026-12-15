@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { toast } from "@/components/ui/toast"
 import {
   MarkActionsProvider,
   useMarkActions,
@@ -20,6 +21,7 @@ import {
 } from "@/components/review/image/image-toolbar"
 import { ImageViews } from "@/components/review/image/image-views"
 import { ImageWarnings } from "@/components/review/image/image-warnings"
+import { deleteReviewMark } from "@/components/review/image/review-mark-api"
 import {
   useImageMarks,
   type ImageMarks,
@@ -240,14 +242,22 @@ function ImageList({
   marks: ImageMarks
 }) {
   const outerActions = useMarkActions()
-  // A saved mark whose delete goes out here must stop being retained before the delete's refresh arrives.
   const actions: MarkActions = {
     updateMark: (reviewId, markerId, change) => {
       outerActions.updateMark(reviewId, markerId, change)
     },
     deleteMark: (reviewId, markerId) => {
-      marks.forget(markerId)
-      outerActions.deleteMark(reviewId, markerId)
+      void deleteReviewMark(reviewId, markerId)
+        .then(() => {
+          marks.remove(markerId)
+        })
+        .catch((error: unknown) => {
+          toast.add({
+            title: "A jelölés törlése nem sikerült",
+            description: error instanceof Error ? error.message : String(error),
+            type: "error",
+          })
+        })
     },
   }
   const rows = sides

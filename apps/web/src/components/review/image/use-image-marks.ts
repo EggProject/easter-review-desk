@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Side } from "@easter-review-desk-mcp/contract/domain/media"
 import { useReportDraft } from "@/components/review/leave-guard"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
@@ -16,6 +15,7 @@ import { markControls } from "@/lib/mark-view"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import type { MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
 import { saveImageMark } from "./image-mark-request"
+import { useRefreshedMarkers } from "./use-refreshed-markers"
 
 type MarkerDraft = MarkerRect & {
   sideId: Side["id"]
@@ -34,22 +34,10 @@ export function useImageMarks(
   const [saving, setSaving] = useState(false)
   const [selectedId, select] = useState<string>()
   const [draft, setDraft] = useState<MarkerDraft | null>(null)
-  const [markers, setMarkers] = useState<readonly Marker[]>(review.markers)
+  const { markers, startSave, acknowledge, remove } = useRefreshedMarkers(review.id, review.markers)
   // Version counter binds an async save to its exact draft so a late response never clears a newer draft.
   const draftVersionRef = useRef(0)
   const pendingVersionRef = useRef<number | null>(null)
-  // Retain acknowledged saves until a refresh carries them so stale pre-save reads cannot drop them.
-  const acknowledgedRef = useRef<Map<string, Marker>>(new Map())
-  useEffect(() => {
-    const incomingIds = new Set(review.markers.map((marker) => marker.id))
-    for (const id of acknowledgedRef.current.keys()) {
-      if (incomingIds.has(id)) acknowledgedRef.current.delete(id)
-    }
-    const retained = [...acknowledgedRef.current.values()]
-    setMarkers(
-      retained.length > 0 ? [...review.markers, ...retained] : review.markers
-    )
-  }, [review.markers])
   const { canDraw, canToggleVisible } = markControls({
     showable: viewShowsMarks(view),
     markable: review.status === "waiting-user",
@@ -72,10 +60,6 @@ export function useImageMarks(
   function toggleDrawing(pressed: boolean) {
     setDrawing(pressed)
     clearDraft()
-  }
-
-  function forget(id: string) {
-    acknowledgedRef.current.delete(id)
   }
 
   function finishDrag(sideId: Side["id"], rect: MarkerRect | null) {
@@ -124,13 +108,9 @@ export function useImageMarks(
       note: draft.note,
     }
     try {
+      const startedAt = startSave()
       const saved = await saveImageMark(review.id, request)
-      acknowledgedRef.current.set(saved.id, saved)
-      setMarkers((current) =>
-        current.some((marker) => marker.id === saved.id)
-          ? current
-          : [...current, saved]
-      )
+      acknowledge(saved, startedAt)
       if (draftVersionRef.current !== version) return false
       pendingVersionRef.current = null
       setSaving(false)
@@ -157,7 +137,7 @@ export function useImageMarks(
     drawing,
     saving,
     toggleDrawing,
-    forget,
+    remove,
     canDraw,
     canToggleVisible,
     selectedId,

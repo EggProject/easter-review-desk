@@ -1200,6 +1200,54 @@ test("keeps a deleted variant mark gone when its late save answer arrives", asyn
   }
 })
 
+test("retains a saved variant mark through a pre-save refresh until a refresh carries it", async ({
+  page,
+}) => {
+  const label = "Nyilak a cím sorában"
+  const note = "A frissítés olvasása után mentett jelölés."
+  await openGrid(page, { server: true })
+  await openEnlarged(page, label)
+  await drawHalfMark(page, note)
+  const fixture = page.getByTestId("variants-fixture")
+  const reviewId = encodeURIComponent(await reviewIdOf(page))
+  const stateUrl = `${baseUrl}/fixture/state/${reviewId}`
+  const read = Promise.withResolvers<undefined>()
+  const release = Promise.withResolvers<undefined>()
+  await page.route(stateUrl, async (route) => {
+    const response = await route.fetch()
+    read.resolve(undefined)
+    await release.promise
+    await route.fulfill({ response })
+  }, { times: 1 })
+
+  const row = markList(page).getByRole("listitem").filter({ hasText: note })
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+    await read.promise
+    await page.getByRole("button", { name: "Mentés", exact: true }).click()
+    await expect(noteField(page)).toHaveCount(0)
+    await expect(row).toHaveCount(1)
+  } finally {
+    release.resolve(undefined)
+  }
+  await expect(fixture).toHaveAttribute("data-snapshot-count", "2")
+  await expect(row).toHaveCount(1)
+
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+  await expect(fixture).toHaveAttribute("data-snapshot-count", "3")
+  await expect(row).toHaveCount(1)
+  const saved = (await storedState(page)).markers.find((marker) => marker.note === note)
+  if (saved === undefined) throw new Error("missing the saved mark")
+  const deletion = await page.request.delete(
+    `${baseUrl}/api/reviews/${reviewId}/markers/${encodeURIComponent(saved.id)}`,
+    { headers: { "content-type": "application/json" } }
+  )
+  expect(deletion.ok()).toBe(true)
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+  await expect(fixture).toHaveAttribute("data-snapshot-count", "4")
+  await expect(row).toHaveCount(0)
+})
+
 test("names a refused delete as a failed delete, shows the server message and keeps the mark", async ({
   page,
 }) => {

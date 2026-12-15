@@ -164,6 +164,19 @@ async function storedMarkers(page: Page): Promise<StoredMarker[]> {
   return parseMarkers(await response.json())
 }
 
+async function deleteAndRefresh(page: Page, button: Locator): Promise<void> {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res.request().method() === "DELETE" &&
+        /^\/api\/reviews\/[^/]+\/markers\/[^/]+$/.test(new URL(res.url()).pathname)
+    ),
+    button.click(),
+  ])
+  expect(response.ok()).toBe(true)
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+}
+
 function viewGroup(page: Page): Locator {
   return page.getByRole("group", { name: "Nézet" })
 }
@@ -1416,6 +1429,38 @@ test("keeps one copy of a saved mark when a refreshed review delivers it before 
   expect(await storedMarkers(page)).toHaveLength(3)
 })
 
+test("keeps a deleted pair mark gone when its late save answer arrives", async ({ page }) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  const fixture = page.getByTestId("image-pair-fixture")
+  await clickControl(drawToggle(page))
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
+  const note = "A válasz előtt törölt jelölés."
+  await noteField(page).fill(note)
+  const save = await holdNextMarkSave(page)
+  const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
+  const row = listOf(page).getByRole("listitem").filter({ hasText: note })
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  try {
+    await save.reached
+    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+    await expect(fixture).toHaveAttribute("data-refresh-count", "1")
+    await expect(row).toHaveCount(1)
+    await expect(frame).toHaveCount(1)
+
+    await deleteAndRefresh(page, row.getByRole("button", { name: "3. jelölés törlése", exact: true }))
+    await expect(fixture).toHaveAttribute("data-refresh-count", "2")
+    await expect(row).toHaveCount(0)
+    await expect(frame).toHaveCount(0)
+    expect((await storedMarkers(page)).some((marker) => marker.note === note)).toBe(false)
+
+  } finally {
+    await save.release()
+  }
+  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+  await expect(row).toHaveCount(0)
+  await expect(frame).toHaveCount(0)
+})
+
 test("retains a saved mark when a pre-save refresh resolves after the save and lets later edits and deletes through", async ({
   page,
 }) => {
@@ -1458,7 +1503,7 @@ test("retains a saved mark when a pre-save refresh resolves after the save and l
   await expect(fixture).toHaveAttribute("data-refresh-count", "3")
   await expect(listOf(page).getByRole("listitem").filter({ hasText: editedNote })).toHaveCount(1)
 
-  await page.getByRole("button", { name: "3. jelölés törlése", exact: true }).click()
+  await deleteAndRefresh(page, page.getByRole("button", { name: "3. jelölés törlése", exact: true }))
   await expect(fixture).toHaveAttribute("data-refresh-count", "4")
   await expect(frame).toHaveCount(0)
   await expect(listOf(page).getByRole("listitem").filter({ hasText: editedNote })).toHaveCount(0)
@@ -1481,7 +1526,7 @@ test("drops a saved mark when it is deleted before a refresh carries it", async 
   await expect(row).toHaveCount(1)
 
   const refreshes = await holdStateRefreshes(page)
-  await page.getByRole("button", { name: "3. jelölés törlése", exact: true }).click()
+  await deleteAndRefresh(page, page.getByRole("button", { name: "3. jelölés törlése", exact: true }))
   await refreshes.reached
   await page.evaluate(() => {
     window.dispatchEvent(new Event("fixture-refresh"))
@@ -1492,6 +1537,71 @@ test("drops a saved mark when it is deleted before a refresh carries it", async 
   await expect(frame).toHaveCount(0)
   await expect(row).toHaveCount(0)
   expect((await storedMarkers(page)).some((marker) => marker.author === "user")).toBe(false)
+})
+
+test("keeps a saved pair mark through a refused delete and stale refresh until a retry succeeds", async ({ page }) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  const reviewId = encodeURIComponent(await fixtureReviewId(page))
+  const fixture = page.getByTestId("image-pair-fixture")
+  await clickControl(drawToggle(page))
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
+  const note = "Sikertelen törlés után megmaradó jelölés."
+  await noteField(page).fill(note)
+  const row = listOf(page).getByRole("listitem").filter({ hasText: note })
+  const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
+  const deleteButton = row.getByRole("button", { name: "3. jelölés törlése", exact: true })
+  const refusal = "A szerver elutasította a törlést."
+  const deletePaths: string[] = []
+  await page.route(`**/api/reviews/${reviewId}/markers/*`, async (route) => {
+    const request = route.request()
+    if (request.method() === "DELETE") {
+      deletePaths.push(new URL(request.url()).pathname)
+      if (deletePaths.length === 1) {
+        await route.fulfill({ status: 409, json: { message: refusal } })
+        return
+      }
+    }
+    await route.continue()
+  })
+
+  const staleRefresh = await holdNextStateRefresh(page)
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+  await staleRefresh.reached
+  let markerPath: string
+  try {
+    await page.getByRole("button", { name: "Mentés", exact: true }).click()
+    await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+    await expect(fixture).toHaveAttribute("data-refresh-count", "0")
+    await expect(row).toHaveCount(1)
+    await expect(frame).toHaveCount(1)
+    const saved = (await storedMarkers(page)).find((marker) => marker.note === note)
+    if (saved === undefined) throw new Error("missing the saved pair mark")
+    markerPath = `/api/reviews/${reviewId}/markers/${encodeURIComponent(saved.id)}`
+
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (res) => res.request().method() === "DELETE" && new URL(res.url()).pathname === markerPath
+      ),
+      deleteButton.click(),
+    ])
+    expect(response.status()).toBe(409)
+    expect(deletePaths).toEqual([markerPath])
+    const toast = page.locator('[data-slot="toast"][data-type="error"]')
+    await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("A jelölés törlése nem sikerült")
+    await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(refusal)
+    await expect(toast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
+  } finally {
+    await staleRefresh.release()
+  }
+  await expect(fixture).toHaveAttribute("data-refresh-count", "1")
+  await expect(row).toHaveCount(1)
+  await expect(frame).toHaveCount(1)
+
+  await deleteButton.click()
+  await expect(row).toHaveCount(0)
+  await expect(frame).toHaveCount(0)
+  expect(deletePaths).toEqual([markerPath, markerPath])
+  expect((await storedMarkers(page)).some((marker) => marker.note === note)).toBe(false)
 })
 
 test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side by side pictures and the decision panel below", async ({

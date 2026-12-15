@@ -216,6 +216,7 @@ function FixtureReview() {
   const snapshot = state.reviews.find((candidate) => candidate.id === "r-carousel")
   const baseReview = snapshot?.kind === "variants" ? snapshot : undefined
   const [serverReview, setServerReview] = useState<VariantsReview>()
+  const [snapshotCount, setSnapshotCount] = useState(0)
   const [failure, setFailure] = useState<string>()
 
   useEffect(() => {
@@ -227,6 +228,7 @@ function FixtureReview() {
       const next = readState(await requestJson("/fixture/state/" + encodeURIComponent(reviewId)))
       if (!active) return
       setServerReview({ ...base, id: next.id, markers: next.markers })
+      setSnapshotCount((count) => count + 1)
     }
     function reportLoadFailure(error: unknown) {
       if (active) setFailure(error instanceof Error ? error.message : String(error))
@@ -248,7 +250,7 @@ function FixtureReview() {
   const review = serverMode ? serverReview : baseReview
   if (review === undefined) return null
   return (
-    <div data-testid="variants-fixture" data-review-id={review.id} data-ready="true">
+    <div data-testid="variants-fixture" data-review-id={review.id} data-ready="true" data-snapshot-count={snapshotCount}>
       <ReviewVariantsScreen review={review} />
     </div>
   )

@@ -63,10 +63,6 @@ createRoot(rootElement).render(
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useState } from "react"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
-import {
-  MarkActionsProvider,
-  type MarkActions,
-} from "@/components/review/marks/mark-actions"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
@@ -298,6 +294,7 @@ function FixtureReview() {
   )
   const baseReview = snapshot?.kind === "video" ? snapshot : undefined
   const [serverReview, setServerReview] = useState<VideoReview>()
+  const [refreshCount, setRefreshCount] = useState(0)
   const [failure, setFailure] = useState<string>()
 
   const refresh = useCallback(async (id: string) => {
@@ -314,6 +311,7 @@ function FixtureReview() {
           ...(next.src === undefined ? {} : { src: next.src }),
         }
     )
+    setRefreshCount((count) => count + 1)
   }, [])
 
   // A test can ask for a review refresh at a chosen moment, like a live update arriving.
@@ -356,52 +354,6 @@ function FixtureReview() {
     }
   }, [serverMode, baseReview, zeroFrame, closed])
 
-  function reportFailure(error: unknown) {
-    setFailure(error instanceof Error ? error.message : String(error))
-  }
-
-  const actions: MarkActions = {
-    updateMark(id, markerId, change) {
-      void (async () => {
-        try {
-          await requestJson(
-            "/api/reviews/" +
-              encodeURIComponent(id) +
-              "/markers/" +
-              encodeURIComponent(markerId),
-            {
-              method: "PATCH",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify(change),
-            }
-          )
-          await refresh(id)
-        } catch (error) {
-          reportFailure(error)
-        }
-      })()
-    },
-    deleteMark(id, markerId) {
-      void (async () => {
-        try {
-          await requestJson(
-            "/api/reviews/" +
-              encodeURIComponent(id) +
-              "/markers/" +
-              encodeURIComponent(markerId),
-            {
-              method: "DELETE",
-              headers: { "content-type": "application/json" },
-            }
-          )
-          await refresh(id)
-        } catch (error) {
-          reportFailure(error)
-        }
-      })()
-    },
-  }
-
   if (failure !== undefined) {
     return (
       <p role="alert" data-testid="fixture-error">
@@ -412,11 +364,9 @@ function FixtureReview() {
   const review = serverMode ? serverReview : baseReview
   if (review === undefined) return null
   return (
-    <MarkActionsProvider actions={actions}>
-      <div data-testid="review-marks" data-review-id={review.id}>
-        <ReviewVideoScreen review={review} />
-      </div>
-    </MarkActionsProvider>
+    <div data-testid="review-marks" data-review-id={review.id} data-refresh-count={refreshCount}>
+      <ReviewVideoScreen review={review} />
+    </div>
   )
 }
 

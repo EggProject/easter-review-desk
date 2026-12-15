@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Predicate, Schema } from "effect"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type {
   EditMarkRequest,
@@ -7,20 +7,15 @@ import type {
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
-
 function messageFromBody(text: string, fallback: string): string {
   const trimmed = text.trim()
   if (trimmed === "") return fallback
   try {
     const parsed: unknown = JSON.parse(trimmed)
-    if (isRecord(parsed)) {
-      const message = parsed["message"]
-      if (typeof message === "string" && message.trim() !== "") return message
-      const reason = parsed["reason"]
-      if (typeof reason === "string" && reason.trim() !== "") return reason
+    if (Predicate.isObject(parsed)) {
+      const { message, reason } = parsed
+      if (Predicate.isString(message) && message.trim() !== "") return message
+      if (Predicate.isString(reason) && reason.trim() !== "") return reason
     }
   } catch {
     return trimmed
@@ -51,7 +46,7 @@ function markerPath(reviewId: string, markerId: string): string {
   return `/api/reviews/${encodeURIComponent(reviewId)}/markers/${encodeURIComponent(markerId)}`
 }
 
-export async function saveVariantMark(
+export async function saveReviewMark(
   reviewId: string,
   request: SaveMarkRequest
 ): Promise<Marker> {
@@ -62,7 +57,7 @@ export async function saveVariantMark(
   })
 }
 
-export async function editVariantMark(
+export async function editReviewMark(
   reviewId: string,
   markerId: string,
   change: EditMarkRequest
@@ -74,7 +69,7 @@ export async function editVariantMark(
   })
 }
 
-export async function deleteVariantMark(
+export async function deleteReviewMark(
   reviewId: string,
   markerId: string
 ): Promise<Marker> {
