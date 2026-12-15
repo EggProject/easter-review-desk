@@ -39,6 +39,15 @@
         "$TURBO_ROOT$/docs/prototype/src/assets/samples/**"
       ]
     },
+    "@easter-review-desk-mcp/contract#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/artifact/site-src/diagrams.md"
+      ]
+    },
     "@easter-review-desk-mcp/test-kit#test": {
       "dependsOn": [
         "^build"
