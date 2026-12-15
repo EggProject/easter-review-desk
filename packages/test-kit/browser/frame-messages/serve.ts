@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
+import { Review } from "@easter-review-desk-mcp/contract/domain/review"
 import { picture } from "../../../../apps/server/test/reviews/intake/assets.ts"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
 import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
@@ -143,12 +144,14 @@ try {
     throw new Error(`Failed HTML upload: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`)
   }
   const { reviewId } = uploadResult
-  async function readReview(id: string): Promise<unknown> {
+  const decodeReview = Schema.decodeUnknownSync(Review)
+  async function readReview(id: string) {
     const response = await fetch(new URL(`/api/reviews/${encodeURIComponent(id)}`, desk))
     if (!response.ok) throw new Error("Missing uploaded review snapshot")
-    return response.json()
+    return decodeReview(await response.json())
   }
-  const snapshot = { reviews: [await readReview(reviewId)], decisions: [], submissions: [], sessions: [], issues: [] }
+  const initialReview = await readReview(reviewId)
+  const snapshot = { reviews: [initialReview], decisions: [], submissions: [], sessions: [], issues: [] }
 
   const index = Bun.file(join(outDir, "index.html"))
   deskServer = Bun.serve({
@@ -166,6 +169,10 @@ try {
         return response
       } },
       "/round": { POST: () => upload(reviewId) },
+      "/decide": { POST: () => {
+        snapshot.reviews[0] = { ...initialReview, status: "decided" }
+        return new Response(null, { status: 204 })
+      } },
       "/api/events": {
         GET: () => {
           const event = `event: message\ndata: ${JSON.stringify({ kind: "snapshot", state: snapshot })}\n\n`

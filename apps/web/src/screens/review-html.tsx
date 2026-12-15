@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal, flushSync } from "react-dom"
 import { cn } from "cn"
 import { HtmlBadge } from "@/components/review/html/html-badge"
@@ -8,6 +8,7 @@ import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
 import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
+import { useReportDraft } from "@/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
@@ -75,6 +76,11 @@ function HtmlViewer({
   const toggle = useRef<HTMLButtonElement>(null)
   const canDraw = review.status === "waiting-user"
   const picking = canDraw && marks.picking
+  useReportDraft(picking && marks.draft ? "draft" : null)
+  useLayoutEffect(() => {
+    if (!canDraw && marks.picking) marks.changeDrawing(false)
+  }, [canDraw, marks])
+
   function cancelDrawing() {
     // A queued draft can arrive before React commits the cancellation in both panes.
     flushSync(() => { marks.changeDrawing(false) })

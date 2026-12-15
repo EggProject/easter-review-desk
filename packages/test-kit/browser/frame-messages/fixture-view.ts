@@ -18,8 +18,7 @@ declare global {
   }
 }
 
-function FixtureScreen({ decided, reportDraft }: {
-  decided: boolean
+function FixtureScreen({ reportDraft }: {
   reportDraft: (draft: HtmlDraft | undefined) => void
 }) {
   const { state } = useDesk()
@@ -33,7 +32,7 @@ function FixtureScreen({ decided, reportDraft }: {
     markers: review.markers.map((marker) => marker.sideId === "b"
       ? { ...marker, htmlPage: "old/index.html", width: 392 }
       : { ...marker, width: 391 }),
-  } : decided ? { ...review, status: "decided" as const } : review
+  } : review
   const entry = (path: string) => ({
     path, url: new URL(\`/html/\${review.id}/1/\${path}\`, htmlOrigin).href,
   })
@@ -45,12 +44,6 @@ function FixtureScreen({ decided, reportDraft }: {
 }
 
 export function FixtureRoot() {
-  const [decided, setDecided] = useState(false)
-  useEffect(() => {
-    const decide = () => setDecided(true)
-    window.addEventListener("fixture-decide", decide)
-    return () => window.removeEventListener("fixture-decide", decide)
-  }, [])
   const [state, setState] = useState<DeskState>()
   const [observed, setObserved] = useState<{ commit: number; draft?: HtmlDraft }>({ commit: 0 })
   const latestDraft = useRef<HtmlDraft>(undefined)
@@ -74,7 +67,7 @@ export function FixtureRoot() {
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
-            <FixtureScreen decided={decided} reportDraft={reportDraft} />
+            <FixtureScreen reportDraft={reportDraft} />
             <output hidden data-testid="received-draft" data-commit={observed.commit}>{JSON.stringify(observed.draft ?? null)}</output>
           </LeaveGuardProvider>
         </Toaster>

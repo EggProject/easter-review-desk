@@ -13,6 +13,7 @@ const decodeService = Schema.decodeUnknownSync(Schema.Struct({
 type FrameFixture = {
   open(view?: "shared"): Promise<void>
   upload(kind: "review" | "round"): Promise<string>
+  decide(): Promise<void>
   state(): Promise<{ review: unknown; stored: unknown }>
   bundleUrl(path: string): string
   holdSecond(): Promise<void>
@@ -78,6 +79,10 @@ export const test = base.extend<{ fixture: FrameFixture }>({
           expect(result.reviewId === reviewId).toBe(kind === "round")
           expect(result.round).toBe(kind === "round" ? 2 : 1)
           return new URL(`/html/${result.reviewId}/${String(result.round)}/old/index.html`, htmlOrigin).href
+        },
+        decide: async () => {
+          const response = await request.post(new URL("/decide", viewerOrigin).href)
+          expect(response.status()).toBe(204)
         },
         state,
         bundleUrl: (path) => new URL(`/html/${reviewId}/1/${path}`, htmlOrigin).href,
