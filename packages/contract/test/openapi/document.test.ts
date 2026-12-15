@@ -137,27 +137,22 @@ it("declares the review conflict response for cancellation of a closed task", ()
   expect(cancel?.[409]).toStrictEqual(decisionConflict)
 })
 
-it("declares the submission and assignment refusal statuses and JSON schemas", () => {
+it("declares submission validation errors and a missing submission for assignment", () => {
   const { paths, components } = OpenApi.fromApi(ReviewDeskApi)
   const submit = paths["/api/submissions"]?.post?.responses
   const assign = paths["/api/submissions/{submissionId}/assignment"]?.patch?.responses
   expect(Object.keys(submit ?? {})).toStrictEqual(["200", "400"])
-  expect(Object.keys(assign ?? {})).toStrictEqual(["200", "404", "409"])
+  expect(Object.keys(assign ?? {})).toStrictEqual(["200", "404"])
   expect(submit?.[400]?.content?.["application/json"]?.schema).toStrictEqual({
     $ref: "#/components/schemas/SubmissionInputRefusedEncoded",
   })
   expect(assign?.[404]?.content?.["application/json"]?.schema).toStrictEqual({
     $ref: "#/components/schemas/effect_HttpApiError_NotFoundEncoded",
   })
-  expect(assign?.[409]?.content?.["application/json"]?.schema).toStrictEqual({
-    $ref: "#/components/schemas/SubmissionAssignmentRefusedEncoded",
-  })
   expect(components.schemas.SubmissionInputRefusedEncoded).toMatchObject({
     properties: { reason: { enum: ["missing-or-invalid-screenshot", "empty-assignment-target"] } },
   })
-  expect(components.schemas.SubmissionAssignmentRefusedEncoded).toMatchObject({
-    properties: { reason: { enum: ["already-assigned"] } },
-  })
+  expect(components.schemas).not.toHaveProperty("SubmissionAssignmentRefusedEncoded")
 })
 
 it("resolves every schema reference in the document", () => {

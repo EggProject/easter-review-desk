@@ -1,6 +1,6 @@
 import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { SubmissionsGroup } from "@easter-review-desk-mcp/contract/http/submissions/group"
-import { SubmissionAssignmentRefused, SubmissionInputRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
+import { SubmissionInputRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
 import type { CommittedEvent } from "../../events/live.ts"
@@ -21,8 +21,6 @@ export const submissionHandlers = (folder: string) => HttpApiBuilder.group(api, 
   .handle("assign", ({ params, payload }) => publishAfterCommit(assignSubmission(params.submissionId, payload), event).pipe(
     Effect.catchTags({
       SubmissionRefusal: Effect.die,
-      SubmissionAssignmentRefusal: ({ reason, message }) => reason === "not-found"
-        ? new HttpApiError.NotFound()
-        : new SubmissionAssignmentRefused({ reason, message }),
+      SubmissionNotFound: () => new HttpApiError.NotFound(),
     }),
   )))

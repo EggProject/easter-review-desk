@@ -1,6 +1,7 @@
+import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { listSubmissions, readSubmission } from "../../src/submissions/read.ts"
@@ -27,7 +28,7 @@ it.effect("stores all four target combinations and intersects filters by persist
     const both = yield* save(cartTargets)
 
     const ids = (records: readonly { id: string }[]) => records.map(({ id }) => id).sort()
-    expect(ids(yield* listSubmissions())).toStrictEqual([unassigned.id])
+    expect(yield* listSubmissions()).toStrictEqual([unassigned, issue, session, both].sort((a, b) => a.id.localeCompare(b.id)))
     expect(ids(yield* listSubmissions({ issueKey: cartTargets.issueKey }))).toStrictEqual(ids([issue, both]))
     expect(ids(yield* listSubmissions({ sessionId: cartTargets.sessionId }))).toStrictEqual(ids([session, both]))
     expect(ids(yield* listSubmissions(cartTargets))).toStrictEqual([both.id])
@@ -43,33 +44,72 @@ it.effect("stores all four target combinations and intersects filters by persist
     }
   })))
 
-it.effect("accepts one of two concurrent assignments and keeps the winner and pictures after restart", () =>
+it.effect("replaces targets, accepts repeats and preserves the record and pictures through invalid requests and restart", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const sample = yield* Effect.promise(cartSubmission)
-    const winner = yield* openSubmissionStore(folder, Effect.gen(function* () {
+    const assigned = yield* openSubmissionStore(folder, Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      const fs = yield* FileSystem.FileSystem
       const { request } = yield* openSubmissionHttp(folder)
       const saved = yield* savedRecord(yield* write(request, "POST", "", sample))
       const path = `${saved.id}/assignment`
-      const targets = [{ issueKey: cartTargets.issueKey }, { sessionId: cartTargets.sessionId }]
-      const responses = yield* Effect.forEach(targets, (target) => write(request, "PATCH", path, target), {
+      const original = { sessionId: "s-1", issueKey: "TASK-1" }
+      expect(yield* savedRecord(yield* write(request, "PATCH", path, original))).toStrictEqual({ ...saved, ...original })
+      const target = { issueKey: "TASK-2" }
+      const reassigned = yield* savedRecord(yield* write(request, "PATCH", path, target))
+      expect(reassigned).toStrictEqual({ ...saved, ...target })
+      expect(yield* readSubmission(saved.id)).toStrictEqual(reassigned)
+      yield* expectPictures(request, reassigned.marks, sample.marks)
+      expect(yield* savedRecord(yield* write(request, "PATCH", path, target))).toStrictEqual(reassigned)
+      expect(yield* readSubmission(saved.id)).toStrictEqual(reassigned)
+      const rows = yield* sql`SELECT * FROM submission`
+      const media = join(folder, "media")
+      const entries = (yield* fs.readDirectory(media, { recursive: true })).sort()
+      for (const [invalidPath, body, status] of [
+        ["missing/assignment", original, 404], [path, {}, 400], [path, { issueKey: "" }, 400],
+      ] as const) {
+        expect((yield* write(request, "PATCH", invalidPath, body)).status).toBe(status)
+        expect(yield* sql`SELECT * FROM submission`).toStrictEqual(rows)
+        expect((yield* fs.readDirectory(media, { recursive: true })).sort()).toStrictEqual(entries)
+        yield* expectPictures(request, saved.marks, sample.marks)
+      }
+      return reassigned
+    }))
+    yield* openSubmissionStore(folder, Effect.gen(function* () {
+      const { request } = yield* openSubmissionHttp(folder)
+      expect(yield* readSubmission(assigned.id)).toStrictEqual(assigned)
+      yield* expectPictures(request, assigned.marks, sample.marks)
+    }))
+  }))
+
+it.effect("accepts both concurrent assignments and keeps one complete pair and the pictures after restart", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const sample = yield* Effect.promise(cartSubmission)
+    const stored = yield* openSubmissionStore(folder, Effect.gen(function* () {
+      const { request } = yield* openSubmissionHttp(folder)
+      const saved = yield* savedRecord(yield* write(request, "POST", "", sample))
+      const path = `${saved.id}/assignment`
+      const targets = [cartTargets, { issueKey: "TASK-2", sessionId: "s-2" }]
+      const candidates = yield* Effect.forEach(targets, (target) => Effect.gen(function* () {
+        const assigned = yield* savedRecord(yield* write(request, "PATCH", path, target))
+        expect(assigned).toStrictEqual({ ...saved, ...target })
+        return assigned
+      }), {
         concurrency: 2,
       })
-      expect(responses.map(({ status }) => status).sort()).toStrictEqual([200, 409])
-      const index = responses.findIndex(({ status }) => status === 200)
-      const response = responses[index]
-      const target = targets[index]
-      if (response === undefined || target === undefined) throw new Error("Missing winning assignment")
-      const assigned = yield* savedRecord(response)
-      expect(assigned).toStrictEqual({ ...saved, ...target })
-      return { assigned, target }
+      const persisted = yield* readSubmission(saved.id)
+      if (persisted === undefined) throw new Error("Missing stored submission")
+      expect(candidates).toContainEqual(persisted)
+      yield* expectPictures(request, persisted.marks, sample.marks)
+      return persisted
     }))
 
     yield* openSubmissionStore(folder, Effect.gen(function* () {
       const { request } = yield* openSubmissionHttp(folder)
-      expect(yield* readSubmission(winner.assigned.id)).toStrictEqual(winner.assigned)
-      expect(yield* listSubmissions(winner.target)).toStrictEqual([winner.assigned])
-      expect(yield* listSubmissions()).toStrictEqual([])
-      yield* expectPictures(request, winner.assigned.marks, sample.marks)
+      expect(yield* readSubmission(stored.id)).toStrictEqual(stored)
+      expect(yield* listSubmissions(stored)).toStrictEqual([stored])
+      yield* expectPictures(request, stored.marks, sample.marks)
     }))
   }))

@@ -23,7 +23,7 @@ const targets = { issueKey: "SHOP-101", sessionId: "s-coord" }
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
-test("moves a committed cart submission on SSE and confirms the same stored grouping after reconnect", async ({ page }) => {
+test("streams reassignment of a committed cart submission and restores the new targets after reconnect", async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), "submission-browser-"))
   try {
     const dist = await buildProbe(folder)
@@ -77,21 +77,20 @@ test("moves a committed cart submission on SSE and confirms the same stored grou
       await expect(card.locator("figcaption")).toHaveText(marks.map(({ note }) => note))
       await expect(card.locator("code")).toHaveText(hashes)
 
-      const refused = await page.request.patch(assignment, { data: { issueKey: "OTHER" } })
-      expect(refused.status()).toBe(409)
-      expect(await refused.json()).toStrictEqual({
-        _tag: "SubmissionAssignmentRefused",
-        reason: "already-assigned",
-        message: "The submission is already assigned.",
-      })
+      const reassigned = await page.request.patch(assignment, { data: { issueKey: "OTHER" } })
+      expect(reassigned.status()).toBe(200)
+      expect(saved(await reassigned.json())).toStrictEqual({ id, issueKey: "OTHER" })
+      await expect(view).toHaveAttribute("data-updates", "3")
+      await expect(card.locator("[data-slot=badge]")).toHaveText(["OTHER"])
+      await expect(view).toHaveAttribute("data-snapshots", "1")
       await page.evaluate(() => { window.dispatchEvent(new Event("probe-reconnect")) })
       await expect(view).toHaveAttribute("data-snapshots", "2")
-      await expect(view).toHaveAttribute("data-updates", "2")
-      await expect(listed(sessionRegion)).toHaveText(["s-coord", "s-w27"])
-      await expect(listed(taskRegion)).toHaveText(["kosár árfelirat javítása", "SHOP-101"])
+      await expect(view).toHaveAttribute("data-updates", "3")
+      await expect(listed(sessionRegion)).toHaveText(["s-w27"])
+      await expect(listed(taskRegion)).toHaveText(["kosár árfelirat javítása", "OTHER"])
       await expect(assigned.locator(card)).toBeVisible()
       await expect(unassigned.locator(card)).toHaveCount(0)
-      await expect(card.locator("[data-slot=badge]")).toHaveText([targets.sessionId, targets.issueKey])
+      await expect(card.locator("[data-slot=badge]")).toHaveText(["OTHER"])
       await expect(card.locator("code")).toHaveText(hashes)
       await expect(card.getByRole("img").first()).toHaveJSProperty("naturalWidth", 390)
       expect(errors).toStrictEqual([])

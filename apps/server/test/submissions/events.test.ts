@@ -17,7 +17,7 @@ const expectRefusal = Effect.fnUntraced(function* (response: Response, status: n
   expect(yield* Effect.promise(() => response.json())).toStrictEqual(body)
 })
 
-it.effect("streams committed creation and assignment in order and emits no events for refusals", () =>
+it.effect("streams one committed event per creation, assignment and reassignment and none for refusals", () =>
   inSubmissionStore((folder) => Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const fs = yield* FileSystem.FileSystem
@@ -74,21 +74,20 @@ it.effect("streams committed creation and assignment in order and emits no event
     expect(assignment.submission).toStrictEqual(assigned)
     expect(yield* listSubmissions(cartTargets)).toStrictEqual([assigned])
     for (const target of [cartTargets, { issueKey: "OTHER" }]) {
-      yield* expectRefusal(yield* write(request, "PATCH", path, target), 409, {
-        _tag: "SubmissionAssignmentRefused",
-        reason: "already-assigned",
-        message: "The submission is already assigned.",
-      })
+      const updated = yield* savedRecord(yield* write(request, "PATCH", path, target))
+      expect(updated).toStrictEqual({ ...saved, ...target })
+      expect(yield* next).toStrictEqual({ kind: "submission", submission: updated })
+      expect(yield* readSubmission(saved.id).pipe(Effect.provideContext(observer))).toStrictEqual(updated)
     }
     yield* expectRefusal(yield* write(request, "PATCH", "missing/assignment", cartTargets), 404, { _tag: "NotFound" })
-    expect(yield* readSubmission(saved.id)).toStrictEqual(assigned)
+    expect(yield* readSubmission(saved.id)).toStrictEqual({ ...saved, issueKey: "OTHER" })
 
     // The next successful write bounds the observation without a timer.
     const sentinel = yield* savedRecord(yield* write(request, "POST", "", sample))
     expect(yield* next).toStrictEqual({ kind: "submission", submission: sentinel })
   })))
 
-it.effect("opens fresh SSE snapshots with all saved assignments in order before and after a refusal", () =>
+it.effect("opens fresh SSE snapshots with all saved assignments in order before and after reassignment", () =>
   inSubmissionStore((folder) => Effect.gen(function* () {
     const at = Date.UTC(2026, 0, 1, 10)
     yield* TestClock.setTime(at)
@@ -105,8 +104,6 @@ it.effect("opens fresh SSE snapshots with all saved assignments in order before 
     const path = `${latest.id}/assignment`
     const both = yield* savedRecord(yield* write(request, "PATCH", path, cartTargets))
     expect(both).toStrictEqual({ ...latest, ...cartTargets })
-    expect(yield* listSubmissions()).toStrictEqual([unassigned])
-
     const expected = {
       kind: "snapshot",
       state: {
@@ -116,13 +113,19 @@ it.effect("opens fresh SSE snapshots with all saved assignments in order before 
         submissions: [both, ...[unassigned, issue, session].sort((a, b) => a.id.localeCompare(b.id))],
       },
     }
+    expect(yield* listSubmissions()).toStrictEqual(expected.state.submissions)
     const firstFrame = Effect.scoped(Effect.flatMap(openFrames(request), (next) => next))
     expect(yield* firstFrame).toStrictEqual(expected)
 
-    yield* expectRefusal(yield* write(request, "PATCH", path, { issueKey: "OTHER" }), 409, {
-      _tag: "SubmissionAssignmentRefused",
-      reason: "already-assigned",
-      message: "The submission is already assigned.",
+    const updated = yield* savedRecord(yield* write(request, "PATCH", path, { issueKey: "OTHER" }))
+    expect(updated).toStrictEqual({ ...latest, issueKey: "OTHER" })
+    expect(yield* firstFrame).toStrictEqual({
+      ...expected,
+      state: {
+        ...expected.state,
+        sessions: [{ id: "s-only", folder: "" }],
+        issues: [{ key: "ONLY-TASK", title: "" }, { key: "OTHER", title: "" }],
+        submissions: [updated, ...expected.state.submissions.slice(1)],
+      },
     })
-    expect(yield* firstFrame).toStrictEqual(expected)
   })))

@@ -11,7 +11,7 @@
   <tr><td><code>review_withdraw</code></td><td>Visszavon egy tételt, amelyre már nincs szükség.</td><td>A13</td></tr>
   <tr><td><code>decisions_search</code></td><td>Keres a korábbi döntések között.</td><td>B4</td></tr>
   <tr><td><code>desk_open</code></td><td>Megnyitja neked az appot egy tételen vagy egy képernyőn.</td><td>A1</td></tr>
-  <tr><td><code>submissions_list</code></td><td>Felsorolja az élő oldalról beküldött képeket és megjegyzéseket, alapból a nem hozzárendelteket.</td><td>A bővítményről szóló döntésed</td></tr>
+  <tr><td><code>submissions_list</code></td><td>Szűrő nélkül felsorolja az élő oldalról beküldött összes képet és megjegyzést a hozzárendelésekkel együtt.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td><code>submission_assign</code></td><td>Hozzárendel egy beküldést egy munkamenethez vagy egy issue-hoz.</td><td>A bővítményről szóló döntésed</td></tr>
 </table>
 </div>
@@ -146,14 +146,14 @@
 <p>Erre akkor van szükség, ha azt mondod az agentnek: „nyisd meg a várólistát”. A <code>review_send</code> magától is megnyitja az ablakot, ha még nincs nyitva.</p>
 
 <h2>submissions_list</h2>
-<p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül a nem hozzárendelteket, szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. <span class="src invented">mi találtuk ki</span> Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. <span class="src decided">döntötted</span> az agent lekérdezheti a nem hozzárendelteket. A mezők: <span class="src invented">mi találtuk ki</span></p>
+<p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. <span class="src decided">döntötted</span> Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. <span class="src invented">mi találtuk ki</span> Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. <span class="src decided">döntötted</span> A mezők: <span class="src invented">mi találtuk ki</span></p>
 
 <h2>submission_assign</h2>
 <p>Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel. <span class="src decided">döntötted</span> az agent utólag beállíthatja, mihez tartozik.</p>
 <p><strong>User story.</strong> Reggel beküldtél három képet a webáruház élő oldaláról, hozzárendelés nélkül. A 27-es munkás a nap elején meghívja a <code>submissions_list</code> eszközt, látja a hármat, és a kosár ikonról szólót a <code>submission_assign</code> hívással a SHOP-101 issue-hoz rendeli. A felület „Beküldések” képernyőjén a beküldés átkerül a „Hozzárendelt” csoportba.</p>
 <!--DIAGRAM:submission-assign-->
-<p>A már hozzárendelt beküldés nem rendelhető át, az agent sem írhatja át. <span class="src invented">mi találtuk ki</span>: átrendelést senki nem kért. A prototípus így működik.</p>
-<p><strong>Amit a szerver elutasít.</strong> A beküldést és a hozzárendelést a szerver tartósan tárolja, és minden beküldés egyszer rendelhető hozzá. Az elutasítások a contractban vannak. A beküldés 400-at kap (<code>SubmissionInputRefused</code>), ha egy jelölés képe hiányzik vagy hibás, vagy ha a munkamenet vagy az issue mezője üres. A hozzárendelés már hozzárendelt beküldésre 409-et (<code>SubmissionAssignmentRefused</code>), ismeretlen beküldésre 404-et kap. A hibás formájú kérés, például a munkamenet és issue nélküli hozzárendelés, üres 400-at kap, ahogy a tételek és a feladatok végpontjai. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a <code>test:submissions</code> tesztekkel és a <code>submission-storage</code> Chrome-próbával.</p>
+<p>Minden létező beküldés átrendelhető. Az új hozzárendelés a teljes munkamenet és feladat párt lecseréli, a kihagyott cél üres lesz. A hozzárendelés adat, és az agent bármelyik beküldésen dolgozhat, függetlenül attól, hogy mihez van rendelve. <span class="src decided">döntötted</span></p>
+<p><strong>Amit a szerver elutasít.</strong> A beküldést és az aktuális hozzárendelést a szerver tartósan tárolja. <span class="src decided">döntötted</span> Az elutasítások a contractban vannak. A beküldés 400-at kap (<code>SubmissionInputRefused</code>), ha egy jelölés képe hiányzik vagy hibás, vagy ha a munkamenet vagy az issue mezője üres. Ismeretlen beküldés hozzárendelésekor a válasz 404. <span class="src decided">döntötted</span> A hibás formájú kérés, például a munkamenet és issue nélküli hozzárendelés, üres 400-at kap, ahogy a tételek és a feladatok végpontjai. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a <code>test:submissions</code> tesztekkel és a <code>submission-storage</code> Chrome-próbával.</p>
 
 <h2>Amit az agent nem lát</h2>
 <p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a szerver címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>

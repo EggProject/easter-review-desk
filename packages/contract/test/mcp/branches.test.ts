@@ -27,7 +27,7 @@ const rejected: ReadonlyArray<{
     sample: sampleOf("review_send", "ZIP with multi-file media only").response,
     path: ["structuredContent", "previousDecisions", 0, "at"], replacement: "2026-02-31T10:00:00Z" },
   { name: "malformed submission timestamp", schema: tools.submissions_list.result,
-    sample: sampleOf("submissions_list", "unassigned default").response,
+    sample: sampleOf("submissions_list", "unfiltered list").response,
     path: ["structuredContent", "submissions", 0, "sentAt"], replacement: "2026-03-02" },
   { name: "HTML bundle folder outside the archive", schema: tools.review_send.input,
     sample: request("review_send", "two HTML options sharing a selector"),

@@ -6,7 +6,7 @@ import { expect } from "vitest"
 import { Submission } from "../../../src/domain/submission.ts"
 import { AssignmentRequest, SubmitRequest } from "../../../src/http/submissions/requests.ts"
 import { SubmissionsGroup } from "../../../src/http/submissions/group.ts"
-import { SubmissionAssignmentRefused, SubmissionInputRefused } from "../../../src/http/submissions/responses.ts"
+import { SubmissionInputRefused } from "../../../src/http/submissions/responses.ts"
 import samples from "../tasks/samples.json"
 import submissions from "./samples.json"
 
@@ -18,14 +18,11 @@ it.effect("preserves submissions with each assignment", () => Effect.sync(() => 
   for (const assignment of [{ sessionId: "worker-27" }, { issueKey: "SHOP-1" }, { sessionId: "worker-27", issueKey: "SHOP-1" }]) expect(Schema.encodeSync(AssignmentRequest)(Schema.decodeUnknownSync(AssignmentRequest)(assignment))).toStrictEqual(assignment)
 }))
 
-it.effect("sends and assigns a submission and decodes declared refusals over typed HTTP", () => {
-  const api = HttpApi.make("desk").add(SubmissionsGroup)
+it.effect("sends, assigns and reassigns a submission and decodes declared errors over typed HTTP", () => {
+  const api = HttpApi.make("review-desk").add(SubmissionsGroup)
   const submission = Schema.decodeUnknownSync(SubmitRequest)(submitRequest)
   const missingPicture = new SubmissionInputRefused({
     reason: "missing-or-invalid-screenshot", message: "A valid screenshot is required.",
-  })
-  const alreadyAssigned = new SubmissionAssignmentRefused({
-    reason: "already-assigned", message: "The submission is already assigned.",
   })
   const handlers = HttpApiBuilder.group(api, "submissions", (group) => group
     .handle("submit", ({ payload }) => payload.marks.some(({ picture }) => picture.src === "")
@@ -33,20 +30,21 @@ it.effect("sends and assigns a submission and decodes declared refusals over typ
       : Effect.succeed({ ...payload, id: samples.submission.id, sentAt: samples.submission.sentAt }))
     .handle("assign", ({ params, payload }) => {
       if (params.submissionId === "missing") return new HttpApiError.NotFound()
-      if (params.submissionId === "assigned") return alreadyAssigned
       return Effect.succeed({ ...samples.submission, ...payload })
     }))
   const target = { sessionId: "worker-27", issueKey: "SHOP-1" }
   return Effect.gen(function*() {
     const client = yield* HttpApiTest.groups(api, ["submissions"])
     expect(yield* client.submissions.submit({ payload: submission })).toStrictEqual(samples.submission)
-    expect(yield* client.submissions.assign({ params: { submissionId: "s-1" }, payload: target }))
+    const params = { submissionId: samples.submission.id }
+    expect(yield* client.submissions.assign({ params, payload: target }))
       .toStrictEqual({ ...samples.submission, ...target })
     const marks = submission.marks.map((mark) => ({ ...mark, picture: { ...mark.picture, src: "" } }))
     expect(yield* client.submissions.submit({ payload: { ...submission, marks } }).pipe(Effect.flip))
       .toMatchObject({ _tag: "SubmissionInputRefused", reason: "missing-or-invalid-screenshot", message: missingPicture.message })
-    expect(yield* client.submissions.assign({ params: { submissionId: "assigned" }, payload: target }).pipe(Effect.flip))
-      .toMatchObject({ _tag: "SubmissionAssignmentRefused", reason: "already-assigned", message: alreadyAssigned.message })
+    const replacement = { issueKey: "Update the cart" }
+    expect(yield* client.submissions.assign({ params, payload: replacement }))
+      .toStrictEqual({ ...samples.submission, ...replacement })
     expect(yield* client.submissions.assign({ params: { submissionId: "missing" }, payload: target }).pipe(Effect.flip))
       .toMatchObject({ _tag: "NotFound" })
   }).pipe(Effect.provide(Layer.mergeAll(handlers, HttpServer.layerServices)))

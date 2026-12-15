@@ -131,13 +131,14 @@ it.effect("pins the metadata-only text hit and the exact matches for each period
   }
 }))
 
-it.effect("pins the unassigned default, individual filters, overlap and saved targets", () => Effect.sync(() => {
+it.effect("pins the complete unfiltered list, individual filters, overlap and reassignment", () => Effect.sync(() => {
   const list = fixtures.cases.submissions_list
   const rows = tools.submissions_list.result.fields.structuredContent.fields.submissions
   const unassigned = roundTrip(rows, records.assignments.unassigned, "unassigned records")
   const assigned = roundTrip(rows, records.assignments.assigned, "assigned records")
+  const all = [...assigned, ...roundTrip(rows, [records.assignments.stillUnassigned], "still unassigned")]
   for (const [name, ids] of [
-    ["unassigned default", ["sub-a", "sub-b", "sub-c"]],
+    ["unfiltered list", ["sub-a", "sub-b", "sub-c", "sub-d"]],
     ["session filter", ["sub-a", "sub-b"]],
     ["issue filter", ["sub-a", "sub-c"]],
     ["both filters", ["sub-a"]],
@@ -145,23 +146,24 @@ it.effect("pins the unassigned default, individual filters, overlap and saved ta
   ] as const) {
     const { request, response } = find(list, name)
     const filters = roundTrip(tools.submissions_list.input, request, name)
-    const state = name === "unassigned default" ? unassigned : assigned
-    const filtered = state.filter((row) =>
+    const filtered = all.filter((row) =>
       (filters.session_id === undefined || row.sessionId === filters.session_id) &&
       (filters.issue === undefined || row.issueKey === filters.issue),
     )
     expect(roundTrip(tools.submissions_list.result, response, name).structuredContent.submissions).toStrictEqual(filtered)
     expect(filtered.map(({ id }) => id)).toStrictEqual(ids)
   }
-  for (const { request } of fixtures.cases.submission_assign) {
+  const [reassigned, withoutTargetAfter] = roundTrip(rows, [
+    records.assignments.reassignedAfter, records.assignments.withoutTargetAfter,
+  ], "records after reassignment and missing target")
+  for (const { name, request } of fixtures.cases.submission_assign) {
     const target = roundTrip(tools.submission_assign.input, request, "assignment")
-    const saved = assigned.find(({ id }) => id === target.submission_id)
+    const saved = name === "reassignment replaces both targets"
+      ? reassigned
+      : assigned.find(({ id }) => id === target.submission_id)
     expect(saved).toBeDefined()
     expect([saved?.sessionId, saved?.issueKey]).toStrictEqual([target.session_id, target.issue])
   }
-  const [alreadyAssignedAfter, withoutTargetAfter] = roundTrip(rows, [
-    records.assignments.alreadyAssignedAfter, records.assignments.withoutTargetAfter,
-  ], "records after rejected assignments")
-  expect(alreadyAssignedAfter).toStrictEqual(assigned[0])
+  expect(reassigned).toStrictEqual({ ...unassigned[0], issueKey: "Kosár árfeliratának javítása" })
   expect(withoutTargetAfter).toStrictEqual(unassigned[0])
 }))

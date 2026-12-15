@@ -5,7 +5,6 @@ export class SubmissionRefusal extends Data.TaggedError("SubmissionRefusal")<{
   readonly message: string
 }> {}
 
-export class SubmissionAssignmentRefusal extends Data.TaggedError("SubmissionAssignmentRefusal")<{
-  readonly reason: "not-found" | "already-assigned"
-  readonly message: string
+export class SubmissionNotFound extends Data.TaggedError("SubmissionNotFound")<{
+  readonly id: string
 }> {}

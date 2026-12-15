@@ -1,7 +1,6 @@
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
-import { SubmissionAssignmentRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import type { DeskState } from "./types"
 
 export function isAssigned(item: Submission): boolean {
@@ -22,7 +21,6 @@ export function submissionGroups(submissions: readonly Submission[]) {
 
 const decodeSubmission = Schema.decodeUnknownSync(Schema.fromJsonString(Submission))
 const encodeAssignment = Schema.encodeSync(AssignmentRequest)
-const decodeAssignmentRefused = Schema.decodeUnknownOption(Schema.fromJsonString(SubmissionAssignmentRefused))
 const assignmentFailed = "A hozzárendelés nem mentődött."
 
 export async function assignSubmission(
@@ -38,8 +36,6 @@ export async function assignSubmission(
     })
     if (response.ok) return decodeSubmission(await response.text())
     if (response.status === 404) message = "A beküldés nem található."
-    if (response.status === 409 && Option.isSome(decodeAssignmentRefused(await response.text())))
-      message = "A beküldést már hozzárendelték."
   } catch (cause) {
     throw new Error(assignmentFailed, { cause })
   }

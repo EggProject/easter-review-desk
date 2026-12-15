@@ -138,7 +138,7 @@ it.effect("lists saved submission targets once and skips unassigned submissions"
     ])
   })))
 
-it.effect("keeps the lists and every stored record unchanged after a refused reassignment", () =>
+it.effect("replaces reassigned targets in the snapshot and preserves the other records and their order", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
     const item = yield* upload(request, form({ ...textItem, sessionId: "s-known", issueKey: "KNOWN-TASK" }), "known item")
@@ -165,10 +165,14 @@ it.effect("keeps the lists and every stored record unchanged after a refused rea
       { key: "ASSIGNED-TASK", title: "" }, { key: "KNOWN-TASK", title: "" }, { key: "OTHER-TASK", title: "" },
     ])
 
-    const refused = yield* write(request, "PATCH", `${created.id}/assignment`, {
-      sessionId: "s-refused", issueKey: "REFUSED-TASK",
-    })
-    expect(refused.status).toBe(409)
+    const target = { sessionId: "s-reassigned", issueKey: "REASSIGNED-TASK" }
+    const updated = yield* savedRecord(yield* write(request, "PATCH", `${created.id}/assignment`, target))
     const after = yield* firstSnapshot(request)
-    expect(after).toStrictEqual(before)
+    expect(after).toStrictEqual({
+      ...before,
+      submissions: before.submissions.map((submission) => submission.id === created.id ? { ...created, ...target } : submission),
+      sessions: [{ id: "s-known", folder: "" }, { id: "s-other", folder: "" }, { id: target.sessionId, folder: "" }],
+      issues: [{ key: "KNOWN-TASK", title: "" }, { key: "OTHER-TASK", title: "" }, { key: target.issueKey, title: "" }],
+    })
+    expect(updated).toStrictEqual({ ...created, ...target })
   })))

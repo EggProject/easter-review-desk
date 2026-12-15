@@ -138,7 +138,7 @@ test.describe("two captures", () => {
   })
 })
 
-test("locks pending controls and retains choices with one Hungarian toast per refusal", async ({ page, request, submissions }) => {
+test("locks pending controls and retains choices with one Hungarian toast for a missing submission", async ({ page, submissions }) => {
   const ui = screen(page)
   const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
   const started = Promise.withResolvers<undefined>()
@@ -172,20 +172,38 @@ test("locks pending controls and retains choices with one Hungarian toast per re
   await expect(ui.save).toBeEnabled()
   await expect(selected(issue)).toHaveText("SHOP-101")
   await expect(selected(session)).toHaveText("s-w27")
-
-  const raced = await request.patch(assignment, { data: { issueKey: "SHOP-101" } })
-  expect(raced.status()).toBe(200)
-  const refusal = page.waitForResponse((response) => response.url() === assignment && response.status() === 409)
-  await ui.save.click()
-  await refusal
-  await expect(errors).toHaveCount(2)
-  await expect(errors).toContainText(["A beküldést már hozzárendelték.", "A beküldés nem található."])
-  await expect(selected(issue)).toHaveText("SHOP-101")
-  await expect(selected(session)).toHaveText("s-w27")
-  await expect(ui.save).toBeEnabled()
   await expect(ui.dialog).toBeVisible()
   await ui.cancel.click()
-  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+  await expect(card(ui.unassigned, "Kosár")).toBeVisible()
+})
+
+test("shows live target changes and saves the open dialog after another assignment", async ({ page, request, submissions }) => {
+  const ui = screen(page)
+  const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
+  const navigations: string[] = []
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) navigations.push(frame.url())
+  })
+  const checkoutAssignment = `${submissions.url}/api/submissions/${submissions.checkout.id}/assignment`
+  const checkoutTargets = targets(card(ui.assigned, "Pénztár"))
+  expect((await request.patch(checkoutAssignment, { data: { issueKey: "SHOP-101" } })).status()).toBe(200)
+  await expect(checkoutTargets).toHaveText(["SHOP-101"])
+  expect((await request.patch(checkoutAssignment, { data: { issueKey: "Update the checkout" } })).status()).toBe(200)
+  await expect(checkoutTargets).toHaveText(["Update the checkout"])
+
+  await assign(ui.unassigned, "Kosár").click()
+  await ui.choose("Issue", "SHOP-101")
+  await ui.choose("Munkamenet", "s-w27")
+  const raced = await request.patch(assignment, { data: { issueKey: "Check the cart" } })
+  expect(raced.status()).toBe(200)
+  await expect(ui.dialog).toBeVisible()
+  const saved = page.waitForResponse((response) => response.url() === assignment && response.request().method() === "PATCH")
+  await ui.save.click()
+  expect((await saved).status()).toBe(200)
+  await expect(ui.dialog).toHaveCount(0)
+  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["s-w27", "SHOP-101"])
+  await expect(page.locator('[data-slot="toast"][data-type="error"]')).toHaveCount(0)
+  expect(navigations).toStrictEqual([])
 })
 
 test("keeps both choices and shows one Hungarian toast after an HTTP 500", async ({ page, submissions }) => {

@@ -362,11 +362,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Egy beküldés a Nem hozzárendelt csoportban áll"] --> B{"Ki rendeli hozzá?"}
-    B -->|te| C["A Beküldések képernyőn megnyomod a Hozzárendelés gombot"]
+    A["Egy beküldés a Nem hozzárendelt csoportban áll"] --> C["A Beküldések képernyőn megnyomod a Hozzárendelés gombot"]
     C --> D["Munkamenetet, issue-t vagy mindkettőt választasz"]
-    B -->|az agent| E["submissions_list: lekéri a nem hozzárendelteket"]
-    E --> F["submission_assign: megadja a munkamenetet vagy az issue-t"]
+    E["submissions_list: szűrő nélkül minden beküldést visszaad (döntötted)"] --> H["Az agent bármelyik beküldésen dolgozhat, a hozzárendeléstől függetlenül (döntötted)"]
+    H --> F["submission_assign: bármelyik beküldést hozzárendeli vagy átrendeli (döntötted)"]
     D --> G(["A beküldés a Hozzárendelt csoportba kerül"])
     F --> G
 ```

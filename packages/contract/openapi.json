@@ -202,32 +202,6 @@
         ],
         "type": "object"
       },
-      "SubmissionAssignmentRefusedEncoded": {
-        "additionalProperties": false,
-        "properties": {
-          "_tag": {
-            "enum": [
-              "SubmissionAssignmentRefused"
-            ],
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "reason": {
-            "enum": [
-              "already-assigned"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "_tag",
-          "reason",
-          "message"
-        ],
-        "type": "object"
-      },
       "SubmissionInputRefusedEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -14276,16 +14250,6 @@
               }
             },
             "description": "NotFound"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmissionAssignmentRefusedEncoded"
-                }
-              }
-            },
-            "description": "SubmissionAssignmentRefused"
           }
         },
         "security": [],

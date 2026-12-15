@@ -7,10 +7,3 @@ export class SubmissionInputRefused extends Schema.TaggedError<SubmissionInputRe
 }) {}
 
 export const SubmissionInputRefusedResponse = SubmissionInputRefused.pipe(HttpApiSchema.status(400))
-
-export class SubmissionAssignmentRefused extends Schema.TaggedError<SubmissionAssignmentRefused>()("SubmissionAssignmentRefused", {
-  reason: Schema.Literal("already-assigned"),
-  message: Schema.String,
-}) {}
-
-export const SubmissionAssignmentRefusedResponse = SubmissionAssignmentRefused.pipe(HttpApiSchema.status(409))
