@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.28.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.27.2...v0.28.0) (2026-12-15)
+
+
+### Features
+
+* **mcp:** announce the session ID and folder to the server ([#67](https://github.com/EggProject/easter-review-desk-mcp/issues/67)) ([72cd907](https://github.com/EggProject/easter-review-desk-mcp/commit/72cd907c83f322e644d0c09d1f79fd953fb37eba))
+
+
+### Bug Fixes
+
+* **mcp:** announce the session by its ID only ([#67](https://github.com/EggProject/easter-review-desk-mcp/issues/67)) ([ad1abfc](https://github.com/EggProject/easter-review-desk-mcp/commit/ad1abfca7909a0a42d2d22b8990a3598f1525e07))
+
 ## [0.27.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.27.1...v0.27.2) (2026-12-15)
 
 
