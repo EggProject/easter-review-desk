@@ -27,8 +27,8 @@ export function uploadPair(request: QueryRequest, folder: string, id: string, ex
   })
 }
 
-export function uploadText(request: QueryRequest, id: string) {
-  return uploadAs(request, id, textItem, form)
+export function uploadText(request: QueryRequest, id: string, before = textItem.before.text) {
+  return uploadAs(request, id, { ...textItem, before: { ...textItem.before, text: before } }, form)
 }
 
 export function uploadVideo(request: QueryRequest, id: string) {

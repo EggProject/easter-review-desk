@@ -22,10 +22,15 @@ export interface ChangesContext {
 
 export const withChangesServer = <A, E, R>(
   use: (context: ChangesContext) => Effect.Effect<A, E, R>,
+  intercept?: (request: Request, handle: (request: Request) => Promise<Response>) => Promise<Response>,
 ) => inBatchStore((folder) => Effect.gen(function* () {
   const web = yield* openChangesHttp(folder)
   const server = yield* Effect.acquireRelease(
-    Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => web.handler(request) })),
+    Effect.sync(() => Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: (request) => intercept === undefined ? web.handler(request) : intercept(request, web.handler),
+    })),
     (running) => Effect.promise(() => running.stop(true)),
   )
   return yield* use({ request: web.request, address: server.url.origin, folder })

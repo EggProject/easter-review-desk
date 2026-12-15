@@ -1048,7 +1048,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </table>
 </div>
 <p>A HTML jelölés adatai azt a mintát követik, amelyet az <a href="https://www.agentation.com/schema">Agentation</a> használ, amikor egy ember oldalon tett megjegyzését kódoló agentnek adja át: elemútvonal, szöveg, doboz és megjegyzés. <span class="src invented">mi találtuk ki</span></p>
-<p>Az agent a saját jelölését ugyanígy küldi: HTML oldalon az elem útvonalát és egy mondatot ad meg, szövegen az idézetet, képen a területet. A mezőket az <a href="#eszkozok">MCP eszközök</a> lap írja le.</p>
+<p>Az agent HTML állapotnál vagy változatnál az elem útvonalát és egy mondatot ad meg. A jelölés a teljes elemre kerül, szélesség és képernyőkép nélkül. Szövegen a megadott oldalon az idézet első előfordulását jelöli, képen a megadott területet. <span class="src decided">döntötted</span> A mezőket az <a href="#eszkozok">MCP eszközök</a> lap írja le.</p>
 
 <h2>Ami nincs benne</h2>
 <ul>
@@ -1771,6 +1771,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
+<p>Jelölést akkor küldhet, ha a tétel rád vár. Külön megjegyzést bármelyik meglévő tételhez küldhet, az állapotától függetlenül. A hívás összes jelölése és a megjegyzése együtt kerül az olvasáskor aktuális körre. Ha közben új kör nyílik, vagy valamelyik jelölést a szerver elutasítja, a hívásból semmi sem mentődik. <span class="src decided">döntötted</span></p>
 <p>Az agent jelölésének száma 1 és 9 007 199 254 740 990 közötti egész szám, a határokat is beleértve, hogy a következő döntéshozói jelölés száma még biztonságosan ábrázolható legyen. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>review_withdraw</h2>

@@ -7,6 +7,7 @@ import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
+import { Arrival } from "../../../../server/src/events/arrival.ts"
 import { LiveEvents } from "../../../../server/src/events/live.ts"
 import { deskRoutes } from "../../../../server/src/http/desk-routes.ts"
 import { postCommitHandlers } from "../../../../server/src/http/events/post-commit.ts"
@@ -29,7 +30,7 @@ export const openChangesHttp = Effect.fnUntraced(function* (folder: string) {
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
   >()
   const clock = yield* TestClock.make()
-  const live = yield* Layer.build(LiveEvents.layer)
+  const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
   const application = deskRoutes(api).pipe(
     Layer.provide([eventHandlers, postCommitHandlers, queryHandlers, mediaHandlers(folder)]),
     Layer.provideMerge(Layer.mergeAll(

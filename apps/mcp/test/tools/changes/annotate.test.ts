@@ -15,8 +15,8 @@ function result(body: unknown) {
   return decodeResult(body)
 }
 const sideMark = {
-  n: 1,
-  note: "Itt nézd a gombot.",
+  n: 7,
+  note: " Itt nézd a gombot. ",
   sideId: "a",
   width: 390,
   x: 0,
@@ -45,7 +45,7 @@ it.live("adds a comment and a numbered image mark to a waiting review on the sam
     expect(snapshot.status).toBe("waiting-user")
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
-    expect(snapshot.markers[0]).toMatchObject({ ...sideMark, author: "agent", n: 1 })
+    expect(snapshot.markers[0]).toMatchObject({ ...sideMark, author: "agent" })
     expect(snapshot.comments).toHaveLength(1)
     expect(snapshot.comments[0]).toMatchObject({ author: "agent", text: "A felirat rövidebb." })
   })))
@@ -65,14 +65,14 @@ it.live("annotates an image mark on side a with the exact area and keeps round 1
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
-      n: 1, author: "agent", note: sideMark.note, sideId: "a", width: 390,
+      n: sideMark.n, author: "agent", note: sideMark.note, sideId: "a", width: 390,
       x: 0.1, y: 0.2, w: 0.3, h: 0.4, color: "blue",
     })
   })))
 
 it.live("annotates a text mark with the before side and the exact Kosár quote on round 1", () =>
   withChangesServer(({ request, address }) => Effect.gen(function* () {
-    yield* uploadText(request, "review-mark")
+    yield* uploadText(request, "review-mark", "A Kosár üres. A Kosár gomb látszik.")
     yield* Effect.promise(() => withStdio(address, async (call) => {
       expect(result(await call("review_annotate", {
         review_id: "review-mark",
@@ -85,7 +85,7 @@ it.live("annotates a text mark with the before side and the exact Kosár quote o
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
-      n: 1, author: "agent", note: "Röviden.",
+      n: 2, author: "agent", note: "Röviden.",
       passage: { side: "before", quote: "Kosár", start: 2, end: 7 },
     })
   })))
@@ -104,7 +104,7 @@ it.live("annotates a video mark at 2 seconds on round 1", () =>
     expect(snapshot.comments).toStrictEqual([])
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
-    expect(snapshot.markers[0]).toMatchObject({ n: 1, author: "agent", note: "Itt indul.", time: 2 })
+    expect(snapshot.markers[0]).toMatchObject({ n: 3, author: "agent", note: "Itt indul.", time: 2 })
   })))
 
 it.live("annotates an HTML mark with the #row-apron selector and original note on round 1", () =>
@@ -125,10 +125,11 @@ it.live("annotates an HTML mark with the #row-apron selector and original note o
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
-      n: 1, author: "agent", note: "Itt nézd a gombot.", sideId: "a", width: 390,
-      anchor: { selector: "#row-apron", text: "" }, color: "purple", x: 0, y: 0.25, w: 1, h: 0.5,
+      n: 4, author: "agent", note: "Itt nézd a gombot.", sideId: "a",
+      anchor: { selector: "#row-apron", text: "" }, color: "purple", x: 0, y: 0, w: 1, h: 1,
     })
-    expect(snapshot.markers[0]?.picture?.src).toMatch(/^\/api\/media\//)
+    expect(snapshot.markers[0]).not.toHaveProperty("picture")
+    expect(snapshot.markers[0]).not.toHaveProperty("width")
   })))
 
 it.live("saves a comment-only annotation with its exact text and no mark or new round", () =>
@@ -182,8 +183,10 @@ it.live("names the second HTML variants option when both options share the same 
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
-      optionId: "second", note: "Itt nézd a gombot.", anchor: { selector: "#row-apron", text: "" },
-      color: mark.color, x: mark.x, y: mark.y, w: mark.w, h: mark.h,
+      n: mark.n, optionId: "second", note: mark.note, anchor: { selector: "#row-apron", text: "" },
+      color: mark.color, x: 0, y: 0, w: 1, h: 1,
     })
+    expect(snapshot.markers[0]).not.toHaveProperty("picture")
+    expect(snapshot.markers[0]).not.toHaveProperty("width")
     expect(snapshot.markers.filter(({ optionId }) => optionId === "first")).toHaveLength(0)
   })))

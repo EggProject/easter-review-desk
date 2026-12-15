@@ -1,9 +1,10 @@
 import type { ReviewAnnotateInput } from "@easter-review-desk-mcp/contract/mcp/review-annotate"
 import { ReviewAnnotateResult } from "@easter-review-desk-mcp/contract/mcp/review-annotate"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
+import type { AnnotationRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { Schema } from "effect"
-import { ReviewTarget, saveMarkRequest } from "./mark-request.ts"
+import { ReviewTarget, annotationMark } from "./mark-request.ts"
 import type { ReviewChangeRequest } from "./server.ts"
 
 const decodeTarget = Schema.decodeUnknownSync(ReviewTarget)
@@ -18,6 +19,8 @@ const refusals = {
   option: "ismeretlen javaslat",
   reason: "üres indok",
   unreviewed: "a tétel még nincs átnézve",
+  round: "a tétel közben új kört kapott",
+  number: "a jelölés száma már foglalt",
 } as const satisfies Record<Refused["reason"], string>
 
 async function failure(response: Response, detail: string): Promise<Error> {
@@ -37,32 +40,24 @@ async function requireOk(response: Response, reviewId: string, route: string) {
 export async function annotateReview(request: ReviewChangeRequest, input: ReviewAnnotateInput) {
   const id = input.review_id
   const base = `/api/reviews/${encodeURIComponent(id)}`
-  const markers = input.markers ?? []
-  if (markers.length > 0) {
-    const snapshotResponse = await request(base, { method: "GET" })
-    if (snapshotResponse.status === 404) throw new Error(`${id}: ismeretlen tétel.`)
-    if (!snapshotResponse.ok) throw await failure(snapshotResponse, `${id} snapshot`)
-    const snapshot = decodeTarget(await snapshotResponse.json())
-    const requests = markers.map((marker) => saveMarkRequest(snapshot, marker))
-    for (const mark of requests) {
-      const response = await request(`${base}/markers`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(mark),
-      })
-      await requireOk(response, id, "jelölés")
-    }
+  const snapshotResponse = await request(base, { method: "GET" })
+  await requireOk(snapshotResponse, id, "snapshot")
+  const snapshot = decodeTarget(await snapshotResponse.json())
+  const round = snapshot.rounds.at(-1)
+  if (round === undefined) throw new Error(`${id}: a tételnek nincs köre.`)
+  const annotation: AnnotationRequest = {
+    round: round.n,
+    marks: (input.markers ?? []).map((marker) => annotationMark(snapshot, marker)),
+    ...(input.comment === undefined ? {} : { comment: input.comment }),
   }
-  if (input.comment !== undefined) {
-    const response = await request(`${base}/comments`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ author: "agent", text: input.comment }),
-    })
-    await requireOk(response, id, "megjegyzés")
-  }
+  const response = await request(`${base}/annotation`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(annotation),
+  })
+  await requireOk(response, id, "jelölés vagy megjegyzés")
   const content = []
-  if (markers.length > 0) content.push({ type: "text" as const, text: "Jelölés mentve." })
+  if (annotation.marks.length > 0) content.push({ type: "text" as const, text: "Jelölés mentve." })
   if (input.comment !== undefined) content.push({ type: "text" as const, text: "Megjegyzés mentve." })
   return decodeResult({ content })
 }

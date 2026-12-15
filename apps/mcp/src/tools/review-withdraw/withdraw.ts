@@ -17,6 +17,8 @@ const refusals = {
   reason: "üres indok",
   author: "a jelölés szerzője nem módosítható",
   unreviewed: "a tétel még nincs átnézve",
+  round: "a tétel közben új kört kapott",
+  number: "a jelölés száma már foglalt",
 } as const satisfies Record<Refused["reason"], string>
 
 async function failure(response: Response, reviewId: string): Promise<Error> {
