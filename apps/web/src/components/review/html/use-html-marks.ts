@@ -9,6 +9,12 @@ type Side = HtmlPane["id"]
 type Width = HtmlFrameProps["width"]
 export type HtmlDraft = { sideId: Side; htmlPage: string; mark: FrameDraft }
 
+export function mergedWidths(widths: readonly number[]): number[] {
+  return [...new Set(widths)]
+    .filter((value) => Number.isFinite(value) && value > 0)
+    .sort((a, b) => a - b)
+}
+
 export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: HtmlDraft | undefined) => void) {
   const [width, setWidth] = useState<Width>("fit")
   const [selectedId, setSelectedId] = useState<string>()

@@ -13,7 +13,7 @@ import { HtmlMarkList } from "./html-mark-list"
 import { HtmlWidthToggle } from "./html-width-toggle"
 import { OpenInTabButton } from "./open-in-tab"
 import type { HtmlFrameMarks } from "./use-html-frame"
-import { useHtmlMarks } from "./use-html-marks"
+import { mergedWidths, useHtmlMarks } from "./use-html-marks"
 
 export interface VariantHtmlEntry {
   readonly path: string
@@ -49,12 +49,6 @@ export function resolveVariantHtmlUrl({
   }
 }
 
-function bundleWidths(widths: readonly number[]): number[] {
-  return [...new Set(widths)]
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .sort((a, b) => a - b)
-}
-
 export function VariantHtml({
   review,
   option,
@@ -68,7 +62,7 @@ export function VariantHtml({
   entry?: VariantHtmlEntry
   cancelRef: RefObject<VariantMarkControls | null>
 }) {
-  const widths = bundleWidths(option.bundle.widths)
+  const widths = mergedWidths(option.bundle.widths)
   const marks = useHtmlMarks(widths)
   const { attachFrame, changeDrawing, reportDraft, reportStatus } = marks
   const toggleRef = useRef<HTMLButtonElement>(null)

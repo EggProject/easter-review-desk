@@ -6,7 +6,7 @@ import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/componen
 import { HtmlMarkList } from "@/components/review/html/html-mark-list"
 import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
-import { useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
+import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
@@ -24,12 +24,6 @@ export type HtmlPaneEntries = Readonly<Partial<Record<HtmlPane["id"], {
   readonly path: string
   readonly url: string
 }>>>
-
-function mergedWidths(panes: readonly HtmlPane[]): number[] {
-  return [...new Set(panes.flatMap(({ bundle }) => bundle.widths))]
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .sort((a, b) => a - b)
-}
 
 function HtmlPaneView({
   pane,
@@ -76,7 +70,7 @@ function HtmlViewer({
   const [stacked, setStacked] = useState(false)
   const wide = useMinWidth(900)
   const lowerPanel = useLowerPanel()
-  const widths = mergedWidths(review.panes)
+  const widths = mergedWidths(review.panes.flatMap(({ bundle }) => bundle.widths))
   const marks = useHtmlMarks(widths, onDraftChange)
   const toggle = useRef<HTMLButtonElement>(null)
   const canDraw = review.status === "waiting-user"

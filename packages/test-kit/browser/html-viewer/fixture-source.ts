@@ -1,13 +1,13 @@
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
-function indexHtml(): string {
+export function indexHtml(title: string): string {
   return `<!doctype html>
 <html lang="hu">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Review Desk HTML Fixture</title>
+    <title>${title}</title>
   </head>
   <body>
     <div id="root"></div>
@@ -17,13 +17,13 @@ function indexHtml(): string {
 `
 }
 
-function fixtureCss(webSrc: string): string {
+export function fixtureCss(webSrc: string): string {
   return `@import "${join(webSrc, "index.css")}";
 @source "${webSrc}";
 `
 }
 
-function viteConfig(root: string, webSrc: string): string {
+export function viteConfig(root: string, webSrc: string): string {
   return `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
@@ -40,7 +40,7 @@ export default defineConfig({
 `
 }
 
-function mainTsx(): string {
+export function mainTsx(): string {
   return `import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -60,7 +60,7 @@ createRoot(rootElement).render(
 `
 }
 
-function fixtureAppTsx(): string {
+export function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -295,16 +295,18 @@ export function FixtureRoot() {
 
 export async function writeFixtureProject(
   tmpRoot: string,
-  webFolder: string
+  webFolder: string,
+  fixtureApp = fixtureAppTsx(),
+  title = "Review Desk HTML Fixture"
 ): Promise<string> {
   const webSrc = join(webFolder, "src")
   const outDir = join(tmpRoot, "dist")
   await mkdir(tmpRoot, { recursive: true })
   await symlink(join(webFolder, "node_modules"), join(tmpRoot, "node_modules"))
-  await writeFile(join(tmpRoot, "index.html"), indexHtml(), "utf8")
+  await writeFile(join(tmpRoot, "index.html"), indexHtml(title), "utf8")
   await writeFile(join(tmpRoot, "fixture.css"), fixtureCss(webSrc), "utf8")
   await writeFile(join(tmpRoot, "vite.config.mts"), viteConfig(tmpRoot, webSrc), "utf8")
   await writeFile(join(tmpRoot, "main.tsx"), mainTsx(), "utf8")
-  await writeFile(join(tmpRoot, "fixture-app.tsx"), fixtureAppTsx(), "utf8")
+  await writeFile(join(tmpRoot, "fixture-app.tsx"), fixtureApp, "utf8")
   return outDir
 }
