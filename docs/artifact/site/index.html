@@ -1186,8 +1186,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Fogadja az agent hívásait, és továbbadja a szervernek a session azonosítójával és mappájával: a sessiont ez a kettő azonosítja, megjelenítési nevet nem küld, és munkás vagy koordinátor szerep nincs. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
-    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja. <span class="src decided">döntötted</span> hogy a sessiont csak az azonosítója és a mappája azonosítja, megjelenítési név és szerep nélkül.</td>
+    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Induláskor bejelenti a szervernek a session azonosítóját és az MCP munkakönyvtárát. A szerver az azonosító alapján olvassa vissza a sessiont. Az MCP fogadja az agent hívásait és továbbadja őket a szervernek. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
+    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja. <span class="src decided">döntötted</span> A sessiont az azonosítója azonosítja. A sessionnek nincs megjelenítési neve vagy szerepe.</td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
@@ -1229,7 +1229,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     B --&gt;|igen| D["Kapcsolódik a megadott szerverhez"]
     D --&gt; E{"A szerver elérhető?"}
     E --&gt;|nem| X(["Az eszközök hibát adnak az okkal"])
-    E --&gt;|igen| G["Bejelenti a sessiont: azonosító, mappa"]
+    E --&gt;|igen| G["Bejelenti a session azonosítóját és az MCP munkakönyvtárát"]
     G --&gt; H(["Az eszközök hívhatók"])</pre></div>
 <p><strong>User story.</strong> A szervert egyszer telepíted oda, ahová akarod. A projekt <code>.mcp.json</code> fájljában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, vagy a cím hiányzik, az eszközök hibát adnak az okkal.</p>
 <p>A paraméter neve és a hiba szövege: <span class="src invented">mi találtuk ki</span>. Külön telepítőcsomag nem készül.</p>
