@@ -1,0 +1,92 @@
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/tools"
+import { expect, test, type Page } from "@playwright/test"
+import { Schema } from "effect"
+import { toolBody, withWire } from "../../../../apps/mcp/test/tools/submissions/wire.ts"
+import { buildScreen, openScreen } from "./screen.ts"
+import { withService } from "./service.ts"
+
+test.use({ viewport: { width: 1440, height: 1100 }, colorScheme: "light" })
+
+const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-76/", import.meta.url))
+const decodeList = Schema.decodeUnknownSync(tools.submissions_list.result, mcpParseOptions)
+const filters = { session_id: "worker-27", issue: "SHOP-101" }
+const note = "A kosár ikon."
+
+function screen(page: Page) {
+  const unassigned = page.getByRole("region", { name: "Nem hozzárendelt", exact: true })
+  const assigned = page.getByRole("region", { name: "Hozzárendelt", exact: true })
+  const card = page.locator('[data-slot="card"]').filter({ has: page.getByText("Kosár", { exact: true }) })
+  const menu = page.getByRole("button", { name: "Beküldések", exact: true })
+  return { unassigned, assigned, card, counter: menu.locator("..").locator('[data-slot="sidebar-menu-badge"]') }
+}
+
+async function showAssignment(page: Page, filename: string) {
+  const { assigned, unassigned, card, counter } = screen(page)
+  await expect(unassigned.locator('[data-slot="card"]')).toHaveCount(2)
+  await expect(unassigned.locator(card)).toHaveCount(0)
+  const moved = assigned.locator(card)
+  await expect(moved.locator('[data-slot="badge"]')).toHaveText(["worker-27", "SHOP-101"])
+  await expect(moved.getByRole("button", { name: /^Hozzárendelés/ })).toHaveCount(0)
+  await expect(moved.locator("figcaption")).toHaveText(note)
+  await expect(moved.getByRole("img")).toHaveJSProperty("naturalWidth", 342)
+  await moved.scrollIntoViewIfNeeded()
+  await expect(moved).toBeInViewport()
+  await expect(counter).toHaveText("2")
+  await expect(counter).toBeInViewport()
+  await page.screenshot({ path: join(evidence, filename), animations: "disabled" })
+}
+
+test("moves sub-a through stdio in Chrome and preserves its assigned card, note and local picture after restart", async ({ page }) => {
+  const folder = await mkdtemp(join(tmpdir(), "submission-tools-"))
+  try {
+    const dist = await buildScreen(folder)
+    await mkdir(evidence, { recursive: true })
+    const original = { bytes: Buffer.alloc(0), sentAt: "" }
+    await withService(folder, "seed", async (address) => {
+      await withWire(address, folder, async (call) => {
+        const { structuredContent: { submissions } } = decodeList(await toolBody(call, "submissions_list", {}))
+        expect(submissions.map(({ id }) => id)).toEqual(["sub-a", "sub-b", "sub-c"])
+        const [cart] = submissions
+        const mark = cart?.marks[0]
+        if (!cart || !mark) throw new Error("Missing the cart submission picture")
+        expect(cart.pageTitle).toBe("Kosár")
+        expect(mark.note).toBe(note)
+        original.bytes = await readFile(mark.picture.src)
+        original.sentAt = cart.sentAt
+        expect(original.bytes.length).toBeGreaterThan(0)
+      })
+      await openScreen(page, address, dist, original.sentAt)
+      const { unassigned, assigned, card, counter } = screen(page)
+      await expect(unassigned.getByRole("heading", { name: /^Nem hozzárendelt/ })).toBeVisible()
+      await expect(assigned.getByRole("heading", { name: /^Hozzárendelt/ })).toBeVisible()
+      await expect(unassigned.locator('[data-slot="card"]')).toHaveCount(3)
+      await expect(assigned.locator(card)).toHaveCount(0)
+      await expect(unassigned.locator(card).getByRole("button", { name: "Hozzárendelés: Kosár" })).toBeEnabled()
+      await expect(counter).toHaveText("3")
+      await withWire(address, folder, async (call) => {
+        expect(await toolBody(call, "submission_assign", { submission_id: "sub-a", ...filters }))
+          .toEqual({ content: [{ type: "text", text: "Hozzárendelve." }] })
+      })
+      await showAssignment(page, "agent-assignment.png")
+      await page.goto("about:blank")
+    })
+    await withService(folder, "restart", async (address) => {
+      await withWire(address, folder, async (call) => {
+        const { structuredContent: { submissions } } = decodeList(await toolBody(call, "submissions_list", filters))
+        expect(submissions.map(({ id }) => id)).toEqual(["sub-a"])
+        const mark = submissions[0]?.marks[0]
+        if (!mark) throw new Error("Missing the persisted cart picture")
+        expect(mark.note).toBe(note)
+        expect(await readFile(mark.picture.src)).toEqual(original.bytes)
+      })
+      await openScreen(page, address, dist, original.sentAt)
+      await showAssignment(page, "assigned-counter.png")
+    })
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+})

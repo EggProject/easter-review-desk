@@ -18,7 +18,7 @@ export async function withMarkPictures<A>(
 ): Promise<A> {
   let folder: string | undefined
   const download: DownloadPicture = async (src) => {
-    const key = /^\/api\/media\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(src)?.[1]
+    const key = /^\/api\/media\/([A-Za-z0-9][A-Za-z0-9._-]*(?:%2F[1-9][0-9]*\.png)?)$/.exec(src)?.[1]
     try {
       if (key === undefined) throw new Error("Érvénytelen médiaútvonal.")
       folder ??= await mkdtemp(join(tmpdir(), "review-crops-"))
