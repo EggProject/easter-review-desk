@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.23.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.22.0...v0.23.0) (2026-12-15)
+
+
+### Features
+
+* **web:** list reviewed pictures and close a series once ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([7fbbb82](https://github.com/EggProject/easter-review-desk-mcp/commit/7fbbb82a83eb69a7f8df0de45895d88d5380cf91))
+
+
+### Bug Fixes
+
+* **web:** apply saved approvals to a reopened series ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([08ae338](https://github.com/EggProject/easter-review-desk-mcp/commit/08ae3389665912e9b7bea68732e3f6dfae8dfc36))
+* **web:** keep newer verdicts and lock a closed series form ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([6fd0d6c](https://github.com/EggProject/easter-review-desk-mcp/commit/6fd0d6cdf5511b0b4f08435d60ce541288d2428a))
+* **web:** keep the close target and lock a closed series editor ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([ba3bb64](https://github.com/EggProject/easter-review-desk-mcp/commit/ba3bb640def961618f733fd17c660c5f85a92a46))
+* **web:** keep the series editor intact during a batch write ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([d3e0f79](https://github.com/EggProject/easter-review-desk-mcp/commit/d3e0f79ff3d5e8fde7f23db7d5d655bcad963f5e))
+* **web:** let the reviewer leave while the rest is approved ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([e489022](https://github.com/EggProject/easter-review-desk-mcp/commit/e4890226111eefc78356e09ae73765c0ff3823e5))
+* **web:** lock the series editor while sending and sharpen tests ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([bcf5354](https://github.com/EggProject/easter-review-desk-mcp/commit/bcf5354a80d12bf83c48eb90f48f32a2137c57dd))
+* **web:** release a pending series close on a fresh snapshot ([#52](https://github.com/EggProject/easter-review-desk-mcp/issues/52)) ([48d712e](https://github.com/EggProject/easter-review-desk-mcp/commit/48d712ee8799bcf7cd87793ae5940f537cce249c))
+
 ## [0.22.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.21.0...v0.22.0) (2026-12-15)
 
 
