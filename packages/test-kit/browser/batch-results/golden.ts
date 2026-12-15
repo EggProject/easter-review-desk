@@ -42,6 +42,12 @@ const BatchResultsGoldenSchema = Schema.Struct({
       shape: Schema.String,
       markNote: Schema.String,
       wholeNote: Schema.String,
+      rect: Schema.Struct({
+        x: Schema.Number,
+        y: Schema.Number,
+        w: Schema.Number,
+        h: Schema.Number,
+      }),
     }),
     sorozatRendbenKerdes: Schema.Struct({
       markNote: Schema.String,

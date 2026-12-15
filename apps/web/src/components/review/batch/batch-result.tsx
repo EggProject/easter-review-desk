@@ -10,13 +10,12 @@ import { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import type { BatchResultRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { write } from "@/components/review/batch/batch-detail"
 import { useLeaveGuard } from "@/components/review/leave-guard"
-import { refusalError } from "@/components/review/refusal-error"
 import { screenAfterDecision } from "@/components/review/use-record-decision"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { batchProgress, type BatchReview } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
-import type { DeskState, Screen } from "@/lib/types"
+import type { Screen } from "@/lib/types"
 import { BatchProgress } from "./batch-parts"
 import { DecidedFrames } from "./decided-frames"
 
@@ -24,7 +23,6 @@ const decodeFrame = Schema.decodeUnknownSync(Frame)
 const decodeDecision = Schema.decodeUnknownSync(Decision)
 
 type CloseTarget = {
-  state: DeskState
   openScreen: (screen: Screen, before?: () => void) => void
   onFinish: (decision: Decision) => void
   acceptRemaining: (frames: Frame[]) => void
@@ -32,7 +30,23 @@ type CloseTarget = {
 
 const pendingCloses = new Set<string>()
 const closeListeners = new Set<() => void>()
-const activeCloseTargets = new Map<string, RefObject<CloseTarget>>()
+const activeCloseTargets = new Map<string, RefObject<CloseTarget | null>>()
+
+/** Keeps the pending close target reachable while its series screen is mounted. */
+export function useCloseTarget(reviewId: string, target: CloseTarget | null) {
+  const targetRef = useRef<CloseTarget | null>(target)
+  targetRef.current = target
+  const registered = target !== null
+  useEffect(() => {
+    if (!registered) return
+    activeCloseTargets.set(reviewId, targetRef)
+    return () => {
+      if (activeCloseTargets.get(reviewId) === targetRef) {
+        activeCloseTargets.delete(reviewId)
+      }
+    }
+  }, [reviewId, registered])
+}
 
 function notifyCloseListeners() {
   closeListeners.forEach((listener) => {
@@ -53,51 +67,25 @@ export function BatchDecision({
   selectedId,
   selectionDisabled,
   onSelect,
-  onAcceptRemaining,
-  onFinish,
   onBusyChange,
 }: {
   review: BatchReview
   selectedId?: string
   selectionDisabled: boolean
   onSelect: (frame: Frame) => void
-  onAcceptRemaining: (frames: Frame[]) => void
-  onFinish: (decision: Decision) => void
   onBusyChange?: (busy: boolean) => void
 }) {
   const { state, applyDecision } = useDesk()
-  const { state: guardState, openScreen } = useLeaveGuard()
+  const { state: guardState } = useLeaveGuard()
   const busy = useSyncExternalStore(
     subscribeClose,
     () => pendingCloses.has(review.id)
   )
   const { open, ok, change } = batchProgress(review)
 
-  const targetRef = useRef<CloseTarget>({
-    state,
-    openScreen,
-    onFinish,
-    acceptRemaining: onAcceptRemaining,
-  })
-  targetRef.current = {
-    state,
-    openScreen,
-    onFinish,
-    acceptRemaining: onAcceptRemaining,
-  }
-
   function applySavedFrames(frames: Frame[]) {
-    activeCloseTargets.get(review.id)?.current.acceptRemaining(frames)
+    activeCloseTargets.get(review.id)?.current?.acceptRemaining(frames)
   }
-
-  useEffect(() => {
-    activeCloseTargets.set(review.id, targetRef)
-    return () => {
-      if (activeCloseTargets.get(review.id) === targetRef) {
-        activeCloseTargets.delete(review.id)
-      }
-    }
-  }, [review.id])
 
   useEffect(() => {
     onBusyChange?.(busy)
@@ -143,17 +131,16 @@ export function BatchDecision({
       return
     pendingCloses.add(review.id)
     notifyCloseListeners()
+    // The decision event can arrive before the answer and remove this series from the waiting order.
+    const destination = screenAfterDecision(state, review.id)
     try {
-      const response = await fetch(
-        `/api/reviews/${encodeURIComponent(review.id)}/frames/finish`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-        }
+      const decision = decodeDecision(
+        await write(
+          `/api/reviews/${encodeURIComponent(review.id)}/frames/finish`,
+          "POST",
+          "decision"
+        )
       )
-      if (!response.ok) throw await refusalError("decision", response)
-      const body: unknown = await response.json()
-      const decision = decodeDecision(body)
       applyDecision(decision)
       toast.add({
         title: "Döntés rögzítve",
@@ -163,7 +150,7 @@ export function BatchDecision({
       const target = activeCloseTargets.get(review.id)?.current
       if (target) {
         target.onFinish(decision)
-        target.openScreen(screenAfterDecision(target.state, review.id))
+        target.openScreen(destination)
       }
     } catch (error: unknown) {
       console.error("Could not record the decision", error)

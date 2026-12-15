@@ -5,7 +5,11 @@ import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import { useBatchDetail } from "@/components/review/batch/batch-detail"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
-import { BatchDecision } from "@/components/review/batch/batch-result"
+import {
+  BatchDecision,
+  useCloseTarget,
+} from "@/components/review/batch/batch-result"
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import {
   useBatchFrames,
   type BatchEditorDraft,
@@ -63,15 +67,20 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
     source.markers === review.markers
   const activeEditorSource =
     source !== review && !sameContent ? review : editorSource
+  const editor = useBatchDetail(activeEditorSource)
   if (source !== review) {
     setSource(review)
     if (!sameContent) {
       setEditorSource(review)
       setFinished(null)
+    } else if (editorSource.status !== review.status) {
+      setEditorSource({
+        ...review,
+        frames: editor.review.frames,
+        markers: editor.review.markers,
+      })
     }
   }
-
-  const editor = useBatchDetail(activeEditorSource)
   const mergedReview: BatchReview = {
     ...review,
     ...(finished ?? {}),
@@ -140,6 +149,17 @@ function BatchViewer({
   const batch = useBatchFrames(review, editor.draft)
   const wide = useMinWidth(900)
   const free = batch.free && !busy
+  const { openScreen } = useLeaveGuard()
+  useCloseTarget(
+    review.id,
+    onAcceptRemaining && onFinish
+      ? {
+          openScreen,
+          onFinish,
+          acceptRemaining: onAcceptRemaining,
+        }
+      : null
+  )
 
   function select(id: string) {
     batch.select(id)
@@ -201,8 +221,6 @@ function BatchViewer({
               selectedId={batch.selected?.id}
               selectionDisabled={!free}
               onSelect={selectDecided}
-              onAcceptRemaining={onAcceptRemaining}
-              onFinish={onFinish}
               onBusyChange={onBusyChange}
             />
           ) : undefined

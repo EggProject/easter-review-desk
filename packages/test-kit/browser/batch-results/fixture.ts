@@ -275,7 +275,15 @@ async function createBatch(
 ) {
   const id = await uploadBatch(request, url, bundle)
   return {
-    open: async (options?: { approveInitial?: number }) => {
+    id,
+    apiUrl: url,
+    publish: async (event: unknown) => {
+      const response = await request.post(`${webUrl}/event-feed/publish`, {
+        data: event,
+      })
+      expect(response.ok(), await response.text()).toBe(true)
+    },
+    open: async (options?: { approveInitial?: number; peers?: number }) => {
       if (options?.approveInitial) {
         for (const frame of bundle.frames.slice(0, options.approveInitial)) {
           const response = await request.patch(
@@ -288,13 +296,18 @@ async function createBatch(
       for (const prefix of ["api", "fixture"]) {
         await page.route(`${webUrl}/${prefix}/**`, async (route) => {
           const target = new URL(route.request().url())
+          if (target.pathname === "/api/events") {
+            await route.continue()
+            return
+          }
           const response = await route.fetch({
             url: `${url}${target.pathname}${target.search}`,
           })
           await route.fulfill({ response })
         })
       }
-      await page.goto(`${webUrl}/?review=${encodeURIComponent(id)}`)
+      const peers = options?.peers ? `&peers=${String(options.peers)}` : ""
+      await page.goto(`${webUrl}/?review=${encodeURIComponent(id)}${peers}`)
       await page.waitForSelector("[data-batch-detail] [data-frame-id]", {
         timeout: 15000,
       })

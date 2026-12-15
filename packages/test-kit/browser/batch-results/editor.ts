@@ -120,6 +120,14 @@ export async function insideViewport(locator: Locator) {
   ).toBe(true)
 }
 
+export async function reopenFreshSeries(page: Page) {
+  const loads = page.locator("[data-fixture-load]")
+  const previous = await loads.getAttribute("data-fixture-load")
+  await page.getByRole("button", { name: /Megnyitás/ }).click()
+  await expect(loads).not.toHaveAttribute("data-fixture-load", previous ?? "")
+  await expect(editor(page).frame).toBeVisible()
+}
+
 export async function clickWithMouse(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded()
   const box = await target.boundingBox()

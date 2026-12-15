@@ -44,7 +44,13 @@
       "color": "Zöld",
       "shape": "Kör",
       "markNote": "A Mentés gomb mobilon lelóg.",
-      "wholeNote": "A mezők közti köz mobilon túl nagy."
+      "wholeNote": "A mezők közti köz mobilon túl nagy.",
+      "rect": {
+        "x": 0.15,
+        "y": 0.5,
+        "w": 0.7,
+        "h": 0.3
+      }
     },
     "sorozatRendbenKerdes": {
       "markNote": "A Leírás mező túl széles.",

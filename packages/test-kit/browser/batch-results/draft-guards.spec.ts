@@ -5,6 +5,7 @@ import {
   drag,
   editor,
   overlayGeometry,
+  reopenFreshSeries,
   saveMark,
   saveNote,
 } from "./editor.ts"
@@ -540,14 +541,15 @@ test("navigates after pending close succeeds when the reviewer returned to the s
     await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
 
     await page.getByRole("button", { name: "Várakozók" }).click()
-    await page.getByRole("button", { name: /Megnyitás/ }).click()
-    await expect(ui.frame).toBeVisible()
+    await reopenFreshSeries(page)
     await expect(ui.close).toBeDisabled()
   } finally {
     releaseFinish?.()
   }
 
-  await expect(page.getByLabel("Útvonal")).toContainText("Várakozók")
+  await expect(
+    page.getByLabel("Útvonal").locator("[data-slot='breadcrumb-page']")
+  ).toHaveText("Várakozók")
   await expect(ui.frame).toHaveCount(0)
   await expect(
     page.locator('[data-slot="toast"]').getByText("Döntés rögzítve")
@@ -555,6 +557,100 @@ test("navigates after pending close succeeds when the reviewer returned to the s
   await expect
     .poll(async () => (await batch.read()).decisions.length)
     .toBe(1)
+})
+
+test("navigates after pending close succeeds when the decision event arrives before the response", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 26, peers: 2 })
+  const ui = editor(page)
+
+  let finishFetched: (() => void) | undefined
+  const finishProcessed = new Promise<void>((resolve) => {
+    finishFetched = resolve
+  })
+  let releaseFinish: (() => void) | undefined
+  const finishGate = new Promise<void>((resolve) => {
+    releaseFinish = resolve
+  })
+  let savedDecision: unknown
+
+  await page.route(
+    "**/api/reviews/*/frames/finish",
+    async (route) => {
+      const path = new URL(route.request().url()).pathname
+      const response = await route.fetch({ url: `${batch.apiUrl}${path}` })
+      savedDecision = await response.json()
+      finishFetched?.()
+      await finishGate
+      await route.fulfill({ response, json: savedDecision })
+    },
+    { times: 1 }
+  )
+
+  try {
+    await ui.close.click()
+    await finishProcessed
+    await batch.publish({ kind: "decision", decision: savedDecision })
+
+    await expect(ui.close).toHaveCount(0)
+    await expect(ui.ok).toHaveCount(0)
+    await expect(page.getByText("Elfogadva", { exact: true })).toBeVisible()
+    await expect(ui.frame).toBeVisible()
+    await expect(
+      page.getByLabel("Útvonal").locator("[data-slot='breadcrumb-page']")
+    ).toHaveText("Admin oldalak: 13 oldal két szélességben")
+  } finally {
+    releaseFinish?.()
+  }
+
+  await expect(
+    page.locator('[data-slot="toast"]').getByText("Döntés rögzítve")
+  ).toBeVisible()
+  // The order captured at Close keeps the next waiting neighbour as the destination.
+  await expect(page.locator('[data-fixture-peer="peer-2"]')).toBeVisible()
+  await expect(ui.frame).toHaveCount(0)
+  await expect
+    .poll(async () => (await batch.read()).decisions.length)
+    .toBe(1)
+})
+
+test("removes picture editing controls when a mounted series receives a decision update", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 26 })
+  const ui = editor(page)
+  const activeId = await ui.frame.getAttribute("data-frame-id")
+  await expect(ui.ok).toBeVisible()
+  await expect(ui.change).toBeVisible()
+  await expect(ui.whole).toBeVisible()
+
+  await batch.publish({
+    kind: "decision",
+    decision: {
+      id: "D-0001",
+      reviewId: batch.id,
+      reviewTitle: "Admin oldalak: 13 oldal két szélességben",
+      issueKey: "SHOP-104",
+      sessionId: "s-w22",
+      outcome: "accepted",
+      optionLabel: "26 rendben, 0 változtatás kell",
+      note: "",
+      at: "2026-12-11T15:30:00.000Z",
+    },
+  })
+
+  await expect(ui.ok).toHaveCount(0)
+  await expect(ui.change).toHaveCount(0)
+  await expect(ui.whole).toHaveCount(0)
+  await expect(ui.close).toHaveCount(0)
+  await expect(ui.frame).toHaveAttribute("data-frame-id", activeId ?? "")
+  await expect(page.getByText("Elfogadva", { exact: true })).toBeVisible()
+  await expect(
+    page.getByText("26 rendben, 0 változtatás kell", { exact: true })
+  ).toBeVisible()
 })
 
 test("allows leaving during pending close without a dialog and shows red error toast on current screen on refusal", async ({
@@ -629,6 +725,15 @@ test("allows leaving during pending bulk approval without a dialog and finishes 
     releasePatch = resolve
   })
   let patchRequests = 0
+  const patchStatuses: number[] = []
+  page.on("response", (response) => {
+    if (
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname.includes("/frames/")
+    ) {
+      patchStatuses.push(response.status())
+    }
+  })
 
   await page.route("**/api/reviews/*/frames/*", async (route) => {
     if (route.request().method() !== "PATCH") {
@@ -660,11 +765,19 @@ test("allows leaving during pending bulk approval without a dialog and finishes 
     releasePatch?.()
   }
 
-  // Reopening the series observes the client finishing the background save: Close stays
-  // disabled while the pending entry is held and the saved verdicts show once it is released.
+  // The background save completes while the destination stays the current page.
+  await expect.poll(() => patchStatuses).toEqual([200, 200])
+  expect(
+    (await batch.read()).frames.filter((frame) => frame.verdict === "ok")
+  ).toHaveLength(26)
+  await expect(
+    page.getByLabel("Útvonal").locator("[data-slot='breadcrumb-page']")
+  ).toHaveText("Döntések")
+  await expect(ui.frame).toHaveCount(0)
+
+  // Reopening the series shows the saved verdicts and the unlocked controls.
   await page.getByRole("button", { name: "Várakozók" }).click()
-  await page.getByRole("button", { name: /Megnyitás/ }).click()
-  await expect(ui.frame).toBeVisible()
+  await reopenFreshSeries(page)
   await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
   await expect(ui.close).toBeEnabled()
   await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
@@ -724,8 +837,7 @@ test("applies saved bulk approvals to a series reopened before the held answer a
 
     // Reopen the same series while the first write is still held: the editor loads the pre-save state.
     await page.getByRole("button", { name: "Várakozók" }).click()
-    await page.getByRole("button", { name: /Megnyitás/ }).click()
-    await expect(ui.frame).toBeVisible()
+    await reopenFreshSeries(page)
     await expect(page.getByText("2 kép vár átnézésre")).toBeVisible()
     await expect(ui.close).toBeDisabled()
   } finally {

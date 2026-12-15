@@ -1,8 +1,8 @@
-export const main = `import { useEffect, useRef, useState } from "react"
+export const main = `import { useEffect, useMemo, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { Batch } from "@easter-review-desk-mcp/contract/domain/review"
+import { Batch, Review } from "@easter-review-desk-mcp/contract/domain/review"
 import { AppProviders } from "@/App"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -61,10 +61,43 @@ async function fetchBatchReview(id: string) {
   return toBatchReview(await response.json())
 }
 
-function FixtureShell({ initialReview }: { initialReview: BatchReview }) {
+function peerReview(id: string, createdAt: string) {
+  return Schema.decodeUnknownSync(Review)({
+    id,
+    kind: "text",
+    title: "Másik tétel " + id,
+    question: "Rendben van?",
+    issueKey: "SHOP-104",
+    sessionId: "s-w22",
+    page: "Admin oldalak",
+    tags: [],
+    status: "waiting-user",
+    createdAt,
+    rounds: [],
+    options: [],
+    markers: [],
+    comments: [],
+    before: { label: "Előtte", text: "a" },
+    after: { label: "Utána", text: "b" },
+  })
+}
+
+function FixtureShell({
+  initialReview,
+  peerIds,
+}: {
+  initialReview: BatchReview
+  peerIds: string[]
+}) {
   const { state } = useDesk()
   const [loaded, setLoaded] = useState({ review: initialReview, loadKey: 0 })
   const [loading, setLoading] = useState(false)
+  const [synced, setSynced] = useState(false)
+  const syncedReview = state.reviews.find(
+    (item) => item.id === initialReview.id
+  )
+  if (!synced && syncedReview !== undefined && syncedReview !== initialReview)
+    setSynced(true)
   const wasInbox = useRef(false)
   const screenName = state.screen.name
   const screenReviewId =
@@ -73,6 +106,10 @@ function FixtureShell({ initialReview }: { initialReview: BatchReview }) {
   useEffect(() => {
     if (screenName !== "review") {
       wasInbox.current = true
+      return
+    }
+    if (screenReviewId && peerIds.includes(screenReviewId)) {
+      wasInbox.current = false
       return
     }
     if (!wasInbox.current || !screenReviewId) return
@@ -97,23 +134,41 @@ function FixtureShell({ initialReview }: { initialReview: BatchReview }) {
   const deskReview = state.reviews.find(
     (item) => item.id === loaded.review.id && item.kind === "batch"
   )
-  const currentReview: BatchReview =
-    deskReview &&
-    deskReview.kind === "batch" &&
-    deskReview.comments.length > loaded.review.comments.length
-      ? { ...loaded.review, comments: deskReview.comments }
-      : loaded.review
+  const currentReview: BatchReview = useMemo(() => {
+    if (!deskReview || deskReview.kind !== "batch") return loaded.review
+    const closedInDesk = deskReview.status !== "waiting-user"
+    const decisionId = closedInDesk
+      ? deskReview.decisionId
+      : loaded.review.decisionId
+    return {
+      ...loaded.review,
+      status: closedInDesk ? deskReview.status : loaded.review.status,
+      ...(decisionId === undefined ? {} : { decisionId }),
+      rounds: closedInDesk ? deskReview.rounds : loaded.review.rounds,
+      comments:
+        deskReview.comments.length > loaded.review.comments.length
+          ? deskReview.comments
+          : loaded.review.comments,
+    }
+  }, [deskReview, loaded.review])
 
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset className="h-dvh min-w-0">
         <ScrollArea className="h-full">
-          <div className="relative flex min-h-full flex-col">
+          <div
+            className="relative flex min-h-full flex-col"
+            data-fixture-load={String(loaded.loadKey)}
+          >
             <AppHeader />
             {screenName === "inbox" ? (
               <InboxScreen />
-            ) : !loading && screenReviewId === loaded.review.id ? (
+            ) : screenReviewId && peerIds.includes(screenReviewId) ? (
+              <p data-fixture-peer={screenReviewId}>
+                Másik tétel: {screenReviewId}
+              </p>
+            ) : synced && !loading && screenReviewId === loaded.review.id ? (
               <BatchScreen
                 key={String(loaded.loadKey)}
                 review={currentReview}
@@ -131,11 +186,31 @@ async function mount() {
   const id = new URLSearchParams(location.search).get("review")
   if (!root || !id) throw new Error("Missing batch fixture input")
   const { review, decisions } = await fetchBatchReview(id)
+  const peerCount = Number(new URLSearchParams(location.search).get("peers") ?? "0")
+  const peers = Array.from({ length: peerCount }, (_, index) =>
+    peerReview(
+      "peer-" + String(index + 1),
+      "2026-12-11T15:" + String(10 + index * 10).padStart(2, "0") + ":00.000Z"
+    )
+  )
+  const reviews = [...peers, review]
+  const registered = await fetch("/event-feed/desk", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      reviews,
+      decisions,
+      submissions: [],
+      sessions: [],
+      issues: [],
+    }),
+  })
+  if (!registered.ok) throw new Error("Could not register the desk state")
   createRoot(root).render(
     <ThemeProvider>
       <DeskProvider
         initialState={{
-          reviews: [review],
+          reviews,
           decisions,
           sessions: [],
           submissions: [],
@@ -146,7 +221,10 @@ async function mount() {
       >
         <AppProviders>
           <LeaveGuardProvider>
-            <FixtureShell initialReview={review} />
+            <FixtureShell
+              initialReview={review}
+              peerIds={peers.map((peer) => peer.id)}
+            />
           </LeaveGuardProvider>
         </AppProviders>
       </DeskProvider>

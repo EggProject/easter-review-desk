@@ -4,7 +4,6 @@ import { mkdtemp, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { startStaticServer } from "../../src/browser/static-server.ts"
 import { main } from "./fixture-entry.ts"
 
 const web = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
@@ -62,5 +61,77 @@ execFileSync(
   { cwd: web, stdio: ["ignore", 2, 2] }
 )
 
-const server = await startStaticServer(dist)
-console.log(JSON.stringify({ url: server.url }))
+const encoder = new TextEncoder()
+const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
+let deskState: unknown
+const contentTypes: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+}
+
+function encodeEvent(payload: unknown) {
+  return encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)
+}
+
+function broadcast(payload: unknown) {
+  const chunk = encodeEvent(payload)
+  for (const stream of streams) {
+    try {
+      stream.enqueue(chunk)
+    } catch {
+      streams.delete(stream)
+    }
+  }
+}
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  idleTimeout: 0,
+  async fetch(request) {
+    const url = new URL(request.url)
+    if (url.pathname === "/api/events" && request.method === "GET") {
+      let controller: ReadableStreamDefaultController<Uint8Array> | undefined
+      const stream = new ReadableStream<Uint8Array>({
+        start(current) {
+          controller = current
+          streams.add(current)
+          if (deskState !== undefined) {
+            current.enqueue(encodeEvent({ kind: "snapshot", state: deskState }))
+          }
+        },
+        cancel() {
+          if (controller) streams.delete(controller)
+        },
+      })
+      return new Response(stream, {
+        headers: { "content-type": "text/event-stream", "cache-control": "no-cache" },
+      })
+    }
+    if (url.pathname === "/event-feed/desk" && request.method === "POST") {
+      const state: unknown = await request.json()
+      deskState = state
+      return new Response(null, { status: 204 })
+    }
+    if (url.pathname === "/event-feed/publish" && request.method === "POST") {
+      const event: unknown = await request.json()
+      broadcast(event)
+      return new Response(null, { status: 204 })
+    }
+    const relative =
+      url.pathname === "/"
+        ? "index.html"
+        : decodeURIComponent(url.pathname.slice(1))
+    if (relative.split("/").includes("..")) {
+      return new Response(null, { status: 404 })
+    }
+    const file = Bun.file(join(dist, relative))
+    if (!(await file.exists())) return new Response(null, { status: 404 })
+    const extension = relative.slice(relative.lastIndexOf("."))
+    return new Response(file, {
+      headers: { "content-type": contentTypes[extension] ?? file.type },
+    })
+  },
+})
+console.log(JSON.stringify({ url: server.url.origin }))

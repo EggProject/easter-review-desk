@@ -209,11 +209,18 @@ test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independe
       marker.author === "user"
   )
   expect(storedMarkers).toHaveLength(1)
-  expect(storedMarkers[0]).toMatchObject({
+  const [storedEllipse] = storedMarkers
+  if (!storedEllipse) throw new Error("Missing saved ellipse mark")
+  expect(storedEllipse).toMatchObject({
     note: golden.scenes.sorozatAtnezett.markNote,
     color: "green",
     shape: "ellipse",
   })
+  const ellipseRect = golden.scenes.sorozatAtnezett.rect
+  expect(storedEllipse.x).toBeCloseTo(ellipseRect.x, 3)
+  expect(storedEllipse.y).toBeCloseTo(ellipseRect.y, 3)
+  expect(storedEllipse.w).toBeCloseTo(ellipseRect.w, 3)
+  expect(storedEllipse.h).toBeCloseTo(ellipseRect.h, 3)
 
   await page.screenshot({
     path: testInfo.outputPath("sorozat-atnezett.png"),
@@ -258,6 +265,9 @@ test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note prese
     .click()
   await page.getByRole("button", { name: "Teljes képernyő", exact: true }).click()
   await scrollCardAndAncestorsToTop(ui.picture)
+  await expect(
+    page.getByRole("button", { name: /Kilépés a teljes képernyőből/ })
+  ).toBeVisible()
 
   await expect(
     ui.detail.getByText(golden.scenes.sorozatRendbenKerdes.markNote, {
