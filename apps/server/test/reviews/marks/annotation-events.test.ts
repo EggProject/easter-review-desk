@@ -15,7 +15,7 @@ it.effect("publishes one committed review with its marks and comment and skips r
     const { reviewId, round } = yield* upload(request, form(textItem), "annotation target")
     const next = yield* openFrames(request)
     expect((yield* next).kind).toBe("snapshot")
-    const mark = { ...Struct.omit(textMark, ["author"]), n: 4 }
+    const mark = { ...Struct.omit(textMark, ["author", "x", "y", "w", "h"]), n: 4 }
     const path = `${reviewId}/annotation`
     const refused = yield* send(request, path, "POST", { round, marks: [mark, mark] })
     expect(refused.status).toBe(409)

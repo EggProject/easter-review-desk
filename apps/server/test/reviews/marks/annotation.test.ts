@@ -14,8 +14,14 @@ import { readFixtureState } from "./state.ts"
 import { inMarkStore } from "./store.ts"
 
 const imageMark = { ...region, kind: "single", sideId: "a", width: 390, n: 4, note: " Itt nézd. " } as const
-const text = { ...Struct.omit(textMark, ["author"]), n: 4 }
+const text = { ...Struct.omit(textMark, ["author", "x", "y", "w", "h"]), n: 4 }
+const video = { kind: "video", n: 1, note: "Inspect this frame.", time: 2 } as const
 const decode = Schema.decodeUnknownSync(AnnotationResponse)
+
+const videoForm = () => {
+  const src = "card.mp4"
+  return form({ ...base, kind: "video", src }, [src, new Blob(["recording fixture"], { type: "video/mp4" })])
+}
 
 const imageReview = Effect.fnUntraced(function* (request: Effect.Success<ReturnType<typeof webMarks>>) {
   const picture = new Blob([yield* imageBytes], { type: "image/png" })
@@ -44,13 +50,31 @@ it.effect.each([
     expect(yield* stored(folder, reviewId)).toStrictEqual(before)
   })))
 
+it.effect.each([
+  { kind: "text", mark: text, fixture: () => form(textItem) },
+  { kind: "video", mark: video, fixture: videoForm },
+])("refuses a region on an agent $kind mark without saving the annotation", ({ kind, mark, fixture }) =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const { reviewId, round } = yield* upload(request, fixture(), `${kind} review`)
+    const before = yield* stored(folder, reviewId)
+    const response = yield* send(request, `${reviewId}/annotation`, "POST", {
+      round, marks: [{ ...mark, ...region }], comment: "This must not be saved.",
+    })
+    expect(response.status).toBe(400)
+    const problem = Schema.decodeUnknownSync(HttpApiError.BadRequestProblem)(yield* json(response))
+    expect(problem.detail).toContain('["marks"][0]["x"]')
+    expect(problem.detail).toContain(`A ${kind} mark has no region field`)
+    expect(yield* stored(folder, reviewId)).toStrictEqual(before)
+  })))
+
 it.effect("saves the next decision-maker mark after the largest agent number", () =>
   inMarkStore((folder) => Effect.gen(function* () {
     const request = yield* webMarks(folder)
     const { reviewId, round } = yield* upload(request, form(textItem), "text review")
     const n = Number.MAX_SAFE_INTEGER - 1
     const response = yield* send(request, `${reviewId}/annotation`, "POST", {
-      round, marks: [{ ...text, ...region, n }],
+      round, marks: [{ ...text, n }],
     })
     expect(response.status).toBe(200)
     const agent = decode(yield* json(response)).marks[0]
@@ -63,12 +87,9 @@ it.effect("saves the next decision-maker mark after the largest agent number", (
 it.effect("stores an agent video timestamp with a zero region", () =>
   inMarkStore((folder) => Effect.gen(function* () {
     const request = yield* webMarks(folder)
-    const src = "card.mp4"
-    const { reviewId, round } = yield* upload(request, form(
-      { ...base, kind: "video", src }, [src, new Blob(["recording fixture"], { type: "video/mp4" })],
-    ), "video review")
+    const { reviewId, round } = yield* upload(request, videoForm(), "video review")
     const response = yield* send(request, `${reviewId}/annotation`, "POST", {
-      round, marks: [{ kind: "video", n: 1, note: "Inspect this frame.", time: 2 }],
+      round, marks: [video],
     })
     expect(response.status).toBe(200)
     const { marks } = decode(yield* json(response))

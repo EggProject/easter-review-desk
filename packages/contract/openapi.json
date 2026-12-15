@@ -10549,6 +10549,16 @@
                         {
                           "anyOf": [
                             {
+                              "properties": {
+                                "kind": {
+                                  "not": {
+                                    "enum": [
+                                      "text",
+                                      "video"
+                                    ]
+                                  }
+                                }
+                              },
                               "required": [
                                 "x",
                                 "y",
@@ -10605,7 +10615,8 @@
                                 ]
                               }
                             }
-                          ]
+                          ],
+                          "description": "A text or video mark has no region field."
                         }
                       ],
                       "properties": {

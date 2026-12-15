@@ -83,7 +83,7 @@ export const SaveMarkRequest = Schema.Struct({
 export type SaveMarkRequest = typeof SaveMarkRequest.Type
 
 const regionFields = ["x", "y", "w", "h"] as const
-const regionOptionalKinds = ["text", "video", "html"] as const
+const regionlessKinds = ["text", "video"] as const
 const AnnotationMark = Schema.Struct({
   kind: ReviewKindSchema,
   n: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER - 1 })),
@@ -93,20 +93,26 @@ const AnnotationMark = Schema.Struct({
   w: Schema.optionalKey(Marker.fields.w),
   h: Schema.optionalKey(Marker.fields.h),
 }).check(Schema.makeFilter((mark) => {
+  const present = regionFields.find((field) => mark[field] !== undefined)
+  const regionless = regionlessKinds.some((kind) => kind === mark.kind)
+  if (regionless && present !== undefined) {
+    return { path: [present], issue: `A ${mark.kind} mark has no region field` }
+  }
   const missing = regionFields.find((field) => mark[field] === undefined)
-  const isImage = !regionOptionalKinds.some((kind) => kind === mark.kind) &&
+  const isImage = !regionless && mark.kind !== "html" &&
     (mark.kind !== "variants" || mark.anchor === undefined)
-  if (missing !== undefined && (isImage || regionFields.some((field) => mark[field] !== undefined))) {
+  if (missing !== undefined && (isImage || present !== undefined)) {
     return { path: [missing], issue: "A region needs all four coordinates" }
   }
   return markTargetIssue(mark, "annotation")
 }, {
   toJsonSchema: () => ({
+    description: "A text or video mark has no region field.",
     anyOf: [
-      { required: regionFields },
+      { properties: { kind: { not: { enum: regionlessKinds } } }, required: regionFields },
       {
         anyOf: [
-          { properties: { kind: { enum: regionOptionalKinds } } },
+          { properties: { kind: { enum: [...regionlessKinds, "html"] } } },
           { properties: { kind: { const: "variants" } }, required: ["anchor"] },
         ],
         not: { anyOf: regionFields.map((field) => ({ required: [field] })) },

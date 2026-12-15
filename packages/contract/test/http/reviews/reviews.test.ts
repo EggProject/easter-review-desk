@@ -213,6 +213,19 @@ it.effect.each([0, Number.MAX_SAFE_INTEGER])("names n when an annotation number 
 }))
 
 it.effect.each([
+  { kind: "text", passage: { side: "before", start: 2, end: 8, quote: "exact!" } },
+  { kind: "video", time: 2 },
+])("names each forbidden region field on an agent $kind mark", (target) => Effect.sync(() => {
+  const mark = { ...target, n: 1, note: "Read." }
+  const request = { round: 1, marks: [mark] }
+  expect(Schema.decodeUnknownSync(AnnotationRequest)(request)).toStrictEqual(request)
+  for (const field of ["x", "y", "w", "h"]) {
+    const result = Schema.decodeUnknownResult(AnnotationRequest)({ ...request, marks: [{ ...mark, [field]: 0 }] })
+    expect(failure(result)).toContain(`["marks"][0]["${field}"]`)
+  }
+}))
+
+it.effect.each([
   { kind: "single", sideId: "a", width: 390 },
   { kind: "before-after", sideId: "b", width: 390 },
   { kind: "batch", frameId: "first" },
