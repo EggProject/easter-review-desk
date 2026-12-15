@@ -1,11 +1,23 @@
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test"
+import {
+  expect,
+  type Browser,
+  type FrameLocator,
+  type Locator,
+  type Page,
+} from "@playwright/test"
 import { Schema } from "effect"
 import { observeFrames, markNumbers } from "../frame-messages/instrumentation.ts"
 import { test } from "./fixture.ts"
 import { CART_VARIANTS } from "./samples.ts"
+
+declare global {
+  interface Window {
+    closePaintCheck?: Promise<{ dialogs: number; alerts: number }>
+  }
+}
 
 const evidenceFolder = fileURLToPath(
   new URL("../../../../docs/evidence/issue-56/", import.meta.url)
@@ -77,6 +89,59 @@ async function markIntersectsVisibleFrame(document: Locator, number: string) {
   }, number)
 }
 
+async function assertEnlargedClosesOnFirstPaint(
+  page: Page,
+  browser: Browser,
+  triggerLabel: string,
+  draftInput: Locator,
+  typed: string
+): Promise<void> {
+  expect(page.context().browser()).not.toBe(browser)
+  const nativeDialogs: string[] = []
+  page.on("dialog", (nativeDialog) => {
+    nativeDialogs.push(`${nativeDialog.type()}: ${nativeDialog.message()}`)
+    void nativeDialog.dismiss().catch(() => undefined)
+  })
+
+  await draftInput.fill(typed)
+  await page.getByRole("button", { name: triggerLabel }).click()
+  const enlarged = dialog(page)
+  await expect(enlarged).toBeVisible()
+
+  const closeButton = enlarged.getByRole("button", { name: "Bezárás" })
+  await closeButton.evaluate((button) => {
+    window.closePaintCheck = new Promise<{ dialogs: number; alerts: number }>(
+      (resolve) => {
+        button.addEventListener(
+          "click",
+          () => {
+            requestAnimationFrame(() => {
+              resolve({
+                dialogs: document.querySelectorAll(
+                  '[data-slot="dialog-content"]'
+                ).length,
+                alerts: document.querySelectorAll('[role="alertdialog"]').length,
+              })
+            })
+          },
+          { once: true, capture: true }
+        )
+      }
+    )
+  })
+
+  await closeButton.click()
+  const firstPaint = await page.evaluate(() => {
+    const check = window.closePaintCheck
+    if (!check) throw new Error("Missing close paint check")
+    return check
+  })
+
+  expect(nativeDialogs).toEqual([])
+  expect(firstPaint).toEqual({ dialogs: 0, alerts: 0 })
+  await expect(draftInput).toHaveValue(typed)
+}
+
 test.beforeAll(async () => {
   await mkdir(evidenceFolder, { recursive: true })
 })
@@ -88,7 +153,6 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
   await observeFrames(page)
   await fixture.open()
 
-  const loadedUrls: string[] = []
   for (const variant of CART_VARIANTS) {
     const card = variantCard(page, variant.label)
     await expect(card).toBeVisible()
@@ -107,15 +171,18 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
     const { frame } = await waitForFrameReady(iframe)
     const expectedUrl = fixture.bundleUrl(variant.id)
     await expect(iframe).toHaveAttribute("src", expectedUrl)
-    expect(new URL(expectedUrl).origin).toBe(fixture.htmlOrigin)
-    expect(new URL(expectedUrl).origin).not.toBe(fixture.deskOrigin)
-    loadedUrls.push(expectedUrl)
+    await expect
+      .poll(() =>
+        frame
+          .locator("body")
+          .evaluate((element) => element.ownerDocument.location.href)
+      )
+      .toBe(expectedUrl)
 
     await expect(iframe).toHaveAttribute("tabindex", "-1")
     await expect(iframe).toHaveCSS("pointer-events", "none")
     await expect(frame.locator("body")).toHaveClass(new RegExp(variant.layout))
   }
-  expect(new Set(loadedUrls).size).toBe(3)
 
   await expect(page.getByRole("button", { name: "Jelölés rajzolása" })).toHaveCount(0)
   await expect(page.getByRole("textbox", { name: /Mit látsz itt/ })).toHaveCount(0)
@@ -214,29 +281,18 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
   await drawToggle.click()
   await expect(drawToggle).toHaveAttribute("aria-pressed", "false")
 
-  // Switch to A in the dialog to confirm read-only mark display, then back to B.
-  await enlarged
-    .getByRole("group", { name: "Változatok" })
-    .getByRole("button", { name: CART_VARIANTS[0].label })
-    .click()
-  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
-  await expect
-    .poll(() => markNumbers(aEnlarged.frame.locator("html")))
-    .toEqual(["1"])
-  await expect(
-    enlarged
-      .getByRole("region", { name: "Jelölések" })
-      .getByRole("listitem")
-      .filter({
-        hasText: "Nézd meg az összesítő helyét a terméklista jobb oldalán.",
-      })
-  ).toBeVisible()
-
-  await enlarged
-    .getByRole("group", { name: "Változatok" })
-    .getByRole("button", { name: CART_VARIANTS[1].label })
-    .click()
+  // Verify the initial enlarged B frame source and cart at 390 px before switching variants.
   const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const expectedBUrl = fixture.bundleUrl("b")
+  await expect(bEnlarged.iframe).toHaveAttribute("src", expectedBUrl)
+  await expect
+    .poll(() =>
+      bEnlarged.frame
+        .locator("body")
+        .evaluate((element) => element.ownerDocument.location.href)
+    )
+    .toBe(expectedBUrl)
+  await expect(bEnlarged.frame.locator("body")).toHaveClass(/summary-below/)
   await expect(
     enlarged.getByRole("region", { name: "Jelölések" })
   ).toContainText("Nincs jelölés")
@@ -276,6 +332,25 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
     "6 980 Ft"
   )
   await expect(bEnlarged.frame.locator("[data-total]")).toHaveText("21 460 Ft")
+
+  // Switch to A in the dialog after verifying B to confirm read-only mark display.
+  await enlarged
+    .getByRole("group", { name: "Változatok" })
+    .getByRole("button", { name: CART_VARIANTS[0].label })
+    .click()
+  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  await expect(aEnlarged.iframe).toHaveAttribute("src", fixture.bundleUrl("a"))
+  await expect
+    .poll(() => markNumbers(aEnlarged.frame.locator("html")))
+    .toEqual(["1"])
+  await expect(
+    enlarged
+      .getByRole("region", { name: "Jelölések" })
+      .getByRole("listitem")
+      .filter({
+        hasText: "Nézd meg az összesítő helyét a terméklista jobb oldalán.",
+      })
+  ).toBeVisible()
 })
 
 test("selects B into the shared draft with zero writes on Ezt választom, then records optionId b on the real decision panel", async ({
@@ -293,7 +368,6 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
 
   await enlarged.getByRole("button", { name: "Ezt választom" }).click()
   await expect(enlarged).toHaveCount(0)
-  expect(fixture.writes).toEqual([])
 
   await expect(
     page.getByRole("button", { name: `${CART_VARIANTS[1].label}: Kiválasztva` })
@@ -301,12 +375,13 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
   await expect(
     page.getByRole("radio", { name: new RegExp(CART_VARIANTS[1].label) })
   ).toBeChecked()
+  expect(fixture.writes).toEqual([])
 
+  const decisionPath = `/api/reviews/${encodeURIComponent(fixture.reviewId)}/decisions`
   const decideResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
-      new URL(response.url()).pathname ===
-        `/api/reviews/${encodeURIComponent(fixture.reviewId)}/decisions`
+      new URL(response.url()).pathname === decisionPath
   )
   await page.getByRole("button", { name: "Elfogadom", exact: true }).click()
   const response = await decideResponse
@@ -317,6 +392,7 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
   expect(readback.decision.outcome).toBe("accepted")
   expect(readback.decision.optionId).toBe("b")
   expect(readback.decision.optionLabel).toBe("Összesítő a sorok alatt")
+  expect(fixture.writes).toEqual([`POST ${decisionPath}`])
 
   // Reloading from the server snapshot confirms the decided state and option label in the UI.
   await fixture.open()
@@ -325,53 +401,48 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
   await expect(
     page.getByRole("button", { name: `${CART_VARIANTS[1].label}: Ezt választom` })
   ).toBeDisabled()
+  expect(fixture.writes).toEqual([`POST ${decisionPath}`])
 })
 
-test("closes the enlarged HTML dialog immediately over a half-written decision note without confirmation and preserves the text", async ({
-  page,
-  fixture,
-}) => {
-  await fixture.open()
-  const note = page.getByRole("textbox", {
-    name: "Megjegyzés vagy kért változtatás",
+test.describe("isolated close checks", () => {
+  test.use({ isolatedBrowser: true })
+
+  test("closes the enlarged HTML dialog immediately over a half-written decision note without confirmation and preserves the text", async ({
+    page,
+    browser,
+    fixture,
+  }) => {
+    await fixture.open()
+    const note = page.getByRole("textbox", {
+      name: "Megjegyzés vagy kért változtatás",
+    })
+    await assertEnlargedClosesOnFirstPaint(
+      page,
+      browser,
+      `${CART_VARIANTS[1].label} nagyítása`,
+      note,
+      "Ez a döntési megjegyzés félig kész."
+    )
   })
-  const typed = "Ez a döntési megjegyzés félig kész."
-  await note.fill(typed)
 
-  await page
-    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
-    .click()
-  const enlarged = dialog(page)
-  await expect(enlarged).toBeVisible()
-
-  await enlarged.getByRole("button", { name: "Bezárás" }).click()
-  await expect(enlarged).toHaveCount(0)
-  await expect(page.getByRole("alertdialog")).toHaveCount(0)
-  await expect(note).toHaveValue(typed)
-})
-
-test("closes the enlarged HTML dialog immediately over a half-written comment without confirmation and preserves the text", async ({
-  page,
-  fixture,
-}) => {
-  await fixture.open()
-  await page.getByRole("tab", { name: /Megjegyzések/ }).click()
-  const comment = page.getByRole("textbox", {
-    name: "Új megjegyzés az egész tételhez",
+  test("closes the enlarged HTML dialog immediately over a half-written comment without confirmation and preserves the text", async ({
+    page,
+    browser,
+    fixture,
+  }) => {
+    await fixture.open()
+    await page.getByRole("tab", { name: /Megjegyzések/ }).click()
+    const comment = page.getByRole("textbox", {
+      name: "Új megjegyzés az egész tételhez",
+    })
+    await assertEnlargedClosesOnFirstPaint(
+      page,
+      browser,
+      `${CART_VARIANTS[1].label} nagyítása`,
+      comment,
+      "Ez a hozzászólás félig kész."
+    )
   })
-  const typed = "Ez a hozzászólás félig kész."
-  await comment.fill(typed)
-
-  await page
-    .getByRole("button", { name: `${CART_VARIANTS[1].label} nagyítása` })
-    .click()
-  const enlarged = dialog(page)
-  await expect(enlarged).toBeVisible()
-
-  await enlarged.getByRole("button", { name: "Bezárás" }).click()
-  await expect(enlarged).toHaveCount(0)
-  await expect(page.getByRole("alertdialog")).toHaveCount(0)
-  await expect(comment).toHaveValue(typed)
 })
 
 test("opens the enlarged variant bundle in a new tab at the HTML origin and rejects invalid entry URLs", async ({

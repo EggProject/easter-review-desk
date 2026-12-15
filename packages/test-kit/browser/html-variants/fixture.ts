@@ -13,15 +13,54 @@ const decodeService = Schema.decodeUnknownSync(
 
 export interface HtmlVariantsFixture {
   readonly reviewId: string
-  readonly htmlOrigin: string
-  readonly deskOrigin: string
   open(options?: { entry?: "invalid" }): Promise<void>
   bundleUrl(optionId: "a" | "b" | "c"): string
   readReview(): Promise<unknown>
   readonly writes: string[]
 }
 
-export const test = base.extend<{ fixture: HtmlVariantsFixture }>({
+export const test = base.extend<{
+  fixture: HtmlVariantsFixture
+  isolatedBrowser: boolean
+}>({
+  isolatedBrowser: [false, { option: true }],
+  context: async (
+    {
+      context,
+      isolatedBrowser,
+      playwright,
+      launchOptions,
+      headless,
+      viewport,
+      deviceScaleFactor,
+      colorScheme,
+      locale,
+      timezoneId,
+    },
+    use
+  ) => {
+    if (!isolatedBrowser) {
+      await use(context)
+      return
+    }
+    const isolatedBrowserInstance = await playwright.chromium.launch({
+      ...launchOptions,
+      headless,
+    })
+    const isolatedContext = await isolatedBrowserInstance.newContext({
+      viewport,
+      deviceScaleFactor,
+      colorScheme,
+      locale,
+      timezoneId,
+    })
+    try {
+      await use(isolatedContext)
+    } finally {
+      await isolatedContext.close()
+      await isolatedBrowserInstance.close()
+    }
+  },
   fixture: async ({ page, request }, use) => {
     const service = await startService(
       "packages/test-kit/browser/html-variants/serve.ts"
@@ -68,8 +107,6 @@ export const test = base.extend<{ fixture: HtmlVariantsFixture }>({
 
       await use({
         reviewId,
-        htmlOrigin,
-        deskOrigin,
         open: async (options) => {
           const params = new URLSearchParams({ review: reviewId })
           if (options?.entry) params.set("entry", options.entry)
