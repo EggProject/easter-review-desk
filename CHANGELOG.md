@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.16.0...v0.17.0) (2026-12-15)
+
+
+### Features
+
+* **server:** return saved submissions in the desk snapshot ([#189](https://github.com/EggProject/easter-review-desk-mcp/issues/189)) ([23092c0](https://github.com/EggProject/easter-review-desk-mcp/commit/23092c03bcd70a9385f1fd5eb0cea49b8bcb9a20))
+
 ## [0.16.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.15.0...v0.16.0) (2026-12-15)
 
 
