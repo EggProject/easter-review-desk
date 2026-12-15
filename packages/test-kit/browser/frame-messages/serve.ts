@@ -143,11 +143,12 @@ try {
     throw new Error(`Failed HTML upload: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`)
   }
   const { reviewId } = uploadResult
-  const snapshotResponse = await fetch(new URL(`/api/reviews/${encodeURIComponent(reviewId)}`, desk))
-  if (!snapshotResponse.ok) throw new Error("Missing uploaded review snapshot")
-  const review: unknown = await snapshotResponse.json()
-  const snapshot = { reviews: [review], decisions: [], submissions: [], sessions: [], issues: [] }
-  const event = `event: message\ndata: ${JSON.stringify({ kind: "snapshot", state: snapshot })}\n\n`
+  async function readReview(id: string): Promise<unknown> {
+    const response = await fetch(new URL(`/api/reviews/${encodeURIComponent(id)}`, desk))
+    if (!response.ok) throw new Error("Missing uploaded review snapshot")
+    return response.json()
+  }
+  const snapshot = { reviews: [await readReview(reviewId)], decisions: [], submissions: [], sessions: [], issues: [] }
 
   const index = Bun.file(join(outDir, "index.html"))
   deskServer = Bun.serve({
@@ -155,10 +156,21 @@ try {
     port: 0,
     routes: {
       "/": { GET: () => new Response(index) },
-      "/review": { POST: () => upload() },
+      "/review": { POST: async () => {
+        const response = await upload()
+        if (response.ok) {
+          const result: unknown = await response.clone().json()
+          if (!isUploadResult(result)) throw new Error("Invalid HTML upload result")
+          snapshot.reviews.push(await readReview(result.reviewId))
+        }
+        return response
+      } },
       "/round": { POST: () => upload(reviewId) },
       "/api/events": {
-        GET: () => new Response(event, { headers: { "content-type": "text/event-stream" } }),
+        GET: () => {
+          const event = `event: message\ndata: ${JSON.stringify({ kind: "snapshot", state: snapshot })}\n\n`
+          return new Response(event, { headers: { "content-type": "text/event-stream" } })
+        },
       },
       ...(await fileRoutes(join(outDir, "assets"), "/assets")),
     },

@@ -1,4 +1,4 @@
-export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
@@ -18,9 +18,30 @@ declare global {
   }
 }
 
-function FixtureScreen({ children }: { children: ReactNode }) {
+function FixtureScreen({ decided, reportDraft }: {
+  decided: boolean
+  reportDraft: (draft: HtmlDraft | undefined) => void
+}) {
   const { state } = useDesk()
-  return state.screen.name === "review" ? children : <output data-testid="fixture-screen">{state.screen.name}</output>
+  const { screen } = state
+  if (screen.name !== "review") return <output data-testid="fixture-screen">{screen.name}</output>
+  const review = state.reviews.find(({ id }) => id === screen.reviewId)
+  if (review?.kind !== "html") return null
+  const shared = location.search === "?shared"
+  const displayed = shared ? {
+    ...review,
+    markers: review.markers.map((marker) => marker.sideId === "b"
+      ? { ...marker, htmlPage: "old/index.html", width: 392 }
+      : { ...marker, width: 391 }),
+  } : decided ? { ...review, status: "decided" as const } : review
+  const entry = (path: string) => ({
+    path, url: new URL(\`/html/\${review.id}/1/\${path}\`, htmlOrigin).href,
+  })
+  return (
+    <ReviewHtmlScreen review={displayed} htmlOrigin={htmlOrigin}
+      entries={{ a: entry("old/index.html"), b: entry(shared ? "old/index.html" : "new/index.html") }}
+      onDraftChange={reportDraft} />
+  )
 }
 
 export function FixtureRoot() {
@@ -48,26 +69,12 @@ export function FixtureRoot() {
   useEffect(() => readInitialSnapshot((snapshot) => setState(deskStateFromSnapshot(snapshot, ""))), [])
   const review = state?.reviews[0]
   if (!state || review?.kind !== "html") return null
-  const shared = location.search === "?shared"
-  const displayed = shared ? {
-    ...review,
-    markers: review.markers.map((marker) => marker.sideId === "b"
-      ? { ...marker, htmlPage: "old/index.html", width: 392 }
-      : { ...marker, width: 391 }),
-  } : decided ? { ...review, status: "decided" as const } : review
-  const entry = (path: string) => ({
-    path, url: new URL(\`/html/\${review.id}/1/\${path}\`, htmlOrigin).href,
-  })
   return (
     <DeskProvider initialState={{ ...state, screen: { name: "review", reviewId: review.id } }}>
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
-            <FixtureScreen>
-              <ReviewHtmlScreen review={displayed} htmlOrigin={htmlOrigin}
-                entries={{ a: entry("old/index.html"), b: entry(shared ? "old/index.html" : "new/index.html") }}
-                onDraftChange={reportDraft} />
-            </FixtureScreen>
+            <FixtureScreen decided={decided} reportDraft={reportDraft} />
             <output hidden data-testid="received-draft" data-commit={observed.commit}>{JSON.stringify(observed.draft ?? null)}</output>
           </LeaveGuardProvider>
         </Toaster>

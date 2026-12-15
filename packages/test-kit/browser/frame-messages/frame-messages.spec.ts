@@ -848,3 +848,27 @@ test("keeps the same document without another ready on a synthetic persisted pag
   expect(await aDoc.evaluate(() => window.frameTrace?.pageshows)).toEqual([false, true])
   expect(await readyCount()).toBe(before)
 })
+
+test("cancels drawing from the width control after switching reviews", async ({ page, fixture }) => {
+  const nextEntry = await fixture.upload("review")
+  await fixture.open()
+  const { iframe } = pane(page, "a")
+  await expect(iframe).toHaveAttribute("src", fixture.bundleUrl("old/index.html"))
+  await expect(page.getByRole("button", { name: "Következő váró" })).toBeEnabled()
+  await page.keyboard.press("]")
+  await expect(iframe).toHaveAttribute("src", nextEntry)
+
+  const toggle = page.getByRole("button", { name: "Jelölés rajzolása" })
+  const width = page.getByRole("button", { name: "390 px", exact: true })
+  await toggle.click()
+  await width.click()
+  await expect(width).toBeFocused()
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await page.keyboard.press("Escape")
+
+  await expect(iframe).toHaveAttribute("src", nextEntry)
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(page.getByTestId("fixture-screen")).toHaveText("inbox")
+})

@@ -189,12 +189,12 @@ export function ReviewHtmlScreen({
 }) {
   return (
     <ReviewFrame
+      key={`${review.id}/${String(review.rounds.at(-1)?.n)}`}
       review={review}
       lowerPanel
       panel={panel ?? <ReviewSidePanel review={review} />}
     >
       <HtmlViewer
-        key={`${review.id}/${String(review.rounds.at(-1)?.n)}`}
         review={review}
         htmlOrigin={htmlOrigin}
         entries={entries}
