@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.30.0...v0.30.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **server:** keep the archive extraction test inside its budget ([#240](https://github.com/EggProject/easter-review-desk-mcp/issues/240)) ([a405c5b](https://github.com/EggProject/easter-review-desk-mcp/commit/a405c5b74c2a35e673f3c463ff27a2e75b22a191))
+
 ## [0.30.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.29.0...v0.30.0) (2026-12-15)
 
 
