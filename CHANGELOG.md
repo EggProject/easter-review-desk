@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.25.0...v0.25.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **contract:** point the diagram references at their rules ([#222](https://github.com/EggProject/easter-review-desk-mcp/issues/222)) ([5f5cfbd](https://github.com/EggProject/easter-review-desk-mcp/commit/5f5cfbd5446893cec595f8ad8ea4e0574d0207ce))
+
 ## [0.25.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.24.0...v0.25.0) (2026-12-15)
 
 
