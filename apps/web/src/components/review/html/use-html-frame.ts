@@ -168,14 +168,6 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         }
         return
       }
-      if ((token === active?.token || token === pending?.binding.token) &&
-        typeof event.data === "object" && event.data !== null &&
-        "desk" in event.data && event.data.desk === "frame-unload") {
-        retired.add(token)
-        buffered = undefined
-        reset()
-        return
-      }
       const message = parseFrameMessage(event.data, active?.token ?? token)
       if (!message) return
       if (!active) {

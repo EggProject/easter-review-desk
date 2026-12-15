@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { pane, test } from "./fixture.ts"
-import { deskReady, markNumbers, observeFrames, redrawCount, releaseWidthReport, sendFrameMessage, sendFrameMessages } from "./instrumentation.ts"
+import { commit, deskReady, markNumbers, observeFrames, redrawCount, releaseWidthReport, sendFrameMessage, sendFrameMessages } from "./instrumentation.ts"
 
 const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-57/", import.meta.url))
 test.use({ viewport: { width: 1400, height: 1300 }, deviceScaleFactor: 1, colorScheme: "light" })
@@ -33,19 +33,6 @@ async function reveals(document: Locator) {
   return document.evaluate((element) => element.ownerDocument.defaultView?.frameTrace?.messages
     .filter((message) => typeof message === "object" && message !== null &&
       "desk" in message && message.desk === "reveal") ?? [])
-}
-
-async function commit(page: Page) {
-  const output = page.getByTestId("received-draft")
-  const baseline = await output.getAttribute("data-commit")
-  await page.evaluate(() => {
-    if (!window.fixtureCommit) throw new Error("Missing fixture commit hook")
-    window.fixtureCommit()
-  })
-  await expect(output).not.toHaveAttribute("data-commit", baseline ?? "")
-  const marker = await output.getAttribute("data-commit")
-  if (marker === null) throw new Error("Missing commit marker")
-  return marker
 }
 
 async function outlineMatches(document: Locator, badge: string, selector: string) {
@@ -242,6 +229,28 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
   await expect(b.rows.getByText("Most nem látszik")).toBeVisible()
   await sendFrameMessage(page, bDoc, { ...status, width: measured }, ++sequence)
   await check({ desk: "draft-cancel", token }, "null")
+})
+
+test("answers a frame probe only when the browser itself delivered it", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await fixture.open()
+  const aDoc = pane(page, "a").frame.locator("html")
+  await expect.poll(() => markNumbers(aDoc)).toEqual(["1"])
+  const challenge = "f".repeat(32)
+  const before = await deskReady(page, "a")
+  await aDoc.evaluate((element, forged) => {
+    const frame = element.ownerDocument.defaultView
+    const deskOrigin = frame?.frameTrace?.sender
+    if (!frame || !deskOrigin) throw new Error("Missing frame response")
+    frame.dispatchEvent(new MessageEvent("message", {
+      data: { desk: "frame-probe", challenge: forged }, origin: deskOrigin, source: frame.parent,
+    }))
+  }, challenge)
+  // A message sent after the forged event reaches the desk after any answer to it.
+  await sendFrameMessage(page, aDoc, { desk: "marker" }, 1)
+  expect(await page.evaluate((forged) => window.deskTrace?.some(({ data }) =>
+    typeof data === "object" && data !== null && "token" in data && data.token === forged), challenge)).toBe(false)
+  expect(await deskReady(page, "a")).toEqual(before)
 })
 
 test("answers only the second frame with its exact saved marks after a widthless ready", async ({ page, fixture }) => {

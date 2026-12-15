@@ -24,9 +24,6 @@ if (script instanceof HTMLScriptElement) {
         deskWindow.postMessage(ready, deskOrigin)
       }
     }, { capture: true })
-    window.addEventListener("pagehide", (event) => {
-      if (event.isTrusted) deskWindow.postMessage({ desk: "frame-unload", token: frameSignal }, deskOrigin)
-    }, { capture: true })
     window.addEventListener("pageshow", (event) => {
       if (event.isTrusted && event.persisted) reload()
     }, { capture: true })

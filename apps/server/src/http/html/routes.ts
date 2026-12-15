@@ -22,7 +22,11 @@ export const htmlRoutes = (folder: string, deskAddress: URL) => {
     const body = yield* request.text.pipe(
       // The request body is bounded before the JSON parser reads it.
       Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(frameReceiptLimit)),
-      Effect.catchTag("HttpServerError", () => Effect.succeed(undefined)),
+      // Only the size rejection is a refused receipt; any other read failure is a server error.
+      Effect.catchIf(
+        (error) => error.reason._tag === "RequestParseError" && error.reason.reason === "BodyTooLarge",
+        () => Effect.succeed(undefined),
+      ),
     )
     const binding = body === undefined ? undefined : verify(body)
     const valid = binding?._tag === "Some" &&

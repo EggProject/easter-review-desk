@@ -35,6 +35,14 @@ describe("frame message acceptance", () => {
     })
   })
 
+  it("accepts only a trusted event from the pane with the sandboxed null origin", () => {
+    const event = { source: pane, origin: "null", isTrusted: true }
+    expect(fromFrame(event, pane)).toBe(true)
+    expect(fromFrame({ ...event, isTrusted: false }, pane)).toBe(false)
+    expect(fromFrame({ ...event, origin: "https://example.test" }, pane)).toBe(false)
+    expect(fromFrame(event, undefined)).toBe(false)
+  })
+
   it("rejects a wrong window, signal, and unknown kind", () => {
     expect(receive(draft, {})).toBeUndefined()
     expect(receive({ ...draft, token: "b".repeat(32) })).toBeUndefined()

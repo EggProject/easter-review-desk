@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 
 type FrameTrace = {
   layer?: ShadowRoot
@@ -6,12 +6,14 @@ type FrameTrace = {
   releases: string[]
   redraws: number
   sender?: string
+  pageshows: boolean[]
 }
 
 declare global {
   interface Window {
     frameTrace?: FrameTrace
     deskTrace?: { side: string | undefined; data: unknown }[]
+    deskPageshows?: boolean[]
     fixtureCommit?: () => void
     frameStatusRelease?: () => void
   }
@@ -22,6 +24,9 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
     if (window === window.top) {
       const messages: NonNullable<Window["deskTrace"]> = []
       window.deskTrace = messages
+      const pageshows: boolean[] = []
+      window.deskPageshows = pageshows
+      window.addEventListener("pageshow", (event) => { pageshows.push(event.persisted) })
       window.addEventListener("message", (event: MessageEvent<unknown>) => {
         const frame = Array.from(document.querySelectorAll("iframe"))
           .find((iframe) => iframe.contentWindow === event.source)
@@ -29,7 +34,8 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
       })
       return
     }
-    const trace: FrameTrace = { messages: [], releases: [], redraws: 0 }
+    const trace: FrameTrace = { messages: [], releases: [], redraws: 0, pageshows: [] }
+    window.addEventListener("pageshow", (event) => { trace.pageshows.push(event.persisted) })
     window.frameTrace = trace
     const attachShadow: unknown = Object.getOwnPropertyDescriptor(Element.prototype, "attachShadow")?.value
     Element.prototype.attachShadow = function (options) {
@@ -126,4 +132,17 @@ export async function sendFrameMessage(
   page: Page, document: Locator, message: Record<string, unknown>, sequence: number,
 ) {
   await sendFrameMessages(page, document, [{ ...message, sequence }])
+}
+
+export async function commit(page: Page) {
+  const output = page.getByTestId("received-draft")
+  const baseline = await output.getAttribute("data-commit")
+  await page.evaluate(() => {
+    if (!window.fixtureCommit) throw new Error("Missing fixture commit hook")
+    window.fixtureCommit()
+  })
+  await expect(output).not.toHaveAttribute("data-commit", baseline ?? "")
+  const marker = await output.getAttribute("data-commit")
+  if (marker === null) throw new Error("Missing commit marker")
+  return marker
 }
