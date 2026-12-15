@@ -16,7 +16,7 @@ const SideText = Schema.Struct({ label: Schema.String, text: Schema.String })
 
 export const ReviewTarget = Schema.Struct({
   kind: ReviewKindSchema,
-  rounds: Schema.Array(Schema.Struct({ n: Schema.Int })),
+  rounds: Schema.NonEmptyArray(Schema.Struct({ n: Schema.Int })),
   before: Schema.optionalKey(Schema.NullOr(SideText)),
   after: Schema.optionalKey(Schema.NullOr(SideText)),
 })
@@ -99,10 +99,8 @@ function htmlRequest(review: ReviewTarget, marker: InputMark): AnnotationMark {
   }
 }
 
-function imageRequest(review: ReviewTarget, marker: InputMark): AnnotationMark {
+function imageRequest(review: { kind: "before-after" | "spec-vs-result" | "reference-vs-ours" | "single" }, marker: InputMark): AnnotationMark {
   const mark = expectMark(decodeSideImage(marker), marker, review.kind)
-  if (review.kind === "html" || review.kind === "text" || review.kind === "video" ||
-    review.kind === "variants" || review.kind === "batch") return mismatch(marker, review.kind)
   return {
     kind: review.kind,
     n: mark.n,
@@ -137,6 +135,6 @@ export function annotationMark(review: ReviewTarget, marker: InputMark): Annotat
     case "spec-vs-result":
     case "reference-vs-ours":
     case "single":
-      return imageRequest(review, marker)
+      return imageRequest({ kind: review.kind }, marker)
   }
 }
