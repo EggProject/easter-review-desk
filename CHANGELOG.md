@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.28.0...v0.29.0) (2026-12-15)
+
+
+### Features
+
+* **web:** notify new arrivals and keep the reviewer's window ([#43](https://github.com/EggProject/easter-review-desk-mcp/issues/43)) ([9136b69](https://github.com/EggProject/easter-review-desk-mcp/commit/9136b69dcbc1d1f897126aad6662547f3aa9835d))
+
+
+### Bug Fixes
+
+* **web:** keep the preview, prove the deadline and the error text ([#43](https://github.com/EggProject/easter-review-desk-mcp/issues/43)) ([e127b90](https://github.com/EggProject/easter-review-desk-mcp/commit/e127b9054e0edfc21f826aa35feeb3f2fe8760d5))
+* **web:** prove the permission click and every arrival path ([#43](https://github.com/EggProject/easter-review-desk-mcp/issues/43)) ([beaba21](https://github.com/EggProject/easter-review-desk-mcp/commit/beaba21924bbd768bdd72018d9ffd74e0c4ee037))
+* **web:** record the notify button as the sidebar deviation ([#43](https://github.com/EggProject/easter-review-desk-mcp/issues/43)) ([6d4118f](https://github.com/EggProject/easter-review-desk-mcp/commit/6d4118f70d5f6dad756a08997a860dee4729d7f2))
+
 ## [0.28.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.27.2...v0.28.0) (2026-12-15)
 
 
