@@ -7,7 +7,7 @@ import { cartSubmission } from "../../../../server/test/submissions/cart.ts"
 
 export const targets = { session_id: "worker-27", issue: "SHOP-101" }
 export const savedTargets = { sessionId: targets.session_id, issueKey: targets.issue }
-export const cartNote = "A kosár ikon."
+const cartNote = "A kosár ikon."
 
 export const seedSubmissions = Effect.fnUntraced(function* (folder: string, controls: boolean) {
   const { marks: [first, second] } = yield* Effect.promise(cartSubmission)
