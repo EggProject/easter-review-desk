@@ -1,14 +1,18 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
+import { Array as Arr } from "effect"
+import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import { useBatchDetail } from "@/components/review/batch/batch-detail"
 import { BatchToolbar, FrameGrid } from "@/components/review/batch/batch-parts"
+import { BatchDecision } from "@/components/review/batch/batch-result"
 import {
   useBatchFrames,
   type BatchEditorDraft,
 } from "@/components/review/batch/use-batch-frames"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMaximized } from "@/components/review/review-maximized"
+import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
@@ -44,25 +48,94 @@ export function BatchScreen({
 }
 
 function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: ReactNode }) {
-  const editor = useBatchDetail(review)
-  return <BatchViewer review={editor.review} editor={editor} panel={panel} />
+  const [override, setOverride] = useState({ source: review, review })
+  const [busy, setBusy] = useState(false)
+  const activeSource = override.source === review ? override.review : review
+  const editor = useBatchDetail(activeSource)
+
+  if (override.source !== review) {
+    const sameContent =
+      override.source.id === review.id &&
+      override.source.frames === review.frames &&
+      override.source.markers === review.markers
+    setOverride({
+      source: review,
+      review: sameContent
+        ? {
+            ...editor.review,
+            status: review.status,
+            decisionId: review.decisionId,
+            comments: review.comments,
+          }
+        : review,
+    })
+  }
+
+  function handleAcceptRemaining(updated: Frame[]) {
+    const byId = new Map(updated.map((frame) => [frame.id, frame]))
+    const next: BatchReview = {
+      ...editor.review,
+      frames: Arr.map(editor.review.frames, (frame) => byId.get(frame.id) ?? frame),
+    }
+    setOverride((current) => ({ ...current, review: next }))
+  }
+
+  function handleFinish(decision: Decision) {
+    const next: BatchReview = {
+      ...editor.review,
+      status: decision.outcome === "accepted" ? "decided" : "waiting-agent",
+      decisionId: decision.id,
+    }
+    setOverride((current) => ({ ...current, review: next }))
+  }
+
+  return (
+    <BatchViewer
+      review={editor.review}
+      editor={editor}
+      panel={panel}
+      busy={busy}
+      onAcceptRemaining={handleAcceptRemaining}
+      onFinish={handleFinish}
+      onBusyChange={setBusy}
+    />
+  )
 }
 
-function BatchViewer({ review, editor, panel }: {
+function BatchViewer({
+  review,
+  editor,
+  panel,
+  busy = false,
+  onAcceptRemaining,
+  onFinish,
+  onBusyChange,
+}: {
   review: BatchReview
   editor: BatchEditorPlace
   panel?: ReactNode
+  busy?: boolean
+  onAcceptRemaining?: (frames: Frame[]) => void
+  onFinish?: (decision: Decision) => void
+  onBusyChange?: (busy: boolean) => void
 }) {
   const focus = useRef<HTMLDivElement>(null)
   const batch = useBatchFrames(review, editor.draft)
   const wide = useMinWidth(900)
+  const free = batch.free && !busy
 
   function select(id: string) {
     batch.select(id)
     focus.current?.focus()
   }
+  function selectDecided(frame: Frame) {
+    if (!free) return
+    if (!batch.frames.some((visible) => visible.id === frame.id))
+      batch.setWidth("all")
+    select(frame.id)
+  }
   function move(offset: number) {
-    if (!batch.selected || !batch.free) return
+    if (!batch.selected || !free) return
     const index = batch.list.findIndex(
       (frame) => frame.id === batch.selected?.id
     )
@@ -77,11 +150,31 @@ function BatchViewer({ review, editor, panel }: {
       move(-1)
     },
   })
+  const sidePanel =
+    panel ?? (
+      <ReviewSidePanel
+        review={review}
+        decisionSlot={
+          batch.waiting && onAcceptRemaining && onFinish ? (
+            <BatchDecision
+              review={review}
+              selectedId={batch.selected?.id}
+              selectionDisabled={!free}
+              onSelect={selectDecided}
+              onAcceptRemaining={onAcceptRemaining}
+              onFinish={onFinish}
+              onBusyChange={onBusyChange}
+            />
+          ) : undefined
+        }
+      />
+    )
   return (
-    <ReviewFrame review={review} ownScroll panel={panel}>
+    <ReviewFrame review={review} ownScroll panel={sidePanel}>
       <BatchLayout
         review={review}
         batch={batch}
+        free={free}
         editor={editor}
         wide={wide}
         select={select}
@@ -94,6 +187,7 @@ function BatchViewer({ review, editor, panel }: {
 function BatchLayout({
   review,
   batch,
+  free,
   editor,
   wide,
   select,
@@ -101,6 +195,7 @@ function BatchLayout({
 }: {
   review: BatchReview
   batch: ReturnType<typeof useBatchFrames>
+  free: boolean
   editor: BatchEditorPlace
   wide: boolean
   select: (id: string) => void
@@ -135,10 +230,10 @@ function BatchLayout({
       frames={batch.list}
       selectedId={batch.selected?.id}
       onSelect={(id) => {
-        if (batch.free) select(id)
+        if (free) select(id)
       }}
       wide={wide}
-      selectionDisabled={!batch.free}
+      selectionDisabled={!free}
     />
   )
   const detail = (
@@ -176,7 +271,7 @@ function BatchLayout({
           review={review}
           width={batch.width}
           onWidth={batch.setWidth}
-          disabled={!batch.free}
+          disabled={!free}
         />
       )}
       <div

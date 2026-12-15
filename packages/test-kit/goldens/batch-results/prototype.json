@@ -1,0 +1,64 @@
+{
+  "recordedWith": "docs/prototype r-admin-batch item and batch detail controls at 1440 x 900 DPR 2",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 2
+  },
+  "reviewId": "r-admin-batch",
+  "emptyText": "Még nincs átnézett kép.",
+  "agentNote": "Nézd meg a heti oszlopdiagramot a mobil vezérlőpulton.",
+  "agentRect": {
+    "x": 0.05128205128205128,
+    "y": 0.4148936170212766,
+    "w": 0.8974358974358975,
+    "h": 0.5319148936170213
+  },
+  "controls": {
+    "returnButton": {
+      "label": "Vissza a szerkesztőbe",
+      "disabledAttr": "aria-disabled",
+      "disabledValue": "true",
+      "opacity": "0.5"
+    },
+    "remainingButton": {
+      "label": "A többi rendben",
+      "disabledAttr": "aria-disabled",
+      "disabledValue": "true",
+      "opacity": "0.5"
+    },
+    "closeButton": {
+      "label": "Lezárás",
+      "disabledAttr": "disabled",
+      "opacity": "0.5"
+    }
+  },
+  "scenes": {
+    "sorozat": {
+      "firstOpenId": "f-product-edit-390",
+      "secondOpenId": "f-product-edit-1440",
+      "markNote": "A Leírás mező túl széles.",
+      "rect": {
+        "left": "10%",
+        "top": "55%",
+        "width": "80%",
+        "height": "20%"
+      },
+      "reopenedId": "f-dashboard-390"
+    },
+    "sorozatAtnezett": {
+      "color": "Zöld",
+      "shape": "Kör",
+      "markNote": "A Mentés gomb mobilon lelóg.",
+      "wholeNote": "A mezők közti köz mobilon túl nagy."
+    },
+    "sorozatRendbenKerdes": {
+      "markNote": "A Leírás mező túl széles.",
+      "wholeNote": "A mezők közti köz mobilon túl nagy.",
+      "question": "Törlöd a kép megjegyzését és 1 jelölését?",
+      "description": "A kép „Rendben” jelzést kap. Az agent jelölései megmaradnak.",
+      "cancel": "Mégse",
+      "confirm": "Törlöm"
+    }
+  }
+}

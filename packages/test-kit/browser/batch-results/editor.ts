@@ -1,0 +1,115 @@
+import { expect, type Locator, type Page } from "@playwright/test"
+
+export const sampleRect = { x: 0.1, y: 0.55, w: 0.8, h: 0.2 }
+
+export function editor(page: Page) {
+  const detail = page.locator("[data-batch-detail]")
+  const reviewedHeading = page.getByRole("heading", {
+    name: /^Átnézett képek \(/,
+  })
+  return {
+    detail,
+    frame: detail.locator("[data-frame-id]"),
+    picture: detail.getByRole("img"),
+    mark: detail.getByRole("textbox", { name: "Mit látsz itt?" }),
+    whole: detail.getByRole("textbox", { name: "Megjegyzés az egész képhez" }),
+    save: detail.getByRole("button", { name: "Mentés", exact: true }),
+    change: detail.getByRole("button", { name: "Változtatni X" }),
+    ok: detail.getByRole("button", { name: "Rendben A" }),
+    colors: detail.getByRole("group", { name: "A jelölés színe" }),
+    verdict: detail.locator("[data-frame-id] > div:first-child [data-slot=badge]"),
+    draft: detail.locator("[data-mark-draft]"),
+    list: page.locator("[data-batch-list]"),
+    reviewedHeading,
+    reviewed: page.getByRole("region", { name: /^Átnézett képek \(/ }),
+    restOk: page.getByRole("button", { name: "A többi rendben", exact: true }),
+    close: page.getByRole("button", { name: "Lezárás", exact: true }),
+  }
+}
+
+export async function drag(
+  page: Page,
+  picture: Locator,
+  start = { x: 0.1, y: 0.55 },
+  end = { x: 0.9, y: 0.75 }
+) {
+  await expect
+    .poll(() =>
+      picture.evaluate(
+        (img) =>
+          img instanceof HTMLImageElement &&
+          img.complete &&
+          img.naturalWidth > 0
+      )
+    )
+    .toBe(true)
+  await picture.scrollIntoViewIfNeeded()
+  const bounds = await picture.boundingBox()
+  if (!bounds) throw new Error("Missing image bounds")
+  await page.mouse.move(
+    bounds.x + bounds.width * start.x,
+    bounds.y + bounds.height * start.y
+  )
+  await page.mouse.down()
+  try {
+    await page.mouse.move(
+      bounds.x + bounds.width * end.x,
+      bounds.y + bounds.height * end.y,
+      { steps: 6 }
+    )
+  } finally {
+    await page.mouse.up()
+  }
+}
+
+export async function saveMark(
+  page: Page,
+  text: string,
+  start?: { x: number; y: number },
+  end?: { x: number; y: number }
+) {
+  const ui = editor(page)
+  await ui.change.click()
+  await drag(page, ui.picture, start, end)
+  await ui.mark.fill(text)
+  await ui.save.click()
+  await expect(ui.detail).toBeFocused()
+}
+
+export async function saveNote(page: Page, text: string) {
+  const ui = editor(page)
+  await ui.whole.fill(text)
+  const save = ui.detail.getByRole("button", { name: "Megjegyzés mentése" })
+  await save.click()
+  await expect(save).toBeDisabled()
+  await expect(ui.ok).toBeEnabled()
+}
+
+export function overlayGeometry(shape: Locator) {
+  return shape.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) {
+      throw new Error("Missing marker element")
+    }
+    const { left, top, width, height } = element.style
+    return { left, top, width, height }
+  })
+}
+
+export async function scrollCardAndAncestorsToTop(locator: Locator) {
+  await locator.evaluate((element) => {
+    let current: HTMLElement | null =
+      element instanceof HTMLElement ? element : element.parentElement
+    while (current) {
+      current.scrollTop = 0
+      current.scrollLeft = 0
+      current = current.parentElement
+    }
+  })
+}
+
+export async function clickWithMouse(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded()
+  const box = await target.boundingBox()
+  if (!box) throw new Error("Missing control bounds")
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}

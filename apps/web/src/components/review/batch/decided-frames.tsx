@@ -1,0 +1,127 @@
+import { useId } from "react"
+import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Empty, EmptyDescription } from "@/components/ui/empty"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { decidedFrames, type BatchReview } from "@/lib/batch-view"
+import { Verdict } from "./batch-parts"
+
+function FrameThumbnail({ frame }: { frame: Frame }) {
+  const label = `${frame.page}, ${String(frame.shot.width)} px`
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={<button type="button" aria-label={`${label} nagyítása`} />}
+        className="block w-20 overflow-hidden rounded-sm border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <img
+          src={frame.shot.src}
+          alt=""
+          className="block max-h-24 w-full object-cover object-top"
+        />
+      </DialogTrigger>
+      <DialogContent
+        className="max-h-[90dvh] p-0 sm:max-w-4xl"
+        showCloseButton={false}
+      >
+        <ScrollArea className="max-h-[inherit] min-w-0 *:data-[slot=scroll-area-viewport]:max-h-[inherit]">
+          <div className="grid gap-4 p-4">
+            <DialogHeader className="flex-row items-center justify-between gap-3">
+              <DialogTitle>{label}</DialogTitle>
+              <DialogClose render={<Button variant="outline" />}>
+                Bezárás
+              </DialogClose>
+            </DialogHeader>
+            <img
+              src={frame.shot.src}
+              alt={label}
+              className="block h-auto w-full"
+              style={{ maxWidth: frame.shot.width }}
+            />
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Lists every rated picture under the close button so any frame can be zoomed or reopened. */
+export function DecidedFrames({
+  review,
+  selectedId,
+  selectionDisabled,
+  onSelect,
+}: {
+  review: BatchReview
+  selectedId?: string
+  selectionDisabled: boolean
+  onSelect: (frame: Frame) => void
+}) {
+  const headingId = useId()
+  const decided = decidedFrames(review)
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId}>Átnézett képek ({String(decided.length)})</h2>
+      {decided.length ? (
+        <ItemGroup role="list" aria-labelledby={headingId}>
+          {decided.map((frame) => (
+            <Item
+              role="listitem"
+              key={frame.id}
+              className="items-start"
+              size="sm"
+              variant={selectedId === frame.id ? "muted" : "outline"}
+            >
+              <ItemMedia>
+                <FrameThumbnail frame={frame} />
+              </ItemMedia>
+              <ItemContent className="min-w-24 items-start">
+                <ItemTitle>
+                  {frame.page} · {String(frame.shot.width)} px
+                </ItemTitle>
+                <Verdict frame={frame} />
+                {frame.note ? <p className="wrap-anywhere">{frame.note}</p> : null}
+              </ItemContent>
+              <ItemActions>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-current={selectedId === frame.id || undefined}
+                  aria-label={`${frame.page}, ${String(frame.shot.width)} px vissza a szerkesztőbe`}
+                  disabled={selectionDisabled}
+                  focusableWhenDisabled
+                  className="aria-disabled:opacity-50"
+                  onClick={() => {
+                    onSelect(frame)
+                  }}
+                >
+                  Vissza a szerkesztőbe
+                </Button>
+              </ItemActions>
+            </Item>
+          ))}
+        </ItemGroup>
+      ) : (
+        <Empty className="items-start p-0 text-left">
+          <EmptyDescription>Még nincs átnézett kép.</EmptyDescription>
+        </Empty>
+      )}
+    </section>
+  )
+}
