@@ -67,14 +67,14 @@ function render() {
   )
 }
 
-async function show(submission) {
+async function loadRecord(submission) {
   const hashes = await Promise.all(submission.marks.map(async ({ picture }) => {
     const response = await fetch(picture.src)
     if (!response.ok) throw new Error(`Could not read screenshot: ${response.status}`)
     const hash = await crypto.subtle.digest("SHA-256", await response.arrayBuffer())
     return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("")
   }))
-  record = { submission, hashes }
+  return { submission, hashes }
 }
 
 function connect() {
@@ -84,17 +84,11 @@ function connect() {
     pending = pending.then(async () => {
       const event = decodeLiveEvent(data)
       if (event.kind === "submission") {
-        await show(event.submission)
+        record = await loadRecord(event.submission)
         updates++
       } else if (event.kind === "snapshot") {
-        if (record !== undefined) {
-          // The shared snapshot has no submissions. Recheck the previously seen ID on disk.
-          const response = await fetch(`/probe/submission?id=${encodeURIComponent(record.submission.id)}`)
-          if (!response.ok) throw new Error(`Could not read stored submission: ${response.status}`)
-          const stored = decodeLiveEvent(`{"kind":"submission","submission":${await response.text()}}`)
-          if (stored.kind !== "submission") throw new Error("Missing stored submission")
-          await show(stored.submission)
-        }
+        const [submission] = event.state.submissions
+        record = submission === undefined ? undefined : await loadRecord(submission)
         snapshots++
       }
       render()

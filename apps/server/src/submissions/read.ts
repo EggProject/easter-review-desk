@@ -28,3 +28,12 @@ export const listSubmissions = Effect.fnUntraced(function* (
     FROM submission WHERE ${filter} ORDER BY sent_at DESC, id
   `)
 })
+
+export const readAllSubmissions = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  return submissionsFromRows(yield* sql`
+    SELECT id, page_url AS pageUrl, page_title AS pageTitle, sent_at AS sentAt,
+           marks, issue_key AS issueKey, session_id AS sessionId
+    FROM submission ORDER BY sent_at DESC, id
+  `)
+})

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { Predicate, Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
@@ -21,7 +20,6 @@ const saved = Schema.decodeUnknownSync(Schema.Struct({
   sessionId: Schema.optional(Schema.String),
 }))
 const targets = { issueKey: "SHOP-101", sessionId: "s-coord" }
-const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-62/stored-submission.png", import.meta.url))
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -74,7 +72,7 @@ test("moves a committed cart submission on SSE and confirms the same stored grou
       await expect(card.locator("figcaption")).toHaveText(marks.map(({ note }) => note))
       await expect(card.locator("code")).toHaveText(hashes)
 
-      const refused = await page.request.patch(assignment, { data: targets })
+      const refused = await page.request.patch(assignment, { data: { issueKey: "OTHER" } })
       expect(refused.status()).toBe(409)
       expect(await refused.json()).toStrictEqual({
         _tag: "SubmissionAssignmentRefused",
@@ -90,10 +88,12 @@ test("moves a committed cart submission on SSE and confirms the same stored grou
       await expect(card.locator("code")).toHaveText(hashes)
       await expect(card.getByRole("img").first()).toHaveJSProperty("naturalWidth", 390)
       expect(errors).toStrictEqual([])
-      await page.screenshot({ path: evidence })
     } finally {
-      await page.close()
-      await service.stop()
+      try {
+        await page.close()
+      } finally {
+        await service.stop()
+      }
     }
   } finally {
     await rm(folder, { recursive: true, force: true })

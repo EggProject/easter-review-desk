@@ -12,11 +12,15 @@ import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
+import { migrate } from "../../src/storage/migrator.ts"
+import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
+import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup)
 const routes = deskRoutes(api).pipe(Layer.provide([eventHandlers, postCommitHandlers]))
 
 export const openEventHttp = Effect.gen(function* () {
+  yield* migrate([tasksMigration, submissionsMigration])
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
   >()

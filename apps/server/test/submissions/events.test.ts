@@ -1,7 +1,9 @@
+import type { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, FileSystem, Layer } from "effect"
 import { SqlClient } from "effect/sql"
+import { TestClock } from "effect/testing"
 import { storeLayer } from "../../src/storage/store.ts"
 import { listSubmissions, readSubmission } from "../../src/submissions/read.ts"
 import { openFrames } from "../events/frames.ts"
@@ -84,4 +86,41 @@ it.effect("streams committed creation and assignment in order and emits no event
     // The next successful write bounds the observation without a timer.
     const sentinel = yield* savedRecord(yield* write(request, "POST", "", sample))
     expect(yield* next).toStrictEqual({ kind: "submission", submission: sentinel })
+  })))
+
+it.effect("opens fresh SSE snapshots with all saved assignments in order before and after a refusal", () =>
+  inSubmissionStore((folder) => Effect.gen(function* () {
+    const at = Date.UTC(2026, 0, 1, 10)
+    yield* TestClock.setTime(at)
+    const { request } = yield* openSubmissionHttp(folder)
+    const sample = yield* Effect.promise(cartSubmission)
+    const save = (target: typeof AssignmentRequest.Type) =>
+      Effect.flatMap(write(request, "POST", "", { ...sample, ...target }), savedRecord)
+
+    const unassigned = yield* save({})
+    const issue = yield* save({ issueKey: cartTargets.issueKey })
+    const session = yield* save({ sessionId: cartTargets.sessionId })
+    yield* TestClock.setTime(at + 1)
+    const latest = yield* save({})
+    const path = `${latest.id}/assignment`
+    const both = yield* savedRecord(yield* write(request, "PATCH", path, cartTargets))
+    expect(both).toStrictEqual({ ...latest, ...cartTargets })
+    expect(yield* listSubmissions()).toStrictEqual([unassigned])
+
+    const expected = {
+      kind: "snapshot",
+      state: {
+        reviews: [], decisions: [], sessions: [], issues: [],
+        submissions: [both, ...[unassigned, issue, session].sort((a, b) => a.id.localeCompare(b.id))],
+      },
+    }
+    const firstFrame = Effect.scoped(Effect.flatMap(openFrames(request), (next) => next))
+    expect(yield* firstFrame).toStrictEqual(expected)
+
+    yield* expectRefusal(yield* write(request, "PATCH", path, { issueKey: "OTHER" }), 409, {
+      _tag: "SubmissionAssignmentRefused",
+      reason: "already-assigned",
+      message: "The submission is already assigned.",
+    })
+    expect(yield* firstFrame).toStrictEqual(expected)
   })))

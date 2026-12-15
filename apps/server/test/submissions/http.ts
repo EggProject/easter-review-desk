@@ -15,9 +15,7 @@ import { MediaFinalizer } from "../../src/storage/media.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, MediaGroup, SubmissionsGroup)
 
-export const openSubmissionHttp = Effect.fnUntraced(function* (
-  folder: string, probe?: (request: Request) => Promise<Response> | Response,
-) {
+export const openSubmissionHttp = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | ImageService | MediaFinalizer
   >()
@@ -34,18 +32,9 @@ export const openSubmissionHttp = Effect.fnUntraced(function* (
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
-  const server = yield* Effect.acquireRelease(
-    Effect.sync(() => Bun.serve({
-      hostname: "127.0.0.1", port: 0, idleTimeout: 0,
-      fetch: (request) => new URL(request.url).pathname.startsWith("/probe/") && probe !== undefined
-        ? probe(request)
-        : web.handler(request),
-    })),
-    (running) => Effect.promise(() => running.stop(true)),
-  )
   return {
-    url: server.url.origin,
+    handler: web.handler,
     request: (path: string, init?: RequestInit) =>
-      Effect.promise((signal) => fetch(new URL(path, server.url), { ...init, signal })),
+      Effect.promise((signal) => web.handler(new Request(new URL(path, "http://localhost"), { ...init, signal }))),
   }
 })
