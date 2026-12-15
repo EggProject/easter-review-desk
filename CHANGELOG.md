@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.29.0...v0.30.0) (2026-12-15)
+
+
+### Features
+
+* **server:** allow reassigning a submission and list all of them ([#239](https://github.com/EggProject/easter-review-desk-mcp/issues/239)) ([7b31b21](https://github.com/EggProject/easter-review-desk-mcp/commit/7b31b21c99e295f840d32f035027804977beee59))
+
 ## [0.29.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.28.0...v0.29.0) (2026-12-15)
 
 
