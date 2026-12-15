@@ -25,7 +25,7 @@ it.effect("preserves an immediate comment and the result of an older task", () =
 }))
 
 it.effect("reads separate follow IDs and cancels the replacement by ID over typed HTTP", () => {
-  const api = HttpApi.make("desk").add(TasksGroup)
+  const api = HttpApi.make("review-desk").add(TasksGroup)
   const handlers = HttpApiBuilder.group(api, "tasks", (group) => group
     .handle("follow", () => Effect.succeed(Schema.decodeUnknownSync(FollowResponse)(samples.immediate)))
     .handle("read", ({ params }) => Effect.succeed(Schema.decodeUnknownSync(Task)(params.taskId === "task-1" ? samples.commentClosed : samples.secondWorking)))
@@ -45,8 +45,18 @@ it.effect("reads separate follow IDs and cancels the replacement by ID over type
 it.effect("preserves working task timing", () => Effect.sync(() => {
   const task = Schema.decodeUnknownSync(WorkingTask)(samples.working)
   expect(Schema.encodeSync(WorkingTask)(task)).toStrictEqual(samples.working)
+  expect(task.lastUpdatedAt).toBe(task.createdAt)
   expect(task.pollInterval).toBe(30000)
   expect(task.expiresAt).toBeNull()
+}))
+
+it.effect("requires a string task update time in every task state", () => Effect.sync(() => {
+  const decode = Schema.decodeUnknownSync(Task)
+  for (const task of [samples.working, samples.firstClosed, samples.stopped]) {
+    for (const lastUpdatedAt of [undefined, null, 0]) {
+      expect(() => decode({ ...task, lastUpdatedAt })).toThrow(/lastUpdatedAt/)
+    }
+  }
 }))
 
 it.effect("keeps decision, comment, withdrawal and stop results separate", () => Effect.sync(() => {

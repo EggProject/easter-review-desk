@@ -19,9 +19,9 @@ export const follow = Effect.fnUntraced(function* (reviewId: string) {
 
     const createdAt = DateTime.formatIso(yield* DateTime.now)
     const [row] = yield* sql`
-      INSERT INTO follow_task (task_id, review_id, n, title, created_at)
+      INSERT INTO follow_task (task_id, review_id, n, title, created_at, last_updated_at)
       SELECT ${reviewId} || ':' || (COALESCE(MAX(n), 0) + 1), ${reviewId},
-        COALESCE(MAX(n), 0) + 1, ${title}, ${createdAt}
+        COALESCE(MAX(n), 0) + 1, ${title}, ${createdAt}, ${createdAt}
       FROM follow_task WHERE review_id = ${reviewId}
       RETURNING *
     `

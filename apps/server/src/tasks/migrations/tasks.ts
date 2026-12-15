@@ -35,10 +35,21 @@ const createTasks = Effect.gen(function* () {
     ), json_object('optionId', option_id)) AS decision
     FROM review_decision
   `
+  yield* createTaskCloseTriggers(false)
+  yield* reopenOnOwnerMark
+})
+
+export const createTaskCloseTriggers = Effect.fnUntraced(function* (recordTime: boolean) {
+  const sql = yield* SqlClient.SqlClient
+  const eventTime = recordTime ? sql`last_updated_at = NEW.at,` : sql``
+  const withdrawalTime = recordTime ? sql`last_updated_at = NEW.withdrawn_at,` : sql``
+  const roundTime = recordTime ? sql`last_updated_at = (
+    SELECT at FROM review_round WHERE review_id = NEW.review_id AND n = NEW.n
+  ),` : sql``
   yield* sql`
     CREATE TRIGGER follow_task_on_decision AFTER INSERT ON review_decision
     BEGIN
-      UPDATE follow_task SET status = 'completed', result = json_object(
+      UPDATE follow_task SET status = 'completed', ${eventTime} result = json_object(
         'status', 'decided',
         'comments', json(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]')),
         'decision', json((SELECT decision FROM follow_decision WHERE id = NEW.id))
@@ -48,7 +59,7 @@ const createTasks = Effect.gen(function* () {
   yield* sql`
     CREATE TRIGGER follow_task_on_owner_comment AFTER INSERT ON review_comment WHEN NEW.author = 'user'
     BEGIN
-      UPDATE follow_task SET status = 'completed', result = json_object(
+      UPDATE follow_task SET status = 'completed', ${eventTime} result = json_object(
         'status', (SELECT status FROM review_lifecycle WHERE review_id = NEW.review_id),
         'comments', json((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id))
       ) WHERE review_id = NEW.review_id AND status = 'working';
@@ -57,7 +68,7 @@ const createTasks = Effect.gen(function* () {
   yield* sql`
     CREATE TRIGGER follow_task_on_withdrawal AFTER UPDATE OF status ON review_lifecycle WHEN NEW.status = 'superseded'
     BEGIN
-      UPDATE follow_task SET status = 'completed', result = json_object('status', 'withdrawn')
+      UPDATE follow_task SET status = 'completed', ${withdrawalTime} result = json_object('status', 'withdrawn')
       WHERE review_id = NEW.review_id AND status = 'working';
     END
   `
@@ -65,13 +76,12 @@ const createTasks = Effect.gen(function* () {
   yield* sql`
     CREATE TRIGGER follow_task_on_new_round AFTER INSERT ON review_intake WHEN NEW.n > 1
     BEGIN
-      UPDATE follow_task SET status = 'completed', result = json_object(
+      UPDATE follow_task SET status = 'completed', ${roundTime} result = json_object(
         'status', 'waiting-user',
         'comments', json(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]'))
       ) WHERE review_id = NEW.review_id AND status = 'working';
     END
   `
-  yield* reopenOnOwnerMark
 })
 
 export const tasksMigration = { id: 6, name: "tasks", run: createTasks }

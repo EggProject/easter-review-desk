@@ -70,7 +70,7 @@ it.effect("OA3 requires a strictly newer owner comment and ignores a later owner
       expect(result, "owner mark leaves the owner comment waiting").toMatchObject({
         status: "waiting-user", comments: [expect.anything(), expect.anything(), laterComment],
       })
-      const terminal = { ...first, status: "completed", result }
+      const terminal = { ...first, status: "completed", lastUpdatedAt: followedAt, result }
       expect(yield* client.read(first.taskId, later), "equal-time follow closes on later comment").toStrictEqual(terminal)
       yield* client.expectCancelConflict(first.taskId, later)
       expect(yield* client.read(first.taskId, later), "refusal preserves the comment result").toStrictEqual(terminal)
@@ -86,8 +86,8 @@ it.effect("OA4 r-live gives concurrent callers the same working task and commits
       ], { concurrency: "unbounded" })
       expectWorking(first, "r-live:1", followedAt, "r-live first")
       expect(second, "r-live second").toStrictEqual(first)
-      expect(rows(folder, "SELECT task_id, status FROM follow_task"), "r-live persisted row")
-        .toStrictEqual([{ task_id: "r-live:1", status: "working" }])
+      expect(rows(folder, "SELECT task_id, status, created_at, last_updated_at FROM follow_task"), "r-live persisted row")
+        .toStrictEqual([{ task_id: "r-live:1", status: "working", created_at: followedAt, last_updated_at: followedAt }])
     })))))
 
 it.effect("reads the random review-derived ID and exact working metadata after reopening the disk store seven hours later", () =>

@@ -13116,6 +13116,9 @@
                         "expiresAt": {
                           "type": "null"
                         },
+                        "lastUpdatedAt": {
+                          "type": "string"
+                        },
                         "pollInterval": {
                           "enum": [
                             30000
@@ -13140,6 +13143,7 @@
                         "taskId",
                         "title",
                         "createdAt",
+                        "lastUpdatedAt",
                         "expiresAt",
                         "pollInterval",
                         "status"
@@ -13198,6 +13202,9 @@
                         "expiresAt": {
                           "type": "null"
                         },
+                        "lastUpdatedAt": {
+                          "type": "string"
+                        },
                         "pollInterval": {
                           "enum": [
                             30000
@@ -13222,6 +13229,7 @@
                         "taskId",
                         "title",
                         "createdAt",
+                        "lastUpdatedAt",
                         "expiresAt",
                         "pollInterval",
                         "status"
@@ -13236,6 +13244,9 @@
                         },
                         "expiresAt": {
                           "type": "null"
+                        },
+                        "lastUpdatedAt": {
+                          "type": "string"
                         },
                         "pollInterval": {
                           "enum": [
@@ -13436,6 +13447,7 @@
                         "taskId",
                         "title",
                         "createdAt",
+                        "lastUpdatedAt",
                         "expiresAt",
                         "pollInterval",
                         "status",
@@ -13451,6 +13463,9 @@
                         },
                         "expiresAt": {
                           "type": "null"
+                        },
+                        "lastUpdatedAt": {
+                          "type": "string"
                         },
                         "pollInterval": {
                           "enum": [
@@ -13491,6 +13506,7 @@
                         "taskId",
                         "title",
                         "createdAt",
+                        "lastUpdatedAt",
                         "expiresAt",
                         "pollInterval",
                         "status",
@@ -13550,6 +13566,9 @@
                         "expiresAt": {
                           "type": "null"
                         },
+                        "lastUpdatedAt": {
+                          "type": "string"
+                        },
                         "pollInterval": {
                           "enum": [
                             30000
@@ -13749,6 +13768,7 @@
                         "taskId",
                         "title",
                         "createdAt",
+                        "lastUpdatedAt",
                         "expiresAt",
                         "pollInterval",
                         "status",
@@ -13764,6 +13784,9 @@
                         },
                         "expiresAt": {
                           "type": "null"
+                        },
+                        "lastUpdatedAt": {
+                          "type": "string"
                         },
                         "pollInterval": {
                           "enum": [
@@ -13804,6 +13827,7 @@
                         "taskId",
                         "title",
                         "createdAt",
+                        "lastUpdatedAt",
                         "expiresAt",
                         "pollInterval",
                         "status",

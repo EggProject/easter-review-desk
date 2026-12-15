@@ -55,7 +55,7 @@ export const taskClient = (origin: string) => {
 }
 
 export const working = (taskId: string, createdAt: string) => ({
-  taskId, title: textItem.title, createdAt, expiresAt: null, pollInterval: 30000, status: "working",
+  taskId, title: textItem.title, createdAt, lastUpdatedAt: createdAt, expiresAt: null, pollInterval: 30000, status: "working",
 } as const satisfies typeof WorkingTask.Type)
 
 export const expectWorking = (actual: unknown, taskId: string, at: string, label: string) => {

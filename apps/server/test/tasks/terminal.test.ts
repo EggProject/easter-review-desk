@@ -23,7 +23,7 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
       }
       expect(yield* client.decide(id, answeredAt, note, outcome), outcome).toStrictEqual(decision)
       const result = { status: "decided", comments: [], decision }
-      const terminal = { ...task, status: "completed", result }
+      const terminal = { ...task, status: "completed", lastUpdatedAt: answeredAt, result }
       expect(yield* client.follow(id, actedAt), `${outcome} immediate`).toStrictEqual(result)
       expect(yield* client.read(task.taskId, actedAt), `${outcome} completed`).toStrictEqual(terminal)
       yield* client.expectCancelConflict(task.taskId, actedAt)
@@ -61,9 +61,10 @@ it.effect("completes withdrawal with the exact withdrawn result and retains it a
       yield* client.send(sentAt, id)
       const task = expectWorking(yield* client.follow(id, sentAt), "r-withdraw:1", sentAt, id)
       const reason = "The item was withdrawn."
-      expect(yield* client.post(`${reviewPath(id)}/withdrawal`, answeredAt, { reason }), id)
+      const withdrawnAt = "2026-01-03T10:01:00.123Z"
+      expect(yield* client.post(`${reviewPath(id)}/withdrawal`, withdrawnAt, { reason }), id)
         .toStrictEqual({ reviewId: id, status: "superseded", reason })
-      const terminal = { ...task, status: "completed", result: { status: "withdrawn" } }
+      const terminal = { ...task, status: "completed", lastUpdatedAt: withdrawnAt, result: { status: "withdrawn" } }
       expect(yield* client.read(task.taskId, actedAt), id).toStrictEqual(terminal)
       expect(yield* client.follow(id, actedAt), `${id} follow after withdrawal`).toStrictEqual(terminal.result)
       return terminal

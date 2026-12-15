@@ -21,10 +21,10 @@ it.effect.each(branches)("%s retains both exact task IDs and their independent r
       const first = expectWorking(yield* client.follow(id, sentAt), `${id}:1`, sentAt, id)
 
       const golden = id === "r-comment"
-        ? { ...first, status: "completed", result: { status: "waiting-user", comments: [ownerComment(id)] } }
+        ? { ...first, status: "completed", lastUpdatedAt: answeredAt, result: { status: "waiting-user", comments: [ownerComment(id)] } }
         : id === "r-stop"
-          ? { ...first, status: "cancelled", result: { status: "stopped" } }
-          : { ...first, status: "completed", result: roundGolden }
+          ? { ...first, status: "cancelled", lastUpdatedAt: answeredAt, result: { status: "stopped" } }
+          : { ...first, status: "completed", lastUpdatedAt: actedAt, result: roundGolden }
       switch (id) {
         case "r-comment":
           expect(yield* client.comment(id, "user", question, answeredAt), id).toStrictEqual(ownerComment(id))
@@ -72,7 +72,7 @@ it.effect.each(branches)("%s retains both exact task IDs and their independent r
     expect(yield* client.review(id, later), `${id} decision linked to current round`)
       .toMatchObject({ decisionId: "D-0001", decision, status: "decided", comments })
     expect(yield* client.read(second.taskId, later), `${id} second completed independently`).toStrictEqual({
-      ...second, status: "completed", result: { status: "decided", comments, decision },
+      ...second, status: "completed", lastUpdatedAt: later, result: { status: "decided", comments, decision },
     })
     expect(yield* client.read(golden.taskId, later), `${id} old terminal result stays fixed`).toStrictEqual(golden)
   })))

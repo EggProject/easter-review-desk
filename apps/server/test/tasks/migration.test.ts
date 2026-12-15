@@ -1,0 +1,34 @@
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { SqlClient } from "effect/sql"
+import { migrate } from "../../src/storage/migrator.ts"
+import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
+import { openBatchStore } from "../reviews/batch/store.ts"
+import { actedAt, later, sentAt, taskClient, working } from "./client.ts"
+import { rows } from "./database.ts"
+import { startTaskProcess } from "./process.ts"
+
+it.effect("backfills existing closed and working tasks from creation when opening an old store", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const id = "r-legacy"
+    const closed = { ...working(`${id}:1`, sentAt), status: "cancelled", result: { status: "stopped" } }
+    const live = working(`${id}:2`, actedAt)
+    yield* openBatchStore(folder, Effect.gen(function* () {
+      yield* migrate([tasksMigration])
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`INSERT INTO review_identity (id) VALUES (${id})`
+      yield* sql`
+        INSERT INTO follow_task (task_id, review_id, n, title, created_at, status, result) VALUES
+          (${closed.taskId}, ${id}, 1, ${closed.title}, ${closed.createdAt}, 'cancelled', ${JSON.stringify(closed.result)}),
+          (${live.taskId}, ${id}, 2, ${live.title}, ${live.createdAt}, 'working', NULL)
+      `
+    }))
+    expect(rows(folder, "SELECT name FROM pragma_table_info('follow_task') WHERE name = 'last_updated_at'")).toStrictEqual([])
+    const client = taskClient(yield* startTaskProcess(folder))
+    expect(yield* client.read(closed.taskId, later)).toStrictEqual(closed)
+    expect(yield* client.read(live.taskId, later)).toStrictEqual(live)
+    expect(rows(folder, "SELECT last_updated_at FROM follow_task ORDER BY n"))
+      .toStrictEqual([{ last_updated_at: sentAt }, { last_updated_at: actedAt }])
+  })))
