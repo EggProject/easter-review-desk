@@ -147,7 +147,7 @@ export function VariantHtml({
           variant="outline"
           pressed={picking}
           disabled={!canDraw}
-          onPressedChange={changeDrawing}
+          onPressedChange={(pressed) => { changeDrawing(pressed, pane.id) }}
         >
           Jelölés rajzolása
         </Toggle>
