@@ -107,7 +107,13 @@ it.live("annotates a video mark at 2 seconds on round 1", () =>
     expect(snapshot.markers[0]).toMatchObject({ n: 3, author: "agent", note: "Itt indul.", time: 2 })
   })))
 
-it.live("annotates an HTML mark with the #row-apron selector and original note on round 1", () =>
+const htmlRegion = { x: 0, y: 0.25, w: 1, h: 0.5 }
+const htmlRegions = [
+  { area: "the supplied region", region: htmlRegion, expectedRegion: htmlRegion },
+  { area: "the whole element", region: {}, expectedRegion: { x: 0, y: 0, w: 1, h: 1 } },
+]
+
+it.live.each(htmlRegions)("annotates an HTML state at width 390 on $area", ({ region, expectedRegion }) =>
   withChangesServer(({ request, address, folder }) => Effect.gen(function* () {
     yield* uploadHtml(request, folder, "review-mark")
     yield* Effect.promise(() => withStdio(address, async (call) => {
@@ -115,7 +121,7 @@ it.live("annotates an HTML mark with the #row-apron selector and original note o
         review_id: "review-mark",
         markers: [{
           n: 4, note: "Itt nézd a gombot.", sideId: "a", width: 390,
-          anchor: { selector: "#row-apron" }, color: "purple", x: 0, y: 0.25, w: 1, h: 0.5,
+          anchor: { selector: "#row-apron" }, color: "purple", ...region,
         }],
       }))).toStrictEqual({ content: [{ type: "text", text: "Jelölés mentve." }] })
     }))
@@ -125,11 +131,10 @@ it.live("annotates an HTML mark with the #row-apron selector and original note o
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
-      n: 4, author: "agent", note: "Itt nézd a gombot.", sideId: "a",
-      anchor: { selector: "#row-apron", text: "" }, color: "purple", x: 0, y: 0, w: 1, h: 1,
+      n: 4, author: "agent", note: "Itt nézd a gombot.", sideId: "a", width: 390,
+      anchor: { selector: "#row-apron", text: "" }, color: "purple", ...expectedRegion,
     })
     expect(snapshot.markers[0]).not.toHaveProperty("picture")
-    expect(snapshot.markers[0]).not.toHaveProperty("width")
   })))
 
 it.live("saves a comment-only annotation with its exact text and no mark or new round", () =>
@@ -148,7 +153,7 @@ it.live("saves a comment-only annotation with its exact text and no mark or new 
     expect(snapshot.comments[0]).toMatchObject({ author: "agent", text: "Miért került lejjebb?" })
   })))
 
-it.live("names the second HTML variants option when both options share the same selector", () =>
+it.live.each(htmlRegions)("targets $area on the second HTML option with the shared selector", ({ region, expectedRegion }) =>
   withChangesServer(({ request, address, folder }) => Effect.gen(function* () {
     const markup = Buffer.from('<button id="row-apron">Kosár</button>')
     const archive = yield* zipFile(folder, [
@@ -170,7 +175,7 @@ it.live("names the second HTML variants option when both options share the same 
     yield* uploadAs(request, "review-variants", meta, (value) => form(value, ["options.zip", archive]))
     const mark = {
       n: 4, note: "Itt nézd a gombot.", optionId: "second",
-      anchor: { selector: "#row-apron" }, color: "purple", x: 0, y: 0.25, w: 1, h: 0.5,
+      anchor: { selector: "#row-apron" }, color: "purple", ...region,
     }
     yield* Effect.promise(() => withStdio(address, async (call) => {
       expect(result(await call("review_annotate", {
@@ -184,7 +189,7 @@ it.live("names the second HTML variants option when both options share the same 
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
       n: mark.n, optionId: "second", note: mark.note, anchor: { selector: "#row-apron", text: "" },
-      color: mark.color, x: 0, y: 0, w: 1, h: 1,
+      color: mark.color, ...expectedRegion,
     })
     expect(snapshot.markers[0]).not.toHaveProperty("picture")
     expect(snapshot.markers[0]).not.toHaveProperty("width")

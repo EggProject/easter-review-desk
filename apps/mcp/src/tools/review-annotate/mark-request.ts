@@ -57,7 +57,8 @@ function variantRequest(review: ReviewTarget, marker: InputMark): AnnotationMark
     kind: "variants",
     n: mark.n,
     optionId: mark.optionId,
-    ...("anchor" in mark ? { anchor: { selector: mark.anchor.selector, text: "" } } : area(mark)),
+    ...("anchor" in mark ? { anchor: { selector: mark.anchor.selector, text: "" } } : {}),
+    ...("x" in mark ? area(mark) : {}),
     note: mark.note,
     ...colorField(mark),
   }
@@ -90,6 +91,8 @@ function htmlRequest(review: ReviewTarget, marker: InputMark): AnnotationMark {
     kind: "html",
     n: mark.n,
     sideId: mark.sideId,
+    width: mark.width,
+    ...("x" in mark ? area(mark) : {}),
     note: mark.note,
     ...colorField(mark),
     anchor: { selector: mark.anchor.selector, text: "" },
