@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "wxt build",
-    "test": "vitest run --isolate --reporter=verbose test/capture test/live/capture",
+    "test": "vitest run --isolate --reporter=verbose test/capture test/live/capture test/live/submit",
     "extension:install-check": "bun run scripts/install-in-chrome/index.ts",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"

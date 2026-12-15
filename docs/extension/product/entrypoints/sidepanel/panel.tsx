@@ -1,6 +1,10 @@
 import { Effect, Option } from "effect"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
+import { Separator } from "@/components/ui/separator"
+import { TargetSelect } from "./components/target-select"
+import { Alert, AlertDescription } from "./components/ui/alert"
 import { ScrollArea } from "./components/ui/scroll-area"
 import { Textarea } from "./components/ui/textarea"
 import { Toggle } from "./components/ui/toggle"
@@ -11,23 +15,32 @@ import {
   type LiveMark,
   type PanelMessage,
 } from "../../lib/live/capture/messages.ts"
+import { submissionRequest, type SubmissionMark } from "../../lib/live/submit/request.ts"
+import { submitToDesk } from "../../lib/live/submit/send.ts"
+import { readDeskChoices, type DeskChoices } from "../../lib/live/submit/snapshot.ts"
 
 interface ActiveTab {
   id: number
   url: string | undefined
+  title: string
   restricted: boolean
 }
 
-interface ShownMark {
-  mark: LiveMark
-  dataUrl: string
-  note: string
-}
+type ShownMark = SubmissionMark
+
+type SubmitStatus =
+  | { readonly kind: "success" }
+  | { readonly kind: "error"; readonly message: string }
 
 async function readActiveTab(): Promise<ActiveTab | null> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   if (tab?.id === undefined) return null
-  return { id: tab.id, url: tab.url, restricted: restrictedPage(tab.url) }
+  return {
+    id: tab.id,
+    url: tab.url,
+    title: tab.title ?? "",
+    restricted: restrictedPage(tab.url),
+  }
 }
 
 async function sendToTab(tabId: number, message: PanelMessage) {
@@ -50,10 +63,26 @@ async function requestPicture(tabId: number): Promise<string | undefined> {
   return answer?.live === "captured" && answer.id === id ? answer.dataUrl : undefined
 }
 
+async function pictureSize(dataUrl: string): Promise<{ width: number; height: number }> {
+  const image = new Image()
+  image.src = dataUrl
+  try {
+    await image.decode()
+    return { width: image.naturalWidth, height: image.naturalHeight }
+  } catch {
+    return { width: 0, height: 0 }
+  }
+}
+
 export function LivePanel() {
   const [tab, setTab] = useState<ActiveTab | null>(null)
   const [picking, setPicking] = useState(false)
   const [marks, setMarks] = useState<ShownMark[]>([])
+  const [choices, setChoices] = useState<DeskChoices>({ sessions: [], issues: [] })
+  const [sessionId, setSessionId] = useState("")
+  const [issueKey, setIssueKey] = useState("")
+  const [sending, setSending] = useState(false)
+  const [status, setStatus] = useState<SubmitStatus>()
   const pending = useRef(new Set<string>())
 
   const refresh = useCallback(async () => {
@@ -61,6 +90,19 @@ export function LivePanel() {
     setTab(next)
     setPicking(false)
     setMarks([])
+    setStatus(undefined)
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    void readDeskChoices(chrome.storage.local)
+      .then((next) => {
+        if (current) setChoices(next)
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
   }, [])
 
   useEffect(() => {
@@ -91,8 +133,11 @@ export function LivePanel() {
           await sendToTab(tabId, { live: "discarded", id: mark.id })
           return
         }
+        const size = await pictureSize(dataUrl)
         setMarks((shown) =>
-          shown.some((item) => item.mark.id === mark.id) ? shown : [...shown, { mark, dataUrl, note: "" }],
+          shown.some((item) => item.mark.id === mark.id)
+            ? shown
+            : [...shown, { mark, dataUrl, note: "", ...size }],
         )
         await sendToTab(tabId, { live: "accepted", id: mark.id })
       } finally {
@@ -130,6 +175,27 @@ export function LivePanel() {
 
   function changeNote(id: string, note: string) {
     setMarks((shown) => shown.map((item) => (item.mark.id === id ? { ...item, note } : item)))
+  }
+
+  async function submit() {
+    if (!tab || tab.url === undefined || sending) return
+    setSending(true)
+    setStatus(undefined)
+    try {
+      const outcome = await submitToDesk(
+        chrome.storage.local,
+        submissionRequest({
+          pageUrl: tab.url,
+          pageTitle: tab.title,
+          marks,
+          sessionId: sessionId === "" ? undefined : sessionId,
+          issueKey: issueKey === "" ? undefined : issueKey,
+        }),
+      )
+      setStatus(outcome.ok ? { kind: "success" } : { kind: "error", message: outcome.message })
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -188,6 +254,51 @@ export function LivePanel() {
               </Field>
             </article>
           ))}
+          <Separator />
+          <section className="flex flex-col gap-3" data-slot="assignment">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-base font-semibold">Mihez tartozik?</h2>
+              <p className="text-sm text-muted-foreground">
+                Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.
+              </p>
+            </div>
+            <TargetSelect
+              id="session-select"
+              label="Munkamenet"
+              choices={choices.sessions}
+              value={sessionId}
+              onChange={setSessionId}
+              disabled={sending}
+            />
+            <TargetSelect
+              id="issue-select"
+              label="Issue"
+              choices={choices.issues}
+              value={issueKey}
+              onChange={setIssueKey}
+              disabled={sending}
+            />
+            {status?.kind === "error" && (
+              <Alert variant="destructive" data-submit-status="error">
+                <AlertDescription>{status.message}</AlertDescription>
+              </Alert>
+            )}
+            {status?.kind === "success" && (
+              <Alert role="status" data-submit-status="success">
+                <AlertDescription>Beküldve</AlertDescription>
+              </Alert>
+            )}
+            <Button
+              className="w-full"
+              type="button"
+              disabled={sending || marks.length === 0}
+              onClick={() => {
+                void submit()
+              }}
+            >
+              Beküldés
+            </Button>
+          </section>
         </div>
       </ScrollArea>
     </div>

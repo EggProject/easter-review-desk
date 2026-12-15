@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kosár | Zöldség Bolt</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#">Zöldség Bolt</a>
+    <nav aria-label="Fő menü">
+      <a href="#">Zöldség</a>
+      <a href="#">Gyümölcs</a>
+      <a href="#">Akciók</a>
+    </nav>
+    <span class="login">Belépés</span>
+    <button id="cart" class="cart" type="button" aria-label="Kosár">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6.2 6l1.4 7.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L20.8 6H6.2Zm-3.4-2h2.1l.5 2H21a1 1 0 0 1 1 1.2l-1.6 7.2a4 4 0 0 1-3.9 3.1H9.6a4 4 0 0 1-3.9-3.2L3.6 6H2.8Z"/>
+      </svg>
+      <span id="cart-count" class="cart-count">128</span>
+    </button>
+    <button id="cart-plus" class="cart-plus" type="button" aria-label="Kosárba">+</button>
+  </header>
+  <main>
+    <h1>Kosár</h1>
+    <section class="basket" aria-label="A kosár tartalma">
+      <article class="row"><span class="name">Paradicsom, 1 kg</span><strong>1 290 Ft</strong></article>
+      <article class="row"><span class="name">Kígyóuborka, 2 db</span><strong>1 290 Ft</strong></article>
+      <article class="row" id="apple"><span class="name">Alma, 3 kg</span><strong>1 290 Ft</strong></article>
+      <article class="row"><span class="name">Sárgarépa, 1 kg</span><strong>990 Ft</strong></article>
+      <article class="row"><span class="name">Burgonya, 2 kg</span><strong>1 490 Ft</strong></article>
+      <article class="row"><span class="name">Vöröshagyma, 1 kg</span><strong>690 Ft</strong></article>
+      <article class="row"><span class="name">Fokhagyma, 3 db</span><strong>590 Ft</strong></article>
+      <article class="row"><span class="name">Citrom, 4 db</span><strong>1 190 Ft</strong></article>
+      <article class="row"><span class="name">Banán, 1 kg</span><strong>1 390 Ft</strong></article>
+      <article class="row"><span class="name">Körte, 1 kg</span><strong>1 490 Ft</strong></article>
+      <article class="row"><span class="name">Spenót, 1 csokor</span><strong>790 Ft</strong></article>
+      <article class="row"><span class="name">Retek, 1 csokor</span><strong>490 Ft</strong></article>
+      <article class="row"><span class="name">Káposzta, 1 fej</span><strong>890 Ft</strong></article>
+      <article class="row"><span class="name">Kelkáposzta, 1 fej</span><strong>990 Ft</strong></article>
+      <article class="row"><span class="name">Cékla, 1 kg</span><strong>1 090 Ft</strong></article>
+    </section>
+    <section class="checkout" aria-label="Kosárösszesítő">
+      <p>Összesen <strong>17 970 Ft</strong></p>
+      <button id="checkout" type="button">Tovább a pénztárhoz</button>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

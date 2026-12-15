@@ -1,0 +1,81 @@
+import { expect, it, vi } from "@effect/vitest"
+import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import { saveServerAddress } from "../../../lib/config/server-address.ts"
+import { submitToDesk } from "../../../lib/live/submit/send.ts"
+import { fakeStorage } from "../../capture/fake-storage.ts"
+
+const png = "data:image/png;base64,iVBORw0KGgo="
+
+const request: typeof SubmitRequest.Type = {
+  pageUrl: "https://zoldsegbolt.example/kosar",
+  pageTitle: "Kosár | Zöldség Bolt",
+  marks: [{ picture: { src: png, width: 12, height: 8, x: 0, y: 0, w: 1, h: 1 }, note: "a számláló lelóg a fejlécről" }],
+}
+
+const saved = {
+  ...request,
+  id: "submission-1",
+  sentAt: "2026-12-15T10:00:00.000Z",
+  marks: [{ picture: { src: "/api/media/submission-1/1.png", width: 12, height: 8, x: 0, y: 0, w: 1, h: 1 }, note: "a számláló lelóg a fejlécről" }],
+}
+
+it("posts the exact JSON body to the saved origin and decodes the stored submission", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "http://127.0.0.1:4100/other/path")
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved))
+  const outcome = await submitToDesk(storage, request, fetchImpl)
+  expect(outcome).toStrictEqual({ ok: true, submission: saved })
+  expect(fetchImpl.mock.calls).toHaveLength(1)
+  const [url, init] = fetchImpl.mock.calls[0] ?? []
+  expect(url).toBe("http://127.0.0.1:4100/api/submissions/")
+  expect(init?.method).toBe("POST")
+  expect(init?.headers).toStrictEqual({ "content-type": "application/json" })
+  expect(init?.body).toBe(JSON.stringify(request))
+})
+
+it("shows the Hungarian missing-picture refusal and passes other refusal messages through", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "http://127.0.0.1:4100")
+  const missing = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      _tag: "SubmissionInputRefused",
+      reason: "missing-or-invalid-screenshot",
+      message: "Missing or invalid screenshot for mark 2.",
+    }, { status: 400 }),
+  ))
+  expect(missing).toStrictEqual({ ok: false, message: "Hiányzó jelöléskép" })
+
+  const emptyTarget = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      _tag: "SubmissionInputRefused",
+      reason: "empty-assignment-target",
+      message: "Assignment targets must be non-empty.",
+    }, { status: 400 }),
+  ))
+  expect(emptyTarget).toStrictEqual({ ok: false, message: "Assignment targets must be non-empty." })
+})
+
+it("reports a missing address, a network failure, unreadable answer and malformed success", async () => {
+  const fetchImpl = vi.fn<typeof fetch>()
+  expect(await submitToDesk(fakeStorage(), request, fetchImpl)).toStrictEqual({
+    ok: false,
+    message: "A Desk szerver címe nincs beállítva.",
+  })
+  expect(fetchImpl).not.toHaveBeenCalled()
+
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "http://127.0.0.1:4100")
+  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockRejectedValue(new Error("offline")))).toStrictEqual({
+    ok: false,
+    message: "A szerver nem érhető el.",
+  })
+  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+    new Response("Internal server error", { status: 500 }),
+  ))).toStrictEqual({ ok: false, message: "Internal server error" })
+  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+    new Response("", { status: 500 }),
+  ))).toStrictEqual({ ok: false, message: "A beküldés nem mentődött (HTTP 500)." })
+  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+    new Response("{not json", { status: 200 }),
+  ))).toStrictEqual({ ok: false, message: "A szerver válasza hibás." })
+})

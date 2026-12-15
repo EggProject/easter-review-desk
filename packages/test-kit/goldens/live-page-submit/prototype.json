@@ -1,0 +1,23 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 2
+  },
+  "page": {
+    "title": "Kosár | Zöldség Bolt",
+    "markSelector": "#cart-count"
+  },
+  "panel": {
+    "title": "Review Desk",
+    "markHeading": "1. jelölés",
+    "noteLabel": "Megjegyzés",
+    "note": "a számláló lelóg a fejlécről",
+    "assignmentHeading": "Mihez tartozik?",
+    "assignmentDescription": "Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.",
+    "sessionLabel": "Munkamenet",
+    "issueLabel": "Issue",
+    "unsetLabel": "Nincs megadva",
+    "submitLabel": "Beküldés"
+  }
+}
