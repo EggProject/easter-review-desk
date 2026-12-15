@@ -1,0 +1,35 @@
+export const annotateCase = {
+  id: "review-pair",
+  title: "Kosár gomb",
+  question: "Miért került lejjebb a gomb?",
+  summary: "A gomb lejjebb került.",
+  note: "Itt nézd a gombot.",
+  comment: "A felirat rövidebb.",
+  mark: {
+    n: 1,
+    note: "Itt nézd a gombot.",
+    sideId: "a",
+    width: 390,
+    x: 0.1,
+    y: 0.2,
+    w: 0.3,
+    h: 0.4,
+    color: "blue",
+  },
+} as const
+
+export const withdrawCase = {
+  id: "r-withdraw",
+  title: "Kosár gomb",
+  issueKey: "SHOP-101",
+  page: "Kosár",
+  round1Question: "Maradjon a rövidebb felirat?",
+  round1Summary: "Első kör.",
+  decisionId: "D-0001",
+  decisionOutcome: "accepted-with-changes",
+  decisionOutcomeLabel: "Elfogadva változtatással",
+  decisionNote: "A gomb kerüljön feljebb.",
+  round2Question: "A gomb feljebb került, elfogadod?",
+  round2Summary: "A gomb feljebb került.",
+  reason: "A terv megváltozott.",
+} as const
