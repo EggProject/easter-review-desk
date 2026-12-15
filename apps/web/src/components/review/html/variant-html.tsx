@@ -10,6 +10,8 @@ import type { HtmlBundle, HtmlPane } from "@easter-review-desk-mcp/contract/doma
 import type { Option } from "@easter-review-desk-mcp/contract/domain/review"
 import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "./html-frame"
 import { HtmlMarkList } from "./html-mark-list"
+import { HtmlMarkForm } from "./html-mark-form"
+import type { HtmlMarkInput } from "./use-html-mark-draft"
 import { HtmlWidthToggle } from "./html-width-toggle"
 import { OpenInTabButton } from "./open-in-tab"
 import type { HtmlFrameMarks } from "./use-html-frame"
@@ -55,12 +57,14 @@ export function VariantHtml({
   htmlOrigin,
   entry,
   cancelRef,
+  saveMark,
 }: {
   review: VariantsReview
   option: Option & { bundle: HtmlBundle }
   htmlOrigin?: string
   entry?: VariantHtmlEntry
   cancelRef: RefObject<VariantMarkControls | null>
+  saveMark: (draft: HtmlMarkInput & { optionId: string }) => Promise<boolean>
 }) {
   const widths = mergedWidths(option.bundle.widths)
   const marks = useHtmlMarks(widths)
@@ -84,14 +88,16 @@ export function VariantHtml({
 
   useReportDraft(marks.draft ? "draft" : null)
 
+  function cancel() {
+    flushSync(() => { changeDrawing(false) })
+    toggleRef.current?.focus()
+  }
+
   useEffect(() => {
     cancelRef.current = {
       cancel() {
         if (!picking && marks.draft === undefined) return false
-        flushSync(() => {
-          changeDrawing(false)
-        })
-        toggleRef.current?.focus()
+        cancel()
         return true
       },
       isMarking: () => picking || marks.draft !== undefined,
@@ -117,19 +123,13 @@ export function VariantHtml({
         markers: optionMarkers,
         selectedId: marks.selectedId,
         draft: marks.draft?.mark,
+        capturing: marks.capture.pending,
         picking,
         onStatus: (next) => {
           reportStatus("a", next)
         },
-        onDraft: (draft, page) => {
-          reportDraft("a", page, draft)
-        },
-        onCancel: () => {
-          flushSync(() => {
-            changeDrawing(false)
-          })
-          toggleRef.current?.focus()
-        },
+        onDraft: (draft, page) => reportDraft("a", page, draft),
+        onCancel: cancel,
       }
     : undefined
 
@@ -160,6 +160,14 @@ export function VariantHtml({
         width={marks.width}
         marks={frameMarks}
       />
+      {marks.draft && (
+        <HtmlMarkForm capture={marks.capture} label={option.label} width={marks.draft.mark.width}
+          onSave={() => {
+            if (canDraw && marks.draft) void marks.capture.save(marks.draft,
+              (draft) => saveMark({ ...draft, optionId: option.id }), cancel)
+          }}
+          onCancel={cancel} />
+      )}
       <HtmlMarkList
         rows={rows}
         paired={false}

@@ -27,9 +27,10 @@ export interface HtmlFrameMarks {
   markers: readonly Marker[]
   selectedId?: string
   draft?: FrameDraft
+  capturing?: boolean
   picking: boolean
   onStatus(status: HtmlFrameStatus | undefined): void
-  onDraft(draft: FrameDraft | undefined, page: string): void
+  onDraft(draft: FrameDraft | undefined, page: string): boolean
   onCancel(): void
 }
 
@@ -102,7 +103,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         draft: draftPayload(draft),
       }
       const serialized = JSON.stringify(message)
-      if (serialized !== lastMarks) {
+      if (!settings.capturing && serialized !== lastMarks) {
         post.current?.(message)
         lastMarks = serialized
       }
@@ -181,6 +182,11 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
           settings.onStatus({ page: active.path, viewport: message })
           break
         case "draft": {
+          if (settings.picking && settings.onDraft(message, active.path)) {
+            // A marks reply restores the frame overlay, so defer it until the screenshot settles.
+            lastMarks = undefined
+            break
+          }
           const reply: DeskMessage = {
             desk: "marks", visible: true,
             marks: deskMarks(marksOnPage(settings.markers, settings.entryPath, active.path), settings.selectedId),
@@ -188,7 +194,6 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
           }
           post.current?.(reply)
           lastMarks = JSON.stringify(reply)
-          if (settings.picking) settings.onDraft(message, active.path)
           break
         }
         case "draft-cancel":

@@ -48,6 +48,7 @@ export type HtmlFrameProps = {
 }
 
 export type HtmlFrameHandle = {
+  element(): HTMLIFrameElement | null
   focus(): void
   reveal(id: string): void
 }
@@ -63,6 +64,7 @@ export function HtmlFrame({
 }: HtmlFrameProps) {
   const { iframe, load, post } = useHtmlFrame(src, marks)
   useImperativeHandle(ref, () => ({
+    element: () => iframe.current,
     focus: () => iframe.current?.focus(),
     reveal: (id) => post.current?.({ desk: "reveal", id }),
   }), [iframe, post])

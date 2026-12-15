@@ -1,5 +1,4 @@
 import { useId } from "react"
-import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -11,6 +10,7 @@ import { sameWidth } from "@/lib/html-marks"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 import type { HtmlFrameStatus } from "./use-html-frame"
+import { HtmlMarkPicture } from "./html-mark-picture"
 
 function MarkPicture({ marker }: { marker: Marker }) {
   const { picture, n } = marker
@@ -27,17 +27,7 @@ function MarkPicture({ marker }: { marker: Marker }) {
               <DialogTitle>{n}. jelölés képe</DialogTitle>
               <DialogClose render={<Button variant="outline" />}>Bezárás</DialogClose>
             </DialogHeader>
-            <div className="relative min-h-max min-w-0 overflow-hidden">
-              <img src={picture.src} width={picture.width} height={picture.height}
-                className="block h-auto w-full" alt="A megjelölt HTML-oldal" />
-              {picture.w > 0 && picture.h > 0 && (
-                <div aria-hidden="true"
-                  className={cn("pointer-events-none absolute border-2", markColorClasses[markerColor(marker)].border)}
-                  style={{ left: `${String(picture.x * 100)}%`, top: `${String(picture.y * 100)}%`,
-                    width: `${String(picture.w * 100)}%`, height: `${String(picture.h * 100)}%` }}
-                />
-              )}
-            </div>
+            <HtmlMarkPicture picture={picture} color={markerColor(marker)} />
           </div>
         </ScrollArea>
       </DialogContent>

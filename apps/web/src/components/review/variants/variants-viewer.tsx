@@ -89,7 +89,7 @@ function OptionCard({
                         revealed.current = id
                         frame.current?.reveal(id)
                       },
-                      onDraft: noop,
+                      onDraft: () => false,
                       onCancel: noop,
                     }
                   : undefined

@@ -4,6 +4,7 @@ import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 import { sameWidth } from "@/lib/html-marks"
 import type { HtmlFrameHandle, HtmlFrameProps } from "./html-frame"
 import type { FrameDraft, HtmlFrameStatus } from "./use-html-frame"
+import { useHtmlMarkDraft } from "./use-html-mark-draft"
 
 type Side = HtmlPane["id"]
 type Width = HtmlFrameProps["width"]
@@ -20,6 +21,7 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
   const [selectedId, setSelectedId] = useState<string>()
   const [statuses, setStatuses] = useState<Partial<Record<Side, HtmlFrameStatus>>>({})
   const [draft, setDraft] = useState<HtmlDraft>()
+  const capture = useHtmlMarkDraft()
   const draftRef = useRef<HtmlDraft>(undefined)
   const [picking, setPicking] = useState(false)
   const frames = useRef(new Map<Side, HtmlFrameHandle>())
@@ -81,19 +83,26 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
 
   function reportDraft(sideId: Side, htmlPage: string, mark: FrameDraft | undefined) {
     const previous = draftRef.current
+    if (mark && (capture.pending || capture.submitting)) return previous?.sideId === sideId && capture.pending
     const next = mark ? { sideId, htmlPage, mark }
       : previous?.sideId === sideId && previous.htmlPage === htmlPage ? undefined : previous
     applyDraft(next)
+    if (!next && previous) capture.clear()
+    const frame = frames.current.get(sideId)?.element()
+    return !!(mark && next && frame && capture.capture(next, frame, () => { applyDraft(undefined) }))
   }
 
   function changeDrawing(pressed: boolean, sideId?: Side) {
     setPicking(pressed)
-    if (!pressed) applyDraft(undefined)
+    if (!pressed) {
+      applyDraft(undefined)
+      capture.clear()
+    }
     else if (sideId !== undefined) frames.current.get(sideId)?.focus()
   }
 
   return {
     width, selectedId, statuses, draft, picking, attachFrame, changeWidth,
-    select, selectionDisabled, reportStatus, reportDraft, changeDrawing,
+    select, selectionDisabled, reportStatus, reportDraft, changeDrawing, capture,
   }
 }

@@ -191,6 +191,7 @@ function VariantContent({
         htmlOrigin={htmlOrigin}
         entry={entries?.[option.id]}
         cancelRef={cancelRef}
+        saveMark={saveMark}
       />
     )
   }

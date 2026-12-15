@@ -4,12 +4,16 @@ import { cn } from "cn"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/components/review/html/html-frame"
 import { HtmlMarkList } from "@/components/review/html/html-mark-list"
+import { HtmlMarkForm } from "@/components/review/html/html-mark-form"
 import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
 import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
+import { saveReviewMark } from "@/components/review/image/review-mark-api"
+import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
+import { toast } from "@/components/ui/toast"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -73,6 +77,7 @@ function HtmlViewer({
   const lowerPanel = useLowerPanel()
   const widths = mergedWidths(review.panes.flatMap(({ bundle }) => bundle.widths))
   const marks = useHtmlMarks(widths, onDraftChange)
+  const { markers: reviewMarkers, startSave, acknowledge } = useRefreshedMarkers(review.markers)
   const toggle = useRef<HTMLButtonElement>(null)
   const canDraw = review.status === "waiting-user"
   const picking = canDraw && marks.picking
@@ -92,8 +97,25 @@ function HtmlViewer({
   const latestRound = review.rounds.at(-1)?.n
   const panes = review.panes.map((pane) => ({
     pane, entry: entries[pane.id], status: marks.statuses[pane.id],
-    markers: review.markers.filter((marker) => (marker.sideId ?? "a") === pane.id),
+    markers: reviewMarkers.filter((marker) => (marker.sideId ?? "a") === pane.id),
   }))
+  const draft = marks.draft
+  const draftPane = panes.find(({ pane }) => pane.id === draft?.sideId)
+  function save() {
+    if (!draft || !canDraw) return
+    void marks.capture.save(draft, async (input) => {
+      const started = startSave()
+      try {
+        const saved = await saveReviewMark(review.id, { ...input, kind: "html", author: "user", sideId: draft.sideId })
+        acknowledge(saved, started)
+        return true
+      } catch (error) {
+        toast.add({ type: "error", title: "A jelölés mentése nem sikerült",
+          description: error instanceof Error ? error.message : String(error) })
+        return false
+      }
+    }, cancelDrawing)
+  }
   const rows = panes.flatMap(({ pane, entry, status, markers }) => entry && status
     ? marksOnPage(markers, entry.path, status.page).map((marker) => ({ pane, marker, status: status.viewport }))
     : []).sort((a, b) => a.marker.n - b.marker.n)
@@ -152,15 +174,20 @@ function HtmlViewer({
             entryPath: entry.path, reviewId: review.id, round: latestRound, bundle: pane.bundle,
             markers, selectedId: marks.selectedId,
             draft: marks.draft?.sideId === pane.id ? marks.draft.mark : undefined,
+            capturing: marks.draft?.sideId === pane.id && marks.capture.pending,
             picking,
             onStatus: (status) => { marks.reportStatus(pane.id, status) },
-            onDraft: (draft, page) => { marks.reportDraft(pane.id, page, draft) },
+            onDraft: (draft, page) => marks.reportDraft(pane.id, page, draft),
             onCancel: cancelDrawing,
           } satisfies HtmlFrameMarks : undefined
           return <HtmlPaneView key={pane.id} pane={pane} width={marks.width} src={src}
             frameMarks={frameMarks} attachFrame={marks.attachFrame} />
         })}
       </div>
+      {draft && draftPane && (
+        <HtmlMarkForm capture={marks.capture} label={draftPane.pane.label} width={draft.mark.width}
+          onSave={save} onCancel={cancelDrawing} />
+      )}
       <p className="text-sm text-muted-foreground">
         A beágyazott oldal kattintható. Amit benne csinálsz, az nem mentődik.
       </p>
