@@ -178,11 +178,32 @@ test("locks pending controls and retains choices with one Hungarian toast per re
   const refusal = page.waitForResponse((response) => response.url() === assignment && response.status() === 409)
   await ui.save.click()
   await refusal
-  await expect(errors.filter({ hasText: "A beküldést már hozzárendelték." })).toHaveCount(1)
+  await expect(errors).toHaveCount(2)
+  await expect(errors).toContainText(["A beküldést már hozzárendelték.", "A beküldés nem található."])
   await expect(selected(issue)).toHaveText("SHOP-101")
   await expect(selected(session)).toHaveText("s-w27")
   await expect(ui.save).toBeEnabled()
   await expect(ui.dialog).toBeVisible()
   await ui.cancel.click()
   await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+})
+
+test("keeps both choices and shows one Hungarian toast after an HTTP 500", async ({ page, submissions }) => {
+  const ui = screen(page)
+  const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
+  await page.route(assignment, (route) => route.fulfill({
+    status: 500,
+    json: { message: "Internal server error" },
+  }), { times: 1 })
+
+  await assign(ui.unassigned, "Kosár").click()
+  await ui.choose("Issue", "SHOP-101")
+  await ui.choose("Munkamenet", "s-w27")
+  const errors = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(errors).toHaveCount(0)
+  await ui.save.click()
+  await expect(ui.save).toBeEnabled()
+  await expect(errors).toHaveText(["A hozzárendelés nem mentődött."])
+  await expect(selected(ui.dialog.getByRole("combobox", { name: "Issue" }))).toHaveText("SHOP-101")
+  await expect(selected(ui.dialog.getByRole("combobox", { name: "Munkamenet" }))).toHaveText("s-w27")
 })

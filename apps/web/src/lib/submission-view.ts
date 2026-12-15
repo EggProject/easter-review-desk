@@ -20,24 +20,28 @@ export function submissionGroups(submissions: readonly Submission[]) {
   }
 }
 
-const decodeSubmission = Schema.decodeUnknownSync(Submission)
+const decodeSubmission = Schema.decodeUnknownSync(Schema.fromJsonString(Submission))
 const encodeAssignment = Schema.encodeSync(AssignmentRequest)
-const decodeAssignmentRefused = Schema.decodeUnknownOption(SubmissionAssignmentRefused)
-const hasMessage = Schema.is(Schema.Struct({ message: Schema.String }))
+const decodeAssignmentRefused = Schema.decodeUnknownOption(Schema.fromJsonString(SubmissionAssignmentRefused))
+const assignmentFailed = "A hozzárendelés nem mentődött."
 
 export async function assignSubmission(
   id: string,
   assignment: typeof AssignmentRequest.Type
 ): Promise<Submission> {
-  const response = await fetch(`/api/submissions/${encodeURIComponent(id)}/assignment`, {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(encodeAssignment(assignment)),
-  })
-  if (response.status === 404) throw new Error("A beküldés nem található.")
-  const body: unknown = await response.json()
-  if (response.ok) return decodeSubmission(body)
-  if (response.status === 409 && Option.isSome(decodeAssignmentRefused(body)))
-    throw new Error("A beküldést már hozzárendelték.")
-  throw new Error(hasMessage(body) ? body.message : "A hozzárendelés nem mentődött.")
+  let message = assignmentFailed
+  try {
+    const response = await fetch(`/api/submissions/${encodeURIComponent(id)}/assignment`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(encodeAssignment(assignment)),
+    })
+    if (response.ok) return decodeSubmission(await response.text())
+    if (response.status === 404) message = "A beküldés nem található."
+    if (response.status === 409 && Option.isSome(decodeAssignmentRefused(await response.text())))
+      message = "A beküldést már hozzárendelték."
+  } catch (cause) {
+    throw new Error(assignmentFailed, { cause })
+  }
+  throw new Error(message)
 }

@@ -96,7 +96,7 @@ export function AssignDialog({
     >
       <DialogContent
         showCloseButton={false}
-        finalFocus={() => saved.current || !opener.isConnected ? assignedHeading.current : opener}
+        finalFocus={() => saved.current ? assignedHeading.current : opener}
       >
         <DialogHeader>
           <DialogTitle>Mihez tartozik?</DialogTitle>
