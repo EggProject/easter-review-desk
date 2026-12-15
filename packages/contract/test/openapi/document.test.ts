@@ -38,7 +38,7 @@ it("matches the checked-in bytes and declares OpenAPI 3.1", () => {
   const document = OpenApi.fromApi(ReviewDeskApi)
   expect(document.openapi).toBe("3.1.0")
   const checkedIn = readFileSync(new URL("../../openapi.json", import.meta.url))
-  expect(Buffer.from(serializeOpenApi(document))).toEqual(checkedIn)
+  expect(Buffer.from(serializeOpenApi(document)).equals(checkedIn)).toBe(true)
 })
 
 it("lists every declared method and route once with its request and response media types", () => {

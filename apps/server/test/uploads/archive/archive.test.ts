@@ -30,7 +30,7 @@ it.effect("extracts both upload sides, a zero-byte member and a large deflated m
     expect(yield* fs.readDirectory(join(target, "uj"))).toEqual(["390.png"])
     for (const { name, bytes, hash } of expected) {
       const actual = yield* fs.readFile(join(target, name))
-      expect(Buffer.from(actual), name).toEqual(bytes)
+      expect(Buffer.from(actual).equals(bytes), name).toBe(true)
       assertGoldenHash(actual, hash)
     }
   })))
