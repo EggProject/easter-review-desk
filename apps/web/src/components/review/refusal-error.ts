@@ -1,14 +1,7 @@
 import { Option, Schema } from "effect"
+import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 
-const RefusalBody = Schema.Struct({
-  message: Schema.optional(Schema.String),
-  error: Schema.optional(Schema.String),
-  reason: Schema.optional(Schema.String),
-})
-
-const decodeRefusalBody = Schema.decodeUnknownOption(
-  Schema.fromJsonString(RefusalBody)
-)
+const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
 
 const subjects = {
   decision: "A döntést",
@@ -19,20 +12,12 @@ const subjects = {
 
 export type RefusalSubject = keyof typeof subjects
 
-function nonBlank(value: string | undefined): string | undefined {
-  return value !== undefined && value.trim() !== "" ? value : undefined
-}
-
 export async function refusalError(
   subject: RefusalSubject,
   response: Response
 ): Promise<Error> {
-  const body = decodeRefusalBody(await response.text())
-  const reason = Option.isSome(body)
-    ? (nonBlank(body.value.message) ??
-      nonBlank(body.value.error) ??
-      nonBlank(body.value.reason))
-    : undefined
+  const body = decodeRefused(await response.text())
+  const reason = Option.isSome(body) ? body.value.reason : undefined
   const status = String(response.status)
   return new Error(
     reason === undefined

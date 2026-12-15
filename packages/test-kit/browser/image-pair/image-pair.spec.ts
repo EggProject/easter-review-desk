@@ -1364,7 +1364,7 @@ test("shows a red error toast, unlocks after refusal, and keeps the draft open w
   await noteField(page).fill(note)
 
   await page.request.post(baseUrl + "/fixture/refuse-next-mark", {
-    data: { status: 409, message: "A szerver elutasította a jelölést." },
+    data: { status: 422, reason: "status" },
   })
   const refusalHold = await holdNextMarkSave(page)
   const save = page.getByRole("button", { name: "Mentés", exact: true })
@@ -1377,7 +1377,7 @@ test("shows a red error toast, unlocks after refusal, and keeps the draft open w
   await expect(errorToast).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
-    "A jelölést a szerver elutasította: A szerver elutasította a jelölést. (409)"
+    "A jelölést a szerver elutasította: status (422)"
   )
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
@@ -1396,6 +1396,31 @@ test("shows a red error toast, unlocks after refusal, and keeps the draft open w
   expect(saved?.note).toBe(note)
   expect(saved?.color).toBe("green")
   expect(saved?.shape).toBe("ellipse")
+})
+
+test("falls back to the HTTP status when a refused mark body is unreadable", async ({
+  page,
+}) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await clickControl(drawToggle(page))
+  await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
+  const note = "Olvashatatlan elutasítás után is megmaradó jelölés."
+  await noteField(page).fill(note)
+
+  await page.request.post(baseUrl + "/fixture/refuse-next-mark", {
+    data: { status: 409, unreadable: true },
+  })
+  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+
+  const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(errorToast).toBeVisible()
+  await expect(errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
+    "A jelölést a szerver elutasította (409)"
+  )
+  await expect(page.getByTestId("image-draft-card")).toBeVisible()
+  await expect(noteField(page)).toHaveValue(note)
+  expect(await storedMarkers(page)).toHaveLength(2)
 })
 
 test("keeps one copy of a saved mark when a refreshed review delivers it before the save response", async ({
@@ -1552,14 +1577,14 @@ test("keeps a saved pair mark through a refused delete and stale refresh until a
   const row = listOf(page).getByRole("listitem").filter({ hasText: note })
   const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
   const deleteButton = row.getByRole("button", { name: "3. jelölés törlése", exact: true })
-  const refusal = "A szerver elutasította a törlést."
+  const reason = "author"
   const deletePaths: string[] = []
   await page.route(`**/api/reviews/${reviewId}/markers/*`, async (route) => {
     const request = route.request()
     if (request.method() === "DELETE") {
       deletePaths.push(new URL(request.url()).pathname)
       if (deletePaths.length === 1) {
-        await route.fulfill({ status: 409, json: { message: refusal } })
+        await route.fulfill({ status: 409, json: { _tag: "Refused", reason } })
         return
       }
     }
@@ -1591,7 +1616,7 @@ test("keeps a saved pair mark through a refused delete and stale refresh until a
     const toast = page.locator('[data-slot="toast"][data-type="error"]')
     await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("A jelölés törlése nem sikerült")
     await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(
-      `A jelölés törlését a szerver elutasította: ${refusal} (409)`
+      `A jelölés törlését a szerver elutasította: ${reason} (409)`
     )
     await expect(toast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
   } finally {

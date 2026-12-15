@@ -63,9 +63,24 @@ async function fileRoutes(folder: string, prefix: string) {
 
 type RefusalKind = "save" | "delete"
 
+const refusalReasons = [
+  "kind",
+  "option",
+  "note",
+  "status",
+  "reason",
+  "author",
+  "unreviewed",
+] as const
+type RefusalReason = (typeof refusalReasons)[number]
+
+function isRefusalReason(value: unknown): value is RefusalReason {
+  return refusalReasons.some((reason) => reason === value)
+}
+
 interface Refusal {
   remaining: number
-  readonly message: string
+  readonly reason: RefusalReason
 }
 
 const refusals = new Map<string, Refusal>()
@@ -76,7 +91,7 @@ function refusalKey(kind: RefusalKind, reviewId: string): string {
 
 function readRefusal(value: unknown): {
   reviewId: string
-  message: string
+  reason: RefusalReason
   count: number
 } {
   if (typeof value !== "object" || value === null)
@@ -84,26 +99,25 @@ function readRefusal(value: unknown): {
   const field = (name: string): unknown =>
     Object.entries(value).find(([key]) => key === name)?.[1]
   const reviewId = field("reviewId")
-  const message = field("message")
+  const reason = field("reason")
   const count = field("count")
   if (
     typeof reviewId !== "string" ||
     reviewId === "" ||
-    typeof message !== "string" ||
-    message === "" ||
+    !isRefusalReason(reason) ||
     typeof count !== "number" ||
     !Number.isInteger(count) ||
     count < 1
   )
     throw new Error("unexpected refusal request")
-  return { reviewId, message, count }
+  return { reviewId, reason, count }
 }
 
 function registerRefusal(kind: RefusalKind) {
   return async (request: Request): Promise<Response> => {
     try {
-      const { reviewId, message, count } = readRefusal(await request.json())
-      refusals.set(refusalKey(kind, reviewId), { remaining: count, message })
+      const { reviewId, reason, count } = readRefusal(await request.json())
+      refusals.set(refusalKey(kind, reviewId), { remaining: count, reason })
       return new Response(null, { status: 204 })
     } catch {
       return new Response("unexpected refusal request", { status: 400 })
@@ -117,10 +131,10 @@ function takeRefusal(kind: RefusalKind, reviewId: string): Response | undefined 
   if (refusal === undefined || refusal.remaining <= 0) return undefined
   refusal.remaining -= 1
   if (refusal.remaining === 0) refusals.delete(key)
-  return new Response(JSON.stringify({ message: refusal.message }), {
-    status: 409,
-    headers: { "content-type": "application/json" },
-  })
+  return Response.json(
+    { _tag: "Refused", reason: refusal.reason },
+    { status: 409 }
+  )
 }
 
 let marksUrl = ""

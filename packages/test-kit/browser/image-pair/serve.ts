@@ -39,6 +39,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
+const refusalReasons = [
+  "kind",
+  "option",
+  "note",
+  "status",
+  "reason",
+  "author",
+  "unreviewed",
+] as const
+type RefusalReason = (typeof refusalReasons)[number]
+
+function isRefusalReason(value: unknown): value is RefusalReason {
+  return refusalReasons.some((reason) => reason === value)
+}
+
 let outDir = ""
 let marksUrl = ""
 try {
@@ -71,7 +86,7 @@ const snapshot = await Bun.file(
 const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
 const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
 
-let pendingRefusal: { status: number; message: string } | undefined
+let pendingRefusal: { status: number; reason: RefusalReason | undefined } | undefined
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })
@@ -103,7 +118,9 @@ async function handleMarkWrite(request: Request): Promise<Response> {
   if (pendingRefusal !== undefined) {
     const refusal = pendingRefusal
     pendingRefusal = undefined
-    return Response.json({ message: refusal.message }, { status: refusal.status })
+    return refusal.reason === undefined
+      ? new Response("not a refusal body", { status: refusal.status })
+      : Response.json({ _tag: "Refused", reason: refusal.reason }, { status: refusal.status })
   }
   return proxy(request)
 }
@@ -129,11 +146,17 @@ const server = Bun.serve({
         const raw: unknown = await request.json()
         const status =
           isRecord(raw) && typeof raw.status === "number" ? raw.status : 409
-        const message =
-          isRecord(raw) && typeof raw.message === "string"
-            ? raw.message
-            : "A szerver elutasította a jelölést."
-        pendingRefusal = { status, message }
+        const unreadable = isRecord(raw) && raw.unreadable === true
+        let reason: RefusalReason | undefined = "status"
+        if (unreadable) {
+          reason = undefined
+        } else if (isRecord(raw) && raw.reason !== undefined) {
+          if (!isRefusalReason(raw.reason)) {
+            return new Response("unexpected refusal reason", { status: 400 })
+          }
+          reason = raw.reason
+        }
+        pendingRefusal = { status, reason }
         return Response.json({ ok: true })
       },
     },

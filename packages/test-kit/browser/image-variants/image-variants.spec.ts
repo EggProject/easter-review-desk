@@ -167,24 +167,33 @@ async function storedState(page: Page): Promise<StoredState> {
   return parseState(await response.json())
 }
 
+type RefusalReason =
+  | "kind"
+  | "option"
+  | "note"
+  | "status"
+  | "reason"
+  | "author"
+  | "unreviewed"
+
 async function refuseNextSave(
   page: Page,
-  message: string,
+  reason: RefusalReason,
   count = 1
 ): Promise<void> {
   const response = await page.request.post(`${baseUrl}/fixture/refuse-save`, {
-    data: { reviewId: await reviewIdOf(page), message, count },
+    data: { reviewId: await reviewIdOf(page), reason, count },
   })
   expect(response.status()).toBe(204)
 }
 
 async function refuseNextDelete(
   page: Page,
-  message: string,
+  reason: RefusalReason,
   count = 1
 ): Promise<void> {
   const response = await page.request.post(`${baseUrl}/fixture/refuse-delete`, {
-    data: { reviewId: await reviewIdOf(page), message, count },
+    data: { reviewId: await reviewIdOf(page), reason, count },
   })
   expect(response.status()).toBe(204)
 }
@@ -829,19 +838,18 @@ test("shows a red toast with the server message, keeps the draft open and retrie
   await openGrid(page, { server: true })
   const before = await storedState(page)
   await openEnlarged(page, "Nyilak a cím sorában")
-  const refusalMessage = "A jelölés mentése most nem sikerül."
-  await refuseNextSave(page, refusalMessage, 1)
+  const reason = "status"
+  await refuseNextSave(page, reason, 1)
   await drawHalfMark(page)
   const drawn = await draftRect(page)
 
   await page.getByRole("button", { name: "Mentés", exact: true }).click()
   const toast = page
     .locator("[data-slot='toast']")
-    .filter({ hasText: refusalMessage })
+    .filter({ hasText: "A jelölés mentése nem sikerült" })
   await expect(toast).toBeVisible()
-  await expect(toast).toContainText("A jelölés mentése nem sikerült")
   await expect(toast.locator("[data-slot='toast-description']")).toHaveText(
-    `A jelölést a szerver elutasította: ${refusalMessage} (409)`
+    `A jelölést a szerver elutasította: ${reason} (409)`
   )
   await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
     /text-destructive/
@@ -1343,8 +1351,8 @@ test("names a refused delete as a failed delete, shows the server message and ke
     .getByRole("listitem")
     .filter({ hasText: "A kártyák széle levágva." })
   await expect(row).toHaveCount(1)
-  const refusalMessage = "A jelölés törlése most nem sikerül."
-  await refuseNextDelete(page, refusalMessage, 1)
+  const reason = "author"
+  await refuseNextDelete(page, reason, 1)
 
   await row
     .getByRole("button", {
@@ -1353,13 +1361,13 @@ test("names a refused delete as a failed delete, shows the server message and ke
     .click()
   const toast = page
     .locator("[data-slot='toast']")
-    .filter({ hasText: refusalMessage })
+    .filter({ hasText: "A jelölés törlése nem sikerült" })
   await expect(toast).toBeVisible()
   await expect(toast.locator("[data-slot='toast-title']")).toHaveText(
     "A jelölés törlése nem sikerült"
   )
   await expect(toast.locator("[data-slot='toast-description']")).toHaveText(
-    `A jelölés törlését a szerver elutasította: ${refusalMessage} (409)`
+    `A jelölés törlését a szerver elutasította: ${reason} (409)`
   )
   await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
     /text-destructive/
