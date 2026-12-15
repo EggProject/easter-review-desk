@@ -31,22 +31,9 @@ function isImageReview(review: Review | undefined): review is ImageReview {
   return review.kind === "before-after" || review.kind === "spec-vs-result" || review.kind === "reference-vs-ours" || review.kind === "single"
 }
 
-async function sendMark(path: string, method: string, body?: unknown) {
-  const response = await fetch(path, {
-    method,
-    headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  })
-  if (!response.ok) throw new Error("Mark request failed: " + String(response.status))
-}
-
 const actions: MarkActions = {
-  updateMark(reviewId, markerId, change) {
-    void sendMark("/api/reviews/" + encodeURIComponent(reviewId) + "/markers/" + encodeURIComponent(markerId), "PATCH", change)
-  },
-  deleteMark(reviewId, markerId) {
-    void sendMark("/api/reviews/" + encodeURIComponent(reviewId) + "/markers/" + encodeURIComponent(markerId), "DELETE")
-  },
+  updateMark: () => undefined,
+  deleteMark: () => undefined,
 }
 
 function Shell() {

@@ -5,15 +5,11 @@ import { expect } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { json, upload } from "../../../../server/test/reviews/intake/requests.ts"
-import type { QueryRequest } from "../../../../server/test/queries/http.ts"
+import type { QueryRequest } from "./http.ts"
 
-const SnapshotRead = Schema.Union(SnapshotResponse.members.map(({ fields }) => {
-  const relevant = Struct.pick(fields, ["id", "kind", "status", "comments", "decision", "markers", "rounds"])
-  return "frames" in fields
-    ? Schema.Struct({ ...relevant, frames: fields.frames })
-    : Schema.Struct({ ...relevant, frames: Schema.optionalKey(Schema.Never) })
-}))
-const decodeSnapshot = Schema.decodeUnknownSync(SnapshotRead)
+const decodeSnapshot = Schema.decodeUnknownSync(Schema.Union(SnapshotResponse.members.map(({ fields }) =>
+  Schema.Struct(Struct.pick(fields, ["id", "kind", "status", "comments", "decision", "markers", "rounds"])),
+)))
 const decodeDecision = Schema.decodeUnknownSync(DecisionResponse)
 const decodeDecisions = Schema.decodeUnknownSync(Schema.Struct({ decisions: Schema.Array(DecisionRow) }))
 

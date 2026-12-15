@@ -2,14 +2,14 @@ import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/too
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
 import { annotateReview } from "./annotate.ts"
-import { annotateServer } from "./server.ts"
+import { reviewChangeRequest } from "./server.ts"
 
 const { input, error } = tools.review_annotate
 const inputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(input, { parseOptions: mcpParseOptions }))
 const decodeError = Schema.decodeUnknownSync(error)
 
 export function registerReviewAnnotate(server: McpServer) {
-  const request = annotateServer()
+  const request = reviewChangeRequest()
   server.registerTool("review_annotate", { inputSchema }, async (args) => {
     try {
       const { content } = await annotateReview(request, args)

@@ -49,14 +49,14 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   return body
 }
 
-test.beforeAll(async () => {
+test.beforeEach(async () => {
   service = await startService("packages/test-kit/browser/review-changes/serve.ts")
   if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   deskUrl = service.line.url
   await mkdir(fileURLToPath(evidence), { recursive: true })
 })
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await service?.stop()
 })
 
@@ -85,14 +85,16 @@ test("adds the agent mark and comment to the open picture pair without changing 
   await expect(markButton).toHaveText("1")
 
   await expect(page.getByRole("heading", { name: "Jelölések", exact: true })).toBeVisible()
-  const markRow = page.getByRole("listitem").filter({ hasText: annotateCase.note })
+  const marks = page.getByRole("list", { name: "Jelölések", exact: true })
+  const markRow = marks.getByRole("listitem").filter({ has: page.getByText(annotateCase.note, { exact: true }) })
   await expect(markRow).toHaveCount(1)
-  await expect(markRow).toContainText("Agent")
-  await expect(markRow).toContainText(annotateCase.note)
+  await expect(markRow.getByText("Agent · Régi", { exact: true })).toBeVisible()
+  await expect(markRow.getByText(annotateCase.note, { exact: true })).toBeVisible()
 
   await expect(page.getByRole("tab", { name: "Megjegyzések (1)", exact: true })).toBeVisible()
   await page.getByRole("tab", { name: "Megjegyzések (1)", exact: true }).click()
-  const comment = page.getByText(annotateCase.comment, { exact: true })
+  const comments = page.getByRole("tabpanel", { name: "Megjegyzések (1)", exact: true })
+  const comment = comments.getByText(annotateCase.comment, { exact: true })
   await expect(comment).toBeVisible()
   expect(await comment.textContent()).toBe(annotateCase.comment)
 
@@ -109,6 +111,8 @@ test("withdraws the waiting review and keeps its decision and rounds readable in
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(withdrawCase.id)}`)
   await expect(page.getByRole("heading", { level: 1, name: withdrawCase.title })).toBeVisible()
+  await expect.poll(() => page.getByTestId("image-shot").first()
+    .evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(480)
   await expect(page.getByRole("tab", { name: "Körök (2)", exact: true })).toBeVisible()
   await page.getByRole("tab", { name: "Körök (2)", exact: true }).click()
   await expect(page.getByText("1. kör", { exact: true })).toBeVisible()
@@ -150,12 +154,13 @@ test("withdraws the waiting review and keeps its decision and rounds readable in
   const roundsTab = page.getByRole("tab", { name: "Körök (2)", exact: true })
   await expect(roundsTab).toBeVisible()
   await roundsTab.click()
-  for (const expected of [
-    "1. kör", "2. kör",
-    withdrawCase.round1Summary, withdrawCase.round2Summary,
-    withdrawCase.decisionOutcomeLabel, withdrawCase.decisionNote,
-  ]) {
-    await expect(page.getByText(expected, { exact: true })).toBeVisible()
+  const rounds = page.getByRole("tabpanel", { name: "Körök (2)", exact: true })
+  const first = rounds.getByRole("listitem").filter({ has: page.getByText("1. kör", { exact: true }) })
+  const second = rounds.getByRole("listitem").filter({ has: page.getByText("2. kör", { exact: true }) })
+  for (const expected of [withdrawCase.round1Summary, withdrawCase.decisionOutcomeLabel, withdrawCase.decisionNote]) {
+    await expect(first.getByText(expected, { exact: true })).toBeVisible()
   }
+  await expect(second.getByText(withdrawCase.round2Summary, { exact: true })).toBeVisible()
+  await expect(second.getByText(withdrawCase.decisionNote, { exact: true })).toHaveCount(0)
   await page.screenshot({ path: fileURLToPath(new URL("withdrawn-history.png", evidence)), animations: "disabled" })
 })

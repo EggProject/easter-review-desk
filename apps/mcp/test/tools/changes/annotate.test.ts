@@ -61,6 +61,7 @@ it.live("annotates an image mark on side a with the exact area and keeps round 1
     }))
     const snapshot = yield* readSnapshot(request, "review-mark")
     expect(snapshot.id).toBe("review-mark")
+    expect(snapshot.comments).toStrictEqual([])
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
@@ -80,6 +81,7 @@ it.live("annotates a text mark with the before side and the exact Kosár quote o
     }))
     const snapshot = yield* readSnapshot(request, "review-mark")
     expect(snapshot.id).toBe("review-mark")
+    expect(snapshot.comments).toStrictEqual([])
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
@@ -99,6 +101,7 @@ it.live("annotates a video mark at 2 seconds on round 1", () =>
     }))
     const snapshot = yield* readSnapshot(request, "review-mark")
     expect(snapshot.id).toBe("review-mark")
+    expect(snapshot.comments).toStrictEqual([])
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({ n: 1, author: "agent", note: "Itt indul.", time: 2 })
@@ -118,6 +121,7 @@ it.live("annotates an HTML mark with the #row-apron selector and original note o
     }))
     const snapshot = yield* readSnapshot(request, "review-mark")
     expect(snapshot.id).toBe("review-mark")
+    expect(snapshot.comments).toStrictEqual([])
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
@@ -174,10 +178,12 @@ it.live("names the second HTML variants option when both options share the same 
     }))
     const snapshot = yield* readSnapshot(request, "review-variants")
     expect(snapshot.id).toBe("review-variants")
+    expect(snapshot.comments).toStrictEqual([])
     expect(snapshot.rounds.map(({ n }) => n)).toStrictEqual([1])
     expect(snapshot.markers).toHaveLength(1)
     expect(snapshot.markers[0]).toMatchObject({
       optionId: "second", note: "Itt nézd a gombot.", anchor: { selector: "#row-apron", text: "" },
+      color: mark.color, x: mark.x, y: mark.y, w: mark.w, h: mark.h,
     })
     expect(snapshot.markers.filter(({ optionId }) => optionId === "first")).toHaveLength(0)
   })))

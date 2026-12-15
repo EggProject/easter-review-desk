@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { member, picture, zipFile } from "../../../../server/test/reviews/intake/assets.ts"
 import { base, form } from "../../../../server/test/reviews/intake/requests.ts"
 import { textItem } from "../../../../server/test/reviews/marks/samples.ts"
-import type { QueryRequest } from "../../../../server/test/queries/http.ts"
+import type { QueryRequest } from "./http.ts"
 import { uploadAs } from "./seed.ts"
 
 export function uploadPair(request: QueryRequest, folder: string, id: string, extra: Partial<UploadMeta> = {}) {
@@ -27,8 +27,8 @@ export function uploadPair(request: QueryRequest, folder: string, id: string, ex
   })
 }
 
-export function uploadText(request: QueryRequest, id: string, extra: Partial<UploadMeta> = {}) {
-  return uploadAs(request, id, { ...textItem, ...extra }, form)
+export function uploadText(request: QueryRequest, id: string) {
+  return uploadAs(request, id, textItem, form)
 }
 
 export function uploadVideo(request: QueryRequest, id: string) {

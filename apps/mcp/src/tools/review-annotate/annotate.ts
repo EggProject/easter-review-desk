@@ -4,7 +4,7 @@ import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-value
 import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { Schema } from "effect"
 import { ReviewTarget, saveMarkRequest } from "./mark-request.ts"
-import type { AnnotateServer } from "./server.ts"
+import type { ReviewChangeRequest } from "./server.ts"
 
 const decodeTarget = Schema.decodeUnknownSync(ReviewTarget)
 const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
@@ -34,12 +34,12 @@ async function requireOk(response: Response, reviewId: string, route: string) {
   if (!response.ok) throw await failure(response, `${reviewId} ${route}`)
 }
 
-export async function annotateReview(request: AnnotateServer, input: ReviewAnnotateInput) {
+export async function annotateReview(request: ReviewChangeRequest, input: ReviewAnnotateInput) {
   const id = input.review_id
   const base = `/api/reviews/${encodeURIComponent(id)}`
   const markers = input.markers ?? []
   if (markers.length > 0) {
-    const snapshotResponse = await request(base)
+    const snapshotResponse = await request(base, { method: "GET" })
     if (snapshotResponse.status === 404) throw new Error(`${id}: ismeretlen tétel.`)
     if (!snapshotResponse.ok) throw await failure(snapshotResponse, `${id} snapshot`)
     const snapshot = decodeTarget(await snapshotResponse.json())

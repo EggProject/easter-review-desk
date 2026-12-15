@@ -5,9 +5,8 @@ import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-proc
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Effect, Schema } from "effect"
-import { openQueryHttp } from "../../../../server/test/queries/http.ts"
-import type { QueryRequest } from "../../../../server/test/queries/http.ts"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
+import { openChangesHttp, type QueryRequest } from "./http.ts"
 
 const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
 const feature = new URL("./feature.ts", import.meta.url).href
@@ -24,7 +23,7 @@ export interface ChangesContext {
 export const withChangesServer = <A, E, R>(
   use: (context: ChangesContext) => Effect.Effect<A, E, R>,
 ) => inBatchStore((folder) => Effect.gen(function* () {
-  const web = yield* openQueryHttp
+  const web = yield* openChangesHttp(folder)
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => web.handler(request) })),
     (running) => Effect.promise(() => running.stop(true)),

@@ -3,7 +3,7 @@ import { ReviewWithdrawResult } from "@easter-review-desk-mcp/contract/mcp/revie
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
 import { Refused, WithdrawResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { Schema } from "effect"
-import type { WithdrawServer } from "./server.ts"
+import type { ReviewChangeRequest } from "../review-annotate/server.ts"
 
 const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
 const decodeWithdraw = Schema.decodeUnknownSync(WithdrawResponse)
@@ -28,7 +28,7 @@ async function failure(response: Response, reviewId: string): Promise<Error> {
   return new Error(body ? `${reviewId}: HTTP ${String(response.status)}: ${body}` : `${reviewId}: HTTP ${String(response.status)}.`)
 }
 
-export async function withdrawReview(request: WithdrawServer, input: ReviewWithdrawInput) {
+export async function withdrawReview(request: ReviewChangeRequest, input: ReviewWithdrawInput) {
   const response = await request(`/api/reviews/${encodeURIComponent(input.review_id)}/withdrawal`, {
     method: "POST",
     headers: { "content-type": "application/json" },
