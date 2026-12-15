@@ -1471,6 +1471,74 @@
         ]
       }
     },
+    "/api/events/arrival": {
+      "post": {
+        "operationId": "events.reportArrival",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "notified": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      },
+                      "reviewId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "reviewId",
+                      "notified"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "notified": {
+                        "enum": [
+                          false
+                        ],
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "reviewId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "reviewId",
+                      "notified",
+                      "reason"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "<No Content>"
+          }
+        },
+        "security": [],
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/media/{key}": {
       "get": {
         "operationId": "media.read",

@@ -9,6 +9,7 @@ const expectedRoutes = [
   "GET /api/decisions",
   "GET /api/decisions/{decisionId}",
   "GET /api/events",
+  "POST /api/events/arrival",
   "GET /api/media/{key}",
   "POST /api/reviews",
   "GET /api/reviews/{reviewId}",

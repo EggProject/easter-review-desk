@@ -5,6 +5,7 @@ import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi } from "effect/http-api"
 import { SqlClient } from "effect/sql"
+import { Arrival } from "../../src/events/arrival.ts"
 import { LiveEvents } from "../../src/events/live.ts"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
 import { eventHandlers } from "../../src/http/events/stream.ts"
@@ -19,7 +20,7 @@ export const openSubmissionHttp = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | ImageService | MediaFinalizer
   >()
-  const live = yield* Layer.build(LiveEvents.layer)
+  const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
   const clock = yield* Clock.Clock
   const application = deskRoutes(api).pipe(
     Layer.provide([eventHandlers, mediaHandlers(folder), submissionHandlers(folder)]),

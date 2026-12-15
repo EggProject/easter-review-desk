@@ -5,6 +5,7 @@ import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi } from "effect/http-api"
 import { SqlClient } from "effect/sql"
+import { Arrival } from "../../src/events/arrival.ts"
 import { LiveEvents } from "../../src/events/live.ts"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
 import { postCommitHandlers } from "../../src/http/events/post-commit.ts"
@@ -20,7 +21,12 @@ import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup, SubmissionsGroup)
 
-export const openEventHttp = Effect.gen(function* () {
+interface EventProbe {
+  readonly beforeReviewEvent: (reviewId: string, arrival: Arrival["Service"]) => Effect.Effect<void>
+  readonly handle: (request: Request) => Promise<Response> | undefined
+}
+
+export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
   yield* migrate([tasksMigration, submissionsMigration])
   const routes = deskRoutes(api).pipe(Layer.provide([
     eventHandlers, postCommitHandlers, submissionHandlers(yield* IntakeFolder),
@@ -28,11 +34,19 @@ export const openEventHttp = Effect.gen(function* () {
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
   >()
-  const live = yield* Layer.build(LiveEvents.layer)
+  const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
+  const arrival = Context.get(live, Arrival)
+  const events = Context.get(live, LiveEvents)
+  const eventServices = probe === undefined ? live : Context.add(live, LiveEvents, {
+    ...events,
+    commit: (write, event) => events.commit(write, (saved) => event(saved).pipe(
+      Effect.tap((change) => change.kind === "review" ? probe.beforeReviewEvent(change.review.id, arrival) : Effect.void),
+    )),
+  })
   const clock = yield* Clock.Clock
   const application = routes.pipe(
     Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(
-      Context.merge(live, Context.add(services, Clock.Clock, clock)),
+      Context.merge(eventServices, Context.add(services, Clock.Clock, clock)),
     ))),
   )
   const web = yield* Effect.acquireRelease(
@@ -43,14 +57,17 @@ export const openEventHttp = Effect.gen(function* () {
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
       hostname: "127.0.0.1", port: 0, idleTimeout: 0,
-      fetch: (request) => web.handler(request),
+      fetch: (request) => probe?.handle(request) ?? web.handler(request),
     })),
     (running) => Effect.promise(() => running.stop(true)),
   )
   return {
-    events: Context.get(live, LiveEvents),
+    arrival,
+    events: Context.get(eventServices, LiveEvents),
     url: server.url.origin,
     request: (path: string, init?: RequestInit) =>
       Effect.promise((signal) => fetch(new URL(path, server.url), { ...init, signal })),
   }
 })
+
+export const openEventHttp = makeEventHttp()

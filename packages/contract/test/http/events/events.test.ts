@@ -3,6 +3,7 @@ import { Effect, Layer, Result, Schema, Stream } from "effect"
 import { HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api"
 import { expect } from "vitest"
+import { ArrivalResult } from "../../../src/http/tasks/results.ts"
 import { LiveEvent } from "../../../src/http/events/events.ts"
 import { EventsGroup } from "../../../src/http/events/group.ts"
 import samples from "../tasks/samples.json"
@@ -14,17 +15,28 @@ it.effect("round trips the initial desk and saved changes for the event stream",
 }))
 
 it.effect("streams the snapshot and saved change through typed HTTP", () => {
-  const api = HttpApi.make("desk").add(EventsGroup)
+  const api = HttpApi.make("review-desk").add(EventsGroup)
   const recorded = [
     { kind: "snapshot", state: { reviews: [samples.review], decisions: [], submissions: [], sessions: [samples.session], issues: [] } },
     { kind: "comment", reviewId: "r-round", comment: samples.comment },
   ]
   const events = recorded.map((event) => Schema.decodeUnknownSync(LiveEvent)(event))
-  const handlers = HttpApiBuilder.group(api, "events", (group) => group.handle("stream", () => Effect.succeed(Stream.fromIterable(events))))
+  const reports: Array<typeof ArrivalResult.Type> = []
+  const handlers = HttpApiBuilder.group(api, "events", (group) => group
+    .handle("stream", () => Effect.succeed(Stream.fromIterable(events)))
+    .handle("reportArrival", ({ payload }) => Effect.sync(() => { reports.push(payload) })))
   return Effect.gen(function*() {
     const client = yield* HttpApiTest.groups(api, ["events"])
     const stream = yield* client.events.stream()
     expect(yield* Stream.runCollect(stream)).toStrictEqual(recorded)
+    const outcomes = [samples.arrivalConfirmed, samples.arrivalUnavailable]
+    for (const outcome of outcomes) {
+      const payload = Schema.decodeUnknownSync(ArrivalResult)(outcome)
+      const [body, response] = yield* client.events.reportArrival({ payload, responseMode: "decoded-and-response" })
+      expect(response.status).toBe(204)
+      expect(body).toBeUndefined()
+    }
+    expect(reports).toStrictEqual(outcomes)
   }).pipe(Effect.provide(Layer.mergeAll(handlers, HttpServer.layerServices)))
 })
 
