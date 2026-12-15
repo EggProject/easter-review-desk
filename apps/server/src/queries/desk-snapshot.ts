@@ -7,8 +7,12 @@ import { readReview } from "./review.ts"
 
 const decodeIds = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ id: Schema.String })))
 
+const collator = new Intl.Collator("hu", { numeric: true, sensitivity: "base" })
+const compareValues = (left: string, right: string) =>
+  collator.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0)
+
 const knownValues = (values: ReadonlyArray<string | undefined>) =>
-  [...new Set(values.filter((value): value is string => value !== undefined && value !== ""))].sort()
+  [...new Set(values.filter((value): value is string => value !== undefined && value !== ""))].sort(compareValues)
 
 export const readDeskSnapshot = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient

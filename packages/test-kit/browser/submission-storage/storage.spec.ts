@@ -88,7 +88,7 @@ test("moves a committed cart submission on SSE and confirms the same stored grou
       await expect(view).toHaveAttribute("data-snapshots", "2")
       await expect(view).toHaveAttribute("data-updates", "2")
       await expect(listed(sessionRegion)).toHaveText(["s-coord", "s-w27"])
-      await expect(listed(taskRegion)).toHaveText(["SHOP-101", "kosár árfelirat javítása"])
+      await expect(listed(taskRegion)).toHaveText(["kosár árfelirat javítása", "SHOP-101"])
       await expect(assigned.locator(card)).toBeVisible()
       await expect(unassigned.locator(card)).toHaveCount(0)
       await expect(card.locator("[data-slot=badge]")).toHaveText([targets.sessionId, targets.issueKey])

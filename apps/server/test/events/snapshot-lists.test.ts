@@ -78,6 +78,19 @@ it.effect("lists current identifiers from every status once in ascending order",
     ])
   })))
 
+it.effect("sorts session and task lists without regard to accents, letter case and digit runs", () =>
+  inBatchStore(() => Effect.gen(function* () {
+    const { request } = yield* openEventHttp
+    const values = ["SHOP-101", "SHOP-9", "Árlista", "alma", "kosár", "Kosár", "csak", "cuki"]
+    for (const value of values) {
+      yield* upload(request, form({ ...textItem, sessionId: value, issueKey: value }), `item ${value}`)
+    }
+    const state = yield* firstSnapshot(request)
+    const ordered = ["alma", "Árlista", "cuki", "csak", "Kosár", "kosár", "SHOP-9", "SHOP-101"]
+    expect(state.sessions).toStrictEqual(ordered.map((id) => ({ id, folder: "" })))
+    expect(state.issues).toStrictEqual(ordered.map((key) => ({ key, title: "" })))
+  })))
+
 it.effect("excludes earlier rounds and decision-only identifiers from the lists", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
