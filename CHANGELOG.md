@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.17.0...v0.18.0) (2026-12-15)
+
+
+### Features
+
+* **server:** return the original marks of an archived decision ([#190](https://github.com/EggProject/easter-review-desk-mcp/issues/190)) ([5d136c6](https://github.com/EggProject/easter-review-desk-mcp/commit/5d136c61f4e8cc9d36c590d841bfaab9eb1619a8))
+
+
+### Bug Fixes
+
+* **server:** raise archive defects with Effect.die ([#190](https://github.com/EggProject/easter-review-desk-mcp/issues/190)) ([facfafb](https://github.com/EggProject/easter-review-desk-mcp/commit/facfafb105c5ac3a96aa1d07f6ceeac8332f3c29))
+
 ## [0.17.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.16.0...v0.17.0) (2026-12-15)
 
 
