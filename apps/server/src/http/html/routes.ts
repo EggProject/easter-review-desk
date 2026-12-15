@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
-import { FrameBinding, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
-import { Effect, Layer, Schema } from "effect"
-import { HttpRouter, HttpServerResponse } from "effect/http"
+import { FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
+import { ByteSize, Effect, Layer, Schema } from "effect"
+import { HttpIncomingMessage, HttpRouter, HttpServerResponse } from "effect/http"
 import { readBundleFile } from "../../html/bundle-file.ts"
 import { frameDocument } from "../../html/frame-document.ts"
 
@@ -19,9 +19,13 @@ export const htmlRoutes = (folder: string, deskAddress: URL) => {
   const verify = Schema.decodeUnknownOption(Schema.fromJsonString(FrameBinding))
   const bindingRoute = HttpRouter.add("POST", frameBindingPath, (request) => Effect.gen(function* () {
     if (request.headers.origin !== deskOrigin) return HttpServerResponse.empty({ status: 403 })
-    const body = yield* request.text
-    const binding = verify(body)
-    const valid = binding._tag === "Some" &&
+    const body = yield* request.text.pipe(
+      // The request body is bounded before the JSON parser reads it.
+      Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(frameReceiptLimit)),
+      Effect.catchTag("HttpServerError", () => Effect.succeed(undefined)),
+    )
+    const binding = body === undefined ? undefined : verify(body)
+    const valid = binding?._tag === "Some" &&
       timingSafeEqual(sign(binding.value), Buffer.from(binding.value.proof, "hex"))
     return HttpServerResponse.empty({
       status: valid ? 204 : 400,

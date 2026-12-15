@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { FrameBinding, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
 import { Effect, Schema } from "effect"
 import { frameDocument } from "../../src/html/frame-document.ts"
 import { uploadBundle, script, secondPage, secondPagePreamble, styles } from "./bundle.ts"
@@ -139,10 +139,12 @@ it.live("verifies the frame signal for its resolved review, round and decoded pa
     expect(binding).toMatchObject({ reviewId, round, path })
     expect(second.token).not.toBe(binding.token)
 
-    const verify = (claim: FrameBinding, origin = new URL(desk).origin) =>
+    const verifyBody = (body: string, origin = new URL(desk).origin) =>
       Effect.promise(() => fetch(new URL(frameBindingPath, html), {
-        method: "POST", headers: { origin }, body: JSON.stringify(claim),
+        method: "POST", headers: { origin }, body,
       }))
+    const verify = (claim: FrameBinding, origin = new URL(desk).origin) =>
+      verifyBody(JSON.stringify(claim), origin)
     const verified = yield* verify(binding)
     expect(verified.status).toBe(204)
     expect(verified.headers.get("access-control-allow-origin")).toBe(new URL(desk).origin)
@@ -153,4 +155,10 @@ it.live("verifies the frame signal for its resolved review, round and decoded pa
       { ...binding, round: round + 1 },
       { ...binding, token: second.token },
     ]) expect((yield* verify(claim)).status).toBe(400)
+    const body = JSON.stringify(binding)
+    const padded = (length: number) => body + " ".repeat(length - body.length)
+    expect((yield* verifyBody(padded(frameReceiptLimit))).status).toBe(204)
+    const oversized = yield* verifyBody(padded(frameReceiptLimit + 1))
+    expect(oversized.status).toBe(400)
+    expect(oversized.headers.get("access-control-allow-origin")).toBe(new URL(desk).origin)
   })))

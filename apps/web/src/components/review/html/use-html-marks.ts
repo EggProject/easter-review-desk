@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 import { sameWidth } from "@/lib/html-marks"
@@ -14,6 +14,7 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
   const [selectedId, setSelectedId] = useState<string>()
   const [statuses, setStatuses] = useState<Partial<Record<Side, HtmlFrameStatus>>>({})
   const [draft, setDraft] = useState<HtmlDraft>()
+  const draftRef = useRef<HtmlDraft>(undefined)
   const [picking, setPicking] = useState(false)
   const frames = useRef(new Map<Side, HtmlFrameHandle>())
   const pending = useRef<{ sideId: Side; id: string; width: number }>(undefined)
@@ -31,7 +32,12 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
     frames.current.get(request.sideId)?.reveal(request.id)
   }, [width, statuses, selectedId])
 
-  useEffect(() => { onDraftChange?.(draft) }, [draft, onDraftChange])
+  function applyDraft(next: HtmlDraft | undefined) {
+    if (next === draftRef.current) return
+    draftRef.current = next
+    setDraft(next)
+    onDraftChange?.(next)
+  }
 
   function changeWidth(value: Width) {
     pending.current = undefined
@@ -61,13 +67,15 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
   }
 
   function reportDraft(sideId: Side, htmlPage: string, mark: FrameDraft | undefined) {
-    setDraft((current) => mark ? { sideId, htmlPage, mark }
-      : current?.sideId === sideId && current.htmlPage === htmlPage ? undefined : current)
+    const previous = draftRef.current
+    const next = mark ? { sideId, htmlPage, mark }
+      : previous?.sideId === sideId && previous.htmlPage === htmlPage ? undefined : previous
+    applyDraft(next)
   }
 
   function changeDrawing(pressed: boolean) {
     setPicking(pressed)
-    if (!pressed) setDraft(undefined)
+    if (!pressed) applyDraft(undefined)
   }
 
   return {

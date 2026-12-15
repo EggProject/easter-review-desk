@@ -17,6 +17,12 @@ describe("frame message acceptance", () => {
     expect(receive({ desk, token, width: 10001, path: "other.html" })).toEqual({ desk })
   })
 
+  it("accepts a one-character selector with exact draft fields", () => {
+    expect(receive({ ...draft, anchor: { selector: "x", text: "text" } })).toEqual({
+      desk: "draft", width: 390, anchor: { selector: "x", text: "text" }, ...rect, view: rect,
+    })
+  })
+
   it.each([1, 10000])("accepts width %s and exact boundary content", (width) => {
     const found = Array.from({ length: 200 }, (_, index) => String(index).padStart(100, "0"))
     expect(receive({ desk: "status", token, width, found })).toEqual({ desk: "status", width, found })

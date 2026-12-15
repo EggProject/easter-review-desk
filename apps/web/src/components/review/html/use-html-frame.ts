@@ -66,7 +66,9 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
     let challenge: string | undefined
     let lastMarks: string | undefined
     let lastPicking: boolean | undefined
-    let forceMarks = false
+    const draftPayload = (draft: FrameDraft | undefined) => draft
+      ? { selector: draft.anchor.selector, x: draft.x, y: draft.y, w: draft.w, h: draft.h }
+      : null
 
     function reset() {
       if (active) {
@@ -81,7 +83,6 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
       challenge = undefined
       lastMarks = undefined
       lastPicking = undefined
-      forceMarks = false
     }
 
     post.current = (message) => {
@@ -95,16 +96,15 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
       const settings = current()
       if (!active || !settings) return
       const { draft, markers, entryPath, picking, selectedId } = settings
-      const marks = deskMarks(marksOnPage(markers, entryPath, active.path), selectedId)
       const message: DeskMessage = {
-        desk: "marks", visible: true, marks,
-        draft: draft ? { selector: draft.anchor.selector, x: draft.x, y: draft.y, w: draft.w, h: draft.h } : null,
+        desk: "marks", visible: true,
+        marks: deskMarks(marksOnPage(markers, entryPath, active.path), selectedId),
+        draft: draftPayload(draft),
       }
       const serialized = JSON.stringify(message)
-      if (forceMarks || serialized !== lastMarks) {
+      if (serialized !== lastMarks) {
         post.current?.(message)
         lastMarks = serialized
-        forceMarks = false
       }
       if (picking !== lastPicking) {
         post.current?.({ desk: "mode", picking })
@@ -133,6 +133,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
           signal: request.signal,
         })
         if (pending !== candidate) return
+        if (response.status === 400) return
         if (response.status !== 204) throw new Error(await failureReason(response))
         active = { ...binding, replySignal }
         challenge = undefined
@@ -175,7 +176,6 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         reset()
         return
       }
-      if (active && token !== active.token) return
       const message = parseFrameMessage(event.data, active?.token ?? token)
       if (!message) return
       if (!active) {
@@ -188,10 +188,17 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         case "status":
           settings.onStatus({ page: active.path, viewport: message })
           break
-        case "draft":
-          forceMarks = true
+        case "draft": {
+          const reply: DeskMessage = {
+            desk: "marks", visible: true,
+            marks: deskMarks(marksOnPage(settings.markers, settings.entryPath, active.path), settings.selectedId),
+            draft: draftPayload(message),
+          }
+          post.current?.(reply)
+          lastMarks = JSON.stringify(reply)
           settings.onDraft(message, active.path)
           break
+        }
         case "draft-cancel":
           settings.onCancel()
           break

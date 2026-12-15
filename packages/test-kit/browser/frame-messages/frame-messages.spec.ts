@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { pane, test } from "./fixture.ts"
-import { deskReady, markNumbers, observeFrames, redrawCount, sendFrameMessage } from "./instrumentation.ts"
+import { deskReady, markNumbers, observeFrames, redrawCount, releaseWidthReport, sendFrameMessage, sendFrameMessages } from "./instrumentation.ts"
 
 const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-57/", import.meta.url))
 test.use({ viewport: { width: 1400, height: 1300 }, deviceScaleFactor: 1, colorScheme: "light" })
@@ -13,9 +13,12 @@ async function screenshot(page: Page, name: string) {
   await page.screenshot({ path: join(evidence, name), scale: "css" })
 }
 
-async function signal(page: Page, side: "a" | "b") {
-  await expect.poll(async () => (await deskReady(page, side)).length).toBeGreaterThan(0)
-  const ready = (await deskReady(page, side)).at(-1)
+async function signal(page: Page, side: "a" | "b", options?: { path?: string; after?: number }) {
+  const { path, after = 0 } = options ?? {}
+  const matches = (ready: { path: string }, index: number) =>
+    index >= after && (path === undefined || ready.path === path)
+  await expect.poll(async () => (await deskReady(page, side)).some(matches)).toBe(true)
+  const ready = (await deskReady(page, side)).filter(matches).at(-1)
   if (!ready) throw new Error("Missing frame ready")
   return ready.secret
 }
@@ -26,6 +29,12 @@ async function sentMarks(document: Locator) {
       "desk" in message && message.desk === "marks") ?? [])
 }
 
+async function reveals(document: Locator) {
+  return document.evaluate((element) => element.ownerDocument.defaultView?.frameTrace?.messages
+    .filter((message) => typeof message === "object" && message !== null &&
+      "desk" in message && message.desk === "reveal") ?? [])
+}
+
 async function commit(page: Page) {
   const output = page.getByTestId("received-draft")
   const baseline = await output.getAttribute("data-commit")
@@ -34,6 +43,9 @@ async function commit(page: Page) {
     window.fixtureCommit()
   })
   await expect(output).not.toHaveAttribute("data-commit", baseline ?? "")
+  const marker = await output.getAttribute("data-commit")
+  if (marker === null) throw new Error("Missing commit marker")
+  return marker
 }
 
 async function outlineMatches(document: Locator, badge: string, selector: string) {
@@ -94,15 +106,28 @@ test("keeps numbered marks and lists on their own pane and package page, and ope
   await a.frame.getByRole("link", { name: "Részletek" }).click()
   await expect.poll(() => markNumbers(aDoc)).toEqual(["3"])
   await expect(a.rows).toContainText("Kosár részletei")
-  expect(await signal(page, "a")).not.toBe(originalSignal)
+  const detailsSignal = await signal(page, "a")
+  expect(detailsSignal).not.toBe(originalSignal)
   await expect.poll(() => markNumbers(bDoc)).toEqual(["2"])
+  const beforeReturn = (await deskReady(page, "a")).length
   await a.frame.getByRole("button", { name: "Vissza a kosárba" }).click()
   await expect.poll(() => markNumbers(aDoc)).toEqual(["1"])
   await expect(a.rows).toContainText("Régi kosár")
-  expect(await signal(page, "a")).not.toBe(originalSignal)
+  const returnedSignal = await signal(page, "a", { path: "old/index.html", after: beforeReturn })
+  expect(returnedSignal).not.toBe(originalSignal)
+  expect(returnedSignal).not.toBe(detailsSignal)
   let sequence = 0
-  await sendFrameMessage(page, aDoc, { desk: "status", token: originalSignal, width: 1, found: [] }, ++sequence)
+  await sendFrameMessage(page, aDoc, { desk: "status", token: returnedSignal, width: 1, found: [] }, ++sequence)
+  await commit(page)
+  await expect(a.rows.getByText("Most nem látszik")).toBeVisible()
+  await sendFrameMessage(page, aDoc, { desk: "status", token: returnedSignal, width: 390, found: ["agent-1-1"] }, ++sequence)
+  await commit(page)
   await expect(a.rows.getByText("Most nem látszik")).toHaveCount(0)
+  await expect(a.rows.getByText("390 px szélességen készült")).toHaveCount(0)
+  await sendFrameMessage(page, aDoc, { desk: "status", token: originalSignal, width: 1, found: [] }, ++sequence)
+  await commit(page)
+  await expect(a.rows.getByText("Most nem látszik")).toHaveCount(0)
+  await expect(a.rows.getByText("390 px szélességen készült")).toHaveCount(0)
 
   await b.rows.getByRole("button", { name: /Új kosár/ }).click()
   await expect(b.iframe).toHaveCSS("width", "390px")
@@ -157,8 +182,11 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
   let sequence = 0
   const check = async (message: Record<string, unknown>, expected: string, document = bDoc) => {
     await sendFrameMessage(page, document, message, ++sequence)
-    await commit(page)
-    await expect(output).toHaveText(expected)
+    const marker = await commit(page)
+    const observed = await output.evaluate((element) => ({
+      commit: element.getAttribute("data-commit"), draft: element.textContent,
+    }))
+    expect(observed).toEqual({ commit: marker, draft: expected })
     expect(await saved.innerText()).toBe(originalList)
     expect(await fixture.state()).toEqual(before)
     expect(fixture.writes).toEqual([])
@@ -237,20 +265,25 @@ test("answers only the second frame with its exact saved marks after a widthless
     await expect.poll(() => markNumbers(bDoc)).toEqual(["2"])
     const ready = await deskReady(page, "b")
     expect(ready).toEqual([{ token: expect.stringMatching(/^[a-f0-9]{32}$/),
-      secret: expect.stringMatching(/^[a-f0-9]{32}$/), hasWidth: false, source: "b" }])
+      secret: expect.stringMatching(/^[a-f0-9]{32}$/), hasWidth: false, source: "b", path: "new/index.html" }])
     expect(await sentMarks(bDoc)).toEqual([{
       desk: "marks", visible: true, draft: null, token: ready[0]?.token,
       marks: [{ id: "agent-1-2", n: 2, selector: "#target", selected: false, color: "blue",
         x: 0.1, y: 0.1, w: 0.75, h: 0.7 }],
     }])
-    expect(await sentMarks(aDoc)).toEqual(first)
-    const kinds = () => page.evaluate(() => window.deskTrace?.flatMap(({ side, data }) =>
-      side === "b" && typeof data === "object" && data !== null &&
-      "desk" in data && typeof data.desk === "string" ? [data.desk] : []) ?? [])
+    const matchedToken = ready[0]?.token ?? ""
+    const kinds = () => page.evaluate((token) => window.deskTrace?.flatMap(({ side, data }) => {
+      if (side !== "b" || typeof data !== "object" || data === null ||
+        !("desk" in data) || typeof data.desk !== "string") return []
+      if (data.desk === "ready" && "receipt" in data && "token" in data && data.token === token) return ["matched-ready"]
+      return data.desk === "ready" ? ["bare-ready"] : [data.desk]
+    }) ?? [], matchedToken)
     await expect.poll(kinds).toContain("status")
     const timeline = await kinds()
-    expect(timeline.indexOf("ready")).toBeLessThan(timeline.indexOf("fixture-marks-observed"))
+    expect(timeline.indexOf("matched-ready")).toBeGreaterThanOrEqual(0)
+    expect(timeline.indexOf("matched-ready")).toBeLessThan(timeline.indexOf("fixture-marks-observed"))
     expect(timeline.indexOf("fixture-marks-observed")).toBeLessThan(timeline.indexOf("status"))
+    expect(await sentMarks(aDoc)).toEqual(first)
   } finally {
     await fixture.releaseSecond()
   }
@@ -288,6 +321,124 @@ test("shows the overlay again for a repeated selection with the same selector an
   await expect.poll(overlay).toEqual({ opacity: "", hasDraft: true })
   expect(await output.textContent()).toBe(firstDraft)
 })
+
+test("rejects a receipt whose signature the verifier refuses without marks, toast or desk change", async ({ page, fixture }) => {
+  await observeFrames(page)
+  const before = await fixture.state()
+  let tamperedToken = ""
+  await page.route("**/old/index.html", async (route) => {
+    const response = await route.fetch({
+      headers: { ...route.request().headers(), "sec-fetch-dest": "iframe" },
+    })
+    const html = await response.text()
+    const match = /data-frame-binding="([^"]+)"/.exec(html)
+    if (!match?.[1]) throw new Error("Missing frame receipt in served HTML")
+    const receipt: unknown = JSON.parse(decodeURIComponent(match[1]))
+    if (typeof receipt !== "object" || receipt === null ||
+      !("token" in receipt) || typeof receipt.token !== "string") throw new Error("Invalid frame receipt")
+    tamperedToken = receipt.token
+    const tampered = { ...receipt, proof: "0".repeat(64) }
+    const body = html.replace(match[0], `data-frame-binding="${encodeURIComponent(JSON.stringify(tampered))}"`)
+    await route.fulfill({ response, body })
+  })
+  const rejection = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/frame-binding" && response.status() === 400)
+  await fixture.open()
+  await rejection
+  const a = pane(page, "a")
+  const b = pane(page, "b")
+  const aDoc = a.frame.locator("html")
+  const bDoc = b.frame.locator("html")
+  await expect.poll(() => markNumbers(bDoc)).toEqual(["2"])
+  await expect.poll(() => markNumbers(aDoc)).toEqual([])
+  expect(await sentMarks(aDoc)).toEqual([])
+  await expect(page.locator("[data-slot='toast']")).toHaveCount(0)
+  await sendFrameMessage(page, aDoc, {
+    desk: "draft", token: tamperedToken, width: 390, anchor, view: rect, ...rect,
+  }, 1)
+  await commit(page)
+  await expect(page.getByTestId("received-draft")).toHaveText("null")
+  await sendFrameMessage(page, aDoc, { desk: "status", token: tamperedToken, width: 1, found: [] }, 2)
+  await commit(page)
+  await expect(a.rows).toHaveCount(0)
+  await expect(page.locator("[data-slot='toast']")).toHaveCount(0)
+  expect(await fixture.state()).toEqual(before)
+  expect(fixture.writes).toEqual([])
+})
+
+test("answers each of two batched drafts with its own geometry", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await fixture.open()
+  const b = pane(page, "b")
+  const bDoc = b.frame.locator("html")
+  await expect.poll(() => markNumbers(bDoc)).toEqual(["2"])
+  const token = await signal(page, "b")
+  const ready = (await deskReady(page, "b"))[0]
+  if (!ready) throw new Error("Missing frame ready")
+  const initial = await sentMarks(bDoc)
+  const first = {
+    desk: "draft", token, width: 390, anchor: { selector: "#first", text: "Első" },
+    view: { x: 0.1, y: 0.1, w: 0.25, h: 0.25 }, x: 0.1, y: 0.1, w: 0.25, h: 0.25,
+  }
+  const second = {
+    desk: "draft", token, width: 390, anchor: { selector: "#second", text: "Második" },
+    view: { x: 0.3, y: 0.3, w: 0.4, h: 0.5 }, x: 0.3, y: 0.3, w: 0.4, h: 0.5,
+  }
+  await sendFrameMessages(page, bDoc, [{ ...first, sequence: 1 }, { ...second, sequence: 2 }])
+  await expect.poll(async () => (await sentMarks(bDoc)).length).toBe(initial.length + 2)
+  const replies = (await sentMarks(bDoc)).slice(initial.length)
+  const marks = [{ id: "agent-1-2", n: 2, selector: "#target", selected: false, color: "blue",
+    x: 0.1, y: 0.1, w: 0.75, h: 0.7 }]
+  expect(replies).toEqual([
+    { desk: "marks", visible: true, token: ready.token, marks,
+      draft: { selector: "#first", x: 0.1, y: 0.1, w: 0.25, h: 0.25 } },
+    { desk: "marks", visible: true, token: ready.token, marks,
+      draft: { selector: "#second", x: 0.3, y: 0.3, w: 0.4, h: 0.5 } },
+  ])
+})
+
+test("reveals only the second of two rows selected before the width report arrives", async ({ page, fixture }) => {
+  await observeFrames(page, "manual")
+  await fixture.open()
+  const a = pane(page, "a")
+  const b = pane(page, "b")
+  const aDoc = a.frame.locator("html")
+  const bDoc = b.frame.locator("html")
+  await expect(a.rows).toHaveCount(1)
+  await expect(b.rows).toHaveCount(1)
+  await a.rows.getByRole("button", { name: /Régi kosár/ }).click()
+  await expect(a.iframe).toHaveCSS("width", "390px")
+  await expect(b.iframe).toHaveCSS("width", "390px")
+  await b.rows.getByRole("button", { name: /Új kosár/ }).click()
+  await expect(b.rows.getByRole("button", { name: /Új kosár/ })).toHaveAttribute("aria-current", "true")
+  expect(await reveals(aDoc)).toEqual([])
+  expect(await reveals(bDoc)).toEqual([])
+  await releaseWidthReport(aDoc)
+  await releaseWidthReport(bDoc)
+  const statusSides = () => page.evaluate(() => window.deskTrace?.flatMap(({ side, data }) =>
+    side && typeof data === "object" && data !== null &&
+    "desk" in data && data.desk === "status" ? [side] : []) ?? [])
+  await expect.poll(async () => [...new Set(await statusSides())].sort()).toEqual(["a", "b"])
+  await expect.poll(() => reveals(bDoc)).toEqual([{ desk: "reveal", id: "agent-1-2" }])
+  await expect.poll(() => reveals(aDoc)).toEqual([])
+})
+
+for (const failure of ["transport", "server"] as const) {
+  test(`shows a red toast when frame verification fails with a ${failure} failure`, async ({ page, fixture }) => {
+    await observeFrames(page)
+    await page.route("**/frame-binding", async (route) => {
+      if (failure === "transport") await route.abort("failed")
+      else await route.fulfill({ status: 500, contentType: "text/plain", body: "A keret ellenőrzése hibás" })
+    })
+    await fixture.open()
+    const toast = page.locator("[data-slot='toast']")
+      .filter({ hasText: "A HTML keret ellenőrzése nem sikerült" }).first()
+    await expect(toast).toBeVisible()
+    await expect(toast.locator("[data-slot='toast-title']")).toHaveText("A HTML keret ellenőrzése nem sikerült")
+    await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(/text-destructive/)
+    if (failure === "server") await expect(toast).toContainText("A keret ellenőrzése hibás")
+  })
+}
 
 for (const gesture of ["outside release", "browser cancellation"] as const) {
   test(`discards a drag on ${gesture} without creating a draft or writing to storage`, async ({ page, fixture, context }) => {

@@ -1,9 +1,10 @@
-export const fixtureView = (htmlOrigin: string) => `import { useEffect, useState } from "react"
+export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { DeskProvider } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReviewHtmlScreen } from "@/screens/review-html"
 import type { HtmlDraft } from "@/components/review/html/use-html-marks"
@@ -19,11 +20,17 @@ declare global {
 
 export function FixtureRoot() {
   const [state, setState] = useState<DeskState>()
-  const [draft, setDraft] = useState<HtmlDraft>()
-  const [commit, setCommit] = useState(0)
+  const [observed, setObserved] = useState<{ commit: number; draft?: HtmlDraft }>({ commit: 0 })
+  const latestDraft = useRef<HtmlDraft>(undefined)
+  const reportDraft = useCallback((value: HtmlDraft | undefined) => {
+    latestDraft.current = value
+    setObserved((current) => ({ ...current, draft: value }))
+  }, [])
   useEffect(() => {
     window.fixtureCommit = () => {
-      flushSync(() => { setCommit((value) => value + 1) })
+      flushSync(() => {
+        setObserved((current) => ({ commit: current.commit + 1, draft: latestDraft.current }))
+      })
     }
     return () => { delete window.fixtureCommit }
   }, [])
@@ -36,12 +43,14 @@ export function FixtureRoot() {
   return (
     <DeskProvider initialState={{ ...state, screen: { name: "review", reviewId: review.id } }}>
       <TooltipProvider>
-        <LeaveGuardProvider>
-          <ReviewHtmlScreen review={review} htmlOrigin={htmlOrigin}
-            entries={{ a: entry("old/index.html"), b: entry("new/index.html") }}
-            onDraftChange={setDraft} />
-          <output hidden data-testid="received-draft" data-commit={commit}>{JSON.stringify(draft ?? null)}</output>
-        </LeaveGuardProvider>
+        <Toaster>
+          <LeaveGuardProvider>
+            <ReviewHtmlScreen review={review} htmlOrigin={htmlOrigin}
+              entries={{ a: entry("old/index.html"), b: entry("new/index.html") }}
+              onDraftChange={reportDraft} />
+            <output hidden data-testid="received-draft" data-commit={observed.commit}>{JSON.stringify(observed.draft ?? null)}</output>
+          </LeaveGuardProvider>
+        </Toaster>
       </TooltipProvider>
     </DeskProvider>
   )

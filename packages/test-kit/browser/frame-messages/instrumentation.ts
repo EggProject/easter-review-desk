@@ -13,10 +13,11 @@ declare global {
     frameTrace?: FrameTrace
     deskTrace?: { side: string | undefined; data: unknown }[]
     fixtureCommit?: () => void
+    frameStatusRelease?: () => void
   }
 }
 
-export async function observeFrames(page: Page, holdStatus = false) {
+export async function observeFrames(page: Page, holdStatus: boolean | "manual" = false) {
   await page.addInitScript((hold) => {
     if (window === window.top) {
       const messages: NonNullable<Window["deskTrace"]> = []
@@ -48,11 +49,16 @@ export async function observeFrames(page: Page, holdStatus = false) {
     }
     const animation = window.requestAnimationFrame.bind(window)
     const timer = window.setTimeout.bind(window)
+    const releaseStatus = () => {
+      window.requestAnimationFrame = animation
+      window.setTimeout = timer
+    }
     if (hold) {
       // The fixture holds the drawing engine's initial width report until the Desk answers.
       window.requestAnimationFrame = () => 0
       Object.defineProperty(window, "setTimeout", { value: (handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
         timeout === 250 ? 0 : timer(handler, timeout, ...args) })
+      if (hold === "manual") window.frameStatusRelease = releaseStatus
     }
     window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (event.source !== parent || !event.isTrusted) return
@@ -61,8 +67,7 @@ export async function observeFrames(page: Page, holdStatus = false) {
       if (hold && typeof event.data === "object" && event.data !== null &&
         "desk" in event.data && event.data.desk === "marks") {
         parent.postMessage({ desk: "fixture-marks-observed" }, event.origin)
-        window.requestAnimationFrame = animation
-        window.setTimeout = timer
+        if (hold !== "manual") releaseStatus()
       }
     }, { capture: true })
   }, holdStatus)
@@ -89,20 +94,36 @@ export async function deskReady(page: Page, side: "a" | "b") {
       if (typeof receipt !== "string") return []
       const binding: unknown = JSON.parse(receipt)
       if (typeof binding !== "object" || binding === null || !("token" in binding) ||
-        typeof binding.token !== "string") return []
-      return [{ token: data.token, hasWidth: "width" in data, source, secret: binding.token }]
+        typeof binding.token !== "string" || !("path" in binding) || typeof binding.path !== "string") return []
+      return [{ token: data.token, hasWidth: "width" in data, source, secret: binding.token, path: binding.path }]
     }) ?? [], side)
+}
+
+export async function releaseWidthReport(document: Locator) {
+  await document.evaluate((element) => {
+    const frame = element.ownerDocument.defaultView
+    if (!frame?.frameStatusRelease) throw new Error("Missing width report release")
+    frame.frameStatusRelease()
+    frame.dispatchEvent(new Event("resize"))
+  })
+}
+
+export async function sendFrameMessages(
+  page: Page, document: Locator, messages: readonly (Record<string, unknown> & { sequence: number })[],
+) {
+  const sequences = messages.map((message) => message.sequence)
+  await document.evaluate((element, payloads) => {
+    const frame = element.ownerDocument.defaultView
+    const deskOrigin = frame?.frameTrace?.sender
+    if (!frame || !deskOrigin) throw new Error("Missing frame response")
+    for (const payload of payloads) frame.parent.postMessage(payload, deskOrigin)
+  }, messages)
+  await page.waitForFunction((sent) => sent.every((sequence) => window.deskTrace?.some(({ data }) =>
+    typeof data === "object" && data !== null && "sequence" in data && data.sequence === sequence)), sequences)
 }
 
 export async function sendFrameMessage(
   page: Page, document: Locator, message: Record<string, unknown>, sequence: number,
 ) {
-  await document.evaluate((element, payload) => {
-    const frame = element.ownerDocument.defaultView
-    const deskOrigin = frame?.frameTrace?.sender
-    if (!frame || !deskOrigin) throw new Error("Missing frame response")
-    frame.parent.postMessage(payload, deskOrigin)
-  }, { ...message, sequence })
-  await page.waitForFunction((sequence) => window.deskTrace?.some(({ data }) =>
-    typeof data === "object" && data !== null && "sequence" in data && data.sequence === sequence), sequence)
+  await sendFrameMessages(page, document, [{ ...message, sequence }])
 }
