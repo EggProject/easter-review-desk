@@ -6,15 +6,26 @@ import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/too
 import { expect, test, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { toolBody, withWire } from "../../../../apps/mcp/test/tools/submissions/wire.ts"
-import { buildScreen, openScreen } from "./screen.ts"
-import { withService } from "./service.ts"
+import { startService } from "../../src/browser/service.ts"
+import { buildScreen, openScreen } from "../submissions/fixture.ts"
 
 test.use({ viewport: { width: 1440, height: 1100 }, colorScheme: "light" })
 
 const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-76/", import.meta.url))
+const entry = fileURLToPath(new URL("../../../../apps/mcp/test/tools/submissions/serve.ts", import.meta.url))
+const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const decodeList = Schema.decodeUnknownSync(tools.submissions_list.result, mcpParseOptions)
 const filters = { session_id: "worker-27", issue: "SHOP-101" }
 const note = "A kosár ikon."
+
+async function withService(folder: string, mode: "seed" | "restart", use: (url: string) => Promise<void>) {
+  const service = await startService(entry, [folder, mode])
+  try {
+    await use(decodeService(service.line).url)
+  } finally {
+    await service.stop()
+  }
+}
 
 function screen(page: Page) {
   const unassigned = page.getByRole("region", { name: "Nem hozzárendelt", exact: true })

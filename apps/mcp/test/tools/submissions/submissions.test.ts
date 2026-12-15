@@ -57,7 +57,7 @@ it.live("assigns both targets and returns the exact issue, session, intersection
         expect(ids(await list({ issue: "SHOP-999", session_id: targets.session_id }))).toEqual([])
       }))))))
 
-it.live("stores single targets and preserves original targets after explicit empty and repeated assignments", () =>
+it.live("stores either single target with an empty companion and refuses empty, repeated and unknown assignments", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
     withSubmissionServer(folder, "unassigned", (address) => Effect.promise(() =>
       withWire(address, folder, async (call) => {
@@ -65,11 +65,14 @@ it.live("stores single targets and preserves original targets after explicit emp
         const list = async (filters: typeof tools.submissions_list.input.Type) =>
           decodeList(await toolBody(call, "submissions_list", filters)).structuredContent.submissions
         expect(decodeAck(await assign({ submission_id: "sub-a", ...targets }))).toEqual(acknowledgment)
-        expect(decodeError(await assign({ submission_id: "sub-a", session_id: "" }))).toEqual({
+        expect(decodeError(await assign({ submission_id: "sub-a", session_id: "", issue: "" }))).toEqual({
           content: [{ type: "text", text: "sub-a: munkamenet vagy issue megadása kötelező." }], isError: true,
         })
         expect(decodeError(await assign({ submission_id: "sub-a", issue: "Other task", session_id: "other-worker" }))).toEqual({
           content: [{ type: "text", text: "sub-a: a beküldést már hozzárendelték." }], isError: true,
+        })
+        expect(decodeError(await assign({ submission_id: "sub-missing", ...targets }))).toEqual({
+          content: [{ type: "text", text: "sub-missing: a beküldés nem található." }], isError: true,
         })
         expect(await call("submission_assign", { submission_id: "sub-a" })).toMatchObject({
           error: { code: -32602, message: "Invalid submission_assign argument: session_id" },
@@ -78,8 +81,8 @@ it.live("stores single targets and preserves original targets after explicit emp
           error: { code: -32602, message: "Invalid submissions_list argument: session_id" },
         })
         expect(ids(await list({}))).toEqual(["sub-b", "sub-c"])
-        expect(decodeAck(await assign({ submission_id: "sub-b", session_id: targets.session_id }))).toEqual(acknowledgment)
-        expect(decodeAck(await assign({ submission_id: "sub-c", issue: targets.issue }))).toEqual(acknowledgment)
+        expect(decodeAck(await assign({ submission_id: "sub-b", session_id: targets.session_id, issue: "" }))).toEqual(acknowledgment)
+        expect(decodeAck(await assign({ submission_id: "sub-c", session_id: "", issue: targets.issue }))).toEqual(acknowledgment)
         const [original, sessionOnly] = await list({ session_id: targets.session_id })
         const [, issueOnly] = await list({ issue: targets.issue })
         expect(original).toMatchObject({ id: "sub-a", ...savedTargets })

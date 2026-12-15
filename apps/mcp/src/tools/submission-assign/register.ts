@@ -4,7 +4,7 @@ import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/too
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
 import { configureServer } from "../../config/server.ts"
-import { reportInvalidInput } from "../submissions-list/input-errors.ts"
+import { reportInvalidInput } from "../input-errors.ts"
 
 const { input, result, error } = tools.submission_assign
 const inputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(input, { parseOptions: mcpParseOptions }))
@@ -21,7 +21,7 @@ function refusal(text: string) {
 export function registerSubmissionAssign(server: McpServer) {
   reportInvalidInput(server, "submission_assign", inputSchema)
   server.registerTool("submission_assign", { inputSchema }, async ({ submission_id, session_id, issue }) => {
-    const assignment = { sessionId: session_id, issueKey: issue }
+    const assignment = { sessionId: session_id || undefined, issueKey: issue || undefined }
     if (!validAssignment(assignment)) return refusal(`${submission_id}: munkamenet vagy issue megadása kötelező.`)
     const path = endpoint.path.replace(":submissionId", encodeURIComponent(submission_id))
     const request = configureServer(process.argv.slice(2), (address, init) =>

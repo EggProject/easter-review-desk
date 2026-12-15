@@ -36,6 +36,6 @@ export const openSubmissionHttp = Effect.fnUntraced(function* (folder: string) {
   return {
     handler: web.handler,
     request: (path: string, init?: RequestInit) =>
-      Effect.promise((signal) => web.handler(new Request(new URL(path, "http://localhost"), { ...init, signal }))),
+      Effect.promise((signal) => web.handler(new Request(new URL(path, "http://localhost").href, { ...init, signal }))),
   }
 })

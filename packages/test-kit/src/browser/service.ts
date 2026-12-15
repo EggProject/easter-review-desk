@@ -7,9 +7,9 @@ export interface StartedService {
   stop(): Promise<void>
 }
 
-export function startService(entry: string): Promise<StartedService> {
+export function startService(entry: string, args: readonly string[] = []): Promise<StartedService> {
   const repositoryRoot = resolve(import.meta.dirname, "../../../..")
-  const child = spawn("bun", [resolve(repositoryRoot, entry)], {
+  const child = spawn("bun", [resolve(repositoryRoot, entry), ...args], {
     cwd: repositoryRoot,
     stdio: ["ignore", "pipe", "inherit"],
   })

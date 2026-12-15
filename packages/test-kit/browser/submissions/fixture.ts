@@ -13,7 +13,7 @@ const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.Strin
 const decodeInput = Schema.decodeUnknownSync(SubmitRequest)
 const decodeSubmission = Schema.decodeUnknownSync(Submission)
 
-async function buildScreen(folder: string) {
+export async function buildScreen(folder: string) {
   const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))
   const source = join(web, "src")
   const config = join(folder, "vite.config.mts")
@@ -78,7 +78,7 @@ export async function evidence(page: Page, name: string) {
   await page.screenshot({ path: join(folder, `${name}.png`), animations: "disabled" })
 }
 
-async function openScreen(page: Page, url: string, dist: string, sentAt: string) {
+export async function openScreen(page: Page, url: string, dist: string, sentAt: string) {
   await page.route(`${url}/screen/index.html`, (route) => route.fulfill({ path: join(dist, "index.html") }))
   await page.route(`${url}/screen/assets/*`, (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1)

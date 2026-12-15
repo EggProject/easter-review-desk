@@ -150,6 +150,7 @@
 
 <h2>submission_assign</h2>
 <p>Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel. <span class="src decided">döntötted</span> az agent utólag beállíthatja, mihez tartozik.</p>
+<p>Az eszköz az üres <code>session_id</code> és <code>issue</code> mezőt elhagyott célként kezeli. A hozzárendeléshez legalább egy nem üres cél kell. Az <code>issue</code> mezőben tetszőleges feladatszöveg megadható. <span class="src decided">döntötted</span></p>
 <p><strong>User story.</strong> Reggel beküldtél három képet a webáruház élő oldaláról, hozzárendelés nélkül. A 27-es munkás a nap elején meghívja a <code>submissions_list</code> eszközt, látja a hármat, és a kosár ikonról szólót a <code>submission_assign</code> hívással a SHOP-101 issue-hoz rendeli. A felület „Beküldések” képernyőjén a beküldés átkerül a „Hozzárendelt” csoportba.</p>
 <!--DIAGRAM:submission-assign-->
 <p>Minden létező beküldés átrendelhető. Az új hozzárendelés a teljes munkamenet és feladat párt lecseréli, a kihagyott cél üres lesz. A hozzárendelés adat, és az agent bármelyik beküldésen dolgozhat, függetlenül attól, hogy mihez van rendelve. <span class="src decided">döntötted</span></p>

@@ -16,7 +16,6 @@ export async function withWire(address: string, folder: string, use: (call: Call
     env: {
       PATH: process.env.PATH,
       TMPDIR: folder,
-      CLAUDE_CODE_SESSION_ID: "worker-27",
       STDIO_FEATURE_MODULE: new URL("./feature.ts", import.meta.url).href,
       STDIO_PROJECT_ADDRESS: address,
       STDIO_FIXTURE_ADDRESS: address,

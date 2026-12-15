@@ -2,8 +2,8 @@ import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/too
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
 import { withMarkPictures } from "../../media/download/mark-pictures.ts"
+import { reportInvalidInput } from "../input-errors.ts"
 import { readServer } from "../review-get/server.ts"
-import { reportInvalidInput } from "./input-errors.ts"
 import { readSubmissions } from "./snapshot.ts"
 
 const { input, result, error } = tools.submissions_list
