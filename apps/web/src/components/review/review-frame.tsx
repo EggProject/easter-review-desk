@@ -161,9 +161,9 @@ function ReviewHeader({
           if (
             details.reason === "escape-key" &&
             details.event.target instanceof Element &&
-            details.event.target.closest('[role="radio"], [role="tab"]')
+            details.event.target.closest('[role="radio"]')
           ) {
-            // Close the hovered tooltip without taking Escape from the focused review control.
+            // Close the hovered tooltip without taking Escape from the focused decision radio.
             details.cancel()
             details.allowPropagation()
           }
