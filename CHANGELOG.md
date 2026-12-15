@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.14.0...v0.14.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** keep a deleted variant mark gone after a late save ([#47](https://github.com/EggProject/easter-review-desk-mcp/issues/47)) ([196481b](https://github.com/EggProject/easter-review-desk-mcp/commit/196481b09b6ca72784238743ca4d1101d5e53a8e))
+* **web:** keep saved marks right through late answers in all views ([#47](https://github.com/EggProject/easter-review-desk-mcp/issues/47)) ([d211e0a](https://github.com/EggProject/easter-review-desk-mcp/commit/d211e0a6879fc62950c0383f4001ac5dd4190beb))
+
 ## [0.14.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.13.0...v0.14.0) (2026-12-15)
 
 
