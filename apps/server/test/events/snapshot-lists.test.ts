@@ -81,12 +81,18 @@ it.effect("lists current identifiers from every status once in ascending order",
 it.effect("sorts session and task lists without regard to accents, letter case and digit runs", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
-    const values = ["SHOP-101", "SHOP-9", "Árlista", "alma", "kosár", "Kosár", "csak", "cuki"]
+    const values = ["SHOP-101", "SHOP-9", "Árlista", "alma", "kosár", "Kosár", "csak", "cuki", "arlista"]
     for (const value of values) {
       yield* upload(request, form({ ...textItem, sessionId: value, issueKey: value }), `item ${value}`)
     }
+    const sample = yield* Effect.promise(cartSubmission)
+    // The decomposed accented submission arrives after its unaccented review, the reverse of code unit order,
+    // so an accent-sensitive collator or a missing tie-break changes the order.
+    yield* savedRecord(yield* write(request, "POST", "", {
+      ...sample, sessionId: "A\u0301rlista", issueKey: "A\u0301rlista",
+    }))
     const state = yield* firstSnapshot(request)
-    const ordered = ["alma", "Árlista", "cuki", "csak", "Kosár", "kosár", "SHOP-9", "SHOP-101"]
+    const ordered = ["alma", "A\u0301rlista", "arlista", "Árlista", "cuki", "csak", "Kosár", "kosár", "SHOP-9", "SHOP-101"]
     expect(state.sessions).toStrictEqual(ordered.map((id) => ({ id, folder: "" })))
     expect(state.issues).toStrictEqual(ordered.map((key) => ({ key, title: "" })))
   })))
