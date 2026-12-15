@@ -1,11 +1,21 @@
+import { spawnSync } from "node:child_process"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, FileSystem, Schema } from "effect"
+import { SqlClient } from "effect/sql"
+import sharp from "sharp"
 import { decodeDecision, patchFrame, send } from "../reviews/batch/requests.ts"
-import { batchUpload } from "../reviews/batch/samples.ts"
-import { inBatchStore } from "../reviews/batch/store.ts"
+import { batchUpload, frames, ownMark } from "../reviews/batch/samples.ts"
+import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 import { hash, member, picture, zipFile } from "../reviews/intake/assets.ts"
 import { base, decide, form, textItem, upload } from "../reviews/intake/requests.ts"
+import { changeMark } from "../reviews/marks/requests.ts"
+import { asAgent, image, imageBytes, imageSide, region } from "../reviews/marks/samples.ts"
 import { openQueryHttp, type QueryRequest } from "./http.ts"
 import { readJson } from "./seed.ts"
 
@@ -14,6 +24,36 @@ const readDetail = Effect.fnUntraced(function* (request: QueryRequest, id: strin
   expect(response.status, id).toBe(200)
   return Schema.decodeUnknownSync(DecisionDetail)(yield* readJson(response))
 })
+
+const readInNewBun = (folder: string, id: string) => {
+  const result = spawnSync(process.execPath, ["--eval", `
+    import { Effect, Schema } from "effect"
+    import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+    import { openBatchStore } from ${JSON.stringify(fileURLToPath(new URL("../reviews/batch/store.ts", import.meta.url)))}
+    import { openQueryHttp } from ${JSON.stringify(fileURLToPath(new URL("./http.ts", import.meta.url)))}
+    const [folder, id] = Schema.decodeUnknownSync(Schema.Tuple([Schema.String, Schema.String]))(
+      process.argv.slice(-2))
+    const result = await Effect.runPromise(openBatchStore(folder, Effect.gen(function* () {
+      const { request } = yield* openQueryHttp
+      const response = yield* request("/api/decisions/" + encodeURIComponent(id))
+      if (!response.ok) throw new Error("Archived decision returned HTTP " + response.status)
+      const detail = Schema.decodeUnknownSync(DecisionDetail)(yield* Effect.promise(() => response.json()))
+      const crops = yield* Effect.forEach(detail.round.markers, ({ picture }) => Effect.gen(function* () {
+        if (picture === undefined) throw new Error("Missing archived crop")
+        const crop = yield* request(picture.src)
+        if (!crop.ok) throw new Error("Archived crop returned HTTP " + crop.status)
+        return Buffer.from(yield* Effect.promise(() => crop.arrayBuffer())).toString("base64")
+      }))
+      return { detail, crops }
+    })))
+    console.log(JSON.stringify(result))
+  `, folder, id], { encoding: "utf8", timeout: 10_000 })
+  expect(result.error).toBeUndefined()
+  expect(result.status, result.stderr).toBe(0)
+  return Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+    detail: DecisionDetail, crops: Schema.Array(Schema.String),
+  })))(result.stdout)
+}
 
 const sourceHashes = (request: QueryRequest, urls: ReadonlyArray<string | undefined>) =>
   Effect.forEach(urls, (url) => Effect.gen(function* () {
@@ -98,14 +138,118 @@ it.effect("returns the original frames for a saved batch decision", () =>
   inBatchStore((folder) => Effect.gen(function* () {
     const { request } = yield* openQueryHttp
     const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), "one batch frame")
-    const { id, page, shot } = yield* patchFrame(request, reviewId, "frame-01", { verdict: "ok" })
+    const frame = yield* patchFrame(request, reviewId, "frame-01", { verdict: "ok" })
     const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
     const detail = yield* readDetail(request, decision.id)
     expect(detail.decision).toStrictEqual(decision)
     expect(detail.round.kind).toBe("batch")
-    expect(detail.round.frames).toStrictEqual([{ id, page, shot }])
-    expect(yield* sourceHashes(request, [shot.src])).toStrictEqual([hash(yield* picture(shot.width, 0))])
+    expect(detail.round.frames).toStrictEqual([frame])
+    expect(detail.round.markers).toStrictEqual([])
+    expect(yield* sourceHashes(request, [frame.shot.src])).toStrictEqual([hash(yield* picture(frame.shot.width, 0))])
   })))
+
+it.effect("returns the two original owner marks and byte-identical crops in a new Bun process after another image round", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const original = yield* openBatchStore(folder, Effect.gen(function* () {
+      const { request } = yield* openQueryHttp
+      const a = yield* imageBytes
+      const b = yield* Effect.promise(() => sharp(a).flop().png().toBuffer())
+      const after = { ...image, path: "after.png" }
+      const mark = { ...region, kind: "before-after", author: "user", sideId: "a", width: 390,
+        note: "Keep the original spacing." } as const
+      const meta = { ...base, kind: mark.kind, sides: [imageSide, { id: "b", label: "After", images: [after] }] }
+      const archive = yield* zipFile(folder, [member(image.path, a), member(after.path, b)])
+      const { reviewId } = yield* upload(request, form({ ...meta, markers: [asAgent(mark)] }, ["images.zip", archive]), "first pair")
+      const path = `${reviewId}/markers`
+      const first = yield* changeMark(request, "POST", path, mark)
+      yield* changeMark(request, "POST", path, { ...mark, author: "agent", note: "Agent feedback." })
+      const second = yield* changeMark(request, "POST", path, { ...mark, sideId: "b", note: "Keep the other image." })
+      const decision = yield* decide(request, reviewId, "Keep the original pair.")
+      const next = yield* zipFile(folder, [
+        member(image.path, yield* picture(390, 120)), member(after.path, yield* picture(390, 160)),
+      ])
+      expect(yield* upload(request, form({ ...meta, reviewId, question: "Is the new pair ready?" },
+        ["images.zip", next]), "second pair")).toMatchObject({ reviewId, round: 2 })
+      yield* changeMark(request, "POST", path, { ...mark, note: "A new round mark." })
+      yield* decide(request, reviewId, "Keep the new pair.")
+      const crops = yield* Effect.forEach([a, b], (source) =>
+        Effect.promise(() => sharp(source).extract({ left: 39, top: 10, width: 117, height: 20 }).png().toBuffer()))
+      return { decision, markers: [first, second], crops }
+    }))
+
+    const { detail, crops } = readInNewBun(folder, original.decision.id)
+    expect(detail.decision).toStrictEqual(original.decision)
+    expect(detail.round.n).toBe(1)
+    expect(detail.round.markers).toStrictEqual(original.markers)
+    expect(crops.map((crop) => Buffer.from(crop, "base64"))).toStrictEqual(original.crops)
+  })))
+
+it.effect("returns the original ordered mixed frame results and notes when a later batch reuses the frame IDs", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const original = yield* openBatchStore(folder, Effect.gen(function* () {
+      const { request } = yield* openQueryHttp
+      const selected = frames.slice(0, 3).reverse()
+      const assets = yield* Effect.forEach(selected, ({ image }, index) =>
+        picture(image.width, index + 70).pipe(Effect.map((bytes) => member(image.path, bytes))))
+      const archive = yield* zipFile(folder, assets)
+      const { reviewId } = yield* upload(request, form({ ...base, kind: "batch", frames: selected },
+        ["batch.zip", archive]), "original reverse-ordered batch")
+      const note = "Allow more room below the label."
+      yield* patchFrame(request, reviewId, "frame-02", { verdict: "change", note })
+      yield* patchFrame(request, reviewId, "frame-03", { verdict: "ok" })
+      const marker = yield* changeMark(request, "POST", `${reviewId}/markers`, ownMark)
+      const snapshot = yield* request(`/api/reviews/${reviewId}`)
+      expect(snapshot.status).toBe(200)
+      const state = Schema.decodeUnknownSync(SnapshotResponse)(yield* readJson(snapshot))
+      if (state.kind !== "batch") throw new Error("Missing batch snapshot")
+      expect(state.frames.map(({ id, verdict, note }) => [id, verdict, note])).toStrictEqual([
+        ["frame-03", "ok", undefined], ["frame-02", "change", note], ["frame-01", "change", undefined],
+      ])
+      const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+      const next = yield* zipFile(folder, yield* Effect.forEach(selected, ({ image }, index) =>
+        picture(image.width, index + 140).pipe(Effect.map((bytes) => member(image.path, bytes)))))
+      expect(yield* upload(request, form({ ...base, reviewId, kind: "batch", frames: [...selected].reverse() },
+        ["batch.zip", next]), "second batch with the same frame IDs")).toMatchObject({ reviewId, round: 2 })
+      yield* patchFrame(request, reviewId, "frame-01", { verdict: "ok" })
+      yield* patchFrame(request, reviewId, "frame-02", { verdict: "ok" })
+      yield* patchFrame(request, reviewId, "frame-03", { verdict: "change", note: "A later frame note." })
+      yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+      return { decision, frames: state.frames, marker }
+    }))
+
+    const { detail } = readInNewBun(folder, original.decision.id)
+    expect(detail.decision).toStrictEqual(original.decision)
+    expect(detail.round.n).toBe(1)
+    expect(detail.round.frames).toStrictEqual(original.frames)
+    expect(detail.round.markers).toStrictEqual([original.marker])
+  })))
+
+for (const missing of ["frame result", "media file"] as const) {
+  it.effect(`returns an error when the archived ${missing} is missing and a later batch has it`, () =>
+    inBatchStore((folder) => Effect.gen(function* () {
+      const { request } = yield* openQueryHttp
+      const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), "first batch")
+      const frame = yield* patchFrame(request, reviewId, "frame-01", { verdict: "ok" })
+      const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+      const next = yield* batchUpload(folder, 1)
+      const meta = Schema.decodeUnknownSync(Schema.fromJsonString(UploadMeta))(next.get("meta"))
+      next.set("meta", JSON.stringify({ ...meta, reviewId }))
+      expect(yield* upload(request, next, "second batch")).toMatchObject({ reviewId, round: 2 })
+      yield* patchFrame(request, reviewId, "frame-01", { verdict: "change", note: "A later result." })
+      const latest = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+      if (missing === "frame result") {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM review_frame_result WHERE review_id = ${reviewId} AND round = 1 AND frame_id = ${frame.id}`
+      } else {
+        const fs = yield* FileSystem.FileSystem
+        yield* fs.remove(join(folder, "media", decodeURIComponent(frame.shot.src.slice("/api/media/".length))))
+      }
+      expect((yield* request(`/api/decisions/${decision.id}`)).status).toBe(500)
+      expect((yield* readDetail(request, latest.id)).round.frames?.[0]?.verdict).toBe("change")
+    })))
+}
 
 it.effect("keeps both original texts in the archived decision after a new text round", () =>
   inBatchStore(() => Effect.gen(function* () {

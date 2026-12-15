@@ -3,7 +3,12 @@ import type { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queri
 import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
+import { openMedia } from "../media/files/read.ts"
+import { readFrameResults } from "../reviews/batch/results.ts"
 import { RoundMedia } from "../reviews/intake/media.ts"
+import { namesIn } from "../reviews/intake/references.ts"
+import { IntakeFolder } from "../reviews/intake/save.ts"
+import { readOwnMarkRows } from "../reviews/marks/rows.ts"
 import { reviewContent, roundMedia } from "./review-content.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.Struct({
@@ -32,11 +37,31 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
   const key = `${decision.reviewId}/${String(n)}`
   const { options, sides, panes, current, src, before, after } = reviewContent({ n, content, media }, roundAt, key)
   const { shot } = roundMedia(media, roundAt, key)
-  const frames = content.frames?.map(({ id, page, image }) => ({ id, page, shot: shot(id, image) }))
+  const results = content.kind === "batch" ? yield* readFrameResults(decision.reviewId, n) : undefined
+  if (results !== undefined && !content.frames?.length) throw new Error(`Missing archived frames for ${key}`)
+  const frames = content.frames?.map(({ id, page, image }) => {
+    const result = results?.get(id)
+    if (results !== undefined && result === undefined) throw new Error(`Missing archived result for ${key}: ${id}`)
+    return { ...result, id, page, shot: shot(id, image) }
+  })
+
+  const rows = yield* readOwnMarkRows(decision.reviewId, n)
+  const folder = yield* IntakeFolder
+  const storedPaths = new Set(media.files.map(({ path }) => path))
+  for (const path of namesIn(content)) {
+    if (!storedPaths.has(path)) throw new Error(`Missing archived media for ${key}: ${path}`)
+  }
+  const requireMedia = (name: string) => Effect.scoped(openMedia(folder, name)).pipe(
+    Effect.catchTag("NotFound", () => Effect.die(new Error(`Missing archived media for ${key}: ${name}`))),
+  )
+  for (const { name } of media.files) yield* requireMedia(name)
+  for (const { capture } of rows) {
+    if (capture !== null) yield* requireMedia(capture)
+  }
   return {
     decision: { ...decision, ...(optionId === null ? {} : { optionId }) },
     round: {
-      n, question: content.question, kind: content.kind, options,
+      n, question: content.question, kind: content.kind, options, markers: rows.map(({ marker }) => marker),
       ...(sides === undefined ? {} : { sides }),
       ...(panes === undefined ? {} : { panes }),
       ...(current === undefined ? {} : { current }),
