@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.33.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.32.0...v0.33.0) (2026-12-15)
+
+
+### Features
+
+* **mcp:** list and assign submissions from the agent ([#76](https://github.com/EggProject/easter-review-desk-mcp/issues/76)) ([515fad9](https://github.com/EggProject/easter-review-desk-mcp/commit/515fad9d031b02acb67a2c24adb95c932d8c9eff))
+
+
+### Bug Fixes
+
+* **mcp:** keep the seed note private to the seed ([#76](https://github.com/EggProject/easter-review-desk-mcp/issues/76)) ([e12566b](https://github.com/EggProject/easter-review-desk-mcp/commit/e12566bb20ec119f27c3c8ee5a397b2877aefb5d))
+* **mcp:** list every submission and let the agent reassign ([#76](https://github.com/EggProject/easter-review-desk-mcp/issues/76)) ([b8b3845](https://github.com/EggProject/easter-review-desk-mcp/commit/b8b384583c80a7e3e0f449e49f9d5e06c59c03f4))
+* **mcp:** reuse the shared fixtures and accept a single target ([#76](https://github.com/EggProject/easter-review-desk-mcp/issues/76)) ([c619efb](https://github.com/EggProject/easter-review-desk-mcp/commit/c619efb6dff1332941ff57bc2261956284a6e3bc))
+
 ## [0.32.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.31.1...v0.32.0) (2026-12-15)
 
 
