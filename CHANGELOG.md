@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.31.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.31.0...v0.31.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **server:** drop the host-dependent svg pixel check ([#246](https://github.com/EggProject/easter-review-desk-mcp/issues/246)) ([e4ab365](https://github.com/EggProject/easter-review-desk-mcp/commit/e4ab36514e4a5bc3e7c98e6875d5acca3a4b1db5))
+* **server:** keep the submission tests inside their budget ([#246](https://github.com/EggProject/easter-review-desk-mcp/issues/246)) ([c0ab514](https://github.com/EggProject/easter-review-desk-mcp/commit/c0ab514a3defa5c59169a642cc66fe8bfa720d24))
+* **server:** move the cart picture to test-kit, prove it matches ([#246](https://github.com/EggProject/easter-review-desk-mcp/issues/246)) ([44e047f](https://github.com/EggProject/easter-review-desk-mcp/commit/44e047fa459ee2e27276efa9334fe96a26d6dff7))
+
 ## [0.31.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.30.1...v0.31.0) (2026-12-15)
 
 
