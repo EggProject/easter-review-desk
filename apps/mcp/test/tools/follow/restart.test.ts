@@ -28,7 +28,7 @@ it.effect.each(["r-comment", "r-stop", "r-round"] as const)("%s preserves both t
             expect(await fixture.comment(2, "agent", reply)).toMatchObject({ author: "agent", text: reply })
           } else if (id === "r-stop") {
             await wire(address, folder, "canceller", async (other) => {
-              expectResult(await cancel(other, oldId), { resultType: "complete" })
+              expectResult(await cancel(other, oldId), { resultType: "complete", status: "cancelled" })
             })
             expect(await fixture.snapshot(2)).toStrictEqual(before)
             expectResult(await call(rpc, "review_get", id), { resultType: "complete", ...answer(waiting()) })

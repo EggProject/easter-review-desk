@@ -2,9 +2,9 @@ import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { rows } from "../../../../server/test/tasks/database.ts"
-import { completed, working, workingPoll } from "./golden.ts"
+import { cancelled, completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
-import { answer, stimuli, waiting } from "./stimuli.ts"
+import { answer, question, stimuli, waiting } from "./stimuli.ts"
 import { call, cancel, expectResult, extensions, meta, poll, result, wire } from "./wire.ts"
 
 it.effect("discovers Tasks, switches capability per request and polls a durable task immediately", () =>
@@ -50,6 +50,34 @@ it.effect("returns one durable live task for concurrent follows", () =>
       expect(handles).toHaveLength(2)
       expect(handles[1]).toBe(handles[0])
       expect(rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: handles[0] }])
+    })
+  })))
+
+it.effect("acknowledges cancelling a completed and an already cancelled task without changing them", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const completedId = "r-settled-completed"
+    const cancelledId = "r-settled-cancelled"
+    const address = yield* startServer(folder, completedId, cancelledId)
+    yield* Effect.promise(async () => {
+      const done = stimuli(address, completedId)
+      const stopped = stimuli(address, cancelledId)
+      await done.text(0)
+      await stopped.text(0)
+      await wire(address, folder, "settled", async (rpc) => {
+        const finished = working(await call(rpc, "review_follow", completedId), 0)
+        const stoppedTask = working(await call(rpc, "review_follow", cancelledId), 0)
+        await done.comment(1, "user", question)
+        const finishedGolden = completed(finished, 1, answer(waiting([question])))
+        expectResult(await poll(rpc, finished.taskId), finishedGolden)
+        expectResult(await cancel(rpc, finished.taskId), { resultType: "complete", status: "completed" })
+        expectResult(await poll(rpc, finished.taskId), finishedGolden)
+        expectResult(await cancel(rpc, stoppedTask.taskId), { resultType: "complete", status: "cancelled" })
+        const stoppedGolden = cancelled(stoppedTask, 1)
+        expectResult(await poll(rpc, stoppedTask.taskId), stoppedGolden)
+        expectResult(await cancel(rpc, stoppedTask.taskId), { resultType: "complete", status: "cancelled" })
+        expectResult(await poll(rpc, stoppedTask.taskId), stoppedGolden)
+      })
     })
   })))
 

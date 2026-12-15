@@ -1,26 +1,22 @@
-import { spawn } from "node:child_process"
-import { once } from "node:events"
-import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
+import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
-import { Predicate, Schema } from "effect"
+import { Predicate } from "effect"
 
-const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
+const entry = new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url)
 export const serverMeta = { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } }
 export const extensions = { "io.modelcontextprotocol/tasks": {} }
 
-const ResponseEnvelope = Schema.Struct({ jsonrpc: Schema.Literal("2.0"), id: Schema.Int })
-const isResponse = Schema.is(ResponseEnvelope)
-type Response = typeof ResponseEnvelope.Type
+type RequestWire = Parameters<Parameters<typeof runWireProcess>[1]>[0]
+export type Response = Awaited<ReturnType<RequestWire>>
 type Request = (method: string, params: { _meta: ReturnType<typeof meta>; [key: string]: unknown }) => Promise<Response>
 
 export async function wire(address: string, folder: string, session: string, use: (rpc: Request) => Promise<void>) {
-  const child = spawn("bun", ["run", entry, "--server", address], {
+  const { stderr } = await runWireProcess({
+    command: "bun",
+    args: ["run", fileURLToPath(entry), "--server", address],
     cwd: import.meta.dirname,
-    stdio: "pipe",
-    timeout: 5000,
-    killSignal: "SIGKILL",
     env: {
       PATH: process.env.PATH,
       TMPDIR: folder,
@@ -29,31 +25,10 @@ export async function wire(address: string, folder: string, session: string, use
       STDIO_PROJECT_ADDRESS: address,
       STDIO_FIXTURE_ADDRESS: address,
     },
+  }, async (request) => {
+    await use(async (method, { _meta, ...params }) =>
+      request(method, { ...params, _meta: { ..._meta, [CLIENT_INFO_META_KEY]: { name: session, version: "1.0.0" } } }))
   })
-  const closed = once(child, "close")
-  let stderr = ""
-  child.stderr.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk })
-  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
-  let id = 0
-  try {
-    await once(child, "spawn")
-    await use(async (method, { _meta, ...params }) => {
-      child.stdin.write(JSON.stringify({
-        jsonrpc: "2.0", id: ++id, method,
-        params: { ...params, _meta: { ..._meta, [CLIENT_INFO_META_KEY]: { name: session, version: "1.0.0" } } },
-      }) + "\n")
-      const line = await lines.next()
-      if (line.done) throw new Error(`No response to ${method}: ${stderr}`)
-      const message: unknown = JSON.parse(line.value)
-      if (!isResponse(message) || message.id !== id) throw new Error(`Unexpected response to ${method}: ${line.value}`)
-      return message
-    })
-  } finally {
-    child.stdin.end()
-    await closed
-  }
-  expect(child.exitCode).toBe(0)
-  expect((await lines.next()).done).toBe(true)
   expect(stderr).toBe("")
 }
 

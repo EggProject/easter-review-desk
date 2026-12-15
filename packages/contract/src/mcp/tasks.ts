@@ -43,6 +43,10 @@ export type TasksGetResponse = typeof TasksGetResponse.Type
 
 export const TasksCancelResponse = Schema.Struct({
   ...jsonRpc,
-  result: Schema.Struct({ resultType: Schema.Literal("complete"), _meta: poll._meta }),
+  result: Schema.Struct({
+    resultType: Schema.Literal("complete"),
+    status: Schema.Literals(["cancelled", "completed"]),
+    _meta: poll._meta,
+  }),
 })
 export type TasksCancelResponse = typeof TasksCancelResponse.Type
