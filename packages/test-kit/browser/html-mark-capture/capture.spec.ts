@@ -153,11 +153,17 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   await expect(note(page)).toHaveValue("")
   expect(await requests(page)).toBe(1)
   await expectSelection(page, iframeBox, rowBox)
+  const [pageScrollbarX, pageScrollbarY] = await frame.locator("html").evaluate((root) => [
+    Math.floor((root.clientWidth + innerWidth) / 2),
+    Math.floor(root.clientHeight / 4),
+  ])
+  const rowY = Math.round(rowBox.y - iframeBox.y + rowBox.height / 5)
   const pixels = await pixelSamples(page, before, [
-    [Math.round(rowBox.x - iframeBox.x + 180), Math.round(rowBox.y - iframeBox.y + 10)],
-    [Math.round(rowBox.x - iframeBox.x + 1), Math.round(rowBox.y - iframeBox.y + 10)],
-    [Math.round(listBox.x + listBox.width - iframeBox.x - 8), Math.round(listBox.y - iframeBox.y + 200)],
-    [382, 200],
+    [Math.round(rowBox.x - iframeBox.x + rowBox.width / 2), rowY],
+    [Math.round(rowBox.x - iframeBox.x + 1), rowY],
+    [Math.floor((rowBox.x + rowBox.width + listBox.x + listBox.width) / 2 - iframeBox.x),
+      Math.round(listBox.y - iframeBox.y + listBox.height * 0.8)],
+    [pageScrollbarX, pageScrollbarY],
   ])
   expect(pixels).toEqual([rowGolden.row, rowGolden.row, rowGolden.listScrollbar, rowGolden.pageScrollbar])
   await info.attach("row-twenty-raw", { body: before, contentType: "image/png" })
@@ -167,14 +173,17 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   expect(await colors.locator("span").evaluateAll((swatches) =>
     swatches.map((swatch) => getComputedStyle(swatch).backgroundColor))).toEqual(palette)
   await expect(colors.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName("Kék")
+  const draftBorders = () => frame.locator("html").evaluate(() =>
+    [...(window.captureTrace.overlay?.querySelectorAll("div") ?? [])].map((element) => getComputedStyle(element))
+      .filter((style) => style.borderTopWidth === "3px" && style.borderTopStyle === "dashed")
+      .map((style) => style.borderTopColor))
+  await expect.poll(draftBorders).toEqual([palette[1]])
   await page.getByRole("button", { name: "Sárga", exact: true }).click()
   await expect(colors.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName("Sárga")
   const yellow = palette[3]
   if (!yellow) throw new Error("Missing yellow theme color")
   await expect(preview(page).locator("..").locator("div[aria-hidden=true]")).toHaveCSS("border-top-color", yellow)
-  await expect.poll(() => frame.locator("html").evaluate(() =>
-    [...(window.captureTrace.overlay?.querySelectorAll("div") ?? [])].map((element) =>
-      [element.style.borderStyle, getComputedStyle(element).borderTopColor]))).toContainEqual(["dashed", palette[1]])
+  await expect.poll(draftBorders).toEqual([palette[1]])
   const messages = () => frame.locator("html").evaluate(() => window.captureTrace.frameMessages)
   const initialMessages = await messages()
   await note(page).pressSequentially("0123456789")
@@ -395,6 +404,7 @@ test("keeps the form reachable at 600 CSS pixels and resets yellow to blue after
   expect(field.x).toBeCloseTo(form.x, 0)
   expect(field.width).toBeCloseTo(form.width, 0)
   const swatches = page.getByRole("group", { name: "A jelölés színe" }).getByRole("button")
+  await expect(swatches).toHaveCount(5)
   for (const control of [...await swatches.all(),
     page.getByRole("button", { name: "Mentés", exact: true }),
     page.getByRole("button", { name: "Mégse", exact: true })]) {
@@ -411,7 +421,7 @@ test("keeps the form reachable at 600 CSS pixels and resets yellow to blue after
   await expect(swatches.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName("Kék")
 })
 
-test("retains the entire note when the selected HTML target changes", async ({ chromePage: page, desk }) => {
+test("retains the entire note and resets yellow to blue when the selected HTML target changes", async ({ chromePage: page, desk }) => {
   await openReview(page, desk, "scroll")
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   const iframe = pane(page, "a")
@@ -422,6 +432,9 @@ test("retains the entire note when the selected HTML target changes", async ({ c
   await expect(page.getByRole("button", { name: "Mégse", exact: true })).toBeInViewport({ ratio: 1 })
   await expect(iframe.contentFrame().locator("desk-marks-layer")).toHaveCSS("opacity", "1")
   await note(page).fill(noteText)
+  const activeColor = page.getByRole("group", { name: "A jelölés színe" }).getByRole("button", { pressed: true })
+  await page.getByRole("button", { name: "Sárga", exact: true }).click()
+  await expect(activeColor).toHaveAccessibleName("Sárga")
   const nextRow = list.getByText("21. termék", { exact: true })
   // A script scroll can leave Chrome routing the next click to the Desk instead of the frame.
   await note(page).hover()
@@ -431,6 +444,7 @@ test("retains the entire note when the selected HTML target changes", async ({ c
   await expect.poll(() => requests(page)).toBe(2)
   await previewBytes(preview(page))
   await expect(note(page)).toHaveValue(noteText)
+  await expect(activeColor).toHaveAccessibleName("Kék")
   await note(page).press("Escape")
   await expect(note(page)).toHaveCount(0)
   await expect(start(page)).toBeFocused()
@@ -464,25 +478,36 @@ test("clips a partially visible target and omits the portion of the frame outsid
   })
 })
 
-for (const target of ["#fejlec", "#ragados"] as const) {
+for (const [target, background] of [
+  ["#fejlec", [31, 41, 55, 255]],
+  ["#ragados", [238, 242, 255, 255]],
+] as const) {
   test(`keeps selection-time pixels and edges for ${target}`, async ({ chromePage: page, desk }) => {
     await openReview(page, desk, "anchors")
     await page.getByRole("button", { name: "390 px", exact: true }).click()
     const iframe = pane(page, "a")
     const frame = iframe.contentFrame()
     const element = frame.locator(target)
-    await frame.locator("html").evaluate(() => { window.scrollTo(0, 180) })
-    const bounds = await box(iframe)
-    const area = await box(element)
-    const expected = await iframe.screenshot({ scale: "css" })
-    const top = Math.round(area.y - bounds.y)
-    const height = Math.round(area.height)
-    const points = [top - 1, top, top + 1, top + height - 1, top + height].filter((value) => value >= 0)
-      .map((y) => [380, y] as const)
     await enableDrawing(page, iframe)
+    await frame.locator("html").evaluate(() => { window.scrollTo(0, 180) })
+    const bounds = await visibleBox(iframe)
+    const area = await box(element)
+    const expected = await frameReference(iframe)
+    const right = Math.round(area.x + area.width) - Math.round(bounds.x)
+    const bottom = Math.round(area.y + area.height) - Math.round(bounds.y)
+    const points = [
+      [right - 4, bottom - 4],
+      [right - 4, bottom - 1], [right - 4, bottom],
+      [right - 1, bottom - 4], [right, bottom - 4],
+    ] as const
     await element.click()
     const before = await previewBytes(preview(page))
-    expect(await pixelSamples(page, before, points)).toEqual(await pixelSamples(page, expected, points))
+    const referencePixels = await pixelSamples(page, expected, points)
+    const [inside, bottomEdge, below, rightEdge, beside] = await pixelSamples(page, before, points)
+    expect([inside, bottomEdge, below, rightEdge, beside]).toEqual(referencePixels)
+    expect(inside).toEqual(background)
+    expect(bottomEdge).not.toEqual(below)
+    expect(rightEdge).not.toEqual(beside)
     await frame.locator("html").evaluate(() => { window.scrollTo(0, 500) })
     await note(page).fill(noteText)
     await page.getByRole("button", { name: "Mentés", exact: true }).click()

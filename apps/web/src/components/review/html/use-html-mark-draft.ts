@@ -53,6 +53,7 @@ export function useHtmlMarkDraft() {
   function capture(next: HtmlDraft, frame: HTMLIFrameElement, failed: () => void) {
     if (!ready.current) return false
     active.current = next
+    setColor(defaultMarkColor)
     const measurement = measureCapture(frame)
     setPending(true)
     setPicture(undefined)
