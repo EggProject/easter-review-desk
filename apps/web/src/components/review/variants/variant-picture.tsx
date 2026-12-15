@@ -74,13 +74,23 @@ function useVariantMarks(
   const [draft, setDraft] = useState<PictureDraft | null>(null)
   const [selectedId, setSelectedId] = useState<string>()
   const [saving, setSaving] = useState(false)
+  // Binds an async save to its draft so a cancelled draft never inherits the lock or the old result.
+  const draftVersionRef = useRef(0)
   const marks = pictureMarks(markersOfOption(review, option.id))
   const canDraw = review.status === "waiting-user"
   const active = drawing && canDraw
   useReportDraft(active && draft ? "draft" : null)
-  function finish() {
+  function discardDraft() {
+    draftVersionRef.current += 1
+    setSaving(false)
     setDraft(null)
-    setDrawing(false)
+  }
+  function toggleDrawing(pressed: boolean) {
+    discardDraft()
+    setDrawing(pressed)
+  }
+  function finish() {
+    toggleDrawing(false)
     toggleRef.current?.focus()
   }
   useEffect(() => {
@@ -98,15 +108,19 @@ function useVariantMarks(
   })
   function save() {
     if (!active || !draft?.note.trim()) return
+    const version = draftVersionRef.current
     setSaving(true)
-    void saveMark({ ...draft, optionId: option.id }).then((saved) => {
-      setSaving(false)
-      if (saved) finish()
-    })
+    void saveMark({ ...draft, optionId: option.id })
+      .then((saved) => {
+        if (saved && draftVersionRef.current === version) finish()
+      })
+      .finally(() => {
+        if (draftVersionRef.current === version) setSaving(false)
+      })
   }
   return {
     toggleRef,
-    setDrawing,
+    toggleDrawing,
     draft,
     setDraft,
     selectedId,
@@ -189,7 +203,7 @@ export function VariantPicture({
   const state = useVariantMarks(review, option, cancelRef, saveMark)
   const {
     toggleRef,
-    setDrawing,
+    toggleDrawing,
     draft,
     setDraft,
     selectedId,
@@ -205,10 +219,7 @@ export function VariantPicture({
         variant="outline"
         pressed={active}
         disabled={!canDraw}
-        onPressedChange={(pressed) => {
-          setDrawing(pressed)
-          setDraft(null)
-        }}
+        onPressedChange={toggleDrawing}
       >
         Jelölés rajzolása
       </Toggle>

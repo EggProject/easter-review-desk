@@ -896,18 +896,22 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   })
 
   const save = page.getByRole("button", { name: "Mentés", exact: true })
-  const pickerButtons = dialog(page).locator(
-    '[aria-label="A jelölés alakja"] button, [aria-label="A jelölés színe"] button'
-  )
+  const shapeButtons = dialog(page)
+    .getByRole("group", { name: "A jelölés alakja" })
+    .getByRole("button")
+  const colorButtons = dialog(page)
+    .getByRole("group", { name: "A jelölés színe" })
+    .getByRole("button")
   try {
     await expect(save).toBeEnabled()
     await save.click()
 
     await expect(noteField(page)).toBeDisabled()
     await expect(save).toBeDisabled()
-    const pickers = await pickerButtons.all()
-    expect(pickers.length).toBeGreaterThan(0)
-    for (const picker of pickers) await expect(picker).toBeDisabled()
+    for (const group of [shapeButtons, colorButtons]) {
+      expect(await group.count()).toBeGreaterThan(1)
+      for (const picker of await group.all()) await expect(picker).toBeDisabled()
+    }
   } finally {
     releaseAnswer?.()
   }
@@ -920,8 +924,19 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   await expect(noteField(page)).toBeEnabled()
   await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
   await expect(save).toBeEnabled()
-  for (const picker of await pickerButtons.all()) {
-    await expect(picker).toBeEnabled()
+  for (const group of [shapeButtons, colorButtons]) {
+    for (const picker of await group.all()) await expect(picker).toBeEnabled()
+  }
+
+  await save.click()
+  await expect(noteField(page)).toHaveCount(0)
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
+
+  await drawHalfMark(page, "A második jelölés.")
+  await expect(noteField(page)).toBeEnabled()
+  await expect(save).toBeEnabled()
+  for (const group of [shapeButtons, colorButtons]) {
+    for (const picker of await group.all()) await expect(picker).toBeEnabled()
   }
 })
 
