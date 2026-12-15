@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.20.1...v0.20.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **test-kit:** refuse the variant save with a contract reason ([#207](https://github.com/EggProject/easter-review-desk-mcp/issues/207)) ([7ab047b](https://github.com/EggProject/easter-review-desk-mcp/commit/7ab047bf72a3da4d6fbf881592544c65780468ce))
+
 ## [0.20.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.20.0...v0.20.1) (2026-12-15)
 
 
