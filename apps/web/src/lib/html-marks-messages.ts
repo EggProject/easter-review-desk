@@ -15,7 +15,7 @@ const anchor = Schema.Struct({
 const decodeDraft = Schema.decodeUnknownOption(Schema.Struct({
   width, anchor, view: Schema.Struct(rect), ...rect,
 }))
-const ids = Schema.Array(Schema.String.check(Schema.isMaxLength(100))).check(Schema.isMaxLength(200))
+const ids = Schema.Array(Schema.String.check(Schema.isMaxLength(100)))
 const decodeStatus = Schema.decodeUnknownOption(Schema.Struct({ width, found: ids }))
 const decodeSignal = Schema.decodeUnknownOption(Schema.Struct({ token: FrameToken }))
 const decodeReady = Schema.decodeUnknownOption(BoundFrameReady)
@@ -50,6 +50,7 @@ export function parseFrameMessage(data: unknown, token: string): FrameMessage | 
     case "draft-cancel":
       return { desk }
     case "status": {
+      if (!Array.isArray(data.found) || data.found.length > 200) return
       const status = decodeStatus(data)
       if (status._tag === "Some") return { desk, width: status.value.width, found: [...status.value.found] }
       return

@@ -7,6 +7,7 @@ import {
   type FrameMessage,
   type FrameProbe,
 } from "@easter-review-desk-mcp/contract/frame/messages"
+import { toast } from "@/components/ui/toast"
 import { deskMarks, marksOnPage } from "@/lib/html-marks"
 import { frameReady, frameToken, fromFrame, parseFrameMessage } from "@/lib/html-marks-messages"
 import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
@@ -30,6 +31,13 @@ export interface HtmlFrameMarks {
   onStatus(status: HtmlFrameStatus | undefined): void
   onDraft(draft: FrameDraft | undefined, page: string): void
   onCancel(): void
+}
+
+async function failureReason(response: Response) {
+  const body = (await response.text()).trim()
+  if (body !== "") return body
+  const status = response.statusText.trim()
+  return status === "" ? `HTTP ${String(response.status)}` : status
 }
 
 function matchesPage(binding: FrameBinding, settings: HtmlFrameMarks) {
@@ -58,6 +66,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
     let challenge: string | undefined
     let lastMarks: string | undefined
     let lastPicking: boolean | undefined
+    let forceMarks = false
 
     function reset() {
       if (active) {
@@ -72,6 +81,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
       challenge = undefined
       lastMarks = undefined
       lastPicking = undefined
+      forceMarks = false
     }
 
     post.current = (message) => {
@@ -91,9 +101,10 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         draft: draft ? { selector: draft.anchor.selector, x: draft.x, y: draft.y, w: draft.w, h: draft.h } : null,
       }
       const serialized = JSON.stringify(message)
-      if (serialized !== lastMarks) {
+      if (forceMarks || serialized !== lastMarks) {
         post.current?.(message)
         lastMarks = serialized
+        forceMarks = false
       }
       if (picking !== lastPicking) {
         post.current?.({ desk: "mode", picking })
@@ -121,15 +132,23 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
           body: JSON.stringify(binding),
           signal: request.signal,
         })
-        if (pending !== candidate || response.status !== 204) return
+        if (pending !== candidate) return
+        if (response.status !== 204) throw new Error(await failureReason(response))
         active = { ...binding, replySignal }
         challenge = undefined
         const viewport = buffered?.token === binding.token ? buffered.status : undefined
         buffered = undefined
         current()?.onStatus({ page: binding.path, viewport })
         sync.current?.()
-      } catch {
-        // A failed verification leaves the frame unbound.
+      } catch (error) {
+        // Navigation aborts and superseded requests stay silent; the current failure reaches the user.
+        if (pending === candidate) {
+          toast.add({
+            title: "A HTML keret ellenőrzése nem sikerült",
+            description: error instanceof Error ? error.message : String(error),
+            type: "error",
+          })
+        }
       } finally {
         if (pending === candidate) pending = undefined
       }
@@ -170,6 +189,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
           settings.onStatus({ page: active.path, viewport: message })
           break
         case "draft":
+          forceMarks = true
           settings.onDraft(message, active.path)
           break
         case "draft-cancel":

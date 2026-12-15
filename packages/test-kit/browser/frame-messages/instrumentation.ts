@@ -4,6 +4,7 @@ type FrameTrace = {
   layer?: ShadowRoot
   messages: unknown[]
   releases: string[]
+  redraws: number
   sender?: string
 }
 
@@ -11,6 +12,7 @@ declare global {
   interface Window {
     frameTrace?: FrameTrace
     deskTrace?: { side: string | undefined; data: unknown }[]
+    fixtureCommit?: () => void
   }
 }
 
@@ -26,14 +28,17 @@ export async function observeFrames(page: Page, holdStatus = false) {
       })
       return
     }
-    const trace: FrameTrace = { messages: [], releases: [] }
+    const trace: FrameTrace = { messages: [], releases: [], redraws: 0 }
     window.frameTrace = trace
     const attachShadow: unknown = Object.getOwnPropertyDescriptor(Element.prototype, "attachShadow")?.value
     Element.prototype.attachShadow = function (options) {
       if (typeof attachShadow !== "function") throw new Error("Missing browser shadow support")
       const root: unknown = Reflect.apply(attachShadow, this, [options])
       if (!(root instanceof ShadowRoot)) throw new Error("Missing shadow root")
-      if (this.localName === "desk-marks-layer") trace.layer = root
+      if (this.localName === "desk-marks-layer") {
+        trace.layer = root
+        new MutationObserver(() => { trace.redraws += 1 }).observe(root, { childList: true })
+      }
       return root
     }
     for (const kind of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -68,6 +73,10 @@ export async function markNumbers(document: Locator) {
     const layer = element.ownerDocument.defaultView?.frameTrace?.layer
     return Array.from(layer?.querySelectorAll("span") ?? [], (badge) => badge.textContent)
   })
+}
+
+export async function redrawCount(document: Locator) {
+  return document.evaluate((element) => element.ownerDocument.defaultView?.frameTrace?.redraws ?? 0)
 }
 
 export async function deskReady(page: Page, side: "a" | "b") {

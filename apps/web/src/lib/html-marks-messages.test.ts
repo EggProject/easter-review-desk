@@ -51,6 +51,14 @@ describe("frame message acceptance", () => {
     }
   })
 
+  it("rejects an oversized list before reading its items", () => {
+    const found = new Array<string>(201)
+    Object.defineProperty(found, 0, {
+      get() { throw new Error("Item read before the list bound") },
+    })
+    expect(receive({ desk: "status", token, width: 390, found })).toBeUndefined()
+  })
+
   it.each([undefined, 1])("requires string anchor text, received %s", (text) => {
     expect(receive({ ...draft, anchor: { ...anchor, text } })).toBeUndefined()
   })

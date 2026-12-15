@@ -33,10 +33,12 @@ export const htmlRoutes = (folder: string, deskAddress: URL) => {
     const { body, contentType } = yield* readBundleFile(folder, reviewId, round, path)
     const framed = contentType.split(";", 1)[0] === "text/html" &&
       request.headers["sec-fetch-dest"] === "iframe"
-    const identity = { reviewId, round, path, token: randomBytes(16).toString("hex") }
-    return HttpServerResponse.uint8Array(framed
-      ? frameDocument(body, deskOrigin, { ...identity, proof: sign(identity).toString("hex") })
-      : body, {
+    let content: Uint8Array = body
+    if (framed) {
+      const identity = { reviewId, round, path, token: randomBytes(16).toString("hex") }
+      content = frameDocument(body, deskOrigin, { ...identity, proof: sign(identity).toString("hex") })
+    }
+    return HttpServerResponse.uint8Array(content, {
       contentType,
       headers: {
         "content-security-policy": "sandbox allow-scripts",

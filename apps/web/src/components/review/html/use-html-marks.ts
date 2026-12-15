@@ -48,6 +48,11 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
       setWidth(target)
       return
     }
+    if (pending.current?.width === width && target === width) {
+      pending.current = { sideId, id: marker.id, width: target }
+      return
+    }
+    pending.current = undefined
     frames.current.get(sideId)?.reveal(marker.id)
   }
 
