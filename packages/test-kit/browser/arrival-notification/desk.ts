@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test"
 import type { ArrivalOutcome } from "./intake.ts"
-import { decodeArrivalReport } from "./intake.ts"
+import { decodeArrivalOutcome } from "./intake.ts"
 
 export const evidenceFolder = fileURLToPath(
   new URL("../../../../docs/evidence/issue-43/", import.meta.url)
@@ -55,7 +55,7 @@ export function waitForArrivalReport(page: Page): Promise<{ status: number; repo
   )
   return Promise.all([requestPromise, responsePromise]).then(([request, response]) => {
     const data: unknown = JSON.parse(request.postData() ?? "null")
-    return { status: response.status(), report: decodeArrivalReport(data) }
+    return { status: response.status(), report: decodeArrivalOutcome(data) }
   })
 }
 

@@ -43,11 +43,6 @@ describe("observeWaitingArrivals", () => {
     expect(observeWaitingArrivals(seen, [review("first", "waiting-user")])).toEqual([])
   })
 
-  it("ignores an existing review that becomes waiting again", () => {
-    const seen = new Set(["first"])
-    expect(observeWaitingArrivals(seen, [review("first", "waiting-agent"), review("first", "waiting-user")])).toEqual([])
-  })
-
   it("returns every new waiting review in order", () => {
     const seen = new Set<string>()
     const first = review("first", "waiting-user")

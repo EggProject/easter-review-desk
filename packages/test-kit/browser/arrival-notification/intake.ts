@@ -4,7 +4,7 @@ import { Schema } from "effect"
 
 export type ArrivalOutcome = typeof ArrivalResult.Type
 
-const decodeArrivalOutcome = Schema.decodeUnknownSync(ArrivalResult)
+export const decodeArrivalOutcome = Schema.decodeUnknownSync(ArrivalResult)
 const decodeUpload = Schema.decodeUnknownSync(Schema.Struct({ reviewId: Schema.String }))
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 
@@ -13,10 +13,6 @@ export const arrivalSession = "worker-27"
 
 export function serviceUrl(line: unknown): string {
   return decodeService(line).url
-}
-
-export function decodeArrivalReport(data: unknown): ArrivalOutcome {
-  return decodeArrivalOutcome(data)
 }
 
 export async function sendReview(serviceUrl: string, meta: UploadMeta): Promise<string> {
@@ -67,4 +63,18 @@ export async function readArrivalOutcome(
   }
   const parsed: unknown = JSON.parse(text)
   return decodeArrivalOutcome(parsed)
+}
+
+export async function useArrivalTestClock(serviceUrl: string): Promise<void> {
+  const response = await fetch(`${serviceUrl}/probe/use-test-clock`, { method: "POST" })
+  if (!response.ok) {
+    throw new Error(`Arrival test clock failed (${String(response.status)}): ${await response.text()}`)
+  }
+}
+
+export async function advanceArrivalClock(serviceUrl: string): Promise<void> {
+  const response = await fetch(`${serviceUrl}/probe/advance-clock`, { method: "POST" })
+  if (!response.ok) {
+    throw new Error(`Arrival clock advance failed (${String(response.status)}): ${await response.text()}`)
+  }
 }

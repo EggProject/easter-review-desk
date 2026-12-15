@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -69,6 +69,16 @@ function ProbeShell() {
   )
 }
 
+function DeskCommitMarker() {
+  const { state } = useDesk()
+  const commits = useRef(0)
+  useEffect(() => {
+    commits.current += 1
+    document.documentElement.dataset.deskCommits = String(commits.current)
+  }, [state])
+  return null
+}
+
 function App() {
   const [initialState, setInitialState] = useState()
   useEffect(() => readInitialSnapshot((snapshot) => {
@@ -81,7 +91,7 @@ function App() {
         <TooltipProvider>
           <LeaveGuardProvider>
             <InboxFilterProvider>
-              <Toaster><ProbeShell /><ArrivalNotifier /></Toaster>
+              <Toaster><ProbeShell /><ArrivalNotifier /><DeskCommitMarker /></Toaster>
             </InboxFilterProvider>
           </LeaveGuardProvider>
         </TooltipProvider>

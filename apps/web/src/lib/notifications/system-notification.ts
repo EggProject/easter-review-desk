@@ -1,7 +1,7 @@
 import type { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
 import type { Review } from "../types"
 
-export type ArrivalOutcome = typeof ArrivalResult.Type
+type ArrivalOutcome = typeof ArrivalResult.Type
 
 export function notifyArrival(
   review: Pick<Review, "id" | "title" | "sessionId">
@@ -17,7 +17,9 @@ export function notifyArrival(
     return {
       reviewId: review.id,
       notified: false,
-      reason: "Permission was denied.",
+      reason: Notification.permission === "denied"
+        ? "Permission was denied."
+        : "Permission was not requested.",
     }
   }
   new Notification(review.title, { body: review.sessionId })
