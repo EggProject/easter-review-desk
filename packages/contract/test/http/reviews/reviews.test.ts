@@ -207,6 +207,21 @@ it.effect("validates the observed round, submitted numbers and complete optional
   expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ ...request, marks: [] }))).toContain("A mark or comment is required")
 }))
 
+it.effect.each([0, Number.MAX_SAFE_INTEGER])("names n when an annotation number is out of range (%s)", (n) => Effect.sync(() => {
+  const mark = { kind: "single", sideId: "a", width: 390, x: 0, y: 0, w: 1, h: 1, n, note: "Read." }
+  expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ round: 1, marks: [mark] }))).toContain('["marks"][0]["n"]')
+}))
+
+it.effect.each([
+  { kind: "single", sideId: "a", width: 390 },
+  { kind: "before-after", sideId: "b", width: 390 },
+  { kind: "batch", frameId: "first" },
+  { kind: "variants", optionId: "first" },
+])("names the missing region on a $kind image mark", (target) => Effect.sync(() => {
+  const mark = { ...target, n: 1, note: "Read." }
+  expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ round: 1, marks: [mark] }))).toContain('["marks"][0]["x"]')
+}))
+
 it.effect("exercises the recorded requests and responses through the reviews endpoints", () => {
   const api = HttpApi.make("review-desk").add(ReviewsGroup)
   let received: unknown

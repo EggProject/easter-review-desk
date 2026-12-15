@@ -83,9 +83,10 @@ export const SaveMarkRequest = Schema.Struct({
 export type SaveMarkRequest = typeof SaveMarkRequest.Type
 
 const regionFields = ["x", "y", "w", "h"] as const
+const regionOptionalKinds = ["text", "video", "html"] as const
 const AnnotationMark = Schema.Struct({
   kind: ReviewKindSchema,
-  n: Schema.Int,
+  n: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER - 1 })),
   ...Struct.omit(MarkInput.fields, ["author", ...regionFields]),
   x: Schema.optionalKey(Marker.fields.x),
   y: Schema.optionalKey(Marker.fields.y),
@@ -93,10 +94,25 @@ const AnnotationMark = Schema.Struct({
   h: Schema.optionalKey(Marker.fields.h),
 }).check(Schema.makeFilter((mark) => {
   const missing = regionFields.find((field) => mark[field] === undefined)
-  if (missing !== undefined && regionFields.some((field) => mark[field] !== undefined)) {
+  const isImage = !regionOptionalKinds.some((kind) => kind === mark.kind) &&
+    (mark.kind !== "variants" || mark.anchor === undefined)
+  if (missing !== undefined && (isImage || regionFields.some((field) => mark[field] !== undefined))) {
     return { path: [missing], issue: "A region needs all four coordinates" }
   }
   return markTargetIssue(mark, "annotation")
+}, {
+  toJsonSchema: () => ({
+    anyOf: [
+      { required: regionFields },
+      {
+        anyOf: [
+          { properties: { kind: { enum: regionOptionalKinds } } },
+          { properties: { kind: { const: "variants" } }, required: ["anchor"] },
+        ],
+        not: { anyOf: regionFields.map((field) => ({ required: [field] })) },
+      },
+    ],
+  }),
 }))
 
 export const AnnotationRequest = Schema.Struct({

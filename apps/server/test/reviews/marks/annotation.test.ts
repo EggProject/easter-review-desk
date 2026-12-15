@@ -2,6 +2,7 @@ import { join } from "node:path"
 import { AnnotationResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema, Struct } from "effect"
+import { HttpApiError } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { saveAnnotation } from "../../../src/reviews/marks/annotation.ts"
 import { member, zipFile } from "../intake/assets.ts"
@@ -26,6 +27,54 @@ const stored = Effect.fnUntraced(function* (folder: string, reviewId: string) {
   const files = (yield* fs.readDirectory(join(folder, "media"), { recursive: true })).sort()
   return { state: yield* readFixtureState(reviewId), files }
 })
+
+it.effect.each([
+  { mark: { ...imageMark, n: 0 }, field: "n" },
+  { mark: { ...imageMark, n: Number.MAX_SAFE_INTEGER }, field: "n" },
+  { mark: Struct.omit(imageMark, ["x", "y", "w", "h"]), field: "x" },
+])("returns 400 naming $field before saving an invalid annotation", ({ mark, field }) =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const { reviewId, round } = yield* imageReview(request)
+    const before = yield* stored(folder, reviewId)
+    const response = yield* send(request, `${reviewId}/annotation`, "POST", { round, marks: [mark] })
+    expect(response.status).toBe(400)
+    const problem = Schema.decodeUnknownSync(HttpApiError.BadRequestProblem)(yield* json(response))
+    expect(problem.detail).toContain(`["marks"][0]["${field}"]`)
+    expect(yield* stored(folder, reviewId)).toStrictEqual(before)
+  })))
+
+it.effect("saves the next decision-maker mark after the largest agent number", () =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const { reviewId, round } = yield* upload(request, form(textItem), "text review")
+    const n = Number.MAX_SAFE_INTEGER - 1
+    const response = yield* send(request, `${reviewId}/annotation`, "POST", {
+      round, marks: [{ ...text, ...region, n }],
+    })
+    expect(response.status).toBe(200)
+    const agent = decode(yield* json(response)).marks[0]
+    expect(agent).toMatchObject({ n, author: "agent", x: 0, y: 0, w: 0, h: 0 })
+    const saved = yield* changeMark(request, "POST", `${reviewId}/markers`, textMark)
+    expect(saved).toMatchObject({ n: Number.MAX_SAFE_INTEGER, author: "user" })
+    expect((yield* readFixtureState(reviewId)).markers).toStrictEqual([agent, saved])
+  })))
+
+it.effect("stores an agent video timestamp with a zero region", () =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const src = "card.mp4"
+    const { reviewId, round } = yield* upload(request, form(
+      { ...base, kind: "video", src }, [src, new Blob(["recording fixture"], { type: "video/mp4" })],
+    ), "video review")
+    const response = yield* send(request, `${reviewId}/annotation`, "POST", {
+      round, marks: [{ kind: "video", n: 1, note: "Inspect this frame.", time: 2 }],
+    })
+    expect(response.status).toBe(200)
+    const { marks } = decode(yield* json(response))
+    expect(marks[0]).toMatchObject({ n: 1, time: 2, x: 0, y: 0, w: 0, h: 0 })
+    expect((yield* readFixtureState(reviewId)).markers).toStrictEqual(marks)
+  })))
 
 it.effect("saves two crops with the submitted numbers and exact note, alongside the agent comment", () =>
   inMarkStore((folder) => Effect.gen(function* () {
@@ -101,6 +150,29 @@ it.effect("removes the crop and mark when SQLite refuses the comment after the m
     expect(error._tag).toBe("SqlError")
     if (error._tag === "SqlError") expect(String(error.reason.cause)).toContain("Comment refused after mark insert")
     expect(yield* stored(folder, reviewId)).toStrictEqual(before)
+  })))
+
+it.effect("keeps the crop when SQLite reports an error at commit", () =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const { reviewId, round } = yield* imageReview(request)
+    const before = yield* stored(folder, reviewId)
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`
+      CREATE TABLE deferred_mark_check (
+        mark_id TEXT REFERENCES review_mark(id) DEFERRABLE INITIALLY DEFERRED
+      )
+    `
+    yield* sql`
+      CREATE TRIGGER reject_annotation_at_commit AFTER INSERT ON review_mark
+      BEGIN INSERT INTO deferred_mark_check VALUES ('missing'); END
+    `
+    const error = yield* saveAnnotation(reviewId, { round, marks: [imageMark] }).pipe(Effect.flip)
+    expect(error._tag).toBe("SqlError")
+    if (error._tag === "SqlError") expect(String(error.reason.cause)).toContain("FOREIGN KEY constraint failed")
+    const after = yield* stored(folder, reviewId)
+    expect(after.state).toStrictEqual(before.state)
+    expect(after.files.filter((file) => !before.files.includes(file))).toHaveLength(1)
   })))
 
 it.effect("refuses the stale round without changing either round or adding a comment", () =>

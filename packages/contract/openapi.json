@@ -1,6 +1,76 @@
 {
   "components": {
     "schemas": {
+      "BadRequestProblemEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "enum": [
+                          "Infinity",
+                          "-Infinity",
+                          "NaN"
+                        ],
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              400
+            ],
+            "type": "number"
+          },
+          "title": {
+            "enum": [
+              "Bad Request"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "about:blank"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
       "RangeNotSatisfiableEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -10475,6 +10545,69 @@
                   "marks": {
                     "items": {
                       "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "x",
+                                "y",
+                                "w",
+                                "h"
+                              ]
+                            },
+                            {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "kind": {
+                                      "enum": [
+                                        "text",
+                                        "video",
+                                        "html"
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "properties": {
+                                    "kind": {
+                                      "const": "variants"
+                                    }
+                                  },
+                                  "required": [
+                                    "anchor"
+                                  ]
+                                }
+                              ],
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "required": [
+                                      "x"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "y"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "w"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "h"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ],
                       "properties": {
                         "anchor": {
                           "anyOf": [
@@ -10557,8 +10690,8 @@
                           "type": "string"
                         },
                         "n": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740990,
+                          "minimum": 1,
                           "type": "integer"
                         },
                         "note": {
@@ -11193,6 +11326,16 @@
               }
             },
             "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestProblemEncoded"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "404": {
             "content": {

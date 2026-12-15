@@ -29,7 +29,7 @@ const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)
   .handle("saveMark", saveMarkHandler)
-  .handle("saveAnnotation", saveAnnotationHandler)
+  .handleRaw("saveAnnotation", saveAnnotationHandler)
   .handle("editMark", editMarkHandler)
   .handle("deleteMark", deleteMarkHandler)
   .handle("snapshot", () => Effect.die("Unexpected snapshot call"))

@@ -32,7 +32,7 @@ const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)
   .handle("saveMark", saveMarkHandler)
-  .handle("saveAnnotation", saveAnnotationHandler)
+  .handleRaw("saveAnnotation", saveAnnotationHandler)
   .handle("editMark", editMarkHandler)
   .handle("deleteMark", deleteMarkHandler)
   .handle("setFrameResult", setFrameResultHandler)

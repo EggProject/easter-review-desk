@@ -1,8 +1,19 @@
-import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/http-api"
+import { AnnotationRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { Effect, Schema } from "effect"
+import { HttpApiError } from "effect/http-api"
+import type { HttpApiEndpoint } from "effect/http-api"
 import { saveAnnotation } from "../../reviews/marks/annotation.ts"
 import { marksApi } from "./api.ts"
 import { markHttpError } from "./errors.ts"
 
-export const saveAnnotationHandler = HttpApiBuilder.handler(marksApi, "reviews", "saveAnnotation", ({ params, payload }) =>
-  saveAnnotation(params.reviewId, payload).pipe(Effect.catch(markHttpError)))
+export const saveAnnotationHandler = ({ params, request }: HttpApiEndpoint.RequestRaw<
+  typeof marksApi.groups.reviews.endpoints.saveAnnotation
+>) => Effect.gen(function* () {
+  const body = yield* request.json.pipe(
+    Effect.mapError(() => new HttpApiError.BadRequestProblem({ detail: "Expected a JSON body" })),
+  )
+  const payload = yield* Schema.decodeUnknownEffect(AnnotationRequest)(body).pipe(
+    Effect.mapError((error) => new HttpApiError.BadRequestProblem({ detail: error.message })),
+  )
+  return yield* saveAnnotation(params.reviewId, payload).pipe(Effect.catch(markHttpError))
+})

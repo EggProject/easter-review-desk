@@ -66,7 +66,7 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
       params: ReviewParams,
       payload: AnnotationRequest,
       success: AnnotationResponse,
-      error: [HttpApiError.NotFound, RefusedResponse],
+      error: [HttpApiError.BadRequestProblem, HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.patch("editMark", "/:reviewId/markers/:markerId", {
       params: MarkParams,

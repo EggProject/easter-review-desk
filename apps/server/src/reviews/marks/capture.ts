@@ -1,35 +1,14 @@
 import { join } from "node:path"
 import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import { Effect, FileSystem } from "effect"
-import { SqlClient } from "effect/sql"
 import type { PixelArea } from "../../media/images/area.ts"
 import { ImageService } from "../../media/images/service.ts"
 import { saveMedia } from "../../storage/media.ts"
-import { IntakeFolder } from "../intake/save.ts"
 import { MarkRefusal } from "./errors.ts"
 
 const pngPrefix = "data:image/png;base64,"
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 const pictureSource = (name: string) => `/api/media/${name}`
-
-export interface MarkCaptures {
-  readonly folder: string
-  readonly record: (name: string) => void
-}
-
-export const withMarkTransaction = Effect.fnUntraced(function* <A, E, R>(
-  write: (captures: MarkCaptures) => Effect.Effect<A, E, R>,
-) {
-  const sql = yield* SqlClient.SqlClient
-  const fs = yield* FileSystem.FileSystem
-  const folder = yield* IntakeFolder
-  const names: Array<string> = []
-  return yield* sql.withTransaction(write({ folder, record: (name) => { names.push(name) } })).pipe(
-    Effect.onError(() => Effect.forEach(names,
-      (name) => fs.remove(join(folder, "media", name), { force: true }).pipe(Effect.orDie), { discard: true })),
-    Effect.uninterruptible,
-  )
-})
 
 export const selectionBytes = Effect.fnUntraced(function* ({ src, width, height }: MarkPicture) {
   const encoded = src.slice(pngPrefix.length)

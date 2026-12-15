@@ -53,7 +53,7 @@ export const postCommitHandlers = HttpApiBuilder.group(api, "reviews", (group) =
   .handle("withdraw", (input) => publishAfterCommit(withdrawHandler(input), () => reviewEvent(input.params.reviewId)))
   .handle("saveMark", (input) => publishAfterCommit(savedRecord(saveMarkHandler(input)), (mark) =>
     Effect.succeed({ kind: "mark", reviewId: input.params.reviewId, mark })))
-  .handle("saveAnnotation", (input) =>
+  .handleRaw("saveAnnotation", (input) =>
     publishAfterCommit(saveAnnotationHandler(input), () => reviewEvent(input.params.reviewId)))
   .handle("editMark", (input) => publishAfterCommit(savedRecord(editMarkHandler(input)), (mark) =>
     Effect.succeed({ kind: "mark", reviewId: input.params.reviewId, mark })))

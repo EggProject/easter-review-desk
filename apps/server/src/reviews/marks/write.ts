@@ -5,11 +5,12 @@ import type { MarkerResponse } from "@easter-review-desk-mcp/contract/http/revie
 import { DateTime, Effect, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { markAppearance } from "./appearance.ts"
-import { type MarkCaptures, saveCrop, saveSelection, selectionBytes } from "./capture.ts"
+import { saveCrop, saveSelection, selectionBytes } from "./capture.ts"
 import { MarkRefusal } from "./errors.ts"
 import type { MarkRound } from "./rounds.ts"
 import { encodeMark } from "./rows.ts"
 import { resolveTarget } from "./target.ts"
+import type { MarkCaptures } from "./transaction.ts"
 
 export const writeMark = Effect.fnUntraced(function* (
   reviewId: string,
