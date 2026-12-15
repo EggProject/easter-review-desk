@@ -134,6 +134,7 @@ function ReviewHeader({
   onMaximize: () => void
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const [maximizeTooltipOpen, setMaximizeTooltipOpen] = useState(false)
   useEffect(() => {
     titleRef.current?.focus()
   }, [review.id])
@@ -154,7 +155,21 @@ function ReviewHeader({
           <Badge variant="secondary">{statusLabel(review.status)}</Badge>
         </div>
       </div>
-      <Tooltip>
+      <Tooltip
+        open={maximizeTooltipOpen}
+        onOpenChange={(open, details) => {
+          if (
+            details.reason === "escape-key" &&
+            details.event.target instanceof Element &&
+            details.event.target.closest('[role="radio"], [role="tab"]')
+          ) {
+            // Close the hovered tooltip without taking Escape from the focused review control.
+            details.cancel()
+            details.allowPropagation()
+          }
+          setMaximizeTooltipOpen(open)
+        }}
+      >
         <TooltipTrigger
           render={
             <Button

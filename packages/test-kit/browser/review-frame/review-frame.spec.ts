@@ -374,6 +374,7 @@ test("handles arrows, Space and Escape precedence on focused decision radio butt
   await openReview(page, "r-price")
   const acceptedRadio = page.getByRole("radio", { name: "Elfogadva", exact: true })
   const changesRadio = page.getByRole("radio", { name: "Elfogadva változtatással" })
+  const maximize = page.getByRole("button", { name: "Teljes képernyő" })
 
   await acceptedRadio.focus()
   await expect(acceptedRadio).toBeFocused()
@@ -388,12 +389,19 @@ test("handles arrows, Space and Escape precedence on focused decision radio butt
   await expect(page.getByTestId("mark-draft-form")).toHaveCount(0)
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-review-id", "r-price")
 
-  await page.getByRole("button", { name: "Teljes képernyő" }).click()
+  await maximize.click()
   await expect(page.getByTestId("fixture-viewer")).toHaveAttribute("data-maximized", "true")
   await page.keyboard.press("Escape")
   await expect(page.getByTestId("fixture-viewer")).toHaveAttribute("data-maximized", "false")
 
   await changesRadio.focus()
+  await changesRadio.hover()
+  await maximize.hover()
+  await expect(
+    page.locator('[data-slot="tooltip-content"][data-open]').filter({
+      hasText: "Teljes képernyő:",
+    })
+  ).toBeVisible()
   await expect(changesRadio).toBeFocused()
   await page.keyboard.press("Escape")
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
