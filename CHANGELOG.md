@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.33.1...v0.33.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** show the drawing hint while drawing html marks ([#255](https://github.com/EggProject/easter-review-desk-mcp/issues/255)) ([1198845](https://github.com/EggProject/easter-review-desk-mcp/commit/11988457efc7abe8ea51d1864aea4baa4c96f3a0))
+
 ## [0.33.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.33.0...v0.33.1) (2026-12-15)
 
 
