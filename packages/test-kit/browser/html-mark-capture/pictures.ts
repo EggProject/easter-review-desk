@@ -18,7 +18,7 @@ export async function publishedPictureSize(page: Page) {
 
 export async function recordPicture(page: Page, name: string) {
   await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: "css" })
+  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: "css", animations: "disabled" })
 }
 
 export async function previewBytes(img: Locator) {
