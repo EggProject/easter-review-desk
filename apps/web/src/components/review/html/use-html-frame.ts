@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
+import { useEffectEvent, useLayoutEffect, useRef } from "react"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import {
   frameBindingPath,
@@ -208,6 +208,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
     }
   }, [src, enabled])
 
-  useEffect(() => { sync.current?.() }, [settings])
+  // Sync during the commit before another frame message can advance the reply cache.
+  useLayoutEffect(() => { sync.current?.() }, [settings])
   return { iframe, load, post }
 }
