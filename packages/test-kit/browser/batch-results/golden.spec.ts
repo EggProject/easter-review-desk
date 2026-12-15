@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { expect } from "@playwright/test"
+import { expect, type Locator } from "@playwright/test"
 import {
   drag,
   editor,
@@ -13,6 +13,25 @@ import { test } from "./fixture.ts"
 import { decodeGolden, goldenFile } from "./golden.ts"
 
 test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
+
+async function expectZeroScrollOffsets(locator: Locator) {
+  const ancestorOffsets = await locator.evaluate((element) => {
+    const offsets: { scrollTop: number; scrollLeft: number }[] = []
+    let current: HTMLElement | null =
+      element instanceof HTMLElement ? element : element.parentElement
+    while (current) {
+      offsets.push({
+        scrollTop: current.scrollTop,
+        scrollLeft: current.scrollLeft,
+      })
+      current = current.parentElement
+    }
+    return offsets
+  })
+  for (const offset of ancestorOffsets) {
+    expect(offset).toEqual({ scrollTop: 0, scrollLeft: 0 })
+  }
+}
 
 test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preserving state", async ({
   page,
@@ -71,6 +90,14 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
   await page.getByRole("button", { name: /Megnyitás/ }).click()
   await expect(ui.frame).toBeVisible()
 
+  const savedChangeRow = ui.reviewed
+    .getByRole("listitem")
+    .filter({ hasText: "Termék szerkesztése · 1440 px" })
+  await expect(savedChangeRow).toHaveCount(1)
+  await expect(savedChangeRow.locator("[data-slot='badge']")).toHaveText(
+    "Változtatás kell"
+  )
+
   const storedBeforeReopen = await batch.read()
   const firstReviewed = storedBeforeReopen.frames.find(
     (frame) => frame.verdict !== undefined
@@ -96,22 +123,7 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
 
   await ui.whole.scrollIntoViewIfNeeded()
   await scrollCardAndAncestorsToTop(ui.detail)
-  const ancestorOffsets = await ui.detail.evaluate((element) => {
-    const offsets: { scrollTop: number; scrollLeft: number }[] = []
-    let current: HTMLElement | null =
-      element instanceof HTMLElement ? element : element.parentElement
-    while (current) {
-      offsets.push({
-        scrollTop: current.scrollTop,
-        scrollLeft: current.scrollLeft,
-      })
-      current = current.parentElement
-    }
-    return offsets
-  })
-  for (const offset of ancestorOffsets) {
-    expect(offset).toEqual({ scrollTop: 0, scrollLeft: 0 })
-  }
+  await expectZeroScrollOffsets(ui.detail)
 
   const agentNote = ui.detail.getByText(golden.agentNote, { exact: true })
   await expect(agentNote).toBeVisible()
@@ -119,7 +131,6 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
     name: "1. jelölés, Vezérlőpult, 390 px",
   })
   await expect(agentMarker).toBeVisible()
-  await insideViewport(agentMarker)
 
   const agentGeometry = await overlayGeometry(agentMarker)
   expect(Number.parseFloat(agentGeometry.left)).toBeCloseTo(
@@ -139,13 +150,19 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
     3
   )
 
+  await agentMarker.hover()
+  const agentTooltip = page.locator('[data-slot="tooltip-content"][data-open]')
+  await expect(agentTooltip).toBeVisible()
+  await expect(agentTooltip).toHaveText(golden.agentNote)
+
+  await insideViewport(agentMarker)
+  await insideViewport(agentTooltip)
+  await expectZeroScrollOffsets(ui.detail)
   const reopenedShot = await page.screenshot({
     path: testInfo.outputPath("jeloles-sorozat.png"),
     animations: "disabled",
   })
   expect(reopenedShot.byteLength).toBeGreaterThan(0)
-  await agentNote.scrollIntoViewIfNeeded()
-  await insideViewport(agentNote)
 })
 
 test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independent whole-picture note", async ({

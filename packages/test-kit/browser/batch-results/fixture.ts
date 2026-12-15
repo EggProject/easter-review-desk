@@ -66,7 +66,6 @@ const SnapshotBatch = Schema.Struct({
   reviews: Schema.Array(
     Schema.Struct({
       id: Schema.String,
-      kind: Schema.String,
       frames: Schema.optional(
         Schema.Array(
           Schema.Struct({
@@ -225,8 +224,11 @@ async function buildBundle(browser: Browser): Promise<BatchSeedBundle> {
     const zip = await readFile(join(dir, "batch.zip"))
     return { frames, markers, zip }
   } finally {
-    await context?.close()
-    await rm(dir, { recursive: true, force: true })
+    try {
+      await context?.close()
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   }
 }
 
@@ -272,7 +274,6 @@ async function createBatch(
   bundle: BatchSeedBundle
 ) {
   const id = await uploadBatch(request, url, bundle)
-  let routed = false
   return {
     open: async (options?: { approveInitial?: number }) => {
       if (options?.approveInitial) {
@@ -284,17 +285,14 @@ async function createBatch(
           expect(response.ok(), await response.text()).toBe(true)
         }
       }
-      if (!routed) {
-        routed = true
-        for (const prefix of ["api", "fixture"]) {
-          await page.route(`${webUrl}/${prefix}/**`, async (route) => {
-            const target = new URL(route.request().url())
-            const response = await route.fetch({
-              url: `${url}${target.pathname}${target.search}`,
-            })
-            await route.fulfill({ response })
+      for (const prefix of ["api", "fixture"]) {
+        await page.route(`${webUrl}/${prefix}/**`, async (route) => {
+          const target = new URL(route.request().url())
+          const response = await route.fetch({
+            url: `${url}${target.pathname}${target.search}`,
           })
-        }
+          await route.fulfill({ response })
+        })
       }
       await page.goto(`${webUrl}/?review=${encodeURIComponent(id)}`)
       await page.waitForSelector("[data-batch-detail] [data-frame-id]", {

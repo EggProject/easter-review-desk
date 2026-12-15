@@ -6,6 +6,7 @@ import {
   editor,
   overlayGeometry,
   saveMark,
+  saveNote,
 } from "./editor.ts"
 import { test } from "./fixture.ts"
 import { decodeGolden, goldenFile } from "./golden.ts"
@@ -120,6 +121,10 @@ for (const scope of scopes) {
 
       await expect(closeButton).toBeVisible()
       await expect(closeButton).toBeDisabled()
+      await expect(closeButton).toHaveAttribute(
+        golden.controls.closeButton.disabledAttr,
+        golden.controls.closeButton.disabledValue ?? ""
+      )
       await expect(closeButton).toHaveCSS(
         "opacity",
         golden.controls.closeButton.opacity
@@ -230,7 +235,7 @@ test("surfaces red refusal toast when bulk approval fails and leaves remaining f
       await route.fulfill({
         status: 409,
         contentType: "application/json",
-        body: JSON.stringify({ _tag: "Refused", reason: "already-decided" }),
+        body: JSON.stringify({ _tag: "Refused", reason: "status" }),
       })
     },
     { times: 1 }
@@ -240,16 +245,63 @@ test("surfaces red refusal toast when bulk approval fails and leaves remaining f
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("Nem sikerült menteni")
-  await expect(errorToast).toContainText(/already-decided/)
+  await expect(errorToast).toContainText(/status/)
   expect(await batch.read()).toStrictEqual(before)
 })
 
-test("locks editor fields, write controls, and A/X shortcuts while bulk approval is in flight", async ({
+test("preserves saved picture notes and verdicts across a comments-only update", async ({
   page,
   batch,
 }) => {
   await batch.open({ approveInitial: 24 })
   const ui = editor(page)
+
+  const savedNote = "Megőrzött képmegjegyzés."
+  await saveNote(page, savedNote)
+  await expect(ui.verdict).toHaveText("Változtatás kell")
+
+  await page.getByRole("tab", { name: /^Megjegyzések \(/ }).click()
+  await page
+    .getByRole("textbox", { name: "Új megjegyzés az egész tételhez" })
+    .fill("Egész tételre szóló megjegyzés.")
+  await page.getByRole("button", { name: "Küldés", exact: true }).click()
+  await expect(
+    page.getByRole("tab", { name: "Megjegyzések (1)" })
+  ).toBeVisible()
+  await expect(page.getByText("Egész tételre szóló megjegyzés.")).toBeVisible()
+
+  await page.getByRole("tab", { name: "Döntés" }).click()
+  await expect(ui.whole).toHaveValue(savedNote)
+  await expect(ui.verdict).toHaveText("Változtatás kell")
+  await expect(page.getByText("1 kép vár átnézésre")).toBeVisible()
+  await expect(
+    page
+      .getByRole("tabpanel", { name: "Döntés" })
+      .getByText("25 / 26 átnézve, 1 változtatás")
+  ).toBeVisible()
+
+  await ui.restOk.click()
+  await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
+  await ui.close.click()
+  await expect
+    .poll(async () => (await batch.read()).decisions.length)
+    .toBe(1)
+  const stored = await batch.read()
+  expect(stored.decisions[0]?.optionLabel).toBe(
+    "25 rendben, 1 változtatás kell"
+  )
+  expect(stored.decisions[0]?.note).toContain(savedNote)
+})
+
+test("locks editor fields, write controls, and A/X shortcuts while preserving comment typing during bulk approval", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 24 })
+  const ui = editor(page)
+
+  // Save reviewer work on the active picture so an unblocked A would open a confirmation dialog.
+  await saveMark(page, "Mentett jelölés a tömeges jóváhagyás előtt.")
 
   let patchIntercepted: (() => void) | undefined
   const patchSeen = new Promise<void>((resolve) => {
@@ -274,24 +326,223 @@ test("locks editor fields, write controls, and A/X shortcuts while bulk approval
     await route.fallback()
   })
 
-  await ui.restOk.click()
-  await patchSeen
+  try {
+    await ui.restOk.click()
+    await patchSeen
 
-  await expect(ui.ok).toBeDisabled()
-  await expect(ui.change).toBeDisabled()
-  await expect(ui.whole).toBeDisabled()
-  await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
-  await expect(ui.close).toBeDisabled()
+    await expect(ui.ok).toBeDisabled()
+    await expect(ui.change).toBeDisabled()
+    await expect(ui.whole).toBeDisabled()
+    await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
+    await expect(ui.close).toBeDisabled()
+    await expect(
+      ui.reviewed.getByRole("button", { name: /vissza a szerkesztőbe/ }).first()
+    ).toHaveAttribute("aria-disabled", "true")
 
-  await page.keyboard.press("x")
-  await expect(ui.mark).toHaveCount(0)
-  await page.keyboard.press("a")
-  await expect(page.getByRole("alertdialog")).toHaveCount(0)
-  expect(patchRequests).toBe(1)
+    await page.keyboard.press("x")
+    await expect(ui.mark).toHaveCount(0)
+    await page.keyboard.press("a")
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
 
-  releasePatch?.()
+    // Typing A and X in the whole-review comment field must stay unaffected while busy.
+    await page.getByRole("tab", { name: /^Megjegyzések \(/ }).click()
+    const commentField = page.getByRole("textbox", {
+      name: "Új megjegyzés az egész tételhez",
+    })
+    await commentField.focus()
+    await page.keyboard.type("ax")
+    await expect(commentField).toHaveValue("ax")
+    await commentField.fill("")
+    await page.getByRole("tab", { name: "Döntés" }).click()
+
+    expect(patchRequests).toBe(1)
+  } finally {
+    releasePatch?.()
+  }
+
   await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
   await expect(ui.whole).toBeEnabled()
+  expect(patchRequests).toBe(1)
   const after = await batch.read()
-  expect(after.frames.filter((frame) => frame.verdict === "ok")).toHaveLength(26)
+  expect(after.frames.filter((frame) => frame.verdict === "ok")).toHaveLength(25)
+  expect(after.frames.filter((frame) => frame.verdict === "change")).toHaveLength(
+    1
+  )
+})
+
+test("locks editor fields, write controls, and A/X shortcuts while preserving comment typing during pending close", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 25 })
+  const ui = editor(page)
+
+  // Save reviewer work on the active picture so an unblocked A would open a confirmation dialog.
+  await saveMark(page, "Mentett jelölés a lezárás előtt.")
+
+  let finishIntercepted: (() => void) | undefined
+  const finishSeen = new Promise<void>((resolve) => {
+    finishIntercepted = resolve
+  })
+  let releaseFinish: (() => void) | undefined
+  const finishGate = new Promise<void>((resolve) => {
+    releaseFinish = resolve
+  })
+  let finishRequests = 0
+
+  await page.route("**/api/reviews/*/frames/finish", async (route) => {
+    finishRequests++
+    if (finishRequests === 1) {
+      finishIntercepted?.()
+      await finishGate
+    }
+    await route.fallback()
+  })
+
+  try {
+    await ui.close.click()
+    await finishSeen
+
+    await expect(ui.ok).toBeDisabled()
+    await expect(ui.change).toBeDisabled()
+    await expect(ui.whole).toBeDisabled()
+    await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
+    await expect(ui.close).toBeDisabled()
+    await expect(
+      ui.reviewed.getByRole("button", { name: /vissza a szerkesztőbe/ }).first()
+    ).toHaveAttribute("aria-disabled", "true")
+
+    await page.keyboard.press("x")
+    await expect(ui.mark).toHaveCount(0)
+    await page.keyboard.press("a")
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+
+    await page.getByRole("tab", { name: /^Megjegyzések \(/ }).click()
+    const commentField = page.getByRole("textbox", {
+      name: "Új megjegyzés az egész tételhez",
+    })
+    await commentField.focus()
+    await page.keyboard.type("ax")
+    await expect(commentField).toHaveValue("ax")
+    await commentField.fill("")
+    await page.getByRole("tab", { name: "Döntés" }).click()
+
+    expect(finishRequests).toBe(1)
+  } finally {
+    releaseFinish?.()
+  }
+
+  await expect(
+    page.locator('[data-slot="toast"]').getByText(/25 rendben, 1 változtatás kell/)
+  ).toBeVisible()
+  expect(finishRequests).toBe(1)
+  expect((await batch.read()).decisions).toHaveLength(1)
+})
+
+test("allows leaving during pending close without a dialog and finishes in background without switching screens on success", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 26 })
+  const ui = editor(page)
+
+  let finishIntercepted: (() => void) | undefined
+  const finishSeen = new Promise<void>((resolve) => {
+    finishIntercepted = resolve
+  })
+  let releaseFinish: (() => void) | undefined
+  const finishGate = new Promise<void>((resolve) => {
+    releaseFinish = resolve
+  })
+
+  await page.route(
+    "**/api/reviews/*/frames/finish",
+    async (route) => {
+      finishIntercepted?.()
+      await finishGate
+      await route.fallback()
+    },
+    { times: 1 }
+  )
+
+  try {
+    await ui.close.click()
+    await finishSeen
+    await expect(ui.ok).toBeDisabled()
+    await expect(ui.close).toBeDisabled()
+
+    await page.getByRole("button", { name: "Vissza", exact: true }).click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Mind", exact: true })).toBeVisible()
+
+    // Move to a non-inbox screen so any unwanted navigation back to inbox is observable.
+    await page.getByRole("button", { name: "Döntések" }).click()
+    await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  } finally {
+    releaseFinish?.()
+  }
+
+  await expect
+    .poll(async () => (await batch.read()).decisions.length)
+    .toBe(1)
+  await expect(
+    page.locator('[data-slot="toast"]').getByText("Döntés rögzítve")
+  ).toBeVisible()
+  await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  await expect(ui.frame).toHaveCount(0)
+})
+
+test("allows leaving during pending close without a dialog and shows red error toast on current screen on refusal", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 26 })
+  const ui = editor(page)
+
+  let finishIntercepted: (() => void) | undefined
+  const finishSeen = new Promise<void>((resolve) => {
+    finishIntercepted = resolve
+  })
+  let releaseFinish: (() => void) | undefined
+  const finishGate = new Promise<void>((resolve) => {
+    releaseFinish = resolve
+  })
+
+  await page.route(
+    "**/api/reviews/*/frames/finish",
+    async (route) => {
+      finishIntercepted?.()
+      await finishGate
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ _tag: "Refused", reason: "unreviewed" }),
+      })
+    },
+    { times: 1 }
+  )
+
+  try {
+    await ui.close.click()
+    await finishSeen
+
+    await page.getByRole("button", { name: "Vissza", exact: true }).click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+    await page.getByRole("button", { name: "Döntések" }).click()
+    await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  } finally {
+    releaseFinish?.()
+  }
+
+  const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(errorToast).toBeVisible()
+  await expect(errorToast).toContainText("A döntés nem mentődött")
+  await expect(errorToast).toContainText(/unreviewed/)
+  await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  expect((await batch.read()).decisions).toHaveLength(0)
+
+  // Reopening the batch after the refused background close leaves it unlocked.
+  await page.getByRole("button", { name: "Várakozók" }).click()
+  await page.getByRole("button", { name: /Megnyitás/ }).click()
+  await expect(ui.close).toBeEnabled()
 })

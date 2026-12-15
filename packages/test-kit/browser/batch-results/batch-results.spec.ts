@@ -220,6 +220,13 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   })
   await expect(editMarkField).toHaveValue(secondMarkNote)
   await expect(editMarkField).toBeEditable()
+  await expect(reopenedMarker).toBeVisible()
+  expect(await overlayGeometry(reopenedMarker)).toStrictEqual({
+    left: "10%",
+    top: "55%",
+    width: "80%",
+    height: "20%",
+  })
   await ui.detail.getByRole("button", { name: "Mégse", exact: true }).click()
   await expect(editMarkField).toHaveCount(0)
 

@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { batchChrome, nextOpenFrameId, type BatchReview } from "@/lib/batch-view"
+import { classifyKeyFocus } from "@/lib/screen-keys"
 
 /**
  * The editor place of the batch screen: the draft state of its middle editor and the content it
@@ -48,32 +49,39 @@ export function BatchScreen({
 }
 
 function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: ReactNode }) {
-  const [override, setOverride] = useState({ source: review, review })
+  const [source, setSource] = useState(review)
+  const [editorSource, setEditorSource] = useState(review)
+  const [finished, setFinished] = useState<{
+    status: BatchReview["status"]
+    decisionId: string
+  } | null>(null)
   const [busy, setBusy] = useState(false)
-  const activeSource = override.source === review ? override.review : review
-  const editor = useBatchDetail(activeSource)
-  const latestReviewRef = useRef(editor.review)
-  useEffect(() => {
-    latestReviewRef.current = editor.review
-  })
 
-  if (override.source !== review) {
-    const sameContent =
-      override.source.id === review.id &&
-      override.source.frames === review.frames &&
-      override.source.markers === review.markers
-    setOverride({
-      source: review,
-      review: sameContent
-        ? {
-            ...editor.review,
-            status: review.status,
-            decisionId: review.decisionId,
-            comments: review.comments,
-          }
-        : review,
-    })
+  const sameContent =
+    source.id === review.id &&
+    source.frames === review.frames &&
+    source.markers === review.markers
+  const activeEditorSource =
+    source !== review && !sameContent ? review : editorSource
+  if (source !== review) {
+    setSource(review)
+    if (!sameContent) {
+      setEditorSource(review)
+      setFinished(null)
+    }
   }
+
+  const editor = useBatchDetail(activeEditorSource)
+  const mergedReview: BatchReview = {
+    ...review,
+    ...(finished ?? {}),
+    frames: editor.review.frames,
+    markers: editor.review.markers,
+  }
+  const latestReviewRef = useRef(mergedReview)
+  useEffect(() => {
+    latestReviewRef.current = mergedReview
+  })
 
   function handleAcceptRemaining(updated: Frame[]) {
     const byId = new Map(updated.map((frame) => [frame.id, frame]))
@@ -82,22 +90,25 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
       ...currentReview,
       frames: Arr.map(currentReview.frames, (frame) => byId.get(frame.id) ?? frame),
     }
-    setOverride((current) => ({ ...current, review: next }))
+    setEditorSource(next)
   }
 
   function handleFinish(decision: Decision) {
+    const status: BatchReview["status"] =
+      decision.outcome === "accepted" ? "decided" : "waiting-agent"
     const currentReview = latestReviewRef.current
     const next: BatchReview = {
       ...currentReview,
-      status: decision.outcome === "accepted" ? "decided" : "waiting-agent",
+      status,
       decisionId: decision.id,
     }
-    setOverride((current) => ({ ...current, review: next }))
+    setFinished({ status, decisionId: decision.id })
+    setEditorSource(next)
   }
 
   return (
     <BatchViewer
-      review={editor.review}
+      review={mergedReview}
       editor={editor}
       panel={panel}
       busy={busy}
@@ -161,6 +172,13 @@ function BatchViewer({
     if (!busy) return
     function blockEditorKeys(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target
+      if (
+        target instanceof Element &&
+        classifyKeyFocus((selector) => Boolean(target.closest(selector))) ===
+          "field"
+      )
+        return
       const key = event.key.toLowerCase()
       if (key === "a" || key === "x") {
         event.preventDefault()

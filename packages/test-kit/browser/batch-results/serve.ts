@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process"
 import { rmSync } from "node:fs"
-import { mkdtemp, readdir, symlink, writeFile } from "node:fs/promises"
+import { mkdtemp, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { startStaticServer } from "../../src/browser/static-server.ts"
 import { main } from "./fixture-entry.ts"
 
 const web = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
@@ -61,19 +62,5 @@ execFileSync(
   { cwd: web, stdio: ["ignore", 2, 2] }
 )
 
-const assets = await readdir(join(dist, "assets"))
-const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
-  routes: {
-    "/": { GET: () => new Response(Bun.file(join(dist, "index.html"))) },
-    ...Object.fromEntries(
-      assets.map((name) => [
-        `/assets/${name}`,
-        { GET: () => new Response(Bun.file(join(dist, "assets", name))) },
-      ])
-    ),
-  },
-  fetch: () => new Response(null, { status: 404 }),
-})
-console.log(JSON.stringify({ url: server.url.origin }))
+const server = await startStaticServer(dist)
+console.log(JSON.stringify({ url: server.url }))

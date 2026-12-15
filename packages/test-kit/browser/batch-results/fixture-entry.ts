@@ -94,6 +94,16 @@ function FixtureShell({ initialReview }: { initialReview: BatchReview }) {
     }
   }, [screenName, screenReviewId])
 
+  const deskReview = state.reviews.find(
+    (item) => item.id === loaded.review.id && item.kind === "batch"
+  )
+  const currentReview: BatchReview =
+    deskReview &&
+    deskReview.kind === "batch" &&
+    deskReview.comments.length > loaded.review.comments.length
+      ? { ...loaded.review, comments: deskReview.comments }
+      : loaded.review
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -106,7 +116,7 @@ function FixtureShell({ initialReview }: { initialReview: BatchReview }) {
             ) : !loading && screenReviewId === loaded.review.id ? (
               <BatchScreen
                 key={String(loaded.loadKey)}
-                review={loaded.review}
+                review={currentReview}
               />
             ) : null}
           </div>

@@ -7,7 +7,6 @@ const DisabledControl = Schema.Struct({
 })
 
 const BatchResultsGoldenSchema = Schema.Struct({
-  recordedWith: Schema.String,
   viewport: Schema.Struct({
     width: Schema.Number,
     height: Schema.Number,
