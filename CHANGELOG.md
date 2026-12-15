@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.11.0...v0.12.0) (2026-12-15)
+
+
+### Features
+
+* **server:** store live page submissions and assign each once ([#62](https://github.com/EggProject/easter-review-desk-mcp/issues/62)) ([3865c54](https://github.com/EggProject/easter-review-desk-mcp/commit/3865c54157272882837ec84e2bfde49de0391396))
+
+
+### Bug Fixes
+
+* **contract:** declare only the reachable assignment refusals ([#62](https://github.com/EggProject/easter-review-desk-mcp/issues/62)) ([68ef496](https://github.com/EggProject/easter-review-desk-mcp/commit/68ef496a779ff3bbe7c4fadec9eb64cbf22b79ce))
+* **contract:** declare the submission refusals in the contract ([#62](https://github.com/EggProject/easter-review-desk-mcp/issues/62)) ([ce33bf2](https://github.com/EggProject/easter-review-desk-mcp/commit/ce33bf23dab7fe84901c8053f8a2b0e846de5284))
+
 ## [0.11.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.10.0...v0.11.0) (2026-12-14)
 
 
