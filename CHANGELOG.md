@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.18.0...v0.19.0) (2026-12-15)
+
+
+### Features
+
+* **web:** add the accent-insensitive command palette ([#39](https://github.com/EggProject/easter-review-desk-mcp/issues/39)) ([36981d8](https://github.com/EggProject/easter-review-desk-mcp/commit/36981d8858479c81d655a2406be53df2425314f4))
+
 ## [0.18.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.17.0...v0.18.0) (2026-12-15)
 
 
