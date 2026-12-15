@@ -150,22 +150,26 @@ test("keeps numbered marks and lists on their own pane and package page, and ope
     element instanceof HTMLImageElement && element.complete && element.naturalWidth)).toBe(18)
 })
 
-test("focuses the first frame when drawing starts and cancels with untargeted Escape", async ({ page, fixture }) => {
+test("focuses the first frame and shows the drawing hint when drawing starts, cancels with untargeted Escape", async ({ page, fixture }) => {
   await fixture.open()
   const frames = page.getByTestId("html-panes").locator("iframe")
   await expect(frames).toHaveCount(2)
   const first = frames.first()
   const document = first.contentFrame().locator("html")
   const toggle = page.getByRole("button", { name: "Jelölés rajzolása" })
+  const hint = page.getByText("Kattints egy elemre, vagy húzz keretet a területre. Az Escape kilép.", { exact: true })
+  await expect(hint).toHaveCount(0)
 
   await toggle.click()
   await expect(first).toBeFocused()
   await expect(document).toHaveCSS("touch-action", "none")
+  await expect(hint).toBeVisible()
   await page.keyboard.press("Escape")
 
   await expect(toggle).toHaveAttribute("aria-pressed", "false")
   await expect(toggle).toBeFocused()
   await expect(document).not.toHaveCSS("touch-action", "none")
+  await expect(hint).toHaveCount(0)
 })
 
 test("cancels drawing from the width control before Escape can leave the review", async ({ page, fixture }) => {

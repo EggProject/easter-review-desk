@@ -128,6 +128,11 @@ function HtmlViewer({
           </ToggleGroup>
         )}
       </div>
+      {picking && (
+        <p className="text-sm text-muted-foreground">
+          Kattints egy elemre, vagy húzz keretet a területre. Az Escape kilép.
+        </p>
+      )}
       <div
         data-testid="html-panes"
         data-layout={isSideBySide ? "side" : "stack"}
