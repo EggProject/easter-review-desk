@@ -47,7 +47,8 @@ it("reads choices across chunks and refreshes the snapshot after a committed ass
   const choices = vi.fn().mockImplementationOnce(() => undefined).mockImplementationOnce(() => {
     controller.abort()
   })
-  await expect(watchDeskChoices(storage, choices, controller.signal, fetchImpl)).rejects.toMatchObject({ name: "AbortError" })
+  const onError = vi.fn()
+  await watchDeskChoices(storage, { onChoices: choices, onError }, controller.signal, fetchImpl)
   expect(choices).toHaveBeenNthCalledWith(1, {
     sessions: ["s-coord", "s-w27"],
     issues: ["SHOP-101", "kosár árfelirat javítása"],
@@ -61,6 +62,7 @@ it("reads choices across chunks and refreshes the snapshot after a committed ass
   expect(fetchImpl.mock.calls[0]?.[1]?.redirect).toBe("error")
   expect(fetchImpl).toHaveBeenCalledTimes(2)
   expect(cancelled).toHaveBeenCalledTimes(2)
+  expect(onError).not.toHaveBeenCalled()
 })
 
 const assignment = `data: ${JSON.stringify({
@@ -78,31 +80,79 @@ it("ignores an earlier non-snapshot event and accepts CRLF frames", async () => 
   const choices = vi.fn(() => {
     controller.abort()
   })
-  await expect(watchDeskChoices(storage, choices, controller.signal, fetchImpl)).rejects.toMatchObject({ name: "AbortError" })
+  const onError = vi.fn()
+  await watchDeskChoices(storage, { onChoices: choices, onError }, controller.signal, fetchImpl)
   expect(choices).toHaveBeenCalledExactlyOnceWith({
     sessions: ["s-coord", "s-w27"],
     issues: ["SHOP-101", "kosár árfelirat javítása"],
   })
+  expect(onError).not.toHaveBeenCalled()
 })
 
-it("rejects a missing address, a failed response, an unreadable frame and a stream without a snapshot", async () => {
+it("reports an absent or unreadable Desk address without sending a request", async () => {
   const { signal } = new AbortController()
-  const choices = vi.fn()
+  const onChoices = vi.fn()
+  const onError = vi.fn()
   const noFetch = vi.fn<typeof fetch>()
   for (const storage of [fakeStorage(), { get: () => Promise.reject(new Error("Cannot read setting")) }]) {
-    await expect(watchDeskChoices(storage, choices, signal, noFetch))
-      .rejects.toThrow("A Desk szerver címe nem érhető el.")
+    await watchDeskChoices(storage, { onChoices, onError }, signal, noFetch)
   }
+  expect(onError.mock.calls).toEqual([
+    ["A Desk szerver címe nem érhető el."], ["A Desk szerver címe nem érhető el."],
+  ])
+  expect(onChoices).not.toHaveBeenCalled()
   expect(noFetch).not.toHaveBeenCalled()
+})
+
+it("reports failed connections and ended streams before delivering recovered choices", async () => {
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
-  await expect(watchDeskChoices(storage, choices, signal, vi.fn<typeof fetch>().mockResolvedValue(new Response("no", { status: 503 }))))
-    .rejects.toThrow("HTTP 503")
-  await expect(watchDeskChoices(storage, choices, signal, vi.fn<typeof fetch>().mockResolvedValue(
-    new Response(streamOf(["data: {broken}\n\n"])),
-  ))).rejects.toThrow()
-  await expect(watchDeskChoices(storage, choices, signal, vi.fn<typeof fetch>().mockResolvedValue(
-    new Response(streamOf([])),
-  ))).rejects.toThrow("snapshot nélkül")
-  expect(choices).not.toHaveBeenCalled()
+  const controller = new AbortController()
+  const frame = `data: ${JSON.stringify(snapshot)}\n\n`
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockImplementation(() => {
+      controller.abort()
+      return Promise.reject(new Error("Unexpected reconnect"))
+    })
+    .mockRejectedValueOnce(new TypeError("fetch failed"))
+    .mockResolvedValueOnce(new Response("no", { status: 503 }))
+    .mockResolvedValueOnce(new Response(streamOf(["data: {broken}\n\n"])))
+    .mockResolvedValueOnce(new Response(streamOf([])))
+    .mockResolvedValueOnce(new Response(streamOf([frame])))
+    .mockResolvedValueOnce(new Response(streamOf([frame], { open: true })))
+  const events: string[] = []
+  await watchDeskChoices(storage, {
+    onChoices() {
+      events.push("snapshot")
+      if (events.length === 7) controller.abort()
+    },
+    onError(message) {
+      events.push(message)
+    },
+  }, controller.signal, fetchImpl)
+  expect(events).toEqual([
+    "A Desk eseményfolyama nem érhető el.",
+    "A Desk kiszolgáló nem válaszolt (HTTP 503).",
+    "Expected a valid JSON string",
+    "A Desk eseményfolyam snapshot nélkül zárult.",
+    "snapshot",
+    "A Desk eseményfolyama megszakadt.",
+    "snapshot",
+  ])
+  expect(fetchImpl).toHaveBeenCalledTimes(6)
+})
+
+it("stops a pending reconnect when the panel closes", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "http://127.0.0.1:4100")
+  const controller = new AbortController()
+  const onError = vi.fn(() => {
+    queueMicrotask(() => { controller.abort() })
+  })
+  const onChoices = vi.fn()
+  const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"))
+  await watchDeskChoices(storage, { onChoices, onError }, controller.signal, fetchImpl)
+  expect(onError).toHaveBeenCalledExactlyOnceWith("A Desk eseményfolyama nem érhető el.")
+  expect(fetchImpl).toHaveBeenCalledTimes(1)
+  expect(onChoices).not.toHaveBeenCalled()
 })

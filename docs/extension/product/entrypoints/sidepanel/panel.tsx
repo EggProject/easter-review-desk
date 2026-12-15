@@ -83,6 +83,12 @@ export function LivePanel() {
   const pending = useRef(new Set<string>())
   const draft = useRef<{ generation: number; tabId?: number; url?: string }>({ generation: 0 })
 
+  const clearDraft = useCallback(() => {
+    setMarks([])
+    setSessionId("")
+    setIssueKey("")
+  }, [])
+
   const refresh = useCallback(async () => {
     const generation = ++draft.current.generation
     draft.current.tabId = undefined
@@ -92,16 +98,19 @@ export function LivePanel() {
     draft.current.url = next?.url
     setTab(next)
     setPicking(false)
-    setMarks([])
+    clearDraft()
     setStatus(undefined)
-  }, [])
+  }, [clearDraft])
 
   useEffect(() => {
     const controller = new AbortController()
-    void watchDeskChoices(chrome.storage.local, setChoices, controller.signal)
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setChoicesError(error instanceof Error ? error.message : String(error))
-      })
+    void watchDeskChoices(chrome.storage.local, {
+      onChoices(next) {
+        setChoices(next)
+        setChoicesError(undefined)
+      },
+      onError: setChoicesError,
+    }, controller.signal)
     return () => {
       controller.abort()
     }
@@ -175,18 +184,11 @@ export function LivePanel() {
   }, [])
 
   async function changePicking(next: boolean) {
-    if (!tab || tab.restricted) return
-    if (next) {
-      try {
-        await chrome.tabs.sendMessage(tab.id, { live: "mode", picking: true })
-        setPicking(true)
-      } catch {
-        setPicking(false)
-      }
-      return
-    }
-    await sendToTab(tab.id, { live: "mode", picking: false })
-    setPicking(false)
+    if (!tab || tab.restricted || draft.current.tabId !== tab.id || draft.current.url !== tab.url) return
+    const generation = draft.current.generation
+    const enabled = await chrome.tabs.sendMessage(tab.id, { live: "mode", picking: next })
+      .then(() => next, () => false)
+    if (draft.current.generation === generation) setPicking(enabled)
   }
 
   function changeNote(id: string, note: string) {
@@ -194,7 +196,7 @@ export function LivePanel() {
   }
 
   async function submit() {
-    if (!tab || tab.url === undefined || draft.current.tabId !== tab.id || sending || marks.length === 0) return
+    if (!tab || tab.url === undefined || draft.current.tabId !== tab.id || draft.current.url !== tab.url || sending || marks.length === 0) return
     const generation = draft.current.generation
     setSending(true)
     setStatus(undefined)
@@ -212,9 +214,7 @@ export function LivePanel() {
       if (draft.current.generation !== generation) return
       if (outcome.ok) {
         draft.current.generation += 1
-        setMarks([])
-        setSessionId("")
-        setIssueKey("")
+        clearDraft()
         setStatus({ kind: "success" })
       } else {
         setStatus({ kind: "error", message: outcome.message })

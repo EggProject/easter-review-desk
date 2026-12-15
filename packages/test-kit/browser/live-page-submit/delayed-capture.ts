@@ -15,9 +15,14 @@ export async function checkDelayedCapture(page: Page, panel: Panel, selector: st
   await panel.clickText("Jelölés rajzolása")
   await expect.poll(() => panel.evaluate('document.querySelector(\'button[aria-pressed="true"]\')?.textContent'))
     .toBe("Jelölés rajzolása")
-  await page.locator(selector).click()
-  await expect.poll(() => panel.evaluate('typeof globalThis.finishDraftCapture')).toBe("function")
   const overlay = page.locator("desk-marks-layer")
+  await expect.poll(async () => {
+    if (await panel.evaluate('typeof globalThis.finishDraftCapture') === "function") return true
+    if (await overlay.evaluate((layer) => getComputedStyle(layer).opacity) === "1") {
+      await page.locator(selector).click()
+    }
+    return false
+  }).toBe(true)
   await expect(overlay).toHaveCSS("opacity", "0")
 
   await page.evaluate(() => { history.pushState(null, "", "#new-draft") })

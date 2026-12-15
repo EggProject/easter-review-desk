@@ -348,7 +348,10 @@ flowchart TD
     A["Egy élő oldalon megnyitod a bővítmény oldalpaneljét"] --> B["Bekapcsolod a jelölést, és rákattintasz egy elemre, vagy keretet húzol"]
     B --> C["A bővítmény képernyőképet készít arról, amit látsz"]
     C --> D["Megjegyzést írsz a panelen. További jelölést is tehetsz"]
+    D -->|"fület váltasz vagy megváltozik a webcím"| U["A panel üríti a jelöléseket, megjegyzéseket és választásokat"]
     D --> E{"Megadod, mihez tartozik?"}
+    E -.->|"megszakad a Desk eseményfolyama"| R["A panel hibát jelez, majd újracsatlakozik"]
+    R -->|"megérkezik az új állapot"| E
     E -->|"igen: munkamenet vagy issue"| F["A beküldés a megadott helyre kerül"]
     E -->|nem| G["A beküldés a Nem hozzárendelt csoportba kerül"]
     F --> H["A bővítmény elküldi a szervernek: az oldal címe, a képek, a megjegyzések"]

@@ -109,7 +109,7 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
     expect(displayed).toBe(refusalReason)
     expect(displayed).toBe(body.message)
     await expectTheme(panel, '[data-submit-status="error"]', {
-      "background-color": "var(--card)", color: "var(--destructive)",
+      "background-color": "var(--card)", color: "var(--destructive)", "border-radius": "var(--radius)",
     })
     await expectTheme(panel, '[data-submit-status="error"] [data-slot="alert-description"]', {
       color: "color-mix(in oklab, var(--destructive) 90%, transparent)",

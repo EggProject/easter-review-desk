@@ -161,16 +161,25 @@ export async function typeNote(panel: Panel, index: number, text: string): Promi
   await expect.poll(async () => (await readMarks(panel))[index]?.note ?? "").toBe(text)
 }
 
+export async function expectEmptyDraft(panel: Panel, unsetLabel: string, submitLabel: string): Promise<void> {
+  await expect.poll(() => panel.evaluate(`(() => ({
+    previews: document.querySelectorAll('[data-slot="mark"] img').length,
+    notes: document.querySelectorAll('[data-slot="mark"] textarea').length,
+    targets: [...document.querySelectorAll('#session-select, #issue-select')].map((target) => target.textContent),
+    disabled: [...document.querySelectorAll('button')].find((button) => button.textContent === ${JSON.stringify(submitLabel)})?.disabled,
+  }))()`)).toEqual({ previews: 0, notes: 0, targets: [unsetLabel, unsetLabel], disabled: true })
+}
+
 export async function chooseTarget(panel: Panel, label: string, option: string): Promise<void> {
   const triggerId = label === "Munkamenet" ? "session-select" : "issue-select"
   const popup = '[data-slot="select-content"][data-open]'
   const options = `${popup} [role="option"]`
-  await expectTheme(panel, `#${triggerId}`, { "border-top-color": "var(--input)" })
+  await expectTheme(panel, `#${triggerId}`, { "border-top-color": "var(--input)", "border-radius": "var(--radius)" })
   await panel.clickSelector(`#${triggerId}`)
   const optionText = () => panel.evaluate(`[...document.querySelectorAll(${JSON.stringify(options)})].map((item) => item.textContent?.trim() ?? "")`)
   await expect.poll(optionText).toContain(option)
   await expectTheme(panel, popup, {
-    "background-color": "var(--popover)", color: "var(--popover-foreground)",
+    "background-color": "var(--popover)", color: "var(--popover-foreground)", "border-radius": "var(--radius)",
   })
   const point = decodePoint(await panel.evaluate(`(async () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -181,7 +190,7 @@ export async function chooseTarget(panel: Panel, label: string, option: string):
   })()`))
   await panel.movePoint(point.x, point.y)
   await expectTheme(panel, `${options}:focus`, {
-    "background-color": "var(--accent)", color: "var(--accent-foreground)",
+    "background-color": "var(--accent)", color: "var(--accent-foreground)", "border-radius": "calc(var(--radius) * 0.8)",
   })
   await panel.clickPoint(point.x, point.y)
   await expect.poll(() => panel.evaluate(`document.querySelector(${JSON.stringify(`#${triggerId}`)})?.textContent?.trim() ?? ""`))

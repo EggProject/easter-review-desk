@@ -1,13 +1,15 @@
 import { spawnSync } from "node:child_process"
+import type { ServerResponse } from "node:http"
 import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { launchChromeWithExtension, type ChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startCountedServer, type CountedServer } from "./counted-server.ts"
 import { readGolden } from "./golden.ts"
-import { configureDesk, markElement, startFixturePage, typeNote } from "./harness.ts"
+import { chooseTarget, configureDesk, markElement, startFixturePage, typeNote } from "./harness.ts"
 import { readServiceInventory, readServiceSnapshot } from "./inventory.ts"
 import { openPanel, type OpenedPanel } from "./panel.ts"
+import { seedAssignedSubmission } from "./seed.ts"
 import { startDeskService, type DeskService } from "./service.ts"
 
 const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
@@ -36,10 +38,17 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
     const decoyUrl = decoy.url
     const serviceUrl = service.url
     let redirectSubmit = true
+    let redirectEvents = true
+    const streams: ServerResponse[] = []
     desk = await startCountedServer(fixtures, async (path, request, response) => {
-      if (path === "/api/events" || (path === "/api/submissions/" && redirectSubmit)) {
+      if ((path === "/api/events" && redirectEvents) || (path === "/api/submissions/" && redirectSubmit)) {
         request.resume()
         response.writeHead(307, { location: `${decoyUrl}${path}` }).end()
+        return true
+      }
+      if (path === "/api/events") {
+        response.writeHead(200, { "content-type": "text/event-stream" }).flushHeaders()
+        streams.push(response)
         return true
       }
       if (path !== "/api/submissions/" || request.method !== "POST") return false
@@ -64,10 +73,11 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
     const { panel } = opened
     await page.bringToFront()
 
-    await expect.poll(() => panel.evaluate(`(() => {
+    const visibleChoiceError = () => panel.evaluate(`(() => {
       const alert = document.querySelector('[data-choices-status="error"][role="alert"]')
       return alert?.checkVisibility() ? alert.textContent : null
-    })()`)).toBe("A Desk eseményfolyama nem érhető el.")
+    })()`)
+    await expect.poll(visibleChoiceError).toBe("A Desk eseményfolyama nem érhető el.")
     expect(desk.requests).toContainEqual({ method: "GET", path: "/api/events" })
     expect(decoy.requests).toEqual([])
     for (const id of ["session-select", "issue-select"]) {
@@ -96,6 +106,34 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
     expect(desk.requests.filter(({ method }) => method === "POST")).toEqual([
       { method: "POST", path: "/api/submissions/" }, { method: "POST", path: "/api/submissions/" },
     ])
+
+    const { context } = loaded
+    await test.step("reconnects after a failed fetch and an ended stream without reopening the panel", async () => {
+      await seedAssignedSubmission(context, serviceUrl)
+      redirectEvents = false
+      await expect.poll(() => streams.length).toBe(1)
+      expect(await visibleChoiceError()).toBe("A Desk eseményfolyama nem érhető el.")
+      const firstStream = streams[0]
+      if (!firstStream) throw new Error("Missing first retry stream")
+      const snapshot = await readServiceSnapshot(serviceUrl)
+      firstStream.write(`data: ${JSON.stringify({ kind: "snapshot", state: snapshot })}\n\n`)
+      await expect.poll(visibleChoiceError).toBeNull()
+      await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
+      await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
+
+      firstStream.end()
+      await expect.poll(visibleChoiceError).toBe("A Desk eseményfolyama megszakadt.")
+      await expect.poll(() => streams.length).toBe(2)
+      expect(await visibleChoiceError()).toBe("A Desk eseményfolyama megszakadt.")
+      const secondStream = streams[1]
+      if (!secondStream) throw new Error("Missing second retry stream")
+      await seedAssignedSubmission(context, serviceUrl, { sessionId: "s-reconnected", issueKey: "Recovered task" })
+      const updated = await readServiceSnapshot(serviceUrl)
+      secondStream.write(`data: ${JSON.stringify({ kind: "snapshot", state: updated })}\n\n`)
+      await expect.poll(visibleChoiceError).toBeNull()
+      await chooseTarget(panel, golden.panel.sessionLabel, "s-reconnected")
+      await chooseTarget(panel, golden.panel.issueLabel, "Recovered task")
+    })
     expect(decoy.requests).toEqual([])
   } finally {
     const cleanup = await Promise.allSettled([opened?.close(), loaded?.close(), service?.stop(), desk?.close(), decoy?.close()])

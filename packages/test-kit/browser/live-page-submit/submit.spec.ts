@@ -19,6 +19,7 @@ import {
   chooseTarget,
   configureDesk,
   dragArea,
+  expectEmptyDraft,
   markElement,
   readMarks,
   startFixturePage,
@@ -153,9 +154,36 @@ test("submits two marked notes unassigned and with both targets while the connec
     const seeded = await seedAssignedSubmission(loaded.context, service.url)
     await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
     await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
-    await chooseTarget(panel, golden.panel.sessionLabel, golden.panel.unsetLabel)
-    await chooseTarget(panel, golden.panel.issueLabel, golden.panel.unsetLabel)
     await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(1)
+
+    await panel.clickText("Jelölés rajzolása")
+    await markElement(page, panel, golden.page.markSelector, 1)
+    await typeNote(panel, 0, golden.panel.note)
+    const other = await loaded.context.newPage()
+    try {
+      await other.goto(`${pageUrl}?draft=other-tab`)
+      await other.bringToFront()
+      await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
+        .toBe(other.url())
+      await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
+    } finally {
+      await other.close()
+      await page.bringToFront()
+    }
+    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
+      .toBe(pageUrl)
+    await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
+    await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
+    await panel.clickText("Jelölés rajzolása")
+    await markElement(page, panel, "#apple", 1)
+    await typeNote(panel, 0, golden.panel.note)
+    await page.evaluate(() => { history.pushState(null, "", "#another-page") })
+    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
+      .toBe(`${pageUrl}#another-page`)
+    await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
+    await page.goto(pageUrl)
+    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
+      .toBe(pageUrl)
     await checkDelayedCapture(page, panel, golden.page.markSelector)
     await panel.clickText("Jelölés rajzolása")
     await expect.poll(() => panel.evaluate('document.querySelector(\'button[aria-pressed="true"]\')?.textContent ?? ""'))
@@ -221,7 +249,7 @@ test("submits two marked notes unassigned and with both targets while the connec
     const posted = await firstResponse
     expect(posted.status).toBe(200)
     await expectTheme(panel, '[data-submit-status="success"]', {
-      "background-color": "var(--card)", color: "var(--card-foreground)",
+      "background-color": "var(--card)", color: "var(--card-foreground)", "border-radius": "var(--radius)",
     })
     expect(posted.url).toBe(`${service.url}/api/submissions/`)
     const first = decodeSubmission(JSON.parse(posted.body))
@@ -335,12 +363,7 @@ test("submits two marked notes unassigned and with both targets while the connec
     })
     expect(await mediaHashes(loaded.context, service.url, second.marks.map(({ picture }) => picture.src)))
       .toEqual(secondPreviews.map(({ src }) => sha256DataUrl(src)))
-    await expect.poll(() => panel.evaluate(`(() => ({
-      previews: document.querySelectorAll('[data-slot="mark"] img').length,
-      notes: document.querySelectorAll('[data-slot="mark"] textarea').length,
-      targets: [...document.querySelectorAll('#session-select, #issue-select')].map((target) => target.textContent),
-      disabled: [...document.querySelectorAll('button')].find((button) => button.textContent === ${JSON.stringify(golden.panel.submitLabel)})?.disabled,
-    }))()`)).toEqual({ previews: 0, notes: 0, targets: [golden.panel.unsetLabel, golden.panel.unsetLabel], disabled: true })
+    await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
     await panel.clickText(golden.panel.submitLabel)
     expect(await desk.unassignedCount()).toBe(0)
     await expect(desk.unassigned.locator('[data-slot="card"]')).toHaveCount(0)

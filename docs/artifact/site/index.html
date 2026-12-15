@@ -1472,7 +1472,10 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     A["Egy élő oldalon megnyitod a bővítmény oldalpaneljét"] --&gt; B["Bekapcsolod a jelölést, és rákattintasz egy elemre, vagy keretet húzol"]
     B --&gt; C["A bővítmény képernyőképet készít arról, amit látsz"]
     C --&gt; D["Megjegyzést írsz a panelen. További jelölést is tehetsz"]
+    D --&gt;|"fület váltasz vagy megváltozik a webcím"| U["A panel üríti a jelöléseket, megjegyzéseket és választásokat"]
     D --&gt; E{"Megadod, mihez tartozik?"}
+    E -.-&gt;|"megszakad a Desk eseményfolyama"| R["A panel hibát jelez, majd újracsatlakozik"]
+    R --&gt;|"megérkezik az új állapot"| E
     E --&gt;|"igen: munkamenet vagy issue"| F["A beküldés a megadott helyre kerül"]
     E --&gt;|nem| G["A beküldés a Nem hozzárendelt csoportba kerül"]
     F --&gt; H["A bővítmény elküldi a szervernek: az oldal címe, a képek, a megjegyzések"]
@@ -1499,7 +1502,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     D --&gt; G(["A beküldés a Hozzárendelt csoportba kerül"])
     F --&gt; G</pre></div>
 <ul>
-  <li><strong>Mihez rendelhető:</strong> munkamenethez és feladathoz. A „Munkamenet” mező a munkamenet azonosítóját, az „Issue” mező a feladat szövegét mutatja. A két választó a Desk eseményfolyamából frissül nyitott panelnél is. <span class="src decided">döntötted</span> Az oldal címét a bővítmény maga tölti ki.</li>
+  <li><strong>Mihez rendelhető:</strong> munkamenethez és feladathoz. A „Munkamenet” mező a munkamenet azonosítóját, az „Issue” mező a feladat szövegét mutatja. A két választó a Desk eseményfolyamából frissül nyitott panelnél is. Ha a kapcsolat sikertelen vagy megszakad, a panel rövid várakozás után újracsatlakozik, és az új állapot megérkezéséig kiírja a hibát. <span class="src decided">döntötted</span> Az oldal címét a bővítmény maga tölti ki.</li>
+  <li>Fülváltáskor vagy a webcím megváltozásakor a panel törli a jelöléseket és a megjegyzéseket, és mindkét választó visszaáll „Nincs megadva” értékre. <span class="src decided">döntötted</span></li>
   <li><strong>Egy beküldés több jelölést is vihet</strong> ugyanarról az oldalról. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A panel a Chrome oldalpanelje,</strong> shadcn elemekből. A felugró ablak erre nem jó, mert az első oldalkattintásra bezárul. <span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/extensions/develop/ui/add-popup">Chrome dokumentációja</a>, az <a href="https://developer.chrome.com/docs/extensions/reference/api/action">action leírása</a> és az <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/user_interface/Popups">MDN</a> szerint. Az oldalpanel rendes bővítményoldal, és nyitva marad, amíg az oldalon kattintasz. <span class="src unverified">ellenőrizetlen</span> Két forrás írja, mindkettő a Chrome csapaté: a <a href="https://developer.chrome.com/docs/extensions/reference/api/sidePanel">leírás</a> és a <a href="https://developer.chrome.com/blog/extension-side-panel-launch">bejelentés</a>.</li>
   <li><strong>Amit az élő oldalon nem lehet lefényképezni:</strong> a Chrome saját oldalait, a Chrome boltot és más bővítmények oldalait. <span class="src measured">igazolt</span> a <a href="https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/permissions/permissions_data.cc">Chromium forrása</a> szerint.</li>
