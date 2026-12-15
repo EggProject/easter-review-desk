@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.0...v0.34.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** guard a half-finished html mark like the other marks ([#254](https://github.com/EggProject/easter-review-desk-mcp/issues/254)) ([df66fe4](https://github.com/EggProject/easter-review-desk-mcp/commit/df66fe4ca563c7382d63f50d6a4918065f12dfaa))
+
 ## [0.34.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.33.2...v0.34.0) (2026-12-15)
 
 
