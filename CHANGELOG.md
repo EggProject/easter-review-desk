@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.14.1...v0.14.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** keep Escape on the focused radio while a tooltip is open ([#178](https://github.com/EggProject/easter-review-desk-mcp/issues/178)) ([4205f48](https://github.com/EggProject/easter-review-desk-mcp/commit/4205f482dc73e27fbda8cb2f93921e0999ab3b86))
+* **web:** pass Escape through the tooltip only for the decision radio ([#178](https://github.com/EggProject/easter-review-desk-mcp/issues/178)) ([6d5e993](https://github.com/EggProject/easter-review-desk-mcp/commit/6d5e9937d286f27b643ccff2ca4a1dacab49417c))
+
 ## [0.14.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.14.0...v0.14.1) (2026-12-15)
 
 
