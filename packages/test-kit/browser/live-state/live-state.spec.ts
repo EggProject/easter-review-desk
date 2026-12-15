@@ -136,13 +136,19 @@ test("keeps two Chrome desks synchronized through typed writes, refusal, reload 
         await expectDesk(second, [commentNote, offlineNote])
         await captureRecovered(second)
 
+        const errorToast = first.locator('[data-slot="toast"][data-type="error"]')
         const refused = await save(first, "Assign submission", assignment, "other-session", 409)
         expect(refused).toStrictEqual({
           _tag: "SubmissionAssignmentRefused",
           reason: "already-assigned",
           message: "The submission is already assigned.",
         })
-        await expect(first.getByText("The submission is already assigned.", { exact: true })).toBeVisible()
+        await expect(errorToast.getByText("The submission is already assigned.", { exact: true })).toBeVisible()
+        for (const desk of desks) await expectDesk(desk, [commentNote, offlineNote])
+
+        const refusedDecision = await save(first, "Save decision", `${copyPath}/decisions`, "A replacement draft.", 409)
+        expect(refusedDecision).toStrictEqual({ _tag: "Refused", reason: "status" })
+        await expect(errorToast.getByText("Refused: status", { exact: true })).toBeVisible()
         for (const desk of desks) await expectDesk(desk, [commentNote, offlineNote])
         await second.reload()
         await expectDesk(second, [commentNote, offlineNote])
