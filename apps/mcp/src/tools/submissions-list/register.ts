@@ -18,9 +18,7 @@ export function registerSubmissionsList(server: McpServer) {
   server.registerTool("submissions_list", { inputSchema, outputSchema }, async ({ session_id, issue }) => {
     try {
       const rows = (await readSubmissions()).filter(({ sessionId, issueKey }) =>
-        session_id === undefined && issue === undefined
-          ? sessionId === undefined && issueKey === undefined
-          : (session_id === undefined || sessionId === session_id) && (issue === undefined || issueKey === issue))
+        (session_id === undefined || sessionId === session_id) && (issue === undefined || issueKey === issue))
       const structuredContent = await withMarkPictures(readServer, async (download) => {
         const submissions = []
         for (const { marks, ...row } of rows) {

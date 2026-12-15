@@ -81,6 +81,9 @@ test("moves sub-a through stdio in Chrome and preserves its assigned card, note 
       await withWire(address, folder, async (call) => {
         expect(await toolBody(call, "submission_assign", { submission_id: "sub-a", ...filters }))
           .toEqual({ content: [{ type: "text", text: "Hozzárendelve." }] })
+        const { structuredContent: { submissions } } = decodeList(await toolBody(call, "submissions_list", {}))
+        expect(submissions.map(({ id }) => id)).toEqual(["sub-a", "sub-b", "sub-c"])
+        expect(submissions[0]).toMatchObject({ sessionId: filters.session_id, issueKey: filters.issue })
       })
       await showAssignment(page, "agent-assignment.png")
       await page.goto("about:blank")
@@ -89,6 +92,7 @@ test("moves sub-a through stdio in Chrome and preserves its assigned card, note 
       await withWire(address, folder, async (call) => {
         const { structuredContent: { submissions } } = decodeList(await toolBody(call, "submissions_list", filters))
         expect(submissions.map(({ id }) => id)).toEqual(["sub-a"])
+        expect(submissions[0]).toMatchObject({ sessionId: filters.session_id, issueKey: filters.issue })
         const mark = submissions[0]?.marks[0]
         if (!mark) throw new Error("Missing the persisted cart picture")
         expect(mark.note).toBe(note)

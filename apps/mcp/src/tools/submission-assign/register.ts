@@ -34,7 +34,6 @@ export function registerSubmissionAssign(server: McpServer) {
     if (!(response instanceof Response)) return { ...response, content: [...response.content] }
     await response.body?.cancel()
     if (response.ok) return { content: [...acknowledgment.content] }
-    if (response.status === 409) return refusal(`${submission_id}: a beküldést már hozzárendelték.`)
     if (response.status === 404) return refusal(`${submission_id}: a beküldés nem található.`)
     return refusal(`${submission_id}: HTTP ${String(response.status)}.`)
   })

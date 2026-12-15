@@ -16,7 +16,7 @@ const ids = (rows: readonly { id: string }[]) => rows.map(({ id }) => id)
 
 it.live("lists exactly the three unassigned submissions with original metadata, notes and local picture bytes", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
-    withSubmissionServer(folder, "controls", (address, fixtures) => Effect.promise(() =>
+    withSubmissionServer(folder, "unassigned", (address, fixtures) => Effect.promise(() =>
       withWire(address, folder, async (call, listTools) => {
         expect(await listTools()).toMatchObject({ result: { tools: [
           { name: "submissions_list" }, { name: "submission_assign" },
@@ -38,16 +38,33 @@ it.live("lists exactly the three unassigned submissions with original metadata, 
         })))
       }))))))
 
-it.live("assigns both targets and returns the exact issue, session, intersection and empty intersection matches", () =>
+it.live("keeps all three submissions in the unfiltered list after assigning both targets", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
-    withSubmissionServer(folder, "controls", (address) => Effect.promise(() =>
+    withSubmissionServer(folder, "unassigned", (address) => Effect.promise(() =>
       withWire(address, folder, async (call) => {
         const list = async (filters: typeof tools.submissions_list.input.Type) =>
           decodeList(await toolBody(call, "submissions_list", filters)).structuredContent.submissions
         expect(ids(await list({}))).toEqual(["sub-a", "sub-b", "sub-c"])
         expect(decodeAck(await toolBody(call, "submission_assign", { submission_id: "sub-a", ...targets })))
           .toEqual(acknowledgment)
-        expect(ids(await list({}))).toEqual(["sub-b", "sub-c"])
+        const unfiltered = await list({})
+        expect(ids(unfiltered)).toEqual(["sub-a", "sub-b", "sub-c"])
+        expect(unfiltered[0]).toMatchObject({ id: "sub-a", ...savedTargets })
+        for (const filters of [{ issue: targets.issue }, { session_id: targets.session_id }]) {
+          const matches = await list(filters)
+          expect(ids(matches)).toEqual(["sub-a"])
+          expect(matches[0]).toMatchObject({ id: "sub-a", ...savedTargets })
+        }
+      }))))))
+
+it.live("returns the exact issue, session, intersection and empty intersection matches with controls", () =>
+  Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
+    withSubmissionServer(folder, "controls", (address) => Effect.promise(() =>
+      withWire(address, folder, async (call) => {
+        const list = async (filters: typeof tools.submissions_list.input.Type) =>
+          decodeList(await toolBody(call, "submissions_list", filters)).structuredContent.submissions
+        expect(decodeAck(await toolBody(call, "submission_assign", { submission_id: "sub-a", ...targets })))
+          .toEqual(acknowledgment)
         const byIssue = await list({ issue: targets.issue })
         const bySession = await list({ session_id: targets.session_id })
         expect(ids(byIssue)).toEqual(["sub-a", "sub-issue"])
@@ -57,7 +74,7 @@ it.live("assigns both targets and returns the exact issue, session, intersection
         expect(ids(await list({ issue: "SHOP-999", session_id: targets.session_id }))).toEqual([])
       }))))))
 
-it.live("stores either single target with an empty companion and refuses empty, repeated and unknown assignments", () =>
+it.live("stores single targets, replaces an existing assignment and refuses empty and unknown assignments", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
     withSubmissionServer(folder, "unassigned", (address) => Effect.promise(() =>
       withWire(address, folder, async (call) => {
@@ -68,9 +85,8 @@ it.live("stores either single target with an empty companion and refuses empty, 
         expect(decodeError(await assign({ submission_id: "sub-a", session_id: "", issue: "" }))).toEqual({
           content: [{ type: "text", text: "sub-a: munkamenet vagy issue megadása kötelező." }], isError: true,
         })
-        expect(decodeError(await assign({ submission_id: "sub-a", issue: "Other task", session_id: "other-worker" }))).toEqual({
-          content: [{ type: "text", text: "sub-a: a beküldést már hozzárendelték." }], isError: true,
-        })
+        const [original] = await list(targets)
+        expect(original).toMatchObject({ id: "sub-a", ...savedTargets })
         expect(decodeError(await assign({ submission_id: "sub-missing", ...targets }))).toEqual({
           content: [{ type: "text", text: "sub-missing: a beküldés nem található." }], isError: true,
         })
@@ -80,17 +96,21 @@ it.live("stores either single target with an empty companion and refuses empty, 
         expect(await call("submissions_list", { session_id: 42 })).toMatchObject({
           error: { code: -32602, message: "Invalid submissions_list argument: session_id" },
         })
-        expect(ids(await list({}))).toEqual(["sub-b", "sub-c"])
         expect(decodeAck(await assign({ submission_id: "sub-b", session_id: targets.session_id, issue: "" }))).toEqual(acknowledgment)
         expect(decodeAck(await assign({ submission_id: "sub-c", session_id: "", issue: targets.issue }))).toEqual(acknowledgment)
-        const [original, sessionOnly] = await list({ session_id: targets.session_id })
+        const [, sessionOnly] = await list({ session_id: targets.session_id })
         const [, issueOnly] = await list({ issue: targets.issue })
-        expect(original).toMatchObject({ id: "sub-a", ...savedTargets })
         expect(sessionOnly).toMatchObject({ id: "sub-b", sessionId: targets.session_id })
         expect(sessionOnly).not.toHaveProperty("issueKey")
         expect(issueOnly).toMatchObject({ id: "sub-c", issueKey: targets.issue })
         expect(issueOnly).not.toHaveProperty("sessionId")
-        expect(await list({})).toEqual([])
+        const issue = "Kosár árfeliratának javítása"
+        expect(decodeAck(await assign({ submission_id: "sub-b", issue }))).toEqual(acknowledgment)
+        const reassigned = await list({ issue })
+        expect(ids(reassigned)).toEqual(["sub-b"])
+        expect(reassigned[0]).toMatchObject({ id: "sub-b", issueKey: issue })
+        expect(reassigned[0]).not.toHaveProperty("sessionId")
+        expect(ids(await list({ session_id: targets.session_id }))).toEqual(["sub-a"])
       }))))))
 
 it.live("fails the entire list when a stored picture is missing", () =>
