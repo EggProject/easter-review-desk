@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.13.0...v0.14.0) (2026-12-15)
+
+
+### Features
+
+* **server:** store the last state change time of a follow task ([#176](https://github.com/EggProject/easter-review-desk-mcp/issues/176)) ([e7006d2](https://github.com/EggProject/easter-review-desk-mcp/commit/e7006d2917d960804a6a4be9bcba79fdefcdec4c))
+
 ## [0.13.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.12.0...v0.13.0) (2026-12-15)
 
 
