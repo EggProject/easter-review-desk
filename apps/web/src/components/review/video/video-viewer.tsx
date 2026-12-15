@@ -5,14 +5,14 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from "react"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
 import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
+import { refusalError } from "@/components/review/refusal-error"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { toast } from "@/components/ui/toast"
@@ -35,14 +35,6 @@ import {
 import { VideoMarkerList, VideoMarkerTrack } from "./video-markers"
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
-const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
-
-async function refusalMessage(response: Response): Promise<string> {
-  const refused = decodeRefused(await response.text())
-  return Option.isSome(refused)
-    ? refused.value.reason
-    : `The video mark was refused: ${String(response.status)}`
-}
 
 async function postVideoMarker(
   reviewId: string,
@@ -61,9 +53,7 @@ async function postVideoMarker(
       body: JSON.stringify(request),
     }
   )
-  if (!response.ok) {
-    throw new Error(await refusalMessage(response))
-  }
+  if (!response.ok) throw await refusalError("mark", response)
   const body: unknown = await response.json()
   return decodeMarker(body)
 }

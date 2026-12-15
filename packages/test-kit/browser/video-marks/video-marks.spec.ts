@@ -1190,7 +1190,7 @@ test("shows the refused save in a red toast with the server message, keeps the f
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("A jelölés mentése nem sikerült")
   await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
-    "status"
+    "A jelölést a szerver elutasította: status (409)"
   )
   await expect(
     errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')

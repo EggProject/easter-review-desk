@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react"
-import { Array as Arr, Predicate, Schema } from "effect"
+import { Array as Arr, Schema } from "effect"
 import { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { BatchResultRequest, SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
@@ -7,6 +7,7 @@ import { useReportDraft } from "@/components/review/leave-guard"
 import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type { MarkerRect, MarkPen } from "@/components/review/marks/picture-mark-overlay"
+import { refusalError, type RefusalSubject } from "@/components/review/refusal-error"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { toast } from "@/components/ui/toast"
@@ -23,22 +24,19 @@ const startPen: MarkPen = { color: defaultMarkColor, shape: "rect" }
 const decodeFrame = Schema.decodeUnknownSync(Frame)
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 
-async function write(path: string, method: "POST" | "PATCH" | "DELETE", payload?: object): Promise<unknown> {
+async function write(
+  path: string,
+  method: "POST" | "PATCH" | "DELETE",
+  subject: RefusalSubject,
+  payload?: object
+): Promise<unknown> {
   const response = await fetch(path, {
     method,
     headers: { "content-type": "application/json" },
     body: payload === undefined ? undefined : JSON.stringify(payload),
   })
   if (response.ok) return response.json()
-  const text = await response.text()
-  let detail: unknown
-  try {
-    detail = JSON.parse(text)
-  } catch {
-    detail = text
-  }
-  const message = Predicate.isObject(detail) ? detail.message ?? detail.reason : detail
-  throw new Error(Predicate.isString(message) && message ? message : String(response.status))
+  throw await refusalError(subject, response)
 }
 
 type FrameEditorAccess = { focus: () => void; advance: () => void }
@@ -103,13 +101,13 @@ export function useBatchDetail(source: BatchReview) {
     close,
     content: (frame: Frame, access: FrameEditorAccess) => {
       const markerPath = (id: string) => `${root}/markers/${encodeURIComponent(id)}`
-      const writeResult = async (result: BatchResultRequest) =>
-        decodeFrame(await write(`${root}/frames/${encodeURIComponent(frame.id)}`, "PATCH", result))
+      const writeResult = async (result: BatchResultRequest, subject: RefusalSubject) =>
+        decodeFrame(await write(`${root}/frames/${encodeURIComponent(frame.id)}`, "PATCH", subject, result))
       return (
         <MarkActionsProvider actions={{
           updateMark: (_reviewId, id, change) => {
             void send(frame, async () => {
-              const saved = decodeMarker(await write(markerPath(id), "PATCH", change))
+              const saved = decodeMarker(await write(markerPath(id), "PATCH", "mark", change))
               update((current) => ({
                 ...current,
                 markers: current.markers.map((marker) => marker.id === saved.id ? saved : marker),
@@ -121,7 +119,7 @@ export function useBatchDetail(source: BatchReview) {
           deleteMark: (_reviewId, id) => {
             if (locked) return
             void send(frame, async () => {
-              const deleted = decodeMarker(await write(markerPath(id), "DELETE"))
+              const deleted = decodeMarker(await write(markerPath(id), "DELETE", "mark-delete"))
               update((current) => {
                 const markers = current.markers.filter((marker) => marker.id !== deleted.id)
                 if (frame.note || markers.some((marker) => marker.frameId === frame.id && marker.author === "user"))
@@ -166,7 +164,7 @@ export function useBatchDetail(source: BatchReview) {
               const text = note?.text
               if (!text?.trim()) return
               void send(frame, async () => {
-                replaceFrame(await writeResult({ verdict: "change", note: text }))
+                replaceFrame(await writeResult({ verdict: "change", note: text }, "comment"))
                 setNote(undefined)
                 access.focus()
               })
@@ -177,7 +175,7 @@ export function useBatchDetail(source: BatchReview) {
                 ...mark.rect, ...mark.pen, kind: "batch", author: "user", frameId: frame.id, note: mark.note,
               }
               void send(frame, async () => {
-                const saved = decodeMarker(await write(`${root}/markers`, "POST", request))
+                const saved = decodeMarker(await write(`${root}/markers`, "POST", "mark", request))
                 update((current) => ({
                   ...current,
                   markers: [...current.markers, saved],
@@ -189,7 +187,7 @@ export function useBatchDetail(source: BatchReview) {
             }}
             onOk={(after) => {
               void send(frame, async () => {
-                replaceFrame(await writeResult({ verdict: "ok" }), true)
+                replaceFrame(await writeResult({ verdict: "ok" }, "decision"), true)
                 after()
               })
             }}

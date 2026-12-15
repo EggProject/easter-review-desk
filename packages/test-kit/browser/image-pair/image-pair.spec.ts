@@ -1376,7 +1376,9 @@ test("shows a red error toast, unlocks after refusal, and keeps the draft open w
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
-  await expect(errorToast).toContainText("A szerver elutasította a jelölést.")
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
+    "A jelölést a szerver elutasította: A szerver elutasította a jelölést. (409)"
+  )
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
   await expect(noteField(page)).toHaveValue(note)
@@ -1588,7 +1590,9 @@ test("keeps a saved pair mark through a refused delete and stale refresh until a
     expect(deletePaths).toEqual([markerPath])
     const toast = page.locator('[data-slot="toast"][data-type="error"]')
     await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("A jelölés törlése nem sikerült")
-    await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(refusal)
+    await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(
+      `A jelölés törlését a szerver elutasította: ${refusal} (409)`
+    )
     await expect(toast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
   } finally {
     await staleRefresh.release()

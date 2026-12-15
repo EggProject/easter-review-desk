@@ -27,7 +27,9 @@ test("keeps the edited mark text and controls intact through a rejected send", a
   } finally {
     release.resolve(undefined)
   }
-  await expect(page.locator('[data-slot="toast"]').getByText("note", { exact: true })).toBeVisible()
+  await expect(page.locator('[data-slot="toast"] [data-slot="toast-description"]')).toHaveText(
+    "A jelölést a szerver elutasította: note (409)"
+  )
   await expect(field).toHaveValue(noteText)
   await expect(ui.save).toBeEnabled()
   expect(await batch.read()).toStrictEqual(before)

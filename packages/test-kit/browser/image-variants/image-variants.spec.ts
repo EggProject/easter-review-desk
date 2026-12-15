@@ -840,6 +840,9 @@ test("shows a red toast with the server message, keeps the draft open and retrie
     .filter({ hasText: refusalMessage })
   await expect(toast).toBeVisible()
   await expect(toast).toContainText("A jelölés mentése nem sikerült")
+  await expect(toast.locator("[data-slot='toast-description']")).toHaveText(
+    `A jelölést a szerver elutasította: ${refusalMessage} (409)`
+  )
   await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
     /text-destructive/
   )
@@ -1355,7 +1358,9 @@ test("names a refused delete as a failed delete, shows the server message and ke
   await expect(toast.locator("[data-slot='toast-title']")).toHaveText(
     "A jelölés törlése nem sikerült"
   )
-  await expect(toast).toContainText(refusalMessage)
+  await expect(toast.locator("[data-slot='toast-description']")).toHaveText(
+    `A jelölés törlését a szerver elutasította: ${refusalMessage} (409)`
+  )
   await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
     /text-destructive/
   )
