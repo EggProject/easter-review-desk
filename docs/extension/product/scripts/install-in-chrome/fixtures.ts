@@ -78,6 +78,8 @@ export function startFixtures(runtime: string, entry: string): Promise<Fixtures>
         decoded = decodeLine(text)
       } catch (error) {
         const failure = new InstallError(`the fixture origins printed an unreadable line: ${describeFailure(error)}`, { cause: error })
+        // Before the origins are known no caller holds a stop function, so the child is stopped here.
+        if (!started) child.kill()
         rejectFixtures(failure)
         for (const waiter of waiters) waiter.reject(failure)
         return

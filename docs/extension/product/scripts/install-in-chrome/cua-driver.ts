@@ -53,7 +53,6 @@ export interface Check {
   readonly value?: string
   readonly enabled?: boolean
   readonly gone?: boolean
-  readonly timeout_ms?: number
 }
 
 export interface Action {
@@ -61,13 +60,10 @@ export interface Action {
   readonly args: {
     readonly role?: string
     readonly name?: string
-    readonly nth?: number
     readonly value?: string
     readonly key?: string
     readonly delivery_mode?: "foreground"
-    readonly window_id?: number
   }
-  readonly wait_for?: Check
   readonly expect?: ReadonlyArray<Check>
 }
 

@@ -1,4 +1,5 @@
 import { mkdir } from "node:fs/promises"
+import { constants } from "node:os"
 import { join } from "node:path"
 import { readBuild } from "./build-folder.ts"
 import type { BuiltExtension } from "./build-folder.ts"
@@ -59,6 +60,15 @@ async function release(releases: ReadonlyArray<() => Promise<void>>) {
 export async function runInstallCheck(config: InstallConfig, log: Log): Promise<void> {
   const profile = await createProfile()
   const releases: Array<() => Promise<void>> = [() => removeProfile(profile)]
+  // A signal skips the finally block, so the listener runs the same releases and then ends the process
+  // with the exit code a shell gives to a process that a signal ended.
+  let released: Promise<void> | undefined
+  const releaseOnce = () => (released ??= release(releases))
+  const onSignal = (signal: NodeJS.Signals) => {
+    void releaseOnce().finally(() => { process.exit(128 + constants.signals[signal]) })
+  }
+  process.on("SIGINT", onSignal)
+  process.on("SIGTERM", onSignal)
   try {
     const extension = await checkBuild(config.build, profile, log)
     log(`build ${config.build}: ${extension.name} ${extension.version}, Manifest V3`)
@@ -98,6 +108,8 @@ export async function runInstallCheck(config: InstallConfig, log: Log): Promise<
     log(`profile ${profile} after the install: ${describeState(installed)}`)
     log("install-check passed")
   } finally {
-    await release(releases)
+    process.off("SIGINT", onSignal)
+    process.off("SIGTERM", onSignal)
+    await releaseOnce()
   }
 }

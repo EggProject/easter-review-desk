@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Schema } from "effect"
 
-const entry = fileURLToPath(new URL("serve.ts", import.meta.url))
+const entry = fileURLToPath(new URL("../../browser/extension-install/serve.ts", import.meta.url))
 
 const origins = Schema.Struct({
   origins: Schema.Struct({ app: Schema.String, content: Schema.String, unrelated: Schema.String }),

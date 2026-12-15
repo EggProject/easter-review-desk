@@ -3,7 +3,7 @@ import type { Fixtures, Report, Role } from "./fixtures.ts"
 import { InstallError } from "./install-error.ts"
 
 // The titles of the probe pages that the fixture origins serve, which name their tabs in the tab strip.
-export const probeTitles = {
+const probeTitles = {
   app: "Review Desk app fixture",
   content: "Isolated HTML content",
   unrelated: "Unrelated page",

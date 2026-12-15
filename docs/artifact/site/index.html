@@ -1361,7 +1361,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Mi készül el ebből most?</td><td>A terv és a prototípus. A prototípus bővítménye az app jelöléseinek képét készíti. Az élő oldali jelölés és beküldés a terv része, makettel. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Hol éljen a kód?</td><td>A <code>docs/extension</code> mappában. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Legyen-e indítóparancs?</td><td>Igen: külön Chrome-ablakot nyit, betölti a bővítményt, és megnyitja a prototípust. <span class="src decided">döntötted</span></td></tr>
-  <tr><td>Hogyan kerül a bővítmény a mindennapi Chrome-odba?</td><td>Egy előre megírt cua-driver szkripttel, amely elemre kattint, nem képernyő-koordinátára. <span class="src decided">döntötted</span> A szkript később készül, ebben a körben nincs megírva.</td></tr>
+  <tr><td>Hogyan kerül a bővítmény a mindennapi Chrome-odba?</td><td>Egy előre megírt cua-driver szkripttel, amely elemre kattint, nem képernyő-koordinátára. <span class="src decided">döntötted</span> A szkript elkészült: a <code>docs/extension/product</code> mappában a <code>bun run extension:install-check</code> parancs futtatja le, a Chrome for Testinget ideiglenes profillal indítja, és a vezérlőket elemenként címezi meg. <span class="src invented">mi találtuk ki</span></td></tr>
 </table>
 </div>
 
@@ -1516,7 +1516,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><th>Út</th><th>Mit kell tenned</th><th>Forrás</th></tr>
   <tr><td>Az MCP által nyitott ablak</td><td>Semmit. Az MCP saját profillal indítja a Chrome-ot, és minden indításkor betölti a bővítményt.</td><td><span class="src measured">mértük</span> a betöltés így működik. Ugyanazt a profilt betöltés nélkül újraindítva a bővítmény nincs ott, ezért kell minden indításkor.</td></tr>
   <tr><td>A mindennapi Chrome-od, kézzel</td><td>A bővítmények oldalán bekapcsolod a fejlesztői módot, és a „Kicsomagolt bővítmény betöltése” gombbal kiválasztod a mappát.</td><td><span class="src unverified">ellenőrizetlen</span> A Chrome fejlesztői dokumentációja írja le, megerősítést nem gyűjtöttünk, és kézzel nem próbáltuk.</td></tr>
-  <tr><td>A mindennapi Chrome-od, szkripttel</td><td>Egy előre megírt cua-driver szkript kattintja végig ugyanezt, elemre mutatva.</td><td><span class="src decided">döntötted</span> A szkript később készül.</td></tr>
+  <tr><td>A mindennapi Chrome-od, szkripttel</td><td>Egy előre megírt cua-driver szkript kattintja végig ugyanezt, elemre mutatva.</td><td><span class="src decided">döntötted</span> A szkript elkészült: a <code>docs/extension/product</code> mappában a <code>bun run extension:install-check</code> parancs futtatja le, a Chrome for Testinget ideiglenes profillal indítja, és a vezérlőket elemenként címezi meg. <span class="src invented">mi találtuk ki</span></td></tr>
   <tr><td>Chrome bolt, nem listázott tétel</td><td>A linkjéről telepíted. A bolt átnézi, és a minden oldalra szóló engedély miatt az átnézés tovább tarthat.</td><td><span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/webstore/review-process">bolt átnézési leírása</a> szerint.</td></tr>
 </table>
 </div>
