@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer"
-import type { BrowserContext, CDPSession, Page } from "@playwright/test"
+import type { BrowserContext, CDPSession } from "@playwright/test"
 import { isObject } from "effect/Predicate"
 import { Schema } from "effect"
 import { waitForTarget } from "../live-page-marks/panel.ts"
@@ -52,7 +52,7 @@ declare const chrome: {
   sidePanel: { open(options: { tabId: number }): Promise<void> }
 }
 
-export interface NetworkResponse {
+interface NetworkResponse {
   readonly url: string
   readonly status: number
   readonly body: string
@@ -69,7 +69,6 @@ export interface Panel {
   typeInto(selector: string, text: string): Promise<void>
   enableNetwork(): Promise<void>
   waitForResponse(endsWith: string): Promise<NetworkResponse>
-  wheel(x: number, y: number, deltaY: number): Promise<void>
   size(): Promise<{ width: number; height: number }>
   detach(): Promise<void>
 }
@@ -80,7 +79,7 @@ function browserSession(context: BrowserContext): Promise<CDPSession> {
   return browser.newBrowserCDPSession()
 }
 
-export async function attachPanel(session: CDPSession, targetId: string): Promise<Panel> {
+async function attachPanel(session: CDPSession, targetId: string): Promise<Panel> {
   const { sessionId } = await session.send("Target.attachToTarget", {
     targetId,
     flatten: false,
@@ -266,9 +265,6 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
         eventListeners.add(listener)
       })
     },
-    async wheel(x: number, y: number, deltaY: number) {
-      await call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY })
-    },
     async size() {
       return decodeSize(await evaluate(
         "({ width: innerWidth, height: innerHeight })",
@@ -289,7 +285,6 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
 
 export interface OpenedPanel {
   panel: Panel
-  opener: Page
   close(): Promise<void>
 }
 
@@ -300,30 +295,29 @@ export async function openPanel(
 ): Promise<OpenedPanel> {
   const session = await browserSession(context)
   const opener = await context.newPage()
-  await opener.goto(`chrome-extension://${extensionId}/options.html`)
-  await opener.evaluate((id) => {
-    const button = document.createElement("button")
-    button.id = "open-review-desk-panel"
-    button.textContent = "Open panel"
-    button.addEventListener("click", () => {
-      void chrome.sidePanel.open({ tabId: id })
-    })
-    document.body.append(button)
-  }, tabId)
-  await opener.click("#open-review-desk-panel")
-  const target = await waitForTarget(session, `chrome-extension://${extensionId}/sidepanel.html`)
-  const panel = await attachPanel(session, target.targetId)
-  return {
-    panel,
-    opener,
-    async close() {
-      // The panel target can already be gone when its browser closes.
-      try {
-        await panel.detach()
-      } catch {
-        return
-      }
-      await opener.close().catch(() => undefined)
-    },
+  try {
+    await opener.goto(`chrome-extension://${extensionId}/options.html`)
+    await opener.evaluate((id) => {
+      const button = document.createElement("button")
+      button.id = "open-review-desk-panel"
+      button.textContent = "Open panel"
+      button.addEventListener("click", () => {
+        void chrome.sidePanel.open({ tabId: id })
+      })
+      document.body.append(button)
+    }, tabId)
+    await opener.click("#open-review-desk-panel")
+    const target = await waitForTarget(session, `chrome-extension://${extensionId}/sidepanel.html`)
+    const panel = await attachPanel(session, target.targetId)
+    return {
+      panel,
+      async close() {
+        await panel.detach().catch(() => undefined)
+        await Promise.allSettled([opener.close(), session.detach()])
+      },
+    }
+  } catch (error) {
+    await Promise.allSettled([opener.close(), session.detach()])
+    throw error
   }
 }

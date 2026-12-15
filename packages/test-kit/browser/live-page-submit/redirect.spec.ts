@@ -6,13 +6,13 @@ import { launchChromeWithExtension, type ChromeWithExtension } from "../../src/b
 import { startCountedServer, type CountedServer } from "./counted-server.ts"
 import { readGolden } from "./golden.ts"
 import { configureDesk, markElement, startFixturePage, typeNote } from "./harness.ts"
-import { readServiceSnapshot } from "./inventory.ts"
+import { readServiceInventory, readServiceSnapshot } from "./inventory.ts"
 import { openPanel, type OpenedPanel } from "./panel.ts"
 import { startDeskService, type DeskService } from "./service.ts"
 
 const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
 const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
-const fixtures = fileURLToPath(new URL(".", import.meta.url))
+const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 
 test.setTimeout(180000)
 
@@ -22,7 +22,7 @@ test.beforeAll(() => {
   expect(build.status, "extension build exit code").toBe(0)
 })
 
-test("refuses cross-origin redirects for choices and pictures and can still submit without choices", async () => {
+test("keeps a page-supplied address in metadata and refuses redirects while unassigned send stays available", async () => {
   const golden = await readGolden()
   let decoy: CountedServer | undefined
   let desk: CountedServer | undefined
@@ -32,6 +32,7 @@ test("refuses cross-origin redirects for choices and pictures and can still subm
   try {
     decoy = await startCountedServer(fixtures)
     service = await startDeskService()
+    const before = await readServiceInventory(service)
     const decoyUrl = decoy.url
     const serviceUrl = service.url
     let redirectSubmit = true
@@ -53,15 +54,20 @@ test("refuses cross-origin redirects for choices and pictures and can still subm
     loaded = await launchChromeWithExtension(extension)
     await configureDesk(loaded.context, loaded.extensionId, desk.url)
     const { page, tabId } = await startFixturePage(loaded, desk)
-    await page.evaluate((url) => { document.body.dataset.desksupplied = url }, decoyUrl)
+    await page.evaluate((url) => {
+      const current = new URL(location.href)
+      current.searchParams.set("desk", url)
+      history.replaceState(null, "", current)
+    }, decoyUrl)
+    expect(new URL(page.url()).searchParams.get("desk")).toBe(decoyUrl)
     opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     const { panel } = opened
     await page.bringToFront()
 
     await expect.poll(() => panel.evaluate(`(() => {
       const alert = document.querySelector('[data-choices-status="error"][role="alert"]')
-      return alert?.checkVisibility() && Boolean(alert.textContent)
-    })()`)).toBe(true)
+      return alert?.checkVisibility() ? alert.textContent : null
+    })()`)).toBe("A Desk eseményfolyama nem érhető el.")
     expect(desk.requests).toContainEqual({ method: "GET", path: "/api/events" })
     expect(decoy.requests).toEqual([])
     for (const id of ["session-select", "issue-select"]) {
@@ -76,7 +82,7 @@ test("refuses cross-origin redirects for choices and pictures and can still subm
       .toBe("A szerver nem érhető el.")
     expect(desk.requests.filter(({ method }) => method === "POST")).toEqual([{ method: "POST", path: "/api/submissions/" }])
     expect(decoy.requests).toEqual([])
-    expect((await readServiceSnapshot(serviceUrl)).submissions).toEqual([])
+    expect(await readServiceInventory(service)).toEqual(before)
     expect(await panel.evaluate(`document.querySelectorAll('[data-submit-status="success"]').length`)).toBe(0)
 
     redirectSubmit = false
@@ -87,6 +93,9 @@ test("refuses cross-origin redirects for choices and pictures and can still subm
     expect(submissions[0]).toMatchObject({ pageUrl: page.url(), marks: [{ note: golden.panel.note }] })
     expect(submissions[0]?.sessionId).toBeUndefined()
     expect(submissions[0]?.issueKey).toBeUndefined()
+    expect(desk.requests.filter(({ method }) => method === "POST")).toEqual([
+      { method: "POST", path: "/api/submissions/" }, { method: "POST", path: "/api/submissions/" },
+    ])
     expect(decoy.requests).toEqual([])
   } finally {
     const cleanup = await Promise.allSettled([opened?.close(), loaded?.close(), service?.stop(), desk?.close(), decoy?.close()])

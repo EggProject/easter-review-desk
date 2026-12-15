@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { writeFile } from "node:fs/promises"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { SubmissionInputRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
 import { expect, test } from "@playwright/test"
@@ -24,7 +27,7 @@ const decodeRefusal = Schema.decodeUnknownSync(Schema.fromJsonString(SubmissionI
 const refusalReason = "Hiányzó jelöléskép"
 const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
 const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
-const fixtures = fileURLToPath(new URL(".", import.meta.url))
+const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 
 test.setTimeout(180000)
 
@@ -45,10 +48,13 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
     pageServer = await startCountedServer(fixtures)
     service = await startDeskService()
     loaded = await launchChromeWithExtension(extension, golden.viewport.deviceScaleFactor)
-    await seedAssignedSubmission(loaded.context, service.url)
+    const seeded = await seedAssignedSubmission(loaded.context, service.url)
+    const orphan = "existing orphan"
+    await writeFile(join(service.store, "orphan.png"), orphan)
     before = await readServiceInventory(service)
-    expect(before.ids).toHaveLength(1)
-    expect(before.media).toHaveLength(2)
+    expect(before.ids).toEqual([seeded.id])
+    expect(before.media).toHaveLength(3)
+    expect(before.media).toContainEqual({ path: "orphan.png", hash: createHash("sha256").update(orphan).digest("hex") })
     await configureDesk(loaded.context, loaded.extensionId, service.url)
 
     const { page, worker, tabId } = await startFixturePage(loaded, pageServer)

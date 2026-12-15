@@ -17,7 +17,7 @@ import {
 } from "../../lib/live/capture/messages.ts"
 import { submissionRequest, type SubmissionMark } from "../../lib/live/submit/request.ts"
 import { submitToDesk } from "../../lib/live/submit/send.ts"
-import { readDeskChoices, type DeskChoices } from "../../lib/live/submit/snapshot.ts"
+import { watchDeskChoices, type DeskChoices } from "../../lib/live/submit/snapshot.ts"
 
 interface ActiveTab {
   id: number
@@ -81,7 +81,7 @@ export function LivePanel() {
   const [status, setStatus] = useState<SubmitStatus>()
   const [choicesError, setChoicesError] = useState<string>()
   const pending = useRef(new Set<string>())
-  const draft = useRef<{ generation: number; tabId: number | undefined }>({ generation: 0, tabId: undefined })
+  const draft = useRef<{ generation: number; tabId?: number; url?: string }>({ generation: 0 })
 
   const refresh = useCallback(async () => {
     const generation = ++draft.current.generation
@@ -89,6 +89,7 @@ export function LivePanel() {
     const next = await readActiveTab()
     if (draft.current.generation !== generation) return
     draft.current.tabId = next?.id
+    draft.current.url = next?.url
     setTab(next)
     setPicking(false)
     setMarks([])
@@ -96,16 +97,13 @@ export function LivePanel() {
   }, [])
 
   useEffect(() => {
-    let current = true
-    void readDeskChoices(chrome.storage.local)
-      .then((next) => {
-        if (current) setChoices(next)
-      })
+    const controller = new AbortController()
+    void watchDeskChoices(chrome.storage.local, setChoices, controller.signal)
       .catch((error: unknown) => {
-        if (current) setChoicesError(error instanceof Error ? error.message : String(error))
+        if (!controller.signal.aborted) setChoicesError(error instanceof Error ? error.message : String(error))
       })
     return () => {
-      current = false
+      controller.abort()
     }
   }, [])
 
@@ -133,9 +131,9 @@ export function LivePanel() {
   }, [refresh])
 
   useEffect(() => {
-    const accept = async (tabId: number, mark: LiveMark) => {
+    const accept = async (tabId: number, url: string | undefined, mark: LiveMark) => {
       if (pending.current.has(mark.id)) return
-      if (draft.current.tabId !== tabId) {
+      if (draft.current.tabId !== tabId || draft.current.url !== url) {
         await sendToTab(tabId, { live: "discarded", id: mark.id })
         return
       }
@@ -168,7 +166,7 @@ export function LivePanel() {
       const message = Option.getOrUndefined(Effect.runSync(Effect.option(decodePageMessage(value))))
       if (!message) return
       respond(true)
-      void accept(sender.tab.id, message.mark)
+      void accept(sender.tab.id, sender.tab.url, message.mark)
     }
     chrome.runtime.onMessage.addListener(listener)
     return () => {
@@ -196,7 +194,8 @@ export function LivePanel() {
   }
 
   async function submit() {
-    if (!tab || tab.url === undefined || sending) return
+    if (!tab || tab.url === undefined || draft.current.tabId !== tab.id || sending || marks.length === 0) return
+    const generation = draft.current.generation
     setSending(true)
     setStatus(undefined)
     try {
@@ -210,7 +209,16 @@ export function LivePanel() {
           issueKey: issueKey === "" ? undefined : issueKey,
         }),
       )
-      setStatus(outcome.ok ? { kind: "success" } : { kind: "error", message: outcome.message })
+      if (draft.current.generation !== generation) return
+      if (outcome.ok) {
+        draft.current.generation += 1
+        setMarks([])
+        setSessionId("")
+        setIssueKey("")
+        setStatus({ kind: "success" })
+      } else {
+        setStatus({ kind: "error", message: outcome.message })
+      }
     } finally {
       setSending(false)
     }

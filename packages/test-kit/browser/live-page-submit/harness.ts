@@ -61,14 +61,18 @@ const heldPageSessions = new WeakMap<Page, CDPSession>()
 export async function captureEmulatedPage(page: Page): Promise<Buffer> {
   const session = heldPageSessions.get(page)
   if (!session) throw new Error("the page has no emulated viewport")
-  const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
-  const shot = await session.send("Page.captureScreenshot", {
-    format: "png",
-    captureBeyondViewport: true,
-    clip: { x: 0, y: 0, width: view.width, height: view.height, scale: 1 },
-  })
-  await session.detach()
-  return Buffer.from(shot.data, "base64")
+  heldPageSessions.delete(page)
+  try {
+    const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    const shot = await session.send("Page.captureScreenshot", {
+      format: "png",
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: view.width, height: view.height, scale: 1 },
+    })
+    return Buffer.from(shot.data, "base64")
+  } finally {
+    await session.detach()
+  }
 }
 
 export async function prepareMarkingWindow(
@@ -124,19 +128,10 @@ export async function markElement(
   panel: Panel,
   selector: string,
   expected: number,
-): Promise<{ left: number; top: number; width: number; height: number }> {
-  const box = await page.locator(selector).boundingBox()
-  if (!box) throw new Error(`the ${selector} mark target is missing`)
-  const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+): Promise<void> {
   await markUntil(panel, expected, async () => {
     await page.locator(selector).click()
   })
-  return {
-    left: (box.x / view.width) * 100,
-    top: (box.y / view.height) * 100,
-    width: (box.width / view.width) * 100,
-    height: (box.height / view.height) * 100,
-  }
 }
 
 export async function dragArea(

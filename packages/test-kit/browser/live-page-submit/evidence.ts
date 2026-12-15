@@ -10,7 +10,7 @@ function dataUrl(picture: Buffer): string {
   return `data:image/png;base64,${picture.toString("base64")}`
 }
 
-export interface PairShots {
+interface PairShots {
   readonly page: Buffer
   readonly panel: Buffer
 }
@@ -31,7 +31,7 @@ export async function composeEvidence(
     readonly panelWidth: number
     readonly filename: string
   },
-): Promise<Buffer> {
+): Promise<void> {
   const composer = await context.newPage()
   try {
     await composer.setViewportSize({ width: options.width, height: options.height })
@@ -65,7 +65,7 @@ export async function composeEvidence(
       [...document.images].every((image) => image.complete && image.naturalWidth > 0),
     )
     await mkdir(fileURLToPath(evidenceFolder), { recursive: true })
-    return await composer.screenshot({ path: fileURLToPath(new URL(options.filename, evidenceFolder)), animations: "disabled" })
+    await composer.screenshot({ path: fileURLToPath(new URL(options.filename, evidenceFolder)), animations: "disabled" })
   } finally {
     await composer.close()
   }

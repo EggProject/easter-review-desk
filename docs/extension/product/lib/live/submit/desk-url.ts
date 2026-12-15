@@ -1,12 +1,7 @@
-import { readServerAddress, type ServerAddressStorage } from "../../config/server-address.ts"
+import { deskOrigin } from "../../capture/origin.ts"
+import type { ServerAddressStorage } from "../../config/server-address.ts"
 
-export async function deskOrigin(storage: Pick<ServerAddressStorage, "get">): Promise<string | undefined> {
-  const address = await readServerAddress(storage).catch(() => undefined)
-  if (!address || !URL.canParse(address)) return undefined
-  const url = new URL(address)
-  if (url.protocol !== "http:" && url.protocol !== "https:") return undefined
-  return url.origin
-}
+export const unavailableDeskAddress = "A Desk szerver címe nem érhető el."
 
 export async function deskEndpoint(
   storage: Pick<ServerAddressStorage, "get">,

@@ -60,8 +60,10 @@ it("reports a missing address, a network failure, unreadable answer and malforme
   const fetchImpl = vi.fn<typeof fetch>()
   expect(await submitToDesk(fakeStorage(), request, fetchImpl)).toStrictEqual({
     ok: false,
-    message: "A Desk szerver címe nincs beállítva.",
+    message: "A Desk szerver címe nem érhető el.",
   })
+  expect(await submitToDesk({ get: () => Promise.reject(new Error("Cannot read setting")) }, request, fetchImpl))
+    .toStrictEqual({ ok: false, message: "A Desk szerver címe nem érhető el." })
   expect(fetchImpl).not.toHaveBeenCalled()
 
   const storage = fakeStorage()

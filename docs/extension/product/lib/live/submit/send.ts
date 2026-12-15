@@ -3,7 +3,7 @@ import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submis
 import { SubmissionInputRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
 import { Option, Schema } from "effect"
 import type { ServerAddressStorage } from "../../config/server-address.ts"
-import { deskEndpoint } from "./desk-url.ts"
+import { deskEndpoint, unavailableDeskAddress } from "./desk-url.ts"
 
 const decodeSubmission = Schema.decodeUnknownSync(Schema.fromJsonString(Submission))
 const decodeRefusal = Schema.decodeUnknownOption(Schema.fromJsonString(SubmissionInputRefused))
@@ -18,7 +18,7 @@ export async function submitToDesk(
   fetchImpl: typeof fetch = fetch,
 ): Promise<SubmitOutcome> {
   const endpoint = await deskEndpoint(storage, "/api/submissions/")
-  if (endpoint === undefined) return { ok: false, message: "A Desk szerver címe nincs beállítva." }
+  if (endpoint === undefined) return { ok: false, message: unavailableDeskAddress }
 
   let response: Response
   try {

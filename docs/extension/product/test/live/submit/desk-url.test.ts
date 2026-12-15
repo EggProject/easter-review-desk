@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
+import { deskOrigin } from "../../../lib/capture/origin.ts"
 import { saveServerAddress } from "../../../lib/config/server-address.ts"
-import { deskEndpoint, deskOrigin } from "../../../lib/live/submit/desk-url.ts"
+import { deskEndpoint } from "../../../lib/live/submit/desk-url.ts"
 import { fakeStorage } from "../../capture/fake-storage.ts"
 
 it("builds an endpoint on the saved origin and ignores a path, query or fragment", async () => {

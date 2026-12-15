@@ -11,10 +11,10 @@ export async function buildConnectedScreen(folder: string): Promise<string> {
   const config = join(folder, "vite.config.mts")
   await Promise.all([
     symlink(join(web, "node_modules"), join(folder, "node_modules")),
-    copyFile(new URL("connected-entry.jsx", import.meta.url), join(folder, "connected-entry.jsx")),
+    copyFile(new URL("../submissions/fixture-entry.jsx", import.meta.url), join(folder, "fixture-entry.jsx")),
     writeFile(join(folder, "index.html"), `<!doctype html>
 <html lang="hu"><meta charset="utf-8"><title>Beküldések</title>
-<div id="root"></div><script type="module" src="/connected-entry.jsx"></script></html>`),
+<div id="root"></div><script type="module" src="/fixture-entry.jsx"></script></html>`),
     writeFile(join(folder, "fixture.css"), `@import ${JSON.stringify(join(source, "index.css"))};
 @source ${JSON.stringify(source)};
 `),

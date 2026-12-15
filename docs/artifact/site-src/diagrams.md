@@ -355,7 +355,7 @@ flowchart TD
     G --> H
     H --> I{"A szerver elfogadta?"}
     I -->|nem| J(["A panel kiírja az okot, a beküldés a panelen marad"])
-    I -->|igen| K(["A beküldés megjelenik a felület Beküldések képernyőjén"])
+    I -->|igen| K(["A panel üríti a jelöléseket, megjegyzéseket és választásokat. A beküldés megjelenik a Beküldések képernyőn"])
 ```
 
 ## submission-assign

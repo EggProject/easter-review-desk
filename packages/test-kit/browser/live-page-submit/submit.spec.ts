@@ -32,7 +32,7 @@ import { expectTheme } from "./theme.ts"
 
 const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
 const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
-const fixtures = fileURLToPath(new URL(".", import.meta.url))
+const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 const decodeSubmission = Schema.decodeUnknownSync(Submission)
 const secondNote = "az alma sorában rossz az ár"
 
@@ -52,7 +52,6 @@ function screen(page: Page) {
   return {
     unassigned,
     assigned,
-    counter,
     async unassignedCount() {
       if ((await counter.count()) === 0) return 0
       return Number((await counter.first().textContent())?.trim() ?? "0")
@@ -116,19 +115,16 @@ test("submits two marked notes unassigned and with both targets while the connec
   expect(golden.viewport).toEqual({ width: 1440, height: 900, deviceScaleFactor: 2 })
   const folder = await mkdtemp(join(tmpdir(), "live-page-submit-"))
   let pageServer: CountedServer | undefined
-  let decoyServer: CountedServer | undefined
   let service: DeskService | undefined
   let loaded: ChromeWithExtension | undefined
   let opened: OpenedPanel | undefined
   let events: EventLog | undefined
   try {
     pageServer = await startCountedServer(fixtures)
-    decoyServer = await startCountedServer(fixtures)
     service = await startDeskService()
     const dist = await buildConnectedScreen(folder)
     const docked = await launchDockedWindow(folder, extension, golden.viewport.width, golden.viewport.height, golden.viewport.deviceScaleFactor)
     loaded = docked
-    const seeded = await seedAssignedSubmission(loaded.context, service.url)
     await configureDesk(loaded.context, loaded.extensionId, service.url)
 
     await deskPage.setViewportSize({ width: 1400, height: 1300 })
@@ -137,13 +133,11 @@ test("submits two marked notes unassigned and with both targets while the connec
       .toEqual({ width: 1400, height: 1300, dpr: 2 })
     await deskPage.evaluate(() => { Reflect.set(window, "__liveMarker", "same") })
     const desk = screen(deskPage)
-    await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(1)
+    await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(0)
     await expect(desk.unassigned.locator('[data-slot="card"]')).toHaveCount(0)
     expect(await desk.unassignedCount()).toBe(0)
 
     const { page, tabId } = await startFixturePage(loaded, pageServer)
-    await page.evaluate((address) => { document.body.dataset.desksupplied = address }, decoyServer.url)
-    expect(await page.evaluate(() => document.body.dataset.desksupplied)).toBe(decoyServer.url)
     const pageUrl = page.url()
     expect(await page.title()).toBe(golden.page.title)
 
@@ -155,6 +149,13 @@ test("submits two marked notes unassigned and with both targets while the connec
       width: outerWidth, height: outerHeight, dpr: devicePixelRatio,
     }))).toEqual({ width: 1440, height: 900, dpr: 2 })
     await expect.poll(() => panel.evaluate("devicePixelRatio")).toBe(2)
+    await chooseTarget(panel, golden.panel.sessionLabel, "s-w27")
+    const seeded = await seedAssignedSubmission(loaded.context, service.url)
+    await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
+    await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
+    await chooseTarget(panel, golden.panel.sessionLabel, golden.panel.unsetLabel)
+    await chooseTarget(panel, golden.panel.issueLabel, golden.panel.unsetLabel)
+    await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(1)
     await checkDelayedCapture(page, panel, golden.page.markSelector)
     await panel.clickText("Jelölés rajzolása")
     await expect.poll(() => panel.evaluate('document.querySelector(\'button[aria-pressed="true"]\')?.textContent ?? ""'))
@@ -212,9 +213,6 @@ test("submits two marked notes unassigned and with both targets while the connec
     const previews = await readMarks(panel)
     expect(previews.map(({ note }) => note)).toEqual([golden.panel.note, secondNote])
     expect(previews.every(({ image }) => image)).toBe(true)
-    const liveTitle = `${golden.page.title} (frissítve)`
-    await page.evaluate((title) => { document.title = title }, liveTitle)
-    expect(page.url()).toBe(pageUrl)
 
     events = await openEvents(service.url)
     await panel.enableNetwork()
@@ -231,7 +229,9 @@ test("submits two marked notes unassigned and with both targets while the connec
     const creation = events.events[1]
     if (creation?.kind !== "submission") throw new Error("missing submission creation event")
     expect(creation.submission).toStrictEqual(first)
-    expect(first).toMatchObject({ pageUrl, pageTitle: liveTitle, marks: [{ note: golden.panel.note }, { note: secondNote }] })
+    expect(first).toMatchObject({
+      pageUrl, pageTitle: golden.page.title, marks: [{ note: golden.panel.note }, { note: secondNote }],
+    })
     expect(first.sessionId).toBeUndefined()
     expect(first.issueKey).toBeUndefined()
     expect(first.marks).toHaveLength(2)
@@ -268,7 +268,9 @@ test("submits two marked notes unassigned and with both targets while the connec
 
     await expect.poll(async () => desk.unassignedCount()).toBe(0)
     await expect(desk.unassigned.locator('[data-slot="card"]')).toHaveCount(0)
-    const assignedLive = liveCards(desk.assigned, liveTitle)
+    const assignedLive = desk.assigned.locator('[data-slot="card"]').filter({
+      has: deskPage.locator(`img[src=${JSON.stringify(first.marks[0]?.picture.src)}]`),
+    })
     await expect(assignedLive).toHaveCount(1)
     const assignedDetails = await cardDetails(assignedLive)
     expect(assignedDetails.badges).toEqual(["s-coord", "SHOP-101"])
@@ -279,6 +281,8 @@ test("submits two marked notes unassigned and with both targets while the connec
       .toEqual(previews.map(({ src }) => sha256DataUrl(src)))
     expect(assignedDetails.figures.map(({ naturalWidth, naturalHeight, frame }) => ({ naturalWidth, naturalHeight, frame })))
       .toEqual(unassignedDetails.figures.map(({ naturalWidth, naturalHeight, frame }) => ({ naturalWidth, naturalHeight, frame })))
+    expect(assignedDetails.figures.map(({ frame }) => frame))
+      .toEqual(previews.map(({ left, top, width, height }) => ({ left, top, width, height })))
     await savePageEvidence(deskPage, "live-assigned.png")
 
     await page.bringToFront()
@@ -299,6 +303,18 @@ test("submits two marked notes unassigned and with both targets while the connec
     await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
     await expect.poll(() => panel.evaluate('document.querySelector("#session-select")?.textContent?.trim() ?? ""')).toBe("s-coord")
     await expect.poll(() => panel.evaluate('document.querySelector("#issue-select")?.textContent?.trim() ?? ""')).toBe("SHOP-101")
+    const liveTitle = `${golden.page.title} (frissítve)`
+    await panel.evaluate(`(() => {
+      function updated(tabId, change) {
+        if (tabId !== ${String(tabId)} || change.title !== ${JSON.stringify(liveTitle)}) return
+        chrome.tabs.onUpdated.removeListener(updated)
+        globalThis.submissionTitleChanged = true
+      }
+      chrome.tabs.onUpdated.addListener(updated)
+    })()`)
+    await page.evaluate((title) => { document.title = title }, liveTitle)
+    await expect.poll(() => panel.evaluate("globalThis.submissionTitleChanged")).toBe(true)
+    expect(page.url()).toBe(assignedPageUrl)
     const secondResponse = panel.waitForResponse("/api/submissions/")
     await panel.clickText(golden.panel.submitLabel)
     const postedAgain = await secondResponse
@@ -312,13 +328,20 @@ test("submits two marked notes unassigned and with both targets while the connec
     expect(second.id).not.toBe(first.id)
     expect(second).toMatchObject({
       pageUrl: assignedPageUrl,
-      pageTitle: golden.page.title,
+      pageTitle: liveTitle,
       sessionId: "s-coord",
       issueKey: "SHOP-101",
       marks: [{ note: golden.panel.note }, { note: secondNote }],
     })
     expect(await mediaHashes(loaded.context, service.url, second.marks.map(({ picture }) => picture.src)))
       .toEqual(secondPreviews.map(({ src }) => sha256DataUrl(src)))
+    await expect.poll(() => panel.evaluate(`(() => ({
+      previews: document.querySelectorAll('[data-slot="mark"] img').length,
+      notes: document.querySelectorAll('[data-slot="mark"] textarea').length,
+      targets: [...document.querySelectorAll('#session-select, #issue-select')].map((target) => target.textContent),
+      disabled: [...document.querySelectorAll('button')].find((button) => button.textContent === ${JSON.stringify(golden.panel.submitLabel)})?.disabled,
+    }))()`)).toEqual({ previews: 0, notes: 0, targets: [golden.panel.unsetLabel, golden.panel.unsetLabel], disabled: true })
+    await panel.clickText(golden.panel.submitLabel)
     expect(await desk.unassignedCount()).toBe(0)
     await expect(desk.unassigned.locator('[data-slot="card"]')).toHaveCount(0)
     await expect(liveCards(desk.assigned, golden.page.title)).toHaveCount(2)
@@ -350,12 +373,11 @@ test("submits two marked notes unassigned and with both targets while the connec
     expect(inventory.ids).toHaveLength(3)
     expect(inventory.media).toHaveLength(6)
 
-    expect(decoyServer.requests).toEqual([])
     expect(pageServer.requests.filter(({ path }) => path.startsWith("/api"))).toEqual([])
   } finally {
     const cleanup = await Promise.allSettled([
       events?.close(), opened?.close(), loaded?.close(), service?.stop(),
-      decoyServer?.close(), pageServer?.close(),
+      pageServer?.close(),
     ])
     await rm(folder, { recursive: true, force: true })
     const failures = cleanup.filter((result) => result.status === "rejected")

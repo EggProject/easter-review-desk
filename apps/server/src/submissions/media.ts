@@ -9,7 +9,7 @@ export const stagePictures = Effect.fnUntraced(function* (
 ) {
   const fs = yield* FileSystem.FileSystem
   if (marks.length === 0) {
-    return yield* new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "Hiányzó jelöléskép" })
+    return yield* new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "A screenshot is required." })
   }
   const temporary = yield* fs.makeTempDirectoryScoped({ directory: folder, prefix: ".submission-" })
   const staged = join(temporary, "pictures")

@@ -9,7 +9,7 @@ const contentTypes = new Map<string, string>([
   [".js", "text/javascript; charset=utf-8"],
 ])
 
-export interface CountedRequest {
+interface CountedRequest {
   readonly method: string
   readonly path: string
 }
