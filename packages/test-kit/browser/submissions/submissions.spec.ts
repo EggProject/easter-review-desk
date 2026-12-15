@@ -1,0 +1,188 @@
+import { createHash } from "node:crypto"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { evidence, test } from "./fixture.ts"
+
+test.use({ viewport: { width: 1400, height: 1600 }, colorScheme: "light" })
+
+function screen(page: Page) {
+  const unassigned = page.getByRole("region", { name: "Nem hozzárendelt", exact: true })
+  const assigned = page.getByRole("region", { name: "Hozzárendelt", exact: true })
+  const dialog = page.getByRole("dialog", { name: "Mihez tartozik?" })
+  const menu = page.getByRole("button", { name: "Beküldések", exact: true })
+  return {
+    unassigned,
+    assigned,
+    dialog,
+    counter: menu.locator("..").locator('[data-slot="sidebar-menu-badge"]'),
+    save: dialog.getByRole("button", { name: "Hozzárendelés", exact: true }),
+    cancel: dialog.getByRole("button", { name: "Mégse" }),
+    choose: async (label: string, value: string) => {
+      await dialog.getByRole("combobox", { name: label }).click()
+      const option = page.getByRole("option", { name: value, exact: true })
+      await expect(option).toHaveText(value)
+      await option.click()
+    },
+  }
+}
+
+function card(group: Locator, title: string) {
+  return group.locator('[data-slot="card"]').filter({
+    has: group.page().getByText(title, { exact: true }),
+  })
+}
+
+function assign(group: Locator, title: string) {
+  return group.getByRole("button", { name: `Hozzárendelés: ${title}`, exact: true })
+}
+
+function targets(submission: Locator) {
+  return submission.locator('[data-slot="badge"]')
+}
+
+function selected(combobox: Locator) {
+  return combobox.locator('[data-slot="select-value"]')
+}
+
+test("shows three cards and assigns the cart and checkout with exact focus and persistent targets", async ({ page, submissions }) => {
+  const ui = screen(page)
+  await expect(ui.unassigned.locator('[data-slot="card"]')).toHaveCount(3)
+  await expect(ui.counter).toHaveText("3")
+  const cart = card(ui.unassigned, "Kosár")
+  await expect(cart.getByText("Kosár", { exact: true })).toBeVisible()
+  await expect(cart.getByText("https://shop.example/kosar", { exact: true })).toBeVisible()
+  await expect(cart.getByText("Beküldve: 25 perce", { exact: true })).toBeVisible()
+  await expect(cart.getByText("A termék ára nehezen olvasható.", { exact: true })).toBeVisible()
+  await expect(cart.getByRole("img", { name: "Kosár, 1. jelölés képe" })).toHaveJSProperty("naturalWidth", 390)
+  await expect(cart.locator('figure [aria-hidden="true"]')).toBeVisible()
+  await expect(ui.assigned.getByRole("heading")).toBeInViewport()
+  await evidence(page, "submissions-groups")
+
+  const opener = assign(ui.unassigned, "Kosár")
+  await opener.click()
+  await expect(selected(ui.dialog.getByRole("combobox", { name: "Munkamenet" }))).toHaveText("Nincs megadva")
+  await expect(selected(ui.dialog.getByRole("combobox", { name: "Issue" }))).toHaveText("Nincs megadva")
+  await expect(ui.save).toBeDisabled()
+  await evidence(page, "submissions-dialog")
+  await ui.cancel.click()
+  await expect(opener).toBeFocused()
+
+  await opener.click()
+  await ui.choose("Issue", "SHOP-101")
+  await ui.save.click()
+  await expect(ui.assigned.getByRole("heading", { name: "Hozzárendelt (2)", exact: true })).toBeFocused()
+  await expect(ui.counter).toHaveText("2")
+  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+
+  await assign(ui.unassigned, "Pénztár").click()
+  await ui.choose("Munkamenet", "s-w27")
+  await ui.save.click()
+  await expect(ui.assigned.getByRole("heading", { name: "Hozzárendelt (3)", exact: true })).toBeFocused()
+  await expect(ui.counter).toHaveText("1")
+  await expect(targets(card(ui.assigned, "Pénztár"))).toHaveText(["s-w27"])
+  await expect(ui.assigned.getByRole("button", { name: /^Hozzárendelés/ })).toHaveCount(0)
+  await expect(card(ui.assigned, "Kosár").getByRole("img")).toBeInViewport()
+  await expect(card(ui.assigned, "Pénztár").getByRole("img")).toBeInViewport()
+  await evidence(page, "submissions-assigned")
+
+  await page.reload()
+  await expect(ui.counter).toHaveText("1")
+  const savedCart = card(ui.assigned, "Kosár")
+  const savedCheckout = card(ui.assigned, "Pénztár")
+  await expect(targets(savedCart)).toHaveText(["SHOP-101"])
+  await expect(targets(savedCheckout)).toHaveText(["s-w27"])
+  await expect(savedCart.locator("figcaption")).toHaveText("A termék ára nehezen olvasható.")
+  await expect(savedCheckout.locator("figcaption")).toHaveText(submissions.checkoutNote)
+})
+
+test.describe("two captures", () => {
+  test.use({ bothPictures: true })
+
+  test("stores both selected targets and renders each original crop, frame and note after reload", async ({ page, request, submissions }) => {
+    const ui = screen(page)
+    await assign(ui.unassigned, "Kosár").click()
+    await ui.choose("Issue", "SHOP-101")
+    await ui.choose("Munkamenet", "s-w27")
+    await ui.save.click()
+    await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["s-w27", "SHOP-101"])
+    await page.reload()
+    const savedCard = card(ui.assigned, "Kosár")
+    await expect(targets(savedCard)).toHaveText(["s-w27", "SHOP-101"])
+    const figures = savedCard.locator("figure")
+    expect(new Set(submissions.marks.map(({ picture }) => `${String(picture.width)}x${String(picture.height)}`)).size).toBe(2)
+    await expect(figures).toHaveCount(2)
+    for (const [index, { picture, note }] of submissions.marks.entries()) {
+      const figure = figures.nth(index)
+      const image = figure.getByRole("img")
+      const frame = figure.locator('[aria-hidden="true"]')
+      await expect(figure.locator("figcaption")).toBeVisible()
+      await expect(figure.locator("figcaption")).toHaveText(note)
+      await expect(image).toBeVisible()
+      await expect(image).toHaveJSProperty("naturalWidth", picture.width)
+      await expect(image).toHaveJSProperty("naturalHeight", picture.height)
+      await expect(frame).toBeVisible()
+      await expect(frame).toHaveCSS("border-top-width", "2px")
+      const shot = await image.boundingBox()
+      const mark = await frame.boundingBox()
+      if (!shot || !mark) throw new Error("Missing image or mark bounds")
+      expect(Math.abs(mark.x - shot.x - shot.width * picture.x)).toBeLessThan(1)
+      expect(Math.abs(mark.y - shot.y - shot.height * picture.y)).toBeLessThan(1)
+      expect(Math.abs(mark.width - shot.width * picture.w)).toBeLessThan(1)
+      expect(Math.abs(mark.height - shot.height * picture.h)).toBeLessThan(1)
+      const source = await image.evaluate((img) => img instanceof HTMLImageElement ? img.currentSrc : "")
+      const original = Buffer.from(picture.src.split(",")[1] ?? "", "base64")
+      const stored = await request.get(source)
+      expect(stored.status()).toBe(200)
+      expect(createHash("sha256").update(await stored.body()).digest("hex"))
+        .toBe(createHash("sha256").update(original).digest("hex"))
+    }
+  })
+})
+
+test("locks pending controls and retains choices with one Hungarian toast per refusal", async ({ page, request, submissions }) => {
+  const ui = screen(page)
+  const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
+  const started = Promise.withResolvers<undefined>()
+  const release = Promise.withResolvers<undefined>()
+  await page.route(assignment, async (route) => {
+    started.resolve(undefined)
+    await release.promise
+    const response = await route.fetch({ url: `${submissions.url}/api/submissions/missing/assignment` })
+    expect(response.status()).toBe(404)
+    await route.fulfill({ response })
+  }, { times: 1 })
+
+  await assign(ui.unassigned, "Kosár").click()
+  await ui.choose("Issue", "SHOP-101")
+  await ui.choose("Munkamenet", "s-w27")
+  const issue = ui.dialog.getByRole("combobox", { name: "Issue" })
+  const session = ui.dialog.getByRole("combobox", { name: "Munkamenet" })
+  const errors = page.locator('[data-slot="toast"][data-type="error"]')
+  try {
+    await ui.save.click()
+    await started.promise
+    await expect(issue).toBeDisabled()
+    await expect(session).toBeDisabled()
+    await expect(ui.cancel).toBeDisabled()
+    await expect(ui.save).toBeDisabled()
+  } finally {
+    release.resolve(undefined)
+  }
+  await expect(errors).toHaveCount(1)
+  await expect(errors).toContainText("A beküldés nem található.")
+  await expect(ui.save).toBeEnabled()
+  await expect(selected(issue)).toHaveText("SHOP-101")
+  await expect(selected(session)).toHaveText("s-w27")
+
+  const raced = await request.patch(assignment, { data: { issueKey: "SHOP-101" } })
+  expect(raced.status()).toBe(200)
+  const refusal = page.waitForResponse((response) => response.url() === assignment && response.status() === 409)
+  await ui.save.click()
+  await refusal
+  await expect(errors.filter({ hasText: "A beküldést már hozzárendelték." })).toHaveCount(1)
+  await expect(selected(issue)).toHaveText("SHOP-101")
+  await expect(selected(session)).toHaveText("s-w27")
+  await expect(ui.save).toBeEnabled()
+  await expect(ui.dialog).toBeVisible()
+  await ui.cancel.click()
+  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+})

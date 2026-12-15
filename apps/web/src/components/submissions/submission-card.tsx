@@ -1,0 +1,67 @@
+import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { useDesk } from "@/lib/desk-context"
+import { defaultMarkColor, markColorClasses } from "@/lib/mark-colors"
+import { waitingLabel } from "@/lib/review-logic"
+import { isAssigned } from "@/lib/submission-view"
+import { cn } from "cn"
+
+export function SubmissionCard({
+  submission,
+  onAssign,
+}: {
+  submission: Submission
+  onAssign: (opener: HTMLButtonElement) => void
+}) {
+  const { state } = useDesk()
+  const { pageTitle, pageUrl, sentAt, marks, sessionId, issueKey } = submission
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{pageTitle}</CardTitle>
+        <CardDescription className="break-all">{pageUrl}</CardDescription>
+        <CardDescription>Beküldve: {waitingLabel(sentAt, state.now)}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-4">
+        {marks.map(({ picture, note }, index) => (
+          <figure key={index} className="flex w-full max-w-sm flex-col gap-2">
+            <div className="relative min-w-0 overflow-hidden">
+              <img
+                src={picture.src}
+                width={picture.width}
+                height={picture.height}
+                className="block h-auto w-full"
+                alt={`${pageTitle}, ${String(index + 1)}. jelölés képe`}
+              />
+              <div
+                aria-hidden="true"
+                className={cn("pointer-events-none absolute border-2", markColorClasses[defaultMarkColor].border)}
+                style={{
+                  left: `${String(picture.x * 100)}%`,
+                  top: `${String(picture.y * 100)}%`,
+                  width: `${String(picture.w * 100)}%`,
+                  height: `${String(picture.h * 100)}%`,
+                }}
+              />
+            </div>
+            <figcaption>{note}</figcaption>
+          </figure>
+        ))}
+      </CardContent>
+      <CardFooter className="flex flex-wrap gap-2">
+        {isAssigned(submission) ? (
+          <>
+            {sessionId !== undefined && <Badge variant="secondary">{sessionId}</Badge>}
+            {issueKey !== undefined && <Badge variant="secondary">{issueKey}</Badge>}
+          </>
+        ) : (
+          <Button aria-haspopup="dialog" aria-label={`Hozzárendelés: ${pageTitle}`} onClick={(event) => { onAssign(event.currentTarget) }}>
+            Hozzárendelés
+          </Button>
+        )}
+      </CardFooter>
+    </Card>
+  )
+}
