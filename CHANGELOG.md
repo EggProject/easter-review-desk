@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.1...v0.34.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** pass the variant frame to changeDrawing from the toggle ([#272](https://github.com/EggProject/easter-review-desk-mcp/issues/272)) ([ce4b121](https://github.com/EggProject/easter-review-desk-mcp/commit/ce4b1210c0ad82bf5d4594a5cfc5fdbe337e3d16))
+
 ## [0.34.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.0...v0.34.1) (2026-12-15)
 
 
