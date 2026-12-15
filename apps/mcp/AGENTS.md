@@ -33,17 +33,24 @@ local Chrome app window on the address the server serves the application at.
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
+- `src/stdio/entry.ts`: the stdio server and its feature registration
+- `src/config/server.ts`: the server address from the launch parameter
+- `src/window/launch`: the opening of the Chrome window
+- `src/tools/<tool>`: one folder per tool. `review-get` and `decisions-search` exist today.
+- `src/media/download`: the download of the mark pictures that `review_get` returns
+- `src/skill`: the served skill (`SKILL.md`) and its registration
+- `test/` with `stdio`, `tools/<tool>`, `window` and `skill`
 
-- `src/stdio`, `src/config`, `src/session` and `src/window`
-- `src/tools/<tool>`
-- `src/tasks`, `src/media`, `src/skill` and `src/registration`
-- `src/main.ts`
-- `test/`
+`src/session`, `src/tasks`, `src/registration` and `src/main.ts` do not exist yet. The test
+scripts `test:review-send`, `test:tool-changes`, `test:mcp-tasks` and `test:submission-tools`
+name test folders that do not exist yet.
 
 ## Entry points
 
-- `src/main.ts` starts the stdio entry.
+- The package has no `src/main.ts` yet. `startStdio` in `src/stdio/entry.ts` starts the stdio
+  server with the features a caller registers. A stdio test names its feature module
+  (`test/tools/<tool>/feature.ts`), and `packages/test-kit/src/stdio/feature-entry.ts` starts the
+  server with it.
 - The tests are entered per folder under `test/`.
 
 ## Commands

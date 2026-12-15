@@ -650,6 +650,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <ul>
   <li><strong>Mire való:</strong> két állapot összevetése. Négy tételfajta használja: előtte és utána, terv és megvalósítás, referencia és a miénk, és az egyetlen kép.</li>
   <li><strong>Öt nézet:</strong> egymás mellett, egymás alatt, húzóval, áttűnéssel, különbségként.</li>
+  <li><strong>Különbség eltérő méretű képeknél:</strong> ha a két kép szélessége eltér, a szélesebb kép pár nélküli sávja (például a 390 és 400 képpontos képpár utolsó 10 képpontja) teljesen világít, mint egy eltérés. A szélesség különbsége valódi eltérés, és a képek fölötti „Szélesség eltér” figyelmeztetés megmagyarázza. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> Ha a magasság tér el, a nézet fölött ez áll: „A két kép magassága eltér, az alsó rész nem hasonlítható össze.”</li>
   <li><strong>Egymás alatt:</strong> a két kép egymás alatt is megjeleníthető, ilyenkor mindegyik a teljes szélességet kapja. Jelölni ebben a nézetben is lehet. <span class="src asked">kérted</span></li>
   <li><strong>Szélességváltó:</strong> egy tétel több szélességet visz, egy kattintással váltasz.</li>
   <li><strong>Jelölések:</strong> az agent számozott keretei egy-egy mondattal. Te is rajzolhatsz keretet, és írhatsz hozzá.</li>
@@ -723,10 +724,12 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <figure><img src="img/dontesek.png" alt="A Döntések képernyő: táblázat azonosítóval, kimenettel, tétellel, issue-val, sessionnel, idővel és megjegyzéssel." loading="lazy"><figcaption>Minden eddigi döntés azonosítóval, a megjegyzéseddel, kereshetően.</figcaption></figure>
 <ul>
   <li><strong>Mire való:</strong> visszakeresed, mit döntöttél és mit írtál hozzá. Az agent ugyanezt a listát éri el a <code>decisions_search</code> eszközzel.</li>
+  <li><strong>Oszlopok:</strong> azonosító, döntés, tétel, issue, session, mikor, megjegyzés. A session oszlop a session azonosítóját mutatja, mert a sessionnek nincs megjelenítési neve. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Szűrés:</strong> szabad szöveg, issue és a döntés eredménye (Mind, Elfogadva, Változtatással, Elutasítva). A szöveg az azonosítóban, a tétel címében, a választott javaslatban és a megjegyzésben keres. <span class="src measured">mértük</span></li>
+  <li><strong>A döntés részletei:</strong> egy sorra kattintva oldalsó panel nyílik a kimenettel, a választott javaslattal, a megjegyzéseddel, a tétel címével, és annak a körnek a kérdésével és képével, amelyről döntöttél, akkor is, ha azóta új kör érkezett. Kép a képes tételeknél van (képpár, egy kép, változatok, sorozat). A „Tétel megnyitása” gomb a tételre visz, a panel bezárásakor a fókusz a sorra kerül vissza. <span class="src invented">mi találtuk ki</span>, hogy a részlet a döntött kört mutatja. <span class="src measured">mértük</span> a <code>decision-history</code> Chrome-próbával.</li>
   <li><strong>shadcn elemek:</strong> Table, Badge, Select, Toggle Group, Input Group, Sheet.</li>
   <li><strong>Miért:</strong> <span class="src decided">döntötted</span> az appban látszik minden eddigi döntés. <span class="src measured">mértük</span> a döntéseid három helyen éltek, és már megválaszolt kérdés érkezett újra.</li>
 </ul>
-  <li><strong>Egymás alatt:</strong> ha a tétel két oldalt hoz (régi és új), széles ablakban a két keret egymás mellett vagy egymás alatt állhat, a választó az eszköztárban van. <span class="src invented">mi találtuk ki</span> a képpár „Egymás alatt” nézetének mintájára. <span class="src measured">mértük</span></li>
 <figure><img src="img/dontes-reszlet.png" alt="Egy döntés részletei oldalsó panelen: azonosító, kimenet, megjegyzés, a tétel kérdése és képe." loading="lazy"><figcaption>Egy sorra kattintva a teljes döntés: a megjegyzés, a tétel kérdése és a kép, amelyről döntöttél.</figcaption></figure>
 
 <h2>8. HTML oldal</h2>
@@ -735,6 +738,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Mire való:</strong> HTML mockupot és HTML prototípust nézel át. A keretben az oldal él: kattinthatsz benne, és azt látod, amit a böngésző mutatna.</li>
   <li><strong>Szélességváltó:</strong> „Illesztés”, vagy a beküldő által megadott szélességek egyike. A keret arra a szélességre áll, az oldal pedig úgy rendeződik, ahogy azon a képernyőn tenné.</li>
   <li><strong>Új fülön:</strong> a gomb az oldalt saját böngészőfülön nyitja meg, a tétel a helyén marad.</li>
+  <li><strong>Egymás alatt:</strong> ha a tétel két oldalt hoz (régi és új), széles ablakban a két keret egymás mellett vagy egymás alatt állhat, a választó („Egymás mellett”, „Egymás alatt”) az eszköztárban van. 900 képpontnál keskenyebb ablakban a választó nem látszik, és a két keret mindig egymás alatt áll. Mindkét keret él, egy szélességváltó állítja mindkettőt. <span class="src invented">mi találtuk ki</span> a képpár „Egymás alatt” nézetének mintájára. <span class="src measured">mértük</span></li>
   <li><strong>Jelvény:</strong> „HTML mockup” vagy „HTML prototípus”, ahogy a beküldő megjelölte.</li>
   <li><strong>Jelölések:</strong> az oldal egy elemére kattintasz, vagy területet húzol, és megjegyzést írsz hozzá. A kijelöléskor a bővítmény képernyőképet készít arról, amit látsz. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</li>
   <li><strong>Jobb panel:</strong> két részre oszlik. Felül a döntés, a megjegyzések, a körök és az adatok fülei állnak, alul mindig a jelölések listája. Mindkét rész külön görög, a kettő közti fogantyúval a felosztás átméretezhető. <span class="src decided">döntötted</span> A kezdő felosztás 55 és 45 százalék. <span class="src invented">mi találtuk ki</span> 900 képpont magas ablakban a döntés gombjai a felső rész görgetése után látszanak. <span class="src measured">mértük</span> 900 képpontnál keskenyebb ablakban a lista az oldal kerete alatt marad.</li>
@@ -933,7 +937,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Változatváltás az ablakban:</strong> amíg egy jelölés félkész, a változatváltó le van tiltva, hogy a félkész keret és a beírt megjegyzés ne vesszen el. <span class="src decided">döntötted</span> ami ugyanazon a panelen cserélne, az le van tiltva.</li>
   <li><strong>Az ablak bezárása:</strong> a „Bezárás”, az „Ezt választom” és az ablak mellé kattintás félkész jelölés mellett megkérdezi, eldobod-e. Bekapcsolt jelölés mellett, amíg semmit nem rajzoltál, a mellé kattintás nem zárja be az ablakot. <span class="src decided">döntötted</span> a megerősítő ablakot. <span class="src measured">mértük</span></li>
   <li><strong>Sorozat:</strong> a kijelölt kép alatt a „Rendben” mellett egy „Változtatni” gomb áll. Ez nyitja a jelölés űrlapját az alak- és a színválasztóval, és amíg az űrlap nyitva van, a képre keret húzható. A keret már húzás közben a választott színnel és alakkal rajzolódik. <span class="src asked">kérted</span> <span class="src measured">mértük</span> A mentéshez keret kell, mert a keret nélküli megjegyzésnek saját mezője van. <span class="src invented">mi találtuk ki</span> Mentés után a kép a szerkesztőben marad, hogy újabb keretet húzhass. <span class="src asked">kérted</span> Nyitott űrlap mellett a „Rendben” gomb nem nyomható, és az <kbd>A</kbd> nem csinál semmit, hogy a beírt szöveg ne vesszen el. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>Sorozat, másik kép:</strong> amíg valami félkész (nyitott jelölésűrlap, szerkesztés alatt álló jelölés vagy el nem mentett képmegjegyzés), a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Sorozat, másik kép:</strong> amíg valami félkész (nyitott jelölésűrlap, szerkesztés alatt álló jelölés vagy el nem mentett képmegjegyzés), a nyilak nem lépnek másik képre, a többi képkártya „Kiválasztás” gombja pedig le van tiltva és halványabb, hogy a félkész szöveg ne vesszen el. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> A képmegjegyzés akkor számít el nem mentettnek, ha a szélein álló szóközök nélkül eltér a mentettől. Egy csak szóközzel bővített vagy csak szóközből álló beírás nem zárja le a léptetést, ahogy a prototípusban sem. <span class="src measured">mértük</span></li>
   <li><strong>Sorozat, szélességszűrő:</strong> ugyanekkor a szűrő is le van tiltva, mert a kijelölt kép a szűrés után már nem ugyanaz lenne. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
   <li><strong>Sorozat, megjegyzés az egész képhez:</strong> külön mezőben áll a jelölések listája alatt, saját „Megjegyzés mentése” gombbal, és nem része a jelölés űrlapjának. <span class="src asked">kérted</span> Mentéskor a kép „Változtatás kell” jelzést kap, és a szerkesztőben marad. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span></li>
   <li><strong>Alak:</strong> a képre és a megállított videóra rajzolt jelölés téglalap vagy kör. Az alakot a színnel együtt a rajzolás előtt választod, és később is átállíthatod. <span class="src asked">kérted</span></li>
@@ -948,6 +952,24 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>Lezárt tétel:</strong> a jelölések látszanak, újat rajzolni nem lehet.</li>
 </ul>
 <p>A működést a lefordított prototípuson mértük: az agent jelölése a megadott helyen ült, a húzott keret a húzás helyén mentődött. <span class="src measured">mértük</span></p>
+
+<h2>Ha a szerver nem menti a jelölést</h2>
+<p>A képpár, a változat, a videó és a sorozat jelölése a szerveren mentődik. A mentés, az átírás és a törlés a szerver válaszán múlik, és a felület ezt így mutatja:</p>
+<ul>
+  <li><strong>Mentés közben:</strong> a képpár, a videó és a sorozat jelölésűrlapja le van tiltva, amíg a válasz úton van. A változat nagyított ablakában az űrlap ilyenkor nincs letiltva. <span class="src decided">döntötted</span> a tiltást a képpáron és a videón.</li>
+  <li><strong>Elutasított mentés:</strong> piros értesítés jelenik meg a szerver okával („A jelölést nem sikerült menteni”, a változatnál és a videónál „A jelölés mentése nem sikerült”, a sorozatnál „Nem sikerült menteni”). A félkész jelölés nyitva marad, a beírt megjegyzés megvan. A változatnál, a videónál és a sorozatnál egy mentett jelölés elutasított átírása ugyanígy piros értesítést ad. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a képpár, a változat és a videó Chrome-próbájával.</li>
+  <li><strong>Törlés:</strong> a jelölés csak akkor tűnik el, amikor a szerver elfogadta a törlést. Elutasításkor piros értesítés jelenik meg („A jelölés törlése nem sikerült”, a sorozatnál „Nem sikerült menteni”), és a jelölés a listában marad. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Késői válasz:</strong> ha egy frissítés a mentés indulása után már hozta a jelölést, a mentés később érkező válasza nem változtat a listán. Így egy közben törölt jelölés nem tér vissza, és egy régebbi frissítés sem tünteti el a frissen mentett jelölést. A képpár, a változat és a videó ugyanezt a szabályt követi. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a képpár, a változat és a videó Chrome-próbájával.</li>
+</ul>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    A["Mentesz egy jelölést"] --&gt; B["Megérkezik a mentés válasza"]
+    B --&gt; C{"Hozta már egy frissítés a jelölést a mentés indulása után?"}
+    C --&gt;|nem| D(["A jelölés a válaszból kerül a listába"])
+    C --&gt;|igen| E(["A válasz nem változtat a listán, ezért egy közben törölt jelölés nem tér vissza"])
+    F["Törlöd a saját jelölésedet"] --&gt; G{"A szerver elfogadta a törlést?"}
+    G --&gt;|igen| H(["A jelölés eltűnik a listából"])
+    G --&gt;|nem| I(["Piros értesítés, a jelölés a listában marad"])</pre></div>
+<p>A döntés és a hozzászólás elutasítását a <a href="#folyamatok">Folyamatok</a> lap írja le.</p>
 
 <h2>Kilépés félkész jelölés vagy megjegyzés mellett</h2>
 <p><strong>User story.</strong> A kosár oldalon megjelölöd a plusz gombot, és beírod a megjegyzés felét. Közben az oldalsávban a „Döntések” menüpontra kattintasz. Megjelenik egy kérdés: „Eldobod a félkész megjegyzést?”. A „Maradok” gombbal a tételnél maradsz, a szöveged megvan, és a fókusz oda kerül vissza, ahol volt. Az „Eldobom” gombbal a felület átvált a döntések listájára.</p>
@@ -994,7 +1016,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>A videónál</strong> nyitott megjegyzésűrlap mellett az Escape az űrlapot zárja be, és a fókusz a „Jelölés ide” gombra kerül. Az űrlap megnyitásakor a megjegyzés mezője kapja a fókuszt, és egy keret húzása után is oda kerül vissza.</li>
   <li><strong>A változat nagyított ablakában</strong> az első Escape a jelölést kapcsolja ki, és az ablak nyitva marad. A második Escape zárja be az ablakot.</li>
   <li><strong>A megerősítő kérdésben</strong> az Escape csak a kérdést zárja be, ugyanúgy, mint a „Maradok” gomb.</li>
-  <li><strong>Ha a fókusz egy fülön vagy egy választógombon áll,</strong> az Escape és a többi billentyű ugyanúgy működik, a nyilak, az Enter és a szóköz a fülé, illetve a választógombé marad.</li>
+  <li><strong>Ha a fókusz egy fülön vagy egy választógombon áll,</strong> az Escape és a többi billentyű ugyanúgy működik, a nyilak, az Enter és a szóköz a fülé, illetve a választógombé marad. Ha a fókusz a döntés egy választógombján áll, és közben a „Teljes képernyő” gomb buboréka nyitva van, az Escape a buborékot bezárja, és a felület is megkapja, ezért a tételből a listára lép. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a <code>review-frame</code> Chrome-próbával, párhuzamos terhelés mellett.</li>
   <li><strong>A beágyazott HTML oldalon belül</strong> állva az Escape kilép a jelölésből. Minden más billentyű az oldalhoz jut el, a nyilak például az oldalt görgetik. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
 </ul>
 <p><span class="src invented">mi találtuk ki</span> a kódellenőrzés lelete alapján: enélkül egy Escape a félkész jelölést szó nélkül eldobná. <span class="src measured">mértük</span> a lefordított prototípuson a képpár, a sorozat, a HTML oldal, a szöveg és a videó nézőjében, valamint a nagyított ablak két fajtájában.</p>
@@ -1261,6 +1283,11 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     <td><span class="src invented">mi találtuk ki</span> A szabvány megengedi a lejárat nélküli feladatot.</td>
   </tr>
   <tr>
+    <td><strong>Az utolsó állapotváltás ideje</strong></td>
+    <td>A szerver minden feladatnál a létrehozás ideje (<code>createdAt</code>) mellett az utolsó állapotváltás idejét is tárolja és visszaadja (<code>lastUpdatedAt</code>). Létrehozáskor a kettő egyezik. A döntés, a megjegyzésed, a visszavonás, az új kör és a leállítás a lezárás pontos idejét írja bele. Az érték a szerver újraindulása után is ugyanaz. A régebbi tárolón a már meglévő feladatok értéke a létrehozás ideje.</td>
+    <td><span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> rögzített órával futó szervertesztekkel.</td>
+  </tr>
+  <tr>
     <td><strong>Időkorlát</strong></td>
     <td>Nincs. A háttérben követett feladatot a Claude Code órák múlva is követi, és nem dobja el attól, hogy az élettartama lejárt.</td>
     <td><span class="src measured">igazolt</span> a Claude Code dokumentációja és három független írás szerint.</td>
@@ -1506,7 +1533,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     C --&gt; D(["A felület ablakában a jelölés azonnal működik"])
     A --&gt;|"a mindennapi Chrome-odban"| E{"Hogyan kerül bele?"}
     E --&gt;|kézzel| F["Fejlesztői mód, majd Kicsomagolt bővítmény betöltése"]
-    E --&gt;|"előre megírt szkripttel"| G["Egy cua-driver szkript kattintja végig ugyanezt, elemre mutatva"]
+    E --&gt;|"előre megírt szkripttel"| G["Egy cua-driver szkript kattintja végig ugyanezt, elemre mutatva. Ma ideiglenes profilú Chrome for Testingben fut"]
     E --&gt;|"a Chrome boltból"| H["Nem listázott tétel, amelyet a linkjéről telepítesz"]
     F --&gt; I(["Élő oldalakon is jelölhetsz és beküldhetsz"])
     G --&gt; I
@@ -1547,7 +1574,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>Amit nem mértünk</h2>
 <ul>
-  <li><strong>Valódi Chrome-ablak, valódi kattintás.</strong> Minden mérés fej nélküli Chrome-ban készült. <span class="src unverified">ellenőrizetlen</span></li>
+  <li><strong>Valódi Chrome-ablak, valódi kattintás.</strong> A jelölés és a kép mérései fej nélküli Chrome-ban készültek. <span class="src unverified">ellenőrizetlen</span> Kivétel a telepítés: a <code>bun run extension:install-check</code> látható Chrome for Testing ablakban, a cua-driver kattintásaival tölti be a bővítményt. Közben a bővítmények oldalát, a mappaválasztót, a beállítások oldalát és az oldalpanelt is bejárja. <span class="src measured">mértük</span> feloldott képernyőn.</li>
   <li><strong>A macOS eltűnő görgetősávja.</strong> Érintőpaddal a sáv csak görgetés közben látszik. A kép azt mutatja, ami a képernyőn van, tehát ilyenkor a sáv a képen sincs ott. <span class="src unverified">ellenőrizetlen</span></li>
   <li><strong>A kézzel betöltött bővítmény sorsa Chrome-frissítés után.</strong> Két külső oldal állítja, hogy a Chrome kikapcsolhatja. Elsődleges forrást nem találtunk. <span class="src unverified">ellenőrizetlen</span></li>
   <li><strong>Más böngésző.</strong> Csak a Chrome támogatott, másban nem mértünk.</li>
@@ -1738,8 +1765,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
-<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. Tételazonosítóval a hívó session azonosítója nélkül is kiolvassa a tételt. <span class="src invented">mi találtuk ki</span></p>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet, és visszaadja a helyi útvonalát. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát. <span class="src invented">mi találtuk ki</span></p>
+<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. A session azonosítóját az MCP a <code>CLAUDE_CODE_SESSION_ID</code> környezeti változóból veszi. Ha a változó hiányzik, az eszköz hibát ad, amely megnevezi a hiányzó változót. <span class="src decided">döntötted</span>, hogy a hibát az agent megkapja. Tételazonosítóval a változó nélkül is működik, és bármely session tételét kiolvassa, mert egy új sessionnek a korábbi döntést is el kell érnie. Ismeretlen azonosítóra hibát ad: „ismeretlen tétel”. <span class="src invented">mi találtuk ki</span></p>
+<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet a rendszer ideiglenes mappájában létrehozott <code>review-crops-</code> kezdetű mappába, és visszaadja a helyi útvonalát. A letöltött képek ott maradnak. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát (HTTP-állapot, üres kép vagy fájlrendszerhiba), és a már letöltött képeket törli. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
@@ -1749,6 +1776,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 
 <h2>decisions_search</h2>
 <p>Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont. A <a href="#skill">skill</a> előírja, hogy az agent kérdés előtt hívja meg.</p>
+<p>A mezők: <code>text</code>, <code>issue</code>, <code>outcome</code> és <code>period</code> (<code>from</code>, <code>to</code>). Mindegyik elhagyható, a megadott szűrők együtt érvényesek. A szöveg kis-nagybetűtől és ékezettől függetlenül keres az azonosítóban, a tétel címében, a választott javaslatban, a megjegyzésben és az oldal nevében. Ha a szerver hibát ad, az eszköz hibája megnevezi a HTTP-állapotot, például: „DecisionQueryFailed: A döntések lekérdezése sikertelen (HTTP 500).” <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> stdio-teszttel.</p>
 <p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>desk_open</h2>
@@ -1775,6 +1803,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     D --&gt; G(["A beküldés a Hozzárendelt csoportba kerül"])
     F --&gt; G</pre></div>
 <p>A már hozzárendelt beküldés nem rendelhető át, az agent sem írhatja át. <span class="src invented">mi találtuk ki</span>: átrendelést senki nem kért. A prototípus így működik.</p>
+<p><strong>Amit a szerver elutasít.</strong> A beküldést és a hozzárendelést a szerver tartósan tárolja, és minden beküldés egyszer rendelhető hozzá. Az elutasítások a contractban vannak. A beküldés 400-at kap (<code>SubmissionInputRefused</code>), ha egy jelölés képe hiányzik vagy hibás, vagy ha a munkamenet vagy az issue mezője üres. A hozzárendelés már hozzárendelt beküldésre 409-et (<code>SubmissionAssignmentRefused</code>), ismeretlen beküldésre 404-et kap. A hibás formájú kérés, például a munkamenet és issue nélküli hozzárendelés, üres 400-at kap, ahogy a tételek és a feladatok végpontjai. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a <code>test:submissions</code> tesztekkel és a <code>submission-storage</code> Chrome-próbával.</p>
 
 <h2>Amit az agent nem lát</h2>
 <p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a szerver címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>
@@ -1935,8 +1964,20 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session azonosítójával, mert a szerver fut tovább.</td><td>Döntesz. Ha ugyanazt a sessiont folytatod, az agent megkapja a döntést. Egy új session a Döntések között, a kereséssel találja meg.</td></tr>
   <tr><td>Az agent vagy te leállítod a követő feladatot.</td><td>A követés megszűnik. A tétel rád vár tovább.</td><td>Döntesz, amikor ráérsz. Az agent a <code>review_get</code> eszközzel kiolvassa a döntést, vagy újra követi a tételt.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
+  <tr><td>A szerver nem menti a döntésedet vagy a hozzászólásodat.</td><td>Piros értesítés jelenik meg: „A döntés nem mentődött”, illetve „A megjegyzés nem mentődött”. Alatta a szerver oka és a HTTP-állapotkód áll, ok nélkül csak az állapotkód. A beírt szöveg megmarad.</td><td>Újra megnyomod a gombot, amikor a hiba elmúlt.</td></tr>
+  <tr><td>A szerver nem menti vagy nem törli a jelölésedet.</td><td>Piros értesítés jelenik meg a szerver okával. A félkész jelölés nyitva marad, a törölni kért jelölés a listában marad.</td><td>Újra mented vagy törlöd. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
 </table>
 </div>
+
+<h3>Amíg a mentés úton van, és ha a szerver elutasítja</h3>
+<p>Amíg a döntés úton van, a három döntésgomb és a döntés megjegyzésmezője le van tiltva. Amíg a hozzászólás úton van, a mezője és a „Küldés” gomb van letiltva. Így egy második kattintás nem küldi el kétszer ugyanazt. Ha a szerver elutasítja, a beírt szöveg megmarad, és a piros értesítés megmondja, miért. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a <code>decision-panel</code> Chrome-próbával. Az értesítés leírása ma angol előtaggal kezdődik („The decision was refused:”, illetve „The comment was refused:”), utána áll a szerver oka és az állapotkód.</p>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    A["Döntést, hozzászólást vagy jelölést mentesz, vagy jelölést törölsz"] --&gt; B["A kérés elmegy a szervernek"]
+    B --&gt; C["Amíg a válasz úton van, a mező és a mentő gombok le vannak tiltva"]
+    C --&gt; D{"A szerver elfogadta?"}
+    D --&gt;|igen| E(["A változás megjelenik a felületen"])
+    D --&gt;|nem| F["Piros értesítés a szerver okával vagy a HTTP-állapotkóddal"]
+    F --&gt; G(["A beírt szöveg és a félkész jelölés megmarad, a törölni kért jelölés a listában marad"])</pre></div>
 <div class="pager"><a href="#eszkozok">← MCP eszközök</a><a href="#skill">Vékony skill →</a></div>
 </section>
 <section id="skill">
@@ -2381,6 +2422,9 @@ flowchart TD
   <tr><td>Kiszűri-e a szerver, ha ugyanaz a kép kétszer érkezik?</td><td>Nem. A fájl neve nem a tartalmából készül, minden feltöltött fájl külön tárolódik.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Kap-e az agent képet a felületen összerakott nézetről?</td><td>Nem. Az agent a döntést, a megjegyzést, a jelöléseket és a kivágott képrészletet kapja.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Törölhető-e egy mentett jelölés?</td><td>Igen, a saját jelölésed minden tételtípuson. Az agent jelölése nem.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mit mutat a felület, ha a szerver elutasít egy döntést, hozzászólást vagy jelölést?</td><td>Piros értesítést a szerver okával, és a beírt szöveg, illetve a félkész jelölés megmarad. Amíg a kérés úton van, a mező és a mentő gombok le vannak tiltva. A részletek a <a href="#folyamatok">Folyamatok</a> és a <a href="#jelolesek">Jelölések</a> lapon állnak.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mit mutat a különbség nézet, ha a két kép szélessége eltér?</td><td>A szélesebb kép pár nélküli sávja teljesen világít, mint egy eltérés, és a „Szélesség eltér” figyelmeztetés megmagyarázza.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Mi áll a session helyén a listákban?</td><td>A session azonosítója. A sessionnek nincs megjelenítési neve.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mit mutat a sorozat teljes képernyőn?</td><td>Csak a szerkesztőben lévő képet a gombjaival, a jelöléslistával és a megjegyzés mezőjével.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Fut-e a prototípus ellenőrzése magától?</td><td>Igen. A repó folyamatos ellenőrzése pull requesteken fut, és a prototípus fájljainak változásakor lefuttatja a <code>docs/prototype</code> négy kapuját (típusellenőrzés, lint, teszt, build), kézi futtatás nem kell.</td><td><span class="src invented">mi találtuk ki</span></td></tr>
 </table>
@@ -2388,7 +2432,10 @@ flowchart TD
 
 <h2>Ami a repóban még hiányzik</h2>
 <ul>
-  <li><strong>A böngészőben mért viselkedésnek van a repóban futó tesztfuttatója, de nem minden viselkedésnek tesztje.</strong> A futtató rögzített kiadású Chrome-konténerben valódi Chrome-ot indít, és tesztsoronként fut. Az első tesztsor a fókuszt, a mentett elvárt képpel való bájtonkénti összehasonlítást és a bővítmény képkérését fedi. A prototípus tesztjei böngésző nélkül futnak, ezért a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte, és ezekből böngészős teszt még nincs. <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>A böngészőben mért viselkedésnek van a repóban futó tesztfuttatója, de nem minden viselkedésnek tesztje.</strong> A futtató rögzített kiadású Chrome-konténerben valódi Chrome-ot indít, és tesztsoronként fut. Az első tesztsor a fókuszt, a mentett elvárt képpel való bájtonkénti összehasonlítást és a bővítmény képkérését fedi. A prototípus tesztjei böngésző nélkül futnak, ezért a prototípuson a kijelölés, az Escape és a beágyazott oldal viselkedését egy fej nélküli Chrome-ot vezérlő, ideiglenes bejárás mérte. A termék kódjára ma 30 tesztsor fut a <code>packages/test-kit/browser</code> mappában, köztük a szövegkijelölésé (<code>text-diff</code>), az Escape-é (<code>review-frame</code>) és a beágyazott oldalé (<code>html-anchor</code>, <code>html-viewer</code>). <span class="src invented">mi találtuk ki</span></li>
+  <li><strong>Az éles app ma csak a Várakozók listáját mutatja.</strong> A képpár, a változatok, a szöveg, a videó, a sorozat, a HTML oldal és a Döntések képernyője kész, a Chrome-próbák közvetlenül csatolják őket, de az app vázába még nincsenek bekötve.</li>
+  <li><strong>Az MCP ma két eszközt szolgál ki:</strong> a <code>review_get</code> és a <code>decisions_search</code> eszközt, a skillel együtt. A többi hét eszköz és a <code>review_follow</code> Tasks-követése még nem készült el.</li>
+  <li><strong>A szervernek még nincs indítója.</strong> Az elkészült végpontjait a tesztek a <code>apps/server/test/&lt;feature&gt;/serve.ts</code> belépési pontokon indítják. Önállóan futó szerverfolyamat még nincs.</li>
   <li><strong>A prototípus mintaadattal fut.</strong> Semmit nem tárol és semmivel nem beszél. A gombok a memóriában lévő állapotot változtatják, az oldal újratöltése visszaállít mindent.</li>
 </ul>
 <div class="pager"><a href="#elozmenyek">← Előzmények</a><a href="#forrasok">Források →</a></div>

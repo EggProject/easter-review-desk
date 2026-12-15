@@ -311,6 +311,31 @@ flowchart TD
     F -->|Eldobom| H(["A félkész szöveg és jelölés eldobódik, a vezérlő megteszi, amit kértél"])
 ```
 
+## save-refused
+
+```mermaid
+flowchart TD
+    A["Döntést, hozzászólást vagy jelölést mentesz, vagy jelölést törölsz"] --> B["A kérés elmegy a szervernek"]
+    B --> C["Amíg a válasz úton van, a mező és a mentő gombok le vannak tiltva"]
+    C --> D{"A szerver elfogadta?"}
+    D -->|igen| E(["A változás megjelenik a felületen"])
+    D -->|nem| F["Piros értesítés a szerver okával vagy a HTTP-állapotkóddal"]
+    F --> G(["A beírt szöveg és a félkész jelölés megmarad, a törölni kért jelölés a listában marad"])
+```
+
+## mark-delete
+
+```mermaid
+flowchart TD
+    A["Mentesz egy jelölést"] --> B["Megérkezik a mentés válasza"]
+    B --> C{"Hozta már egy frissítés a jelölést a mentés indulása után?"}
+    C -->|nem| D(["A jelölés a válaszból kerül a listába"])
+    C -->|igen| E(["A válasz nem változtat a listán, ezért egy közben törölt jelölés nem tér vissza"])
+    F["Törlöd a saját jelölésedet"] --> G{"A szerver elfogadta a törlést?"}
+    G -->|igen| H(["A jelölés eltűnik a listából"])
+    G -->|nem| I(["Piros értesítés, a jelölés a listában marad"])
+```
+
 ## ext-live
 
 ```mermaid
@@ -350,7 +375,7 @@ flowchart TD
     C --> D(["A felület ablakában a jelölés azonnal működik"])
     A -->|"a mindennapi Chrome-odban"| E{"Hogyan kerül bele?"}
     E -->|kézzel| F["Fejlesztői mód, majd Kicsomagolt bővítmény betöltése"]
-    E -->|"előre megírt szkripttel"| G["Egy cua-driver szkript kattintja végig ugyanezt, elemre mutatva"]
+    E -->|"előre megírt szkripttel"| G["Egy cua-driver szkript kattintja végig ugyanezt, elemre mutatva. Ma ideiglenes profilú Chrome for Testingben fut"]
     E -->|"a Chrome boltból"| H["Nem listázott tétel, amelyet a linkjéről telepítesz"]
     F --> I(["Élő oldalakon is jelölhetsz és beküldhetsz"])
     G --> I

@@ -31,13 +31,15 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
-
 - `entrypoints/`, with `background.ts`, `content.ts`, `live-content.ts`, `options/` and
   `sidepanel/`
-- `lib/capture`, `lib/config` and `lib/live`
-- `scripts/install-in-chrome/`
-- `test/`
+- `lib/capture`, `lib/config` and `lib/live/capture`
+- `scripts/install-in-chrome/`: the install check that `bun run extension:install-check` runs. It
+  starts Chrome for Testing with a temporary profile, loads the unpacked build through the
+  extensions page with cua-driver clicks aimed at elements, opens the side panel, saves the Desk
+  address on the options page, checks the picture capture on three fixture origins, and removes the
+  profile on every exit, a signal included.
+- `test/capture` and `test/live/capture`
 - `wxt.config.ts`, the build configuration. The build uses WXT.
 
 ## Entry points

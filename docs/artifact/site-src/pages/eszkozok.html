@@ -125,8 +125,8 @@
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
-<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. Tételazonosítóval a hívó session azonosítója nélkül is kiolvassa a tételt. <span class="src invented">mi találtuk ki</span></p>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet, és visszaadja a helyi útvonalát. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát. <span class="src invented">mi találtuk ki</span></p>
+<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. A session azonosítóját az MCP a <code>CLAUDE_CODE_SESSION_ID</code> környezeti változóból veszi. Ha a változó hiányzik, az eszköz hibát ad, amely megnevezi a hiányzó változót. <span class="src decided">döntötted</span>, hogy a hibát az agent megkapja. Tételazonosítóval a változó nélkül is működik, és bármely session tételét kiolvassa, mert egy új sessionnek a korábbi döntést is el kell érnie. Ismeretlen azonosítóra hibát ad: „ismeretlen tétel”. <span class="src invented">mi találtuk ki</span></p>
+<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet a rendszer ideiglenes mappájában létrehozott <code>review-crops-</code> kezdetű mappába, és visszaadja a helyi útvonalát. A letöltött képek ott maradnak. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát (HTTP-állapot, üres kép vagy fájlrendszerhiba), és a már letöltött képeket törli. <span class="src invented">mi találtuk ki</span></p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
@@ -136,6 +136,7 @@
 
 <h2>decisions_search</h2>
 <p>Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont. A <a href="#skill">skill</a> előírja, hogy az agent kérdés előtt hívja meg.</p>
+<p>A mezők: <code>text</code>, <code>issue</code>, <code>outcome</code> és <code>period</code> (<code>from</code>, <code>to</code>). Mindegyik elhagyható, a megadott szűrők együtt érvényesek. A szöveg kis-nagybetűtől és ékezettől függetlenül keres az azonosítóban, a tétel címében, a választott javaslatban, a megjegyzésben és az oldal nevében. Ha a szerver hibát ad, az eszköz hibája megnevezi a HTTP-állapotot, például: „DecisionQueryFailed: A döntések lekérdezése sikertelen (HTTP 500).” <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> stdio-teszttel.</p>
 <p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>desk_open</h2>
@@ -150,6 +151,7 @@
 <p><strong>User story.</strong> Reggel beküldtél három képet a webáruház élő oldaláról, hozzárendelés nélkül. A 27-es munkás a nap elején meghívja a <code>submissions_list</code> eszközt, látja a hármat, és a kosár ikonról szólót a <code>submission_assign</code> hívással a SHOP-101 issue-hoz rendeli. A felület „Beküldések” képernyőjén a beküldés átkerül a „Hozzárendelt” csoportba.</p>
 <!--DIAGRAM:submission-assign-->
 <p>A már hozzárendelt beküldés nem rendelhető át, az agent sem írhatja át. <span class="src invented">mi találtuk ki</span>: átrendelést senki nem kért. A prototípus így működik.</p>
+<p><strong>Amit a szerver elutasít.</strong> A beküldést és a hozzárendelést a szerver tartósan tárolja, és minden beküldés egyszer rendelhető hozzá. Az elutasítások a contractban vannak. A beküldés 400-at kap (<code>SubmissionInputRefused</code>), ha egy jelölés képe hiányzik vagy hibás, vagy ha a munkamenet vagy az issue mezője üres. A hozzárendelés már hozzárendelt beküldésre 409-et (<code>SubmissionAssignmentRefused</code>), ismeretlen beküldésre 404-et kap. A hibás formájú kérés, például a munkamenet és issue nélküli hozzárendelés, üres 400-at kap, ahogy a tételek és a feladatok végpontjai. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> a <code>test:submissions</code> tesztekkel és a <code>submission-storage</code> Chrome-próbával.</p>
 
 <h2>Amit az agent nem lát</h2>
 <p>A felület saját műveletei (lista, tétel, döntés, megjegyzés, jelölés mentése, beküldés hozzárendelése) nem MCP eszközök. A webapp a szerver címén éri el őket, az agent eszközlistájában nem szerepelnek. <span class="src invented">mi találtuk ki</span></p>

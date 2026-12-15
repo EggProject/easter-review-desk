@@ -18,6 +18,7 @@
 <ul>
   <li><strong>Mire való:</strong> két állapot összevetése. Négy tételfajta használja: előtte és utána, terv és megvalósítás, referencia és a miénk, és az egyetlen kép.</li>
   <li><strong>Öt nézet:</strong> egymás mellett, egymás alatt, húzóval, áttűnéssel, különbségként.</li>
+  <li><strong>Különbség eltérő méretű képeknél:</strong> ha a két kép szélessége eltér, a szélesebb kép pár nélküli sávja (például a 390 és 400 képpontos képpár utolsó 10 képpontja) teljesen világít, mint egy eltérés. A szélesség különbsége valódi eltérés, és a képek fölötti „Szélesség eltér” figyelmeztetés megmagyarázza. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> Ha a magasság tér el, a nézet fölött ez áll: „A két kép magassága eltér, az alsó rész nem hasonlítható össze.”</li>
   <li><strong>Egymás alatt:</strong> a két kép egymás alatt is megjeleníthető, ilyenkor mindegyik a teljes szélességet kapja. Jelölni ebben a nézetben is lehet. <span class="src asked">kérted</span></li>
   <li><strong>Szélességváltó:</strong> egy tétel több szélességet visz, egy kattintással váltasz.</li>
   <li><strong>Jelölések:</strong> az agent számozott keretei egy-egy mondattal. Te is rajzolhatsz keretet, és írhatsz hozzá.</li>
@@ -91,10 +92,12 @@
 <figure><img src="img/dontesek.png" alt="A Döntések képernyő: táblázat azonosítóval, kimenettel, tétellel, issue-val, sessionnel, idővel és megjegyzéssel." loading="lazy"><figcaption>Minden eddigi döntés azonosítóval, a megjegyzéseddel, kereshetően.</figcaption></figure>
 <ul>
   <li><strong>Mire való:</strong> visszakeresed, mit döntöttél és mit írtál hozzá. Az agent ugyanezt a listát éri el a <code>decisions_search</code> eszközzel.</li>
+  <li><strong>Oszlopok:</strong> azonosító, döntés, tétel, issue, session, mikor, megjegyzés. A session oszlop a session azonosítóját mutatja, mert a sessionnek nincs megjelenítési neve. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></li>
+  <li><strong>Szűrés:</strong> szabad szöveg, issue és a döntés eredménye (Mind, Elfogadva, Változtatással, Elutasítva). A szöveg az azonosítóban, a tétel címében, a választott javaslatban és a megjegyzésben keres. <span class="src measured">mértük</span></li>
+  <li><strong>A döntés részletei:</strong> egy sorra kattintva oldalsó panel nyílik a kimenettel, a választott javaslattal, a megjegyzéseddel, a tétel címével, és annak a körnek a kérdésével és képével, amelyről döntöttél, akkor is, ha azóta új kör érkezett. Kép a képes tételeknél van (képpár, egy kép, változatok, sorozat). A „Tétel megnyitása” gomb a tételre visz, a panel bezárásakor a fókusz a sorra kerül vissza. <span class="src invented">mi találtuk ki</span>, hogy a részlet a döntött kört mutatja. <span class="src measured">mértük</span> a <code>decision-history</code> Chrome-próbával.</li>
   <li><strong>shadcn elemek:</strong> Table, Badge, Select, Toggle Group, Input Group, Sheet.</li>
   <li><strong>Miért:</strong> <span class="src decided">döntötted</span> az appban látszik minden eddigi döntés. <span class="src measured">mértük</span> a döntéseid három helyen éltek, és már megválaszolt kérdés érkezett újra.</li>
 </ul>
-  <li><strong>Egymás alatt:</strong> ha a tétel két oldalt hoz (régi és új), széles ablakban a két keret egymás mellett vagy egymás alatt állhat, a választó az eszköztárban van. <span class="src invented">mi találtuk ki</span> a képpár „Egymás alatt” nézetének mintájára. <span class="src measured">mértük</span></li>
 <figure><img src="img/dontes-reszlet.png" alt="Egy döntés részletei oldalsó panelen: azonosító, kimenet, megjegyzés, a tétel kérdése és képe." loading="lazy"><figcaption>Egy sorra kattintva a teljes döntés: a megjegyzés, a tétel kérdése és a kép, amelyről döntöttél.</figcaption></figure>
 
 <h2>8. HTML oldal</h2>
@@ -103,6 +106,7 @@
   <li><strong>Mire való:</strong> HTML mockupot és HTML prototípust nézel át. A keretben az oldal él: kattinthatsz benne, és azt látod, amit a böngésző mutatna.</li>
   <li><strong>Szélességváltó:</strong> „Illesztés”, vagy a beküldő által megadott szélességek egyike. A keret arra a szélességre áll, az oldal pedig úgy rendeződik, ahogy azon a képernyőn tenné.</li>
   <li><strong>Új fülön:</strong> a gomb az oldalt saját böngészőfülön nyitja meg, a tétel a helyén marad.</li>
+  <li><strong>Egymás alatt:</strong> ha a tétel két oldalt hoz (régi és új), széles ablakban a két keret egymás mellett vagy egymás alatt állhat, a választó („Egymás mellett”, „Egymás alatt”) az eszköztárban van. 900 képpontnál keskenyebb ablakban a választó nem látszik, és a két keret mindig egymás alatt áll. Mindkét keret él, egy szélességváltó állítja mindkettőt. <span class="src invented">mi találtuk ki</span> a képpár „Egymás alatt” nézetének mintájára. <span class="src measured">mértük</span></li>
   <li><strong>Jelvény:</strong> „HTML mockup” vagy „HTML prototípus”, ahogy a beküldő megjelölte.</li>
   <li><strong>Jelölések:</strong> az oldal egy elemére kattintasz, vagy területet húzol, és megjegyzést írsz hozzá. A kijelöléskor a bővítmény képernyőképet készít arról, amit látsz. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</li>
   <li><strong>Jobb panel:</strong> két részre oszlik. Felül a döntés, a megjegyzések, a körök és az adatok fülei állnak, alul mindig a jelölések listája. Mindkét rész külön görög, a kettő közti fogantyúval a felosztás átméretezhető. <span class="src decided">döntötted</span> A kezdő felosztás 55 és 45 százalék. <span class="src invented">mi találtuk ki</span> 900 képpont magas ablakban a döntés gombjai a felső rész görgetése után látszanak. <span class="src measured">mértük</span> 900 képpontnál keskenyebb ablakban a lista az oldal kerete alatt marad.</li>

@@ -31,18 +31,19 @@ build, and sends live updates to the open window.
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
+- `src/storage` (with its migrations), `src/uploads` (with the archive checks) and `src/media`
+  (files and images)
+- `src/reviews` (`intake`, `lifecycle`, `marks`, `batch`), `src/queries` and `src/events`
+- `src/http` (one folder per route group), `src/html` and `src/submissions`
+- `src/tasks` (the follow tasks and their migrations)
+- `test/` with the same sub-folders, and `test/decision-history` for the decision log suite
 
-- `src/storage`, `src/uploads` and `src/media`
-- `src/reviews`, `src/queries` and `src/events`
-- `src/http`, `src/html` and `src/submissions`
-- `src/sessions`, `src/tasks` and `src/runtime`
-- `src/main.ts`
-- `test/` with the same sub-folders.
+`src/sessions`, `src/runtime` and `src/main.ts` do not exist yet.
 
 ## Entry points
 
-- `src/main.ts` starts the service.
+- The service has no start entry yet. Each feature that a browser suite needs has a fixture entry,
+  `test/<feature>/serve.ts`, which starts the real routes of that feature on a real store.
 - The tests are entered per folder under `test/`.
 
 ## Commands

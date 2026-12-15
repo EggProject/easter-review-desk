@@ -33,8 +33,14 @@ are ported from the prototype in `docs/prototype`, and the application is bound 
 
 - `index.html`, `src/main.tsx` and `src/App.tsx` start the application
 - `src/index.css` holds the shared theme
-- `src/screens` holds the queue
-- `src/components` holds the shell and the registry components (`components/ui`, kept as the shadcn CLI wrote them and not linted)
+- `src/screens` holds one file per screen: the queue (`inbox.tsx`), the picture pair
+  (`review-image.tsx`), the variants, the text, the video, the series (`batch.tsx`), the HTML page
+  and the decision log (`decisions.tsx`). `src/App.tsx` mounts only the queue today. The browser
+  suites mount the other screens directly.
+- `src/components` holds the shell, the queue parts (`components/inbox`), the decision log parts
+  (`components/decisions`), the review parts grouped by item kind (`components/review/image`,
+  `variants`, `text`, `video`, `batch`, `html`, and the shared mark parts in `marks`), and the
+  registry components (`components/ui`, kept as the shadcn CLI wrote them and not linted)
 - `src/hooks` holds the browser hooks
 - `src/lib` holds the desk state, the snapshot handling and their tests
 - `vite.config.ts` and `components.json` hold the build and the registry

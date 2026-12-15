@@ -143,6 +143,11 @@
     <td><span class="src invented">mi találtuk ki</span> A szabvány megengedi a lejárat nélküli feladatot.</td>
   </tr>
   <tr>
+    <td><strong>Az utolsó állapotváltás ideje</strong></td>
+    <td>A szerver minden feladatnál a létrehozás ideje (<code>createdAt</code>) mellett az utolsó állapotváltás idejét is tárolja és visszaadja (<code>lastUpdatedAt</code>). Létrehozáskor a kettő egyezik. A döntés, a megjegyzésed, a visszavonás, az új kör és a leállítás a lezárás pontos idejét írja bele. Az érték a szerver újraindulása után is ugyanaz. A régebbi tárolón a már meglévő feladatok értéke a létrehozás ideje.</td>
+    <td><span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> rögzített órával futó szervertesztekkel.</td>
+  </tr>
+  <tr>
     <td><strong>Időkorlát</strong></td>
     <td>Nincs. A háttérben követett feladatot a Claude Code órák múlva is követi, és nem dobja el attól, hogy az élettartama lejárt.</td>
     <td><span class="src measured">igazolt</span> a Claude Code dokumentációja és három független írás szerint.</td>

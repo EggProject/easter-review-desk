@@ -29,14 +29,13 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
-
-- `src/effect`, `src/browser`, `src/stdio` and `src/release-verification`
+- `src/effect`, `src/browser` and `src/stdio`
 - `fixtures/` and `goldens/`
-- `browser/<feature>/` with `playwright.config.ts`
-- `integration/`
-- `ci/`
+- `browser/<feature>/`, one folder per suite, configured by `playwright.config.ts`
+- `ci/` (`affected`, `browser`, `commits`, `release`)
 - `test/`
+
+`src/release-verification` and `integration/` do not exist yet.
 
 ## Entry points
 
@@ -79,5 +78,10 @@ The single test scripts run from the package folder, `packages/test-kit`.
   (`<package>/test/<feature>/serve.ts`) with `startService` from
   `src/browser/service.ts`, and such an entry prints one JSON line and runs until the suite
   stops it.
+- `playwright.config.ts` sets a device scale factor of 2. The `browser/html-viewer` suite runs at
+  1 instead (`test.use({ deviceScaleFactor: 1 })`): at an emulated 2, Chromium 159 halves the
+  viewport of an out-of-process frame (crbug.com/590505184, microsoft/playwright#44446), and the
+  page fills only the top left quarter of the frame. The suite returns to the default once
+  Chromium fixes it, and a check in it proves that the document width equals the frame width.
 - Fixtures and golden inputs that several suites share stand in `fixtures/` and `goldens/` here.
 - The code under test is never copied here.

@@ -77,5 +77,11 @@
   <tr><td>A session véget ér, mielőtt döntenél.</td><td>A tétel megmarad a listádon a session azonosítójával, mert a szerver fut tovább.</td><td>Döntesz. Ha ugyanazt a sessiont folytatod, az agent megkapja a döntést. Egy új session a Döntések között, a kereséssel találja meg.</td></tr>
   <tr><td>Az agent vagy te leállítod a követő feladatot.</td><td>A követés megszűnik. A tétel rád vár tovább.</td><td>Döntesz, amikor ráérsz. Az agent a <code>review_get</code> eszközzel kiolvassa a döntést, vagy újra követi a tételt.</td></tr>
   <tr><td>Bezárod az ablakot.</td><td>A tárolóban minden megmarad. A következő tételnél az ablak újra megnyílik.</td><td>Semmit.</td></tr>
+  <tr><td>A szerver nem menti a döntésedet vagy a hozzászólásodat.</td><td>Piros értesítés jelenik meg: „A döntés nem mentődött”, illetve „A megjegyzés nem mentődött”. Alatta a szerver oka és a HTTP-állapotkód áll, ok nélkül csak az állapotkód. A beírt szöveg megmarad.</td><td>Újra megnyomod a gombot, amikor a hiba elmúlt.</td></tr>
+  <tr><td>A szerver nem menti vagy nem törli a jelölésedet.</td><td>Piros értesítés jelenik meg a szerver okával. A félkész jelölés nyitva marad, a törölni kért jelölés a listában marad.</td><td>Újra mented vagy törlöd. A részletek a <a href="#jelolesek">Jelölések</a> lapon állnak.</td></tr>
 </table>
 </div>
+
+<h3>Amíg a mentés úton van, és ha a szerver elutasítja</h3>
+<p>Amíg a döntés úton van, a három döntésgomb és a döntés megjegyzésmezője le van tiltva. Amíg a hozzászólás úton van, a mezője és a „Küldés” gomb van letiltva. Így egy második kattintás nem küldi el kétszer ugyanazt. Ha a szerver elutasítja, a beírt szöveg megmarad, és a piros értesítés megmondja, miért. <span class="src decided">döntötted</span> <span class="src measured">mértük</span> a <code>decision-panel</code> Chrome-próbával. Az értesítés leírása ma angol előtaggal kezdődik („The decision was refused:”, illetve „The comment was refused:”), utána áll a szerver oka és az állapotkód.</p>
+<!--DIAGRAM:save-refused-->
