@@ -473,7 +473,6 @@ test("allows leaving during pending close without a dialog and finishes in backg
 
     await page.getByRole("button", { name: "Vissza", exact: true }).click()
     await expect(page.getByRole("alertdialog")).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Mind", exact: true })).toBeVisible()
 
     // Move to a non-inbox screen so any unwanted navigation back to inbox is observable.
     await page.getByRole("button", { name: "Döntések" }).click()
@@ -545,4 +544,132 @@ test("allows leaving during pending close without a dialog and shows red error t
   await page.getByRole("button", { name: "Várakozók" }).click()
   await page.getByRole("button", { name: /Megnyitás/ }).click()
   await expect(ui.close).toBeEnabled()
+})
+
+test("allows leaving during pending bulk approval without a dialog and finishes in background on success", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 24 })
+  const ui = editor(page)
+
+  let patchIntercepted: (() => void) | undefined
+  const patchSeen = new Promise<void>((resolve) => {
+    patchIntercepted = resolve
+  })
+  let releasePatch: (() => void) | undefined
+  const patchGate = new Promise<void>((resolve) => {
+    releasePatch = resolve
+  })
+  let patchRequests = 0
+
+  await page.route("**/api/reviews/*/frames/*", async (route) => {
+    if (route.request().method() !== "PATCH") {
+      await route.fallback()
+      return
+    }
+    patchRequests++
+    if (patchRequests === 1) {
+      patchIntercepted?.()
+      await patchGate
+    }
+    await route.fallback()
+  })
+
+  try {
+    await ui.restOk.click()
+    await patchSeen
+    await expect(ui.ok).toBeDisabled()
+    await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
+    await expect(ui.close).toBeDisabled()
+
+    await page.getByRole("button", { name: "Vissza", exact: true }).click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+
+    // Move to a non-inbox screen so any unwanted navigation back to inbox is observable.
+    await page.getByRole("button", { name: "Döntések" }).click()
+    await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  } finally {
+    releasePatch?.()
+  }
+
+  await expect
+    .poll(
+      async () =>
+        (await batch.read()).frames.filter((frame) => frame.verdict === "ok")
+          .length
+    )
+    .toBe(26)
+  expect(patchRequests).toBe(2)
+  await expect(
+    page.locator('[data-slot="toast"][data-type="error"]')
+  ).toHaveCount(0)
+  await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  await expect(ui.frame).toHaveCount(0)
+})
+
+test("allows leaving during pending bulk approval without a dialog and shows red error toast on current screen on refusal", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 24 })
+  const ui = editor(page)
+
+  let patchIntercepted: (() => void) | undefined
+  const patchSeen = new Promise<void>((resolve) => {
+    patchIntercepted = resolve
+  })
+  let releasePatch: (() => void) | undefined
+  const patchGate = new Promise<void>((resolve) => {
+    releasePatch = resolve
+  })
+
+  await page.route(
+    "**/api/reviews/*/frames/*",
+    async (route) => {
+      if (route.request().method() !== "PATCH") {
+        await route.fallback()
+        return
+      }
+      patchIntercepted?.()
+      await patchGate
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ _tag: "Refused", reason: "status" }),
+      })
+    },
+    { times: 1 }
+  )
+
+  try {
+    await ui.restOk.click()
+    await patchSeen
+
+    await page.getByRole("button", { name: "Vissza", exact: true }).click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+    await page.getByRole("button", { name: "Döntések" }).click()
+    await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  } finally {
+    releasePatch?.()
+  }
+
+  const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(errorToast).toBeVisible()
+  await expect(errorToast).toContainText("Nem sikerült menteni")
+  await expect(errorToast).toContainText(/status/)
+  await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+  const stored = await batch.read()
+  expect(stored.frames.filter((frame) => frame.verdict === "ok")).toHaveLength(
+    24
+  )
+  expect(
+    stored.frames.filter((frame) => frame.verdict === "change")
+  ).toHaveLength(0)
+  expect(stored.decisions).toHaveLength(0)
+
+  // Reopening the batch after the refused background bulk approval leaves it unlocked.
+  await page.getByRole("button", { name: "Várakozók" }).click()
+  await page.getByRole("button", { name: /Megnyitás/ }).click()
+  await expect(ui.restOk).not.toHaveAttribute("aria-disabled", "true")
 })

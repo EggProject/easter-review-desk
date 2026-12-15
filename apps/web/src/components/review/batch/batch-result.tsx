@@ -1,8 +1,6 @@
 import {
   useEffect,
-  useId,
   useRef,
-  useState,
   useSyncExternalStore,
   type RefObject,
 } from "react"
@@ -67,16 +65,12 @@ export function BatchDecision({
   onBusyChange?: (busy: boolean) => void
 }) {
   const { state, applyDecision } = useDesk()
-  const { state: guardState, store, openScreen } = useLeaveGuard()
-  const reportId = useId()
-  const [accepting, setAccepting] = useState(false)
-  const acceptingRef = useRef(false)
+  const { state: guardState, openScreen } = useLeaveGuard()
   const closing = useSyncExternalStore(
     subscribeClose,
-    () => pendingCloses.has(review.id),
     () => pendingCloses.has(review.id)
   )
-  const busy = accepting || closing
+  const busy = closing
   const { open, ok, change } = batchProgress(review)
 
   const targetRef = useRef<CloseTarget>({ state, openScreen, onFinish })
@@ -98,21 +92,12 @@ export function BatchDecision({
     }
   }, [busy, onBusyChange])
 
-  // Only bulk approval reports a draft; a pending close is not discardable so leaving is allowed.
-  useEffect(() => {
-    store.report(reportId, accepting ? "draft" : null)
-    return () => {
-      store.report(reportId, null)
-    }
-  }, [store, reportId, accepting])
-
   async function acceptRemaining() {
-    if (acceptingRef.current || pendingCloses.has(review.id) || guardState !== "free") return
+    if (pendingCloses.has(review.id) || guardState !== "free") return
     const remaining = review.frames.filter((frame) => !frame.verdict)
     if (!remaining.length) return
-    acceptingRef.current = true
-    setAccepting(true)
-    onBusyChange?.(true)
+    pendingCloses.add(review.id)
+    notifyCloseListeners()
     const updated: Frame[] = []
     try {
       const payload: BatchResultRequest = { verdict: "ok" }
@@ -129,14 +114,14 @@ export function BatchDecision({
         type: "error",
       })
     } finally {
-      acceptingRef.current = false
-      setAccepting(false)
+      if (pendingCloses.delete(review.id)) {
+        notifyCloseListeners()
+      }
     }
   }
 
   async function finish() {
     if (
-      acceptingRef.current ||
       pendingCloses.has(review.id) ||
       open > 0 ||
       guardState !== "free"
@@ -144,7 +129,6 @@ export function BatchDecision({
       return
     pendingCloses.add(review.id)
     notifyCloseListeners()
-    onBusyChange?.(true)
     try {
       const response = await fetch(
         `/api/reviews/${encodeURIComponent(review.id)}/frames/finish`,
