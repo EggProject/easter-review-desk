@@ -187,6 +187,13 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
   await expect(enlarged.getByRole("button", { name: "Ezt választom" })).toBeVisible()
   await expect(enlarged.getByRole("button", { name: "Bezárás" })).toBeVisible()
 
+  const drawToggle = enlarged.getByRole("button", { name: "Jelölés rajzolása" })
+  await drawToggle.click()
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "true")
+  await expect(enlarged.locator("iframe")).toBeFocused()
+  await drawToggle.click()
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "false")
+
   // Switch to A in the dialog to confirm read-only mark display, then back to B.
   await enlarged
     .getByRole("group", { name: "Változatok" })
