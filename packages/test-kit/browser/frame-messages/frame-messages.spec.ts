@@ -253,6 +253,107 @@ test("answers a frame probe only when the browser itself delivered it", async ({
   expect(await deskReady(page, "a")).toEqual(before)
 })
 
+async function forgedReady(page: Page, challenge: string) {
+  return page.evaluate((forged) => window.deskTrace?.some(({ data }) =>
+    typeof data === "object" && data !== null && "token" in data && data.token === forged) ?? false, challenge)
+}
+
+async function deliverForgedProbe(page: Page, aDoc: Locator, challenge: string, post: () => Promise<void>) {
+  await aDoc.evaluate((element, forged) => {
+    const root = element.ownerDocument.documentElement
+    element.ownerDocument.defaultView?.addEventListener("message", (event: MessageEvent<unknown>) => {
+      const { data } = event
+      if (typeof data === "object" && data !== null && "challenge" in data && data.challenge === forged) {
+        root.dataset.forgedOrigin = event.origin
+      }
+    })
+  }, challenge)
+  await post()
+  // The frame either rejected the probe, which then reaches the listener above, or answered it.
+  await expect.poll(async () => await forgedReady(page, challenge) ||
+    await aDoc.evaluate((element) => element.ownerDocument.documentElement.dataset.forgedOrigin !== undefined)).toBe(true)
+  // A message sent after the probe reaches the desk after any answer to it.
+  await sendFrameMessage(page, aDoc, { desk: "marker" }, 1)
+}
+
+const forgedOrigin = (aDoc: Locator) =>
+  aDoc.evaluate((element) => element.ownerDocument.documentElement.dataset.forgedOrigin)
+
+test("answers no frame probe from a desk-origin window other than the desk", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await fixture.open()
+  const aDoc = pane(page, "a").frame.locator("html")
+  await expect.poll(() => markNumbers(aDoc)).toEqual(["1"])
+  const challenge = "e".repeat(32)
+  const before = await deskReady(page, "a")
+  await deliverForgedProbe(page, aDoc, challenge, () => page.evaluate((forged) => {
+    const target = document.querySelector<HTMLIFrameElement>('[data-html-pane="a"] iframe')?.contentWindow
+    const helper = document.body.appendChild(document.createElement("iframe")).contentWindow
+    const make: unknown = helper ? Reflect.get(helper, "Function") : undefined
+    if (!target || typeof make !== "function") throw new Error("Missing frame windows")
+    // A function of the helper's realm makes the helper window the event source.
+    const send: unknown = Reflect.construct(make, ["target", "message", "target.postMessage(message, '*')"])
+    if (typeof send !== "function") throw new Error("Missing helper function")
+    Reflect.apply(send, undefined, [target, { desk: "frame-probe", challenge: forged }])
+  }, challenge))
+  expect(await forgedOrigin(aDoc)).toBe(new URL(page.url()).origin)
+  expect(await forgedReady(page, challenge)).toBe(false)
+  expect(await deskReady(page, "a")).toEqual(before)
+})
+
+test("answers no frame probe from another origin", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await page.route("https://x.test/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>x</title>" }))
+  await fixture.open()
+  const aDoc = pane(page, "a").frame.locator("html")
+  await expect.poll(() => markNumbers(aDoc)).toEqual(["1"])
+  const challenge = "d".repeat(32)
+  const before = await deskReady(page, "a")
+  await deliverForgedProbe(page, aDoc, challenge, async () => {
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      const helper = document.body.appendChild(document.createElement("iframe"))
+      helper.addEventListener("load", () => { resolve() }, { once: true })
+      helper.src = "https://x.test/"
+    }))
+    const foreign = page.frame({ url: "https://x.test/" })
+    if (!foreign) throw new Error("Missing foreign frame")
+    await foreign.evaluate((forged) => {
+      for (let index = 0; index < parent.frames.length; index += 1) {
+        const frame = parent.frames[index]
+        if (frame && frame !== window) frame.postMessage({ desk: "frame-probe", challenge: forged }, "*")
+      }
+    }, challenge)
+  })
+  expect(await forgedOrigin(aDoc)).toBe("https://x.test")
+  expect(await forgedReady(page, challenge)).toBe(false)
+  expect(await deskReady(page, "a")).toEqual(before)
+})
+
+test("answers no frame whose signed receipt names another page", async ({ page, fixture }) => {
+  await observeFrames(page)
+  // The server signs a document only for a frame request.
+  const second = await page.request.get(fixture.bundleUrl("new/index.html"), { headers: { "sec-fetch-dest": "iframe" } })
+  expect(second.ok()).toBe(true)
+  const foreign = /data-frame-binding="([^"]+)"/.exec(await second.text())?.[1]
+  if (!foreign) throw new Error("Missing signed receipt of the second page")
+  await page.route("**/old/index.html", async (route) => {
+    const response = await route.fetch({ headers: { ...route.request().headers(), "sec-fetch-dest": "iframe" } })
+    const body = (await response.text()).replace(/data-frame-binding="[^"]+"/, `data-frame-binding="${foreign}"`)
+    await route.fulfill({ response, body })
+  })
+  await fixture.open()
+  const aDoc = pane(page, "a").frame.locator("html")
+  const bDoc = pane(page, "b").frame.locator("html")
+  await expect.poll(() => markNumbers(bDoc)).toEqual(["2"])
+  const secret = await signal(page, "a", { path: "new/index.html" })
+  await sendFrameMessage(page, aDoc, { desk: "draft", token: secret, width: 390, anchor, view: rect, ...rect }, 1)
+  await commit(page)
+  expect(await sentMarks(aDoc)).toEqual([])
+  expect(await markNumbers(aDoc)).toEqual([])
+  await expect(page.getByTestId("received-draft")).toHaveText("null")
+})
+
 test("answers only the second frame with its exact saved marks after a widthless ready", async ({ page, fixture }) => {
   await observeFrames(page, true)
   await fixture.holdSecond()
