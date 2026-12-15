@@ -47,17 +47,20 @@ export const test = base.extend<{
       ...launchOptions,
       headless,
     })
-    const isolatedContext = await isolatedBrowserInstance.newContext({
-      viewport,
-      deviceScaleFactor,
-      colorScheme,
-      locale,
-      timezoneId,
-    })
     try {
-      await use(isolatedContext)
+      const isolatedContext = await isolatedBrowserInstance.newContext({
+        viewport,
+        deviceScaleFactor,
+        colorScheme,
+        locale,
+        timezoneId,
+      })
+      try {
+        await use(isolatedContext)
+      } finally {
+        await isolatedContext.close()
+      }
     } finally {
-      await isolatedContext.close()
       await isolatedBrowserInstance.close()
     }
   },
