@@ -86,6 +86,12 @@ test("keeps numbered marks and lists on their own pane and package page, and ope
     const ready = (await deskReady(page, side)).at(-1)
     if (!ready) throw new Error("Missing frame ready")
     await expect(document).toHaveAttribute("data-reply-signal", ready.token)
+    await document.evaluate(() => {
+      for (const data of [null, { desk: "marks", token: 42 }, { desk: "mode", token: "other" }]) {
+        window.dispatchEvent(new MessageEvent("message", { source: parent, data }))
+      }
+    })
+    expect(await document.getAttribute("data-reply-signal")).toBe(ready.token)
     expect(ready.token).not.toBe(ready.secret)
   }
   await screenshot(page, "frame-markers.png")
@@ -173,6 +179,7 @@ test("separates marks on a shared page and locks only width changes during a dra
   await expect(change).toBeDisabled()
   await expect(keep).toBeEnabled()
   await target.press("Escape")
+  await expect(page.getByRole("button", { name: "Jelölés rajzolása" })).toBeFocused()
   await expect(output).toHaveText("null")
   await expect(width).toBeEnabled()
   await expect(change).toBeEnabled()
@@ -191,6 +198,61 @@ test("separates marks on a shared page and locks only width changes during a dra
 
 const rect = { x: 0.25, y: 0.75, w: 0.5, h: 1 }
 const anchor = { selector: "#target", text: "Érvényes szöveg" }
+
+test("restores the saved overlay once when Escape precedes draft delivery", async ({ page, fixture }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") })
+  await observeFrames(page)
+  const before = await fixture.state()
+  await fixture.open()
+  const { frame } = pane(page, "b")
+  const doc = frame.locator("html")
+  const toggle = page.getByRole("button", { name: "Jelölés rajzolása" })
+  await expect.poll(() => markNumbers(doc)).toEqual(["2"])
+  const initial = await sentMarks(doc)
+  expect(initial).toHaveLength(1)
+  await toggle.click()
+  await expect(doc).toHaveCSS("touch-action", "none")
+  // Hold both the drawing frames and the engine's background timer through Escape.
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"))
+  const target = frame.locator("#target")
+  await target.click()
+  const opacity = () => doc.evaluate(() => {
+    const host = window.frameTrace?.layer?.host
+    return host instanceof HTMLElement ? host.style.opacity : null
+  })
+  expect(await opacity()).toBe("0")
+  await target.press("Escape")
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  expect(await draftCount(page)).toBe(0)
+  await page.clock.resume()
+  await expect.poll(() => draftCount(page)).toBe(1)
+  await commit(page)
+  await expect.poll(() => sentMarks(doc)).toEqual([...initial, ...initial])
+  expect(await opacity()).toBe("")
+  await expect(toggle).toBeFocused()
+  await expect(page.getByTestId("received-draft")).toHaveText("null")
+  await expect(page.getByRole("button", { name: "390 px", exact: true })).toBeEnabled()
+  expect(await fixture.state()).toEqual(before)
+  expect(fixture.writes).toEqual([])
+})
+
+test("stops drawing on a decided review and keeps saved marks readable", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await fixture.open()
+  const { frame, rows } = pane(page, "b")
+  const doc = frame.locator("html")
+  const toggle = page.getByRole("button", { name: "Jelölés rajzolása" })
+  await expect.poll(() => markNumbers(doc)).toEqual(["2"])
+  await toggle.click()
+  await expect(doc).toHaveCSS("touch-action", "none")
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-decide")))
+  await expect(toggle).toBeDisabled()
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await expect(doc).toHaveCSS("touch-action", "auto")
+  await expect(rows).toContainText("Új kosár")
+  expect(await markNumbers(doc)).toEqual(["2"])
+  expect(fixture.writes).toEqual([])
+})
 
 test("rejects malformed or unauthenticated messages and confines valid messages to temporary drafts", async ({ page, fixture }) => {
   await observeFrames(page)
@@ -231,10 +293,15 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
     { ...status, found: Array.from({ length: 201 }, () => "id") },
     { ...status, width: 10001, found: [] },
   ]
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+  await expect(bDoc).toHaveCSS("touch-action", "none")
   await check(draft, "null", aDoc)
   for (const message of invalid) await check(message, "null")
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+  await expect(bDoc).toHaveCSS("touch-action", "auto")
   await screenshot(page, "rejected-frame-state.png")
 
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
   const firstText = "sz".repeat(100)
   const longAnchor = { text: firstText + " további szöveg", selector: "x".repeat(4000) }
   await sendFrameMessage(page, bDoc, { ...draft, width: 10000, anchor: longAnchor }, ++sequence)
@@ -276,6 +343,10 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
   await expect(b.rows.getByText("Most nem látszik")).toBeVisible()
   await sendFrameMessage(page, bDoc, { ...status, width: measured }, ++sequence)
   await check({ desk: "draft-cancel", token }, "null")
+  const width = page.getByRole("button", { name: "390 px", exact: true })
+  await width.focus()
+  await check({ desk: "draft-cancel", token }, "null")
+  await expect(width).toBeFocused()
 })
 
 test("answers a frame probe only when the browser itself delivered it", async ({ page, fixture }) => {
@@ -395,6 +466,7 @@ test("answers no frame whose signed receipt names another page", async ({ page, 
   const bDoc = pane(page, "b").frame.locator("html")
   await expect.poll(() => markNumbers(bDoc)).toEqual(["2"])
   const secret = await signal(page, "a", { path: "new/index.html" })
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
   await sendFrameMessage(page, aDoc, { desk: "draft", token: secret, width: 390, anchor, view: rect, ...rect }, 1)
   await commit(page)
   expect(await sentMarks(aDoc)).toEqual([])
@@ -571,6 +643,7 @@ test("rejects a receipt whose signature the verifier refuses without marks, toas
   await expect.poll(() => markNumbers(aDoc)).toEqual([])
   expect(await sentMarks(aDoc)).toEqual([])
   await expect(page.locator("[data-slot='toast']")).toHaveCount(0)
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
   await sendFrameMessage(page, aDoc, {
     desk: "draft", token: tamperedToken, width: 390, anchor, view: rect, ...rect,
   }, 1)
@@ -602,6 +675,7 @@ test("answers each of two batched drafts with its own geometry", async ({ page, 
     desk: "draft", token, width: 390, anchor: { selector: "#second", text: "Második" },
     view: { x: 0.3, y: 0.3, w: 0.4, h: 0.5 }, x: 0.3, y: 0.3, w: 0.4, h: 0.5,
   }
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
   await sendFrameMessages(page, bDoc, [{ ...first, sequence: 1 }, { ...second, sequence: 2 }])
   await expect.poll(async () => (await sentMarks(bDoc)).length).toBe(initial.length + 2)
   await commit(page)
@@ -707,6 +781,7 @@ for (const gesture of ["outside release", "browser cancellation"] as const) {
     await target.click()
     await expect(page.getByTestId("received-draft")).toContainText('"desk":"draft"')
     await target.press("Escape")
+    await expect(page.getByRole("button", { name: "Jelölés rajzolása" })).toBeFocused()
     await expect(page.getByTestId("received-draft")).toHaveText("null")
     expect(await fixture.state()).toEqual(stored)
     expect(fixture.writes).toEqual([])

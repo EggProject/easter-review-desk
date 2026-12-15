@@ -53,8 +53,10 @@ function documentHtml(title: string, navigation = "") {
       }).observe(this, { childList: true });
     };
     window.addEventListener("message", (event) => {
-      if (event.source === parent && event.data?.desk === "marks") {
-        document.documentElement.dataset.replySignal = event.data.token;
+      const { data } = event;
+      if (event.source === parent && typeof data === "object" && data !== null &&
+          data.desk === "marks" && typeof data.token === "string") {
+        document.documentElement.dataset.replySignal = data.token;
       }
     });
   </script></html>`

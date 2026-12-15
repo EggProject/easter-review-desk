@@ -1,5 +1,5 @@
-import { useCallback, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useCallback, useRef, useState, type ReactNode } from "react"
+import { createPortal, flushSync } from "react-dom"
 import { cn } from "cn"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/components/review/html/html-frame"
@@ -77,6 +77,9 @@ function HtmlViewer({
   const lowerPanel = useLowerPanel()
   const widths = mergedWidths(review.panes)
   const marks = useHtmlMarks(widths, onDraftChange)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const canDraw = review.status === "waiting-user"
+  const picking = canDraw && marks.picking
   const isSideBySide = wide && review.panes.length === 2 && !stacked
   const latestRound = review.rounds.at(-1)?.n
   const panes = review.panes.map((pane) => ({
@@ -99,7 +102,7 @@ function HtmlViewer({
       <div className="flex flex-wrap items-center gap-3">
         <HtmlWidthToggle widths={widths} width={marks.width} onChange={marks.changeWidth}
           disabled={marks.draft !== undefined} />
-        <Toggle variant="outline" pressed={marks.picking} onPressedChange={marks.changeDrawing}>
+        <Toggle ref={toggle} variant="outline" pressed={picking} disabled={!canDraw} onPressedChange={marks.changeDrawing}>
           Jelölés rajzolása
         </Toggle>
         {wide && review.panes.length === 2 && (
@@ -135,10 +138,14 @@ function HtmlViewer({
             entryPath: entry.path, reviewId: review.id, round: latestRound, bundle: pane.bundle,
             markers, selectedId: marks.selectedId,
             draft: marks.draft?.sideId === pane.id ? marks.draft.mark : undefined,
-            picking: marks.picking,
+            picking,
             onStatus: (status) => { marks.reportStatus(pane.id, status) },
             onDraft: (draft, page) => { marks.reportDraft(pane.id, page, draft) },
-            onCancel: () => { marks.changeDrawing(false) },
+            onCancel: () => {
+              // A queued draft can arrive before React commits the cancellation in both panes.
+              flushSync(() => { marks.changeDrawing(false) })
+              toggle.current?.focus()
+            },
           } satisfies HtmlFrameMarks : undefined
           return <HtmlPaneView key={pane.id} pane={pane} width={marks.width} src={src}
             frameMarks={frameMarks} attachFrame={marks.attachFrame} />

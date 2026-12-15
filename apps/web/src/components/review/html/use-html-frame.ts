@@ -184,15 +184,15 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
           const reply: DeskMessage = {
             desk: "marks", visible: true,
             marks: deskMarks(marksOnPage(settings.markers, settings.entryPath, active.path), settings.selectedId),
-            draft: draftPayload(message),
+            draft: draftPayload(settings.picking ? message : settings.draft),
           }
           post.current?.(reply)
           lastMarks = JSON.stringify(reply)
-          settings.onDraft(message, active.path)
+          if (settings.picking) settings.onDraft(message, active.path)
           break
         }
         case "draft-cancel":
-          settings.onCancel()
+          if (settings.picking) settings.onCancel()
           break
       }
     }

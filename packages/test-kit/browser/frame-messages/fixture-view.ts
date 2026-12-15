@@ -19,6 +19,12 @@ declare global {
 }
 
 export function FixtureRoot() {
+  const [decided, setDecided] = useState(false)
+  useEffect(() => {
+    const decide = () => setDecided(true)
+    window.addEventListener("fixture-decide", decide)
+    return () => window.removeEventListener("fixture-decide", decide)
+  }, [])
   const [state, setState] = useState<DeskState>()
   const [observed, setObserved] = useState<{ commit: number; draft?: HtmlDraft }>({ commit: 0 })
   const latestDraft = useRef<HtmlDraft>(undefined)
@@ -43,7 +49,7 @@ export function FixtureRoot() {
     markers: review.markers.map((marker) => marker.sideId === "b"
       ? { ...marker, htmlPage: "old/index.html", width: 392 }
       : { ...marker, width: 391 }),
-  } : review
+  } : decided ? { ...review, status: "decided" as const } : review
   const entry = (path: string) => ({
     path, url: new URL(\`/html/\${review.id}/1/\${path}\`, htmlOrigin).href,
   })
