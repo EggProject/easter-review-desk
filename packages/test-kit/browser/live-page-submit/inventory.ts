@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto"
+import { readFile, readdir } from "node:fs/promises"
+import { join, relative } from "node:path"
 import type { DeskSnapshot } from "@easter-review-desk-mcp/contract/http/events/events"
 import { openEvents } from "./event-log.ts"
+import type { DeskService } from "./service.ts"
 
 export interface ServiceInventory {
   readonly ids: readonly string[]
-  readonly mediaHashes: readonly string[]
+  readonly media: ReadonlyArray<{ readonly path: string; readonly hash: string }>
 }
 
 export async function readServiceSnapshot(serviceUrl: string): Promise<typeof DeskSnapshot.Type> {
@@ -18,16 +21,17 @@ export async function readServiceSnapshot(serviceUrl: string): Promise<typeof De
   }
 }
 
-export async function readServiceInventory(serviceUrl: string): Promise<ServiceInventory> {
-  const snapshot = await readServiceSnapshot(serviceUrl)
-  const hashes = await Promise.all(snapshot.submissions.flatMap((submission) =>
-    submission.marks.map(async ({ picture }) => {
-      const response = await fetch(`${serviceUrl}${picture.src}`)
-      if (!response.ok) throw new Error(`Could not read stored media ${picture.src}: HTTP ${String(response.status)}`)
-      return createHash("sha256").update(new Uint8Array(await response.arrayBuffer())).digest("hex")
-    })))
+export async function readServiceInventory(service: DeskService): Promise<ServiceInventory> {
+  const snapshot = await readServiceSnapshot(service.url)
+  const files = await readdir(service.store, { recursive: true, withFileTypes: true })
+  const media = await Promise.all(files.filter((file) => file.isFile()).map(async (file) => {
+    const absolute = join(file.parentPath, file.name)
+    const path = relative(service.store, absolute)
+    if (/^store\.sqlite(?:-(?:wal|shm|journal))?$/.test(path)) return undefined
+    return { path, hash: createHash("sha256").update(await readFile(absolute)).digest("hex") }
+  }))
   return {
     ids: snapshot.submissions.map(({ id }) => id).sort(),
-    mediaHashes: hashes.sort(),
+    media: media.filter((file) => file !== undefined).sort((a, b) => a.path.localeCompare(b.path)),
   }
 }

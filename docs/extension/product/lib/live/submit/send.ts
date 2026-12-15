@@ -12,10 +12,6 @@ export type SubmitOutcome =
   | { readonly ok: true; readonly submission: Submission }
   | { readonly ok: false; readonly message: string }
 
-function refusalMessage(refusal: typeof SubmissionInputRefused.Type): string {
-  return refusal.reason === "missing-or-invalid-screenshot" ? "Hiányzó jelöléskép" : refusal.message
-}
-
 export async function submitToDesk(
   storage: Pick<ServerAddressStorage, "get">,
   request: typeof SubmitRequest.Type,
@@ -28,6 +24,7 @@ export async function submitToDesk(
   try {
     response = await fetchImpl(endpoint, {
       method: "POST",
+      redirect: "error",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),
     })
@@ -51,7 +48,7 @@ export async function submitToDesk(
   }
 
   const refusal = decodeRefusal(text)
-  if (Option.isSome(refusal)) return { ok: false, message: refusalMessage(refusal.value) }
+  if (Option.isSome(refusal)) return { ok: false, message: refusal.value.message }
   return {
     ok: false,
     message: text === "" ? `A beküldés nem mentődött (HTTP ${String(response.status)}).` : text,

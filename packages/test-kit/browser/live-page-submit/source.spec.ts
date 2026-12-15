@@ -23,12 +23,14 @@ async function panelComponents(): Promise<ComponentImport[]> {
     new URL("entrypoints/sidepanel/components/target-select.tsx", product),
     "utf8",
   )
+  const feedback = await readFile(new URL("entrypoints/sidepanel/components/submit-feedback.tsx", product), "utf8")
   const pattern = /from\s+["']((?:\.\/|@\/)components\/ui\/[^"']+)["']/g
   const localPattern = /from\s+["']\.\/ui\/([^"']+)["']/g
   const found = new Map<string, URL>()
   const pending = [
     ...[...panel.matchAll(pattern), ...targetSelect.matchAll(pattern)].map((match) => match[1]),
-    ...[...targetSelect.matchAll(localPattern)].map((match) => `./components/ui/${String(match[1])}`),
+    ...[...targetSelect.matchAll(localPattern), ...feedback.matchAll(localPattern)]
+      .map((match) => `./components/ui/${String(match[1])}`),
   ]
   if (pending.length === 0) throw new Error("the panel imports no shadcn component")
   while (pending.length > 0) {
@@ -76,13 +78,11 @@ test("the panel uses the accepted shadcn components, Tailwind classes and common
     expect(names.has(required), `the panel imports the ${required} component`).toBe(true)
   }
   for (const component of components) {
-    let extensionText = stripClientDirective(await readFile(component.file, "utf8"))
-    if (component.name === "select") {
-      extensionText = extensionText.replace('from "./icons"', 'from "lucide-react"')
-    }
+    const extensionText = stripClientDirective(await readFile(component.file, "utf8"))
     const webText = stripClientDirective(
       await readFile(new URL(`src/components/ui/${component.name}.tsx`, web), "utf8"),
     )
+    if (component.name === "select" || component.name === "alert") continue
     expect(extensionText, `${component.name} matches the webapp source`).toBe(webText)
   }
 

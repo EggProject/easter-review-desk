@@ -1,16 +1,52 @@
 import { Buffer } from "node:buffer"
 import type { BrowserContext, CDPSession, Page } from "@playwright/test"
-
-interface TargetInfo {
-  targetId: string
-  type: string
-  url: string
-}
+import { isObject } from "effect/Predicate"
+import { Schema } from "effect"
+import { waitForTarget } from "../live-page-marks/panel.ts"
 
 interface PanelEvent {
   method: string
-  params: Record<string, unknown>
+  params: { readonly requestId?: string; readonly response?: unknown; readonly errorText?: string }
 }
+
+const protocolMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+  id: Schema.optional(Schema.Number),
+  method: Schema.optional(Schema.String),
+  params: Schema.optional(Schema.Struct({
+    requestId: Schema.optional(Schema.String),
+    response: Schema.optional(Schema.Unknown),
+    errorText: Schema.optional(Schema.String),
+  })),
+  result: Schema.optional(Schema.Unknown),
+  error: Schema.optional(Schema.Struct({ message: Schema.String })),
+})))
+const responseMetadata = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String, status: Schema.Number }))
+const empty = Schema.Struct({})
+const results = {
+  "Emulation.setDeviceMetricsOverride": empty,
+  "Input.dispatchMouseEvent": empty,
+  "Network.enable": empty,
+  "Network.getResponseBody": Schema.Struct({ body: Schema.String, base64Encoded: Schema.Boolean }),
+  "Page.captureScreenshot": Schema.Struct({ data: Schema.String }),
+  "Runtime.evaluate": Schema.Struct({
+    result: Schema.Struct({ value: Schema.optional(Schema.Unknown) }),
+    exceptionDetails: Schema.optional(Schema.Struct({
+      text: Schema.String,
+      exception: Schema.optional(Schema.Struct({ description: Schema.optional(Schema.String) })),
+    })),
+  }),
+}
+type Result = { [Method in keyof typeof results]: typeof results[Method]["Type"] }
+const decode: { [Method in keyof Result]: (value: unknown) => Result[Method] } = {
+  "Emulation.setDeviceMetricsOverride": Schema.decodeUnknownSync(results["Emulation.setDeviceMetricsOverride"]),
+  "Input.dispatchMouseEvent": Schema.decodeUnknownSync(results["Input.dispatchMouseEvent"]),
+  "Network.enable": Schema.decodeUnknownSync(results["Network.enable"]),
+  "Network.getResponseBody": Schema.decodeUnknownSync(results["Network.getResponseBody"]),
+  "Page.captureScreenshot": Schema.decodeUnknownSync(results["Page.captureScreenshot"]),
+  "Runtime.evaluate": Schema.decodeUnknownSync(results["Runtime.evaluate"]),
+}
+const decodePoint = Schema.decodeUnknownSync(Schema.Struct({ x: Schema.Number, y: Schema.Number }))
+const decodeSize = Schema.decodeUnknownSync(Schema.Struct({ width: Schema.Number, height: Schema.Number }))
 
 declare const chrome: {
   sidePanel: { open(options: { tabId: number }): Promise<void> }
@@ -23,9 +59,10 @@ export interface NetworkResponse {
 }
 
 export interface Panel {
-  evaluate<T>(expression: string): Promise<T>
+  evaluate(expression: string): Promise<unknown>
   setMetrics(width: number, height: number, deviceScaleFactor: number): Promise<void>
   screenshot(): Promise<Buffer>
+  movePoint(x: number, y: number): Promise<void>
   clickPoint(x: number, y: number): Promise<void>
   clickText(text: string): Promise<void>
   clickSelector(selector: string): Promise<void>
@@ -41,31 +78,6 @@ function browserSession(context: BrowserContext): Promise<CDPSession> {
   const browser = context.browser()
   if (browser === null) throw new Error("the headed Chrome has no browser session")
   return browser.newBrowserCDPSession()
-}
-
-export async function waitForTarget(
-  session: CDPSession,
-  url: string,
-  timeout = 15000,
-): Promise<TargetInfo> {
-  const matches = (info: TargetInfo) => info.type === "page" && info.url === url
-  const current = await session.send("Target.getTargets")
-  const found = (current.targetInfos as TargetInfo[]).find(matches)
-  if (found) return found
-  await session.send("Target.setDiscoverTargets", { discover: true })
-  return new Promise<TargetInfo>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      session.off("Target.targetCreated", listener)
-      reject(new Error(`no target for ${url}`))
-    }, timeout)
-    function listener(event: { targetInfo: TargetInfo }) {
-      if (!matches(event.targetInfo)) return
-      clearTimeout(timer)
-      session.off("Target.targetCreated", listener)
-      resolve(event.targetInfo)
-    }
-    session.on("Target.targetCreated", listener)
-  })
 }
 
 export async function attachPanel(session: CDPSession, targetId: string): Promise<Panel> {
@@ -84,13 +96,7 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
 
   function onSessionMessage(event: { sessionId: string; message: string }) {
     if (event.sessionId !== sessionId) return
-    const message = JSON.parse(event.message) as {
-      id?: number
-      method?: string
-      params?: Record<string, unknown>
-      result?: unknown
-      error?: { message?: string }
-    }
+    const message = protocolMessage(event.message)
     if (message.id !== undefined) {
       const waiting = pending.get(message.id)
       if (!waiting) return
@@ -107,15 +113,15 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
   }
   session.on("Target.receivedMessageFromTarget", onSessionMessage)
 
-  function call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
+  async function call<Method extends keyof Result>(method: Method, params: Record<string, unknown> = {}): Promise<Result[Method]> {
+    const result = await new Promise<unknown>((resolve, reject) => {
       const id = nextId++
       const timer = setTimeout(() => {
         pending.delete(id)
         reject(new Error(`no answer for ${method}`))
       }, 15000)
       pending.set(id, {
-        resolve: (value) => { resolve(value as T) },
+        resolve,
         reject,
         method,
         timer,
@@ -123,32 +129,37 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
       void session.send("Target.sendMessageToTarget", {
         sessionId,
         message: JSON.stringify({ id, method, params }),
+      }).catch((error: unknown) => {
+        clearTimeout(timer)
+        pending.delete(id)
+        reject(error instanceof Error ? error : new Error(String(error)))
       })
     })
+    return decode[method](result)
   }
 
-  async function evaluate<T>(expression: string): Promise<T> {
-    if (typeof expression !== "string") throw new Error("the panel evaluation must be an expression string")
-    const result = await call<{
-      result: { value?: T }
-      exceptionDetails?: { text?: string; exception?: { description?: string } }
-    }>("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })
+  async function evaluate(expression: string): Promise<unknown> {
+    const result = await call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })
     if (result.exceptionDetails) {
       throw new Error(
-        `panel evaluation failed: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text ?? "unknown"}`,
+        `panel evaluation failed: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`,
       )
     }
-    return result.result.value as T
+    return result.result.value
   }
 
   async function point(expression: string): Promise<{ x: number; y: number }> {
-    const found = await evaluate<{ x: number; y: number } | null>(expression)
+    const found = await evaluate(expression)
     if (!found) throw new Error("element not found in the panel")
-    return found
+    return decodePoint(found)
+  }
+
+  async function movePoint(x: number, y: number): Promise<void> {
+    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
   }
 
   async function clickPoint(x: number, y: number): Promise<void> {
-    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
+    await movePoint(x, y)
     await call("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 })
     await call("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 })
   }
@@ -164,9 +175,10 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
       })
     },
     async screenshot() {
-      const shot = await call<{ data: string }>("Page.captureScreenshot", { format: "png" })
+      const shot = await call("Page.captureScreenshot", { format: "png" })
       return Buffer.from(shot.data, "base64")
     },
+    movePoint,
     clickPoint,
     async clickText(text: string) {
       const found = await point(`(() => {
@@ -221,10 +233,10 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
         }
         const listener = (event: PanelEvent) => {
           if (event.method === "Network.responseReceived") {
-            const response = event.params.response as { url?: string; status?: number } | undefined
             const requestId = event.params.requestId
-            if (typeof requestId === "string" && response?.url?.endsWith(endsWith) === true) {
-              responses.set(requestId, { url: response.url, status: response.status ?? 0 })
+            if (typeof requestId === "string" && isObject(event.params.response)) {
+              const response = responseMetadata(event.params.response)
+              if (response.url.endsWith(endsWith)) responses.set(requestId, response)
             }
             return
           }
@@ -240,7 +252,7 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
             const known = responses.get(requestId)
             if (known === undefined) return
             responses.delete(requestId)
-            void call<{ body: string; base64Encoded: boolean }>("Network.getResponseBody", { requestId })
+            void call("Network.getResponseBody", { requestId })
               .then((result) => {
                 finish({
                   url: known.url,
@@ -258,9 +270,9 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
       await call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY })
     },
     async size() {
-      return evaluate<{ width: number; height: number }>(
+      return decodeSize(await evaluate(
         "({ width: innerWidth, height: innerHeight })",
-      )
+      ))
     },
     async detach() {
       eventListeners.clear()

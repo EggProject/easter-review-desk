@@ -1,10 +1,10 @@
 import { Effect, Option } from "effect"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
 import { TargetSelect } from "./components/target-select"
-import { Alert, AlertDescription } from "./components/ui/alert"
+import { SubmitFeedback, type SubmitStatus } from "./components/submit-feedback"
 import { ScrollArea } from "./components/ui/scroll-area"
 import { Textarea } from "./components/ui/textarea"
 import { Toggle } from "./components/ui/toggle"
@@ -27,10 +27,6 @@ interface ActiveTab {
 }
 
 type ShownMark = SubmissionMark
-
-type SubmitStatus =
-  | { readonly kind: "success" }
-  | { readonly kind: "error"; readonly message: string }
 
 async function readActiveTab(): Promise<ActiveTab | null> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
@@ -83,10 +79,16 @@ export function LivePanel() {
   const [issueKey, setIssueKey] = useState("")
   const [sending, setSending] = useState(false)
   const [status, setStatus] = useState<SubmitStatus>()
+  const [choicesError, setChoicesError] = useState<string>()
   const pending = useRef(new Set<string>())
+  const draft = useRef<{ generation: number; tabId: number | undefined }>({ generation: 0, tabId: undefined })
 
   const refresh = useCallback(async () => {
+    const generation = ++draft.current.generation
+    draft.current.tabId = undefined
     const next = await readActiveTab()
+    if (draft.current.generation !== generation) return
+    draft.current.tabId = next?.id
     setTab(next)
     setPicking(false)
     setMarks([])
@@ -99,7 +101,9 @@ export function LivePanel() {
       .then((next) => {
         if (current) setChoices(next)
       })
-      .catch(() => undefined)
+      .catch((error: unknown) => {
+        if (current) setChoicesError(error instanceof Error ? error.message : String(error))
+      })
     return () => {
       current = false
     }
@@ -111,8 +115,13 @@ export function LivePanel() {
       if (current) setTab(null)
     })
     const onActivated = () => void refresh()
-    const onUpdated = (updatedTabId: number, change: { url?: string }) => {
-      if (change.url !== undefined && updatedTabId === tab?.id) void refresh()
+    const onUpdated = (updatedTabId: number, change: { url?: string; title?: string }) => {
+      if (updatedTabId !== draft.current.tabId) return
+      if (change.url !== undefined) void refresh()
+      else if (change.title !== undefined) {
+        const title = change.title
+        setTab((active) => active?.id === updatedTabId ? { ...active, title } : active)
+      }
     }
     chrome.tabs.onActivated.addListener(onActivated)
     chrome.tabs.onUpdated.addListener(onUpdated)
@@ -121,11 +130,16 @@ export function LivePanel() {
       chrome.tabs.onActivated.removeListener(onActivated)
       chrome.tabs.onUpdated.removeListener(onUpdated)
     }
-  }, [refresh, tab?.id])
+  }, [refresh])
 
   useEffect(() => {
     const accept = async (tabId: number, mark: LiveMark) => {
       if (pending.current.has(mark.id)) return
+      if (draft.current.tabId !== tabId) {
+        await sendToTab(tabId, { live: "discarded", id: mark.id })
+        return
+      }
+      const generation = draft.current.generation
       pending.current.add(mark.id)
       try {
         const dataUrl = await requestPicture(tabId)
@@ -134,8 +148,12 @@ export function LivePanel() {
           return
         }
         const size = await pictureSize(dataUrl)
+        if (draft.current.generation !== generation || draft.current.tabId !== tabId) {
+          await sendToTab(tabId, { live: "discarded", id: mark.id })
+          return
+        }
         setMarks((shown) =>
-          shown.some((item) => item.mark.id === mark.id)
+          draft.current.generation !== generation || shown.some((item) => item.mark.id === mark.id)
             ? shown
             : [...shown, { mark, dataUrl, note: "", ...size }],
         )
@@ -200,11 +218,11 @@ export function LivePanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-slot="live-panel" data-tab-id={tab?.id}>
-      <header className="shrink-0 border-b px-4 py-3" data-slot="panel-header">
+      <header className="shrink-0 border-b border-border px-4 py-3" data-slot="panel-header">
         <h1 className="text-base font-semibold">Review Desk</h1>
         {tab?.url !== undefined && <p className="truncate text-xs text-muted-foreground">{tab.url}</p>}
       </header>
-      <div className="shrink-0 px-4 py-3">
+      <div className="shrink-0 px-4 py-2">
         <Toggle
           variant="outline"
           pressed={picking}
@@ -217,17 +235,17 @@ export function LivePanel() {
         </Toggle>
       </div>
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-3 px-4 pb-4">
+        <div className="flex flex-col gap-2 px-4 pb-4">
           {marks.map((item, index) => (
             <article
               key={item.mark.id}
-              className="flex flex-col gap-3 rounded-lg border bg-card p-3 text-card-foreground"
+              className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-card-foreground"
               data-slot="mark"
               data-mark-id={item.mark.id}
               data-mark-kind={item.mark.kind}
             >
               <h2 className="text-sm font-semibold">{index + 1}. jelölés</h2>
-              <div className="relative overflow-hidden rounded-md border">
+              <div className="relative overflow-hidden rounded-md border border-border">
                 <img src={item.dataUrl} alt="A megjelölt oldal képe" className="block h-auto w-full" />
                 {item.mark.w > 0 && item.mark.h > 0 && (
                   <div
@@ -262,32 +280,25 @@ export function LivePanel() {
                 Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.
               </p>
             </div>
-            <TargetSelect
-              id="session-select"
-              label="Munkamenet"
-              choices={choices.sessions}
-              value={sessionId}
-              onChange={setSessionId}
-              disabled={sending}
-            />
-            <TargetSelect
-              id="issue-select"
-              label="Issue"
-              choices={choices.issues}
-              value={issueKey}
-              onChange={setIssueKey}
-              disabled={sending}
-            />
-            {status?.kind === "error" && (
-              <Alert variant="destructive" data-submit-status="error">
-                <AlertDescription>{status.message}</AlertDescription>
-              </Alert>
-            )}
-            {status?.kind === "success" && (
-              <Alert role="status" data-submit-status="success">
-                <AlertDescription>Beküldve</AlertDescription>
-              </Alert>
-            )}
+            <FieldGroup className="gap-3">
+              <TargetSelect
+                id="session-select"
+                label="Munkamenet"
+                choices={choices.sessions}
+                value={sessionId}
+                onChange={setSessionId}
+                disabled={sending}
+              />
+              <TargetSelect
+                id="issue-select"
+                label="Issue"
+                choices={choices.issues}
+                value={issueKey}
+                onChange={setIssueKey}
+                disabled={sending}
+              />
+            </FieldGroup>
+            <SubmitFeedback choicesError={choicesError} status={status} />
             <Button
               className="w-full"
               type="button"

@@ -1,5 +1,5 @@
 import { createServer } from "node:http"
-import type { ServerResponse } from "node:http"
+import type { IncomingMessage, ServerResponse } from "node:http"
 import { readFile } from "node:fs/promises"
 import { extname, resolve, sep } from "node:path"
 
@@ -20,13 +20,19 @@ export interface CountedServer {
   close(): Promise<void>
 }
 
-export function startCountedServer(folder: string): Promise<CountedServer> {
+export function startCountedServer(
+  folder: string,
+  route?: (path: string, request: IncomingMessage, response: ServerResponse) => Promise<boolean>,
+): Promise<CountedServer> {
   const root = resolve(folder)
   const requests: CountedRequest[] = []
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname
     requests.push({ method: request.method ?? "GET", path })
-    void send(root, path, response)
+    void (async () => {
+      if (await route?.(path, request, response)) return
+      await send(root, path, response)
+    })().catch((error: unknown) => { response.destroy(error instanceof Error ? error : new Error(String(error))) })
   })
   return new Promise((resolveServer, rejectServer) => {
     server.once("error", rejectServer)

@@ -1,7 +1,4 @@
 import { spawnSync } from "node:child_process"
-import { mkdtemp, rm } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { SubmissionInputRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
 import { expect, test } from "@playwright/test"
@@ -10,11 +7,12 @@ import { launchChromeWithExtension, type ChromeWithExtension } from "../../src/b
 import { startCountedServer, type CountedServer } from "./counted-server.ts"
 import { composeEvidence, pairShots } from "./evidence.ts"
 import { readGolden } from "./golden.ts"
-import { configureDesk, markElement, prepareMarkingWindow, startFixturePage, typeNote } from "./harness.ts"
+import { configureDesk, markElement, prepareMarkingWindow, readMarks, startFixturePage, typeNote } from "./harness.ts"
 import { readServiceInventory, type ServiceInventory } from "./inventory.ts"
 import { openPanel, type OpenedPanel } from "./panel.ts"
 import { seedAssignedSubmission } from "./seed.ts"
 import { startDeskService, type DeskService } from "./service.ts"
+import { expectTheme } from "./theme.ts"
 
 declare const chrome: {
   tabs: {
@@ -38,7 +36,6 @@ test.beforeAll(() => {
 
 test("keeps the real panel open with the exact refusal reason and changes neither store nor media inventory", async () => {
   const golden = await readGolden()
-  const folder = await mkdtemp(join(tmpdir(), "live-page-submit-refusal-"))
   let pageServer: CountedServer | undefined
   let service: DeskService | undefined
   let loaded: ChromeWithExtension | undefined
@@ -49,12 +46,12 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
     service = await startDeskService()
     loaded = await launchChromeWithExtension(extension, golden.viewport.deviceScaleFactor)
     await seedAssignedSubmission(loaded.context, service.url)
-    before = await readServiceInventory(service.url)
+    before = await readServiceInventory(service)
     expect(before.ids).toHaveLength(1)
-    expect(before.mediaHashes).toHaveLength(2)
+    expect(before.media).toHaveLength(2)
     await configureDesk(loaded.context, loaded.extensionId, service.url)
 
-    const { page, worker, tabId } = await startFixturePage(loaded, pageServer.url)
+    const { page, worker, tabId } = await startFixturePage(loaded, pageServer)
     opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     const panel = opened.panel
     await page.bringToFront()
@@ -63,12 +60,12 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
     await worker.evaluate(() => {
       const original = chrome.tabs.captureVisibleTab.bind(chrome.tabs)
       const invalid = `data:image/png;base64,${btoa("not a png")}`
-      let pending = true
+      let captures = 0
       Object.defineProperty(chrome.tabs, "captureVisibleTab", {
         configurable: true,
         value: (...args: unknown[]) => {
-          if (pending) {
-            pending = false
+          captures += 1
+          if (captures === 2) {
             return Promise.resolve(invalid)
           }
           return original(...args)
@@ -80,6 +77,10 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
       .toBe("Jelölés rajzolása")
     await markElement(page, panel, "#cart-count", 1)
     await typeNote(panel, 0, golden.panel.note)
+    await markElement(page, panel, "#cart-count", 2)
+    const [valid, invalid] = await readMarks(panel)
+    expect(valid?.naturalWidth).toBeGreaterThan(0)
+    expect(invalid?.naturalWidth).toBe(0)
 
     await panel.enableNetwork()
     const responsePromise = panel.waitForResponse("/api/submissions/")
@@ -90,20 +91,27 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
     expect(raw).toStrictEqual({
       _tag: "SubmissionInputRefused",
       reason: "missing-or-invalid-screenshot",
-      message: "Missing or invalid screenshot for mark 1.",
+      message: refusalReason,
     })
     const body = decodeRefusal(response.body)
     expect(body.reason).toBe("missing-or-invalid-screenshot")
-    expect(body.message).toBe("Missing or invalid screenshot for mark 1.")
+    expect(body.message).toBe(refusalReason)
 
-    await expect.poll(() => panel.evaluate(`document.querySelector('[data-submit-status="error"]')?.textContent?.trim() ?? ""`))
+    await expect.poll(() => panel.evaluate(`document.querySelector('[data-submit-status="error"]')?.textContent ?? ""`))
       .toBe(refusalReason)
-    const displayed = await panel.evaluate(`document.querySelector('[data-submit-status="error"]')?.textContent?.trim() ?? ""`)
+    const displayed = await panel.evaluate(`document.querySelector('[data-submit-status="error"]')?.textContent ?? ""`)
     expect(displayed).toBe(refusalReason)
+    expect(displayed).toBe(body.message)
+    await expectTheme(panel, '[data-submit-status="error"]', {
+      "background-color": "var(--card)", color: "var(--destructive)",
+    })
+    await expectTheme(panel, '[data-submit-status="error"] [data-slot="alert-description"]', {
+      color: "color-mix(in oklab, var(--destructive) 90%, transparent)",
+    })
     expect(await panel.evaluate(`document.querySelectorAll('[data-submit-status="success"]').length`)).toBe(0)
     expect(await panel.evaluate(`document.querySelector('[data-slot="live-panel"]') !== null && document.visibilityState === "visible"`)).toBe(true)
     expect(await panel.evaluate(`document.body.innerText.includes("Beküldve")`)).toBe(false)
-    const after = await readServiceInventory(service.url)
+    const after = await readServiceInventory(service)
     expect(after).toStrictEqual(before)
 
     const panelSize = await panel.size()
@@ -115,10 +123,8 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
       filename: "live-send-error.png",
     })
   } finally {
-    await opened?.close()
-    await loaded?.close()
-    await service?.stop()
-    await pageServer?.close()
-    await rm(folder, { recursive: true, force: true })
+    const cleanup = await Promise.allSettled([opened?.close(), loaded?.close(), service?.stop(), pageServer?.close()])
+    const failures = cleanup.filter((result) => result.status === "rejected")
+    if (failures.length > 0) throw new AggregateError(failures.map((result): unknown => result.reason), "Cleanup failed")
   }
 })

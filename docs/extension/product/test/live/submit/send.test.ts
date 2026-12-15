@@ -29,18 +29,19 @@ it("posts the exact JSON body to the saved origin and decodes the stored submiss
   const [url, init] = fetchImpl.mock.calls[0] ?? []
   expect(url).toBe("http://127.0.0.1:4100/api/submissions/")
   expect(init?.method).toBe("POST")
+  expect(init?.redirect).toBe("error")
   expect(init?.headers).toStrictEqual({ "content-type": "application/json" })
   expect(init?.body).toBe(JSON.stringify(request))
 })
 
-it("shows the Hungarian missing-picture refusal and passes other refusal messages through", async () => {
+it("passes refusal messages through", async () => {
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
   const missing = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
       _tag: "SubmissionInputRefused",
       reason: "missing-or-invalid-screenshot",
-      message: "Missing or invalid screenshot for mark 2.",
+      message: "Hiányzó jelöléskép",
     }, { status: 400 }),
   ))
   expect(missing).toStrictEqual({ ok: false, message: "Hiányzó jelöléskép" })

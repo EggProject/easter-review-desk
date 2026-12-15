@@ -1,70 +1,25 @@
 import { Buffer } from "node:buffer"
-import { expect, type BrowserContext, type CDPSession, type Page, type Worker } from "@playwright/test"
-import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import { expect, type BrowserContext, type CDPSession, type Page } from "@playwright/test"
+import { Schema } from "effect"
 import type { Panel } from "./panel.ts"
+import { expectTheme } from "./theme.ts"
+export { startFixturePage } from "../live-page-marks/harness.ts"
 
-declare const chrome: {
-  tabs: {
-    query(query: { url?: string }): Promise<Array<{ id?: number }>>
-  }
-  scripting: {
-    getRegisteredContentScripts(): Promise<Array<{ id: string }>>
-  }
-}
-
-export interface PanelMark {
-  readonly id: string
-  readonly kind: string
-  readonly note: string
-  readonly image: boolean
-  readonly naturalWidth: number
-  readonly naturalHeight: number
-  readonly left: string
-  readonly top: string
-  readonly width: string
-  readonly height: string
-  readonly src: string
-}
-
-export async function workerFor(context: BrowserContext, extensionId: string): Promise<Worker> {
-  const url = `chrome-extension://${extensionId}/background.js`
-  const listed = context.serviceWorkers().find((worker) => worker.url() === url)
-  if (listed) return listed
-  return context.waitForEvent("serviceworker", { predicate: (worker) => worker.url() === url })
-}
-
-export async function tabIdFor(worker: Worker, url: string): Promise<number> {
-  const id = await worker.evaluate(async (address) => {
-    const [tab] = await chrome.tabs.query({ url: `${address}/index.html` })
-    return tab?.id
-  }, url)
-  if (id === undefined) throw new Error(`no tab for ${url}`)
-  return id
-}
-
-export async function waitForLiveContent(worker: Worker): Promise<void> {
-  await expect
-    .poll(() =>
-      worker.evaluate(async () => {
-        const scripts = await chrome.scripting.getRegisteredContentScripts()
-        return scripts.some((script) => script.id === "review-desk-live-content")
-      }),
-    )
-    .toBe(true)
-}
-
-export async function startFixturePage(
-  loaded: ChromeWithExtension,
-  serverUrl: string,
-): Promise<{ page: Page; worker: Worker; tabId: number }> {
-  const worker = await workerFor(loaded.context, loaded.extensionId)
-  await waitForLiveContent(worker)
-  const page = await loaded.context.newPage()
-  await page.goto(`${serverUrl}/index.html`)
-  await page.bringToFront()
-  const tabId = await tabIdFor(worker, serverUrl)
-  return { page, worker, tabId }
-}
+const panelMarks = Schema.Array(Schema.Struct({
+  id: Schema.String,
+  kind: Schema.String,
+  note: Schema.String,
+  image: Schema.Boolean,
+  naturalWidth: Schema.Number,
+  naturalHeight: Schema.Number,
+  left: Schema.String,
+  top: Schema.String,
+  width: Schema.String,
+  height: Schema.String,
+  src: Schema.String,
+}))
+const decodeMarks = Schema.decodeUnknownSync(panelMarks)
+const decodePoint = Schema.decodeUnknownSync(Schema.Struct({ x: Schema.Number, y: Schema.Number }))
 
 export async function configureDesk(context: BrowserContext, extensionId: string, deskUrl: string): Promise<void> {
   const options = await context.newPage()
@@ -80,8 +35,8 @@ export async function configureDesk(context: BrowserContext, extensionId: string
   }
 }
 
-export async function readMarks(panel: Panel): Promise<PanelMark[]> {
-  return panel.evaluate<PanelMark[]>(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
+export async function readMarks(panel: Panel): Promise<typeof panelMarks.Type> {
+  return decodeMarks(await panel.evaluate(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
     const picture = card.querySelector("img")
     const overlay = card.querySelector('[aria-hidden="true"]')
     const note = card.querySelector("textarea")
@@ -98,7 +53,7 @@ export async function readMarks(panel: Panel): Promise<PanelMark[]> {
       height: overlay?.style.height ?? "",
       src: picture?.src ?? "",
     }
-  })`)
+  })`))
 }
 
 const heldPageSessions = new WeakMap<Page, CDPSession>()
@@ -112,6 +67,7 @@ export async function captureEmulatedPage(page: Page): Promise<Buffer> {
     captureBeyondViewport: true,
     clip: { x: 0, y: 0, width: view.width, height: view.height, scale: 1 },
   })
+  await session.detach()
   return Buffer.from(shot.data, "base64")
 }
 
@@ -212,17 +168,26 @@ export async function typeNote(panel: Panel, index: number, text: string): Promi
 
 export async function chooseTarget(panel: Panel, label: string, option: string): Promise<void> {
   const triggerId = label === "Munkamenet" ? "session-select" : "issue-select"
+  const popup = '[data-slot="select-content"][data-open]'
+  const options = `${popup} [role="option"]`
+  await expectTheme(panel, `#${triggerId}`, { "border-top-color": "var(--input)" })
   await panel.clickSelector(`#${triggerId}`)
-  const optionText = async () => panel.evaluate<string[]>(`[...document.querySelectorAll('[role="option"]')].map((item) => item.textContent?.trim() ?? "")`)
+  const optionText = () => panel.evaluate(`[...document.querySelectorAll(${JSON.stringify(options)})].map((item) => item.textContent?.trim() ?? "")`)
   await expect.poll(optionText).toContain(option)
-  expect(await optionText()).toContain(option)
-  const point = await panel.evaluate<{ x: number; y: number }>(`(async () => {
+  await expectTheme(panel, popup, {
+    "background-color": "var(--popover)", color: "var(--popover-foreground)",
+  })
+  const point = decodePoint(await panel.evaluate(`(async () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    const target = [...document.querySelectorAll('[role="option"]')].find((item) => item.textContent?.trim() === ${JSON.stringify(option)})
+    const target = [...document.querySelectorAll(${JSON.stringify(options)})].find((item) => item.textContent?.trim() === ${JSON.stringify(option)})
     if (!(target instanceof HTMLElement)) throw new Error("option not found")
     const box = target.getBoundingClientRect()
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-  })()`)
+  })()`))
+  await panel.movePoint(point.x, point.y)
+  await expectTheme(panel, `${options}:focus`, {
+    "background-color": "var(--accent)", color: "var(--accent-foreground)",
+  })
   await panel.clickPoint(point.x, point.y)
   await expect.poll(() => panel.evaluate(`document.querySelector(${JSON.stringify(`#${triggerId}`)})?.textContent?.trim() ?? ""`))
     .toBe(option)

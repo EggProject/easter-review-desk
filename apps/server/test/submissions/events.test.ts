@@ -50,7 +50,7 @@ it.effect("streams one committed event per creation, assignment and reassignment
     }), 400, {
       _tag: "SubmissionInputRefused",
       reason: "missing-or-invalid-screenshot",
-      message: "Missing or invalid screenshot for mark 2.",
+      message: "Hiányzó jelöléskép",
     })
     for (const marks of [[], [{ note: "Missing picture" }]]) {
       expect((yield* write(request, "POST", "", { ...sample, marks })).status).toBe(400)
