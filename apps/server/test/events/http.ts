@@ -1,5 +1,6 @@
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { SubmissionsGroup } from "@easter-review-desk-mcp/contract/http/submissions/group"
 import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi } from "effect/http-api"
@@ -8,6 +9,7 @@ import { LiveEvents } from "../../src/events/live.ts"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
 import { postCommitHandlers } from "../../src/http/events/post-commit.ts"
 import { eventHandlers } from "../../src/http/events/stream.ts"
+import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
 import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
@@ -16,11 +18,13 @@ import { migrate } from "../../src/storage/migrator.ts"
 import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
 import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
-const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup)
-const routes = deskRoutes(api).pipe(Layer.provide([eventHandlers, postCommitHandlers]))
+const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup, SubmissionsGroup)
 
 export const openEventHttp = Effect.gen(function* () {
   yield* migrate([tasksMigration, submissionsMigration])
+  const routes = deskRoutes(api).pipe(Layer.provide([
+    eventHandlers, postCommitHandlers, submissionHandlers(yield* IntakeFolder),
+  ]))
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
   >()
