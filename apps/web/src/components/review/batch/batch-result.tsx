@@ -27,6 +27,7 @@ type CloseTarget = {
   state: DeskState
   openScreen: (screen: Screen, before?: () => void) => void
   onFinish: (decision: Decision) => void
+  acceptRemaining: (frames: Frame[]) => void
 }
 
 const pendingCloses = new Set<string>()
@@ -66,15 +67,28 @@ export function BatchDecision({
 }) {
   const { state, applyDecision } = useDesk()
   const { state: guardState, openScreen } = useLeaveGuard()
-  const closing = useSyncExternalStore(
+  const busy = useSyncExternalStore(
     subscribeClose,
     () => pendingCloses.has(review.id)
   )
-  const busy = closing
   const { open, ok, change } = batchProgress(review)
 
-  const targetRef = useRef<CloseTarget>({ state, openScreen, onFinish })
-  targetRef.current = { state, openScreen, onFinish }
+  const targetRef = useRef<CloseTarget>({
+    state,
+    openScreen,
+    onFinish,
+    acceptRemaining: onAcceptRemaining,
+  })
+  targetRef.current = {
+    state,
+    openScreen,
+    onFinish,
+    acceptRemaining: onAcceptRemaining,
+  }
+
+  function applySavedFrames(frames: Frame[]) {
+    activeCloseTargets.get(review.id)?.current.acceptRemaining(frames)
+  }
 
   useEffect(() => {
     activeCloseTargets.set(review.id, targetRef)
@@ -105,9 +119,9 @@ export function BatchDecision({
         const path = `/api/reviews/${encodeURIComponent(review.id)}/frames/${encodeURIComponent(frame.id)}`
         updated.push(decodeFrame(await write(path, "PATCH", "decision", payload)))
       }
-      onAcceptRemaining(updated)
+      applySavedFrames(updated)
     } catch (error: unknown) {
-      if (updated.length > 0) onAcceptRemaining(updated)
+      if (updated.length > 0) applySavedFrames(updated)
       toast.add({
         title: "Nem sikerült menteni",
         description: error instanceof Error ? error.message : String(error),
@@ -140,8 +154,6 @@ export function BatchDecision({
       if (!response.ok) throw await refusalError("decision", response)
       const body: unknown = await response.json()
       const decision = decodeDecision(body)
-      pendingCloses.delete(review.id)
-      notifyCloseListeners()
       applyDecision(decision)
       toast.add({
         title: "Döntés rögzítve",

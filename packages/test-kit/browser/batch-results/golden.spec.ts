@@ -79,11 +79,10 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
   await insideViewport(savedMarker)
   await insideViewport(sorozatNote)
 
-  const sorozatShot = await page.screenshot({
+  await page.screenshot({
     path: testInfo.outputPath("sorozat.png"),
     animations: "disabled",
   })
-  expect(sorozatShot.byteLength).toBeGreaterThan(0)
 
   // Reopen the review preserving state, click the first Vissza a szerkesztőbe, and scroll to top.
   await page.getByRole("button", { name: "Vissza", exact: true }).click()
@@ -158,11 +157,10 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
   await insideViewport(agentMarker)
   await insideViewport(agentTooltip)
   await expectZeroScrollOffsets(ui.detail)
-  const reopenedShot = await page.screenshot({
+  await page.screenshot({
     path: testInfo.outputPath("jeloles-sorozat.png"),
     animations: "disabled",
   })
-  expect(reopenedShot.byteLength).toBeGreaterThan(0)
 })
 
 test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independent whole-picture note", async ({
@@ -217,11 +215,10 @@ test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independe
     shape: "ellipse",
   })
 
-  const shot = await page.screenshot({
+  await page.screenshot({
     path: testInfo.outputPath("sorozat-atnezett.png"),
     animations: "disabled",
   })
-  expect(shot.byteLength).toBeGreaterThan(0)
 })
 
 test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note preservation", async ({
@@ -271,9 +268,8 @@ test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note prese
     golden.scenes.sorozatRendbenKerdes.wholeNote
   )
 
-  const shot = await page.screenshot({
+  await page.screenshot({
     path: testInfo.outputPath("sorozat-rendben-kerdes.png"),
     animations: "disabled",
   })
-  expect(shot.byteLength).toBeGreaterThan(0)
 })

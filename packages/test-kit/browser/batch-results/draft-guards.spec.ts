@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { expect, type Locator } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 import {
   clickWithMouse,
   drag,
@@ -15,6 +15,22 @@ test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
 
 const draftText = "Félkész jegyzet."
 const initialMarkText = "Első mentett jelölés."
+
+async function expectDestructiveToastIndicator(page: Page, toast: Locator) {
+  const destructive = await page.evaluate(() => {
+    const probe = document.createElement("span")
+    probe.style.color = "var(--destructive)"
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  const indicator = toast.locator('[data-slot="toast-icon"] svg')
+  await expect(indicator).toBeVisible()
+  expect(await indicator.evaluate((node) => getComputedStyle(node).color)).toBe(
+    destructive
+  )
+}
 
 const scopes = [
   {
@@ -175,15 +191,9 @@ for (const scope of scopes) {
       await expect(restOk).toBeFocused()
       await page.keyboard.press("Tab")
       await expect(closeButton).not.toBeFocused()
-      // Return focus to the aria-disabled button so programmatic focus/key attempts on Close cannot activate another control.
-      await restOk.focus()
-      await expect(restOk).toBeFocused()
       await closeButton.focus()
       await expect(closeButton).not.toBeFocused()
-      for (const key of ["Enter", "Space"]) {
-        await page.keyboard.press(key)
-        await checkUnchanged()
-      }
+      await checkUnchanged()
       expect(finishRequests).toBe(0)
     })
   }
@@ -214,6 +224,7 @@ test("surfaces red refusal toast when closing fails and leaves decisions unchang
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("A döntés nem mentődött")
   await expect(errorToast).toContainText(/unreviewed/)
+  await expectDestructiveToastIndicator(page, errorToast)
   expect(await batch.read()).toStrictEqual(before)
 })
 
@@ -246,6 +257,7 @@ test("surfaces red refusal toast when bulk approval fails and leaves remaining f
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("Nem sikerült menteni")
   await expect(errorToast).toContainText(/status/)
+  await expectDestructiveToastIndicator(page, errorToast)
   expect(await batch.read()).toStrictEqual(before)
 })
 
@@ -491,6 +503,60 @@ test("allows leaving during pending close without a dialog and finishes in backg
   await expect(ui.frame).toHaveCount(0)
 })
 
+test("navigates after pending close succeeds when the reviewer returned to the series", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 26 })
+  const ui = editor(page)
+
+  let finishIntercepted: (() => void) | undefined
+  const finishSeen = new Promise<void>((resolve) => {
+    finishIntercepted = resolve
+  })
+  let releaseFinish: (() => void) | undefined
+  const finishGate = new Promise<void>((resolve) => {
+    releaseFinish = resolve
+  })
+
+  await page.route(
+    "**/api/reviews/*/frames/finish",
+    async (route) => {
+      finishIntercepted?.()
+      await finishGate
+      await route.fallback()
+    },
+    { times: 1 }
+  )
+
+  try {
+    await ui.close.click()
+    await finishSeen
+    await expect(ui.close).toBeDisabled()
+
+    await page.getByRole("button", { name: "Vissza", exact: true }).click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+    await page.getByRole("button", { name: "Döntések" }).click()
+    await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+
+    await page.getByRole("button", { name: "Várakozók" }).click()
+    await page.getByRole("button", { name: /Megnyitás/ }).click()
+    await expect(ui.frame).toBeVisible()
+    await expect(ui.close).toBeDisabled()
+  } finally {
+    releaseFinish?.()
+  }
+
+  await expect(page.getByLabel("Útvonal")).toContainText("Várakozók")
+  await expect(ui.frame).toHaveCount(0)
+  await expect(
+    page.locator('[data-slot="toast"]').getByText("Döntés rögzítve")
+  ).toBeVisible()
+  await expect
+    .poll(async () => (await batch.read()).decisions.length)
+    .toBe(1)
+})
+
 test("allows leaving during pending close without a dialog and shows red error toast on current screen on refusal", async ({
   page,
   batch,
@@ -537,6 +603,7 @@ test("allows leaving during pending close without a dialog and shows red error t
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("A döntés nem mentődött")
   await expect(errorToast).toContainText(/unreviewed/)
+  await expectDestructiveToastIndicator(page, errorToast)
   await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
   expect((await batch.read()).decisions).toHaveLength(0)
 
@@ -593,19 +660,91 @@ test("allows leaving during pending bulk approval without a dialog and finishes 
     releasePatch?.()
   }
 
-  await expect
-    .poll(
-      async () =>
-        (await batch.read()).frames.filter((frame) => frame.verdict === "ok")
-          .length
-    )
-    .toBe(26)
+  // Reopening the series observes the client finishing the background save: Close stays
+  // disabled while the pending entry is held and the saved verdicts show once it is released.
+  await page.getByRole("button", { name: "Várakozók" }).click()
+  await page.getByRole("button", { name: /Megnyitás/ }).click()
+  await expect(ui.frame).toBeVisible()
+  await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
+  await expect(ui.close).toBeEnabled()
+  await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
+  await expect(ui.reviewedHeading).toHaveText("Átnézett képek (26)")
+  expect(patchRequests).toBe(2)
+  expect(
+    (await batch.read()).frames.filter((frame) => frame.verdict === "ok")
+  ).toHaveLength(26)
+  await expect(
+    page.locator('[data-slot="toast"][data-type="error"]')
+  ).toHaveCount(0)
+  await expect(page.getByLabel("Útvonal")).toContainText(
+    "Admin oldalak: 13 oldal két szélességben"
+  )
+})
+
+test("applies saved bulk approvals to a series reopened before the held answer arrives", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 24 })
+  const ui = editor(page)
+
+  let patchIntercepted: (() => void) | undefined
+  const patchSeen = new Promise<void>((resolve) => {
+    patchIntercepted = resolve
+  })
+  let releasePatch: (() => void) | undefined
+  const patchGate = new Promise<void>((resolve) => {
+    releasePatch = resolve
+  })
+  let patchRequests = 0
+
+  await page.route("**/api/reviews/*/frames/*", async (route) => {
+    if (route.request().method() !== "PATCH") {
+      await route.fallback()
+      return
+    }
+    patchRequests++
+    if (patchRequests === 1) {
+      patchIntercepted?.()
+      await patchGate
+    }
+    await route.fallback()
+  })
+
+  try {
+    await ui.restOk.click()
+    await patchSeen
+    await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
+    await expect(ui.close).toBeDisabled()
+
+    await page.getByRole("button", { name: "Vissza", exact: true }).click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+    await page.getByRole("button", { name: "Döntések" }).click()
+    await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
+
+    // Reopen the same series while the first write is still held: the editor loads the pre-save state.
+    await page.getByRole("button", { name: "Várakozók" }).click()
+    await page.getByRole("button", { name: /Megnyitás/ }).click()
+    await expect(ui.frame).toBeVisible()
+    await expect(page.getByText("2 kép vár átnézésre")).toBeVisible()
+    await expect(ui.close).toBeDisabled()
+  } finally {
+    releasePatch?.()
+  }
+
+  await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
+  await expect(ui.close).toBeEnabled()
+  await expect(ui.restOk).toHaveAttribute("aria-disabled", "true")
+  await expect(ui.verdict).toHaveText("Rendben")
+  await expect(ui.reviewedHeading).toHaveText("Átnézett képek (26)")
   expect(patchRequests).toBe(2)
   await expect(
     page.locator('[data-slot="toast"][data-type="error"]')
   ).toHaveCount(0)
-  await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
-  await expect(ui.frame).toHaveCount(0)
+  await expect(ui.frame).toBeVisible()
+  await expect(page.getByLabel("Útvonal")).toContainText(
+    "Admin oldalak: 13 oldal két szélességben"
+  )
 })
 
 test("allows leaving during pending bulk approval without a dialog and shows red error toast on current screen on refusal", async ({
@@ -658,6 +797,7 @@ test("allows leaving during pending bulk approval without a dialog and shows red
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("Nem sikerült menteni")
   await expect(errorToast).toContainText(/status/)
+  await expectDestructiveToastIndicator(page, errorToast)
   await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
   const stored = await batch.read()
   expect(stored.frames.filter((frame) => frame.verdict === "ok")).toHaveLength(

@@ -281,7 +281,6 @@ function BatchLayout({
   )
   const detail = (
     <ScrollArea
-      data-batch-editor
       className={cn(
         "min-w-0",
         columns && "h-full",
