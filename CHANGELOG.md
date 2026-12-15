@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.32.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.31.1...v0.32.0) (2026-12-15)
+
+
+### Features
+
+* **extension:** send live page marks to the configured desk ([#65](https://github.com/EggProject/easter-review-desk-mcp/issues/65)) ([cfdc99d](https://github.com/EggProject/easter-review-desk-mcp/commit/cfdc99d274c678add06061aa628c22e92ef8f4e8))
+
+
+### Bug Fixes
+
+* **extension:** compare copied styles, test an unreadable answer ([#65](https://github.com/EggProject/easter-review-desk-mcp/issues/65)) ([f67915d](https://github.com/EggProject/easter-review-desk-mcp/commit/f67915d4af85da22bb44b9fd96bbbdd7ff05bd10))
+* **extension:** empty the panel after a send, follow live choices ([#65](https://github.com/EggProject/easter-review-desk-mcp/issues/65)) ([58cc5b9](https://github.com/EggProject/easter-review-desk-mcp/commit/58cc5b99b3182c5e262527045d4007b75d4f6f85))
+* **extension:** reset targets with the draft, reconnect choices ([#65](https://github.com/EggProject/easter-review-desk-mcp/issues/65)) ([c060234](https://github.com/EggProject/easter-review-desk-mcp/commit/c06023422a9b5e6bd501ff336835c392b5e88b23))
+* **extension:** send only what the reviewer marked, and prove it ([#65](https://github.com/EggProject/easter-review-desk-mcp/issues/65)) ([2b29a35](https://github.com/EggProject/easter-review-desk-mcp/commit/2b29a35c9cf4a7c7e07b7ef52ed53e9e0b447dc3))
+
 ## [0.31.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.31.0...v0.31.1) (2026-12-15)
 
 
