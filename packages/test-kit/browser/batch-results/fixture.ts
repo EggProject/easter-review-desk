@@ -12,6 +12,7 @@ import {
   type Page,
 } from "@playwright/test"
 import { Schema } from "effect"
+import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import { Batch } from "@easter-review-desk-mcp/contract/domain/review"
 import { startService } from "../../src/browser/service.ts"
 
@@ -23,43 +24,12 @@ const uploadResponse = Schema.decodeUnknownSync(
 )
 const storedState = Schema.decodeUnknownSync(
   Schema.Struct({
-    status: Schema.String,
-    frames: Schema.Array(
-      Schema.Struct({
-        id: Schema.String,
-        page: Schema.String,
-        shot: Schema.Struct({
-          src: Schema.String,
-          width: Schema.Number,
-        }),
-        verdict: Schema.optional(Schema.String),
-        note: Schema.optional(Schema.String),
-      })
-    ),
-    markers: Schema.Array(
-      Schema.Struct({
-        id: Schema.String,
-        n: Schema.Number,
-        frameId: Schema.String,
-        author: Schema.String,
-        note: Schema.String,
-        x: Schema.Number,
-        y: Schema.Number,
-        w: Schema.Number,
-        h: Schema.Number,
-        color: Schema.optional(Schema.String),
-        shape: Schema.optional(Schema.String),
-      })
-    ),
-    decisions: Schema.Array(
-      Schema.Struct({
-        id: Schema.String,
-        reviewId: Schema.String,
-        outcome: Schema.String,
-        optionLabel: Schema.String,
-        note: Schema.String,
-      })
-    ),
+    status: Batch.fields.status,
+    rounds: Batch.fields.rounds,
+    comments: Batch.fields.comments,
+    frames: Batch.fields.frames,
+    markers: Batch.fields.markers,
+    decisions: Schema.Array(Decision),
   })
 )
 
@@ -99,15 +69,6 @@ const SnapshotBatch = Schema.Struct({
 
 const decodeSnapshot = Schema.decodeUnknownSync(SnapshotBatch)
 
-const FixtureReviewState = Schema.Struct({
-  status: Batch.fields.status,
-  rounds: Batch.fields.rounds,
-  comments: Batch.fields.comments,
-  frames: Batch.fields.frames,
-  markers: Batch.fields.markers,
-  decisions: Schema.Array(Schema.Struct({ id: Schema.String })),
-})
-const decodeFixtureReviewState = Schema.decodeUnknownSync(FixtureReviewState)
 const decodeBatch = Schema.decodeUnknownSync(Batch)
 
 interface BatchFrameMeta {
@@ -286,35 +247,54 @@ async function createBatch(
   bundle: BatchSeedBundle
 ) {
   const id = await uploadBatch(request, url, bundle)
+  const read = async () => {
+    const response = await request.get(
+      `${url}/fixture/state/${encodeURIComponent(id)}`
+    )
+    expect(response.ok()).toBe(true)
+    return storedState(await response.json())
+  }
+  function toReview(stored: ReturnType<typeof storedState>) {
+    const decision = stored.decisions.at(-1)
+    return decodeBatch({
+      id,
+      kind: "batch",
+      status: stored.status,
+      frames: stored.frames,
+      markers: stored.markers,
+      rounds: stored.rounds,
+      comments: stored.comments,
+      ...(decision === undefined ? {} : { decisionId: decision.id }),
+      title: "Admin oldalak: 13 oldal két szélességben",
+      question:
+        "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
+      issueKey: "SHOP-104",
+      sessionId: "s-w22",
+      page: "Admin oldalak",
+      tags: ["admin", "képcsoport"],
+      options: [],
+      createdAt: "2026-12-11T15:30:00.000Z",
+    })
+  }
   return {
     id,
     apiUrl: url,
-    review: async () => {
-      const response = await request.get(
-        `${url}/fixture/state/${encodeURIComponent(id)}`
-      )
-      expect(response.ok()).toBe(true)
-      const stored = decodeFixtureReviewState(await response.json())
-      const decision = stored.decisions.at(-1)
-      return decodeBatch({
-        id,
-        kind: "batch",
-        status: stored.status,
-        frames: stored.frames,
-        markers: stored.markers,
-        rounds: stored.rounds,
-        comments: stored.comments,
-        ...(decision === undefined ? {} : { decisionId: decision.id }),
-        title: "Admin oldalak: 13 oldal két szélességben",
-        question:
-          "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
-        issueKey: "SHOP-104",
-        sessionId: "s-w22",
-        page: "Admin oldalak",
-        tags: ["admin", "képcsoport"],
-        options: [],
-        createdAt: "2026-12-11T15:30:00.000Z",
+    review: async () => toReview(await read()),
+    read,
+    reconnect: async () => {
+      const stored = await read()
+      const response = await request.post(`${webUrl}/event-feed/desk`, {
+        data: {
+          reviews: [toReview(stored)],
+          decisions: stored.decisions,
+          submissions: [],
+          sessions: [],
+          issues: [],
+        },
       })
+      expect(response.ok(), await response.text()).toBe(true)
+      const dropped = await request.post(`${webUrl}/event-feed/drop`)
+      expect(dropped.ok(), await dropped.text()).toBe(true)
     },
     publish: async (event: unknown) => {
       const response = await request.post(`${webUrl}/event-feed/publish`, {
@@ -350,13 +330,6 @@ async function createBatch(
       await page.waitForSelector("[data-batch-detail] [data-frame-id]", {
         timeout: 15000,
       })
-    },
-    read: async () => {
-      const response = await request.get(
-        `${url}/fixture/state/${encodeURIComponent(id)}`
-      )
-      expect(response.ok()).toBe(true)
-      return storedState(await response.json())
     },
   }
 }

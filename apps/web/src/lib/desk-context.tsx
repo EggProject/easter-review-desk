@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { Comment } from "@easter-review-desk-mcp/contract/domain/review"
 import { reduceDesk } from "./desk-reducer"
@@ -22,8 +23,13 @@ export function DeskProvider({
   initialState: DeskState
 }) {
   const [state, setState] = useState(initialState)
-  useEffect(() => subscribeDesk((event) => {
-    setState((current) => reduceDesk(current, event))
+  useEffect(() => subscribeDesk((event, reconnected) => {
+    const applyEvent = () => {
+      setState((current) => reduceDesk(current, event))
+    }
+    // The series controls must see the snapshot before their pending locks are released.
+    if (reconnected) flushSync(applyEvent)
+    else applyEvent()
   }), [])
   function openScreen(screen: Screen, onOpen?: () => void) {
     setState((current) => ({ ...current, screen }))

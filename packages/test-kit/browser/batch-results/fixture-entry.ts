@@ -30,6 +30,7 @@ const StoredPayload = Schema.Struct({
 const decodeStored = Schema.decodeUnknownSync(StoredPayload)
 
 document.documentElement.dataset.fixtureFrameWrites = "0"
+document.documentElement.dataset.fixtureFinishAnswers = "0"
 const browserFetch = window.fetch.bind(window)
 window.fetch = async (input, init) => {
   const response = await browserFetch(input, init)
@@ -39,18 +40,21 @@ window.fetch = async (input, init) => {
       : input instanceof URL
         ? input.href
         : input.url
-  if (
-    init?.method !== "PATCH" ||
-    !new URL(url, location.href).pathname.includes("/frames/")
-  )
-    return response
+  const pathname = new URL(url, location.href).pathname
+  let counter: "fixtureFrameWrites" | "fixtureFinishAnswers" | undefined
+  if (init?.method === "PATCH" && pathname.includes("/frames/")) {
+    counter = "fixtureFrameWrites"
+  }
+  if (init?.method === "POST" && pathname.endsWith("/frames/finish")) {
+    counter = "fixtureFinishAnswers"
+  }
+  if (!counter) return response
+  const key = counter
   const read = response.json.bind(response)
   response.json = async () => {
     const body = await read()
-    const root = document.documentElement
-    root.dataset.fixtureFrameWrites = String(
-      Number(root.dataset.fixtureFrameWrites ?? "0") + 1
-    )
+    const { dataset } = document.documentElement
+    dataset[key] = String(Number(dataset[key] ?? "0") + 1)
     return body
   }
   return response

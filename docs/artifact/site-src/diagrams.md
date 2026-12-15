@@ -100,6 +100,10 @@ flowchart TD
     F -->|nem| H["Lezárás gomb"]
     G --> H
     H --> I(["Egy döntés születik: hány rendben, hány változtatás, a megjegyzéseiddel"])
+    G -->|válasz előtt friss állapotkép érkezik újracsatlakozáskor| J["Piros értesítés, a sorozat műveletei újra elérhetők"]
+    H -->|válasz előtt friss állapotkép érkezik újracsatlakozáskor| J
+    J -->|a döntés szerepel az állapotképben| I
+    J -->|a sorozat nyitott| F
 ```
 
 ## tool-send

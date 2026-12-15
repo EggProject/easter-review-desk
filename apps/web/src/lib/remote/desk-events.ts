@@ -1,8 +1,18 @@
 import { decodeLiveEvent } from "../snapshot-stream"
 import type { DeskEvent } from "../types"
 
-export function subscribeDesk(onEvent: (event: DeskEvent) => void): () => void {
+const reconnectListeners = new Set<() => void>()
+
+export function subscribeReconnectSnapshots(listener: () => void): () => void {
+  reconnectListeners.add(listener)
+  return () => {
+    reconnectListeners.delete(listener)
+  }
+}
+
+export function subscribeDesk(onEvent: (event: DeskEvent, reconnected: boolean) => void): () => void {
   let source: EventSource | undefined
+  let hasReceivedSnapshot = false
   function disconnect() {
     source?.close()
     source = undefined
@@ -18,8 +28,18 @@ export function subscribeDesk(onEvent: (event: DeskEvent) => void): () => void {
       if (source !== stream) return
       try {
         const event = decodeLiveEvent(data)
-        if (event.kind === "snapshot") hasSnapshot = true
-        if (hasSnapshot) onEvent(event)
+        const startsConnection = event.kind === "snapshot" && !hasSnapshot
+        const reconnected = startsConnection && hasReceivedSnapshot
+        if (startsConnection) {
+          hasSnapshot = true
+          hasReceivedSnapshot = true
+        }
+        if (hasSnapshot) onEvent(event, reconnected)
+        if (reconnected) {
+          reconnectListeners.forEach((listener) => {
+            listener()
+          })
+        }
       } catch (error) {
         console.error("Could not read the Review Desk event", error)
       }

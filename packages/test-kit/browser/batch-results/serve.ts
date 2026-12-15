@@ -97,6 +97,7 @@ const server = Bun.serve({
         start(current) {
           controller = current
           streams.add(current)
+          current.enqueue(encoder.encode("retry: 100\n\n"))
           if (deskState !== undefined) {
             current.enqueue(encodeEvent({ kind: "snapshot", state: deskState }))
           }
@@ -117,6 +118,18 @@ const server = Bun.serve({
     if (url.pathname === "/event-feed/publish" && request.method === "POST") {
       const event: unknown = await request.json()
       broadcast(event)
+      return new Response(null, { status: 204 })
+    }
+    if (url.pathname === "/event-feed/drop" && request.method === "POST") {
+      if (streams.size === 0) return new Response("No active event stream", { status: 409 })
+      for (const controller of [...streams]) {
+        try {
+          controller.close()
+        } catch {
+          streams.delete(controller)
+        }
+      }
+      streams.clear()
       return new Response(null, { status: 204 })
     }
     const relative =

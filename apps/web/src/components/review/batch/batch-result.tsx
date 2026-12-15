@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { batchProgress, type BatchReview } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
+import { subscribeReconnectSnapshots } from "@/lib/remote/desk-events"
 import type { Screen } from "@/lib/types"
 import { BatchProgress } from "./batch-parts"
 import { DecidedFrames } from "./decided-frames"
@@ -29,9 +30,33 @@ type CloseTarget = {
   acceptRemaining: (frames: Frame[]) => void
 }
 
-const pendingCloses = new Set<string>()
+const pendingCloses = new Map<string, symbol>()
 const closeListeners = new Set<() => void>()
 const activeCloseTargets = new Map<string, RefObject<CloseTarget | null>>()
+
+function beginPending(reviewId: string) {
+  const request = Symbol()
+  const isCurrent = () => pendingCloses.get(reviewId) === request
+
+  function release() {
+    unsubscribe()
+    if (!isCurrent()) return
+    pendingCloses.delete(reviewId)
+    notifyCloseListeners()
+  }
+
+  const unsubscribe = subscribeReconnectSnapshots(() => {
+    release()
+    toast.add({
+      title: "Nem érkezett válasz",
+      description: "A kérés válasza nem érkezett meg, a sorozat a friss állapotot mutatja.",
+      type: "error",
+    })
+  })
+  pendingCloses.set(reviewId, request)
+  notifyCloseListeners()
+  return { isCurrent, release }
+}
 
 /** Keeps the pending close target reachable while its series screen is mounted. */
 export function useCloseTarget(reviewId: string, target: CloseTarget | null) {
@@ -101,17 +126,23 @@ export function BatchDecision({
     if (pendingCloses.has(review.id) || guardState !== "free") return
     const remaining = review.frames.filter((frame) => !frame.verdict)
     if (!remaining.length) return
-    pendingCloses.add(review.id)
-    notifyCloseListeners()
+    const pending = beginPending(review.id)
     const updated: Frame[] = []
     try {
       const payload: BatchResultRequest = { verdict: "ok" }
       for (const frame of remaining) {
         const path = `/api/reviews/${encodeURIComponent(review.id)}/frames/${encodeURIComponent(frame.id)}`
-        updated.push(decodeFrame(await write(path, "PATCH", "decision", payload)))
+        const saved = decodeFrame(await write(path, "PATCH", "decision", payload))
+        if (!pending.isCurrent()) {
+          // The snapshot already accounts for writes acknowledged before the reconnect.
+          applySavedFrames([saved])
+          return
+        }
+        updated.push(saved)
       }
       applySavedFrames(updated)
     } catch (error: unknown) {
+      if (!pending.isCurrent()) return
       if (updated.length > 0) applySavedFrames(updated)
       toast.add({
         title: "Nem sikerült menteni",
@@ -119,9 +150,7 @@ export function BatchDecision({
         type: "error",
       })
     } finally {
-      if (pendingCloses.delete(review.id)) {
-        notifyCloseListeners()
-      }
+      pending.release()
     }
   }
 
@@ -132,8 +161,7 @@ export function BatchDecision({
       guardState !== "free"
     )
       return
-    pendingCloses.add(review.id)
-    notifyCloseListeners()
+    const pending = beginPending(review.id)
     // The decision event can arrive before the answer and remove this series from the waiting order.
     const destination = screenAfterDecision(state, review.id)
     try {
@@ -144,6 +172,7 @@ export function BatchDecision({
           "decision"
         )
       )
+      if (!pending.isCurrent()) return
       applyDecision(decision)
       toast.add({
         title: "Döntés rögzítve",
@@ -157,15 +186,14 @@ export function BatchDecision({
       }
     } catch (error: unknown) {
       console.error("Could not record the decision", error)
+      if (!pending.isCurrent()) return
       toast.add({
         title: "A döntés nem mentődött",
         description: error instanceof Error ? error.message : String(error),
         type: "error",
       })
     } finally {
-      if (pendingCloses.delete(review.id)) {
-        notifyCloseListeners()
-      }
+      pending.release()
     }
   }
 

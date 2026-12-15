@@ -1923,7 +1923,11 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     F --&gt;|igen, de a többi jó| G["A többi rendben gomb"]
     F --&gt;|nem| H["Lezárás gomb"]
     G --&gt; H
-    H --&gt; I(["Egy döntés születik: hány rendben, hány változtatás, a megjegyzéseiddel"])</pre></div>
+    H --&gt; I(["Egy döntés születik: hány rendben, hány változtatás, a megjegyzéseiddel"])
+    G --&gt;|válasz előtt friss állapotkép érkezik újracsatlakozáskor| J["Piros értesítés, a sorozat műveletei újra elérhetők"]
+    H --&gt;|válasz előtt friss állapotkép érkezik újracsatlakozáskor| J
+    J --&gt;|a döntés szerepel az állapotképben| I
+    J --&gt;|a sorozat nyitott| F</pre></div>
 <p><strong>User story.</strong> A 22-es munkás 13 admin oldalt küld két szélességen, egy tételben.</p>
 <ol>
   <li>Megnyitod a sorozatot. Az át nem nézett képek balra egy oszlopban állnak, mindegyik fölött az oldal neve és a szélesség.</li>
@@ -1934,6 +1938,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li><strong>A munkás ezt kapja:</strong> egy választ a 26 képre, benne azt az egyet, amelyen dolgoznia kell.</li>
 </ol>
 <p><strong>A lezárás a felület saját hívása.</strong> A „Lezárás” gomb a sorozatra indítja a saját <code>finishBatch</code> hívást (<code>POST /api/reviews/:reviewId/frames/finish</code>), és ez a hívás adja vissza az egyetlen döntést. A szerver számolja ki az eredményt: ha bármelyik kép változtatást kér, „elfogadva változtatással”, ha egy sem, „elfogadva”. A közönséges döntő hívás a sorozatot elutasítja. Amíg a körben bármelyik képnek nincs ítélete, a lezárás elutasítva jelez vissza (<code>unreviewed</code>). <span class="src decided">döntötted</span></p>
+<p><strong>Újracsatlakozás válaszra várva.</strong> Ha az „A többi rendben” vagy a „Lezárás” válasza még úton van, az élő kapcsolat újracsatlakozásakor érkező friss állapotkép feloldja a sorozat műveleteit, és piros értesítés jelzi, hogy a válasz nem érkezett meg. A sorozat az állapotképet követi: ha szerepel benne a döntés, a lezárt eredményt látod, egyébként folytathatod az átnézést. A késői válasz nem vált képernyőt, nem küld új értesítést, és nem írja felül az újabb állapotot. <span class="src decided">döntötted</span></p>
 <p><strong>Ha egy megjelölt képre mégis „Rendben” jelzést adsz,</strong> a felület előbb megkérdezi: „Törlöd a kép megjegyzését és 1 jelölését?”. A „Törlöm” gombbal a megjegyzés és a saját jelöléseid törlődnek, és a kép „Rendben” lesz. A „Mégse” gombbal minden marad. Az agent jelölései mindkét esetben megmaradnak. <span class="src decided">döntötted</span> <span class="src measured">mértük</span></p>
 
 <h2>5. HTML tétel megnyitása</h2>
