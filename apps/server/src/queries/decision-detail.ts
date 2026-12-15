@@ -38,18 +38,18 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
   const { options, sides, panes, current, src, before, after } = reviewContent({ n, content, media }, roundAt, key)
   const { shot } = roundMedia(media, roundAt, key)
   const results = content.kind === "batch" ? yield* readFrameResults(decision.reviewId, n) : undefined
-  if (results !== undefined && !content.frames?.length) throw new Error(`Missing archived frames for ${key}`)
-  const frames = content.frames?.map(({ id, page, image }) => {
+  if (results !== undefined && !content.frames?.length) return yield* Effect.die(new Error(`Missing archived frames for ${key}`))
+  const frames = content.frames === undefined ? undefined : yield* Effect.forEach(content.frames, Effect.fnUntraced(function* ({ id, page, image }) {
     const result = results?.get(id)
-    if (results !== undefined && result === undefined) throw new Error(`Missing archived result for ${key}: ${id}`)
+    if (results !== undefined && result === undefined) return yield* Effect.die(new Error(`Missing archived result for ${key}: ${id}`))
     return { ...result, id, page, shot: shot(id, image) }
-  })
+  }))
 
   const rows = yield* readOwnMarkRows(decision.reviewId, n)
   const folder = yield* IntakeFolder
   const storedPaths = new Set(media.files.map(({ path }) => path))
   for (const path of namesIn(content)) {
-    if (!storedPaths.has(path)) throw new Error(`Missing archived media for ${key}: ${path}`)
+    if (!storedPaths.has(path)) return yield* Effect.die(new Error(`Missing archived media for ${key}: ${path}`))
   }
   const requireMedia = (name: string) => Effect.scoped(openMedia(folder, name)).pipe(
     Effect.catchTag("NotFound", () => Effect.die(new Error(`Missing archived media for ${key}: ${name}`))),
