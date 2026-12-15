@@ -368,7 +368,10 @@ test("retains the entire note when the selected HTML target changes", async ({ c
   await expect(iframe.contentFrame().locator("desk-marks-layer")).toHaveCSS("opacity", "1")
   await note(page).fill(noteText)
   const nextRow = list.getByText("21. termék", { exact: true })
-  await iframe.evaluate((element) => { element.scrollIntoView({ block: "start" }) })
+  // A script scroll can leave Chrome routing the next click to the Desk instead of the frame.
+  await note(page).hover()
+  await page.mouse.wheel(0, -1300)
+  await expect(nextRow).toBeInViewport({ ratio: 1 })
   await nextRow.click()
   await expect.poll(() => requests(page)).toBe(2)
   await previewBytes(preview(page))
