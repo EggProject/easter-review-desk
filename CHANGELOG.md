@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.33.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.33.0...v0.33.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** focus the frame on drawing, leave it with Escape ([#253](https://github.com/EggProject/easter-review-desk-mcp/issues/253)) ([9f557d8](https://github.com/EggProject/easter-review-desk-mcp/commit/9f557d88c947b8d1828b3e120bc801c483e70de9))
+* **web:** keep Escape on drawing after a review switch ([#253](https://github.com/EggProject/easter-review-desk-mcp/issues/253)) ([4a9bea8](https://github.com/EggProject/easter-review-desk-mcp/commit/4a9bea820460d46015e7877f694b99c19d4c37be))
+
 ## [0.33.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.32.0...v0.33.0) (2026-12-15)
 
 
