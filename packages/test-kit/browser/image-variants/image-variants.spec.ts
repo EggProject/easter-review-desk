@@ -882,7 +882,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   await openGrid(page, { server: true })
   const reviewId = await reviewIdOf(page)
   await openEnlarged(page, "Nyilak a cím sorában")
-  await refuseNextSave(page, "A jelölés mentése most nem sikerül.", 1)
+  await refuseNextSave(page, "status", 1)
   await drawHalfMark(page)
 
   const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
@@ -927,7 +927,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   await expect(
     page
       .locator("[data-slot='toast']")
-      .filter({ hasText: "A jelölés mentése most nem sikerül." })
+      .filter({ hasText: "A jelölést a szerver elutasította: status (409)" })
   ).toBeVisible()
   await expect(noteField(page)).toBeEnabled()
   await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
