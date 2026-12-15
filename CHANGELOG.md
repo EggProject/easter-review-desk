@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.20.0...v0.20.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** read the refusal reason from the contract shape ([#177](https://github.com/EggProject/easter-review-desk-mcp/issues/177)) ([d4867c8](https://github.com/EggProject/easter-review-desk-mcp/commit/d4867c8e1c622f2c188b54b76ba293ac5f51e1e2))
+* **web:** word the refusal toasts as Hungarian sentences ([#177](https://github.com/EggProject/easter-review-desk-mcp/issues/177)) ([2b24e1b](https://github.com/EggProject/easter-review-desk-mcp/commit/2b24e1b48cc5b4d7b4f83c267cfb8751c1c69f59))
+
 ## [0.20.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.19.0...v0.20.0) (2026-12-15)
 
 
