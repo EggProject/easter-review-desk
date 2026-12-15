@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.25.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.24.0...v0.25.0) (2026-12-15)
+
+
+### Features
+
+* **server:** save an agent annotation in one transaction ([#218](https://github.com/EggProject/easter-review-desk-mcp/issues/218)) ([5c94513](https://github.com/EggProject/easter-review-desk-mcp/commit/5c945136445cfcad5e6f2fe0b57abf59d8186830))
+
+
+### Bug Fixes
+
+* **server:** bound the agent number and keep committed captures ([#218](https://github.com/EggProject/easter-review-desk-mcp/issues/218)) ([c563548](https://github.com/EggProject/easter-review-desk-mcp/commit/c563548d1b37434185b173eff19b68c474c3b4c9))
+* **server:** refuse a region on agent text and video marks ([#218](https://github.com/EggProject/easter-review-desk-mcp/issues/218)) ([2a855ac](https://github.com/EggProject/easter-review-desk-mcp/commit/2a855ac526e92255767fe7772c7e22963bfb9698))
+
 ## [0.24.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 
