@@ -59,5 +59,6 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 10. Merge
 
+- If browser selection includes `ci-browser-smoke`, check the pull request for passing local `bun run browser ci-browser-smoke` output that includes the headed MV3 capture test before merging. Chromium reported `Failed to capture tab: image readback failed` in CI, and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. CI runs the cart tests when the suite is selected.
 - The merger reads that the pull request is mergeable and that the CI run on its head commit is green, then merges it with a rebase-merge.
 - The repository has no branch protection and no required check, so the merger checks that CI run itself.

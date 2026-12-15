@@ -67,6 +67,12 @@ The single test scripts run from the package folder, `packages/test-kit`.
 `bun run browser <feature>` runs from the repository root and starts a suite of
 `packages/test-kit/browser/<feature>/` in a real Chrome browser.
 
+Run `bun run browser ci-browser-smoke` locally before merging every pull request whose browser
+selection includes `ci-browser-smoke`. Include the passing output in the pull request for the
+reviewer to check. Chromium reported `Failed to capture tab: image readback failed` in CI,
+and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. CI runs the cart
+tests when the suite is selected, and the local run also checks the headed MV3 capture.
+
 ## Rules
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common

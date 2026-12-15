@@ -30,6 +30,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 
 ## Work rules
 
+- Before merging a pull request whose browser selection includes `ci-browser-smoke`, run `bun run browser ci-browser-smoke` locally and include the passing output in the pull request for the reviewer to check. The headed MV3 capture test runs locally because Chromium reported `Failed to capture tab: image readback failed` in CI and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. The cart tests still run in CI when selected.
 - A leaf issue is one unit of work: one agent, one branch and one pull request, verifiable on its own.
 - Larger work is split into smaller issues that can each be done and verified on their own, with parent and child links set on the GitHub issues.
 - Every issue has real, detailed, task-specific acceptance criteria that are objectively checkable and state the behaviour and the result to prove.
