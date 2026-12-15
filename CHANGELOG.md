@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.27.0...v0.27.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mcp:** keep the review_follow restart test inside its budget ([#227](https://github.com/EggProject/easter-review-desk-mcp/issues/227)) ([91cd1af](https://github.com/EggProject/easter-review-desk-mcp/commit/91cd1af3476700f99d584d028fedf4c2de3bbdd0))
+
 ## [0.27.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.26.0...v0.27.0) (2026-12-15)
 
 
