@@ -31,6 +31,35 @@ async function box(locator: Locator) {
   return rect
 }
 
+function visibleBox(iframe: Locator) {
+  return iframe.evaluate((element) => new Promise<Awaited<ReturnType<typeof box>>>((resolve, reject) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      observer.disconnect()
+      if (!entry?.isIntersecting) {
+        reject(new Error("Missing visible frame geometry"))
+        return
+      }
+      const { x, y, width, height } = entry.intersectionRect
+      resolve({ x, y, width, height })
+    })
+    observer.observe(element)
+  }))
+}
+
+async function frameReference(iframe: Locator) {
+  const layer = iframe.contentFrame().locator("desk-marks-layer")
+  await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "hidden" })
+  try {
+    const { x, y, width, height } = await visibleBox(iframe)
+    return await iframe.page().screenshot({ scale: "css", clip: {
+      x: Math.round(x), y: Math.round(y),
+      width: Math.round(x + width) - Math.round(x), height: Math.round(y + height) - Math.round(y),
+    } })
+  } finally {
+    await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "" })
+  }
+}
+
 async function enableDrawing(page: Page, iframe: Locator) {
   await start(page).click()
   await expect.poll(() => iframe.contentFrame().locator("html").evaluate((root) =>
@@ -57,6 +86,15 @@ async function selection(page: Page) {
       if (!(element instanceof HTMLElement)) throw new Error("Missing preview outline")
       return Number.parseFloat(element.style.getPropertyValue(property)) / 100
     }))
+}
+
+async function expectSelection(page: Page, crop: Awaited<ReturnType<typeof box>>, target: Awaited<ReturnType<typeof box>>) {
+  const [x, y, w, h] = await selection(page)
+  if (x === undefined || y === undefined || w === undefined || h === undefined) throw new Error("Missing crop geometry")
+  expect(x * crop.width).toBeCloseTo(target.x - crop.x, 0)
+  expect(y * crop.height).toBeCloseTo(target.y - crop.y, 0)
+  expect(w * crop.width).toBeCloseTo(target.width, 0)
+  expect(h * crop.height).toBeCloseTo(target.height, 0)
 }
 
 async function storedReview(page: Page, id: string) {
@@ -91,16 +129,20 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
     return values
   })
   await expect.poll(() => frame.locator("html").evaluate(() =>
-    [...(window.captureTrace.overlay?.querySelectorAll("span") ?? [])].map((element) =>
-      getComputedStyle(element).backgroundColor).sort())).toEqual([...palette].sort())
+    [...(window.captureTrace.overlay?.querySelectorAll("span") ?? [])].map((element) => ({
+      number: Number(element.textContent), color: getComputedStyle(element).backgroundColor,
+    })).sort((a, b) => a.number - b.number))).toEqual([
+    { number: 1, color: palette[4] },
+    { number: 2, color: palette[1] },
+    { number: 3, color: palette[0] },
+    { number: 4, color: palette[2] },
+    { number: 5, color: palette[3] },
+  ])
   for (const [label, color] of [["Lila agentjelölés", palette[4]], ["Alapértelmezett agentjelölés", palette[1]]] as const) {
     await expect(page.getByRole("listitem").filter({ hasText: label }).locator('[data-slot="badge"][data-variant="default"]'))
       .toHaveCSS("background-color", color ?? "")
   }
-  const layer = frame.locator("desk-marks-layer")
-  await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "hidden" })
-  const reference = await iframe.screenshot({ scale: "css" })
-  await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "" })
+  const reference = await frameReference(iframe)
   await enableDrawing(page, iframe)
   const iframeBox = await box(iframe)
   const rowBox = await box(row)
@@ -110,12 +152,7 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   await expectCartPicture(before, reference, info)
   await expect(note(page)).toHaveValue("")
   expect(await requests(page)).toBe(1)
-  const [x, y, w, h] = await selection(page)
-  if (x === undefined || y === undefined || w === undefined || h === undefined) throw new Error("Missing crop geometry")
-  expect(x * iframeBox.width).toBeCloseTo(rowBox.x - iframeBox.x, 0)
-  expect(y * iframeBox.height).toBeCloseTo(rowBox.y - iframeBox.y, 0)
-  expect(w * iframeBox.width).toBeCloseTo(rowBox.width, 0)
-  expect(h * iframeBox.height).toBeCloseTo(rowBox.height, 0)
+  await expectSelection(page, iframeBox, rowBox)
   const pixels = await pixelSamples(page, before, [
     [Math.round(rowBox.x - iframeBox.x + 180), Math.round(rowBox.y - iframeBox.y + 10)],
     [Math.round(rowBox.x - iframeBox.x + 1), Math.round(rowBox.y - iframeBox.y + 10)],
@@ -174,24 +211,23 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   await recordPicture(page, "html-saved.png")
 })
 
-test("captures the second live cart pane and reopens its stored crop after reload", async ({ chromePage: page, desk }) => {
+test("captures the second live cart pane and reopens its stored crop after reload", async ({ chromePage: page, desk }, info) => {
   await openReview(page, desk, "pair")
   const a = pane(page, "a")
   const b = pane(page, "b")
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   await expect(a).toHaveCSS("width", "390px")
   await expect(b).toHaveCSS("width", "390px")
-  const tabPromise = page.context().waitForEvent("page", { timeout: 7500 })
-  await page.locator('[data-html-pane="b"]').getByRole("button", { name: /új fülön/ }).click()
-  const tab = await tabPromise
-  await expect(tab.getByRole("heading", { name: "Kosár (új nézet)" })).toBeVisible()
-  expect(tab.url()).toBe(await b.getAttribute("src"))
-  expect(new URL(tab.url()).origin).toBe(desk.htmlOrigin)
-  await tab.close()
-  await page.bringToFront()
   await enableDrawing(page, b)
-  await b.contentFrame().locator("#row-apron [data-step='1']").click()
+  const target = b.contentFrame().locator("#row-apron [data-step='1']")
+  await target.scrollIntoViewIfNeeded()
+  const reference = await frameReference(b)
+  const frameBox = await box(b)
+  const targetBox = await box(target)
+  await target.click()
   const before = await previewBytes(preview(page))
+  await expectCartPicture(before, reference, info)
+  await expectSelection(page, frameBox, targetBox)
   await expect(b.contentFrame().locator("#row-apron [data-quantity]")).toHaveText("1")
   await recordPicture(page, "html-two-pane-capture.png")
   await note(page).fill(noteText)
@@ -201,6 +237,15 @@ test("captures the second live cart pane and reopens its stored crop after reloa
   const saved = (await storedReview(page, desk.ids.pair)).markers.find((mark) => mark.sideId === "b")
   if (!saved?.picture) throw new Error("Missing saved second-pane crop")
   expect(await mediaBytes(page, saved.picture.src)).toEqual(before)
+  // Opening the tab can resize the capture surface of the emulated review tab.
+  const tabPromise = page.context().waitForEvent("page", { timeout: 7500 })
+  await page.locator('[data-html-pane="b"]').getByRole("button", { name: /új fülön/ }).click()
+  const tab = await tabPromise
+  await expect(tab.getByRole("heading", { name: "Kosár (új nézet)" })).toBeVisible()
+  expect(tab.url()).toBe(await b.getAttribute("src"))
+  expect(new URL(tab.url()).origin).toBe(desk.htmlOrigin)
+  await tab.close()
+  await page.bringToFront()
   await page.reload()
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   await expect(a).toHaveCSS("width", "390px")
@@ -224,13 +269,18 @@ test("crops 585 device pixels from a 390 CSS pixel frame in Chrome at 150 percen
   await expect(iframe).toHaveCSS("width", "390px")
   const list = await scrollList(iframe)
   await enableDrawing(page, iframe)
-  await list.getByText("20. termék", { exact: true }).click()
+  const row = list.getByText("20. termék", { exact: true })
+  await row.scrollIntoViewIfNeeded()
+  const frameBox = await visibleBox(iframe)
+  const rowBox = await box(row)
+  await row.click()
   await previewBytes(preview(page))
   await expect(preview(page)).toHaveJSProperty("naturalWidth", 585)
+  await expectSelection(page, frameBox, rowBox)
   await recordPicture(page, "html-crop-150.png")
 })
 
-test("drags only the selected part of the summary and saves a picture from the enlarged variant", async ({ chromePage: page, desk }) => {
+test("drags only the selected part of the summary and saves a picture from the enlarged variant", async ({ chromePage: page, desk }, info) => {
   await openReview(page, desk, "variants")
   await page.getByRole("button", { name: "Összesítő jobb oldalt nagyítása" }).click()
   const dialog = page.getByRole("dialog")
@@ -241,6 +291,7 @@ test("drags only the selected part of the summary and saves a picture from the e
   await enableDrawing(page, iframe)
   const summary = iframe.contentFrame().locator("#summary")
   await summary.scrollIntoViewIfNeeded()
+  const reference = await frameReference(iframe)
   const summaryBox = await box(summary)
   const x = summaryBox.x + 15
   const y = summaryBox.y + summaryBox.height - 42
@@ -249,7 +300,8 @@ test("drags only the selected part of the summary and saves a picture from the e
   await page.mouse.move(x + 120, y + 22, { steps: 6 })
   await page.mouse.up()
   const bytes = await previewBytes(preview(page))
-  const [offsetX, , selectedWidth, selectedHeight] = await selection(page)
+  await expectCartPicture(bytes, reference, info)
+  const [offsetX, offsetY, selectedWidth, selectedHeight] = await selection(page)
   const cropSize = await preview(page).evaluate((element) => {
     if (!(element instanceof HTMLImageElement)) throw new Error("Missing variant crop")
     return { width: element.naturalWidth, height: element.naturalHeight }
@@ -258,11 +310,14 @@ test("drags only the selected part of the summary and saves a picture from the e
     down: window.captureTrace.down, up: window.captureTrace.up,
   }))
   if (!down || !up) throw new Error("Missing browser drag coordinates")
-  if (offsetX === undefined || selectedWidth === undefined || selectedHeight === undefined) throw new Error("Missing variant selection")
+  if (offsetX === undefined || offsetY === undefined || selectedWidth === undefined || selectedHeight === undefined) {
+    throw new Error("Missing variant selection")
+  }
   const left = Math.round(offsetX * cropSize.width)
   const right = Math.round((offsetX + selectedWidth) * cropSize.width)
   expect(Math.abs(left - down.x)).toBeLessThanOrEqual(1)
   expect(Math.abs(right - up.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(Math.round(offsetY * cropSize.height) - down.y)).toBeLessThanOrEqual(1)
   expect(Math.abs(Math.round(selectedHeight * cropSize.height) - (up.y - down.y))).toBeLessThanOrEqual(1)
   await recordPicture(page, "html-variant-crop.png")
   await note(page).fill(noteText)
@@ -393,6 +448,7 @@ test("clips a partially visible target and omits the portion of the frame outsid
   const clipping = await box(frame.locator("#vago"))
   const target = frame.locator("#kilogo")
   const targetBounds = await box(target)
+  const visible = await visibleBox(iframe)
   await target.click({ position: { x: 30, y: 30 } })
   await previewBytes(preview(page))
   const size = await preview(page).evaluate((element) => {
@@ -400,9 +456,12 @@ test("clips a partially visible target and omits the portion of the frame outsid
     return { width: element.naturalWidth, height: element.naturalHeight }
   })
   expect(size.width).toBeLessThan(360)
-  const [, , , visibleHeight] = await selection(page)
-  if (visibleHeight === undefined) throw new Error("Missing clipped selection")
-  expect(visibleHeight * size.height).toBeCloseTo(clipping.y + clipping.height - targetBounds.y, 0)
+  const left = Math.max(visible.x, targetBounds.x)
+  const right = Math.min(visible.x + visible.width, targetBounds.x + targetBounds.width)
+  await expectSelection(page, { x: Math.round(visible.x), y: Math.round(visible.y), ...size }, {
+    x: left, y: targetBounds.y, width: right - left,
+    height: clipping.y + clipping.height - targetBounds.y,
+  })
 })
 
 for (const target of ["#fejlec", "#ragados"] as const) {
