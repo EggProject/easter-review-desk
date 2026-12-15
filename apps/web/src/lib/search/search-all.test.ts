@@ -1,0 +1,49 @@
+import { readFile } from "node:fs/promises"
+import { describe, expect, it } from "@effect/vitest"
+import { deskStateFromSnapshot } from "../desk-snapshot"
+import { decodeLiveEvent } from "../snapshot-stream"
+import type { DeskState } from "../types"
+import { searchAll } from "./search-all"
+
+const fixtures = new URL("../../../../../packages/test-kit/fixtures/prototype/", import.meta.url)
+
+async function prototypeState(): Promise<DeskState> {
+  const snapshot = await readFile(new URL("snapshot.json", fixtures), "utf8")
+  const now = (await readFile(new URL("instant.txt", fixtures), "utf8")).trim()
+  const event = decodeLiveEvent(`{"kind":"snapshot","state":${snapshot}}`)
+  if (event.kind !== "snapshot") throw new Error("Expected a snapshot")
+  return deskStateFromSnapshot(event.state, "", now)
+}
+
+const ids = (rows: readonly { id: string }[]) => rows.map(({ id }) => id)
+
+describe("search over items and decisions", () => {
+  it("finds an item and an earlier decision for a query typed without accents", async () => {
+    const state = await prototypeState()
+    const found = searchAll(state, "nyil")
+    expect(ids(found.reviews)).toContain("r-carousel")
+    expect(ids(found.decisions)).toContain("D-0008")
+    expect(searchAll(state, "NYÍL")).toEqual(found)
+  })
+
+  it("matches the accented word Ár for ar and for AR", async () => {
+    const state = await prototypeState()
+    const titled = { ...state, reviews: state.reviews.filter(({ id }) => id === "r-price-size") }
+    for (const query of ["ar", "AR", "Ár"]) {
+      expect(ids(searchAll(titled, query).reviews)).toEqual(["r-price-size"])
+    }
+  })
+
+  it("searches the tags of an item and the note of a decision", async () => {
+    const state = await prototypeState()
+    expect(ids(searchAll(state, "mobil").reviews)).toContain("r-menu")
+    expect(ids(searchAll(state, "magasságot foglal").decisions)).toEqual(["D-0008"])
+  })
+
+  it("returns nothing for a blank query and for text that is absent", async () => {
+    const state = await prototypeState()
+    expect(searchAll(state, "")).toEqual({ reviews: [], decisions: [] })
+    expect(searchAll(state, "   ")).toEqual({ reviews: [], decisions: [] })
+    expect(searchAll(state, "ez a szöveg sehol sincs")).toEqual({ reviews: [], decisions: [] })
+  })
+})
