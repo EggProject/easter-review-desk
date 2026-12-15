@@ -1,4 +1,6 @@
 import { ClipboardCheck } from "lucide-react"
+import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
+import { EnableNotifications } from "@/components/notifications/enable-notifications"
 import { useDesk } from "@/lib/desk-context"
 import { useTheme } from "@/components/theme-provider"
 import { NavIssues, NavMain } from "@/components/nav-main"
@@ -14,6 +16,7 @@ export function AppSidebar() {
   const { state } = useDesk()
   return (
     <Sidebar collapsible="icon">
+      <ArrivalNotifier />
       <SidebarHeader>
         <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
           <ClipboardCheck />
@@ -55,6 +58,7 @@ function AppSidebarFooter() {
         <ToggleGroupItem value="dark">Sötét</ToggleGroupItem>
         <ToggleGroupItem value="system">Rendszer</ToggleGroupItem>
       </ToggleGroup>
+      <EnableNotifications />
     </SidebarFooter>
   )
 }

@@ -1,0 +1,335 @@
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test"
+import { startService, type StartedService } from "../../src/browser/service.ts"
+import { buildProbe } from "./bundle.ts"
+import {
+  arrivalToast,
+  capture,
+  expectForegroundWindow,
+  openDesk,
+  startForegroundWindow,
+  waitForArrivalReport,
+  waitingBadge,
+} from "./desk.ts"
+import {
+  arrivalSession,
+  arrivalTitle,
+  readArrivalOutcome,
+  sendReview,
+  serviceUrl,
+  textReview,
+} from "./intake.ts"
+import { startDeskOrigin } from "./desk-origin.ts"
+import { observeNotifications, readNotifications } from "./observer.ts"
+
+// a host name that is neither localhost nor a loopback literal makes Chrome treat the desk as a remote plain HTTP origin
+const remoteHost = "review-desk.remote"
+// the contract's arrival deadline, and the time the save and the outcome need on top of it on the loopback
+const arrivalDeadlineMs = 2_000
+const transportMs = 500
+
+test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${remoteHost} 127.0.0.1`] } })
+test.setTimeout(60_000)
+
+let folder = ""
+let dist = ""
+
+test.beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), "arrival-notification-"))
+  dist = await buildProbe(folder)
+})
+
+test.afterAll(async () => {
+  await rm(folder, { recursive: true, force: true })
+})
+
+interface Scene {
+  readonly api: string
+  readonly desk: string
+  readonly remoteDesk: string
+}
+
+async function withService(run: (scene: Scene) => Promise<void>): Promise<void> {
+  const service: StartedService = await startService("apps/server/test/events/serve-arrival.ts")
+  try {
+    const api = serviceUrl(service.line)
+    const origin = await startDeskOrigin(dist, api)
+    try {
+      await run({ api, desk: `http://127.0.0.1:${String(origin.port)}`, remoteDesk: `http://${remoteHost}:${String(origin.port)}` })
+    } finally {
+      await origin.close()
+    }
+  } finally {
+    await service.stop()
+  }
+}
+
+async function denyNotifications(browser: Browser, context: BrowserContext, page: Page, origin: string): Promise<void> {
+  const { targetInfo } = await (await context.newCDPSession(page)).send("Target.getTargetInfo")
+  await (await browser.newBrowserCDPSession()).send("Browser.setPermission", {
+    permission: { name: "notifications" },
+    setting: "denied",
+    origin,
+    ...(targetInfo.browserContextId === undefined ? {} : { browserContextId: targetInfo.browserContextId }),
+  })
+}
+
+test("grants notification permission with the in-app action and notifies one new arrival on an empty queue", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await withService(async ({ api, desk }) => {
+    await observeNotifications(context)
+    await openDesk(page, desk)
+    expect(await page.evaluate(() => Notification.permission)).toBe("default")
+    const allow = page.getByRole("button", { name: "Értesítések engedélyezése" })
+    await expect(waitingBadge(page)).toHaveText("0")
+    await expect(page.getByText("Nincs rád váró tétel")).toBeVisible()
+
+    await allow.click()
+    // the pinned Chrome answers the page's request without a prompt, so the suite gives the answer a person gives
+    await context.grantPermissions(["notifications"], { origin: desk })
+    await expect.poll(() => page.evaluate(() => Notification.permission)).toBe("granted")
+    await expect(allow).toHaveCount(0)
+
+    const foreground = await startForegroundWindow(browser)
+    try {
+      const report = waitForArrivalReport(page)
+      const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+      await expect(waitingBadge(page)).toHaveText("1")
+      const toast = arrivalToast(page, arrivalTitle)
+      await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("Új tétel érkezett")
+      await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(arrivalTitle)
+      await expect(toast.getByRole("button", { name: "Megnyitás" })).toBeVisible()
+      expect(await readNotifications(page)).toEqual([{ title: arrivalTitle, body: arrivalSession }])
+
+      const sent = await report
+      expect(sent.status).toBe(204)
+      expect(sent.report).toStrictEqual({ reviewId, notified: true })
+      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+      await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+      await expectForegroundWindow(foreground.page)
+    } finally {
+      await foreground.context.close()
+    }
+  })
+})
+
+test("keeps the open review view and the foreground window unchanged while the counter grows", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await withService(async ({ api, desk }) => {
+    await page.setViewportSize({ width: 1400, height: 900 })
+    await observeNotifications(context)
+    await context.grantPermissions(["notifications"], { origin: desk })
+    await openDesk(page, desk)
+    const initialId = await sendReview(api, textReview("Termékkártya fejléc", "worker-26"))
+    await expect(waitingBadge(page)).toHaveText("1")
+    await page.locator(`#inbox-row-${initialId}`).dblclick()
+    const screen = page.getByTestId("fixture-screen")
+    await expect(screen).toHaveAttribute("data-review-id", initialId)
+    await expect(page.locator("section header h1")).toHaveText("Termékkártya fejléc")
+    const earlier = (await readNotifications(page)).length
+
+    const foreground = await startForegroundWindow(browser)
+    try {
+      const activeBefore = await page.evaluate(() => document.activeElement?.tagName ?? "")
+      const report = waitForArrivalReport(page)
+      const arrivalId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+      await expect(waitingBadge(page)).toHaveText("2")
+      await expect(arrivalToast(page, arrivalTitle)).toBeVisible()
+      expect((await readNotifications(page)).slice(earlier)).toEqual([{ title: arrivalTitle, body: arrivalSession }])
+      const sent = await report
+      expect(sent.status).toBe(204)
+      expect(sent.report).toStrictEqual({ reviewId: arrivalId, notified: true })
+      expect(await readArrivalOutcome(api, arrivalId)).toStrictEqual(sent.report)
+
+      await expect(screen).toHaveAttribute("data-screen", "review")
+      await expect(screen).toHaveAttribute("data-review-id", initialId)
+      await expect(page.locator("section header h1")).toHaveText("Termékkártya fejléc")
+      expect(await page.evaluate(() => document.activeElement?.tagName ?? "")).toBe(activeBefore)
+      await expectForegroundWindow(foreground.page)
+      await capture(page, "unchanged-view.png", 1400)
+    } finally {
+      await foreground.context.close()
+    }
+  })
+})
+
+test("shows no system notification with denied permission while the counter grows", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await withService(async ({ api, desk }) => {
+    await page.setViewportSize({ width: 1400, height: 900 })
+    await observeNotifications(context)
+    await denyNotifications(browser, context, page, desk)
+    await openDesk(page, desk)
+    expect(await page.evaluate(() => Notification.permission)).toBe("denied")
+    await expect(page.getByRole("button", { name: "Értesítések engedélyezése" })).toHaveCount(0)
+    await expect(waitingBadge(page)).toHaveText("0")
+
+    const report = waitForArrivalReport(page)
+    const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+    await expect(waitingBadge(page)).toHaveText("1")
+    await expect(arrivalToast(page, arrivalTitle)).toBeVisible()
+    expect(await readNotifications(page)).toEqual([])
+    const sent = await report
+    expect(sent.status).toBe(204)
+    expect(sent.report).toStrictEqual({ reviewId, notified: false, reason: "Permission was denied." })
+    expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+    await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+    await capture(page, "counter-only.png", 1400)
+  })
+})
+
+test("shows no system notification on the remote plain HTTP origin while the counter grows", async ({
+  page,
+  context,
+}) => {
+  await withService(async ({ api, remoteDesk }) => {
+    await observeNotifications(context)
+    await openDesk(page, remoteDesk)
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false)
+    await expect(page.getByRole("button", { name: "Értesítések engedélyezése" })).toHaveCount(0)
+    await expect(waitingBadge(page)).toHaveText("0")
+
+    const report = waitForArrivalReport(page)
+    const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+    await expect(waitingBadge(page)).toHaveText("1")
+    await expect(arrivalToast(page, arrivalTitle)).toBeVisible()
+    expect(await readNotifications(page)).toEqual([])
+    const sent = await report
+    expect(sent.status).toBe(204)
+    expect(sent.report).toStrictEqual({ reviewId, notified: false, reason: "Notifications are unavailable." })
+    expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+    await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+  })
+})
+
+test("keeps a loaded item once and repeats no notification after an SSE reconnect", async ({ page, context }) => {
+  await withService(async ({ api, desk }) => {
+    await observeNotifications(context)
+    await context.grantPermissions(["notifications"], { origin: desk })
+    await openDesk(page, desk)
+    const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+    await expect(waitingBadge(page)).toHaveText("1")
+    await expect(arrivalToast(page, arrivalTitle)).toBeVisible()
+    expect(await readNotifications(page)).toHaveLength(1)
+
+    const menuItem = page.locator('[data-sidebar="menu-item"]').filter({ hasText: "Várakozók" }).first()
+    const menuButton = menuItem.locator('[data-sidebar="menu-button"]')
+    const boxBefore = await menuItem.boundingBox()
+    expect(boxBefore).not.toBeNull()
+    const activeBefore = await menuButton.getAttribute("data-active")
+
+    const disconnected = page.waitForEvent("requestfailed", {
+      predicate: (request) => new URL(request.url()).pathname === "/api/events",
+    })
+    await context.setOffline(true)
+    await disconnected
+    const updatedTitle = `${arrivalTitle} (javítva)`
+    expect(await sendReview(api, textReview(updatedTitle, arrivalSession, reviewId))).toBe(reviewId)
+    const freshStream = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/events" && response.status() === 200,
+    )
+    await context.setOffline(false)
+    await freshStream
+    await expect(page.locator(`#inbox-row-${reviewId}`)).toContainText(updatedTitle)
+
+    expect(await readNotifications(page)).toHaveLength(1)
+    await expect(page.locator(`#inbox-row-${reviewId}`)).toHaveCount(1)
+    await expect(waitingBadge(page)).toHaveText("1")
+    expect(await menuItem.boundingBox()).toEqual(boxBefore)
+    expect(await menuButton.getAttribute("data-active")).toBe(activeBefore)
+  })
+})
+
+test("closes the arrival rendezvous within the deadline when the event stream is disconnected", async ({
+  page,
+  context,
+}) => {
+  await withService(async ({ api, desk }) => {
+    await observeNotifications(context)
+    await context.grantPermissions(["notifications"], { origin: desk })
+    await openDesk(page, desk)
+    const reports: string[] = []
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/events/arrival") reports.push(request.method())
+    })
+    const disconnected = page.waitForEvent("requestfailed", {
+      predicate: (request) => new URL(request.url()).pathname === "/api/events",
+    })
+    await context.setOffline(true)
+    await disconnected
+
+    const started = performance.now()
+    const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+    const outcome = await readArrivalOutcome(api, reviewId, AbortSignal.timeout(arrivalDeadlineMs + transportMs))
+    const elapsed = performance.now() - started
+    expect(elapsed).toBeGreaterThanOrEqual(arrivalDeadlineMs)
+    expect(elapsed).toBeLessThan(arrivalDeadlineMs + transportMs)
+    expect(outcome).toStrictEqual({ reviewId, notified: false, reason: "Notifications are unavailable." })
+    expect(await readNotifications(page)).toEqual([])
+    expect(reports).toEqual([])
+  })
+})
+
+test("opens the arrived item from the toast and guards a half-written note with Maradok and Eldobom", async ({
+  page,
+  context,
+}) => {
+  await withService(async ({ api, desk }) => {
+    await observeNotifications(context)
+    await context.grantPermissions(["notifications"], { origin: desk })
+    await openDesk(page, desk)
+    const writes: string[] = []
+    page.on("request", (request) => {
+      if (request.method() !== "GET") writes.push(new URL(request.url()).pathname)
+    })
+
+    const firstId = await sendReview(api, textReview("Első tétel", "worker-26"))
+    await expect(waitingBadge(page)).toHaveText("1")
+    const firstToast = arrivalToast(page, "Első tétel")
+    await firstToast.getByRole("button", { name: "Megnyitás" }).click()
+    const screen = page.getByTestId("fixture-screen")
+    await expect(screen).toHaveAttribute("data-screen", "review")
+    await expect(screen).toHaveAttribute("data-review-id", firstId)
+    await firstToast.getByRole("button", { name: "Close toast" }).click()
+    await expect(firstToast).toHaveCount(0)
+    const note = page.locator("#draft-note")
+    await note.fill("Félkész megjegyzés")
+
+    const report = waitForArrivalReport(page)
+    const arrivalId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+    await expect(waitingBadge(page)).toHaveText("2")
+    const toast = arrivalToast(page, arrivalTitle)
+    await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("Új tétel érkezett")
+    await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(arrivalTitle)
+    await expect(toast.getByRole("button", { name: "Megnyitás" })).toBeVisible()
+    await capture(page, "notification-open.png", 1440)
+    expect((await report).report.reviewId).toBe(arrivalId)
+
+    await toast.getByRole("button", { name: "Megnyitás" }).click()
+    const dialog = page.getByRole("alertdialog")
+    await expect(dialog.getByText("Eldobod a félkész megjegyzést?")).toBeVisible()
+    await dialog.getByRole("button", { name: "Maradok" }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(screen).toHaveAttribute("data-review-id", firstId)
+    await expect(note).toHaveValue("Félkész megjegyzés")
+
+    await toast.getByRole("button", { name: "Megnyitás" }).click()
+    await dialog.getByRole("button", { name: "Eldobom" }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(screen).toHaveAttribute("data-review-id", arrivalId)
+    await expect(page.locator("section header h1")).toHaveText(arrivalTitle)
+    await expect(note).toHaveValue("")
+    expect(writes.filter((path) => path !== "/api/events/arrival")).toEqual([])
+  })
+})
