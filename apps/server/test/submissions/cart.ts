@@ -17,11 +17,9 @@ const picture = (data: Buffer, width: number, height: number): EncodedPicture =>
   height,
 })
 
-let cachedPictures: Promise<readonly [EncodedPicture, EncodedPicture]> | undefined
-
 async function loadPictures(): Promise<readonly [EncodedPicture, EncodedPicture]> {
-  // Pre-rendered from packages/test-kit/fixtures/prototype/media/picture-55.svg so tests avoid librsvg/fontconfig rasterization under CPU load.
-  const pagePath = fileURLToPath(new URL("./cart-page.png", import.meta.url))
+  // Pre-rendered from the adjacent picture-55.svg fixture so tests avoid librsvg/fontconfig rasterization under CPU load.
+  const pagePath = fileURLToPath(new URL("../../../../packages/test-kit/fixtures/prototype/media/picture-55.png", import.meta.url))
   const pageBytes = await readFile(pagePath)
   const { width, height } = await sharp(pageBytes).metadata()
   const second = await sharp(pageBytes).extract({ left: 24, top: 110, width: 342, height: 74 })
@@ -33,8 +31,7 @@ async function loadPictures(): Promise<readonly [EncodedPicture, EncodedPicture]
 }
 
 export async function cartSubmission(): Promise<typeof SubmitRequest.Type> {
-  cachedPictures ??= loadPictures()
-  const [ours, second] = await cachedPictures
+  const [ours, second] = await loadPictures()
   return {
     pageUrl: "https://shop.example/kosar",
     pageTitle: "Kosár",
