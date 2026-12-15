@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.23.0...v0.24.0) (2026-12-15)
+
+
+### Features
+
+* **server:** list the known sessions and tasks in the snapshot ([#214](https://github.com/EggProject/easter-review-desk-mcp/issues/214)) ([0fd9f4b](https://github.com/EggProject/easter-review-desk-mcp/commit/0fd9f4b0166457bf8dc34bcc8cb6f5181ff72b16))
+
 ## [0.23.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.22.0...v0.23.0) (2026-12-15)
 
 
