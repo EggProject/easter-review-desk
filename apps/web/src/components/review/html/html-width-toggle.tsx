@@ -19,12 +19,7 @@ export function HtmlWidthToggle({
       onValueChange={(value) => {
         const next = value[0]
         if (!next) return
-        if (next === "fit") {
-          onChange("fit")
-          return
-        }
-        const parsed = Number(next)
-        if (Number.isFinite(parsed) && parsed > 0) onChange(parsed)
+        onChange(next === "fit" ? "fit" : Number(next))
       }}
       variant="outline"
       className="max-w-full flex-wrap"

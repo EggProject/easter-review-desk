@@ -75,30 +75,30 @@ import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
-import { ReviewHtmlScreen, type HtmlPaneEntryUrls, type HtmlReview } from "@/screens/review-html"
+import { ReviewHtmlScreen, type HtmlPaneEntries, type HtmlReview } from "@/screens/review-html"
 
 interface FixtureConfig {
   readonly htmlOrigin: string
-  readonly entryUrlsByReview: Record<string, HtmlPaneEntryUrls>
+  readonly entriesByReview: Record<string, HtmlPaneEntries>
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function isPaneEntryUrls(value: unknown): value is HtmlPaneEntryUrls {
+function isPaneEntries(value: unknown): value is HtmlPaneEntries {
   if (!isRecord(value)) return false
   return Object.entries(value).every(
     ([key, entry]) =>
       (key === "a" || key === "b") &&
-      (entry === undefined || typeof entry === "string")
+      isRecord(entry) && typeof entry.path === "string" && typeof entry.url === "string"
   )
 }
 
 function isFixtureConfig(value: unknown): value is FixtureConfig {
   if (!isRecord(value) || typeof value.htmlOrigin !== "string") return false
-  if (!isRecord(value.entryUrlsByReview)) return false
-  return Object.values(value.entryUrlsByReview).every(isPaneEntryUrls)
+  if (!isRecord(value.entriesByReview)) return false
+  return Object.values(value.entriesByReview).every(isPaneEntries)
 }
 
 function StandInUpperPanel() {
@@ -144,27 +144,26 @@ function isHtmlReview(
   return review?.kind === "html"
 }
 
-function entryUrlsForMode(
+function entriesForMode(
   review: HtmlReview,
-  configured: HtmlPaneEntryUrls,
+  configured: HtmlPaneEntries,
   mode: string | null
-): HtmlPaneEntryUrls {
-  const firstPane = review.panes[0]
-  if (mode === "media" && firstPane) {
-    return { a: firstPane.bundle.files[firstPane.bundle.entry] }
+): HtmlPaneEntries {
+  const entry = configured.a
+  const bundle = review.panes[0]?.bundle
+  if (!entry || !bundle) return configured
+  if (mode === "media") {
+    const mediaUrl = bundle.files[bundle.entry]
+    if (mediaUrl) return { a: { ...entry, url: mediaUrl } }
   }
-  if (mode === "desk" && firstPane) {
-    const round = review.rounds.at(-1)?.n ?? 1
-    return {
-      a: window.location.origin + "/html/" + encodeURIComponent(review.id) + "/" + String(round) + "/" + firstPane.bundle.entry,
-    }
+  if (mode === "desk") {
+    return { a: { ...entry, url: window.location.origin + new URL(entry.url).pathname } }
   }
-  if (mode === "wrong-route" && firstPane) {
-    const base = configured.a
-    if (base) {
-      const origin = new URL(base).origin
-      return { a: origin + "/api/media/" + firstPane.bundle.entry }
-    }
+  if (mode === "wrong-route") {
+    return { a: { ...entry, url: new URL("/api/media/" + bundle.entry, entry.url).href } }
+  }
+  if (mode === "other-pane" && configured.b) {
+    return { ...configured, a: { ...entry, url: configured.b.url } }
   }
   return configured
 }
@@ -179,10 +178,10 @@ function FixtureShell({ config }: { config: FixtureConfig }) {
       ? state.reviews.find((review) => review.id === state.screen.reviewId)
       : undefined
   const htmlReview = isHtmlReview(activeReview) ? activeReview : undefined
-  const entryUrls = htmlReview
-    ? entryUrlsForMode(
+  const entries = htmlReview
+    ? entriesForMode(
         htmlReview,
-        config.entryUrlsByReview[htmlReview.id] ?? {},
+        config.entriesByReview[htmlReview.id] ?? {},
         entryMode
       )
     : {}
@@ -205,7 +204,7 @@ function FixtureShell({ config }: { config: FixtureConfig }) {
               <ReviewHtmlScreen
                 review={htmlReview}
                 htmlOrigin={config.htmlOrigin}
-                entryUrls={entryUrls}
+                entries={entries}
                 panel={useRealTabs ? undefined : <StandInUpperPanel />}
                 lowerContent={<StandInLowerPanel />}
               />

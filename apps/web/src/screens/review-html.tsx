@@ -14,7 +14,10 @@ import type { Review } from "@/lib/types"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 
 export type HtmlReview = Extract<Review, { kind: "html" }>
-export type HtmlPaneEntryUrls = Readonly<Partial<Record<HtmlPane["id"], string>>>
+export type HtmlPaneEntries = Readonly<Partial<Record<HtmlPane["id"], {
+  readonly path: string
+  readonly url: string
+}>>>
 
 function mergedWidths(panes: readonly HtmlPane[]): number[] {
   return [...new Set(panes.flatMap(({ bundle }) => bundle.widths))]
@@ -50,12 +53,12 @@ function HtmlPaneView({
 function HtmlViewer({
   review,
   htmlOrigin,
-  entryUrls,
+  entries,
   lowerContent,
 }: {
   review: HtmlReview
   htmlOrigin: string
-  entryUrls: HtmlPaneEntryUrls
+  entries: HtmlPaneEntries
   lowerContent?: ReactNode
 }) {
   const [width, setWidth] = useState<number | "fit">("fit")
@@ -92,20 +95,19 @@ function HtmlViewer({
         data-layout={isSideBySide ? "side" : "stack"}
         className={cn("grid gap-4", isSideBySide && "grid-cols-2")}
       >
-        {review.panes.map((pane) => (
-          <HtmlPaneView
-            key={pane.id}
-            pane={pane}
-            width={width}
-            src={resolveHtmlEntryUrl({
-              entryUrl: entryUrls[pane.id],
-              htmlOrigin,
-              reviewId: review.id,
-              round: latestRound,
-              bundle: pane.bundle,
-            })}
-          />
-        ))}
+        {review.panes.map((pane) => {
+          const entry = entries[pane.id]
+          const src = entry === undefined || latestRound === undefined
+            ? undefined
+            : resolveHtmlEntryUrl({
+                entryUrl: entry.url,
+                entryPath: entry.path,
+                htmlOrigin,
+                reviewId: review.id,
+                round: latestRound,
+              })
+          return <HtmlPaneView key={pane.id} pane={pane} width={width} src={src} />
+        })}
       </div>
       <p className="text-sm text-muted-foreground">
         A beágyazott oldal kattintható. Amit benne csinálsz, az nem mentődik.
@@ -127,13 +129,13 @@ function HtmlViewer({
 export function ReviewHtmlScreen({
   review,
   htmlOrigin,
-  entryUrls,
+  entries,
   panel,
   lowerContent,
 }: {
   review: HtmlReview
   htmlOrigin: string
-  entryUrls: HtmlPaneEntryUrls
+  entries: HtmlPaneEntries
   panel?: ReactNode
   lowerContent?: ReactNode
 }) {
@@ -147,7 +149,7 @@ export function ReviewHtmlScreen({
         key={review.id}
         review={review}
         htmlOrigin={htmlOrigin}
-        entryUrls={entryUrls}
+        entries={entries}
         lowerContent={lowerContent}
       />
     </ReviewFrame>

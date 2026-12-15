@@ -10,9 +10,12 @@ import { uploadHandler } from "../../../src/http/intake/upload.ts"
 import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
 import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
 import { withdrawHandler } from "../../../src/http/lifecycle/withdraw.ts"
+import { reviewSnapshotHandler } from "../../../src/http/queries/review.ts"
 import { ImageService } from "../../../src/media/images/service.ts"
 import { IntakeDelivery } from "../../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
+import { marksMigration } from "../../../src/reviews/marks/migrations/marks.ts"
+import { migrate } from "../../../src/storage/migrator.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { readState } from "./state.ts"
 
@@ -22,7 +25,7 @@ const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("decide", decideHandler)
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)
-  .handle("snapshot", () => Effect.die("Unexpected snapshot call"))
+  .handle("snapshot", reviewSnapshotHandler)
   .handle("saveMark", () => Effect.die("Unexpected saveMark call"))
   .handle("editMark", () => Effect.die("Unexpected editMark call"))
   .handle("deleteMark", () => Effect.die("Unexpected deleteMark call"))
@@ -34,7 +37,9 @@ const state = HttpRouter.add("GET", "/fixture/state/:reviewId", Effect.gen(funct
   return yield* HttpServerResponse.json(yield* readState(reviewId))
 }).pipe(Effect.catchTag("MissingReview", () => Effect.succeed(HttpServerResponse.empty({ status: 404 })))))
 
-const routes = Layer.mergeAll(state, deskRoutes(api).pipe(Layer.provideMerge(handlers)))
+const routes = Layer.mergeAll(state, deskRoutes(api).pipe(Layer.provideMerge(handlers))).pipe(
+  Layer.provide(Layer.effectDiscard(migrate([{ id: 4, name: "marks", run: marksMigration }]))),
+)
 
 export const webIntake = Effect.gen(function* () {
   const services = yield* Effect.context<

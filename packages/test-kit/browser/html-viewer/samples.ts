@@ -1,5 +1,3 @@
-import { crc32 } from "node:zlib"
-
 export interface BundleFile {
   readonly path: string
   readonly content: Uint8Array
@@ -12,7 +10,6 @@ export interface SampleBundleSpec {
   readonly flavor: "mockup" | "prototype"
   readonly widths: readonly number[]
   readonly panes: readonly {
-    readonly id: "a" | "b"
     readonly label: string
     readonly folder: string
     readonly entry: string
@@ -24,52 +21,6 @@ const encoder = new TextEncoder()
 
 function utf8(text: string): Uint8Array {
   return encoder.encode(text)
-}
-
-export function buildStoredZip(files: readonly BundleFile[]): Uint8Array {
-  const locals: Uint8Array[] = []
-  const centrals: Uint8Array[] = []
-  let offset = 0
-
-  for (const file of files) {
-    const name = Buffer.from(file.path, "utf8")
-    const data = Buffer.from(file.content)
-    const checksum = crc32(data) >>> 0
-
-    const local = Buffer.alloc(30 + name.length)
-    local.writeUInt32LE(0x04034b50, 0)
-    local.writeUInt16LE(20, 4)
-    local.writeUInt16LE(0x800, 6)
-    local.writeUInt16LE(0, 8)
-    local.writeUInt16LE(33, 12)
-    local.writeUInt32LE(checksum, 14)
-    local.writeUInt32LE(data.length, 18)
-    local.writeUInt32LE(data.length, 22)
-    local.writeUInt16LE(name.length, 26)
-    name.copy(local, 30)
-
-    const central = Buffer.alloc(46 + name.length)
-    central.writeUInt32LE(0x02014b50, 0)
-    central.writeUInt16LE(0x0314, 4)
-    local.copy(central, 6, 4, 30)
-    central.writeUInt32LE((0o100644 << 16) >>> 0, 38)
-    central.writeUInt32LE(offset, 42)
-    name.copy(central, 46)
-
-    locals.push(local, data)
-    centrals.push(central)
-    offset += local.length + data.length
-  }
-
-  const directorySize = centrals.reduce((sum, part) => sum + part.length, 0)
-  const end = Buffer.alloc(22)
-  end.writeUInt32LE(0x06054b50, 0)
-  end.writeUInt16LE(centrals.length, 8)
-  end.writeUInt16LE(centrals.length, 10)
-  end.writeUInt32LE(directorySize, 12)
-  end.writeUInt32LE(offset, 16)
-
-  return Buffer.concat([...locals, ...centrals, end])
 }
 
 const ordersCss = `* { box-sizing: border-box; }
@@ -453,7 +404,6 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
     widths: [390, 768, 1280],
     panes: [
       {
-        id: "a",
         label: "Rendelések",
         folder: ".",
         entry: "index.html",
@@ -473,12 +423,11 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
     widths: [390, 768, 1280],
     panes: [
       {
-        id: "a",
         label: "Új kosár oldal",
         folder: ".",
-        entry: "index.html",
+        entry: " index.html",
         files: [
-          { path: "index.html", content: utf8(cartHtml("single")) },
+          { path: " index.html", content: utf8(cartHtml("single")) },
           { path: "style.css", content: utf8(cartCss(false)) },
           { path: "app.js", content: utf8(cartJs) },
         ],
@@ -493,7 +442,6 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
     widths: [390, 768, 1280],
     panes: [
       {
-        id: "a",
         label: "Régi állapot",
         folder: "old",
         entry: "index.html",
@@ -504,7 +452,6 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
         ],
       },
       {
-        id: "b",
         label: "Új állapot",
         folder: "new",
         entry: "index.html",
