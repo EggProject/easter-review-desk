@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.26.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.25.1...v0.26.0) (2026-12-15)
+
+
+### Features
+
+* **web:** show and assign the live page submissions ([#63](https://github.com/EggProject/easter-review-desk-mcp/issues/63)) ([ee2923b](https://github.com/EggProject/easter-review-desk-mcp/commit/ee2923b1103e4a638a737da201a7f3506f023ed1))
+
+
+### Bug Fixes
+
+* **web:** show a Hungarian toast for every failed assignment ([#63](https://github.com/EggProject/easter-review-desk-mcp/issues/63)) ([cc7c13c](https://github.com/EggProject/easter-review-desk-mcp/commit/cc7c13c7db9346b455721c965208ecbab8f75d52))
+
 ## [0.25.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.25.0...v0.25.1) (2026-12-15)
 
 
