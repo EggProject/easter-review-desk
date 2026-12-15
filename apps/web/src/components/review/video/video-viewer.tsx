@@ -281,7 +281,7 @@ export function VideoViewer({ review }: { review: VideoReview }) {
   const recording = useRecording()
   const markerButton = useRef<HTMLButtonElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
-  const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.id, review.markers)
+  const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.markers)
   const timedMarkers = timeMarkers({ markers })
   const [draft, setDraft] = useState<{
     token: number

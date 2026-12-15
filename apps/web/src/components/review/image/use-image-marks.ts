@@ -34,7 +34,7 @@ export function useImageMarks(
   const [saving, setSaving] = useState(false)
   const [selectedId, select] = useState<string>()
   const [draft, setDraft] = useState<MarkerDraft | null>(null)
-  const { markers, startSave, acknowledge, remove } = useRefreshedMarkers(review.id, review.markers)
+  const { markers, startSave, acknowledge, remove } = useRefreshedMarkers(review.markers)
   // Version counter binds an async save to its exact draft so a late response never clears a newer draft.
   const draftVersionRef = useRef(0)
   const pendingVersionRef = useRef<number | null>(null)

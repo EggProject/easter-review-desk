@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 
-export function useRefreshedMarkers(reviewId: string, incoming: readonly Marker[]) {
+export function useRefreshedMarkers(incoming: readonly Marker[]) {
   const [markers, setMarkers] = useState(incoming)
   const refresh = useRef({
     version: 0,
@@ -17,7 +17,7 @@ export function useRefreshedMarkers(reviewId: string, incoming: readonly Marker[
       state.retained.delete(marker.id)
     }
     setMarkers(state.retained.size > 0 ? [...incoming, ...state.retained.values()] : incoming)
-  }, [reviewId, incoming])
+  }, [incoming])
 
   function startSave() {
     return refresh.current.version

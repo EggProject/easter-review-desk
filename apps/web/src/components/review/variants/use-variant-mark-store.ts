@@ -22,7 +22,7 @@ function reportFailure(title: string, error: unknown) {
 }
 
 export function useVariantMarkStore(review: VariantsReview) {
-  const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.id, review.markers)
+  const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.markers)
 
   async function save(draft: OptionMarkDraft): Promise<boolean> {
     try {
