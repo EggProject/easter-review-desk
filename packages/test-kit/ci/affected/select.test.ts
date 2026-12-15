@@ -54,6 +54,7 @@ const contractTasks = tasks(
   `${server}#typecheck`,
   `${testKit}#build`,
   `${testKit}#lint`,
+  `${testKit}#test`,
   `${testKit}#typecheck`,
   `${web}#build`,
   `${web}#lint`,

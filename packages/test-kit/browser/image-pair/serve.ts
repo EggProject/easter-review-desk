@@ -4,6 +4,8 @@ import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { Schema } from "effect"
+import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import { writeFixtureProject } from "./fixture-source.ts"
 
@@ -39,20 +41,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
-const refusalReasons = [
-  "kind",
-  "option",
-  "note",
-  "status",
-  "reason",
-  "author",
-  "unreviewed",
-] as const
-type RefusalReason = (typeof refusalReasons)[number]
-
-function isRefusalReason(value: unknown): value is RefusalReason {
-  return refusalReasons.some((reason) => reason === value)
-}
+type RefusalReason = Refused["reason"]
+const isRefusalReason = Schema.is(Refused.fields.reason)
 
 let outDir = ""
 let marksUrl = ""

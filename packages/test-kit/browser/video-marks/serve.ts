@@ -4,6 +4,8 @@ import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { Schema } from "effect"
+import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService } from "../../src/browser/service.ts"
 import { writeFixtureProject } from "./fixture-source.ts"
 
@@ -194,20 +196,8 @@ async function fileRoutes(folder: string, prefix: string) {
   )
 }
 
-const refusalReasons = [
-  "kind",
-  "option",
-  "note",
-  "status",
-  "reason",
-  "author",
-  "unreviewed",
-] as const
-type RefusalReason = (typeof refusalReasons)[number]
-
-function isRefusalReason(value: unknown): value is RefusalReason {
-  return refusalReasons.some((reason) => reason === value)
-}
+type RefusalReason = Refused["reason"]
+const isRefusalReason = Schema.is(Refused.fields.reason)
 
 function readRefusalReason(value: unknown): RefusalReason | undefined {
   if (typeof value !== "object" || value === null) return undefined

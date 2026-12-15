@@ -66,6 +66,11 @@ const test = baseTest.extend<{
           copyFileSync(join(repositoryRoot, file), join(copy, file))
         }
         symlinkSync(join(repositoryRoot, "apps"), join(copy, "apps"))
+        symlinkSync(join(repositoryRoot, "node_modules"), join(copy, "node_modules"))
+        symlinkSync(
+          join(repositoryRoot, "packages/test-kit/node_modules"),
+          join(copy, "packages/test-kit/node_modules")
+        )
 
         const fakeBun = join(bin, "bun")
         writeFileSync(fakeBun, '#!/bin/sh\nexec "$REAL_BUN" "$FAKE_BUN_LOG/service.ts"\n')

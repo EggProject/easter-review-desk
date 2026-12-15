@@ -20,6 +20,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@easter-review-desk-mcp/contract": "workspace:*",
     "@effect/vitest": "4.2.1",
     "@modelcontextprotocol/client": "2.5.0",
     "@playwright/test": "1.66.0",

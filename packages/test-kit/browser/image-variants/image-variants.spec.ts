@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
+import type { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = fileURLToPath(
@@ -167,14 +168,7 @@ async function storedState(page: Page): Promise<StoredState> {
   return parseState(await response.json())
 }
 
-type RefusalReason =
-  | "kind"
-  | "option"
-  | "note"
-  | "status"
-  | "reason"
-  | "author"
-  | "unreviewed"
+type RefusalReason = Refused["reason"]
 
 async function refuseNextSave(
   page: Page,
