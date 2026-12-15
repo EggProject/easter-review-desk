@@ -57,8 +57,9 @@ const requiredTargets = {
 } as const satisfies Record<ReviewKindSchema, ReadonlyArray<TargetField>>
 
 type TargetIssue = { readonly path: ReadonlyArray<PropertyKey>; readonly issue: string }
+type MarkTarget = Pick<MarkInput, TargetField> & { readonly kind: ReviewKindSchema }
 
-const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }, upload = false): TargetIssue | undefined => {
+const markTargetIssue = (mark: MarkTarget, source: "save" | "upload" | "annotation" = "save"): TargetIssue | undefined => {
   const allowed: ReadonlyArray<TargetField> = allowedTargets[mark.kind]
   for (const field of targetFields) {
     if (mark[field] !== undefined && !allowed.includes(field)) {
@@ -66,7 +67,9 @@ const markTargetIssue = (mark: MarkInput & { readonly kind: ReviewKindSchema }, 
     }
   }
   for (const field of requiredTargets[mark.kind]) {
-    if (mark[field] === undefined && !(upload && mark.kind === "html" && field === "picture")) {
+    const optionalHtml = mark.kind === "html" &&
+      ((field === "picture" && source !== "save") || (field === "width" && source === "annotation"))
+    if (mark[field] === undefined && !optionalHtml) {
       return { path: [field], issue: `a ${mark.kind} item needs a ${field} mark` }
     }
   }
@@ -78,6 +81,33 @@ export const SaveMarkRequest = Schema.Struct({
   ...MarkInput.fields,
 }).check(Schema.makeFilter((mark) => markTargetIssue(mark)))
 export type SaveMarkRequest = typeof SaveMarkRequest.Type
+
+const regionFields = ["x", "y", "w", "h"] as const
+const AnnotationMark = Schema.Struct({
+  kind: ReviewKindSchema,
+  n: Schema.Int,
+  ...Struct.omit(MarkInput.fields, ["author", ...regionFields]),
+  x: Schema.optionalKey(Marker.fields.x),
+  y: Schema.optionalKey(Marker.fields.y),
+  w: Schema.optionalKey(Marker.fields.w),
+  h: Schema.optionalKey(Marker.fields.h),
+}).check(Schema.makeFilter((mark) => {
+  const missing = regionFields.find((field) => mark[field] === undefined)
+  if (missing !== undefined && regionFields.some((field) => mark[field] !== undefined)) {
+    return { path: [missing], issue: "A region needs all four coordinates" }
+  }
+  return markTargetIssue(mark, "annotation")
+}))
+
+export const AnnotationRequest = Schema.Struct({
+  round: Schema.Int,
+  marks: Schema.Array(AnnotationMark),
+  comment: Schema.optionalKey(Comment.fields.text),
+}).check(Schema.makeFilter(({ marks, comment }) =>
+  marks.length > 0 || comment !== undefined || { path: ["marks"], issue: "A mark or comment is required" },
+  { toJsonSchema: () => ({ anyOf: [{ properties: { marks: { minItems: 1 } } }, { required: ["comment"] }] }) },
+))
+export type AnnotationRequest = typeof AnnotationRequest.Type
 
 export const EditMarkRequest = Schema.Struct(Struct.pick(Marker.fields, ["note", "color", "shape"]))
 export type EditMarkRequest = typeof EditMarkRequest.Type
@@ -143,7 +173,7 @@ const UploadMetaBase = Schema.Struct({
 const uploadMarkerIssues = (meta: typeof UploadMetaBase.Type): ReadonlyArray<Schema.FilterIssue> => {
   const issues: Array<Schema.FilterIssue> = []
   for (const [index, mark] of (meta.markers ?? []).entries()) {
-    const target = markTargetIssue({ ...mark, kind: meta.kind }, true)
+    const target = markTargetIssue({ ...mark, kind: meta.kind }, "upload")
     if (target !== undefined) {
       issues.push({ path: ["markers", index, ...target.path], issue: target.issue })
     }

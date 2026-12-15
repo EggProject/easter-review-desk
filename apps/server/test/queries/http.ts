@@ -17,6 +17,7 @@ import { decideHandler } from "../../src/http/lifecycle/decide.ts"
 import { withdrawHandler } from "../../src/http/lifecycle/withdraw.ts"
 import { deleteMarkHandler } from "../../src/http/marks/delete.ts"
 import { editMarkHandler } from "../../src/http/marks/edit.ts"
+import { saveAnnotationHandler } from "../../src/http/marks/annotation.ts"
 import { saveMarkHandler } from "../../src/http/marks/save.ts"
 import { mediaHandlers } from "../../src/http/media/handler.ts"
 import { deskSnapshotHandler } from "../../src/http/queries/desk-snapshot.ts"
@@ -44,6 +45,7 @@ const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
     .handle("comment", commentHandler)
     .handle("withdraw", withdrawHandler)
     .handle("saveMark", saveMarkHandler)
+    .handle("saveAnnotation", saveAnnotationHandler)
     .handle("editMark", editMarkHandler)
     .handle("deleteMark", deleteMarkHandler)
     .handle("setFrameResult", setFrameResultHandler)

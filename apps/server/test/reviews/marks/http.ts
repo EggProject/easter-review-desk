@@ -12,6 +12,7 @@ import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
 import { withdrawHandler } from "../../../src/http/lifecycle/withdraw.ts"
 import { deleteMarkHandler } from "../../../src/http/marks/delete.ts"
 import { editMarkHandler } from "../../../src/http/marks/edit.ts"
+import { saveAnnotationHandler } from "../../../src/http/marks/annotation.ts"
 import { saveMarkHandler } from "../../../src/http/marks/save.ts"
 import { MediaApi, mediaHandlers } from "../../../src/http/media/handler.ts"
 import { ImageService } from "../../../src/media/images/service.ts"
@@ -27,6 +28,7 @@ const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)
   .handle("saveMark", saveMarkHandler)
+  .handle("saveAnnotation", saveAnnotationHandler)
   .handle("editMark", editMarkHandler)
   .handle("deleteMark", deleteMarkHandler)
   .handle("snapshot", () => Effect.die("Unexpected snapshot call"))

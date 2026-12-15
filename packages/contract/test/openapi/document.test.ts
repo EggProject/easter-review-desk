@@ -13,6 +13,7 @@ const expectedRoutes = [
   "GET /api/media/{key}",
   "POST /api/reviews",
   "GET /api/reviews/{reviewId}",
+  "POST /api/reviews/{reviewId}/annotation",
   "POST /api/reviews/{reviewId}/comments",
   "POST /api/reviews/{reviewId}/decisions",
   "PATCH /api/reviews/{reviewId}/frames/{frameId}",

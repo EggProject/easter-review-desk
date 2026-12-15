@@ -7,7 +7,7 @@ import type { MarkRound } from "./rounds.ts"
 
 type Target =
   | { readonly type: "image"; readonly name: string; readonly area: PixelArea }
-  | { readonly type: "html"; readonly picture: MarkPicture; readonly htmlPage: string }
+  | { readonly type: "html"; readonly picture: MarkPicture | undefined; readonly htmlPage: string }
   | { readonly type: "text" | "video" }
 
 const badTarget = () => new MarkRefusal({ reason: "kind" })
@@ -21,10 +21,12 @@ const htmlTarget = (
   mark: SaveMarkRequest,
   state: HtmlBundle["states"][number] | undefined,
   media: MarkRound["media"],
+  agentAnnotation: boolean,
 ) => {
   const { anchor, width, picture } = mark
-  if (state === undefined || !anchor?.selector.trim() || !picture || width === undefined ||
-    !Number.isSafeInteger(width) || width < 1 || !inside(mark)) return undefined
+  if (state === undefined || !anchor?.selector.trim() || !inside(mark) ||
+    (!agentAnnotation && (picture === undefined || width === undefined)) ||
+    (width !== undefined && (!Number.isSafeInteger(width) || width < 1))) return undefined
 
   const folder = state.folder === "." ? "" : state.folder.replace(/\/+$/, "")
   const prefix = folder ? `${folder}/` : ""
@@ -37,6 +39,7 @@ const htmlTarget = (
 export const resolveTarget = Effect.fnUntraced(function* (
   { content, media }: MarkRound,
   mark: SaveMarkRequest,
+  agentAnnotation: boolean = false,
 ): Effect.fn.Return<Target, MarkRefusal> {
   if (content.kind !== mark.kind) return yield* badTarget()
   if (mark.kind === "text") {
@@ -53,13 +56,13 @@ export const resolveTarget = Effect.fnUntraced(function* (
     return { type: "video" }
   }
   if (mark.kind === "html") {
-    const target = htmlTarget(mark, content.html?.states[mark.sideId === "b" ? 1 : 0], media)
+    const target = htmlTarget(mark, content.html?.states[mark.sideId === "b" ? 1 : 0], media, agentAnnotation)
     if (target === undefined) return yield* badTarget()
     return target
   }
   const option = mark.kind === "variants" ? content.options?.find(({ id }) => id === mark.optionId) : undefined
   if (option?.bundle !== undefined && option.image === undefined) {
-    const target = htmlTarget(mark, option.bundle.states[0], media)
+    const target = htmlTarget(mark, option.bundle.states[0], media, agentAnnotation)
     if (target === undefined) return yield* badTarget()
     return target
   }

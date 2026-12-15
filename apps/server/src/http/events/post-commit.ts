@@ -10,6 +10,7 @@ import { uploadHandler } from "../intake/upload.ts"
 import { commentHandler } from "../lifecycle/comment.ts"
 import { decideHandler } from "../lifecycle/decide.ts"
 import { withdrawHandler } from "../lifecycle/withdraw.ts"
+import { saveAnnotationHandler } from "../marks/annotation.ts"
 import { deleteMarkHandler } from "../marks/delete.ts"
 import { editMarkHandler } from "../marks/edit.ts"
 import { saveMarkHandler } from "../marks/save.ts"
@@ -52,6 +53,8 @@ export const postCommitHandlers = HttpApiBuilder.group(api, "reviews", (group) =
   .handle("withdraw", (input) => publishAfterCommit(withdrawHandler(input), () => reviewEvent(input.params.reviewId)))
   .handle("saveMark", (input) => publishAfterCommit(savedRecord(saveMarkHandler(input)), (mark) =>
     Effect.succeed({ kind: "mark", reviewId: input.params.reviewId, mark })))
+  .handle("saveAnnotation", (input) =>
+    publishAfterCommit(saveAnnotationHandler(input), () => reviewEvent(input.params.reviewId)))
   .handle("editMark", (input) => publishAfterCommit(savedRecord(editMarkHandler(input)), (mark) =>
     Effect.succeed({ kind: "mark", reviewId: input.params.reviewId, mark })))
   .handle("deleteMark", (input) => publishAfterCommit(deleteMarkHandler(input), () => reviewEvent(input.params.reviewId)))

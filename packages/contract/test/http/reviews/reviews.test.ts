@@ -4,6 +4,7 @@ import { Effect, FileSystem, Layer, Result, Schema, Sink } from "effect"
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse, HttpRouter, HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiClient, HttpApiError, HttpApiTest } from "effect/http-api"
 import {
+  AnnotationRequest,
   BatchResultRequest,
   CommentRequest,
   DecisionRequest,
@@ -16,6 +17,7 @@ import {
   WithdrawRequest,
 } from "../../../src/http/reviews/requests.ts"
 import {
+  AnnotationResponse,
   CommentResponse,
   DecisionResponse,
   FrameResponse,
@@ -195,6 +197,16 @@ it.effect("rejects a mark target that does not fit the item kind", () => Effect.
   expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, markers: [{ ...mark, passage }] }))).toContain('["markers"][0]["passage"]')
 }))
 
+it.effect("validates the observed round, submitted numbers and complete optional regions", () => Effect.sync(() => {
+  const mark = { kind: "variants", optionId: "first", anchor: { selector: "#title", text: "Title" }, n: 4, note: " Read. " }
+  const request = { round: 1, marks: [mark] }
+  expect(Schema.decodeUnknownSync(AnnotationRequest)(request)).toStrictEqual(request)
+  expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ ...request, round: 1.5 }))).toContain('["round"]')
+  expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ ...request, marks: [{ ...mark, n: 4.5 }] }))).toContain('["n"]')
+  expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ ...request, marks: [{ ...mark, x: 0 }] }))).toContain('["y"]')
+  expect(failure(Schema.decodeUnknownResult(AnnotationRequest)({ ...request, marks: [] }))).toContain("A mark or comment is required")
+}))
+
 it.effect("exercises the recorded requests and responses through the reviews endpoints", () => {
   const api = HttpApi.make("review-desk").add(ReviewsGroup)
   let received: unknown
@@ -211,6 +223,13 @@ it.effect("exercises the recorded requests and responses through the reviews end
     .handle("comment", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(CommentResponse)(samples.comment)) })
     .handle("withdraw", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(WithdrawResponse)(samples.withdrawResponse)) })
     .handle("saveMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.savedMark)) })
+    .handle("saveAnnotation", (request) => {
+      received = request
+      return Effect.succeed(Schema.decodeUnknownSync(AnnotationResponse)({
+        marks: [{ ...Schema.decodeUnknownSync(MarkerResponse)(samples.savedMark), author: "agent", n: 4, note: " Itt nézd. " }],
+        comment: { ...Schema.decodeUnknownSync(CommentResponse)(samples.comment), author: "agent" },
+      }))
+    })
     .handle("editMark", (request) => { received = request; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.editedMark)) })
     .handle("deleteMark", (request) => { received = request.params; return Effect.succeed(Schema.decodeUnknownSync(MarkerResponse)(samples.deletedMark)) })
     .handle("setFrameResult", (request) => { received = request; const result = batchResults[batchIndex++]; if (result === undefined) throw new Error("Missing batch response"); return Effect.succeed(result) })
@@ -263,6 +282,13 @@ it.effect("exercises the recorded requests and responses through the reviews end
     const save = Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark)
     expect(yield* client.reviews.saveMark({ params, payload: save })).toStrictEqual(samples.savedMark)
     expect(received).toMatchObject({ params, payload: samples.saveMark })
+    const annotation = Schema.decodeUnknownSync(AnnotationRequest)({
+      round: 1, marks: [{ ...save, n: 4, note: " Itt nézd. " }], comment: comment.text,
+    })
+    expect(yield* client.reviews.saveAnnotation({ params, payload: annotation })).toMatchObject({
+      marks: [{ n: 4, note: " Itt nézd. ", author: "agent" }], comment: { text: comment.text, author: "agent" },
+    })
+    expect(received).toMatchObject({ params, payload: annotation })
     const markParams = Schema.decodeUnknownSync(MarkParams)(samples.deleteMark)
     const edit = Schema.decodeUnknownSync(EditMarkRequest)(samples.editMark)
     expect(yield* client.reviews.editMark({ params: markParams, payload: edit })).toStrictEqual(samples.editedMark)
@@ -295,6 +321,8 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
     .handle("withdraw", () => Effect.fail(new HttpApiError.NotFound({})))
     .handle("saveMark", ({ params }) => params.reviewId === "missing"
       ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "kind" })))
+    .handle("saveAnnotation", ({ params }) => params.reviewId === "missing"
+      ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "round" })))
     .handle("editMark", ({ params }) => params.markerId === "missing"
       ? Effect.fail(new HttpApiError.NotFound()) : Effect.fail(new Refused({ reason: "author" })))
     .handle("deleteMark", ({ params }) => params.markerId === "missing"
@@ -313,6 +341,7 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
     expect((yield* client.reviews.withdraw({ ...withdrawal, responseMode: "response-only" })).status).toBe(404)
     expect(yield* client.reviews.withdraw(withdrawal).pipe(Effect.flip)).toStrictEqual(new HttpApiError.NotFound({}))
     const save = { params, payload: Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark) }
+    const annotation = { params, payload: { round: 1, marks: [], comment: "Reply" } }
     const markParams = Schema.decodeUnknownSync(MarkParams)(samples.deleteMark)
     const edit = { params: markParams, payload: Schema.decodeUnknownSync(EditMarkRequest)(samples.editMark) }
     const remove = { params: markParams }
@@ -321,6 +350,8 @@ it.effect("returns typed refusal and not found errors with their HTTP statuses",
     for (const [endpoint, refused, missing, expected] of [
       ["saveMark", client.reviews.saveMark(save).pipe(Effect.flip),
         client.reviews.saveMark({ ...missingReview, responseMode: "response-only" }), "kind"],
+      ["saveAnnotation", client.reviews.saveAnnotation(annotation).pipe(Effect.flip),
+        client.reviews.saveAnnotation({ ...annotation, params: { reviewId: "missing" }, responseMode: "response-only" }), "round"],
       ["editMark", client.reviews.editMark(edit).pipe(Effect.flip),
         client.reviews.editMark({ ...edit, params: missingMark, responseMode: "response-only" }), "author"],
       ["deleteMark", client.reviews.deleteMark(remove).pipe(Effect.flip),

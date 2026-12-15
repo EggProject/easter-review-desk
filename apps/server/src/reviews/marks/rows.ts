@@ -46,3 +46,15 @@ export const nextMarkNumber = Effect.fnUntraced(function* (reviewId: string) {
   `
   return decodeNumber(row).n
 })
+
+export const hasMarkNumber = Effect.fnUntraced(function* (reviewId: string, n: number) {
+  const sql = yield* SqlClient.SqlClient
+  const rows = yield* sql`
+    SELECT 1 FROM review_mark WHERE review_id = ${reviewId} AND n = ${n}
+    UNION ALL
+    SELECT 1 FROM review_intake
+    WHERE review_id = ${reviewId} AND ${n} BETWEEN 1 AND json_array_length(content, '$.markers')
+    LIMIT 1
+  `
+  return rows.length !== 0
+})

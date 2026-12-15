@@ -13,6 +13,7 @@ import { decideHandler } from "../../../../server/src/http/lifecycle/decide.ts"
 import { withdrawHandler } from "../../../../server/src/http/lifecycle/withdraw.ts"
 import { deleteMarkHandler } from "../../../../server/src/http/marks/delete.ts"
 import { editMarkHandler } from "../../../../server/src/http/marks/edit.ts"
+import { saveAnnotationHandler } from "../../../../server/src/http/marks/annotation.ts"
 import { saveMarkHandler } from "../../../../server/src/http/marks/save.ts"
 import { mediaHandlers } from "../../../../server/src/http/media/handler.ts"
 import { reviewSnapshotHandler } from "../../../../server/src/http/queries/review.ts"
@@ -31,6 +32,7 @@ const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)
   .handle("saveMark", saveMarkHandler)
+  .handle("saveAnnotation", saveAnnotationHandler)
   .handle("editMark", editMarkHandler)
   .handle("deleteMark", deleteMarkHandler)
   .handle("setFrameResult", setFrameResultHandler)

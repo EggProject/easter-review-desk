@@ -1,5 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api"
 import {
+  AnnotationRequest,
   BatchResultRequest,
   CommentRequest,
   DecisionRequest,
@@ -12,6 +13,7 @@ import {
   WithdrawRequest,
 } from "./requests.ts"
 import {
+  AnnotationResponse,
   CommentResponse,
   DecisionResponse,
   FrameResponse,
@@ -58,6 +60,12 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
       params: ReviewParams,
       payload: SaveMarkRequest,
       success: MarkerResponse,
+      error: [HttpApiError.NotFound, RefusedResponse],
+    }),
+    HttpApiEndpoint.post("saveAnnotation", "/:reviewId/annotation", {
+      params: ReviewParams,
+      payload: AnnotationRequest,
+      success: AnnotationResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
     HttpApiEndpoint.patch("editMark", "/:reviewId/markers/:markerId", {
