@@ -6,6 +6,7 @@ import { startServer } from "./process.ts"
 import { answer, correction, note, question, reply, stimuli, waiting } from "./stimuli.ts"
 import { call, cancel, expectResult, poll, wire } from "./wire.ts"
 
+// Two Bun starts and three stdio spawns per case took up to 6.5 s under CPU load (issue 227).
 it.effect.each(["r-comment", "r-stop", "r-round"] as const)("%s preserves both task IDs and closure results across Bun and stdio restarts", (id) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
@@ -60,4 +61,4 @@ it.effect.each(["r-comment", "r-stop", "r-round"] as const)("%s preserves both t
         answer({ decisionId: "D-0001", outcome: "accepted", optionId: "b", note, markers: [] })))
       expectResult(await poll(rpc, oldId), oldGolden)
     }))
-  })))
+  })), 12_000)
