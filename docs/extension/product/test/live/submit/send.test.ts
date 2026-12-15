@@ -56,7 +56,7 @@ it("passes refusal messages through", async () => {
   expect(emptyTarget).toStrictEqual({ ok: false, message: "Assignment targets must be non-empty." })
 })
 
-it("reports a missing address, a network failure, unreadable answer and malformed success", async () => {
+it("reports a missing address, a network failure and malformed success", async () => {
   const fetchImpl = vi.fn<typeof fetch>()
   expect(await submitToDesk(fakeStorage(), request, fetchImpl)).toStrictEqual({
     ok: false,
@@ -81,4 +81,17 @@ it("reports a missing address, a network failure, unreadable answer and malforme
   expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("{not json", { status: 200 }),
   ))).toStrictEqual({ ok: false, message: "A szerver válasza hibás." })
+})
+
+it("reports an unreadable response when reading the body fails", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "http://127.0.0.1:4100")
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      controller.error(new Error("Response body failed"))
+    },
+  })
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(body))
+  expect(await submitToDesk(storage, request, fetchImpl))
+    .toStrictEqual({ ok: false, message: "A szerver válasza nem olvasható." })
 })

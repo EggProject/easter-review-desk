@@ -104,7 +104,7 @@ it("reports an absent or unreadable Desk address without sending a request", asy
   expect(noFetch).not.toHaveBeenCalled()
 })
 
-it("reports failed connections and ended streams before delivering recovered choices", async () => {
+it("reports failed connections, unreadable bodies and ended streams before delivering recovered choices", async () => {
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
   const controller = new AbortController()
@@ -118,13 +118,18 @@ it("reports failed connections and ended streams before delivering recovered cho
     .mockResolvedValueOnce(new Response("no", { status: 503 }))
     .mockResolvedValueOnce(new Response(streamOf(["data: {broken}\n\n"])))
     .mockResolvedValueOnce(new Response(streamOf([])))
+    .mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.error(new Error("Event stream body failed"))
+      },
+    })))
     .mockResolvedValueOnce(new Response(streamOf([frame])))
     .mockResolvedValueOnce(new Response(streamOf([frame], { open: true })))
   const events: string[] = []
   await watchDeskChoices(storage, {
     onChoices() {
       events.push("snapshot")
-      if (events.length === 7) controller.abort()
+      if (events.length === 8) controller.abort()
     },
     onError(message) {
       events.push(message)
@@ -135,11 +140,12 @@ it("reports failed connections and ended streams before delivering recovered cho
     "A Desk kiszolgáló nem válaszolt (HTTP 503).",
     "Expected a valid JSON string",
     "A Desk eseményfolyam snapshot nélkül zárult.",
+    "A Desk eseményfolyama megszakadt.",
     "snapshot",
     "A Desk eseményfolyama megszakadt.",
     "snapshot",
   ])
-  expect(fetchImpl).toHaveBeenCalledTimes(6)
+  expect(fetchImpl).toHaveBeenCalledTimes(7)
 })
 
 it("stops a pending reconnect when the panel closes", async () => {
