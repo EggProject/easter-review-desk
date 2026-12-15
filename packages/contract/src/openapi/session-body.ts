@@ -1,8 +1,8 @@
 import { Predicate, Schema } from "effect"
-import { Session } from "../domain/session.ts"
+import { SessionIdentity } from "../http/sessions/group.ts"
 
 // The session codec preserves the JSON shape, but its encoded record hides the required fields from OpenAPI.
-const sessionBody = Schema.toJsonSchemaDocument(Schema.toType(Session), { onExcessProperty: "error" }).schema
+const sessionBody = Schema.toJsonSchemaDocument(Schema.toType(SessionIdentity), { onExcessProperty: "error" }).schema
 
 function describeJsonBody(body: unknown): void {
   if (!Predicate.isObject(body) || !Predicate.isObject(body.content)) {

@@ -165,15 +165,15 @@ it("resolves every schema reference in the document", () => {
   checkReferences(document, document)
 })
 
-it("describes session announcement and reading with their exact id and folder fields", () => {
+it("describes ID-only session announcement and reading with their typed refusals", () => {
   const { paths } = OpenApi.fromApi(ReviewDeskApi)
   const announce = paths["/api/sessions"]?.post
   const read = paths["/api/sessions/{sessionId}"]?.get
   const bodySchema = {
     type: "object",
     additionalProperties: false,
-    properties: { id: { type: "string" }, folder: { type: "string" } },
-    required: ["id", "folder"],
+    properties: { id: { type: "string" } },
+    required: ["id"],
   }
   expect(announce?.parameters).toStrictEqual([])
   expect(announce?.requestBody).toStrictEqual({
@@ -185,7 +185,14 @@ it("describes session announcement and reading with their exact id and folder fi
     name: "sessionId", in: "path", required: true, schema: { type: "string", minLength: 1 },
   }])
   for (const operation of [announce, read]) {
-    expect(Object.keys(operation?.responses ?? {})).toStrictEqual(["200"])
     expect(operation?.responses[200]?.content).toStrictEqual({ "application/json": { schema: bodySchema } })
   }
+  expect(Object.keys(announce?.responses ?? {})).toStrictEqual(["200", "400"])
+  expect(Object.keys(read?.responses ?? {})).toStrictEqual(["200", "404"])
+  expect(announce?.responses[400]?.content).toStrictEqual({
+    "application/json": { schema: { $ref: "#/components/schemas/SessionIdRequiredEncoded" } },
+  })
+  expect(read?.responses[404]?.content).toStrictEqual({
+    "application/json": { schema: { $ref: "#/components/schemas/SessionNotFoundEncoded" } },
+  })
 })

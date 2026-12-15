@@ -1,6 +1,5 @@
-import { SessionsGroup } from "@easter-review-desk-mcp/contract/http/sessions/group"
+import { SessionIdRequired, SessionNotFound, SessionsGroup } from "@easter-review-desk-mcp/contract/http/sessions/group"
 import { Effect } from "effect"
-import { HttpServerResponse } from "effect/http"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { readSession, saveSession } from "../../sessions/store.ts"
 
@@ -8,8 +7,10 @@ const api = HttpApi.make("review-desk").add(SessionsGroup)
 
 export const sessionHandlers = HttpApiBuilder.group(api, "sessions", (group) => group
   .handle("announce", ({ payload }) => payload.id === ""
-    ? Effect.succeed(HttpServerResponse.text("A session ID is required.", { status: 400 }))
-    : saveSession(payload))
+    ? new SessionIdRequired({ message: "A session ID is required." })
+    : saveSession(payload.id))
   .handle("read", ({ params }) => readSession(params.sessionId).pipe(
-    Effect.map((session) => session ?? HttpServerResponse.text("Session not found.", { status: 404 })),
+    Effect.flatMap((session) => session === undefined
+      ? new SessionNotFound({ message: "Session not found." })
+      : Effect.succeed(session)),
   )))

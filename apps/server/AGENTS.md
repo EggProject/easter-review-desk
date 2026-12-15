@@ -35,10 +35,11 @@ build, and sends live updates to the open window.
   (files and images)
 - `src/reviews` (`intake`, `lifecycle`, `marks`, `batch`), `src/queries` and `src/events`
 - `src/http` (one folder per route group), `src/html` and `src/submissions`
+- `src/sessions` (the ID-only session store and its migration)
 - `src/tasks` (the follow tasks and their migrations)
 - `test/` with the same sub-folders, and `test/decision-history` for the decision log suite
 
-`src/sessions`, `src/runtime` and `src/main.ts` do not exist yet.
+`src/runtime` and `src/main.ts` do not exist yet.
 
 ## Entry points
 

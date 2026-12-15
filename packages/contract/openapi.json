@@ -158,6 +158,50 @@
         ],
         "type": "object"
       },
+      "SessionIdRequiredEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "SessionIdRequired"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "enum": [
+              "A session ID is required."
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
+        ],
+        "type": "object"
+      },
+      "SessionNotFoundEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "SessionNotFound"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "enum": [
+              "Session not found."
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
+        ],
+        "type": "object"
+      },
       "SubmissionAssignmentRefusedEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -13587,16 +13631,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "folder": {
-                    "type": "string"
-                  },
                   "id": {
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
-                  "folder"
+                  "id"
                 ],
                 "type": "object"
               }
@@ -13611,22 +13651,28 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "folder": {
-                      "type": "string"
-                    },
                     "id": {
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
-                    "folder"
+                    "id"
                   ],
                   "type": "object"
                 }
               }
             },
             "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionIdRequiredEncoded"
+                }
+              }
+            },
+            "description": "SessionIdRequired"
           }
         },
         "security": [],
@@ -13656,22 +13702,28 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "folder": {
-                      "type": "string"
-                    },
                     "id": {
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
-                    "folder"
+                    "id"
                   ],
                   "type": "object"
                 }
               }
             },
             "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionNotFoundEncoded"
+                }
+              }
+            },
+            "description": "SessionNotFound"
           }
         },
         "security": [],

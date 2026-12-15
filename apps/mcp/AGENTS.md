@@ -12,7 +12,7 @@ local Chrome app window on the address the server serves the application at.
 
 - The stdio loop and its framing.
 - The configuration: the server address arrives as a launch parameter.
-- The session: its name and the identifier of a review item and a task.
+- The session announcement carries only the identifier from `CLAUDE_CODE_SESSION_ID`.
 - The opening of the Chrome window.
 - The tool handlers under `src/tools/<tool>`.
 - The task answers that carry a decision back to the agent.
@@ -35,13 +35,14 @@ local Chrome app window on the address the server serves the application at.
 
 - `src/stdio/entry.ts`: the stdio server and its feature registration
 - `src/config/server.ts`: the server address from the launch parameter
+- `src/session`: the ID-only announcement during stdio registration
 - `src/window/launch`: the opening of the Chrome window
 - `src/tools/<tool>`: one folder per tool. `review-get` and `decisions-search` exist today.
 - `src/media/download`: the download of the mark pictures that `review_get` returns
 - `src/skill`: the served skill (`SKILL.md`) and its registration
-- `test/` with `stdio`, `tools/<tool>`, `window` and `skill`
+- `test/` with `stdio`, `session`, `tools/<tool>`, `window` and `skill`
 
-`src/session`, `src/tasks`, `src/registration` and `src/main.ts` do not exist yet. The test
+`src/tasks`, `src/registration` and `src/main.ts` do not exist yet. The test
 scripts `test:review-send`, `test:tool-changes`, `test:mcp-tasks` and `test:submission-tools`
 name test folders that do not exist yet.
 

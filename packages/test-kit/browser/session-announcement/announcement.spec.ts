@@ -1,21 +1,25 @@
 import { expect } from "@playwright/test"
-import { Session } from "@easter-review-desk-mcp/contract/domain/session"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SessionIdentity } from "@easter-review-desk-mcp/contract/http/sessions/group"
 import { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { Schema } from "effect"
 import { evidence, test } from "./fixture.ts"
 
-const session = Schema.decodeUnknownSync(Session)
+const session = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
+const review = Schema.decodeUnknownSync(SnapshotResponse)
 const submission = Schema.decodeUnknownSync(Submission)
 const submitRequest = Schema.decodeUnknownSync(SubmitRequest)
 
 test("groups and filters both announced reviews and persists both selected assignments", async ({ desk, page, request }) => {
-  const { url, reviews } = desk
-  expect(reviews.map(({ sessionId }) => sessionId)).toEqual(["worker-22", "worker-27"])
+  const { url, reviews, announcements } = desk
+  const identities = announcements.map((body) => session(body).id)
+  expect(identities).toStrictEqual(["worker-22", "worker-27"])
+  expect(reviews.map(({ sessionId }) => sessionId)).toStrictEqual(identities)
   for (const { sessionId } of reviews) {
     const response = await request.get(`${url}/api/sessions/${sessionId}`)
     expect(response.status()).toBe(200)
-    expect(session(await response.json())).toStrictEqual({ id: sessionId, folder: `/tmp/review-${sessionId}` })
+    expect(session(await response.text())).toStrictEqual({ id: sessionId })
   }
 
   const sample = submitRequest(await (await request.get(`${url}/probe/cart`)).json())
@@ -57,7 +61,7 @@ test("groups and filters both announced reviews and persists both selected assig
     await expect(dialog.getByRole("combobox", { name: "Issue", exact: true })).toBeVisible()
     await expect(save).toBeDisabled()
     await dialog.getByRole("combobox", { name: "Munkamenet", exact: true }).click()
-    await expect(page.getByRole("option")).toHaveText(["Nincs megadva", "worker-22", "worker-27"])
+    await expect(page.getByRole("option")).toHaveText(["Nincs megadva", ...identities])
     if (index === 0) await evidence(page, "session-choices.png")
     await page.getByRole("option", { name: sessionId, exact: true }).click()
     await expect(save).toBeEnabled()
@@ -77,9 +81,13 @@ test("groups and filters both announced reviews and persists both selected assig
   expect((await request.post(`${url}/probe/restart`)).status()).toBe(204)
   const restarted = await request.get(`${url}/api/sessions/worker-restarted`)
   expect(restarted.status()).toBe(200)
-  expect(session(await restarted.json())).toStrictEqual({ id: "worker-restarted", folder: "/tmp/review-worker-22" })
+  expect(session(await restarted.text())).toStrictEqual({ id: "worker-restarted" })
   await page.goto(url)
-  for (const { id, title } of reviews) {
+  for (const original of reviews) {
+    const { id, title } = original
+    const response = await request.get(`${url}/api/reviews/${id}`)
+    expect(response.status()).toBe(200)
+    expect(review(await response.json())).toMatchObject(original)
     await expect(page.locator(`#inbox-row-${id}`).getByText(title, { exact: true })).toBeVisible()
   }
 })

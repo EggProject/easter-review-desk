@@ -10,6 +10,7 @@ import { migrate } from "../../src/storage/migrator.ts"
 import { taskUpdatedAtMigration } from "../../src/tasks/migrations/task-updated-at.ts"
 import { openSubmissionHttp } from "../submissions/http.ts"
 import { openSubmissionStore } from "../submissions/store.ts"
+import { openReviewHttp } from "./reviews.ts"
 
 const api = HttpApi.make("review-desk").add(SessionsGroup)
 
@@ -31,6 +32,7 @@ export const openSessionHttp = Effect.fnUntraced(function* (
   )
   yield* Effect.promise(web.ready)
   const submissions = yield* openSubmissionHttp(folder)
+  const reviews = yield* openReviewHttp(folder)
   const announcements: string[] = []
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
@@ -43,11 +45,12 @@ export const openSessionHttp = Effect.fnUntraced(function* (
           announcements.push(await request.clone().text())
         }
         if (path === "/api/sessions" || path.startsWith("/api/sessions/")) return web.handler(request)
+        if (request.method === "GET" && path.startsWith("/api/reviews/")) return Effect.runPromise(reviews(path))
         if (path.startsWith("/api/")) return submissions.handler(request)
         return fixture?.(request, running.url) ?? new Response(null, { status: 404 })
       },
     })),
     (server) => Effect.promise(() => server.stop(true)),
   )
-  return { server, announcements }
+  return { server, announcements, reviews }
 })

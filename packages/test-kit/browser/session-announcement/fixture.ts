@@ -9,6 +9,7 @@ import { buildScreens } from "./bundle.ts"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({
   url: Schema.String,
+  announcements: Schema.Array(Schema.String),
   reviews: Schema.Array(Schema.Struct({ id: Schema.String, sessionId: Schema.String, title: Schema.String })),
 }))
 

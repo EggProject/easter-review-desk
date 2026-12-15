@@ -6,8 +6,7 @@ const createSessions = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   yield* sql`
     CREATE TABLE session (
-      id TEXT PRIMARY KEY NOT NULL,
-      folder TEXT NOT NULL
+      id TEXT PRIMARY KEY NOT NULL
     )
   `
 })
