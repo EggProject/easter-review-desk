@@ -52,6 +52,10 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
   const [busy, setBusy] = useState(false)
   const activeSource = override.source === review ? override.review : review
   const editor = useBatchDetail(activeSource)
+  const latestReviewRef = useRef(editor.review)
+  useEffect(() => {
+    latestReviewRef.current = editor.review
+  })
 
   if (override.source !== review) {
     const sameContent =
@@ -73,16 +77,18 @@ function BatchWithDetail({ review, panel }: { review: BatchReview; panel?: React
 
   function handleAcceptRemaining(updated: Frame[]) {
     const byId = new Map(updated.map((frame) => [frame.id, frame]))
+    const currentReview = latestReviewRef.current
     const next: BatchReview = {
-      ...editor.review,
-      frames: Arr.map(editor.review.frames, (frame) => byId.get(frame.id) ?? frame),
+      ...currentReview,
+      frames: Arr.map(currentReview.frames, (frame) => byId.get(frame.id) ?? frame),
     }
     setOverride((current) => ({ ...current, review: next }))
   }
 
   function handleFinish(decision: Decision) {
+    const currentReview = latestReviewRef.current
     const next: BatchReview = {
-      ...editor.review,
+      ...currentReview,
       status: decision.outcome === "accepted" ? "decided" : "waiting-agent",
       decisionId: decision.id,
     }
@@ -150,6 +156,22 @@ function BatchViewer({
       move(-1)
     },
   })
+  // Block FrameDetail's A/X screen keys in capture phase while bulk approval or close is in flight.
+  useEffect(() => {
+    if (!busy) return
+    function blockEditorKeys(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const key = event.key.toLowerCase()
+      if (key === "a" || key === "x") {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    window.addEventListener("keydown", blockEditorKeys, { capture: true })
+    return () => {
+      window.removeEventListener("keydown", blockEditorKeys, { capture: true })
+    }
+  }, [busy])
   const sidePanel =
     panel ?? (
       <ReviewSidePanel
@@ -175,6 +197,7 @@ function BatchViewer({
         review={review}
         batch={batch}
         free={free}
+        busy={busy}
         editor={editor}
         wide={wide}
         select={select}
@@ -188,6 +211,7 @@ function BatchLayout({
   review,
   batch,
   free,
+  busy,
   editor,
   wide,
   select,
@@ -196,6 +220,7 @@ function BatchLayout({
   review: BatchReview
   batch: ReturnType<typeof useBatchFrames>
   free: boolean
+  busy: boolean
   editor: BatchEditorPlace
   wide: boolean
   select: (id: string) => void
@@ -252,15 +277,17 @@ function BatchLayout({
         data-batch-detail
         className="min-w-0 p-1 pr-3 outline-none"
       >
-        {batch.selected && editor.content(batch.selected, {
-          focus: focusDetail,
-          advance: () => {
-            const id = batch.selected?.id
-            const next = id && nextOpenFrameId(batch.frames, id)
-            if (next) select(next)
-            else focusDetail()
-          },
-        })}
+        <fieldset disabled={busy} className="contents">
+          {batch.selected && editor.content(batch.selected, {
+            focus: focusDetail,
+            advance: () => {
+              const id = batch.selected?.id
+              const next = id && nextOpenFrameId(batch.frames, id)
+              if (next) select(next)
+              else focusDetail()
+            },
+          })}
+        </fieldset>
       </div>
     </ScrollArea>
   )

@@ -24,7 +24,7 @@ const startPen: MarkPen = { color: defaultMarkColor, shape: "rect" }
 const decodeFrame = Schema.decodeUnknownSync(Frame)
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 
-async function write(
+export async function write(
   path: string,
   method: "POST" | "PATCH" | "DELETE",
   subject: RefusalSubject,

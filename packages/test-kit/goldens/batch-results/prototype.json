@@ -5,8 +5,6 @@
     "height": 900,
     "deviceScaleFactor": 2
   },
-  "reviewId": "r-admin-batch",
-  "emptyText": "Még nincs átnézett kép.",
   "agentNote": "Nézd meg a heti oszlopdiagramot a mobil vezérlőpulton.",
   "agentRect": {
     "x": 0.05128205128205128,
@@ -16,19 +14,16 @@
   },
   "controls": {
     "returnButton": {
-      "label": "Vissza a szerkesztőbe",
       "disabledAttr": "aria-disabled",
       "disabledValue": "true",
       "opacity": "0.5"
     },
     "remainingButton": {
-      "label": "A többi rendben",
       "disabledAttr": "aria-disabled",
       "disabledValue": "true",
       "opacity": "0.5"
     },
     "closeButton": {
-      "label": "Lezárás",
       "disabledAttr": "disabled",
       "opacity": "0.5"
     }

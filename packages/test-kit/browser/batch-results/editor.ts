@@ -1,7 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test"
 
-export const sampleRect = { x: 0.1, y: 0.55, w: 0.8, h: 0.2 }
-
 export function editor(page: Page) {
   const detail = page.locator("[data-batch-detail]")
   const reviewedHeading = page.getByRole("heading", {
@@ -105,6 +103,21 @@ export async function scrollCardAndAncestorsToTop(locator: Locator) {
       current = current.parentElement
     }
   })
+}
+
+export async function insideViewport(locator: Locator) {
+  await expect(locator).toBeInViewport({ ratio: 1 })
+  expect(
+    await locator.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return (
+        box.top >= 0 &&
+        box.bottom <= innerHeight &&
+        box.left >= 0 &&
+        box.right <= innerWidth
+      )
+    })
+  ).toBe(true)
 }
 
 export async function clickWithMouse(page: Page, target: Locator) {

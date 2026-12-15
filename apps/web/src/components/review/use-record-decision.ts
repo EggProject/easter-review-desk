@@ -30,7 +30,7 @@ async function postDecision(
 
 // The decided item still counts as waiting in the state read before the write, so its neighbour is
 // the next item to open.
-function screenAfterDecision(state: DeskState, reviewId: string): Screen {
+export function screenAfterDecision(state: DeskState, reviewId: string): Screen {
   const waiting = sortReviews(
     state.reviews.filter((review) => review.status === "waiting-user"),
     "oldest"

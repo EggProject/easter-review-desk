@@ -1,7 +1,6 @@
 import { Schema } from "effect"
 
 const DisabledControl = Schema.Struct({
-  label: Schema.String,
   disabledAttr: Schema.Literals(["disabled", "aria-disabled"]),
   disabledValue: Schema.optional(Schema.String),
   opacity: Schema.String,
@@ -14,8 +13,6 @@ const BatchResultsGoldenSchema = Schema.Struct({
     height: Schema.Number,
     deviceScaleFactor: Schema.Number,
   }),
-  reviewId: Schema.String,
-  emptyText: Schema.String,
   agentNote: Schema.String,
   agentRect: Schema.Struct({
     x: Schema.Number,
@@ -57,8 +54,6 @@ const BatchResultsGoldenSchema = Schema.Struct({
     }),
   }),
 })
-
-export type BatchResultsGolden = typeof BatchResultsGoldenSchema.Type
 
 export const goldenFile = new URL(
   "../../goldens/batch-results/prototype.json",

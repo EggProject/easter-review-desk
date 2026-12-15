@@ -8,6 +8,7 @@ import {
   test as base,
   type APIRequestContext,
   type Browser,
+  type BrowserContext,
   type Page,
 } from "@playwright/test"
 import { Schema } from "effect"
@@ -162,9 +163,10 @@ async function buildBundle(browser: Browser): Promise<BatchSeedBundle> {
   )
 
   const dir = await mkdtemp(join(tmpdir(), "batch-results-zip-"))
-  const context = await browser.newContext()
-  const page = await context.newPage()
+  let context: BrowserContext | undefined
   try {
+    context = await browser.newContext()
+    const page = await context.newPage()
     const paths = await Promise.all(
       frames.map(async ({ asset, id, width, height }) => {
         const svg = await readFile(
@@ -223,7 +225,7 @@ async function buildBundle(browser: Browser): Promise<BatchSeedBundle> {
     const zip = await readFile(join(dir, "batch.zip"))
     return { frames, markers, zip }
   } finally {
-    await context.close()
+    await context?.close()
     await rm(dir, { recursive: true, force: true })
   }
 }
@@ -272,15 +274,6 @@ async function createBatch(
   const id = await uploadBatch(request, url, bundle)
   let routed = false
   return {
-    id,
-    frames: bundle.frames,
-    approve: async (frameId: string) => {
-      const response = await request.patch(
-        `${url}/api/reviews/${encodeURIComponent(id)}/frames/${encodeURIComponent(frameId)}`,
-        { data: { verdict: "ok" } }
-      )
-      expect(response.ok(), await response.text()).toBe(true)
-    },
     open: async (options?: { approveInitial?: number }) => {
       if (options?.approveInitial) {
         for (const frame of bundle.frames.slice(0, options.approveInitial)) {

@@ -3,6 +3,7 @@ import {
   clickWithMouse,
   drag,
   editor,
+  overlayGeometry,
   saveMark,
   saveNote,
 } from "./editor.ts"
@@ -42,6 +43,30 @@ test("starts with 26 unreviewed pictures, empty reviewed list, and disabled clos
   await expect(firstRow).toContainText("Vezérlőpult · 390 px")
   await expect(firstRow.locator("[data-slot='badge']")).toHaveText("Rendben")
   await expect(firstRow.locator("img")).toBeVisible()
+})
+
+test("blocks close when exactly one picture remains unreviewed and unlocks at zero", async ({
+  page,
+  batch,
+}) => {
+  await batch.open({ approveInitial: 25 })
+  const ui = editor(page)
+
+  await expect(ui.reviewedHeading).toHaveText("Átnézett képek (25)")
+  await expect(page.getByText("1 kép vár átnézésre")).toBeVisible()
+  await expect(ui.close).toBeDisabled()
+
+  await clickWithMouse(page, ui.close)
+  await ui.close.focus()
+  await expect(ui.close).not.toBeFocused()
+  await page.keyboard.press("Enter")
+  const beforeLast = await batch.read()
+  expect(beforeLast.decisions).toHaveLength(0)
+  expect(beforeLast.status).toBe("waiting-user")
+
+  await ui.ok.click()
+  await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
+  await expect(ui.close).toBeEnabled()
 })
 
 test("marks two changes, moves them on step, zooms thumbnail, returns 1440px picture from 390px filter, accepts remaining, and closes with one decision", async ({
@@ -113,9 +138,24 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   )
   await expect(secondChangeRow).toContainText(secondChangeNote)
 
-  // Zoom the row thumbnail and verify the dialog matches that exact row's picture.
-  const thumbSrc = await secondChangeRow.locator("img").getAttribute("src")
-  expect(thumbSrc).toBeTruthy()
+  // Zoom the row thumbnail and verify the dialog matches the stored frame source and enlarges it.
+  const beforeZoom = await batch.read()
+  const zoomedFrame = beforeZoom.frames.find(
+    (frame) => frame.id === "f-product-edit-1440"
+  )
+  expect(zoomedFrame?.shot.src).toBeTruthy()
+  const thumbImg = secondChangeRow.locator("img")
+  await expect(thumbImg).toHaveAttribute("src", zoomedFrame?.shot.src ?? "")
+  await expect
+    .poll(() =>
+      thumbImg.evaluate(
+        (img) =>
+          img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
+      )
+    )
+    .toBe(true)
+  const thumbBox = await thumbImg.boundingBox()
+
   await secondChangeRow
     .getByRole("button", { name: "Termék szerkesztése, 1440 px nagyítása" })
     .click()
@@ -123,7 +163,22 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
     name: "Termék szerkesztése, 1440 px",
   })
   await expect(dialog).toBeVisible()
-  await expect(dialog.locator("img")).toHaveAttribute("src", thumbSrc ?? "")
+  const dialogImg = dialog.locator("img")
+  await expect(dialogImg).toHaveAttribute("src", zoomedFrame?.shot.src ?? "")
+  await expect
+    .poll(() =>
+      dialogImg.evaluate(
+        (img) =>
+          img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
+      )
+    )
+    .toBe(true)
+  const dialogBox = await dialogImg.boundingBox()
+  expect(thumbBox && dialogBox).toBeTruthy()
+  if (thumbBox && dialogBox) {
+    expect(dialogBox.width).toBeGreaterThan(thumbBox.width)
+    expect(dialogBox.height).toBeGreaterThan(thumbBox.height)
+  }
   await evidence(page, "batch-reviewed")
   await dialog.getByRole("button", { name: "Bezárás" }).click()
   await expect(dialog).toHaveCount(0)
@@ -146,10 +201,27 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   await expect(ui.whole).toHaveValue(secondChangeNote)
   await expect(ui.whole).toBeEditable()
   await expect(ui.detail.getByText(secondMarkNote, { exact: true })).toBeVisible()
-  await expect(
-    ui.detail.getByRole("button", { name: "2. jelölés szerkesztése" })
-  ).toBeEnabled()
+  const reopenedMarker = ui.detail.getByRole("button", {
+    name: "2. jelölés, Termék szerkesztése, 1440 px",
+  })
+  await expect(reopenedMarker).toBeVisible()
+  expect(await overlayGeometry(reopenedMarker)).toStrictEqual({
+    left: "10%",
+    top: "55%",
+    width: "80%",
+    height: "20%",
+  })
   await evidence(page, "batch-reopened")
+
+  // Open the mark editor to verify the saved mark text stays editable, then close it before bulk OK.
+  await ui.detail.getByRole("button", { name: "2. jelölés szerkesztése" }).click()
+  const editMarkField = ui.detail.getByRole("textbox", {
+    name: "A 2. jelölés szövege",
+  })
+  await expect(editMarkField).toHaveValue(secondMarkNote)
+  await expect(editMarkField).toBeEditable()
+  await ui.detail.getByRole("button", { name: "Mégse", exact: true }).click()
+  await expect(editMarkField).toHaveCount(0)
 
   // Accept remaining open frames and close the batch with one decision.
   await ui.restOk.click()
@@ -172,6 +244,21 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   expect(
     beforeClose.frames.filter((frame) => frame.verdict === undefined)
   ).toHaveLength(0)
+  expect(
+    beforeClose.frames.find((frame) => frame.id === "f-product-edit-390")
+  ).toMatchObject({ verdict: "change", note: firstChangeNote })
+  expect(
+    beforeClose.frames.find((frame) => frame.id === "f-product-edit-1440")
+  ).toMatchObject({ verdict: "change", note: secondChangeNote })
+  for (const frame of beforeClose.frames) {
+    if (
+      frame.id !== "f-product-edit-390" &&
+      frame.id !== "f-product-edit-1440"
+    ) {
+      expect(frame.verdict).toBe("ok")
+      expect(frame.note).toBeUndefined()
+    }
+  }
   expect(beforeClose.decisions).toHaveLength(0)
 
   await ui.close.click()
@@ -186,14 +273,19 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
     .toBe(1)
   const closedState = await batch.read()
   expect(closedState.status).toBe("waiting-agent")
+  expect(closedState.frames).toStrictEqual(beforeClose.frames)
   expect(closedState.decisions).toHaveLength(1)
   expect(closedState.decisions[0]?.outcome).toBe("accepted-with-changes")
   expect(closedState.decisions[0]?.optionLabel).toBe(
     "24 rendben, 2 változtatás kell"
   )
-  expect(closedState.decisions[0]?.note).toContain(firstChangeNote)
-  expect(closedState.decisions[0]?.note).toContain(secondChangeNote)
-  expect(closedState.decisions[0]?.note).toContain(secondMarkNote)
+  expect(closedState.decisions[0]?.note).toBe(
+    [
+      `Termék szerkesztése, 390: ${firstChangeNote}`,
+      `Termék szerkesztése, 1440: ${secondChangeNote}`,
+      `Termék szerkesztése, 1440, 2. jelölés: ${secondMarkNote}`,
+    ].join("\n")
+  )
 
   // Reopen the closed batch from the inbox Mind filter to verify the decision result view.
   await page.getByRole("button", { name: "Mind", exact: true }).click()
@@ -265,7 +357,7 @@ test("scrolls the live reviewed list independently at 1400 x 1300 and prevents r
   expect(afterReviewedWheel.list).toBe(beforeReviewedWheel.list)
   expect(afterReviewedWheel.editor).toBe(beforeReviewedWheel.editor)
 
-  // Unsaved mark blocks A többi rendben and Lezárás without replacing the editor or saving a decision.
+  // Unsaved mark blocks A többi rendben without replacing the editor or saving a decision.
   const activeBefore = await ui.frame.getAttribute("data-frame-id")
   const stateBefore = await batch.read()
   await clickWithMouse(page, ui.restOk)
@@ -273,4 +365,19 @@ test("scrolls the live reviewed list independently at 1400 x 1300 and prevents r
   await expect(ui.frame).toHaveAttribute("data-frame-id", activeBefore ?? "")
   await expect(ui.mark).toHaveValue("Félkész piszkozat")
   expect(await batch.read()).toStrictEqual(stateBefore)
+
+  // Approve remaining frames so Close starts enabled, then verify an unsaved mark blocks Close directly.
+  await ui.detail.getByRole("button", { name: "Mégse", exact: true }).click()
+  await ui.restOk.click()
+  await expect(ui.close).toBeEnabled()
+
+  await ui.change.click()
+  await drag(page, ui.picture)
+  await ui.mark.fill("Zárás előtti piszkozat")
+  await expect(ui.close).toBeDisabled()
+  const stateWithAllRated = await batch.read()
+  await clickWithMouse(page, ui.close)
+  await expect(ui.frame).toHaveAttribute("data-frame-id", activeBefore ?? "")
+  await expect(ui.mark).toHaveValue("Zárás előtti piszkozat")
+  expect(await batch.read()).toStrictEqual(stateWithAllRated)
 })

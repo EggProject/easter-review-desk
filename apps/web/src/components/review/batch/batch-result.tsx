@@ -1,47 +1,21 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { Predicate, Schema } from "effect"
+import { Schema } from "effect"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import type { BatchResultRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { write } from "@/components/review/batch/batch-detail"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { refusalError } from "@/components/review/refusal-error"
+import { screenAfterDecision } from "@/components/review/use-record-decision"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { batchProgress, type BatchReview } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
-import { sortReviews } from "@/lib/review-logic"
-import type { DeskState, Screen } from "@/lib/types"
 import { BatchProgress } from "./batch-parts"
 import { DecidedFrames } from "./decided-frames"
 
 const decodeFrame = Schema.decodeUnknownSync(Frame)
 const decodeDecision = Schema.decodeUnknownSync(Decision)
-
-async function frameError(response: Response): Promise<Error> {
-  const text = await response.text()
-  let detail: unknown
-  try {
-    detail = JSON.parse(text)
-  } catch {
-    detail = text
-  }
-  const message = Predicate.isObject(detail)
-    ? detail.message ?? detail.reason
-    : detail
-  return new Error(
-    Predicate.isString(message) && message ? message : String(response.status)
-  )
-}
-
-function screenAfterDecision(state: DeskState, reviewId: string): Screen {
-  const waiting = sortReviews(
-    state.reviews.filter((review) => review.status === "waiting-user"),
-    "oldest"
-  )
-  const index = waiting.findIndex((review) => review.id === reviewId)
-  const id = waiting[index + 1]?.id ?? waiting[index - 1]?.id
-  return id === undefined ? { name: "inbox" } : { name: "review", reviewId: id }
-}
 
 /** Controls bulk approval of remaining open frames, single batch close, and the reviewed frames list. */
 export function BatchDecision({
@@ -90,17 +64,8 @@ export function BatchDecision({
     try {
       const payload: BatchResultRequest = { verdict: "ok" }
       for (const frame of remaining) {
-        const response = await fetch(
-          `/api/reviews/${encodeURIComponent(review.id)}/frames/${encodeURIComponent(frame.id)}`,
-          {
-            method: "PATCH",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(payload),
-          }
-        )
-        if (!response.ok) throw await frameError(response)
-        const body: unknown = await response.json()
-        updated.push(decodeFrame(body))
+        const path = `/api/reviews/${encodeURIComponent(review.id)}/frames/${encodeURIComponent(frame.id)}`
+        updated.push(decodeFrame(await write(path, "PATCH", "decision", payload)))
       }
       onAcceptRemaining(updated)
     } catch (error: unknown) {
