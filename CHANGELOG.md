@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.21.0...v0.22.0) (2026-12-15)
+
+
+### Features
+
+* **server:** accept the browser's arrival result over HTTP ([#212](https://github.com/EggProject/easter-review-desk-mcp/issues/212)) ([353ceff](https://github.com/EggProject/easter-review-desk-mcp/commit/353ceff8c4e2d157b535c915bb9cd5c39fc0d7e6))
+
 ## [0.21.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.20.2...v0.21.0) (2026-12-15)
 
 
