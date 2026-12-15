@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.2...v0.34.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** show the agent mark inside the html variant card ([#268](https://github.com/EggProject/easter-review-desk-mcp/issues/268)) ([8723697](https://github.com/EggProject/easter-review-desk-mcp/commit/87236975d2ed11cad4d4414e46e6f1e330f82594))
+
 ## [0.34.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.1...v0.34.2) (2026-12-15)
 
 
