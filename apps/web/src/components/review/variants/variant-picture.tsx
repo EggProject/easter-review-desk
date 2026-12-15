@@ -211,6 +211,7 @@ export function VariantPicture({
     marks,
     canDraw,
     active,
+    saving,
   } = state
   return (
     <div className="flex flex-col gap-4">
@@ -238,18 +239,22 @@ export function VariantPicture({
               onSelect={setSelectedId}
               drawing={active}
               draft={draft}
-              onFinish={(rect) => {
-                setDraft((current) => {
-                  const next = draftAfterDrag(current, rect)
-                  return (
-                    next && {
-                      ...next,
-                      color: current?.color ?? defaultMarkColor,
-                      shape: current?.shape ?? "rect",
+              onFinish={
+                saving
+                  ? undefined
+                  : (rect) => {
+                      setDraft((current) => {
+                        const next = draftAfterDrag(current, rect)
+                        return (
+                          next && {
+                            ...next,
+                            color: current?.color ?? defaultMarkColor,
+                            shape: current?.shape ?? "rect",
+                          }
+                        )
+                      })
                     }
-                  )
-                })
-              }}
+              }
             />
           </>
         ) : (

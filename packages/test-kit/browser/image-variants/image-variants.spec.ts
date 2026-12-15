@@ -255,14 +255,14 @@ function discardQuestion(page: Page): Locator {
   })
 }
 
-async function drawFrame(page: Page): Promise<void> {
+async function drawFrame(page: Page, fromX = 0.1, toX = 0.4): Promise<void> {
   const image = variantPicture(page).locator("img")
   await expect(image).toHaveCount(1)
   const box = await image.boundingBox()
   if (box === null) throw new Error("missing the B variant picture")
-  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.3)
+  await page.mouse.move(box.x + box.width * fromX, box.y + box.height * 0.3)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.7, {
+  await page.mouse.move(box.x + box.width * toX, box.y + box.height * 0.7, {
     steps: 5,
   })
   await page.mouse.up()
@@ -895,6 +895,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
     await route.fulfill({ response })
   })
 
+  const submittedBounds = await draftRelativeBounds(page)
   const save = page.getByRole("button", { name: "Mentés", exact: true })
   const shapeButtons = dialog(page)
     .getByRole("group", { name: "A jelölés alakja" })
@@ -912,6 +913,8 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
       expect(await group.count()).toBeGreaterThan(1)
       for (const picker of await group.all()) await expect(picker).toBeDisabled()
     }
+    await drawFrame(page, 0.5, 0.8)
+    expectSameBounds(await draftRelativeBounds(page), submittedBounds)
   } finally {
     releaseAnswer?.()
   }
@@ -927,6 +930,11 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   for (const group of [shapeButtons, colorButtons]) {
     for (const picker of await group.all()) await expect(picker).toBeEnabled()
   }
+  expectSameBounds(await draftRelativeBounds(page), submittedBounds)
+
+  await drawFrame(page, 0.5, 0.8)
+  const redrawn = await draftRelativeBounds(page)
+  expect(Math.abs(redrawn.x - submittedBounds.x)).toBeGreaterThan(0.1)
 
   await save.click()
   await expect(noteField(page)).toHaveCount(0)
