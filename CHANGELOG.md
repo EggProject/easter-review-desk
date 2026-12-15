@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.33.2...v0.34.0) (2026-12-15)
+
+
+### Features
+
+* **web:** show html variants in live frames ([#56](https://github.com/EggProject/easter-review-desk-mcp/issues/56)) ([ccb2809](https://github.com/EggProject/easter-review-desk-mcp/commit/ccb2809eb79e0b4f886db8ac3a52c68ee4f9f489))
+
 ## [0.33.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.33.1...v0.33.2) (2026-12-15)
 
 
