@@ -1,0 +1,252 @@
+import { expect, type Page } from "@playwright/test"
+import {
+  readDecisionDetail,
+  setClock,
+  sha256,
+  uploadReview,
+  type SavedDecision,
+} from "./api.ts"
+import { archiveHtmlItem, archivePairItem, type FixtureItem } from "./fixtures.ts"
+import { deskTest } from "./harness.ts"
+import {
+  clickMenuLabel,
+  expectCleanViewer,
+  expectFrameReady,
+  expectScreen,
+  imageHash,
+  openDeskPage,
+  openReviewFromInbox,
+  saveDecisionThroughPanel,
+  waitForDecisionRows,
+  waitForImages,
+  waitForInboxRows,
+} from "./reads.ts"
+
+const test = deskTest()
+
+function fileHashes(item: FixtureItem): readonly string[] {
+  return item.files.map((entry) => sha256(entry.bytes))
+}
+
+async function fetchHashes(urls: readonly string[]): Promise<readonly string[]> {
+  return Promise.all(urls.map(async (url) => {
+    const response = await fetch(url)
+    expect(response.status, url).toBe(200)
+    return sha256(new Uint8Array(await response.arrayBuffer()))
+  }))
+}
+
+function pairSources(detail: Awaited<ReturnType<typeof readDecisionDetail>>): readonly string[] {
+  return (detail.round.sides ?? []).flatMap((side) => side.shots.map((shot) => shot.src))
+}
+
+function htmlSources(detail: Awaited<ReturnType<typeof readDecisionDetail>>): readonly string[] {
+  return (detail.round.panes ?? []).map((pane) => {
+    const source = pane.bundle.files[pane.bundle.entry]
+    if (source === undefined) throw new Error(`missing archived HTML source for ${pane.id}`)
+    return source
+  })
+}
+
+async function expectArchivedSentence(page: Page, first: string, second: string): Promise<void> {
+  await expect(page.getByText(first, { exact: true })).toBeVisible()
+  await expect(page.getByText(second, { exact: true })).toHaveCount(0)
+}
+
+async function openDecisionSheet(page: Page, decisionId: string) {
+  await page.getByRole("button", { name: `${decisionId} részletei`, exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Döntés részletei" })
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+test("keeps the original decision, question and sources in the archived viewer while the current route shows the second round", async ({
+  deskUrl,
+  page,
+}) => {
+  const pair1 = await archivePairItem(1)
+  const html1 = archiveHtmlItem(1)
+  const pairFirst = await uploadReview(deskUrl, pair1.meta, pair1.files, "2026-12-11T19:00:00.000Z")
+  const htmlFirst = await uploadReview(deskUrl, html1.meta, html1.files, "2026-12-11T19:01:00.000Z")
+  expect(pairFirst.round).toBe(1)
+  expect(htmlFirst.round).toBe(1)
+  const pairId = pairFirst.reviewId
+  const htmlId = htmlFirst.reviewId
+  const pairQuestion1 = pair1.meta.question
+  const htmlQuestion1 = html1.meta.question
+  const pairHashes1 = fileHashes(pair1)
+  const htmlHashes1 = fileHashes(html1)
+  expect(pairHashes1).toHaveLength(2)
+  expect(htmlHashes1).toHaveLength(2)
+  expect(new Set([...pairHashes1, ...htmlHashes1]).size).toBe(4)
+
+  await openDeskPage(page, `${deskUrl}/`)
+  await expectScreen(page, "Várakozók")
+  await waitForInboxRows(page, [pairId, htmlId])
+  const pairNote = "Az első kör képpárja rendben."
+  const htmlNote = "Az első kör HTML oldala rendben."
+  await openReviewFromInbox(page, pairId)
+  await expectScreen(page, pair1.meta.title)
+  await setClock(deskUrl, "2026-12-11T20:31:00.000Z")
+  const pairDecision: SavedDecision = await saveDecisionThroughPanel(page, {
+    option: "Rendben van",
+    note: pairNote,
+    button: "Elfogadom",
+  })
+  expect(pairDecision).toMatchObject({
+    reviewId: pairId,
+    outcome: "accepted",
+    optionLabel: "Rendben van",
+    note: pairNote,
+  })
+
+  await clickMenuLabel(page, "Várakozók")
+  await expectScreen(page, "Várakozók")
+  await waitForInboxRows(page, [htmlId])
+  await openReviewFromInbox(page, htmlId)
+  await expectScreen(page, html1.meta.title)
+  await setClock(deskUrl, "2026-12-11T20:32:00.000Z")
+  const htmlDecision: SavedDecision = await saveDecisionThroughPanel(page, {
+    option: "Rendben van",
+    note: htmlNote,
+    button: "Elfogadom",
+  })
+  expect(htmlDecision).toMatchObject({
+    reviewId: htmlId,
+    outcome: "accepted",
+    optionLabel: "Rendben van",
+    note: htmlNote,
+  })
+
+  const pair2 = await archivePairItem(2, pairId)
+  const html2 = archiveHtmlItem(2, htmlId)
+  const pairSecond = await uploadReview(deskUrl, pair2.meta, pair2.files, "2026-12-11T20:40:00.000Z")
+  const htmlSecond = await uploadReview(deskUrl, html2.meta, html2.files, "2026-12-11T20:41:00.000Z")
+  expect(pairSecond).toMatchObject({ reviewId: pairId, round: 2 })
+  expect(htmlSecond).toMatchObject({ reviewId: htmlId, round: 2 })
+  const pairQuestion2 = pair2.meta.question
+  const htmlQuestion2 = html2.meta.question
+  const pairHashes2 = fileHashes(pair2)
+  const htmlHashes2 = fileHashes(html2)
+  expect(pairQuestion1).not.toBe(pairQuestion2)
+  expect(htmlQuestion1).not.toBe(htmlQuestion2)
+  expect(pairHashes2[0]).not.toBe(pairHashes1[0])
+  expect(pairHashes2[1]).not.toBe(pairHashes1[1])
+  expect(htmlHashes2[0]).not.toBe(htmlHashes1[0])
+  expect(htmlHashes2[1]).not.toBe(htmlHashes1[1])
+
+  const pairDetail = await readDecisionDetail(deskUrl, pairDecision.id)
+  expect(pairDetail.decision).toMatchObject({
+    id: pairDecision.id,
+    reviewId: pairId,
+    reviewTitle: pair1.meta.title,
+    outcome: "accepted",
+    optionLabel: "Rendben van",
+    note: pairNote,
+  })
+  expect(pairDetail.round.question).toBe(pairQuestion1)
+  expect(pairDetail.round.question).not.toBe(pairQuestion2)
+  const pairArchivedHashes = await fetchHashes(pairSources(pairDetail).map((src) => `${deskUrl}${src}`))
+  expect(pairArchivedHashes).toEqual(pairHashes1)
+
+  const htmlDetail = await readDecisionDetail(deskUrl, htmlDecision.id)
+  expect(htmlDetail.decision).toMatchObject({
+    id: htmlDecision.id,
+    reviewId: htmlId,
+    reviewTitle: html1.meta.title,
+    outcome: "accepted",
+    optionLabel: "Rendben van",
+    note: htmlNote,
+  })
+  expect(htmlDetail.round.question).toBe(htmlQuestion1)
+  expect(htmlDetail.round.question).not.toBe(htmlQuestion2)
+  const htmlArchivedHashes = await fetchHashes(htmlSources(htmlDetail).map((src) => `${deskUrl}${src}`))
+  expect(htmlArchivedHashes).toEqual(htmlHashes1)
+
+  await page.goto(`${deskUrl}/?screen=decisions`)
+  await expectScreen(page, "Döntések")
+  await waitForDecisionRows(page, [htmlDecision.id, pairDecision.id])
+
+  const pairSheet = await openDecisionSheet(page, pairDecision.id)
+  for (const expected of ["Elfogadva", "Rendben van", pairNote, pair1.meta.title, pairQuestion1]) {
+    await expect(pairSheet.getByText(expected, { exact: true }).first()).toBeVisible()
+  }
+  await expect(pairSheet.getByText(pairQuestion2, { exact: true })).toHaveCount(0)
+  const thumbnail = pairSheet.getByRole("img")
+  await expect(thumbnail).toHaveCount(1)
+  await expect(thumbnail).toBeVisible()
+  await expect(thumbnail).toHaveAttribute("alt", "390 px széles képernyőkép")
+  await expect.poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(390)
+  expect(await imageHash(thumbnail)).toBe(pairHashes1[0])
+  await pairSheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
+  await expectScreen(page, pair1.meta.title)
+  await expectCleanViewer(page, pair1.meta.title)
+  await expectArchivedSentence(page, pairQuestion1, pairQuestion2)
+  await expect(page.getByText(pairNote, { exact: true })).toBeVisible()
+  await expect(page.getByTestId("image-viewer")).toBeVisible()
+  await expect(page.getByRole("group", { name: "Nézet", exact: true })).toBeVisible()
+  await waitForImages(page, '[data-testid="image-shot"]', 2)
+  const archivedShots = page.locator('[data-testid="image-shot"]')
+  expect(await imageHash(archivedShots.nth(0))).toBe(pairHashes1[0])
+  expect(await imageHash(archivedShots.nth(1))).toBe(pairHashes1[1])
+
+  await page.goto(`${deskUrl}/?review=${encodeURIComponent(pairId)}`)
+  await expectScreen(page, pair1.meta.title)
+  await expectCleanViewer(page, pair1.meta.title)
+  await expectArchivedSentence(page, pairQuestion2, pairQuestion1)
+  await expect(page.getByTestId("image-viewer")).toBeVisible()
+  await waitForImages(page, '[data-testid="image-shot"]', 2)
+  const currentShots = page.locator('[data-testid="image-shot"]')
+  expect(await imageHash(currentShots.nth(0))).toBe(pairHashes2[0])
+  expect(await imageHash(currentShots.nth(1))).toBe(pairHashes2[1])
+
+  await page.goto(`${deskUrl}/?screen=decisions`)
+  await expectScreen(page, "Döntések")
+  await waitForDecisionRows(page, [htmlDecision.id, pairDecision.id])
+  const htmlSheet = await openDecisionSheet(page, htmlDecision.id)
+  for (const expected of ["Elfogadva", "Rendben van", htmlNote, html1.meta.title, htmlQuestion1]) {
+    await expect(htmlSheet.getByText(expected, { exact: true }).first()).toBeVisible()
+  }
+  await expect(htmlSheet.getByText(htmlQuestion2, { exact: true })).toHaveCount(0)
+  await expect(htmlSheet.getByRole("img")).toHaveCount(0)
+  await htmlSheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
+  await expectScreen(page, html1.meta.title)
+  await expectCleanViewer(page, html1.meta.title)
+  await expectArchivedSentence(page, htmlQuestion1, htmlQuestion2)
+  await expect(page.getByText(htmlNote, { exact: true })).toBeVisible()
+  await expect(page.getByTestId("html-viewer")).toBeVisible()
+  await expect(page.locator('iframe[title="Régi"]')).toHaveAttribute(
+    "src",
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/1/old/index.html`
+  )
+  await expect(page.locator('iframe[title="Új"]')).toHaveAttribute(
+    "src",
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/1/new/index.html`
+  )
+  expect(await expectFrameReady(page, "Régi")).toContain("Első kör régi 1")
+  expect(await expectFrameReady(page, "Új")).toContain("Első kör új 1")
+  expect(await fetchHashes([
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/1/old/index.html`,
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/1/new/index.html`,
+  ])).toEqual(htmlHashes1)
+
+  await page.goto(`${deskUrl}/?review=${encodeURIComponent(htmlId)}`)
+  await expectScreen(page, html1.meta.title)
+  await expectCleanViewer(page, html1.meta.title)
+  await expectArchivedSentence(page, htmlQuestion2, htmlQuestion1)
+  await expect(page.getByTestId("html-viewer")).toBeVisible()
+  await expect(page.locator('iframe[title="Régi"]')).toHaveAttribute(
+    "src",
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/old/index.html`
+  )
+  await expect(page.locator('iframe[title="Új"]')).toHaveAttribute(
+    "src",
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/new/index.html`
+  )
+  expect(await expectFrameReady(page, "Régi")).toContain("Első kör régi 2")
+  expect(await expectFrameReady(page, "Új")).toContain("Első kör új 2")
+  expect(await fetchHashes([
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/old/index.html`,
+    `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/new/index.html`,
+  ])).toEqual(htmlHashes2)
+})

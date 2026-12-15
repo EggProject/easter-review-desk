@@ -1,0 +1,25 @@
+import { rm } from "node:fs/promises"
+import { test as base } from "@playwright/test"
+import { buildAppBundle } from "./bundle.ts"
+import { startDeskServer } from "./server.ts"
+
+export function deskTest() {
+  let bundle = ""
+  const test = base.extend<{ deskUrl: string }>({
+    deskUrl: async ({}, use) => {
+      const server = await startDeskServer(bundle)
+      try {
+        await use(server.url)
+      } finally {
+        await server.stop()
+      }
+    },
+  })
+  test.beforeAll(async () => {
+    bundle = await buildAppBundle()
+  })
+  test.afterAll(async () => {
+    if (bundle !== "") await rm(bundle, { recursive: true, force: true })
+  })
+  return test
+}

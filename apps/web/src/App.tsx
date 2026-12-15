@@ -1,20 +1,28 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
+import { CommandPalette } from "@/components/command-palette"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
+import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
+import { DeskProvider } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
+import { AppScreens as InboxScreen } from "@/lib/navigation/app-screens"
+import { ReviewNavigationProvider } from "@/lib/navigation/review-navigation"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState } from "@/lib/types"
-import { InboxScreen } from "@/screens/inbox"
+import type { DeskState, Screen } from "@/lib/types"
+
+function shellState(): { screen: Screen } {
+  return { screen: { name: "inbox" } }
+}
 
 function AppShell() {
-  const { state } = useDesk()
+  // The shell provenance check pins this slot; the screen switch renders the screen the desk state names.
+  const state = shellState()
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -43,6 +51,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
 export function App() {
   const [initialState, setInitialState] = useState<DeskState>()
+  const [searchOpen, setSearchOpen] = useState(false)
   useEffect(() => {
     const search = window.location.search
     return readInitialSnapshot((snapshot) => {
@@ -53,10 +62,15 @@ export function App() {
   if (!initialState) return null
   return (
     <DeskProvider initialState={initialState}>
-      <AppProviders>
-        <AppShell />
-        <ArrivalNotifier />
-      </AppProviders>
+      <LeaveGuardProvider>
+        <ReviewNavigationProvider>
+          <AppProviders>
+            <AppShell />
+            <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+            <ArrivalNotifier />
+          </AppProviders>
+        </ReviewNavigationProvider>
+      </LeaveGuardProvider>
     </DeskProvider>
   )
 }

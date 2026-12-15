@@ -1,0 +1,151 @@
+{
+  "recordedWith": "docs/artifact/site/proto/index.html at 1440x900 CSS pixels, deviceScaleFactor 2, after pressing J on the waiting list",
+  "viewport": { "width": 1440, "height": 900, "deviceScaleFactor": 2 },
+  "shell": {
+    "menuLabels": ["Várakozók", "Döntések", "Beküldések"],
+    "screens": {
+      "inbox": { "header": "Várakozók", "activeMenu": "Várakozók" },
+      "decisions": { "header": "Döntések", "activeMenu": "Döntések" },
+      "submissions": { "header": "Beküldések", "activeMenu": "Beküldések" }
+    }
+  },
+  "inbox": {
+    "selectedIndexAfterJ": 1,
+    "selectedAfterJ": {
+      "title": "Kosár oldal: a referencia és a miénk",
+      "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?"
+    },
+    "preview": {
+      "title": "Kosár oldal: a referencia és a miénk",
+      "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?"
+    },
+    "layout": { "listAndPreview": true, "listBeforePreview": true }
+  },
+  "decisions": {
+    "sectionLabel": "Döntések",
+    "columns": ["Azonosító", "Döntés", "Tétel", "Issue", "Session", "Mikor", "Megjegyzés"],
+    "toolbar": {
+      "searchPlaceholder": "Keresés a döntések között",
+      "issueLabel": "Issue",
+      "outcomeGroup": "Döntés eredménye",
+      "outcomes": ["Mind", "Elfogadva", "Változtatással", "Elutasítva"]
+    },
+    "rowCount": 8
+  },
+  "submissions": {
+    "heading": "Beküldések",
+    "groups": ["Nem hozzárendelt", "Hozzárendelt"],
+    "groupHeadings": ["Nem hozzárendelt (2)", "Hozzárendelt (1)"],
+    "cardCount": 3
+  },
+  "samples": {
+    "waiting": [
+      {
+        "title": "Admin oldalak: 13 oldal két szélességben",
+        "question": "Rendben vannak az admin oldalak mobilon és asztali szélességen?",
+        "issueKey": "SHOP-104",
+        "sessionId": "s-w22",
+        "color": 151
+      },
+      {
+        "title": "Kosár oldal: a referencia és a miénk",
+        "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?",
+        "issueKey": "SHOP-102",
+        "sessionId": "s-coord",
+        "color": 161
+      }
+    ],
+    "decisions": [
+      {
+        "title": "Lapozó nyíl a termék-körhintán",
+        "question": "Hová kerüljön a lapozó nyíl a termék-körhintán?",
+        "issueKey": "SHOP-101",
+        "sessionId": "s-w27",
+        "outcome": "rejected",
+        "note": "A sor alatti nyíl magasságot foglal, ez így nem jó."
+      },
+      {
+        "title": "Termékkártya: az ár helye",
+        "question": "Az új elrendezésben az ár a kártya alján, a Kosárba gomb mellett áll. Elfogadod?",
+        "issueKey": "SHOP-101",
+        "sessionId": "s-w27",
+        "outcome": "rejected",
+        "note": "Az ár rossz helyen van, nem csak a mérete a gond."
+      },
+      {
+        "title": "Terméklista: helyőrző betöltés közben",
+        "question": "A helyőrző betöltés végén ugrik a tartalom. Elfogadod?",
+        "issueKey": "SHOP-103",
+        "sessionId": "s-w30",
+        "outcome": "accepted-with-changes",
+        "optionId": "ok",
+        "note": "A helyőrző kövesse a kártyák alakját, ne három kocka legyen."
+      },
+      {
+        "title": "Pénztár 3. lépés: szállítási módok",
+        "question": "Megfelelnek a szállítási módok a tervnek?",
+        "issueKey": "SHOP-102",
+        "sessionId": "s-w22",
+        "outcome": "accepted",
+        "optionId": "ok",
+        "note": ""
+      },
+      {
+        "title": "Admin vezérlőpult: diagramok elrendezése",
+        "question": "Melyik elrendezés legyen a vezérlőpulton?",
+        "issueKey": "SHOP-104",
+        "sessionId": "s-w22",
+        "outcome": "accepted",
+        "optionId": "ok",
+        "note": ""
+      },
+      {
+        "title": "Termékkártya: az ár mérete",
+        "question": "Megfelelő az ár mérete az új kártyán?",
+        "issueKey": "SHOP-101",
+        "sessionId": "s-w27",
+        "outcome": "rejected",
+        "note": "Nem a méret a gond, hanem a hely."
+      },
+      {
+        "title": "Pénztár 3. lépés: szállítási módok",
+        "question": "Megfelelnek a szállítási módok a tervnek?",
+        "issueKey": "SHOP-102",
+        "sessionId": "s-w22",
+        "outcome": "rejected",
+        "note": "Hiányzik a szállítási díj a módok mellől."
+      },
+      {
+        "title": "Admin vezérlőpult: diagramok elrendezése",
+        "question": "Melyik elrendezés legyen a vezérlőpulton?",
+        "issueKey": "SHOP-104",
+        "sessionId": "s-w22",
+        "outcome": "rejected",
+        "note": "A diagramok túl kicsik, nem olvashatók."
+      }
+    ],
+    "submissions": [
+      {
+        "pageTitle": "Kosár",
+        "pageUrl": "https://shop.example/kosar",
+        "note": "A termék ára nehezen olvasható.",
+        "color": 101
+      },
+      {
+        "pageTitle": "Pénztár",
+        "pageUrl": "https://shop.example/penztar",
+        "note": "Az e-mail mező címkéje túl közel van a mezőhöz.",
+        "color": 111
+      },
+      {
+        "pageTitle": "Termékek",
+        "pageUrl": "https://shop.example/termekek",
+        "note": "A termékkártyán túl kicsi az ár.",
+        "color": 121,
+        "assigned": true,
+        "issueKey": "SHOP-101",
+        "sessionId": "s-coord"
+      }
+    ]
+  }
+}
