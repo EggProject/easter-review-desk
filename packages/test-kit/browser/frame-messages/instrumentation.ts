@@ -48,11 +48,9 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
       }
       return root
     }
-    for (const kind of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      window.addEventListener(kind, (event) => {
-        if (event.isTrusted) trace.releases.push(kind)
-      }, { capture: true })
-    }
+    window.addEventListener("pointercancel", (event) => {
+      if (event.isTrusted) trace.releases.push(event.type)
+    }, { capture: true })
     const animation = window.requestAnimationFrame.bind(window)
     const timer = window.setTimeout.bind(window)
     const releaseStatus = () => {
