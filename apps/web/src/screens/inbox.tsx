@@ -21,6 +21,7 @@ export function InboxScreen() {
   const ordered = groups.flatMap((group) => group.reviews)
   const selected =
     ordered.find((review) => review.id === selectedId) ?? ordered[0]
+  if (selected?.id !== selectedId) setSelectedId(selected?.id)
 
   function open(reviewId: string) {
     openScreen({ name: "review", reviewId })

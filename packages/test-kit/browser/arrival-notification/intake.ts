@@ -72,9 +72,15 @@ export async function useArrivalTestClock(serviceUrl: string): Promise<void> {
   }
 }
 
-export async function advanceArrivalClock(serviceUrl: string): Promise<void> {
-  const response = await fetch(`${serviceUrl}/probe/advance-clock`, { method: "POST" })
+export async function advanceArrivalClock(
+  serviceUrl: string, reviewId: string, milliseconds: number
+): Promise<ArrivalOutcome | undefined> {
+  const url = new URL("/probe/advance-clock", serviceUrl)
+  url.search = new URLSearchParams({ reviewId, milliseconds: String(milliseconds) }).toString()
+  const response = await fetch(url, { method: "POST" })
+  if (response.status === 202) return undefined
   if (!response.ok) {
     throw new Error(`Arrival clock advance failed (${String(response.status)}): ${await response.text()}`)
   }
+  return decodeArrivalOutcome(await response.json())
 }

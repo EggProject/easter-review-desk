@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test"
+import { expect, type Browser, type Locator, type Page } from "@playwright/test"
 import type { ArrivalOutcome } from "./intake.ts"
 import { decodeArrivalOutcome } from "./intake.ts"
 
@@ -59,23 +59,26 @@ export function waitForArrivalReport(page: Page): Promise<{ status: number; repo
   })
 }
 
-export async function startForegroundWindow(browser: Browser): Promise<{
-  context: BrowserContext
-  page: Page
-}> {
+export async function withForegroundWindow(
+  browser: Browser, run: (page: Page) => Promise<void>
+): Promise<void> {
   const context = await browser.newContext()
-  const page = await context.newPage()
-  await page.route("**/*", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><title>Foreground</title><input id="foreground-marker" />',
-    })
-  )
-  await page.goto("http://foreground.invalid/")
-  await page.locator("#foreground-marker").focus()
-  await page.bringToFront()
-  await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
-  return { context, page }
+  try {
+    const page = await context.newPage()
+    await page.route("**/*", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><title>Foreground</title><input id="foreground-marker" />',
+      })
+    )
+    await page.goto("http://foreground.invalid/")
+    await page.locator("#foreground-marker").focus()
+    await page.bringToFront()
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
+    await run(page)
+  } finally {
+    await context.close()
+  }
 }
 
 export async function expectForegroundWindow(page: Page): Promise<void> {
