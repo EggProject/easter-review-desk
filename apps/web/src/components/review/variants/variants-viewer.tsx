@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { HtmlBadge } from "@/components/review/html/html-badge"
-import { HtmlFrame } from "@/components/review/html/html-frame"
+import { HtmlFrame, type HtmlFrameHandle } from "@/components/review/html/html-frame"
 import {
   resolveVariantHtmlUrl,
   type VariantHtmlEntries,
@@ -54,6 +54,8 @@ function OptionCard({
   const resolved = option.bundle
     ? resolveVariantHtmlUrl({ review, htmlOrigin, entry })
     : undefined
+  const frame = useRef<HtmlFrameHandle | null>(null)
+  const revealed = useRef<string | undefined>(undefined)
   return (
     <Card>
       <CardHeader>
@@ -70,6 +72,7 @@ function OptionCard({
           <div className="flex flex-col gap-2">
             <HtmlBadge bundle={option.bundle} />
             <HtmlFrame
+              ref={frame}
               src={resolved?.src}
               marks={
                 resolved
@@ -80,7 +83,12 @@ function OptionCard({
                       bundle: option.bundle,
                       markers: marks,
                       picking: false,
-                      onStatus: noop,
+                      onStatus: (status) => {
+                        const id = status?.viewport?.found[0]
+                        if (id === undefined || revealed.current === id) return
+                        revealed.current = id
+                        frame.current?.reveal(id)
+                      },
                       onDraft: noop,
                       onCancel: noop,
                     }

@@ -58,6 +58,25 @@ async function requireBox(locator: Locator, label: string) {
   return box
 }
 
+async function markIntersectsVisibleFrame(document: Locator, number: string) {
+  return document.evaluate((element, label) => {
+    const win = element.ownerDocument.defaultView
+    const layer = win?.frameTrace?.layer
+    const badge = Array.from(layer?.querySelectorAll("span") ?? []).find(
+      (item) => item.textContent === label
+    )
+    const box = badge?.parentElement
+    if (!win || !box) return false
+    const rect = box.getBoundingClientRect()
+    return (
+      rect.right > 0 &&
+      rect.bottom > 0 &&
+      rect.left < win.innerWidth &&
+      rect.top < win.innerHeight
+    )
+  }, number)
+}
+
 test.beforeAll(async () => {
   await mkdir(evidenceFolder, { recursive: true })
 })
@@ -115,6 +134,7 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
     .locator("html")
 
   await expect.poll(() => markNumbers(cardADoc)).toEqual(["1"])
+  await expect.poll(() => markIntersectsVisibleFrame(cardADoc, "1")).toBe(true)
   await expect.poll(() => markNumbers(cardBDoc)).toEqual([])
   await expect.poll(() => markNumbers(cardCDoc)).toEqual([])
 
