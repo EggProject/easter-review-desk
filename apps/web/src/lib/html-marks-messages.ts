@@ -50,7 +50,6 @@ export function parseFrameMessage(data: unknown, token: string): FrameMessage | 
     case "draft-cancel":
       return { desk }
     case "status": {
-      if (!Array.isArray(data.found) || data.found.length > 200) return
       const status = decodeStatus(data)
       if (status._tag === "Some") return { desk, width: status.value.width, found: [...status.value.found] }
       return

@@ -123,7 +123,7 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
     { ...draft, token: "0".repeat(32) },
     { ...draft, anchor: { ...anchor, selector: "x".repeat(4001) } },
     { ...status, found: Array.from({ length: 201 }, () => "id") },
-    { ...status, width: 10001 },
+    { ...status, width: 10001, found: [] },
   ]
   await check(draft, "null", aDoc)
   for (const message of invalid) await check(message, "null")
