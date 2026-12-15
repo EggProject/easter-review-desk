@@ -87,7 +87,8 @@ function HtmlViewer({
     ? marksOnPage(markers, entry.path, status.page).map((marker) => ({ pane, marker, status: status.viewport }))
     : []).sort((a, b) => a.marker.n - b.marker.n)
   const lower = lowerContent ?? (
-    <HtmlMarkList rows={rows} paired={panes.length === 2} selectedId={marks.selectedId} onSelect={marks.select} />
+    <HtmlMarkList rows={rows} paired={panes.length === 2} selectedId={marks.selectedId}
+      selectionDisabled={marks.selectionDisabled} onSelect={marks.select} />
   )
 
   return (
@@ -96,7 +97,8 @@ function HtmlViewer({
       className="flex min-w-0 flex-col gap-4 p-4"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <HtmlWidthToggle widths={widths} width={marks.width} onChange={marks.changeWidth} />
+        <HtmlWidthToggle widths={widths} width={marks.width} onChange={marks.changeWidth}
+          disabled={marks.draft !== undefined} />
         <Toggle variant="outline" pressed={marks.picking} onPressedChange={marks.changeDrawing}>
           Jelölés rajzolása
         </Toggle>

@@ -40,6 +40,18 @@ function documentHtml(title: string, navigation = "") {
   <h1>${title}</h1><p>${navigation}</p>
   <div id="scroller"><div id="target" tabindex="-1">${title} jelölése</div><div id="spacer"></div></div>
   <script>
+    // On history restore Chrome can redraw before Playwright reattaches to the child document.
+    const replace = ShadowRoot.prototype.replaceChildren;
+    ShadowRoot.prototype.replaceChildren = function (...nodes) {
+      replace.apply(this, nodes);
+      if (this.host.localName !== "desk-marks-layer") return;
+      ShadowRoot.prototype.replaceChildren = replace;
+      new MutationObserver(() => {
+        const reply = document.documentElement.dataset.replySignal;
+        const numbers = Array.from(this.querySelectorAll("span"), badge => badge.textContent);
+        parent.postMessage({ desk: "fixture-mark-numbers", reply, numbers }, "*");
+      }).observe(this, { childList: true });
+    };
     window.addEventListener("message", (event) => {
       if (event.source === parent && event.data?.desk === "marks") {
         document.documentElement.dataset.replySignal = event.data.token;
@@ -113,14 +125,17 @@ try {
     yield* writeZip(zip, members)
     return yield* Effect.promise(() => Bun.file(zip).arrayBuffer())
   })))
-  const body = new FormData()
-  body.set("meta", JSON.stringify(meta))
-  body.append("file", new Blob([zipBytes], { type: "application/zip" }), "cart.zip")
-  const uploadResponse = await fetch(new URL("/api/reviews/", desk), {
-    method: "POST",
-    headers: { "x-review-desk": "1" },
-    body,
-  })
+  const upload = (reviewId?: string) => {
+    const body = new FormData()
+    body.set("meta", JSON.stringify({ ...meta, reviewId }))
+    body.append("file", new Blob([zipBytes], { type: "application/zip" }), "cart.zip")
+    return fetch(new URL("/api/reviews/", desk), {
+      method: "POST",
+      headers: { "x-review-desk": "1" },
+      body,
+    })
+  }
+  const uploadResponse = await upload()
   const uploadResult: unknown = await uploadResponse.json()
   if (!uploadResponse.ok || !isUploadResult(uploadResult)) {
     throw new Error(`Failed HTML upload: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`)
@@ -138,7 +153,8 @@ try {
     port: 0,
     routes: {
       "/": { GET: () => new Response(index) },
-      "/favicon.ico": { GET: () => new Response(null, { status: 204 }) },
+      "/review": { POST: () => upload() },
+      "/round": { POST: () => upload(reviewId) },
       "/api/events": {
         GET: () => new Response(event, { headers: { "content-type": "text/event-stream" } }),
       },

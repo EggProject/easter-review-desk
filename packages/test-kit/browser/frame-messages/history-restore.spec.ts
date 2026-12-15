@@ -22,5 +22,12 @@ test("verifies a fresh frame document after the desk is restored from the back/f
 
   // The restored document fires no iframe load, so only its own reload brings a document the desk can verify.
   await expect.poll(async () => (await deskReady(page, "a")).length).toBeGreaterThan(readyBefore.length)
-  expect((await deskReady(page, "a")).at(-1)?.secret).not.toBe(first.secret)
+  const restored = (await deskReady(page, "a")).at(-1)
+  if (!restored) throw new Error("Missing restored frame ready")
+  expect(restored.secret).not.toBe(first.secret)
+  await expect.poll(() => page.evaluate((reply) => window.deskTrace?.flatMap(({ side, data }) =>
+    side === "a" && typeof data === "object" && data !== null && "desk" in data &&
+      data.desk === "fixture-mark-numbers" && "reply" in data && data.reply === reply &&
+      "numbers" in data ? [data.numbers] : []).at(-1), restored.token))
+    .toEqual(["1"])
 })

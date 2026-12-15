@@ -37,6 +37,13 @@ export function FixtureRoot() {
   useEffect(() => readInitialSnapshot((snapshot) => setState(deskStateFromSnapshot(snapshot, ""))), [])
   const review = state?.reviews[0]
   if (!state || review?.kind !== "html") return null
+  const shared = location.search === "?shared"
+  const displayed = shared ? {
+    ...review,
+    markers: review.markers.map((marker) => marker.sideId === "b"
+      ? { ...marker, htmlPage: "old/index.html", width: 392 }
+      : { ...marker, width: 391 }),
+  } : review
   const entry = (path: string) => ({
     path, url: new URL(\`/html/\${review.id}/1/\${path}\`, htmlOrigin).href,
   })
@@ -45,8 +52,8 @@ export function FixtureRoot() {
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
-            <ReviewHtmlScreen review={review} htmlOrigin={htmlOrigin}
-              entries={{ a: entry("old/index.html"), b: entry("new/index.html") }}
+            <ReviewHtmlScreen review={displayed} htmlOrigin={htmlOrigin}
+              entries={{ a: entry("old/index.html"), b: entry(shared ? "old/index.html" : "new/index.html") }}
               onDraftChange={reportDraft} />
             <output hidden data-testid="received-draft" data-commit={observed.commit}>{JSON.stringify(observed.draft ?? null)}</output>
           </LeaveGuardProvider>

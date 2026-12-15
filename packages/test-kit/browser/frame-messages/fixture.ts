@@ -11,7 +11,8 @@ const decodeService = Schema.decodeUnknownSync(Schema.Struct({
 }))
 
 type FrameFixture = {
-  open(): Promise<void>
+  open(view?: "shared"): Promise<void>
+  upload(kind: "review" | "round"): Promise<string>
   state(): Promise<{ review: unknown; stored: unknown }>
   bundleUrl(path: string): string
   holdSecond(): Promise<void>
@@ -66,9 +67,17 @@ export const test = base.extend<{ fixture: FrameFixture }>({
       })
 
       await use({
-        open: async () => {
-          await page.goto(new URL("/", deskOrigin).href, { waitUntil: "domcontentloaded" })
+        open: async (view) => {
+          await page.goto(new URL(view ? "/?shared" : "/", deskOrigin).href, { waitUntil: "domcontentloaded" })
           await expect(page.getByTestId("html-viewer")).toBeVisible()
+        },
+        upload: async (kind) => {
+          const response = await request.post(new URL("/" + kind, viewerOrigin).href)
+          expect(response.ok()).toBe(true)
+          const result = Schema.decodeUnknownSync(Schema.Struct({ reviewId: Schema.String, round: Schema.Int }))(await response.json())
+          expect(result.reviewId === reviewId).toBe(kind === "round")
+          expect(result.round).toBe(kind === "round" ? 2 : 1)
+          return new URL(`/html/${result.reviewId}/${String(result.round)}/old/index.html`, htmlOrigin).href
         },
         state,
         bundleUrl: (path) => new URL(`/html/${reviewId}/1/${path}`, htmlOrigin).href,

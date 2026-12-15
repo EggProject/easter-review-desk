@@ -142,6 +142,53 @@ test("keeps numbered marks and lists on their own pane and package page, and ope
     element instanceof HTMLImageElement && element.complete && element.naturalWidth)).toBe(18)
 })
 
+test("separates marks on a shared page and locks only width changes during a draft", async ({ page, fixture }) => {
+  await observeFrames(page)
+  await fixture.open("shared")
+  const a = pane(page, "a")
+  const b = pane(page, "b")
+  for (const [view, number, note] of [[a, "1", "Régi kosár"], [b, "2", "Új kosár"]] as const) {
+    await expect(view.iframe).toHaveAttribute("src", fixture.bundleUrl("old/index.html"))
+    const document = view.frame.locator("html")
+    await expect.poll(() => sentMarks(document)).toEqual([expect.objectContaining({
+      marks: [expect.objectContaining({ id: "agent-1-" + number })],
+    })])
+    await expect.poll(() => markNumbers(document)).toEqual([number])
+    await expect(view.rows).toHaveCount(1)
+    await expect(view.rows).toContainText(note)
+    await expect(view.rows.getByText(number, { exact: true })).toBeVisible()
+  }
+  const change = a.rows.getByRole("button", { name: /Régi kosár/ })
+  const keep = b.rows.getByRole("button", { name: /Új kosár/ })
+  const width = page.getByRole("button", { name: "390 px", exact: true })
+  await page.getByRole("button", { name: "550 px", exact: true }).click()
+  await expect(a.iframe).toHaveCSS("width", "550px")
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+  const target = a.frame.locator("#target")
+  await expect(a.frame.locator("html")).toHaveCSS("touch-action", "none")
+  await target.click()
+  const output = page.getByTestId("received-draft")
+  await expect(output).toContainText('"desk":"draft"')
+  await expect(width).toBeDisabled()
+  await expect(change).toBeDisabled()
+  await expect(keep).toBeEnabled()
+  await target.press("Escape")
+  await expect(output).toHaveText("null")
+  await expect(width).toBeEnabled()
+  await expect(change).toBeEnabled()
+  await keep.click()
+  await expect(keep).toHaveAttribute("aria-current", "true")
+  await expect.poll(() => reveals(b.frame.locator("html"))).toEqual([{ desk: "reveal", id: "agent-1-2" }])
+  await expect(b.iframe).toHaveCSS("width", "550px")
+  await change.click()
+  await expect(a.iframe).toHaveCSS("width", "390px")
+  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+  await expect(a.frame.locator("html")).toHaveCSS("touch-action", "none")
+  await target.click()
+  await expect(output).toContainText('"desk":"draft"')
+  await expect(change).toBeEnabled()
+})
+
 const rect = { x: 0.25, y: 0.75, w: 0.5, h: 1 }
 const anchor = { selector: "#target", text: "Érvényes szöveg" }
 
@@ -332,6 +379,7 @@ test("answers no frame probe from another origin", async ({ page, fixture }) => 
 
 test("answers no frame whose signed receipt names another page", async ({ page, fixture }) => {
   await observeFrames(page)
+  const requests = verificationRequests(page)
   // The server signs a document only for a frame request.
   const second = await page.request.get(fixture.bundleUrl("new/index.html"), { headers: { "sec-fetch-dest": "iframe" } })
   expect(second.ok()).toBe(true)
@@ -351,8 +399,68 @@ test("answers no frame whose signed receipt names another page", async ({ page, 
   await commit(page)
   expect(await sentMarks(aDoc)).toEqual([])
   expect(await markNumbers(aDoc)).toEqual([])
+  expect(requests).toEqual(["POST"])
   await expect(page.getByTestId("received-draft")).toHaveText("null")
 })
+
+for (const kind of ["review", "round", "retired document"] as const) {
+  test(`keeps the pane unbound on navigation: ${kind}`, async ({ page, fixture }) => {
+    await observeFrames(page)
+    await fixture.open()
+    const a = pane(page, "a")
+    const document = a.frame.locator("html")
+    await expect.poll(() => markNumbers(document)).toEqual(["1"])
+    await expect.poll(() => markNumbers(pane(page, "b").frame.locator("html"))).toEqual(["2"])
+    const previous = await deskReady(page, "a")
+    const replies = kind === "retired document" ? await sentMarks(document) : []
+    const requests = verificationRequests(page)
+    if (kind === "retired document") {
+      // Same-document navigation retains the bootstrap. A second load retires the active binding.
+      await document.evaluate(() => { location.hash = "target" })
+      await a.iframe.dispatchEvent("load")
+    } else {
+      const url = await fixture.upload(kind)
+      await document.evaluate((_, href) => { location.assign(href) }, url)
+    }
+    await expect.poll(async () => (await deskReady(page, "a")).length).toBe(previous.length + 1)
+    const ready = (await deskReady(page, "a")).at(-1)
+    expect(ready?.path).toBe("old/index.html")
+    expect(ready?.secret === previous.at(-1)?.secret).toBe(kind === "retired document")
+    await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+    await expect(pane(page, "b").frame.locator("html")).toHaveCSS("touch-action", "none")
+    await a.frame.locator("#target").click()
+    await finishGesture(page, document)
+
+    expect(await draftCount(page)).toBe(0)
+    expect(requests).toEqual([])
+    expect(await sentMarks(document)).toEqual(replies)
+    await expect(a.rows).toHaveCount(0)
+    await expect(page.getByTestId("received-draft")).toHaveText("null")
+    expect(fixture.writes).toEqual([])
+  })
+}
+
+function verificationRequests(page: Page) {
+  const requests: string[] = []
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/frame-binding") requests.push(request.method())
+  })
+  return requests
+}
+
+async function draftCount(page: Page) {
+  return page.evaluate(() => window.deskTrace?.filter(({ data }) =>
+    typeof data === "object" && data !== null && "desk" in data && data.desk === "draft").length)
+}
+
+async function finishGesture(page: Page, document: Locator) {
+  // The engine draws across two frames, then posts its draft to the desk.
+  await document.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
+  }))
+  await sendFrameMessage(page, document, { desk: "marker" }, 1)
+  await commit(page)
+}
 
 test("answers only the second frame with its exact saved marks after a widthless ready", async ({ page, fixture }) => {
   await observeFrames(page, true)
@@ -590,9 +698,8 @@ for (const gesture of ["outside release", "browser cancellation"] as const) {
         await session.detach()
       }
     }
-    await document.evaluate(() => new Promise<void>((resolve) => {
-      requestAnimationFrame(() => { requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) }) })
-    }))
+    await finishGesture(page, document)
+    expect(await draftCount(page)).toBe(0)
     await expect(page.getByTestId("received-draft")).toHaveText("null")
     expect(await fixture.state()).toEqual(stored)
     expect(fixture.writes).toEqual([])

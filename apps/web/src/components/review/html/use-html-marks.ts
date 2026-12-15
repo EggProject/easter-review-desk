@@ -44,10 +44,17 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
     setWidth(value)
   }
 
+  function offeredWidth({ width: measured }: Marker) {
+    return measured === undefined ? undefined : widths.find((item) => sameWidth(item, measured))
+  }
+
+  function selectionDisabled(marker: Marker) {
+    const target = offeredWidth(marker)
+    return draft !== undefined && target !== undefined && target !== width
+  }
+
   function select(sideId: Side, marker: Marker) {
-    const measured = marker.width
-    const offered = measured === undefined ? undefined : widths.find((item) => sameWidth(item, measured))
-    const target = offered ?? measured
+    const target = offeredWidth(marker)
     setSelectedId(marker.id)
     if (target !== undefined && width !== target) {
       pending.current = { sideId, id: marker.id, width: target }
@@ -80,6 +87,6 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
 
   return {
     width, selectedId, statuses, draft, picking, attachFrame, changeWidth,
-    select, reportStatus, reportDraft, changeDrawing,
+    select, selectionDisabled, reportStatus, reportDraft, changeDrawing,
   }
 }

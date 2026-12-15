@@ -52,11 +52,12 @@ export type HtmlMarkRow = {
 }
 
 export function HtmlMarkList({
-  rows, paired, selectedId, onSelect,
+  rows, paired, selectedId, selectionDisabled, onSelect,
 }: {
   rows: readonly HtmlMarkRow[]
   paired: boolean
   selectedId: string | undefined
+  selectionDisabled: (marker: Marker) => boolean
   onSelect: (sideId: HtmlPane["id"], marker: Marker) => void
 }) {
   const headingId = useId()
@@ -69,6 +70,7 @@ export function HtmlMarkList({
             <div role="listitem" key={marker.id} data-html-mark-side={pane.id} className="flex items-start gap-2">
               <Item
                 render={<button type="button" aria-current={selectedId === marker.id || undefined}
+                  disabled={selectionDisabled(marker)} className="disabled:opacity-50"
                   onClick={() => { onSelect(pane.id, marker) }} />}
                 className="min-w-0 flex-1 items-start text-left"
                 size="sm"

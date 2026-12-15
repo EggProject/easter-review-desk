@@ -64,9 +64,12 @@ describe("frame message acceptance", () => {
     expect(fromFrame({ ...event, isTrusted: false }, pane)).toBe(false)
     expect(fromFrame({ ...event, origin: "https://example.test" }, pane)).toBe(false)
     expect(fromFrame(event, undefined)).toBe(false)
+    expect(fromFrame({ ...event, source: null }, null)).toBe(false)
   })
 
   it("rejects a wrong window, signal, and unknown kind", () => {
+    expect(receive(null)).toBeUndefined()
+    expect(receive({ desk: "status", token, width: 390 })).toBeUndefined()
     expect(receive(draft, {})).toBeUndefined()
     expect(receive({ ...draft, token: "b".repeat(32) })).toBeUndefined()
     expect(receive({ ...draft, token: undefined })).toBeUndefined()
