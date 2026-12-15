@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.21.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.20.2...v0.21.0) (2026-12-15)
+
+
+### Features
+
+* **mcp:** follow a review as an MCP task and read it by ID ([#74](https://github.com/EggProject/easter-review-desk-mcp/issues/74)) ([2cb85dd](https://github.com/EggProject/easter-review-desk-mcp/commit/2cb85dd2fcce850f15f0e200e22150b57fb5dbb9))
+
+
+### Bug Fixes
+
+* **mcp:** acknowledge every task cancel with its state ([#74](https://github.com/EggProject/easter-review-desk-mcp/issues/74)) ([3b491b9](https://github.com/EggProject/easter-review-desk-mcp/commit/3b491b9b48ff717a7dd679d53745a9d10400b4f4))
+
 ## [0.20.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.20.1...v0.20.2) (2026-12-15)
 
 
