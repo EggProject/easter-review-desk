@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.27.1...v0.27.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **server:** sort the snapshot lists in Hungarian order ([#214](https://github.com/EggProject/easter-review-desk-mcp/issues/214)) ([0efb775](https://github.com/EggProject/easter-review-desk-mcp/commit/0efb775547aed443359453da8f17ffd7b028de57))
+
 ## [0.27.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.27.0...v0.27.1) (2026-12-15)
 
 
