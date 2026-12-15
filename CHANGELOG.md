@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.14.2...v0.15.0) (2026-12-15)
+
+
+### Features
+
+* **web:** show the html viewer in one or two live frames ([#55](https://github.com/EggProject/easter-review-desk-mcp/issues/55)) ([ea35b29](https://github.com/EggProject/easter-review-desk-mcp/commit/ea35b29c5b2a9eeea5621050d62d3b8bb18d6dea))
+
+
+### Bug Fixes
+
+* **web:** match the exact html entry and test the served review ([#55](https://github.com/EggProject/easter-review-desk-mcp/issues/55)) ([d41b969](https://github.com/EggProject/easter-review-desk-mcp/commit/d41b969ce81fac87a233a284e32e9d6676435e3e))
+* **web:** take the served html entry and sharpen the viewer tests ([#55](https://github.com/EggProject/easter-review-desk-mcp/issues/55)) ([b04a4e7](https://github.com/EggProject/easter-review-desk-mcp/commit/b04a4e7db7183779367fe47189d0a4eef09cef9a))
+
 ## [0.14.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.14.1...v0.14.2) (2026-12-15)
 
 
