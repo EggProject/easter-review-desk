@@ -1,11 +1,16 @@
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { FrameBinding, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { Effect, Schema } from "effect"
 import { frameDocument } from "../../src/html/frame-document.ts"
 import { uploadBundle, script, secondPage, secondPagePreamble, styles } from "./bundle.ts"
 import { withHtmlListeners } from "./listeners.ts"
 
 const get = (url: URL, destination = "document") =>
   Effect.promise(() => fetch(url, { headers: { "sec-fetch-dest": destination } }))
+
+const sampleBinding = {
+  reviewId: "review", round: 1, path: "index.html", token: "a".repeat(32), proof: "b".repeat(64),
+}
 
 it.live("serves both documents of an uploaded ZIP with the sandbox header and local files on the HTML listener", () =>
   withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
@@ -53,7 +58,7 @@ it.live("serves both documents of an uploaded ZIP with the sandbox header and lo
 it("keeps the doctype ahead of the frame bootstrap after a leading comment containing >", () => {
   const preamble = "\uFEFF \n<!-- <html> -->\n<!-- second comment -->\n<!doctype html>"
   const source = `${preamble}<html lang="en"><title>Sample</title></html>`
-  const bytes = frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979")
+  const bytes = frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979", sampleBinding)
   const framed = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)
   expect(framed.slice(0, framed.indexOf("<script data-desk-frame "))).toBe(preamble)
 })
@@ -61,7 +66,7 @@ it("keeps the doctype ahead of the frame bootstrap after a leading comment conta
 it("puts the frame bootstrap before a script that an abruptly closed comment exposes", () => {
   for (const opener of ["<!-->", "<!--->"]) {
     const source = `${opener}<script>window.early = 1</script>--><!doctype html><p>page</p>`
-    const framed = new TextDecoder().decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+    const framed = new TextDecoder().decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979", sampleBinding))
     expect(framed.indexOf("<script data-desk-frame "), opener).toBeLessThan(framed.indexOf("window.early"))
   }
 })
@@ -76,7 +81,7 @@ it("puts the frame bootstrap after a doctype whose quoted PUBLIC or SYSTEM ident
     const doctype = `<!doctype html ${keyword} ${quote}x>`
     const source = `${doctype}<script>window.early = 1</script>${quote}>`
     const framed = new TextDecoder("utf-8", { ignoreBOM: true })
-      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979", sampleBinding))
     const label = `${keyword} ${quote}`
     expect(framed.startsWith(`${doctype}<script data-desk-frame `), label).toBe(true)
     expect(framed.indexOf("<script data-desk-frame "), label).toBeLessThan(framed.indexOf("window.early"))
@@ -88,7 +93,7 @@ it("keeps the frame bootstrap after the doctype when a bogus comment precedes it
     const preamble = `${bogus}\n<!doctype html>`
     const source = `${preamble}<script>window.early = 1</script>`
     const framed = new TextDecoder("utf-8", { ignoreBOM: true })
-      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979"))
+      .decode(frameDocument(new TextEncoder().encode(source), "http://127.0.0.1:7979", sampleBinding))
     expect(framed.startsWith(`${preamble}<script data-desk-frame `), bogus).toBe(true)
     expect(framed.indexOf("<script data-desk-frame "), bogus).toBeLessThan(framed.indexOf("window.early"))
   }
@@ -115,4 +120,37 @@ it.live("rejects invalid rounds and reads only members of the requested review a
       expect(response.status).toBe(200)
       expect(yield* Effect.promise(() => response.text())).toBe(stored.html)
     }
+  })))
+
+it.live("verifies the frame signal for its resolved review, round and decoded package page", () =>
+  withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
+    const { reviewId, round } = yield* uploadBundle(folder, desk)
+    const path = "details/second.html"
+    const url = new URL(`/html/${reviewId}/${String(round)}/${path}`, html)
+    const read = Effect.gen(function* () {
+      const response = yield* get(url, "iframe")
+      const content = yield* Effect.promise(() => response.text())
+      const receipt = /data-frame-binding="([^"]+)"/.exec(content)?.[1]
+      if (!receipt) throw new Error("Missing frame receipt")
+      return Schema.decodeUnknownSync(Schema.fromJsonString(FrameBinding))(decodeURIComponent(receipt))
+    })
+    const binding = yield* read
+    const second = yield* read
+    expect(binding).toMatchObject({ reviewId, round, path })
+    expect(second.token).not.toBe(binding.token)
+
+    const verify = (claim: FrameBinding, origin = new URL(desk).origin) =>
+      Effect.promise(() => fetch(new URL(frameBindingPath, html), {
+        method: "POST", headers: { origin }, body: JSON.stringify(claim),
+      }))
+    const verified = yield* verify(binding)
+    expect(verified.status).toBe(204)
+    expect(verified.headers.get("access-control-allow-origin")).toBe(new URL(desk).origin)
+    expect((yield* verify(binding, "null")).status).toBe(403)
+    for (const claim of [
+      { ...binding, path: "index.html" },
+      { ...binding, reviewId: "other-review" },
+      { ...binding, round: round + 1 },
+      { ...binding, token: second.token },
+    ]) expect((yield* verify(claim)).status).toBe(400)
   })))

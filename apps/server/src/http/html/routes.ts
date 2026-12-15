@@ -1,4 +1,6 @@
-import { Effect, Schema } from "effect"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { FrameBinding, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { Effect, Layer, Schema } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import { readBundleFile } from "../../html/bundle-file.ts"
 import { frameDocument } from "../../html/frame-document.ts"
@@ -11,12 +13,30 @@ const params = Schema.Struct({
 
 export const htmlRoutes = (folder: string, deskAddress: URL) => {
   const deskOrigin = deskAddress.origin
-  return HttpRouter.add("GET", "/html/:reviewId/:round/*", (request) => Effect.gen(function* () {
+  const key = randomBytes(32)
+  const sign = ({ reviewId, round, path, token }: Omit<FrameBinding, "proof">) =>
+    createHmac("sha256", key).update(JSON.stringify([reviewId, round, path, token])).digest()
+  const verify = Schema.decodeUnknownOption(Schema.fromJsonString(FrameBinding))
+  const bindingRoute = HttpRouter.add("POST", frameBindingPath, (request) => Effect.gen(function* () {
+    if (request.headers.origin !== deskOrigin) return HttpServerResponse.empty({ status: 403 })
+    const body = yield* request.text
+    const binding = verify(body)
+    const valid = binding._tag === "Some" &&
+      timingSafeEqual(sign(binding.value), Buffer.from(binding.value.proof, "hex"))
+    return HttpServerResponse.empty({
+      status: valid ? 204 : 400,
+      headers: { "access-control-allow-origin": deskOrigin, "cache-control": "no-store", vary: "Origin" },
+    })
+  }))
+  const bundleRoute = HttpRouter.add("GET", "/html/:reviewId/:round/*", (request) => Effect.gen(function* () {
     const { reviewId, round, "*": path } = yield* HttpRouter.schemaPathParams(params)
     const { body, contentType } = yield* readBundleFile(folder, reviewId, round, path)
     const framed = contentType.split(";", 1)[0] === "text/html" &&
       request.headers["sec-fetch-dest"] === "iframe"
-    return HttpServerResponse.uint8Array(framed ? frameDocument(body, deskOrigin) : body, {
+    const identity = { reviewId, round, path, token: randomBytes(16).toString("hex") }
+    return HttpServerResponse.uint8Array(framed
+      ? frameDocument(body, deskOrigin, { ...identity, proof: sign(identity).toString("hex") })
+      : body, {
       contentType,
       headers: {
         "content-security-policy": "sandbox allow-scripts",
@@ -29,4 +49,5 @@ export const htmlRoutes = (folder: string, deskAddress: URL) => {
     Effect.catchTag("SchemaError", () => Effect.succeed(HttpServerResponse.empty({ status: 400 }))),
     Effect.catchTag("NotFound", () => Effect.succeed(HttpServerResponse.empty({ status: 404 }))),
   ))
+  return Layer.merge(bundleRoute, bindingRoute)
 }

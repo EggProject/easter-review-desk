@@ -1,16 +1,21 @@
-import { useState, type ReactNode } from "react"
+import { useCallback, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "cn"
 import { HtmlBadge } from "@/components/review/html/html-badge"
-import { HtmlFrame, resolveHtmlEntryUrl } from "@/components/review/html/html-frame"
+import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/components/review/html/html-frame"
+import { HtmlMarkList } from "@/components/review/html/html-mark-list"
 import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
+import { useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
+import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Toggle } from "@/components/ui/toggle"
 import { useMinWidth } from "@/hooks/use-min-width"
 import type { Review } from "@/lib/types"
+import { marksOnPage } from "@/lib/html-marks"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 
 export type HtmlReview = Extract<Review, { kind: "html" }>
@@ -29,11 +34,16 @@ function HtmlPaneView({
   pane,
   width,
   src,
+  frameMarks,
+  attachFrame,
 }: {
   pane: HtmlPane
   width: number | "fit"
   src: string | undefined
+  frameMarks: HtmlFrameMarks | undefined
+  attachFrame: ReturnType<typeof useHtmlMarks>["attachFrame"]
 }) {
+  const ref = useCallback((handle: HtmlFrameHandle | null) => { attachFrame(pane.id, handle) }, [attachFrame, pane.id])
   return (
     <div
       data-html-pane={pane.id}
@@ -44,7 +54,7 @@ function HtmlPaneView({
         <HtmlBadge bundle={pane.bundle} />
         <OpenInTabButton src={src} label={pane.label} />
       </div>
-      <HtmlFrame src={src} title={pane.label} width={width} />
+      <HtmlFrame src={src} title={pane.label} width={width} marks={frameMarks} ref={ref} />
     </div>
   )
 }
@@ -54,19 +64,31 @@ function HtmlViewer({
   htmlOrigin,
   entries,
   lowerContent,
+  onDraftChange,
 }: {
   review: HtmlReview
   htmlOrigin: string
   entries: HtmlPaneEntries
   lowerContent?: ReactNode
+  onDraftChange?: (draft: HtmlDraft | undefined) => void
 }) {
-  const [width, setWidth] = useState<number | "fit">("fit")
   const [stacked, setStacked] = useState(false)
   const wide = useMinWidth(900)
   const lowerPanel = useLowerPanel()
   const widths = mergedWidths(review.panes)
+  const marks = useHtmlMarks(widths, onDraftChange)
   const isSideBySide = wide && review.panes.length === 2 && !stacked
   const latestRound = review.rounds.at(-1)?.n
+  const panes = review.panes.map((pane) => ({
+    pane, entry: entries[pane.id], status: marks.statuses[pane.id],
+    markers: review.markers.filter((marker) => (marker.sideId ?? "a") === pane.id),
+  }))
+  const rows = panes.flatMap(({ pane, entry, status, markers }) => entry && status
+    ? marksOnPage(markers, entry.path, status.page).map((marker) => ({ pane, marker, status: status.viewport }))
+    : []).sort((a, b) => a.marker.n - b.marker.n)
+  const lower = lowerContent ?? (
+    <HtmlMarkList rows={rows} paired={panes.length === 2} selectedId={marks.selectedId} onSelect={marks.select} />
+  )
 
   return (
     <div
@@ -74,7 +96,10 @@ function HtmlViewer({
       className="flex min-w-0 flex-col gap-4 p-4"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <HtmlWidthToggle widths={widths} width={width} onChange={setWidth} />
+        <HtmlWidthToggle widths={widths} width={marks.width} onChange={marks.changeWidth} />
+        <Toggle variant="outline" pressed={marks.picking} onPressedChange={marks.changeDrawing}>
+          Jelölés rajzolása
+        </Toggle>
         {wide && review.panes.length === 2 && (
           <ToggleGroup
             aria-label="A két oldal elrendezése"
@@ -94,8 +119,7 @@ function HtmlViewer({
         data-layout={isSideBySide ? "side" : "stack"}
         className={cn("grid gap-4", isSideBySide && "grid-cols-2")}
       >
-        {review.panes.map((pane) => {
-          const entry = entries[pane.id]
+        {panes.map(({ pane, entry, markers }) => {
           const src = entry === undefined || latestRound === undefined
             ? undefined
             : resolveHtmlEntryUrl({
@@ -105,22 +129,31 @@ function HtmlViewer({
                 reviewId: review.id,
                 round: latestRound,
               })
-          return <HtmlPaneView key={pane.id} pane={pane} width={width} src={src} />
+          const frameMarks = entry && latestRound !== undefined ? {
+            entryPath: entry.path, reviewId: review.id, round: latestRound, bundle: pane.bundle,
+            markers, selectedId: marks.selectedId,
+            draft: marks.draft?.sideId === pane.id ? marks.draft.mark : undefined,
+            picking: marks.picking,
+            onStatus: (status) => { marks.reportStatus(pane.id, status) },
+            onDraft: (draft, page) => { marks.reportDraft(pane.id, page, draft) },
+            onCancel: () => { marks.changeDrawing(false) },
+          } satisfies HtmlFrameMarks : undefined
+          return <HtmlPaneView key={pane.id} pane={pane} width={marks.width} src={src}
+            frameMarks={frameMarks} attachFrame={marks.attachFrame} />
         })}
       </div>
       <p className="text-sm text-muted-foreground">
         A beágyazott oldal kattintható. Amit benne csinálsz, az nem mentődik.
       </p>
-      {lowerContent !== undefined &&
-        (lowerPanel === undefined ? (
-          <div data-testid="html-lower-slot">{lowerContent}</div>
+      {lowerPanel === undefined ? (
+          <div data-testid="html-lower-slot">{lower}</div>
         ) : (
           lowerPanel &&
           createPortal(
-            <div data-testid="html-lower-slot">{lowerContent}</div>,
+            <div data-testid="html-lower-slot">{lower}</div>,
             lowerPanel
           )
-        ))}
+        )}
     </div>
   )
 }
@@ -131,12 +164,14 @@ export function ReviewHtmlScreen({
   entries,
   panel,
   lowerContent,
+  onDraftChange,
 }: {
   review: HtmlReview
   htmlOrigin: string
   entries: HtmlPaneEntries
   panel?: ReactNode
   lowerContent?: ReactNode
+  onDraftChange?: (draft: HtmlDraft | undefined) => void
 }) {
   return (
     <ReviewFrame
@@ -145,11 +180,12 @@ export function ReviewHtmlScreen({
       panel={panel ?? <ReviewSidePanel review={review} />}
     >
       <HtmlViewer
-        key={review.id}
+        key={`${review.id}/${String(review.rounds.at(-1)?.n)}`}
         review={review}
         htmlOrigin={htmlOrigin}
         entries={entries}
         lowerContent={lowerContent}
+        onDraftChange={onDraftChange}
       />
     </ReviewFrame>
   )

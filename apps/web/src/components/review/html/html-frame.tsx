@@ -1,7 +1,8 @@
-import type { Ref } from "react"
+import { useImperativeHandle, type Ref } from "react"
 import { cn } from "cn"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import { useHtmlFrame, type HtmlFrameMarks } from "./use-html-frame"
 
 export interface HtmlEntryTarget {
   readonly entryUrl: string
@@ -42,9 +43,11 @@ export type HtmlFrameProps = {
   width: number | "fit"
   className?: string
   tabIndex?: number
-  ref?: Ref<HTMLIFrameElement>
-  onLoad?: () => void
+  marks?: HtmlFrameMarks
+  ref?: Ref<HtmlFrameHandle>
 }
+
+export type HtmlFrameHandle = { reveal(id: string): void }
 
 export function HtmlFrame({
   src,
@@ -53,8 +56,12 @@ export function HtmlFrame({
   className,
   tabIndex,
   ref,
-  onLoad,
+  marks,
 }: HtmlFrameProps) {
+  const { iframe, load, post } = useHtmlFrame(src, marks)
+  useImperativeHandle(ref, () => ({
+    reveal: (id) => post.current?.({ desk: "reveal", id }),
+  }), [post])
   if (src === undefined) {
     return (
       <Empty>
@@ -69,12 +76,12 @@ export function HtmlFrame({
     <ScrollArea className="w-full">
       <div className={cn("w-fit border", width === "fit" && "w-full")}>
         <iframe
-          ref={ref}
+          ref={iframe}
           src={src}
           sandbox="allow-scripts"
           title={title}
           tabIndex={tabIndex}
-          onLoad={onLoad}
+          onLoad={() => load.current?.()}
           className={cn(
             "block h-[70vh]",
             width === "fit" && "w-full",

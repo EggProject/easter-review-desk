@@ -1,0 +1,72 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
+import { sameWidth } from "@/lib/html-marks"
+import type { HtmlFrameHandle, HtmlFrameProps } from "./html-frame"
+import type { FrameDraft, HtmlFrameStatus } from "./use-html-frame"
+
+type Side = HtmlPane["id"]
+type Width = HtmlFrameProps["width"]
+export type HtmlDraft = { sideId: Side; htmlPage: string; mark: FrameDraft }
+
+export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: HtmlDraft | undefined) => void) {
+  const [width, setWidth] = useState<Width>("fit")
+  const [selectedId, setSelectedId] = useState<string>()
+  const [statuses, setStatuses] = useState<Partial<Record<Side, HtmlFrameStatus>>>({})
+  const [draft, setDraft] = useState<HtmlDraft>()
+  const [picking, setPicking] = useState(false)
+  const frames = useRef(new Map<Side, HtmlFrameHandle>())
+  const pending = useRef<{ sideId: Side; id: string; width: number }>(undefined)
+  const attachFrame = useCallback((sideId: Side, handle: HtmlFrameHandle | null) => {
+    if (handle) frames.current.set(sideId, handle)
+    else frames.current.delete(sideId)
+  }, [])
+
+  useLayoutEffect(() => {
+    const request = pending.current
+    if (!request || width !== request.width) return
+    const viewport = statuses[request.sideId]?.viewport
+    if (!viewport || !sameWidth(viewport.width, request.width)) return
+    pending.current = undefined
+    frames.current.get(request.sideId)?.reveal(request.id)
+  }, [width, statuses, selectedId])
+
+  useEffect(() => { onDraftChange?.(draft) }, [draft, onDraftChange])
+
+  function changeWidth(value: Width) {
+    pending.current = undefined
+    setWidth(value)
+  }
+
+  function select(sideId: Side, marker: Marker) {
+    const measured = marker.width
+    const offered = measured === undefined ? undefined : widths.find((item) => sameWidth(item, measured))
+    const target = offered ?? measured
+    setSelectedId(marker.id)
+    if (target !== undefined && width !== target) {
+      pending.current = { sideId, id: marker.id, width: target }
+      setWidth(target)
+      return
+    }
+    frames.current.get(sideId)?.reveal(marker.id)
+  }
+
+  function reportStatus(sideId: Side, status: HtmlFrameStatus | undefined) {
+    setStatuses((current) => ({ ...current, [sideId]: status }))
+  }
+
+  function reportDraft(sideId: Side, htmlPage: string, mark: FrameDraft | undefined) {
+    setDraft((current) => mark ? { sideId, htmlPage, mark }
+      : current?.sideId === sideId && current.htmlPage === htmlPage ? undefined : current)
+  }
+
+  function changeDrawing(pressed: boolean) {
+    setPicking(pressed)
+    if (!pressed) setDraft(undefined)
+  }
+
+  return {
+    width, selectedId, statuses, draft, picking, attachFrame, changeWidth,
+    select, reportStatus, reportDraft, changeDrawing,
+  }
+}
