@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
 import { LeaveGuardProvider, useReportDraft } from "@/components/review/leave-guard"
+import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -80,7 +81,7 @@ function App() {
         <TooltipProvider>
           <LeaveGuardProvider>
             <InboxFilterProvider>
-              <Toaster><ProbeShell /></Toaster>
+              <Toaster><ProbeShell /><ArrivalNotifier /></Toaster>
             </InboxFilterProvider>
           </LeaveGuardProvider>
         </TooltipProvider>

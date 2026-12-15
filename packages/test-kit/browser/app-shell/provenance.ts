@@ -66,13 +66,14 @@ async function compareShell(): Promise<void> {
   ]) {
     const prototypeText = await readFile(new URL(path, prototypeFolder), "utf8")
     const appText = await readFile(new URL(path, webFolder), "utf8")
-    // The port serves the queue and theme controls. The prototype also owns demo controls and other screens.
+    // The port serves the queue and theme controls and keeps the notification permission action at the foot of the sidebar in place of the prototype's demo controls. The prototype also owns other screens.
     const reference = prototypeText
       .replace(/ onHelp=\{(?:\(\) => setHelpOpen\(true\)|onHelp)\}/g, "")
       .replace(" onSearch={() => setSearchOpen(true)}", "")
       .replace("{screen}", '{state.screen.name === "inbox" && <InboxScreen />}')
       .replace(/\n      <(?:CommandPalette|KeyboardHelp) [^\n]+ \/>/g, "")
       .replace(/\n      <Button variant="ghost"[\s\S]+?(?=\n    <\/SidebarFooter>)/, "")
+      .replace("\n    </SidebarFooter>", "\n      <EnableNotifications />\n    </SidebarFooter>")
     const referenceFile = ts.createSourceFile(path, reference, ts.ScriptTarget.Latest)
     const appFile = ts.createSourceFile(path, appText, ts.ScriptTarget.Latest)
     expect(registryImports(appFile, []), `${path} registry imports`).toEqual(registryImports(referenceFile, omitted))

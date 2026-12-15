@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
+import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/toast"
@@ -54,6 +55,7 @@ export function App() {
     <DeskProvider initialState={initialState}>
       <AppProviders>
         <AppShell />
+        <ArrivalNotifier />
       </AppProviders>
     </DeskProvider>
   )
