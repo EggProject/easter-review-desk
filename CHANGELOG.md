@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.36.0...v0.36.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **test-kit:** log the saved decision ids of the ordering test ([#290](https://github.com/EggProject/easter-review-desk-mcp/issues/290)) ([b4a3a60](https://github.com/EggProject/easter-review-desk-mcp/commit/b4a3a60a2f97723f0a549737f7a790f5398191c0))
+
 ## [0.36.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.35.0...v0.36.0) (2026-12-16)
 
 
