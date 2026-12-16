@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.43.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.42.0...v0.43.0) (2026-12-16)
+
+
+### Features
+
+* **mcp:** open the desk window only when it is absent ([#336](https://github.com/EggProject/easter-review-desk-mcp/issues/336)) ([5761f70](https://github.com/EggProject/easter-review-desk-mcp/commit/5761f7096e14658b510c0a679291b078d85b202d))
+* **test-kit:** bundle the stdio feature entry once per test file ([#329](https://github.com/EggProject/easter-review-desk-mcp/issues/329)) ([0975699](https://github.com/EggProject/easter-review-desk-mcp/commit/097569951edec1bce8cab1f9619d340127ac23ce))
+
+
+### Bug Fixes
+
+* **mcp:** stop the probe listener before Chrome is terminated ([#336](https://github.com/EggProject/easter-review-desk-mcp/issues/336)) ([fded11f](https://github.com/EggProject/easter-review-desk-mcp/commit/fded11f027a5613293773b23bd66b78fe44f346d))
+* **test-kit:** keep the stdio bundle test inside its limits ([#329](https://github.com/EggProject/easter-review-desk-mcp/issues/329)) ([5cfa1a6](https://github.com/EggProject/easter-review-desk-mcp/commit/5cfa1a69a34b3319ecfa8029459749d536001686))
+
 ## [0.42.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.41.0...v0.42.0) (2026-12-16)
 
 
