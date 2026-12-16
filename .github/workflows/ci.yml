@@ -122,7 +122,7 @@ jobs:
           TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
         # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
         # One test package at a time too: next to the server and test-kit tests the archived image case of the stdio MCP tests took 3163 ms instead of 1149 ms (median of 5),
-        # and the slowest case reached 4993 ms of the 5000 ms limit. One package at a time they run as fast as alone (issue 328).
+        # and the slowest case reached 4993 ms of the 5000 ms limit. One package at a time the case took 1224 ms (issue 328).
         run: |
           bunx turbo run build --affected
           bunx turbo run test --affected --concurrency=1
