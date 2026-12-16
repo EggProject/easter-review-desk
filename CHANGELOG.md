@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.40.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.0...v0.40.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **web:** select the issue in the decision log filter again ([#314](https://github.com/EggProject/easter-review-desk-mcp/issues/314)) ([d4a1aa8](https://github.com/EggProject/easter-review-desk-mcp/commit/d4a1aa8b74b72ade0625f48fa2f93b19c5607dec))
+* **web:** show the bare issue key wherever the issue has no title ([#314](https://github.com/EggProject/easter-review-desk-mcp/issues/314)) ([0415b39](https://github.com/EggProject/easter-review-desk-mcp/commit/0415b39245ceff2f186292fdd1fff1764ac4547f))
+
 ## [0.40.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.39.0...v0.40.0) (2026-12-16)
 
 
