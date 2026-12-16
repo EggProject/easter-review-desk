@@ -121,9 +121,10 @@ jobs:
           TURBO_SCM_BASE: ${{ steps.range.outputs.base }}
           TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
         # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
+        # One test package at a time too: next to the server and test-kit tests the stdio MCP cases ran 2.2 to 2.6 times slower and crossed 5000 ms (issue 328).
         run: |
           bunx turbo run build --affected
-          bunx turbo run test --affected
+          bunx turbo run test --affected --concurrency=1
           bunx turbo run typecheck --affected
           bunx turbo run lint --affected
 
