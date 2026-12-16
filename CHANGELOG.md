@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.35.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.3...v0.35.0) (2026-12-16)
+
+
+### Features
+
+* **web:** capture and save the picture of an html mark ([#59](https://github.com/EggProject/easter-review-desk-mcp/issues/59)) ([52da5bd](https://github.com/EggProject/easter-review-desk-mcp/commit/52da5bdcac80c90ba0014863508fbf3af1fcf8ac))
+
+
+### Bug Fixes
+
+* **web:** reset the mark colour and pin fixed and draft checks ([#59](https://github.com/EggProject/easter-review-desk-mcp/issues/59)) ([778f0a1](https://github.com/EggProject/easter-review-desk-mcp/commit/778f0a15e42558f9a9cac5308442cb8504fb3802))
+
 ## [0.34.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.2...v0.34.3) (2026-12-15)
 
 
