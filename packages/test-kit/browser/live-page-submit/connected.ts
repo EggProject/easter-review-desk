@@ -3,6 +3,7 @@ import { copyFile, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 export async function buildConnectedScreen(folder: string): Promise<string> {
   const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))
@@ -24,7 +25,10 @@ import tailwind from "@tailwindcss/vite"
 export default defineConfig({
   base: "/screen/",
   plugins: [react(), tailwind()],
-  resolve: { alias: { "@": ${JSON.stringify(source)} } },
+  resolve: { alias: [
+    { find: "@", replacement: ${JSON.stringify(source)} },
+    ${compilerRuntimeAliasSource},
+  ] },
 })
 `),
   ])

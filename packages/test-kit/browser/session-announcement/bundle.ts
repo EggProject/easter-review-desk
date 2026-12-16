@@ -3,6 +3,7 @@ import { copyFile, mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { buildInboxBundle } from "../inbox/bundle.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 export async function buildScreens(folder: string) {
   const inbox = join(folder, "inbox")
@@ -27,7 +28,10 @@ import tailwind from "@tailwindcss/vite"
 export default defineConfig({
   base: "/assignment/",
   plugins: [react(), tailwind()],
-  resolve: { alias: { "@": ${JSON.stringify(source)} } },
+  resolve: { alias: [
+    { find: "@", replacement: ${JSON.stringify(source)} },
+    ${compilerRuntimeAliasSource},
+  ] },
 })
 `),
   ])

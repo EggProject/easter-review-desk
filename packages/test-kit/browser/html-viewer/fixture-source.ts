@@ -1,6 +1,7 @@
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 function indexHtml(title: string): string {
   return `<!doctype html>
@@ -24,7 +25,7 @@ function fixtureCss(webSrc: string): string {
 `
 }
 
-function viteConfig(root: string, webSrc: string): string {
+function viteConfig(root: string, webSrc: string, includeVideo: boolean): string {
   const effect = fileURLToPath(import.meta.resolve("effect"))
   return `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
@@ -37,6 +38,7 @@ export default defineConfig({
     alias: [
       { find: "@", replacement: ${JSON.stringify(webSrc)} },
       { find: /^effect$/, replacement: ${JSON.stringify(effect)} },
+      ${includeVideo ? compilerRuntimeAliasSource + "," : ""}
     ],
   },
 })
@@ -306,7 +308,8 @@ export async function writeFixtureProject(
   tmpRoot: string,
   webFolder: string,
   fixtureApp = fixtureAppTsx(),
-  title = "Review Desk HTML Fixture"
+  title = "Review Desk HTML Fixture",
+  { includeVideo = false } = {}
 ): Promise<string> {
   const webSrc = join(webFolder, "src")
   const outDir = join(tmpRoot, "dist")
@@ -314,7 +317,7 @@ export async function writeFixtureProject(
   await symlink(join(webFolder, "node_modules"), join(tmpRoot, "node_modules"))
   await writeFile(join(tmpRoot, "index.html"), indexHtml(title), "utf8")
   await writeFile(join(tmpRoot, "fixture.css"), fixtureCss(webSrc), "utf8")
-  await writeFile(join(tmpRoot, "vite.config.mts"), viteConfig(tmpRoot, webSrc), "utf8")
+  await writeFile(join(tmpRoot, "vite.config.mts"), viteConfig(tmpRoot, webSrc, includeVideo), "utf8")
   await writeFile(join(tmpRoot, "main.tsx"), mainTsx(), "utf8")
   await writeFile(join(tmpRoot, "fixture-app.tsx"), fixtureApp, "utf8")
   return outDir

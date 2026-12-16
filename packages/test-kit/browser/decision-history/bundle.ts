@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))
 const src = join(web, "src")
@@ -88,7 +89,10 @@ import tailwindcss from "@tailwindcss/vite"
 export default defineConfig({
   root: ${JSON.stringify(folder)},
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": ${JSON.stringify(src)} } },
+  resolve: { alias: [
+    { find: "@", replacement: ${JSON.stringify(src)} },
+    ${compilerRuntimeAliasSource},
+  ] },
 })`),
   ])
   execFileSync("bun", [

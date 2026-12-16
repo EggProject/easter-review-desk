@@ -1,5 +1,6 @@
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 const indexHtml = `<!doctype html>
 <html lang="hu">
@@ -116,7 +117,10 @@ import tailwindcss from "@tailwindcss/vite"
 export default defineConfig({
   root: ${JSON.stringify(root)},
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": ${JSON.stringify(webSrc)} } },
+  resolve: { alias: [
+    { find: "@", replacement: ${JSON.stringify(webSrc)} },
+    ${compilerRuntimeAliasSource},
+  ] },
 })
 `
 }

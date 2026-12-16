@@ -38,7 +38,7 @@ const program = inBatchStore((folder) => Effect.gen(function* () {
   const htmlOrigin = html.url.origin
   const ids = yield* Effect.promise(() => uploadBundles(desk.url.origin))
   const project = join(folder, "browser")
-  const output = yield* Effect.promise(() => writeFixtureProject(project, webFolder, fixtureApp(htmlOrigin), "Review Desk"))
+  const output = yield* Effect.promise(() => writeFixtureProject(project, webFolder, fixtureApp(htmlOrigin), "Review Desk", { includeVideo: true }))
   execFileSync(process.execPath, [
     join(webFolder, "node_modules/vite/bin/vite.js"), "build", "--config",
     join(project, "vite.config.mts"), "--outDir", output, "--emptyOutDir", "--logLevel", "error",

@@ -1,5 +1,6 @@
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 function indexHtml(): string {
   return `<!doctype html>
@@ -32,9 +33,10 @@ export default defineConfig({
   root: ${JSON.stringify(root)},
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": ${JSON.stringify(webSrc)},
-    },
+    alias: [
+      { find: "@", replacement: ${JSON.stringify(webSrc)} },
+      ${compilerRuntimeAliasSource},
+    ],
   },
 })
 `

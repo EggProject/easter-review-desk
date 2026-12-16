@@ -6,8 +6,9 @@ import { defineConfig } from "vite"
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": resolve(import.meta.dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: resolve(import.meta.dirname, "./src") },
+      { find: /^react-compiler-runtime$/, replacement: "react/compiler-runtime" },
+    ],
   },
 })

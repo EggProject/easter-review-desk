@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { main } from "./fixture-entry.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
 
 const web = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const src = join(web, "src")
@@ -41,6 +42,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: [
     { find: "@", replacement: ${JSON.stringify(src)} },
+    ${compilerRuntimeAliasSource},
     { find: /^effect$/, replacement: ${JSON.stringify(effect)} },
   ] },
 })`
