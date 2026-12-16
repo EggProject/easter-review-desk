@@ -22,7 +22,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
 - `bun run build` runs the `build` script of every package through Turborepo. A package's script is a placeholder until the issue that builds that package replaces it.
-- `bun run test` runs the tests of every package through Turborepo.
+- `bun run test` runs the tests of every package through Turborepo, one package at a time (issue 328).
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
 - `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
