@@ -26,7 +26,7 @@ const newPane = { label: "After", folder: "new", entry: "card.html" }
 const markup = Buffer.from('<button id="action">Continue</button>')
 const recording = Buffer.from("recording fixture bytes")
 
-it.effect("stores nine distinct multipart items and reads submitted marks unchanged in both rounds", () =>
+it.effect("stores distinct multipart items for the same issue and page and reads submitted marks unchanged in both rounds", () =>
   inBatchStore((folder) => Effect.gen(function* () {
     const { request } = yield* openQueryHttp
     const at = Date.UTC(2026, 0, 3)
@@ -50,20 +50,25 @@ it.effect("stores nine distinct multipart items and reads submitted marks unchan
       [{ ...base, kind: "batch", frames: [{ id: "frame", page: base.page, image }] }, [image.path, raw], { frameId: "frame" }],
       [{ ...base, kind: "html", html: { ...mockup, states: [oldPane] } }, ["page.zip", page], { ...side, anchor }],
     ] as const
-    const ids = new Set<string>()
-    for (const [index, [item, file, target]] of cases.entries()) {
+    const uploaded = []
+    const uploadAt = (path: string, init?: RequestInit) => request(path, init, at)
+    for (const [item, file, target] of cases) {
       const marker = { ...target, author: "agent", n: 7, note: "Check the submitted item.", x: 0, y: 0, w: 1, h: 1 } as const
-      const meta = { ...item, page: `${item.page} ${String(index + 1)}`, markers: [marker] } satisfies UploadMeta
-      const uploadAt = (path: string, init?: RequestInit) => request(path, init, at)
+      const meta = { ...item, markers: [marker] } satisfies UploadMeta
       const { reviewId, ...answer } = yield* upload(uploadAt, file === undefined ? form(meta) : form(meta, file), meta.kind)
       expect(reviewId, meta.kind).not.toBe("")
-      ids.add(reviewId)
       expect(answer, meta.kind).toStrictEqual({ round: 1, warnings: [], earlierDecisions: [], delivery: "window" })
       const state = yield* readState(reviewId)
       expect(state, meta.kind).toMatchObject(meta)
       expect(state.rounds, meta.kind).toHaveLength(1)
       expect(state.rounds[0], meta.kind).toMatchObject({ ...meta, n: 1, at: "2026-01-03T00:00:00.000Z" })
       if (meta.kind === "text") expect(state.media.files).toStrictEqual([])
+      uploaded.push({ reviewId, meta, file, marker })
+    }
+    expect(new Set(cases.map(([meta]) => meta.kind)).size).toBe(9)
+    expect(new Set(uploaded.map(({ reviewId }) => reviewId)).size).toBe(cases.length)
+
+    for (const { reviewId, meta, file, marker } of uploaded) {
       const archived = []
       for (const round of [1, 2]) {
         const markers = round === 1 ? [marker] : [3, 7, 5].map((n) => ({ ...marker, n }))
@@ -81,7 +86,7 @@ it.effect("stores nine distinct multipart items and reads submitted marks unchan
             () => Effect.flatMap(send(request, "POST", `${reviewId}/frames/finish`), decodeDecision))
           : yield* decodeDecision(yield* send(request, "POST", `${reviewId}/decisions`, {
             outcome: "accepted-with-changes", note: "Keep this round.",
-            optionId: "options" in item ? item.options[0].id : undefined,
+            optionId: "options" in meta ? meta.options[0].id : undefined,
           }))
         archived.push({ round, id: decision.id, expected })
       }
@@ -94,8 +99,6 @@ it.effect("stores nine distinct multipart items and reads submitted marks unchan
           .toMatchObject({ n: round, markers: expected })
       }
     }
-    expect(new Set(cases.map(([meta]) => meta.kind)).size).toBe(9)
-    expect(ids.size).toBe(cases.length)
   })))
 
 it.effect("runs review, lifecycle and intake migrations in order and reads the exact first round over HTTP", () =>
