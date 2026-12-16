@@ -1,4 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process"
+import { once } from "node:events"
+import { mkdtemp, rm } from "node:fs/promises"
+import { createConnection } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { openChromeWindow } from "../../../src/window/control/chrome-window.ts"
@@ -61,6 +66,48 @@ it("focuses the owned Chrome target through one pipe reader and closes on target
   await app.focus()
   await expect(app.closed).resolves.toBeUndefined()
   expect(chrome?.signalCode).toBe("SIGTERM")
+})
+
+it("refuses passive connections before sending SIGTERM on target destruction", async ({ onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), "desk-window-"))
+  const unix = join(directory, "focus")
+  const server = Bun.serve({ unix, fetch: () => new Response() })
+  let stopping: Promise<void> | undefined
+  const stop = () => stopping ??= server.stop(true)
+  let refused = false
+  let refusedAtTermination: boolean | undefined
+  async function connect() {
+    const socket = createConnection(unix)
+    try {
+      await once(socket, "connect")
+    } finally {
+      socket.destroy()
+    }
+  }
+  try {
+    await connect()
+    const app = await openChromeWindow({ address, profile, extensionPath, executable: process.execPath }, (binary, _args, options) => {
+      const chrome = startFakeChrome(binary, options, "owner")
+      const kill = chrome.kill.bind(chrome)
+      chrome.kill = (signal) => {
+        refusedAtTermination = refused
+        return kill(signal)
+      }
+      return chrome
+    }, async () => {
+      await stop()
+      await expect(connect()).rejects.toThrow(/ECONNREFUSED|ENOENT/)
+      refused = true
+    })
+    if ("isError" in app) throw new Error(app.content[0].text)
+    onTestFinished(() => app.close())
+    await app.focus()
+    await app.closed
+    expect(refusedAtTermination).toBe(true)
+  } finally {
+    await stop()
+    await rm(directory, { recursive: true, force: true })
+  }
 })
 
 it("gives the exact tool answer when the Chrome executable is missing", async () => {

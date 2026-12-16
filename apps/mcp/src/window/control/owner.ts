@@ -30,10 +30,12 @@ async function ownWindow() {
     }
     const contact = join(options.profile, contactName)
     const pendingContact = `${contact}.pending`
-    const app = await openChromeWindow(options)
-    if ("isError" in app) return app
+    const directory = await mkdtemp("/tmp/review-desk-window-")
     try {
-      const directory = await mkdtemp("/tmp/review-desk-window-")
+      let stopAccepting: (() => Promise<void>) | undefined
+      // A passive probe treats the listening socket as proof of a live Desk target.
+      const app = await openChromeWindow(options, undefined, () => stopAccepting?.())
+      if ("isError" in app) return app
       try {
         const unix = join(directory, "focus")
         const server = Bun.serve({
@@ -49,23 +51,22 @@ async function ownWindow() {
         })
         let stopping: Promise<void> | undefined
         const stop = () => stopping ??= server.stop(true)
-        // A passive probe treats the listening socket as proof of a live Desk target.
-        const stopped = app.closing.then(stop)
+        stopAccepting = stop
         try {
           await writeFile(pendingContact, unix, { mode: 0o600 })
           await rename(pendingContact, contact)
           publish("opened")
-          await stopped
+          await app.closing
         } finally {
           await stop()
           await rm(contact, { force: true })
           await rm(pendingContact, { force: true })
         }
       } finally {
-        await rm(directory, { recursive: true, force: true })
+        await app.close()
       }
     } finally {
-      await app.close()
+      await rm(directory, { recursive: true, force: true })
     }
   } finally {
     release()

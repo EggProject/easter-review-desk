@@ -4,7 +4,11 @@ import type { WindowOptions } from "./protocol.ts"
 
 const ready = Schema.is(Schema.Struct({ result: Schema.Struct({ value: Schema.Literal(true) }) }))
 
-export async function openChromeWindow(options: WindowOptions, start?: Parameters<typeof launchChromeApp>[1]) {
+export async function openChromeWindow(
+  options: WindowOptions,
+  start?: Parameters<typeof launchChromeApp>[1],
+  beforeClose?: () => Promise<void> | undefined,
+) {
   const app = await launchChromeApp(options, start)
   if ("isError" in app) return app
   const { send, targetId, sessionId } = app
@@ -25,8 +29,15 @@ export async function openChromeWindow(options: WindowOptions, start?: Parameter
     if (!ready(rendered)) throw new Error("Review Desk did not receive its initial snapshot")
     await send("Target.detachFromTarget", { sessionId })
     const closing = Promise.race([app.closed, app.targetClosed])
+    const shutdown = async () => {
+      try {
+        await beforeClose?.()
+      } finally {
+        await app.close()
+      }
+    }
     let stopping: Promise<void> | undefined
-    const close = () => stopping ??= app.close()
+    const close = () => stopping ??= shutdown()
     return {
       closing,
       closed: closing.then(close),
