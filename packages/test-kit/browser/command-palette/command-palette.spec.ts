@@ -10,6 +10,7 @@ import {
 
 const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const evidence = new URL("../../../../docs/evidence/issue-39/", import.meta.url)
+const sidebarEvidence = new URL("../../../../docs/evidence/issue-300/", import.meta.url)
 
 const test = base.extend<object, { deskUrl: string }>({
   deskUrl: [async ({}, use) => {
@@ -33,6 +34,20 @@ const question = (page: Page) => page.getByRole("alertdialog", { name: "Eldobod 
 const note = (page: Page) => page.locator("#mark-note-input")
 const screen = (page: Page) => page.getByTestId("fixture-screen")
 const hit = (scope: Locator, value: string) => scope.locator(`[cmdk-item][data-value="${value}"]`)
+const menuItem = (page: Page, name: string) =>
+  page.locator('[data-slot="sidebar"]').getByRole("button", { name, exact: true })
+const issueFilter = (page: Page) => page.locator('[data-sidebar="menu-button"]').filter({ hasText: "SHOP-101" }).first()
+const issueChip = (page: Page) => page.locator('[data-slot="badge"]').filter({
+  has: page.getByRole("button", { name: "Issue-szűrő törlése", exact: true }),
+})
+
+async function expectQuestion(page: Page) {
+  await expect(question(page)).toBeVisible()
+  await expect(question(page).getByText("Eldobod a félkész megjegyzést?", { exact: true })).toBeVisible()
+  await expect(question(page).getByText("A beírt megjegyzés és a jelölés nem mentődik.", { exact: true })).toBeVisible()
+  await expect(question(page).getByRole("button", { name: "Maradok", exact: true })).toBeVisible()
+  await expect(question(page).getByRole("button", { name: "Eldobom", exact: true })).toBeVisible()
+}
 
 async function open(page: Page, deskUrl: string, query = "") {
   await page.goto(`${deskUrl}/${query}`)
@@ -50,9 +65,9 @@ async function searchFor(page: Page, text: string) {
   await search(page).fill(text)
 }
 
-async function shoot(page: Page, name: string) {
-  await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), animations: "disabled" })
+async function shoot(page: Page, name: string, folder = evidence) {
+  await mkdir(folder, { recursive: true })
+  await page.screenshot({ path: fileURLToPath(new URL(name, folder)), animations: "disabled" })
 }
 
 test("opens Keresés with Ctrl+K or Cmd+K from the queue, the item frame and the decision log and lists the empty groups", async ({
@@ -188,4 +203,92 @@ test("shows the item and the decision of the nyíl search as the reference captu
   await expect(hit(group(page, "Tételek"), arrowReviewId)).toHaveText("Lapozó nyíl a körhintán")
   await expect(hit(group(page, "Döntések"), "D-NYIL")).toBeVisible()
   await shoot(page, "command-results.png")
+})
+
+for (const target of [
+  { label: "Várakozók", screen: "inbox" },
+  { label: "Döntések", screen: "decisions" },
+  { label: "Beküldések", screen: "submissions" },
+] as const) {
+  test(`keeps a half-written mark behind the question for the sidebar ${target.label} item: Maradok stays, Eldobom switches screen`, async ({
+    deskUrl, page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 900 })
+    await open(page, deskUrl, `?review=${controlReviewId}`)
+    await startDraft(page)
+    const item = menuItem(page, target.label)
+    await item.click()
+    await expectQuestion(page)
+    if (target.screen === "decisions") await shoot(page, "sidebar-leave.png", sidebarEvidence)
+
+    await question(page).getByRole("button", { name: "Maradok" }).click()
+    await expect(question(page)).toBeHidden()
+    await expect(screen(page)).toHaveAttribute("data-screen", "review")
+    await expect(screen(page)).toHaveAttribute("data-review-id", controlReviewId)
+    await expect(note(page)).toHaveValue("Félkész jelölés")
+    await expect(item).toBeFocused()
+
+    await item.click()
+    await expectQuestion(page)
+    await question(page).getByRole("button", { name: "Eldobom" }).click()
+    await expect(question(page)).toBeHidden()
+    await expect(screen(page)).toHaveAttribute("data-screen", target.screen)
+  })
+}
+
+test("keeps the sidebar issue filter behind the question and changes it only on Eldobom", async ({
+  deskUrl, page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await open(page, deskUrl, `?review=${controlReviewId}`)
+  await startDraft(page)
+  const issue = issueFilter(page)
+  await issue.click()
+  await expectQuestion(page)
+
+  await question(page).getByRole("button", { name: "Maradok" }).click()
+  await expect(question(page)).toBeHidden()
+  await expect(screen(page)).toHaveAttribute("data-screen", "review")
+  await expect(screen(page)).toHaveAttribute("data-review-id", controlReviewId)
+  await expect(note(page)).toHaveValue("Félkész jelölés")
+  await expect(issue).toBeFocused()
+
+  await menuItem(page, "Várakozók").click()
+  await expectQuestion(page)
+  await question(page).getByRole("button", { name: "Eldobom" }).click()
+  await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
+  await expect(issueChip(page)).toHaveCount(0)
+
+  await open(page, deskUrl, `?review=${controlReviewId}`)
+  await startDraft(page)
+  await issueFilter(page).click()
+  await expectQuestion(page)
+  await question(page).getByRole("button", { name: "Eldobom" }).click()
+  await expect(question(page)).toBeHidden()
+  await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
+  await expect(issueChip(page)).toHaveText("SHOP-101")
+})
+
+test("switches sidebar menu items and the issue filter without a question when no draft is open", async ({
+  deskUrl, page,
+}) => {
+  await open(page, deskUrl)
+  for (const [label, target] of [
+    ["Döntések", "decisions"],
+    ["Beküldések", "submissions"],
+    ["Várakozók", "inbox"],
+  ] as const) {
+    await menuItem(page, label).click()
+    await expect(screen(page)).toHaveAttribute("data-screen", target)
+    await expect(question(page)).toHaveCount(0)
+  }
+  await issueFilter(page).click()
+  await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
+  await expect(issueChip(page)).toHaveText("SHOP-101")
+  await expect(question(page)).toHaveCount(0)
+
+  await open(page, deskUrl, `?review=${controlReviewId}`)
+  await menuItem(page, "Döntések").click()
+  await expect(screen(page)).toHaveAttribute("data-screen", "decisions")
+  await expect(question(page)).toHaveCount(0)
 })

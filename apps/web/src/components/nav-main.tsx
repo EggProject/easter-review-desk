@@ -1,5 +1,6 @@
 import { Inbox, CheckCircle, Send } from "lucide-react"
 import { unassignedCount } from "@/lib/submission-view"
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useDesk } from "@/lib/desk-context"
 import { issueAfterClick, menuTooltip, waitingCount } from "@/lib/review-logic"
 import { useInboxFilter } from "@/components/inbox-filter-context"
@@ -14,7 +15,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 export function NavMain() {
-  const { state, openScreen } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const sidebar = useSidebar().state
   return (
     <SidebarGroup>
@@ -69,7 +71,8 @@ export function NavMain() {
   )
 }
 export function NavIssues() {
-  const { state, openScreen } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const { filter, setFilter } = useInboxFilter()
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
