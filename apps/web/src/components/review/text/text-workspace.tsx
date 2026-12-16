@@ -1,11 +1,16 @@
 import { useRef, useState, type RefObject } from "react"
-import type {
-  Marker,
-  Passage,
-} from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Passage } from "@easter-review-desk-mcp/contract/domain/mark"
+import {
+  deleteReviewMark,
+  editReviewMark,
+  saveReviewMark,
+} from "@/components/review/image/review-mark-api"
+import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { useReportDraft } from "@/components/review/leave-guard"
+import type { MarkActions } from "@/components/review/marks/mark-actions"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
+import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { diffStats, wordDiff } from "@/lib/text-view"
 import { TextControls, type TextLayout } from "./text-controls"
@@ -13,6 +18,14 @@ import { TextMarkArea } from "./text-mark-area"
 import { TextPanels } from "./text-panels"
 import type { TextReview } from "./text-review"
 import { usePassageSelection } from "./use-passage-selection"
+
+function reportMarkError(title: string, error: unknown) {
+  toast.add({
+    title,
+    description: error instanceof Error ? error.message : String(error),
+    type: "error",
+  })
+}
 
 function useMarkNavigation(
   rootRef: RefObject<HTMLDivElement | null>,
@@ -41,11 +54,13 @@ export function TextWorkspace({
   layout: TextLayout
   setLayout: (value: TextLayout) => void
 }) {
-  const [addedMarks, setAddedMarks] = useState<readonly Marker[]>([])
-  const marks = [...review.markers, ...addedMarks]
+  const { markers: marks, startSave, acknowledge, replace, remove } =
+    useRefreshedMarkers(review.markers)
   const [draft, setDraft] = useState<Passage | null>(null)
   useReportDraft(draft ? "draft" : null)
   const [note, setNote] = useState("")
+  const [saving, setSaving] = useState(false)
+  const pendingSave = useRef(false)
   const [selectedId, setSelectedId] = useState<string>()
   const rootRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -64,28 +79,52 @@ export function TextWorkspace({
     clearSelection()
   }
   function closeForm() {
+    if (pendingSave.current) return
     clearDraft()
     rootRef.current?.focus()
   }
   const selectMark = useMarkNavigation(rootRef, setSelectedId, setLayout)
-  function save() {
-    if (!draft || !note.trim()) return
-    const n = Math.max(0, ...marks.map((mark) => mark.n)) + 1
-    setAddedMarks((current) => [
-      ...current,
-      {
-        id: `m-${review.id}-${String(n)}`,
-        n,
+  async function save() {
+    if (pendingSave.current || !waiting || !draft || !note.trim()) return
+    pendingSave.current = true
+    setSaving(true)
+    const startedAt = startSave()
+    try {
+      const saved = await saveReviewMark(review.id, {
+        kind: "text",
         author: "user",
         x: 0,
         y: 0,
         w: 0,
         h: 0,
-        note: note.trim(),
+        note,
         passage: draft,
-      },
-    ])
+      })
+      acknowledge(saved, startedAt)
+    } catch (error) {
+      reportMarkError("A jelölés mentése nem sikerült", error)
+      return
+    } finally {
+      pendingSave.current = false
+      setSaving(false)
+    }
     closeForm()
+  }
+  const actions: MarkActions = {
+    updateMark(reviewId, markerId, change) {
+      void editReviewMark(reviewId, markerId, change)
+        .then(replace)
+        .catch((error: unknown) => {
+          reportMarkError("A jelölés mentése nem sikerült", error)
+        })
+    },
+    deleteMark(reviewId, markerId) {
+      void deleteReviewMark(reviewId, markerId)
+        .then(() => { remove(markerId) })
+        .catch((error: unknown) => {
+          reportMarkError("A jelölés törlése nem sikerült", error)
+        })
+    },
   }
   const canMark = waiting && layout === "side" && !draft
   const mark =
@@ -156,7 +195,8 @@ export function TextWorkspace({
         review={review}
         marks={marks}
         draft={draft}
-        form={{ note, setNote, closeForm, save }}
+        form={{ note, setNote, closeForm, save, saving }}
+        actions={actions}
         selectedId={selectedId}
         selectMark={selectMark}
       />

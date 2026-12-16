@@ -27,12 +27,14 @@ export function TextMarkForm({
   setNote,
   onSave,
   onCancel,
+  saving,
 }: {
   passage: Passage
   note: string
   setNote: (value: string) => void
-  onSave: () => void
+  onSave: () => Promise<void>
   onCancel: () => void
+  saving: boolean
 }) {
   const noteId = useId()
   return (
@@ -42,10 +44,11 @@ export function TextMarkForm({
       data-passage-start={passage.start}
       data-passage-end={passage.end}
       data-passage-quote={passage.quote}
+      aria-busy={saving}
       className="flex scroll-mb-4 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
-        if (note.trim()) onSave()
+        if (!saving && note.trim()) void onSave()
       }}
     >
       <FieldGroup>
@@ -55,6 +58,7 @@ export function TextMarkForm({
             ref={revealNote}
             id={noteId}
             value={note}
+            readOnly={saving}
             onChange={(event) => {
               setNote(event.target.value)
             }}
@@ -66,10 +70,10 @@ export function TextMarkForm({
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!note.trim()}>
+          <Button type="submit" disabled={saving || !note.trim()}>
             Mentés
           </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
             Mégse
           </Button>
         </div>

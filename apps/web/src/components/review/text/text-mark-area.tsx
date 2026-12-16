@@ -1,4 +1,8 @@
 import type { Marker, Passage } from "@easter-review-desk-mcp/contract/domain/mark"
+import {
+  MarkActionsProvider,
+  type MarkActions,
+} from "@/components/review/marks/mark-actions"
 import { TextMarkForm } from "./text-mark-form"
 import { TextMarkList } from "./text-mark-list"
 import type { TextReview } from "./text-review"
@@ -8,6 +12,7 @@ export function TextMarkArea({
   marks,
   draft,
   form,
+  actions,
   selectedId,
   selectMark,
 }: {
@@ -18,8 +23,10 @@ export function TextMarkArea({
     note: string
     setNote: (value: string) => void
     closeForm: () => void
-    save: () => void
+    save: () => Promise<void>
+    saving: boolean
   }
+  actions: MarkActions
   selectedId?: string
   selectMark: (id: string) => void
 }) {
@@ -32,14 +39,17 @@ export function TextMarkArea({
           setNote={form.setNote}
           onCancel={form.closeForm}
           onSave={form.save}
+          saving={form.saving}
         />
       )}
-      <TextMarkList
-        review={review}
-        marks={marks}
-        selectedId={selectedId}
-        onSelect={selectMark}
-      />
+      <MarkActionsProvider actions={actions}>
+        <TextMarkList
+          review={review}
+          marks={marks}
+          selectedId={selectedId}
+          onSelect={selectMark}
+        />
+      </MarkActionsProvider>
     </>
   )
 }

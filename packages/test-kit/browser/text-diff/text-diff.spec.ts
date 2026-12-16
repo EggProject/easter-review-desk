@@ -2,11 +2,22 @@ import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { Schema } from "effect"
+import { startService } from "../../src/browser/service.ts"
+import { readDeskReviews, uploadReview } from "../app-routes/api.ts"
+import { textItem } from "../app-routes/fixtures.ts"
+import { deskTest } from "../app-routes/harness.ts"
+import { openDeskPage } from "../app-routes/reads.ts"
+import { uploadTextFixture } from "./fixture-source.ts"
 import { goldenFile, isTextDiffGolden, type TextDiffGolden } from "./golden.ts"
 
+const appTest = deskTest()
 const evidenceFolder = fileURLToPath(
   new URL("../../../../docs/evidence/issue-48/", import.meta.url)
+)
+const saveEvidenceFolder = fileURLToPath(
+  new URL("../../../../docs/evidence/issue-291/", import.meta.url)
 )
 
 interface ServeLine {
@@ -35,27 +46,28 @@ interface Box {
   readonly bottom: number
 }
 
-let service: StartedService | undefined
-let baseUrl: string
+const fixtureTest = test.extend<{ fixtureUrl: string }>({
+  fixtureUrl: async ({}, use) => {
+    const service = await startService("packages/test-kit/browser/text-diff/serve.ts")
+    try {
+      if (!isServeLine(service.line)) throw new Error("Missing text fixture URL")
+      await use(service.line.url)
+    } finally {
+      await service.stop()
+    }
+  },
+})
+
 let golden: TextDiffGolden
 
-test.beforeAll(async () => {
-  service = await startService("packages/test-kit/browser/text-diff/serve.ts")
-  if (!isServeLine(service.line)) {
-    throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
-  }
-  baseUrl = service.line.url
+fixtureTest.beforeAll(async () => {
   const value: unknown = JSON.parse(await readFile(goldenFile, "utf8"))
   if (!isTextDiffGolden(value)) throw new Error("the text diff golden is invalid")
   golden = value
   await mkdir(evidenceFolder, { recursive: true })
 })
 
-test.afterAll(async () => {
-  await service?.stop()
-})
-
-async function openText(page: Page, query = ""): Promise<void> {
+async function openText(page: Page, fixtureUrl: string): Promise<void> {
   page.on("pageerror", (error) => {
     console.error("PAGEERROR:", error)
   })
@@ -63,7 +75,8 @@ async function openText(page: Page, query = ""): Promise<void> {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
   await page.emulateMedia({ colorScheme: "light" })
-  await page.goto(`${baseUrl}/?review=r-shipping-text${query}`)
+  const reviewId = await uploadTextFixture(fixtureUrl, golden.reviewId)
+  await page.goto(`${fixtureUrl}/?review=${encodeURIComponent(reviewId)}`)
   await page.waitForSelector('[data-testid="text-workspace"]', { timeout: 15000 })
 }
 
@@ -249,27 +262,82 @@ function readStoredMarkers(value: unknown): StoredMarker[] {
 }
 
 async function storedMarkers(page: Page): Promise<StoredMarker[]> {
-  const reviewId = await page
-    .getByTestId("review-marks")
-    .getAttribute("data-review-id")
+  const url = new URL(page.url())
+  const reviewId = url.searchParams.get("review")
   if (reviewId === null || reviewId === "") {
     throw new Error("missing fixture review id")
   }
   const response = await page.request.get(
-    `${baseUrl}/fixture/state/${encodeURIComponent(reviewId)}`
+    `${url.origin}/fixture/state/${encodeURIComponent(reviewId)}`
   )
   expect(response.status()).toBe(200)
   return readStoredMarkers(await response.json())
 }
 
-test("matches the plan picture state at 1440 x 900: two columns, red removals, green additions and the first sentence selected", async ({
+appTest("saves an own passage once and restores the exact note and highlight after reload", async ({
+  deskUrl,
   page,
+}) => {
+  const item = textItem({
+    title: "Szállítási tájékoztató",
+    question: "Egyértelmű a tájékoztató?",
+  })
+  const { reviewId } = await uploadReview(deskUrl, item.meta, item.files)
+  const url = `${deskUrl}/?review=${encodeURIComponent(reviewId)}`
+  const errors: Error[] = []
+  page.on("pageerror", (error) => { errors.push(error) })
+  await openDeskPage(page, url)
+  await expect(page.getByTestId("text-workspace")).toBeVisible()
+
+  const passage = { side: "after", start: 6, end: 17, quote: "tájékoztató" } as const
+  const note = "A tájékoztató legyen pontosabb.\nA díjat is írd ki."
+  await dragSelection(page, passage.side, passage.start, passage.end)
+  await expect(markButton(page)).toHaveAttribute("data-passage-quote", passage.quote)
+  await markButton(page).click()
+  await draftForm(page).getByRole("textbox").fill(note)
+  await draftForm(page).getByRole("button", { name: "Mentés", exact: true }).click()
+
+  await expect(draftForm(page)).toHaveCount(0)
+  const row = page.getByTestId("text-mark-row")
+  await expect(row).toHaveCount(1)
+  const storedReview = (await readDeskReviews(deskUrl)).find(({ id }) => id === reviewId)
+  expect(storedReview?.markers).toHaveLength(1)
+  const saved = storedReview?.markers[0]
+  expect(saved).toMatchObject({ author: "user", note, passage })
+  if (!saved) throw new Error("Missing stored marker")
+  const savedId = saved.id
+
+  async function expectSavedPassage() {
+    await expect(row).toHaveCount(1)
+    await expect(row).toHaveAttribute("data-mark-id", savedId)
+    await expect(row).toHaveAttribute("data-passage-start", String(passage.start))
+    await expect(row).toHaveAttribute("data-passage-end", String(passage.end))
+    await expect(row.getByText("Te · Utána", { exact: true })).toBeVisible()
+    await expect(row.getByText(`„${passage.quote}”`, { exact: true })).toBeVisible()
+    expect(await row.getByText(note, { exact: true }).textContent()).toBe(note)
+    await expect(page.locator('[data-text-side="after"] mark')).toHaveText(passage.quote)
+    await expect(page.locator('[data-text-side="before"] mark')).toHaveCount(0)
+  }
+
+  await expectSavedPassage()
+  await page.reload()
+  await expect(page).toHaveURL(url)
+  await expectSavedPassage()
+  expect(errors).toEqual([])
+  await row.scrollIntoViewIfNeeded()
+  await mkdir(saveEvidenceFolder, { recursive: true })
+  await page.screenshot({ path: join(saveEvidenceFolder, "text-mark-reloaded.png") })
+})
+
+fixtureTest("matches the plan picture state at 1440 x 900: two columns, red removals, green additions and the first sentence selected", async ({
+  page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({
     width: golden.viewport.width,
     height: golden.viewport.height,
   })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   const cards = page.locator("[data-slot='card'][data-side]")
   await expect(cards).toHaveCount(golden.columns)
@@ -311,11 +379,12 @@ test("matches the plan picture state at 1440 x 900: two columns, red removals, g
   await expect.poll(() => buttonOverSelection(page)).toBe(true)
 })
 
-test("shows red struck deletions and green additions inside their card at 1400 pixels, and the combined hint", async ({
+fixtureTest("shows red struck deletions and green additions inside their card at 1400 pixels, and the combined hint", async ({
   page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   const colours = await resolvedDiffColours(
     page,
@@ -371,11 +440,12 @@ test("shows red struck deletions and green additions inside their card at 1400 p
   await expect(page.locator("[data-slot='card-title']")).toHaveText("Változások")
 })
 
-test("puts the Megjelölés button over a mouse selection, follows a Shift and arrow extension, and saves the exact offsets", async ({
+fixtureTest("puts the Megjelölés button over a mouse selection, follows a Shift and arrow extension, and saves the exact offsets", async ({
   page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 0, 17)
   const button = markButton(page)
@@ -422,9 +492,9 @@ test("puts the Megjelölés button over a mouse selection, follows a Shift and a
   await expect(saved).toHaveAttribute("data-passage-quote", golden.selection.quote)
 })
 
-test("opens the mark form from the M key on a second pass", async ({ page }) => {
+fixtureTest("opens the mark form from the M key on a second pass", async ({ page, fixtureUrl }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 0, 43)
   await expect(markButton(page)).toBeVisible()
@@ -438,11 +508,12 @@ test("opens the mark form from the M key on a second pass", async ({ page }) => 
   await expect(markButton(page)).toHaveCount(0)
 })
 
-test("saves the trimmed quote beside an earlier mark number without its digits and shows the exact note", async ({
+fixtureTest("saves the trimmed quote beside an earlier mark number without its digits and shows the exact note", async ({
   page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 44, 81)
   await markButton(page).click()
@@ -486,7 +557,9 @@ test("saves the trimmed quote beside an earlier mark number without its digits a
   await expect(saved).toContainText(note)
 
   await saved.click()
-  const mark = page.locator('mark[data-mark-ids~="m-r-shipping-text-3"]').first()
+  const savedId = await saved.getAttribute("data-mark-id")
+  if (!savedId) throw new Error("Missing saved mark ID")
+  const mark = page.locator(`mark[data-mark-ids~="${savedId}"]`).first()
   await expect(mark).toBeVisible()
   const weight = await mark.evaluate(
     (element) => getComputedStyle(element).fontWeight
@@ -497,11 +570,12 @@ test("saves the trimmed quote beside an earlier mark number without its digits a
   await page.screenshot({ path: join(evidenceFolder, "text-saved.png") })
 })
 
-test("offers no mark control for a keyboard-only, cross-column or empty selection and keeps the dim view selector reachable", async ({
+fixtureTest("offers no mark control for a keyboard-only, cross-column or empty selection and keeps the dim view selector reachable", async ({
   page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   await page.getByTestId("text-workspace").click({ position: { x: 4, y: 4 } })
   for (let press = 0; press < 3; press += 1) {
@@ -557,11 +631,12 @@ test("offers no mark control for a keyboard-only, cross-column or empty selectio
   await expect(page.getByLabel("Mit látsz itt?")).toHaveValue("Félkész megjegyzés")
 })
 
-test("shows the exact combined hint with a saved passage mark, without highlight or mark control, and M opens nothing", async ({
+fixtureTest("shows the exact combined hint with a saved passage mark, without highlight or mark control, and M opens nothing", async ({
   page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page)
+  await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 0, 43)
   await markButton(page).click()
@@ -581,11 +656,12 @@ test("shows the exact combined hint with a saved passage mark, without highlight
   await expect(markButton(page)).toHaveCount(0)
 })
 
-test("edits an own text mark to a new note and deletes it through the real mark handlers while agent marks have no control", async ({
+fixtureTest("edits an own text mark to a new note and deletes it through the real mark handlers while agent marks have no control", async ({
   page,
+  fixtureUrl,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
-  await openText(page, "&marks=server")
+  await openText(page, fixtureUrl)
 
   const list = page.getByRole("list", { name: "Jelölések" })
   const agentRow = list.getByRole("listitem").filter({
@@ -597,6 +673,11 @@ test("edits an own text mark to a new note and deletes it through the real mark 
   ).toHaveCount(0)
 
   const ownNote = "Saját megjegyzés a szállítási díjhoz."
+  await dragSelection(page, "before", 0, 43)
+  await markButton(page).click()
+  await draftForm(page).getByRole("textbox").fill(ownNote)
+  await draftForm(page).getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(draftForm(page)).toHaveCount(0)
   const ownRow = list.getByRole("listitem").filter({ hasText: ownNote })
   await expect(ownRow).toHaveCount(1)
   const ownItem = ownRow.getByTestId("text-mark-row")
@@ -655,4 +736,55 @@ test("edits an own text mark to a new note and deletes it through the real mark 
   expect(afterDelete).toHaveLength(1)
   expect(afterDelete[0]?.id).toBe(before[0]?.id)
   expect(afterDelete[0]?.author).toBe("agent")
+})
+
+fixtureTest("shows the server refusal in a red toast and saves the retained draft on retry", async ({
+  page,
+  fixtureUrl,
+}) => {
+  await openText(page, fixtureUrl)
+  const { side, start, end, quote } = golden.selection
+  await dragSelection(page, side, start, end)
+  await markButton(page).click()
+  const form = draftForm(page)
+  const noteField = form.getByRole("textbox")
+  const save = form.getByRole("button", { name: "Mentés", exact: true })
+  await noteField.fill("   ")
+  await expect(save).toBeDisabled()
+
+  const decodeRequest = Schema.decodeUnknownSync(SaveMarkRequest)
+  await page.route(/\/api\/reviews\/[^/]+\/markers$/u, async (route) => {
+    const request = decodeRequest(route.request().postDataJSON())
+    if (!request.passage) throw new Error("Missing passage in save request")
+    const response = await route.fetch({
+      postData: { ...request, passage: { ...request.passage, end: start } },
+    })
+    expect(response.status()).toBe(409)
+    expect(await response.json()).toEqual({ _tag: "Refused", reason: "kind" })
+    await route.fulfill({ response })
+  }, { times: 1 })
+
+  const note = "Ezt a megjegyzést szeretném menteni.\nA pontos szöveg maradjon meg."
+  await noteField.fill(note)
+  await save.click()
+  const toast = page.locator('[data-slot="toast"]').filter({
+    hasText: "A jelölést a szerver elutasította: kind (409)",
+  })
+  await expect(toast).toBeVisible()
+  await expect(toast.locator('[data-slot="toast-icon"] svg')).toHaveClass(/text-destructive/u)
+  await expect(noteField).toHaveValue(note)
+  await expect(form).toHaveAttribute("data-passage-quote", quote)
+  await expect(save).toBeEnabled()
+  expect((await storedMarkers(page)).map(({ author }) => author)).toEqual(["agent"])
+  await mkdir(saveEvidenceFolder, { recursive: true })
+  await page.screenshot({ path: join(saveEvidenceFolder, "text-mark-refused.png") })
+
+  await save.click()
+  await expect(form).toHaveCount(0)
+  const ownRow = page.getByTestId("text-mark-row").filter({ hasText: note })
+  await expect(ownRow).toHaveCount(1)
+  expect(await ownRow.getByText(note, { exact: true }).textContent()).toBe(note)
+  const own = (await storedMarkers(page)).filter(({ author }) => author === "user")
+  expect(own).toHaveLength(1)
+  expect(own[0]).toMatchObject({ note, passage: { side, start, end, quote } })
 })
