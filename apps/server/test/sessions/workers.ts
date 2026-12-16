@@ -1,24 +1,29 @@
-import { fileURLToPath } from "node:url"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { bundleStdioFeature } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { Effect } from "effect"
 
-const root = new URL("../../../../", import.meta.url)
-const entry = fileURLToPath(new URL("packages/test-kit/src/stdio/feature-entry.ts", root))
-const feature = new URL("apps/mcp/src/session/register.ts", root).href
+const feature = new URL("../../../mcp/src/session/register.ts", import.meta.url)
 
-export const openWorkers = Effect.forEach(["worker-22", "worker-27"] as const, (id) =>
-  Effect.map(tempFolder, (cwd) => ({ id, cwd })))
+export const openWorkers = Effect.gen(function* () {
+  const { entryPath, featurePath } = yield* bundleStdioFeature(feature)
+  const workers = yield* Effect.forEach(["worker-22", "worker-27"] as const, (id) =>
+    Effect.map(tempFolder, (cwd) => ({ id, cwd })))
+  return {
+    workers,
+    announceWorker: (server: URL, id: string, cwd: string) => announceWorker(entryPath, featurePath, server, id, cwd),
+  }
+})
 
-export async function announceWorker(server: URL, id: string, cwd: string) {
+async function announceWorker(entryPath: string, featurePath: string, server: URL, id: string, cwd: string) {
   const { stderr } = await runWireProcess({
     command: "bun",
-    args: [entry, "--server", server.origin],
+    args: ["run", entryPath, "--server", server.origin],
     cwd,
     env: {
       PATH: process.env.PATH,
       CLAUDE_CODE_SESSION_ID: id,
-      STDIO_FEATURE_MODULE: feature,
+      STDIO_FEATURE_MODULE: featurePath,
       STDIO_PROJECT_ADDRESS: server.origin,
       STDIO_FIXTURE_ADDRESS: server.href,
     },

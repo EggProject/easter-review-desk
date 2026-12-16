@@ -5,7 +5,7 @@ import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { Effect, Schema } from "effect"
 import { openSessionHttp, openSessionStore } from "./http.ts"
 import { seedReview } from "./reviews.ts"
-import { announceWorker, openWorkers } from "./workers.ts"
+import { openWorkers } from "./workers.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
 const decodeReview = Schema.decodeUnknownSync(SnapshotResponse)
@@ -17,7 +17,7 @@ const read = Effect.fnUntraced(function* (server: URL, id: string) {
 
 it.live("reads the two stdio announcements by ID and keeps review IDs after an MCP restart", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) => openSessionStore(folder, Effect.gen(function* () {
-    const workers = yield* openWorkers
+    const { workers, announceWorker } = yield* openWorkers
     const { server, announcements, reviews: reviewHttp } = yield* openSessionHttp(folder)
     const reviews = yield* Effect.forEach(workers, ({ id, cwd }, index) => Effect.gen(function* () {
       yield* Effect.promise(() => announceWorker(server.url, id, cwd))

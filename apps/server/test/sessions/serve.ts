@@ -5,13 +5,13 @@ import { Effect, Schema } from "effect"
 import { cartSubmission } from "../submissions/cart.ts"
 import { openSessionHttp, openSessionStore } from "./http.ts"
 import { seedReview } from "./reviews.ts"
-import { announceWorker, openWorkers } from "./workers.ts"
+import { openWorkers } from "./workers.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
 
 BunRuntime.runMain(Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
   openSessionStore(folder, Effect.gen(function* () {
-    const workers = yield* openWorkers
+    const { workers, announceWorker } = yield* openWorkers
     const sample = yield* Effect.promise(cartSubmission)
     const { server, announcements, reviews: reviewHttp } = yield* openSessionHttp(folder, async (request, address) => {
       const { pathname } = new URL(request.url)
