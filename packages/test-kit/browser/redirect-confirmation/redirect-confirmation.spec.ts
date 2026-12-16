@@ -74,6 +74,13 @@ test("asks with an unfinished draft and shows each requested screen in order", a
   for (const screenName of ["Döntések", "Beküldések", "Várakozók"]) {
     await expect(prompt).toHaveAccessibleDescription(`Az agent ide irányítana: ${screenName}.`)
     await prompt.getByRole("button", { name: "Megnyitom" }).click()
+    if (screenName === "Döntések") {
+      const leavePrompt = page.getByRole("alertdialog", { name: "Eldobod a félkész megjegyzést?" })
+      await expect(leavePrompt).toBeVisible()
+      await expect(prompt).toBeHidden()
+      await expect(note).toHaveValue("Félkész megjegyzés")
+      await leavePrompt.getByRole("button", { name: "Eldobom" }).click()
+    }
     await expectScreen(page, screenName)
   }
   await expect(prompt).toBeHidden()

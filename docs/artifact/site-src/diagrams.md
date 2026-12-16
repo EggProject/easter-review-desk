@@ -187,7 +187,11 @@ flowchart TD
     A["desk_open hívás"] --> D{"Nyitva van már az önálló ablak?"}
     D -->|igen| E["Az ablak előre jön, és megerősítést kér a cél megnevezésével"]
     E -->|Maradok| I(["Az ablak az aktuális képernyőn marad"])
-    E -->|Megnyitom| J(["A kért tétel vagy képernyő nyílik meg"])
+    E -->|Megnyitom| K{"A váltás félkész szöveget hagyna hátra?"}
+    K -->|nem| J(["A kért tétel vagy képernyő nyílik meg"])
+    K -->|igen| L["Eldobod a félkész megjegyzést?"]
+    L -->|Maradok| I
+    L -->|Eldobom| J
     D -->|nem| F{"Van Chrome a gépen?"}
     F -->|igen| G(["Keret nélküli Chrome-ablak nyílik a szerver címén, a kért tételen, a bővítménnyel"])
     F -->|nem| H(["Hiba: a Review Desk felülete Chrome-ot kíván"])

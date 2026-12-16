@@ -14,7 +14,7 @@ type Target = (typeof RedirectRequest.Type)["target"]
 const DeskContext = createContext<{
   state: DeskState
   redirectTarget: Target | undefined
-  answerRedirect: (screen?: Screen) => void
+  answerRedirect: () => void
   writes: typeof deskWrites
   openScreen: (screen: Screen, onOpen?: () => void) => void
   applyDecision: (decision: Decision) => void
@@ -45,8 +45,7 @@ export function DeskProvider({ children, initialState }: { children: ReactNode; 
     setState((current) => current && { ...current, screen })
     onOpen?.()
   }
-  function answerRedirect(screen?: Screen) {
-    if (screen) openScreen(screen)
+  function answerRedirect() {
     setRedirects((current) => current.slice(1))
   }
   function applyDecision(decision: Decision) {
