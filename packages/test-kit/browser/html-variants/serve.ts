@@ -56,15 +56,15 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
     deskOrigin, "cart-variants", CART_VARIANTS.flatMap(variantBundleFiles), meta
   )
   const reviewPath = encodeURIComponent(uploadResult.reviewId)
-  const snapshotResponse = await fetch(
+  const reviewResponse = await fetch(
     new URL(`/api/reviews/${reviewPath}`, deskOrigin)
   )
-  const rawReview: unknown = snapshotResponse.ok
-    ? await snapshotResponse.json()
+  const rawReview: unknown = reviewResponse.ok
+    ? await reviewResponse.json()
     : undefined
-  if (!snapshotResponse.ok) {
+  if (!reviewResponse.ok) {
     throw new Error(
-      `Invalid variants snapshot: ${String(snapshotResponse.status)}`
+      `Invalid variants snapshot: ${String(reviewResponse.status)}`
     )
   }
   const review = decodeSnapshotResponse(rawReview)
@@ -73,7 +73,7 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
     review.options.length !== CART_VARIANTS.length
   ) {
     throw new Error(
-      `Invalid variants snapshot: ${String(snapshotResponse.status)}`
+      `Invalid variants snapshot: ${String(reviewResponse.status)}`
     )
   }
 

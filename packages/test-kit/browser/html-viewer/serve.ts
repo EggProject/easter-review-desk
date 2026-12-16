@@ -140,16 +140,16 @@ async function uploadSpec(deskOrigin: string, spec: SampleBundleSpec, htmlOrigin
   })
 
   const reviewPath = encodeURIComponent(uploadResult.reviewId)
-  const snapshotResponse = await fetch(new URL(`/api/reviews/${reviewPath}`, deskOrigin))
-  const review: unknown = snapshotResponse.ok ? await snapshotResponse.json() : undefined
+  const reviewResponse = await fetch(new URL(`/api/reviews/${reviewPath}`, deskOrigin))
+  const review: unknown = reviewResponse.ok ? await reviewResponse.json() : undefined
   if (
-    !snapshotResponse.ok ||
+    !reviewResponse.ok ||
     !isHtmlSnapshot(review) ||
     review.id !== uploadResult.reviewId ||
     review.rounds.at(-1)?.n !== uploadResult.round ||
     review.panes.length !== spec.panes.length
   ) {
-    throw new Error(`Invalid HTML snapshot for ${uploadResult.reviewId}: ${String(snapshotResponse.status)}`)
+    throw new Error(`Invalid HTML snapshot for ${uploadResult.reviewId}: ${String(reviewResponse.status)}`)
   }
 
   const mediaResponse = await fetch(new URL(`/fixture/state/${reviewPath}`, deskOrigin))
