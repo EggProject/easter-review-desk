@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { expect, type Locator, type Page } from "@playwright/test"
+import { expect, type ElementHandle, type Page } from "@playwright/test"
 import { previewBytes } from "../html-mark-capture/pictures.ts"
-import { traceCapture, traceClicks } from "./capture-trace.ts"
+import { traceCapture, traceClicks, traceQuota, waitForNextClick } from "./capture-trace.ts"
 import { activateOtherTabDuringCapture, askChromeToCaptureMissingWindow, changeCaptureAddress } from "./chrome-faults.ts"
 import { beginReview } from "./failure-fixture.ts"
 import { savedMarkers, test, viewport } from "./fixture.ts"
@@ -20,11 +20,32 @@ async function screenshot(page: Page, name: string) {
   await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: "css", animations: "disabled" })
 }
 
-async function clickFrameButton(page: Page, button: Locator) {
-  // Wait for Chrome to hit-test the remote frame after the preview scrolls the form.
+async function clickFrameButton(
+  page: Page,
+  button: ElementHandle<HTMLElement | SVGElement>,
+  iframe: ElementHandle<HTMLElement | SVGElement>,
+  target: { x: number; y: number },
+) {
+  const point = await iframe.evaluate(async (element, target) => {
+    const before = element.getBoundingClientRect()
+    element.scrollIntoView({ block: "center", behavior: "instant" })
+    const after = element.getBoundingClientRect()
+    // Chrome can still use the old iframe offset until the scroll has been painted.
+    if (before.left !== after.left || before.top !== after.top) {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
+      })
+    }
+    return { x: after.left + element.clientLeft + target.x, y: after.top + element.clientTop + target.y }
+  }, target)
+  // CSS can still report the last hover while Chrome starts hit-testing the scrolled frame.
   await expect.poll(async () => {
-    await button.hover()
-    return button.evaluate((element) => element.matches(":hover"))
+    await page.mouse.move(point.x, point.y)
+    return button.evaluate((element, { x, y }) => {
+      const move = window.captureHover
+      return element.matches(":hover") && move !== undefined && element.contains(move.target) &&
+        move.at > (window.captureClickTimes.at(-1) ?? 0) && Math.abs(move.x - x) < 1 && Math.abs(move.y - y) < 1
+    }, target)
   }, { intervals: [16] }).toBe(true)
   await page.mouse.down()
   await page.mouse.up()
@@ -171,53 +192,46 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
   const review = await beginReview(page, desk)
   await traceCapture(page)
   const plus = review.row.locator('button[data-step="1"]')
-
-  for (const count of [1, 2]) {
-    await test.step(`Capture picture ${String(count)}`, async () => {
-      await clickFrameButton(page, plus)
-      await page.waitForFunction((count) => window.captureReplies.length === count, count)
-      await review.picture.evaluate(async (element) => {
-        if (!(element instanceof HTMLImageElement)) throw new Error("Missing picture")
-        await element.decode()
-        // The preview scrolls the form into view when the image loads.
-        await new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve() }) })
-      })
-    })
-    await review.root.evaluate((root) => new Promise<void>((resolve) => {
-      const layer = root.querySelector("desk-marks-layer")
-      if (!layer) throw new Error("Missing overlay")
-      if (getComputedStyle(layer).opacity === "1") {
-        resolve()
-        return
-      }
-      const observer = new MutationObserver(() => {
-        if (getComputedStyle(layer).opacity !== "1") return
-        observer.disconnect()
-        resolve()
-      })
-      observer.observe(layer, { attributes: true })
-    }))
-    if (count === 1) {
-      await review.note.evaluate((element) => {
-        if (!(element instanceof HTMLTextAreaElement)) throw new Error("Missing note")
-        element.focus({ preventScroll: true })
-      })
-      await page.keyboard.insertText("Félkész megjegyzés")
-      await expect(review.note).toHaveValue("Félkész megjegyzés")
-    }
+  await plus.scrollIntoViewIfNeeded()
+  const button = await plus.elementHandle()
+  const center = await button.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    return { x: left + width / 2, y: top + height / 2 }
+  })
+  const iframe = await review.frame.owner().elementHandle()
+  const frame = await iframe.contentFrame()
+  if (!frame) throw new Error("Missing capture frame")
+  await traceQuota(iframe, frame)
+  let offset = 3
+  const click = () => {
+    // Two points on the same button ensure a fresh pointer move when the frame returns to the same position.
+    offset = -offset
+    return clickFrameButton(page, button, iframe, { x: center.x + offset, y: center.y })
   }
-  await clickFrameButton(page, plus)
+
+  const noteText = "Félkész megjegyzés"
+  await click()
+  await waitForNextClick(page, frame, 0)
+  await page.keyboard.insertText(noteText)
+  await click()
+  await waitForNextClick(page, frame, 1)
+  await click()
+
   await review.expectFailure(browserFailure)
-  const { requests, replies } = await page.evaluate(() => ({
-    requests: window.captureRequests, replies: window.captureReplies,
+  const { requests, replies, previews, note } = await page.evaluate(() => ({
+    requests: window.captureRequests, replies: window.captureReplies, previews: window.capturePreviews, note: window.captureNote,
   }))
   const [first, second, third] = requests
   if (!first || !second || !third) throw new Error("Missing one of the three capture requests")
   expect(requests).toHaveLength(3)
-  const clicks = await review.root.evaluate(() => window.captureClickTimes)
+  const { clicks, overlays, timeOrigin } = await frame.evaluate(() => ({
+    clicks: window.captureClickTimes, overlays: window.captureOverlays, timeOrigin: performance.timeOrigin,
+  }))
   expect(clicks).toHaveLength(3)
-  const [firstClick, , thirdClick] = clicks
-  if (firstClick === undefined || thirdClick === undefined) throw new Error("Missing browser click times")
+  const [firstClick, secondClick, thirdClick] = clicks
+  if (firstClick === undefined || secondClick === undefined || thirdClick === undefined) {
+    throw new Error("Missing browser click times")
+  }
   expect(thirdClick - firstClick).toBeLessThanOrEqual(500)
   expect(replies).toEqual([
     expect.objectContaining({ id: first.id, kind: "captured" }),
@@ -227,11 +241,25 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
       error: expect.stringContaining("MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND"),
     }),
   ])
+  expect(previews).toHaveLength(2)
+  for (const [index, request] of [first, second].entries()) {
+    const preview = previews[index]
+    const overlay = overlays[index]
+    if (!preview?.decode || !overlay) throw new Error(`Missing decoded preview or overlay for capture ${request.id}`)
+    expect(preview).toMatchObject({ id: request.id, loaded: true, decode: { ok: true } })
+    expect(preview.decode.at).toBeGreaterThanOrEqual(preview.loadAt)
+    expect(preview.frameAt).toBeGreaterThanOrEqual(preview.decode.at)
+    expect(overlay.opacity).toBe("1")
+    expect(overlay.at).toBeLessThan(clicks[index + 1] ?? 0)
+  }
+  expect(note?.value).toBe(noteText)
+  expect(note?.at).toBeGreaterThan(timeOrigin + firstClick)
+  expect(note?.at).toBeLessThan(timeOrigin + secondClick)
   console.log(`Three clicks in ${(thirdClick - firstClick).toFixed(1)} ms; Chrome replied`, replies[2]?.error)
   await screenshot(page, "capture-warning.png")
 
   await page.waitForFunction((time) => performance.now() >= time + 1000, third.time)
-  await clickFrameButton(page, plus)
+  await click()
   await page.waitForFunction(() => window.captureReplies.length === 4)
   expect(await page.evaluate(() => window.captureReplies[3]?.kind)).toBe("captured")
   await expect(review.picture).toBeVisible()
