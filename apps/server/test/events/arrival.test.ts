@@ -3,7 +3,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, Schema } from "effect"
 import { TestClock } from "effect/testing"
 import goldens from "../../../../packages/contract/test/http/tasks/samples.json"
-import { Arrival, arrivalDeadlineMs } from "../../src/events/arrival.ts"
+import { Arrival, arrivalDeadlineMs, arrivalRetentionMs } from "../../src/events/arrival.ts"
 
 const decode = Schema.decodeUnknownSync(ArrivalResult)
 
@@ -60,4 +60,23 @@ it.effect("prunes expired unanswered arrivals and keeps completed results throug
     expect(yield* arrival.wait(report.reviewId)).toBeUndefined()
     yield* arrival.report(current)
     expect(yield* arrival.wait(current.reviewId)).toStrictEqual({ ...current, status: "granted" })
+  }).pipe(Effect.provide(Arrival.layer)))
+
+it.effect("expires each unread outcome at its retention deadline without another upload", () =>
+  Effect.gen(function* () {
+    const arrival = yield* Arrival
+    const first = decode(goldens.arrivalConfirmed)
+    const second = { ...first, reviewId: "review-second" }
+    yield* arrival.start(first.reviewId)
+    yield* arrival.start(second.reviewId)
+    yield* arrival.report(first)
+    yield* TestClock.adjust(1)
+    yield* arrival.report(first)
+    yield* arrival.report(second)
+
+    yield* TestClock.adjust(arrivalRetentionMs - 1)
+    expect(yield* arrival.wait(first.reviewId), "at the retention deadline").toBeUndefined()
+    expect(yield* arrival.wait(second.reviewId), "one millisecond before expiry").toStrictEqual({
+      ...second, status: "granted",
+    })
   }).pipe(Effect.provide(Arrival.layer)))

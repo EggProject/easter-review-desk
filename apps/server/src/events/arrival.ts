@@ -3,6 +3,7 @@ import type { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/
 import { Clock, Context, Deferred, Effect, Layer } from "effect"
 
 export const arrivalDeadlineMs = 2_000
+export const arrivalRetentionMs = 60_000
 
 export const disconnectedArrival = (reviewId: string): ArrivalOutcome => ({
   reviewId, notified: false, status: "disconnected", reason: "No browser reported the notification outcome.",
@@ -23,7 +24,8 @@ export class Arrival extends Context.Service<Arrival, {
   readonly wait: (reviewId: string) => Effect.Effect<ArrivalOutcome | undefined>
   readonly report: (outcome: typeof ArrivalResult.Type) => Effect.Effect<void>
 }>()("server/events/Arrival") {
-  static readonly layer = Layer.sync(Arrival, () => {
+  static readonly layer = Layer.effect(Arrival, Effect.gen(function* () {
+    const scope = yield* Effect.scope
     const arrivals = new Map<string, {
       deadline: number
       result: Deferred.Deferred<ArrivalOutcome>
@@ -58,11 +60,17 @@ export class Arrival extends Context.Service<Arrival, {
       }),
       report: Effect.fnUntraced(function* (report) {
         const now = yield* Clock.currentTimeMillis
-        const arrival = arrivals.get(report.reviewId)
-        if (arrival !== undefined && now < arrival.deadline) {
-          yield* Deferred.succeed(arrival.result, browserOutcome(report))
-        }
-      }),
+        const { reviewId } = report
+        const arrival = arrivals.get(reviewId)
+        if (arrival === undefined || now >= arrival.deadline) return
+        if (!(yield* Deferred.succeed(arrival.result, browserOutcome(report)))) return
+        yield* Effect.sleep(arrivalRetentionMs).pipe(
+          Effect.andThen(Effect.sync(() => {
+            if (arrivals.get(reviewId) === arrival && !arrival.read) arrivals.delete(reviewId)
+          })),
+          Effect.forkIn(scope, { startImmediately: true }),
+        )
+      }, Effect.uninterruptible),
     })
-  })
+  }))
 }
