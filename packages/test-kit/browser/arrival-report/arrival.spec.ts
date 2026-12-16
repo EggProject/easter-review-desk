@@ -69,8 +69,8 @@ for (const { mode, name } of cases) {
             })
             report = { status: response.status, text: await response.text() }
           }
-          const observation = await fetch(`/probe/arrival-outcome?reviewId=${encodeURIComponent(saved.reviewId)}`)
-          if (!observation.ok) throw new Error(`Waiter lookup failed: ${String(observation.status)}`)
+          const observation = await fetch(`/api/events/arrival/${encodeURIComponent(saved.reviewId)}`)
+          if (!observation.ok) throw new Error(`Arrival outcome lookup failed: ${String(observation.status)}`)
           const outcome: unknown = await observation.json()
           return { snapshot, connection, reviewId: saved.reviewId, event, report, outcome }
         } finally {
@@ -83,14 +83,15 @@ for (const { mode, name } of cases) {
         expect(result.connection).toBe(2)
         expect(result.report).toBeUndefined()
         expect(result.outcome).toStrictEqual({
-          reviewId: result.reviewId, notified: false, reason: "Notifications are unavailable.",
+          reviewId: result.reviewId, notified: false, status: "disconnected",
+          reason: "No browser reported the notification outcome.",
         })
       } else {
         expect(result.event).toMatchObject({ kind: "review", review: { id: result.reviewId, title: "Checkout copy" } })
         expect(result.report).toStrictEqual({ status: 204, text: "" })
         expect(result.outcome).toStrictEqual(mode === "confirmed"
-          ? { reviewId: result.reviewId, notified: true }
-          : { reviewId: result.reviewId, notified: false, reason: "Permission was denied." })
+          ? { reviewId: result.reviewId, notified: true, status: "granted" }
+          : { reviewId: result.reviewId, notified: false, status: "denied", reason: "Permission was denied." })
       }
     } finally {
       await service.stop()

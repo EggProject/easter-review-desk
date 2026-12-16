@@ -30,6 +30,9 @@ export class Arrival extends Context.Service<Arrival, {
       start: Effect.fnUntraced(function* (reviewId) {
         const result = yield* Deferred.make<ArrivalOutcome>()
         const now = yield* Clock.currentTimeMillis
+        for (const [id, arrival] of arrivals) {
+          if (arrival.deadline <= now) arrivals.delete(id)
+        }
         arrivals.set(reviewId, { deadline: now + arrivalDeadlineMs, result })
       }),
       wait: Effect.fnUntraced(function* (reviewId) {

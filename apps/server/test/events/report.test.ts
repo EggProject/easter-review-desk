@@ -100,7 +100,9 @@ it.effect("keeps an immediate browser report for the saved ID before the upload 
 
 it.effect.each([
   { reason: "Permission was denied.", status: "denied" },
+  { reason: "Permission was not requested.", status: "not-requested" },
   { reason: "Notifications are unavailable.", status: "insecure-or-unsupported" },
+  { reason: "Notification could not be shown.", status: "unavailable" },
 ])("returns the typed browser refusal for the saved ID (%#)", ({ reason, status }) =>
   inBatchStore(() => Effect.gen(function* () {
     const { outcome, report, request } = yield* openReportHttp

@@ -1637,7 +1637,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>review_send</h2>
-<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás a döntésed előtt visszatér. Az értesítés eredményét az MCP a mentett tétel azonosítójával kéri le, a szerver pedig az esemény közzétételétől számítva legfeljebb két másodpercet vár a böngésző jelentésére. <span class="src decided">döntötted</span></p>
+<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás a döntésed előtt visszatér. <span class="src decided">döntötted</span> Az értesítés eredményét az MCP a mentett tétel azonosítójával kéri le, a szerver pedig az esemény közzétételétől számítva legfeljebb két másodpercet vár a böngésző jelentésére. <span class="src invented">mi találtuk ki</span></p>
 <div class="wide">
 <table>
   <tr><th>Mező</th><th>Tartalom</th></tr>
@@ -1674,7 +1674,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     J --&gt;|igen| L["A mentett azonosítóval lekéri az értesítés eredményét, legfeljebb két másodperc várakozással"]
     K --&gt; I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, az ablak vagy az értesítés eredménye"])
     L --&gt; I</pre></div>
-<p><strong>Amit visszaad:</strong> a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az ablak megnyitásának vagy az értesítésnek a tényleges eredményét. Az értesítés eredménye megmondja, hogy a böngésző elküldte-e, vagy megadja az elmaradás típusos okát, például az elutasított engedélyt, a nem biztonságos környezetet vagy a böngészőjelentés hiányát a határidőig. <span class="src decided">döntötted</span></p>
+<p><strong>Amit visszaad:</strong> a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az ablak megnyitásának vagy az értesítésnek a tényleges eredményét. Az értesítés eredménye megmondja, hogy a böngésző elküldte-e, vagy megadja az elmaradás típusos okát, például az elutasított engedélyt, a nem biztonságos környezetet vagy a böngészőjelentés hiányát a határidőig. <span class="src invented">mi találtuk ki</span></p>
 <h3>HTML oldal három alakban</h3>
 <div class="wide">
 <table>
@@ -1872,7 +1872,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>A tíz kép egynél több fájl, ezért a munkás egy zipbe teszi őket.</li>
   <li>A munkás meghívja a <code>review_send</code> eszközt: a kérdés „Az új elrendezésben az ár a kártya alján áll. Elfogadod?”, a zip útvonala, két oldal öt-öt képpel, két javaslat, két jelölés.</li>
   <li>A Review Desk ellenőrzi és kicsomagolja a zipet, megméri a tíz képet, és visszaadja: a 390-es kép rendben, korábbi döntés ugyanerről az oldalról: „Az ár rossz helyen van, nem csak a mérete a gond”.</li>
-  <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. A szerverhez kapcsolódó nyitott ablakban a Várakozók számlálója eggyel nő. Rendszerértesítést akkor kapsz, ha a böngésző engedi. <span class="src decided">döntötted</span> Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
+  <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. A szerverhez kapcsolódó nyitott ablakban a Várakozók számlálója eggyel nő. Rendszerértesítést akkor kapsz, ha a böngésző engedi. <span class="src invented">mi találtuk ki</span> Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
   <li>A munkás meghívja a <code>review_follow</code> eszközt. A hívás azonnal visszatér, és a munkás a következő feladatával halad.</li>
 </ol>
 

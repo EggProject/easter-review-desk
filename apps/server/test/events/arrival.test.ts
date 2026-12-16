@@ -39,3 +39,24 @@ it.effect("completes a disconnected review-arrival at the TestClock deadline wit
     yield* arrival.report({ reviewId, notified: true })
     expect(yield* arrival.wait(reviewId)).toStrictEqual(expected)
   }).pipe(Effect.provide(Arrival.layer)))
+
+it.effect("prunes expired reported and unreported arrivals on the next start", () =>
+  Effect.gen(function* () {
+    const arrival = yield* Arrival
+    const report = decode(goldens.arrivalConfirmed)
+    const unreported = "review-unreported"
+    const current = { ...report, reviewId: "review-current" }
+    yield* arrival.start(report.reviewId)
+    yield* arrival.start(unreported)
+    yield* arrival.report(report)
+    yield* TestClock.adjust(arrivalDeadlineMs - 1)
+    yield* arrival.start(current.reviewId)
+    expect(yield* arrival.wait(report.reviewId)).toStrictEqual({ ...report, status: "granted" })
+
+    yield* TestClock.adjust(1)
+    yield* arrival.start("review-next")
+    expect(yield* arrival.wait(report.reviewId)).toBeUndefined()
+    expect(yield* arrival.wait(unreported)).toBeUndefined()
+    yield* arrival.report(current)
+    expect(yield* arrival.wait(current.reviewId)).toStrictEqual({ ...current, status: "granted" })
+  }).pipe(Effect.provide(Arrival.layer)))
