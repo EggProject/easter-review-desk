@@ -53,9 +53,12 @@ test("asks on Decisions, keeps the filter on Stay, and opens the item on Open", 
   await expectCleanViewer(page, title)
 })
 
-test("asks with an unfinished draft and shows each requested screen in order", async ({ page, deskUrl }) => {
+test("guards an item redirect with a draft and shows requested screens in order", async ({ page, deskUrl }) => {
   const item = textItem({ title, question: "Megfelel az űrlap?" })
   const { reviewId } = await uploadReview(deskUrl, item.meta, item.files)
+  const secondTitle = "Szállítási űrlap"
+  const secondItem = textItem({ title: secondTitle, question: "Megfelel a szállítási űrlap?" })
+  const { reviewId: secondReviewId } = await uploadReview(deskUrl, secondItem.meta, secondItem.files)
   await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
   await expectCleanViewer(page, title)
   const note = page.getByLabel("Megjegyzés vagy kért változtatás")
@@ -68,6 +71,17 @@ test("asks with an unfinished draft and shows each requested screen in order", a
   await expectCleanViewer(page, title)
   await expect(note).toHaveValue("Félkész megjegyzés")
 
+  const leavePrompt = page.getByRole("alertdialog", { name: "Eldobod a félkész megjegyzést?" })
+  await redirect(deskUrl, { review_id: secondReviewId })
+  await expect(prompt).toHaveAccessibleDescription(`Az agent ide irányítana: ${secondTitle} (${secondReviewId}).`)
+  await prompt.getByRole("button", { name: "Megnyitom" }).click()
+  await expect(leavePrompt).toBeVisible()
+  await expect(prompt).toBeHidden()
+  await expect(note).toHaveValue("Félkész megjegyzés")
+  await leavePrompt.getByRole("button", { name: "Eldobom" }).click()
+  await expectCleanViewer(page, secondTitle)
+
+  await note.fill("Félkész megjegyzés")
   await redirect(deskUrl, { screen: "decisions" })
   await redirect(deskUrl, { screen: "submissions" })
   await redirect(deskUrl, { screen: "inbox" })
@@ -75,7 +89,6 @@ test("asks with an unfinished draft and shows each requested screen in order", a
     await expect(prompt).toHaveAccessibleDescription(`Az agent ide irányítana: ${screenName}.`)
     await prompt.getByRole("button", { name: "Megnyitom" }).click()
     if (screenName === "Döntések") {
-      const leavePrompt = page.getByRole("alertdialog", { name: "Eldobod a félkész megjegyzést?" })
       await expect(leavePrompt).toBeVisible()
       await expect(prompt).toBeHidden()
       await expect(note).toHaveValue("Félkész megjegyzés")
