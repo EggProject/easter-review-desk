@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.37.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.36.2...v0.37.0) (2026-12-16)
+
+
+### Features
+
+* **web:** show the extension state on the html mark toolbar ([#285](https://github.com/EggProject/easter-review-desk-mcp/issues/285)) ([df37032](https://github.com/EggProject/easter-review-desk-mcp/commit/df37032cddd717673c9bf9a2ab341dd1080c1bc1))
+
+
+### Bug Fixes
+
+* **web:** match the prototype html mark toolbar row and switch ([#285](https://github.com/EggProject/easter-review-desk-mcp/issues/285)) ([c99426f](https://github.com/EggProject/easter-review-desk-mcp/commit/c99426fac60f0077aaffe7d14690bb8f663b5e70))
+
 ## [0.36.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.36.1...v0.36.2) (2026-12-16)
 
 
