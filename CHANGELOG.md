@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.43.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.2...v0.43.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **web:** build the video player without directive warnings ([#396](https://github.com/EggProject/easter-review-desk-mcp/issues/396)) ([3febd25](https://github.com/EggProject/easter-review-desk-mcp/commit/3febd2510fbf26e2f011aedd344c7cf31f650446))
+* **web:** keep the compiler runtime alias in its own module ([#396](https://github.com/EggProject/easter-review-desk-mcp/issues/396)) ([8cd0a75](https://github.com/EggProject/easter-review-desk-mcp/commit/8cd0a7512e3609847a5d4bdd5700f744835b653d))
+
 ## [0.43.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.1...v0.43.2) (2026-12-16)
 
 
