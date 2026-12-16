@@ -3,7 +3,7 @@ import { mkdir, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, test, type APIResponse, type Locator, type Page } from "@playwright/test"
 import type { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
@@ -85,6 +85,22 @@ async function openGrid(
   })
   await page.emulateMedia({ colorScheme: "light" })
   await page.setViewportSize({ width: options.width ?? 1400, height: 900 })
+  if (options.server) {
+    let event: string | undefined
+    await page.context().route(baseUrl + "/api/events", (route) => {
+      if (route.request().method() === "PUT") {
+        const body = route.request().postData()
+        if (!body) return route.fulfill({ status: 400 })
+        event = "event: message\ndata: " + body + "\n\n"
+        return route.fulfill({ status: 204 })
+      }
+      if (event === undefined) return route.fulfill({ status: 204 })
+      const body = event
+      // Only explicit fixture reads should deliver further snapshots to the screen.
+      event = undefined
+      return route.fulfill({ contentType: "text/event-stream", body })
+    })
+  }
   const marks = options.server === true ? "&marks=server" : ""
   await page.goto(`${baseUrl}/?review=r-carousel${marks}`)
   await page.waitForSelector(
@@ -166,6 +182,43 @@ async function storedState(page: Page): Promise<StoredState> {
   )
   expect(response.status()).toBe(200)
   return parseState(await response.json())
+}
+
+async function withHeldResponse<A>(
+  page: Page,
+  url: string,
+  method: "GET" | "POST",
+  run: (received: Promise<APIResponse>) => Promise<A>
+): Promise<A> {
+  const received = Promise.withResolvers<APIResponse>()
+  const release = Promise.withResolvers<undefined>()
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback()
+    const response = route.fetch().catch(async (error: unknown) => {
+      await route.abort()
+      throw error
+    })
+    received.resolve(response)
+    const upstream = await response
+    await release.promise
+    await route.fulfill({ response: upstream })
+  })
+
+  try {
+    return await run(received.promise)
+  } finally {
+    release.resolve(undefined)
+    await page.unrouteAll({ behavior: "wait" })
+  }
+}
+
+async function requestRefresh(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+}
+
+async function refreshReview(page: Page, count: number): Promise<void> {
+  await requestRefresh(page)
+  await expect(page.getByTestId("variants-fixture")).toHaveAttribute("data-snapshot-count", String(count))
 }
 
 type RefusalReason = Refused["reason"]
@@ -602,6 +655,7 @@ test("saves the B mark to the B picture alone and leaves the other variants unto
   page,
 }) => {
   await openGrid(page, { server: true })
+  const reviewId = await reviewIdOf(page)
   const before = await storedState(page)
   expect(before.markers).toHaveLength(1)
   const agentBefore = before.markers.find((mark) => mark.author === "agent")
@@ -695,12 +749,18 @@ test("saves the B mark to the B picture alone and leaves the other variants unto
     '[data-testid="variants-fixture"][data-ready="true"]',
     { timeout: 20000 }
   )
+  expect(await reviewIdOf(page)).toBe(reviewId)
+  await expect(aCard.locator("[data-slot='badge']")).toHaveCount(0)
   await openEnlarged(page, "Nyilak a cím sorában")
   await expect(
     markList(page)
       .getByRole("listitem")
       .filter({ hasText: "A kártyák széle levágva." })
   ).toBeVisible()
+  await drawToggle(page).click()
+  await expect(
+    dialog(page).getByRole("button", { name: "2. jelölés, Nyilak a cím sorában" })
+  ).toHaveCount(1)
   expect((await storedState(page)).markers).toEqual(after.markers)
 })
 
@@ -886,20 +946,6 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   await drawHalfMark(page)
 
   const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
-  let releaseAnswer: (() => void) | undefined
-  const answerReleased = new Promise<void>((resolve) => {
-    releaseAnswer = resolve
-  })
-  await page.route(markersUrl, async (route) => {
-    if (route.request().method() !== "POST") {
-      await route.continue()
-      return
-    }
-    const response = await route.fetch()
-    await answerReleased
-    await route.fulfill({ response })
-  })
-
   const submittedBounds = await draftRelativeBounds(page)
   const save = page.getByRole("button", { name: "Mentés", exact: true })
   const shapeButtons = dialog(page)
@@ -908,9 +954,10 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   const colorButtons = dialog(page)
     .getByRole("group", { name: "A jelölés színe" })
     .getByRole("button")
-  try {
-    await expect(save).toBeEnabled()
-    await save.click()
+  await expect(save).toBeEnabled()
+  await withHeldResponse(page, markersUrl, "POST", async (received) => {
+    const [response] = await Promise.all([received, save.click()])
+    expect(response.status()).toBe(409)
 
     await expect(noteField(page)).toBeDisabled()
     await expect(save).toBeDisabled()
@@ -920,9 +967,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
     }
     await drawFrame(page, 0.5, 0.8)
     expectSameBounds(await draftRelativeBounds(page), submittedBounds)
-  } finally {
-    releaseAnswer?.()
-  }
+  })
 
   await expect(
     page
@@ -1128,9 +1173,7 @@ test("takes a new mark from a refreshed review into the list and card while keep
   )
   expect(response.ok()).toBe(true)
 
-  await page.evaluate(() => {
-    window.dispatchEvent(new Event("fixture-refresh"))
-  })
+  await refreshReview(page, 2)
 
   const addedRow = markList(page)
     .getByRole("listitem")
@@ -1161,63 +1204,40 @@ test("keeps one row and one frame when a refreshed review delivers the saved mar
   await drawHalfMark(page, savedNote)
 
   const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
-  let releaseSave: (() => void) | undefined
-  let markPersisted: (() => void) | undefined
-  const savePersisted = new Promise<void>((resolve) => {
-    markPersisted = resolve
-  })
-  const saveReleased = new Promise<void>((resolve) => {
-    releaseSave = resolve
-  })
-  await page.route(markersUrl, async (route) => {
-    if (route.request().method() !== "POST") {
-      await route.continue()
-      return
-    }
-    const response = await route.fetch()
-    markPersisted?.()
-    await saveReleased
-    await route.fulfill({ response })
-  })
-
-  try {
-    await page.getByRole("button", { name: "Mentés", exact: true }).click()
-    await savePersisted
-
-    const savedRow = markList(page)
-      .getByRole("listitem")
-      .filter({ hasText: savedNote })
-    await page.evaluate(() => {
-      window.dispatchEvent(new Event("fixture-refresh"))
-    })
+  const savedRow = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: savedNote })
+  await withHeldResponse(page, markersUrl, "POST", async (received) => {
+    const [response] = await Promise.all([
+      received,
+      page.getByRole("button", { name: "Mentés", exact: true }).click(),
+    ])
+    expect(response.ok()).toBe(true)
+    await refreshReview(page, 2)
     await expect(savedRow).toHaveCount(1)
+  })
 
-    releaseSave?.()
-    await expect(noteField(page)).toHaveCount(0)
-    await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
+  await expect(noteField(page)).toHaveCount(0)
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "false")
 
-    await expect(savedRow).toHaveCount(1)
-    await expect(markList(page).getByRole("listitem")).toHaveCount(2)
+  await expect(savedRow).toHaveCount(1)
+  await expect(markList(page).getByRole("listitem")).toHaveCount(2)
 
-    await drawToggle(page).click()
-    await expect(
-      dialog(page).getByRole("button", { name: "2. jelölés, Nyilak a cím sorában" })
-    ).toHaveCount(1)
-    await drawToggle(page).click()
+  await drawToggle(page).click()
+  await expect(
+    dialog(page).getByRole("button", { name: "2. jelölés, Nyilak a cím sorában" })
+  ).toHaveCount(1)
+  await drawToggle(page).click()
 
-    await dialog(page).getByRole("button", { name: "Bezárás" }).click()
-    await expect(dialog(page)).toHaveCount(0)
-    const bCard = cardFor(page, "Nyilak a cím sorában")
-    await expect(
-      bCard.locator("[class*='outline-mark-']").filter({ hasText: /^2$/ })
-    ).toHaveCount(1)
-    await expect(
-      bCard.locator("[data-slot='badge']").filter({ hasText: /^2$/ })
-    ).toHaveCount(1)
-  } finally {
-    releaseSave?.()
-    await page.unroute(markersUrl)
-  }
+  await dialog(page).getByRole("button", { name: "Bezárás" }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  const bCard = cardFor(page, "Nyilak a cím sorában")
+  await expect(
+    bCard.locator("[class*='outline-mark-']").filter({ hasText: /^2$/ })
+  ).toHaveCount(1)
+  await expect(
+    bCard.locator("[data-slot='badge']").filter({ hasText: /^2$/ })
+  ).toHaveCount(1)
 })
 
 test("keeps a deleted variant mark gone when its late save answer arrives", async ({
@@ -1229,32 +1249,21 @@ test("keeps a deleted variant mark gone when its late save answer arrives", asyn
   await openEnlarged(page, label)
   await drawHalfMark(page, note)
   const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(await reviewIdOf(page))}/markers`
-  let releaseSave: (() => void) | undefined
-  let reportSaved: ((ok: boolean) => void) | undefined
-  const saved = new Promise<boolean>((resolve) => {
-    reportSaved = resolve
-  })
-  const released = new Promise<void>((resolve) => {
-    releaseSave = resolve
-  })
-  await page.route(markersUrl, async (route) => {
-    const response = await route.fetch()
-    reportSaved?.(response.ok())
-    await released
-    await route.fulfill({ response })
-  })
+  const row = markList(page).getByRole("listitem").filter({ hasText: note })
+  const frame = await withHeldResponse(page, markersUrl, "POST", async (received) => {
+    const [response] = await Promise.all([
+      received,
+      page.getByRole("button", { name: "Mentés", exact: true }).click(),
+    ])
+    expect(response.ok()).toBe(true)
 
-  try {
-    await page.getByRole("button", { name: "Mentés", exact: true }).click()
-    expect(await saved).toBe(true)
     const stored = (await storedState(page)).markers.find((mark) => mark.note === note)
     if (stored === undefined) throw new Error("missing the saved mark")
 
-    const row = markList(page).getByRole("listitem").filter({ hasText: note })
     const frame = dialog(page).getByRole("button", {
       name: `${String(stored.n)}. jelölés, ${label}`,
     })
-    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+    await refreshReview(page, 2)
     await expect(row).toHaveCount(1)
     await expect(frame).toHaveCount(1)
 
@@ -1264,22 +1273,20 @@ test("keeps a deleted variant mark gone when its late save answer arrives", asyn
       { headers: { "content-type": "application/json" } }
     )
     expect(deletion.ok()).toBe(true)
-    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
+    await refreshReview(page, 3)
     await expect(row).toHaveCount(0)
     await expect(frame).toHaveCount(0)
+    await expect(noteField(page)).toBeDisabled()
+    return frame
+  })
 
-    releaseSave?.()
-    await expect(noteField(page)).toHaveCount(0)
-    await drawToggle(page).click()
-    await expect(variantPicture(page).locator("img")).toHaveCount(1)
-    expect({ rows: await row.count(), frames: await frame.count() }).toEqual({
-      rows: 0,
-      frames: 0,
-    })
-  } finally {
-    releaseSave?.()
-    await page.unroute(markersUrl)
-  }
+  await expect(noteField(page)).toHaveCount(0)
+  await drawToggle(page).click()
+  await expect(variantPicture(page).locator("img")).toHaveCount(1)
+  expect({ rows: await row.count(), frames: await frame.count() }).toEqual({
+    rows: 0,
+    frames: 0,
+  })
 })
 
 test("retains a saved variant mark through a pre-save refresh until a refresh carries it", async ({
@@ -1293,30 +1300,31 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
   const fixture = page.getByTestId("variants-fixture")
   const reviewId = encodeURIComponent(await reviewIdOf(page))
   const stateUrl = `${baseUrl}/fixture/state/${reviewId}`
-  const read = Promise.withResolvers<undefined>()
-  const release = Promise.withResolvers<undefined>()
-  await page.route(stateUrl, async (route) => {
-    const response = await route.fetch()
-    read.resolve(undefined)
-    await release.promise
-    await route.fulfill({ response })
-  }, { times: 1 })
-
+  const markersUrl = `${baseUrl}/api/reviews/${reviewId}/markers`
+  const before = await storedState(page)
   const row = markList(page).getByRole("listitem").filter({ hasText: note })
-  try {
-    await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
-    await read.promise
-    await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  await withHeldResponse(page, stateUrl, "GET", async (received) => {
+    const [stale] = await Promise.all([received, requestRefresh(page)])
+    expect(stale.ok()).toBe(true)
+    const snapshot = parseState(await stale.json())
+    expect(snapshot).toEqual(before)
+    expect(snapshot.markers.some((mark) => mark.note === note)).toBe(false)
+    await expect(fixture).toHaveAttribute("data-snapshot-count", "1")
+
+    const [save] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.url() === markersUrl && response.request().method() === "POST"
+      ),
+      page.getByRole("button", { name: "Mentés", exact: true }).click(),
+    ])
+    expect(save.ok()).toBe(true)
     await expect(noteField(page)).toHaveCount(0)
     await expect(row).toHaveCount(1)
-  } finally {
-    release.resolve(undefined)
-  }
+  })
   await expect(fixture).toHaveAttribute("data-snapshot-count", "2")
   await expect(row).toHaveCount(1)
 
-  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
-  await expect(fixture).toHaveAttribute("data-snapshot-count", "3")
+  await refreshReview(page, 3)
   await expect(row).toHaveCount(1)
   const saved = (await storedState(page)).markers.find((marker) => marker.note === note)
   if (saved === undefined) throw new Error("missing the saved mark")
@@ -1325,8 +1333,7 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
     { headers: { "content-type": "application/json" } }
   )
   expect(deletion.ok()).toBe(true)
-  await page.evaluate(() => window.dispatchEvent(new Event("fixture-refresh")))
-  await expect(fixture).toHaveAttribute("data-snapshot-count", "4")
+  await refreshReview(page, 4)
   await expect(row).toHaveCount(0)
 })
 

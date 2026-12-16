@@ -203,6 +203,11 @@ try {
             headers: { "content-type": "text/event-stream" },
           }),
       },
+      "/fixture/snapshot": {
+        GET: () => new Response(snapshotEvent, {
+          headers: { "content-type": "application/json" },
+        }),
+      },
       "/fixture/refuse-save": {
         POST: registerRefusal("save"),
       },

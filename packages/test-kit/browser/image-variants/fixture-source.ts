@@ -66,9 +66,7 @@ import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState } from "@/lib/types"
+import { decodeLiveEvent } from "@/lib/snapshot-stream"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import { ReviewVariantsScreen } from "@/screens/review-variants"
@@ -210,68 +208,91 @@ async function ensureReview(baseReview: VariantsReview): Promise<string> {
   return reviewId
 }
 
-function FixtureReview() {
+async function loadStoredReview(reviewId: string) {
+  return readState(await requestJson("/fixture/state/" + encodeURIComponent(reviewId)))
+}
+
+async function publishStoredReview() {
+  const response = await fetch("/fixture/snapshot")
+  if (!response.ok) throw new Error("Could not load the prototype snapshot: " + response.status)
+  const event = decodeLiveEvent(await response.text())
+  if (event.kind !== "snapshot") throw new Error("Expected the prototype snapshot")
+  const base = event.state.reviews.find((candidate) => candidate.id === "r-carousel")
+  if (base?.kind !== "variants") throw new Error("Missing the prototype variants review")
+  const stored = await loadStoredReview(await ensureReview(base))
+  const reviews = event.state.reviews.map((candidate) =>
+    candidate.id === base.id ? { ...base, ...stored } : candidate
+  )
+  const published = await fetch("/api/events", {
+    method: "PUT",
+    body: JSON.stringify({ kind: "snapshot", state: { ...event.state, reviews } }),
+  })
+  if (!published.ok) throw new Error("Could not publish the fixture snapshot: " + published.status)
+  return stored.id
+}
+
+function FixtureReview({ reviewId }: { reviewId: string | undefined }) {
   const { state } = useDesk()
-  const serverMode = new URLSearchParams(window.location.search).get("marks") === "server"
-  const snapshot = state.reviews.find((candidate) => candidate.id === "r-carousel")
-  const baseReview = snapshot?.kind === "variants" ? snapshot : undefined
-  const [serverReview, setServerReview] = useState<VariantsReview>()
-  const [snapshotCount, setSnapshotCount] = useState(0)
+  const review = state.reviews.find((candidate) => candidate.id === (reviewId ?? "r-carousel"))
+  const [refresh, setRefresh] = useState<{ markers: Marker[]; count: number }>()
   const [failure, setFailure] = useState<string>()
 
   useEffect(() => {
-    const base = baseReview
-    if (!serverMode || base === undefined) return
+    if (reviewId === undefined) return
     let active = true
-    async function load() {
-      const reviewId = await ensureReview(base)
-      const next = readState(await requestJson("/fixture/state/" + encodeURIComponent(reviewId)))
-      if (!active) return
-      setServerReview({ ...base, id: next.id, markers: next.markers })
-      setSnapshotCount((count) => count + 1)
+    function refreshReview(id: string) {
+      void loadStoredReview(id).then(({ markers }) => {
+        if (active) setRefresh((previous) => ({ markers, count: (previous?.count ?? 1) + 1 }))
+      }).catch((error: unknown) => {
+        if (active) setFailure(error instanceof Error ? error.message : String(error))
+      })
     }
-    function reportLoadFailure(error: unknown) {
-      if (active) setFailure(error instanceof Error ? error.message : String(error))
-    }
-    function refresh() {
-      void load().catch(reportLoadFailure)
-    }
-    void load().catch(reportLoadFailure)
+    const refresh = () => refreshReview(reviewId)
     window.addEventListener("fixture-refresh", refresh)
     return () => {
       active = false
       window.removeEventListener("fixture-refresh", refresh)
     }
-  }, [serverMode, baseReview])
+  }, [reviewId])
 
   if (failure !== undefined) {
     return <p role="alert" data-testid="fixture-error">{failure}</p>
   }
-  const review = serverMode ? serverReview : baseReview
-  if (review === undefined) return null
+  if (review?.kind !== "variants") return null
   return (
-    <div data-testid="variants-fixture" data-review-id={review.id} data-ready="true" data-snapshot-count={snapshotCount}>
-      <ReviewVariantsScreen review={review} />
+    <div data-testid="variants-fixture" data-review-id={review.id} data-ready="true" data-snapshot-count={refresh?.count ?? (reviewId === undefined ? 0 : 1)}>
+      <ReviewVariantsScreen review={refresh === undefined ? review : { ...review, markers: refresh.markers }} />
     </div>
   )
 }
 
 export function FixtureRoot() {
-  const [initialState, setInitialState] = useState<DeskState>()
+  const serverMode = new URLSearchParams(window.location.search).get("marks") === "server"
+  const [reviewId, setReviewId] = useState<string>()
+  const [failure, setFailure] = useState<string>()
   useEffect(() => {
-    const search = window.location.search
-    return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
+    if (!serverMode) return
+    let active = true
+    void publishStoredReview().then((id) => {
+      if (!active) return
+      const url = new URL(window.location.href)
+      url.searchParams.set("review", id)
+      window.history.replaceState(window.history.state, "", url)
+      setReviewId(id)
+    }).catch((error: unknown) => {
+      if (active) setFailure(error instanceof Error ? error.message : String(error))
     })
-  }, [])
+    return () => { active = false }
+  }, [serverMode])
 
-  if (!initialState) return null
+  if (failure !== undefined) return <p role="alert" data-testid="fixture-error">{failure}</p>
+  if (serverMode && reviewId === undefined) return null
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider>
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
-            <FixtureReview />
+            <FixtureReview reviewId={reviewId} />
           </LeaveGuardProvider>
         </Toaster>
       </TooltipProvider>
