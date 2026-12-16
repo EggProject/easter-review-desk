@@ -28,6 +28,7 @@ export interface HtmlFrameMarks {
   selectedId?: string
   draft?: FrameDraft
   capturing?: boolean
+  visible?: boolean
   picking: boolean
   onStatus(status: HtmlFrameStatus | undefined): void
   onDraft(draft: FrameDraft | undefined, page: string): boolean
@@ -70,6 +71,13 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
     const draftPayload = (draft: FrameDraft | undefined) => draft
       ? { selector: draft.anchor.selector, x: draft.x, y: draft.y, w: draft.w, h: draft.h }
       : null
+    function marksMessage(settings: HtmlFrameMarks, path: string, draft: FrameDraft | undefined): DeskMessage {
+      return {
+        desk: "marks", visible: settings.visible ?? true,
+        marks: deskMarks(marksOnPage(settings.markers, settings.entryPath, path), settings.selectedId),
+        draft: draftPayload(draft),
+      }
+    }
 
     function reset() {
       if (active) {
@@ -96,12 +104,8 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
     sync.current = () => {
       const settings = current()
       if (!active || !settings) return
-      const { draft, markers, entryPath, picking, selectedId } = settings
-      const message: DeskMessage = {
-        desk: "marks", visible: true,
-        marks: deskMarks(marksOnPage(markers, entryPath, active.path), selectedId),
-        draft: draftPayload(draft),
-      }
+      const { draft, picking } = settings
+      const message = marksMessage(settings, active.path, draft)
       const serialized = JSON.stringify(message)
       if (!settings.capturing && serialized !== lastMarks) {
         post.current?.(message)
@@ -187,11 +191,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
             lastMarks = undefined
             break
           }
-          const reply: DeskMessage = {
-            desk: "marks", visible: true,
-            marks: deskMarks(marksOnPage(settings.markers, settings.entryPath, active.path), settings.selectedId),
-            draft: draftPayload(settings.picking ? message : settings.draft),
-          }
+          const reply = marksMessage(settings, active.path, settings.picking ? message : settings.draft)
           post.current?.(reply)
           lastMarks = JSON.stringify(reply)
           break

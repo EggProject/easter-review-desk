@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import type { MarkColor, MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { toast } from "@/components/ui/toast"
-import { captureReplyFrom, postCaptureRequest } from "@/lib/capture-bridge"
+import { observeCaptureBridge, type CaptureBridgeState } from "@/lib/capture-bridge"
 import { requestTabCapture } from "@/lib/capture-requests"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import { cropMark, measureCapture } from "@/lib/mark-capture"
@@ -15,7 +15,7 @@ export type HtmlMarkInput = Pick<SaveMarkRequest, "htmlPage" | "x" | "y" | "w" |
 }
 
 export function useHtmlMarkDraft() {
-  const ready = useRef(false)
+  const [bridge, setBridge] = useState<CaptureBridgeState>("checking")
   const active = useRef<HtmlDraft>(undefined)
   const saving = useRef(false)
   const [picture, setPicture] = useState<MarkPicture>()
@@ -25,20 +25,10 @@ export function useHtmlMarkDraft() {
   const [color, setColor] = useState<MarkColor>(defaultMarkColor)
 
   useEffect(() => {
-    const id = crypto.randomUUID()
-    function receive(event: MessageEvent<unknown>) {
-      const reply = captureReplyFrom(event)
-      if (reply?.id === id && reply.reviewDesk === "ready") {
-        ready.current = true
-        window.removeEventListener("message", receive)
-      }
-    }
-    window.addEventListener("message", receive)
-    postCaptureRequest({ reviewDesk: "hello", id })
+    const stop = observeCaptureBridge(setBridge)
     return () => {
       active.current = undefined
-      ready.current = false
-      window.removeEventListener("message", receive)
+      stop()
     }
   }, [])
 
@@ -51,7 +41,7 @@ export function useHtmlMarkDraft() {
   }
 
   function capture(next: HtmlDraft, frame: HTMLIFrameElement, failed: () => void) {
-    if (!ready.current) return false
+    if (bridge !== "ready") return false
     active.current = next
     setColor(defaultMarkColor)
     const measurement = measureCapture(frame)
@@ -91,5 +81,5 @@ export function useHtmlMarkDraft() {
     }
   }
 
-  return { picture, pending, submitting, note, setNote, color, setColor, capture, clear, save }
+  return { bridge, picture, pending, submitting, note, setNote, color, setColor, capture, clear, save }
 }

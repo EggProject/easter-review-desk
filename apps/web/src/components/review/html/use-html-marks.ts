@@ -21,6 +21,7 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
   const [selectedId, setSelectedId] = useState<string>()
   const [statuses, setStatuses] = useState<Partial<Record<Side, HtmlFrameStatus>>>({})
   const [draft, setDraft] = useState<HtmlDraft>()
+  const [visible, setVisible] = useState(true)
   const capture = useHtmlMarkDraft()
   const draftRef = useRef<HtmlDraft>(undefined)
   const [picking, setPicking] = useState(false)
@@ -93,6 +94,7 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
   }
 
   function changeDrawing(pressed: boolean, sideId?: Side) {
+    if (pressed && (!visible || capture.bridge !== "ready")) return
     setPicking(pressed)
     if (!pressed) {
       applyDraft(undefined)
@@ -102,7 +104,7 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
   }
 
   return {
-    width, selectedId, statuses, draft, picking, attachFrame, changeWidth,
+    width, widths, selectedId, statuses, draft, visible, setVisible, picking, attachFrame, changeWidth,
     select, selectionDisabled, reportStatus, reportDraft, changeDrawing, capture,
   }
 }

@@ -5,7 +5,7 @@ import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/components/review/html/html-frame"
 import { HtmlMarkList } from "@/components/review/html/html-mark-list"
 import { HtmlMarkForm } from "@/components/review/html/html-mark-form"
-import { HtmlWidthToggle } from "@/components/review/html/html-width-toggle"
+import { HtmlMarkToolbar } from "@/components/review/html/html-mark-toolbar"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
 import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
@@ -17,7 +17,6 @@ import { toast } from "@/components/ui/toast"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { Toggle } from "@/components/ui/toggle"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { Review } from "@/lib/types"
@@ -129,13 +128,8 @@ function HtmlViewer({
       data-testid="html-viewer"
       className="flex min-w-0 flex-col gap-4 p-4"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <HtmlWidthToggle widths={widths} width={marks.width} onChange={marks.changeWidth}
-          disabled={marks.draft !== undefined} />
-        <Toggle ref={toggle} variant="outline" pressed={picking} disabled={!canDraw}
-          onPressedChange={(pressed) => { marks.changeDrawing(pressed, review.panes[0]?.id) }}>
-          Jelölés rajzolása
-        </Toggle>
+      <HtmlMarkToolbar marks={marks} canDraw={canDraw} picking={picking} toggleRef={toggle}
+        onDrawingChange={(pressed) => { marks.changeDrawing(pressed, review.panes[0]?.id) }}>
         {wide && review.panes.length === 2 && (
           <ToggleGroup
             aria-label="A két oldal elrendezése"
@@ -149,12 +143,7 @@ function HtmlViewer({
             <ToggleGroupItem value="stack">Egymás alatt</ToggleGroupItem>
           </ToggleGroup>
         )}
-      </div>
-      {picking && (
-        <p className="text-sm text-muted-foreground">
-          Kattints egy elemre, vagy húzz keretet a területre. Az Escape kilép.
-        </p>
-      )}
+      </HtmlMarkToolbar>
       <div
         data-testid="html-panes"
         data-layout={isSideBySide ? "side" : "stack"}
@@ -175,7 +164,7 @@ function HtmlViewer({
             markers, selectedId: marks.selectedId,
             draft: marks.draft?.sideId === pane.id ? marks.draft.mark : undefined,
             capturing: marks.draft?.sideId === pane.id && marks.capture.pending,
-            picking,
+            visible: marks.visible, picking,
             onStatus: (status) => { marks.reportStatus(pane.id, status) },
             onDraft: (draft, page) => marks.reportDraft(pane.id, page, draft),
             onCancel: cancelDrawing,

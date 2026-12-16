@@ -4,7 +4,6 @@ import { useReportDraft } from "@/components/review/leave-guard"
 import type { VariantMarkControls } from "@/components/review/variants/variant-dialog"
 import { markersOfOption } from "@/components/review/variants/variant-marks"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
-import { Toggle } from "@/components/ui/toggle"
 import { marksOnPage } from "@/lib/html-marks"
 import type { HtmlBundle, HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 import type { Option } from "@easter-review-desk-mcp/contract/domain/review"
@@ -12,7 +11,7 @@ import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "./html-fra
 import { HtmlMarkList } from "./html-mark-list"
 import { HtmlMarkForm } from "./html-mark-form"
 import type { HtmlMarkInput } from "./use-html-mark-draft"
-import { HtmlWidthToggle } from "./html-width-toggle"
+import { HtmlMarkToolbar } from "./html-mark-toolbar"
 import { OpenInTabButton } from "./open-in-tab"
 import type { HtmlFrameMarks } from "./use-html-frame"
 import { mergedWidths, useHtmlMarks } from "./use-html-marks"
@@ -124,6 +123,7 @@ export function VariantHtml({
         selectedId: marks.selectedId,
         draft: marks.draft?.mark,
         capturing: marks.capture.pending,
+        visible: marks.visible,
         picking,
         onStatus: (next) => {
           reportStatus("a", next)
@@ -135,24 +135,10 @@ export function VariantHtml({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <HtmlWidthToggle
-          widths={widths}
-          width={marks.width}
-          onChange={marks.changeWidth}
-          disabled={marks.draft !== undefined}
-        />
-        <Toggle
-          ref={toggleRef}
-          variant="outline"
-          pressed={picking}
-          disabled={!canDraw}
-          onPressedChange={(pressed) => { changeDrawing(pressed, pane.id) }}
-        >
-          Jelölés rajzolása
-        </Toggle>
+      <HtmlMarkToolbar marks={marks} canDraw={canDraw} picking={picking} toggleRef={toggleRef}
+        onDrawingChange={(pressed) => { changeDrawing(pressed, pane.id) }}>
         <OpenInTabButton src={src} label={option.label} />
-      </div>
+      </HtmlMarkToolbar>
       <HtmlFrame
         ref={frameRef}
         src={src}

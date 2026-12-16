@@ -10,6 +10,7 @@ import {
 } from "@playwright/test"
 import { Schema } from "effect"
 import { observeFrames, markNumbers } from "../frame-messages/instrumentation.ts"
+import { provideCaptureHandshake } from "../frame-messages/capture-handshake.ts"
 import { test } from "./fixture.ts"
 import { CART_VARIANTS } from "./samples.ts"
 
@@ -254,6 +255,7 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
   fixture,
 }) => {
   await observeFrames(page)
+  await provideCaptureHandshake(page)
   await fixture.open()
 
   await page

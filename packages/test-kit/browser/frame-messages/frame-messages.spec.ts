@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { pane, test } from "./fixture.ts"
-import { commit, deskReady, markNumbers, observeFrames, redrawCount, releaseWidthReport, sendFrameMessage, sendFrameMessages } from "./instrumentation.ts"
+import { commit, deskReady, markNumbers, observeFrames, redrawCount, releaseWidthReport, sendFrameMessage } from "./instrumentation.ts"
 
 const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-57/", import.meta.url))
 test.use({ viewport: { width: 1400, height: 1300 }, deviceScaleFactor: 1, colorScheme: "light" })
@@ -27,6 +27,12 @@ async function sentMarks(document: Locator) {
   return document.evaluate((element) => element.ownerDocument.defaultView?.frameTrace?.messages
     .filter((message) => typeof message === "object" && message !== null &&
       "desk" in message && message.desk === "marks") ?? [])
+}
+
+async function expectCapturePicture(page: Page) {
+  const picture = page.locator("form").getByRole("img", { name: "A megjelölt HTML-oldal" })
+  await expect.poll(() => picture.evaluate((element) =>
+    element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0)).toBe(true)
 }
 
 async function reveals(document: Locator) {
@@ -464,7 +470,11 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
   for (const field of ["w", "h"]) {
     for (const [value, clamped] of [[-0.25, 0], [1.25, 1]]) {
       const message = { ...draft, width: 10000, anchor: longAnchor }
+      await expectCapturePicture(page)
+      await b.iframe.scrollIntoViewIfNeeded()
       await check({ ...message, [field]: value }, expectedDraft({ [field]: clamped }))
+      await expectCapturePicture(page)
+      await b.iframe.scrollIntoViewIfNeeded()
       await check({ ...message, view: { ...rect, [field]: value } }, expectedDraft({ view: { ...rect, [field]: clamped } }))
     }
   }
@@ -736,6 +746,10 @@ test("shows the overlay again for a repeated selection with the same selector an
   await expect.poll(overlay).toEqual({ opacity: "", hasDraft: true })
   const firstDraft = await output.textContent()
   expect(firstDraft).toContain('"selector":"#target"')
+  const note = page.getByRole("textbox", { name: "Mit látsz itt?" })
+  await note.hover()
+  await page.mouse.wheel(0, -1300)
+  await expect(target).toBeInViewport({ ratio: 1 })
   await target.click()
   await expect.poll(async () => (await sentMarks(bDoc)).length).toBe(initial + 2)
   await expect.poll(overlay).toEqual({ opacity: "", hasDraft: true })
@@ -787,7 +801,7 @@ test("rejects a receipt whose signature the verifier refuses without marks, toas
   expect(fixture.writes).toEqual([])
 })
 
-test("answers each of two batched drafts with its own geometry", async ({ page, fixture }) => {
+test("keeps the first geometry while its capture is held and answers the repeated second draft", async ({ page, fixture }) => {
   await observeFrames(page)
   await fixture.open()
   const b = pane(page, "b")
@@ -806,7 +820,20 @@ test("answers each of two batched drafts with its own geometry", async ({ page, 
     view: { x: 0.3, y: 0.3, w: 0.4, h: 0.5 }, x: 0.3, y: 0.3, w: 0.4, h: 0.5,
   }
   await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
-  await sendFrameMessages(page, bDoc, [{ ...first, sequence: 1 }, { ...second, sequence: 2 }])
+  await page.evaluate(() => { window.holdFixtureCapture = true })
+  await sendFrameMessage(page, bDoc, first, 1)
+  await expect.poll(() => page.evaluate(() => typeof window.releaseFixtureCapture)).toBe("function")
+  await sendFrameMessage(page, bDoc, second, 2)
+  await commit(page)
+  expect(await sentMarks(bDoc)).toEqual(initial)
+  await page.evaluate(() => {
+    if (!window.releaseFixtureCapture) throw new Error("Missing held capture")
+    window.releaseFixtureCapture()
+  })
+  await expect.poll(async () => (await sentMarks(bDoc)).length).toBe(initial.length + 1)
+  await expectCapturePicture(page)
+  await b.iframe.scrollIntoViewIfNeeded()
+  await sendFrameMessage(page, bDoc, second, 3)
   await expect.poll(async () => (await sentMarks(bDoc)).length).toBe(initial.length + 2)
   await commit(page)
   const messages = await sentMarks(bDoc)

@@ -1,6 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
+import { provideCaptureHandshake } from "./capture-handshake.ts"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({
   desk: Schema.String,
@@ -27,6 +28,7 @@ export const test = base.extend<{ fixture: FrameFixture }>({
     const service = await startService("packages/test-kit/browser/frame-messages/serve.ts")
     try {
       const { desk, viewer, htmlOrigin, reviewId, original } = decodeService(service.line)
+      await provideCaptureHandshake(page)
       const deskOrigin = new URL(desk).origin
       const viewerOrigin = new URL(viewer).origin
       const snapshotUrl = new URL(`/api/reviews/${reviewId}`, deskOrigin).href
