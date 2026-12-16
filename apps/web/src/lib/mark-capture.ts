@@ -1,5 +1,6 @@
 import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
+import { CaptureError } from "./capture-errors/reason"
 
 export function measureCapture(frame: HTMLIFrameElement) {
   const box = frame.getBoundingClientRect()
@@ -26,6 +27,19 @@ export function measureCapture(frame: HTMLIFrameElement) {
 
 export async function cropMark(
   src: string,
+  measurement: ReturnType<typeof measureCapture>,
+  view: Rect
+): Promise<MarkPicture> {
+  const { left, top, right, bottom } = measurement
+  if (right <= left || bottom <= top) throw new CaptureError("empty")
+  return cropImage(src, measurement, view).catch((cause: unknown) => {
+    if (cause instanceof CaptureError) throw cause
+    throw new CaptureError("image")
+  })
+}
+
+async function cropImage(
+  src: string,
   { box, viewportWidth, left, top, right, bottom }: ReturnType<typeof measureCapture>,
   view: Rect
 ): Promise<MarkPicture> {
@@ -38,19 +52,21 @@ export async function cropMark(
   const y = bound(top, image.naturalHeight)
   const width = bound(right, image.naturalWidth) - x
   const height = bound(bottom, image.naturalHeight) - y
-  if (width <= 0 || height <= 0) throw new Error("A keretből most semmi nem látszik a képernyőn.")
+  if (width <= 0 || height <= 0) throw new CaptureError("image")
   const canvas = document.createElement("canvas")
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext("2d")
-  if (!context) throw new Error("A képet nem sikerült feldolgozni.")
+  if (!context) throw new CaptureError("image")
   context.drawImage(image, x, y, width, height, 0, 0, width, height)
   const fraction = (pixel: number, start: number, length: number) =>
     Math.min(1, Math.max(0, (pixel * scale - start) / length))
   const selectionX = fraction(box.left + view.x * box.width, x, width)
   const selectionY = fraction(box.top + view.y * box.height, y, height)
+  const png = canvas.toDataURL("image/png")
+  if (png === "data:,") throw new CaptureError("image")
   return {
-    src: canvas.toDataURL("image/png"), width, height,
+    src: png, width, height,
     x: selectionX, y: selectionY,
     w: fraction(box.left + (view.x + view.w) * box.width, x, width) - selectionX,
     h: fraction(box.top + (view.y + view.h) * box.height, y, height) - selectionY,

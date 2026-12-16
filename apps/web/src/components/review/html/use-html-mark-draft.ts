@@ -3,6 +3,7 @@ import type { MarkColor, MarkPicture } from "@easter-review-desk-mcp/contract/do
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { toast } from "@/components/ui/toast"
 import { observeCaptureBridge, type CaptureBridgeState } from "@/lib/capture-bridge"
+import { captureErrorText } from "@/lib/capture-errors/reason"
 import { requestTabCapture } from "@/lib/capture-requests"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import { cropMark, measureCapture } from "@/lib/mark-capture"
@@ -57,11 +58,11 @@ export function useHtmlMarkDraft() {
       })
       .catch((error: unknown) => {
         if (active.current !== next) return
-        setPending(false)
+        clear()
         failed()
         toast.add({
           title: "Nem sikerült képet készíteni",
-          description: error instanceof Error ? error.message : String(error),
+          description: captureErrorText(error),
           type: "error",
         })
       })

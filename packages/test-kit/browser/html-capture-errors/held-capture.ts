@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 
 declare global {
   interface Window {
-    releaseHeldCapture?: () => Promise<void>
+    releaseHeldCapture?: (replacement?: string) => Promise<void>
   }
 }
 
@@ -20,7 +20,7 @@ export async function holdCaptureReply(page: Page) {
 
       event.stopImmediatePropagation()
       window.removeEventListener("message", hold, true)
-      window.releaseHeldCapture = () => {
+      window.releaseHeldCapture = (replacement) => {
         delete window.releaseHeldCapture
         const replyId = data.id
         return new Promise<void>((resolve) => {
@@ -32,7 +32,7 @@ export async function holdCaptureReply(page: Page) {
             resolve()
           }
           window.addEventListener("message", delivered)
-          window.postMessage(data, origin)
+          window.postMessage(replacement === undefined ? data : { ...data, dataUrl: replacement }, origin)
         })
       }
     }
@@ -45,14 +45,14 @@ export async function waitForHeldCapture(page: Page) {
   await page.waitForFunction(() => window.releaseHeldCapture !== undefined)
 }
 
-export async function releaseCaptureReply(page: Page) {
-  await page.evaluate(async () => {
+export async function releaseCaptureReply(page: Page, replacement?: string) {
+  await page.evaluate(async (dataUrl) => {
     const release = window.releaseHeldCapture
     if (!release) throw new Error("Missing extension capture reply")
-    await release()
+    await release(dataUrl)
     // Give the reply handler and the resulting React render a turn before asserting absence.
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
     })
-  })
+  }, replacement)
 }

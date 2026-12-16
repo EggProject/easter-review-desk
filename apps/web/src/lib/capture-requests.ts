@@ -1,4 +1,5 @@
 import { captureReplyFrom, postCaptureRequest } from "./capture-bridge"
+import { CaptureError, captureReplyError } from "./capture-errors/reason"
 
 export function requestTabCapture() {
   return new Promise<string>((resolve, reject) => {
@@ -12,11 +13,11 @@ export function requestTabCapture() {
       if (!reply || reply.id !== id || reply.reviewDesk === "ready") return
       clear()
       if (reply.reviewDesk === "captured") resolve(reply.dataUrl)
-      else reject(new Error(reply.reviewDesk === "capture-failed" ? reply.error : "A bővítmény ezt a címet nem szolgálja ki."))
+      else reject(captureReplyError(reply))
     }
     const timer = setTimeout(() => {
       clear()
-      reject(new Error("A bővítmény nem válaszolt időben."))
+      reject(new CaptureError("timeout"))
     }, 3000)
     window.addEventListener("message", receive)
     postCaptureRequest({ reviewDesk: "capture", id })
