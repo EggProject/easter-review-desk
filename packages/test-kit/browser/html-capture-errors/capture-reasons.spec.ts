@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { expect, type ElementHandle, type Page } from "@playwright/test"
+import { expect, type ElementHandle, type Locator, type Page } from "@playwright/test"
 import { previewBytes } from "../html-mark-capture/pictures.ts"
 import { traceCapture, traceClicks, traceQuota, waitForNextClick } from "./capture-trace.ts"
 import { activateOtherTabDuringCapture, askChromeToCaptureMissingWindow, changeCaptureAddress } from "./chrome-faults.ts"
@@ -24,9 +24,12 @@ async function clickFrameButton(
   page: Page,
   button: ElementHandle<HTMLElement | SVGElement>,
   iframe: ElementHandle<HTMLElement | SVGElement>,
-  target: { x: number; y: number },
+  captureFields: Locator,
+  target: { x: number; y: number; previousCapture?: number },
 ) {
-  const point = await iframe.evaluate(async (element, target) => {
+  const point = await captureFields.evaluateAll(async (fields, { iframe: element, target }) => {
+    // Sample the original role locators before scrolling and replacing the draft.
+    if (target.previousCapture !== undefined) window.sampleCaptureFields(fields, target.previousCapture)
     const before = element.getBoundingClientRect()
     element.scrollIntoView({ block: "center", behavior: "instant" })
     const after = element.getBoundingClientRect()
@@ -37,7 +40,7 @@ async function clickFrameButton(
       })
     }
     return { x: after.left + element.clientLeft + target.x, y: after.top + element.clientTop + target.y }
-  }, target)
+  }, { iframe, target })
   // CSS can still report the last hover while Chrome starts hit-testing the scrolled frame.
   await expect.poll(async () => {
     await page.mouse.move(point.x, point.y)
@@ -202,22 +205,25 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
   const frame = await iframe.contentFrame()
   if (!frame) throw new Error("Missing capture frame")
   await traceQuota(iframe, frame)
+  const captureFields = review.picture.or(review.note)
   let offset = 3
-  const click = () => {
+  const click = (previousCapture?: number) => {
     // Two points on the same button ensure a fresh pointer move when the frame returns to the same position.
     offset = -offset
-    return clickFrameButton(page, button, iframe, { x: center.x + offset, y: center.y })
+    return clickFrameButton(page, button, iframe, captureFields, { x: center.x + offset, y: center.y, previousCapture })
   }
 
   const noteText = "Félkész megjegyzés"
   await click()
   await waitForNextClick(page, frame, 0)
   await page.keyboard.insertText(noteText)
-  await click()
+  await click(0)
   await waitForNextClick(page, frame, 1)
-  await click()
+  await click(1)
 
   await review.expectFailure(browserFailure)
+  await page.waitForFunction(() =>
+    window.capturePreviews[0]?.frameAt !== undefined && window.capturePreviews[1]?.frameAt !== undefined)
   const { requests, replies, previews, note } = await page.evaluate(() => ({
     requests: window.captureRequests, replies: window.captureReplies, previews: window.capturePreviews, note: window.captureNote,
   }))
@@ -245,16 +251,21 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
   for (const [index, request] of [first, second].entries()) {
     const preview = previews[index]
     const overlay = overlays[index]
-    if (!preview?.decode || !overlay) throw new Error(`Missing decoded preview or overlay for capture ${request.id}`)
-    expect(preview).toMatchObject({ id: request.id, loaded: true, decode: { ok: true } })
+    if (!preview?.decode || !overlay?.press) throw new Error(`Missing decoded preview or overlay for capture ${request.id}`)
+    expect(preview).toMatchObject({ id: request.id, loaded: true, exposed: true, decode: { ok: true } })
     expect(preview.decode.at).toBeGreaterThanOrEqual(preview.loadAt)
     expect(preview.frameAt).toBeGreaterThanOrEqual(preview.decode.at)
     expect(overlay.opacity).toBe("1")
+    expect(overlay.press.opacity).toBe("1")
     expect(overlay.at).toBeLessThan(clicks[index + 1] ?? 0)
+    expect(overlay.press.at).toBeGreaterThanOrEqual(overlay.at)
+    expect(overlay.press.at).toBeLessThanOrEqual(clicks[index + 1] ?? 0)
   }
-  expect(note?.value).toBe(noteText)
-  expect(note?.at).toBeGreaterThan(timeOrigin + firstClick)
-  expect(note?.at).toBeLessThan(timeOrigin + secondClick)
+  if (!note) throw new Error("Missing sampled draft note")
+  expect(note.value).toBe(noteText)
+  expect(note.inputAt).toBeGreaterThan(timeOrigin + firstClick)
+  expect(note.sampledAt).toBeGreaterThanOrEqual(note.inputAt)
+  expect(note.sampledAt).toBeLessThan(timeOrigin + (overlays[0]?.press?.at ?? 0))
   console.log(`Three clicks in ${(thirdClick - firstClick).toFixed(1)} ms; Chrome replied`, replies[2]?.error)
   await screenshot(page, "capture-warning.png")
 
