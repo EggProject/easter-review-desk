@@ -133,7 +133,7 @@ it.effect("extracts exactly one 135266304-byte stored member with the source SHA
     const path = join(target, name)
     expect((yield* fs.stat(path)).size).toBe(135266304n)
     const actual = createHash("sha256")
-    yield* Stream.runForEach(fs.stream(path), (bytes) => Effect.sync(() => { actual.update(bytes) }))
+    yield* Stream.runForEach(fs.stream(path, { chunkSize: 4_194_304 }), (bytes) => Effect.sync(() => { actual.update(bytes) }))
     expect(actual.digest("hex")).toBe(expected)
   })), 30_000)
 

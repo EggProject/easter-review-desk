@@ -1,16 +1,25 @@
 import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
-import { Clock, Context, Effect, Layer } from "effect"
+import { Clock, Context, Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"
-import { htmlRoutes } from "../http/html/routes.ts"
 import { migrate } from "../storage/migrator.ts"
 import type { ServerConfig } from "./config.ts"
 import { migrations } from "./migrations.ts"
-import { apiRoutes } from "./routes.ts"
+import { routes } from "./routes.ts"
 import { services } from "./services.ts"
 import { loadStatic } from "./static.ts"
 
+class ListenerBindingFailed extends Schema.TaggedError<ListenerBindingFailed>()("ListenerBindingFailed", {
+  host: Schema.String,
+  port: Schema.Int,
+  cause: Schema.Defect(),
+}) {}
+
+class RouterInitializationFailed extends Schema.TaggedError<RouterInitializationFailed>()("RouterInitializationFailed", {
+  cause: Schema.Defect(),
+}) {}
+
 export const serve = (config: ServerConfig) => Effect.scoped(Effect.gen(function* () {
-  const staticResponse = yield* loadStatic
+  const staticResponse = yield* loadStatic()
   const context = yield* Layer.build(services(config.dataFolder))
   yield* migrate(migrations).pipe(Effect.provideContext(context))
   const clock = yield* Clock.Clock
@@ -26,21 +35,24 @@ export const serve = (config: ServerConfig) => Effect.scoped(Effect.gen(function
         maxRequestBodySize: Number.MAX_SAFE_INTEGER,
         fetch: (request) => dispatch.handle?.(request) ?? new Response(null, { status: 503 }),
       }),
-      catch: (cause) => new Error("Cannot bind the server listener", { cause }),
+      catch: (cause) => new ListenerBindingFailed({ host: config.host, port: config.port, cause }),
     }),
     (running) => Effect.promise(() => running.stop(true)),
   )
 
-  const routes = Layer.merge(apiRoutes(config.dataFolder), htmlRoutes(config.dataFolder, server.url)).pipe(
-    Layer.provideMerge(Layer.succeedContext(Context.add(context, Clock.Clock, clock))),
-  )
+  const routerFailure = (cause: unknown) => new RouterInitializationFailed({ cause })
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(routes)),
+    Effect.try({
+      try: () => HttpRouter.toWebHandler(routes(config.dataFolder, server.url).pipe(
+        Layer.provideMerge(Layer.succeedContext(Context.add(context, Clock.Clock, clock))),
+      )),
+      catch: routerFailure,
+    }),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.tryPromise({
     try: web.ready,
-    catch: (cause) => new Error("Cannot initialize the HTTP router", { cause }),
+    catch: routerFailure,
   })
 
   dispatch.handle = (request) => {

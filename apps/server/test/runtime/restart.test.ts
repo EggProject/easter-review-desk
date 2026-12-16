@@ -1,18 +1,36 @@
 import { createHash } from "node:crypto"
+import { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
 import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { DateTime, Effect, Schema } from "effect"
 import { arrivalRetentionMs } from "../../src/events/arrival.ts"
-import { base, decide, form, json, upload } from "../reviews/intake/requests.ts"
+import { base, decide, form, json, textItem, upload } from "../reviews/intake/requests.ts"
 import { openProcess, start } from "./process.ts"
 
 const entry = new URL("./clock-entry.ts", import.meta.url)
-const originalTime = Date.UTC(2026, 0, 3, 10)
-const restartTime = Date.UTC(2027, 0, 3, 10)
+const originalInstant = "2026-01-03T10:00:00.000Z"
+const restartInstant = "2027-01-03T10:00:00.000Z"
+const originalTime = DateTime.toEpochMillis(DateTime.makeUnsafe(originalInstant))
+const restartTime = DateTime.toEpochMillis(DateTime.makeUnsafe(restartInstant))
 const note = "Keep the original recording."
 const recording = "The original recording bytes."
+
+it.live("reads the granted notification outcome before advancing the server clock", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const request = yield* start(yield* tempFolder, entry, [String(originalTime)])
+    const { reviewId } = yield* upload(request, form(textItem), "arrival")
+    const report = yield* request("/api/events/arrival", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ reviewId, notified: true }),
+    })
+    expect(report.status).toBe(204)
+    const response = yield* request(`/api/events/arrival/${reviewId}`)
+    expect(response.status).toBe(200)
+    expect(Schema.decodeUnknownSync(ArrivalOutcome)(yield* json(response)))
+      .toStrictEqual({ reviewId, notified: true, status: "granted" })
+  })))
 
 it.live("reads the same decision and media after restarting one year later", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -22,14 +40,14 @@ it.live("reads the same decision and media after restarting one year later", () 
       const { child, request } = yield* openProcess(folder, entry, [String(originalTime)], schedule.resolve)
       const { reviewId } = yield* upload(request, form({ ...base, kind: "video", src: "recording.mp4" }, ["recording.mp4", new Blob([recording])]), "recording")
       const decision = yield* decide(request, reviewId, note)
-      expect(decision.at).toBe(new Date(originalTime).toISOString())
+      expect(decision.at).toBe(originalInstant)
       const report = yield* request("/api/events/arrival", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ reviewId, notified: true }),
       })
       expect(report.status).toBe(204)
       child.send(restartTime)
-      expect(yield* Effect.promise(() => schedule.promise)).toStrictEqual({
+      expect(yield* Effect.promise(() => Promise.race([schedule.promise, child.exited]))).toStrictEqual({
         before: [originalTime + arrivalRetentionMs], after: [], timestamp: restartTime,
       })
       const expired = yield* request(`/api/events/arrival/${reviewId}`)
@@ -47,5 +65,5 @@ it.live("reads the same decision and media after restarting one year later", () 
     const { decision } = Schema.decodeUnknownSync(DecisionDetail)(yield* json(yield* request(`/api/decisions/${saved.decision.id}`)))
     expect(decision).toMatchObject({ id: saved.decision.id, reviewId: saved.reviewId, note })
     const next = yield* upload(request, form({ ...base, kind: "video", src: "new.mp4" }, ["new.mp4", new Blob([recording])]), "new recording")
-    expect((yield* decide(request, next.reviewId, note)).at).toBe(new Date(restartTime).toISOString())
+    expect((yield* decide(request, next.reviewId, note)).at).toBe(restartInstant)
   })))

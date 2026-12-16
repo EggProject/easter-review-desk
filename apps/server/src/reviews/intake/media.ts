@@ -40,7 +40,7 @@ export const measureUpload = Effect.fnUntraced(function* (
       }
     }
     for (const [path, name] of staged.files) {
-      const digest = yield* Stream.runFold(fs.stream(join(staged.folder, name)), () => createHash("sha256"),
+      const digest = yield* Stream.runFold(fs.stream(join(staged.folder, name), { chunkSize: 4_194_304 }), () => createHash("sha256"),
         (hash, chunk) => hash.update(chunk))
       files.push({ path, name: join(directory, name), hash: digest.digest("hex") })
     }

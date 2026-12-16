@@ -40,7 +40,7 @@ it.live("commits an unrestricted multipart ZIP through the production listener a
     const trailer = Buffer.from(`\r\n--${boundary}--\r\n`)
     const multipart = join(folder, "multipart")
     yield* Stream.run(
-      Stream.make(preamble).pipe(Stream.concat(fs.stream(archive)), Stream.concat(Stream.make(trailer))),
+      Stream.make(preamble).pipe(Stream.concat(fs.stream(archive, { chunkSize: 4_194_304 })), Stream.concat(Stream.make(trailer))),
       fs.sink(multipart),
     )
     const body = Bun.file(multipart)

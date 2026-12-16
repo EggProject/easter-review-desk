@@ -46,7 +46,8 @@ build, and sends live updates to the open window.
 - From the repository root, build with `bun run build` and start with
   `bun apps/server/src/main.ts --data-dir <directory>`. The host defaults to `127.0.0.1` and the
   port defaults to `3000`. Set `--host` and `--port` to override them. Port `0` chooses an available
-  port. The process prints its bound URL after initialization and serves `/openapi.json`.
+  port. Each option may appear once. The process prints its bound URL after initialization and
+  serves `/openapi.json`.
 - Browser suites can use their feature fixture entry at `test/<feature>/serve.ts`.
 - The tests are entered per folder under `test/`.
 

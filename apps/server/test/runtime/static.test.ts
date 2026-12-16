@@ -1,10 +1,31 @@
+import { pathToFileURL } from "node:url"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { loadStatic } from "../../src/runtime/static.ts"
 import { start } from "./process.ts"
 
 const dist = new URL("../../../web/dist/", import.meta.url)
 const document = new URL("../../../../packages/contract/openapi.json", import.meta.url)
+
+it.live("identifies each missing artifact and preserves filesystem failures", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = pathToFileURL(`${yield* tempFolder}/`)
+    const index = new URL("index.html", folder)
+    const openapi = new URL("openapi.json", folder)
+    expect(yield* Effect.flip(loadStatic(folder, openapi))).toMatchObject({
+      _tag: "ArtifactLoadFailed", reason: "missing-index", location: decodeURIComponent(index.pathname),
+    })
+    yield* Effect.promise(() => Bun.write(index, "index"))
+    expect(yield* Effect.flip(loadStatic(folder, openapi))).toMatchObject({
+      _tag: "ArtifactLoadFailed", reason: "missing-openapi", location: decodeURIComponent(openapi.pathname),
+    })
+    const invalid = new URL("index.html/child.json", folder)
+    expect(yield* Effect.flip(loadStatic(folder, invalid))).toMatchObject({
+      _tag: "ArtifactLoadFailed", reason: "filesystem", location: decodeURIComponent(invalid.pathname),
+      cause: { code: "ENOTDIR" },
+    })
+  })))
 
 it.live("serves the built application, referenced assets and generated OpenAPI from a fresh process", () =>
   Effect.scoped(Effect.gen(function* () {

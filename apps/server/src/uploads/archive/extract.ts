@@ -26,7 +26,8 @@ const extractMember = Effect.fnUntraced(function* (zip: ZipFile, member: Checked
   if (directory) {
     yield* Stream.runDrain(bytes)
   } else {
-    yield* Stream.run(bytes, fs.sink(destination, { flag: "wx" })).pipe(
+    const batches = bytes.pipe(Stream.grouped(64), Stream.map((chunks) => Buffer.concat(chunks)))
+    yield* Stream.run(batches, fs.sink(destination, { flag: "wx" })).pipe(
       Effect.mapError((error) => error._tag === "ArchiveError" ? error : filesystem(error)),
     )
   }

@@ -1,6 +1,6 @@
 import { BunRuntime } from "@effect/platform-bun"
 import { Effect } from "effect"
-import { readConfig } from "./runtime/config.ts"
-import { serve } from "./runtime/serve.ts"
+import { runServerCommand } from "./runtime/config.ts"
 
-BunRuntime.runMain(Effect.flatMap(readConfig(Bun.argv.slice(2)), serve))
+BunRuntime.runMain(runServerCommand(Bun.argv.slice(2), (config) =>
+  Effect.promise(() => import("./runtime/serve.ts")).pipe(Effect.flatMap(({ serve }) => serve(config)))))

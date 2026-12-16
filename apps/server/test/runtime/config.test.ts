@@ -1,0 +1,42 @@
+import { resolve } from "node:path"
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { runServerCommand, type ServerConfig } from "../../src/runtime/config.ts"
+
+it.live.each([
+  { flags: [], host: "127.0.0.1", port: 3000 },
+  { flags: ["--host=desk.example", "--port=0"], host: "desk.example", port: 0 },
+  { flags: ["--host", "192.0.2.1", "--port", "1"], host: "192.0.2.1", port: 1 },
+  { flags: ["--host=::1", "--port", "65535"], host: "::1", port: 65535 },
+])("loads $host on port $port and resolves the folder", ({ flags, host, port }) =>
+  Effect.gen(function* () {
+    const calls: ServerConfig[] = []
+    yield* runServerCommand(["--data-dir", "relative", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
+    expect(calls).toStrictEqual([{ host, port, dataFolder: resolve("relative") }])
+  }))
+
+it.live.each([
+  { flag: "--port=-1" }, { flag: "--port=65536" }, { flag: "--port=1.5" }, { flag: "--port=abc" },
+  { flag: "--host=" }, { flag: "--host=bad/host" },
+])("reports a schema failure for $flag", ({ flag }) =>
+  Effect.gen(function* () {
+    const error = yield* Effect.flip(runServerCommand(["--data-dir", "relative", flag], () => Effect.void))
+    expect(error).toMatchObject({ _tag: "SchemaError" })
+  }))
+
+it.live.each([{ folder: "" }, { folder: " " }, { folder: "a\0b" }])("rejects an invalid folder at the schema boundary", ({ folder }) =>
+  Effect.gen(function* () {
+    const error = yield* Effect.flip(runServerCommand([`--data-dir=${folder}`], () => Effect.void))
+    expect(error).toMatchObject({ _tag: "SchemaError" })
+  }))
+
+it.live.each([
+  { flags: [] }, { flags: ["--data-dir"] }, { flags: ["--data-dir", "relative", "--port"] },
+  { flags: ["--data-dir", "relative", "--host"] }, { flags: ["--data-dir", "relative", "--unknown"] },
+  { flags: ["--data-dir", "relative", "unexpected"] },
+  { flags: ["--data-dir", "relative", "--port", "1", "--port=1"] },
+])("reports a CLI parsing failure for $flags", ({ flags }) =>
+  Effect.gen(function* () {
+    const error = yield* Effect.flip(runServerCommand(flags, () => Effect.void))
+    expect(error).toMatchObject({ _tag: "ShowHelp" })
+  }))

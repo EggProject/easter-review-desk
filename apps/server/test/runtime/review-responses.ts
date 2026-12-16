@@ -21,7 +21,7 @@ export const reviewResponses = Effect.fnUntraced(function* <E, R>(
   const read = (id: string) => check("GET", item, 200, `/api/reviews/${id}`).pipe(
     Effect.flatMap(json), Effect.map(Schema.decodeUnknownSync(SnapshotResponse)),
   )
-  const saved = (body: FormData) => Effect.gen(function* () {
+  const saved = Effect.fnUntraced(function* (body: FormData) {
     const { reviewId } = Schema.decodeUnknownSync(UploadResponse)(yield* json(yield* check("POST", "/api/reviews", 200, "/api/reviews", body)))
     const review = yield* read(reviewId)
     expect(yield* next).toMatchObject({ kind: "review", review })

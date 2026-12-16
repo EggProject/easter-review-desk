@@ -1,43 +1,83 @@
+import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
-import { HttpRouter } from "effect/http"
-import { apiRoutes } from "../../src/runtime/routes.ts"
+import { HttpRouter, HttpServerResponse } from "effect/http"
+import { routes } from "../../src/runtime/routes.ts"
 import { services } from "../../src/runtime/services.ts"
 import { json } from "../reviews/intake/requests.ts"
-import { start } from "./process.ts"
+import { openProcess } from "./process.ts"
 
 const paths = Schema.Struct({
   paths: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
 })
 
+const observe = (router: HttpRouter.HttpRouter, registered: string[], prefix = ""): HttpRouter.HttpRouter => {
+  const record = (method: string, route: string) => {
+    const path = (prefix === "" ? route : HttpRouter.prefixPath(route, prefix))
+      .replace(/:([^/]+)/g, "{$1}").replace(/\/$/, "")
+    registered.push(`${method} ${path}`)
+  }
+  return {
+    ...router,
+    add: (method, path, handler, options) => router.add(method, path, handler, options).pipe(
+      Effect.tap(() => Effect.sync(() => { record(method, path) })),
+    ),
+    addAll: (entries) => router.addAll(entries).pipe(Effect.tap(() => Effect.sync(() => {
+      for (const entry of entries) record(entry.method, entry.path)
+    }))),
+    prefixed: (path) => observe(router.prefixed(path), registered, prefix === "" ? path : HttpRouter.prefixPath(path, prefix)),
+  }
+}
+
+const registrations = Effect.fnUntraced(function* (
+  folder: string, url: URL, extra: Layer.Layer<never, never, HttpRouter.HttpRouter>,
+) {
+  const registered: string[] = []
+  const observer = Layer.effect(HttpRouter.HttpRouter, Effect.map(HttpRouter.make, (router) => observe(router, registered)))
+  const web = yield* Effect.acquireRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(Layer.merge(routes(folder, url), extra).pipe(
+      Layer.provideMerge(Layer.mergeAll(observer, services(folder))),
+    ))),
+    ({ dispose }) => Effect.promise(dispose),
+  )
+  yield* Effect.promise(web.ready)
+  for (const separate of ["GET /html/{reviewId}/{round}/*", `POST ${frameBindingPath}`]) {
+    const index = registered.indexOf(separate)
+    expect(index, separate).toBeGreaterThanOrEqual(0)
+    registered.splice(index, 1)
+  }
+  return registered.sort()
+})
+
+const noContent = Effect.succeed(HttpServerResponse.empty())
+const extraRoutes = Layer.mergeAll(
+  Layer.effectDiscard(Effect.flatMap(HttpRouter.HttpRouter, (router) =>
+    router.add("GET", "/undeclared-add", noContent))),
+  Layer.effectDiscard(Effect.flatMap(HttpRouter.HttpRouter, (router) =>
+    router.addAll([HttpRouter.route("GET", "/undeclared-add-all", noContent)]))),
+  Layer.effectDiscard(Effect.flatMap(HttpRouter.HttpRouter, (router) =>
+    router.prefixed("/api").prefixed("/extra").add("GET", "/undeclared", noContent))),
+  Layer.effectDiscard(Effect.flatMap(HttpRouter.HttpRouter, (router) =>
+    router.prefixed("/extra").addAll([HttpRouter.route("GET", "/undeclared", noContent)]))),
+)
+
 it.live("matches the real API registrations to the served OpenAPI method and path pairs", () =>
   Effect.scoped(Effect.gen(function* () {
-    const request = yield* start(yield* tempFolder)
+    const { request, url } = yield* openProcess(yield* tempFolder)
     const response = yield* request("/openapi.json")
     expect(response.status).toBe(200)
     const document = Schema.decodeUnknownSync(paths)(yield* json(response))
     const expected = Object.entries(document.paths).flatMap(([path, operations]) =>
       Object.keys(operations).map((method) => `${method.toUpperCase()} ${path}`))
-    const registered: string[] = []
-    const observe = Layer.effect(HttpRouter.HttpRouter, Effect.map(HttpRouter.make, (router) => ({
-      ...router,
-      addAll: (routes) => Effect.sync(() => {
-        for (const route of routes) {
-          const path = route.path.replace(/:([^/]+)/g, "{$1}").replace(/\/$/, "")
-          registered.push(`${route.method} ${path}`)
-        }
-      }).pipe(Effect.andThen(router.addAll(routes))),
-    })))
     const folder = yield* tempFolder
-    const web = yield* Effect.acquireRelease(
-      Effect.sync(() => HttpRouter.toWebHandler(apiRoutes(folder).pipe(
-        Layer.provideMerge(Layer.mergeAll(observe, services(folder))),
-      ))),
-      ({ dispose }) => Effect.promise(dispose),
-    )
-    yield* Effect.promise(web.ready)
-    expect(registered.sort()).toStrictEqual(expected.sort())
+    const registered = yield* Effect.scoped(registrations(folder, url, Layer.empty))
+    expect(registered).toStrictEqual(expected.sort())
     expect(registered).toContain("POST /api/sessions")
     expect(registered).toContain("GET /api/sessions/{sessionId}")
+    expect(registered).toContain("GET /api/sessions/{sessionId}/reviews")
+    const undeclared = ["GET /undeclared-add", "GET /undeclared-add-all", "GET /api/extra/undeclared", "GET /extra/undeclared"]
+    const observed = yield* Effect.scoped(registrations(folder, url, extraRoutes))
+    expect(observed).not.toStrictEqual(expected)
+    expect(observed).toStrictEqual([...expected, ...undeclared].sort())
   })))
