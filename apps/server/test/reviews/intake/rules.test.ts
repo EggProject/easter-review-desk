@@ -101,6 +101,30 @@ it.effect("commits an oriented 400-pixel picture with the exact 320 label warnin
     }
   })))
 
+it.effect("rejects a variant option with zero or two media without saving rows or files", () =>
+  inIntakeStore((folder) => Effect.gen(function* () {
+    const request = yield* webIntake
+    const sql = yield* SqlClient.SqlClient
+    const image = single.sides[0].images[0]
+    const archive = yield* zipFile(folder, [
+      member(image.path, yield* picture(image.width, 11)),
+      member("option/index.html", Buffer.from("<p>Card</p>")),
+    ])
+    const option = { id: "keep", label: "Keep it", description: "Keep the original button.", recommended: false }
+    const bundle = {
+      flavor: "mockup", widths: [390], states: [{ folder: "option", entry: "index.html", label: "Card" }],
+    } as const
+    for (const invalid of [option, { ...option, image, bundle }]) {
+      const meta = { ...base, kind: "variants", options: [{ ...option, id: "valid", image }, invalid] }
+      const response = yield* request("/api/reviews/", {
+        method: "POST", headers: uploadHeaders, body: form(meta, ["options.zip", archive]),
+      })
+      expect(response.status).toBe(400)
+      expect(yield* counts(folder)).toStrictEqual({ items: 0, rounds: 0, media: 0 })
+      expect(yield* sql`SELECT n FROM review_intake`).toStrictEqual([])
+    }
+  })))
+
 it.effect("preserves old screenshot bytes and the exact multi-clause question with a later code commit and no freshness warning", () =>
   inIntakeStore((folder) => Effect.gen(function* () {
     const request = yield* webIntake

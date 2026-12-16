@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { toUploadImage } from "@easter-review-desk-mcp/contract/mcp/send-media"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
@@ -95,24 +96,23 @@ it.effect("keeps the submitted single HTML bundle and both ordered HTML folder a
     }
   })))
 
-it.effect("reads exact current, recording and optional option media bytes and the full option descriptions", () =>
+it.effect("stores mixed variant and current picture bytes, option descriptions and recording bytes", () =>
   inIntakeStore((folder) => Effect.gen(function* () {
     const request = yield* webIntake
-    const currentBytes = yield* picture(390, 25)
+    const currentBytes = yield* picture(320, 25)
     const optionBytes = yield* picture(390, 45)
-    const current = { ...image, path: "current/card.png" }
+    const current = toUploadImage({ src: "current/card.png", width: 320, commit: "current-capture" })
     const options = [
       { ...option, image },
       { id: "html", label: "HTML", description: "Inspect the button in the live card.", recommended: false,
         bundle: { ...mockup, states: [newPane] } },
-      { id: "keep", label: "Keep it", description: "Keep the original button.", recommended: false },
     ]
     const choices = yield* zipFile(folder, [
       member(current.path, currentBytes), member(image.path, optionBytes), member("new/card.html", markup),
     ])
     const variants = yield* upload(request, form({ ...base, kind: "variants", current, options }, ["options.zip", choices]), "variants")
     const stored = yield* readState(variants.reviewId)
-    expect(stored.current).toStrictEqual(current)
+    expect(stored.current).toStrictEqual({ path: "current/card.png", width: 320, commit: "current-capture" })
     expect(stored.options).toStrictEqual(options)
     for (const [path, expected] of [[current.path, currentBytes], [image.path, optionBytes], ["new/card.html", markup]] as const) {
       expect(yield* readMedia(folder, stored.media.files, path)).toMatchObject({ bytes: expected, hash: hash(expected) })

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
-import { Effect, type Schema, SchemaAST } from "effect"
+import { Effect, Predicate, Schema, SchemaAST } from "effect"
 import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
 import { TasksCancelResponse, TasksGetResponse } from "../../src/mcp/tasks.ts"
 import { tools } from "../../src/mcp/tools.ts"
@@ -100,6 +100,20 @@ it.effect("publishes the local file size, shared ZIP, HTML and relative member r
   expect(description).toEqual(expect.stringContaining("one ZIP for larger files or multiple files"))
   expect(description).toEqual(expect.stringContaining("HTML mockups and prototypes always use a ZIP"))
   expect(description).toEqual(expect.stringContaining("archive-relative paths in the call"))
+}))
+
+it.effect("publishes exclusive option media and an optional complete current picture", () => Effect.sync(() => {
+  const { schema } = Schema.toJsonSchemaDocument(tools.review_send.input, { onExcessProperty: "error" })
+  const branches: ReadonlyArray<unknown> = Array.isArray(schema.anyOf) ? schema.anyOf : []
+  const variant = branches.find((branch) => Predicate.hasProperty(branch, "properties") && Predicate.hasProperty(branch.properties, "current"))
+  expect(variant).toMatchObject({
+    required: ["title", "question", "options", "kind"],
+    properties: {
+      kind: { anyOf: [{ type: "string", enum: ["variants"] }] },
+      options: { items: { allOf: [{ oneOf: [{ required: ["shot"] }, { required: ["bundle"] }] }] } },
+      current: { required: ["src", "width", "commit"] },
+    },
+  })
 }))
 
 it.effect("distinguishes protocol errors and tool errors from successful results", () => Effect.sync(() => {

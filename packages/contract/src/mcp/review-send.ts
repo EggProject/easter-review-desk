@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import { Batch, BeforeAfter, Html, ReferenceVsOurs, Single, SpecVsResult, TextReview, Variants, Video } from "../domain/review.ts"
 import { DecisionRow } from "./decision-row.ts"
 import { FrameImageMark, HtmlStateMark, SideImageMark, TextMark, VariantMark, VideoMark } from "./markers.ts"
-import { FirstSide, SecondSide, SendFrame, SendHtml, SendOption, SingleSide } from "./send-media.ts"
+import { FirstSide, SecondSide, SendFrame, SendHtml, SendOption, SendShot, SendVariantOption, SingleSide } from "./send-media.ts"
 import { callToolResult } from "./tool-result.ts"
 import { ArchivePath, LocalMediaPath } from "./wire-values.ts"
 
@@ -31,19 +31,14 @@ const SingleArchive = Schema.Struct({ ...single, upload: Schema.String, sides: s
 const VariantInput = Schema.Struct({
   ...base,
   kind: Schema.Literals([Variants.fields.kind.literal]),
-  options: Schema.Array(SendOption),
+  options: Schema.Array(SendVariantOption),
   upload: Schema.optionalKey(Schema.String),
-  current: Schema.optionalKey(ArchivePath),
+  current: Schema.optionalKey(SendShot),
   markers: Schema.optionalKey(Schema.Array(VariantMark)),
 }).check(Schema.makeFilter((request) => {
   const { current, options, upload, markers = [] } = request
-  const hasHtml = options.some((option) => option.bundle !== undefined)
-  if (upload === undefined && (hasHtml || current !== undefined || options.some((option) => option.shot !== undefined))) {
+  if (upload === undefined && (current !== undefined || options.length > 0)) {
     return { path: ["upload"], issue: "Archive media requires a ZIP upload" }
-  }
-  if (hasHtml) {
-    const missingBundle = options.findIndex((option) => option.bundle === undefined)
-    if (missingBundle !== -1) return { path: ["options", missingBundle, "bundle"], issue: "Every HTML option requires its own bundle" }
   }
   for (const [index, mark] of markers.entries()) {
     const target = options.find((option) => option.id === mark.optionId)

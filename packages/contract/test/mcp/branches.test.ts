@@ -39,7 +39,7 @@ const rejected: ReadonlyArray<{
     sample: request("review_send", "picture options and archive current"),
     path: ["options", 0, "bundle"], replacement: { flavor: "prototype", folder: "first", entry: "index.html", widths: [320] } },
   { name: "an archive current with no upload or option media", schema: tools.review_send.input,
-    sample: alter(request("review_send", "options without media"), ["current"], "current/menu.png"),
+    sample: alter(alter(request("review_send", "picture options and archive current"), ["options"], []), ["markers"]),
     path: ["upload"], replacement: undefined },
   { name: "an option shot with no upload or current", schema: tools.review_send.input,
     sample: alter(request("review_send", "picture options and archive current"), ["current"]),
@@ -81,7 +81,9 @@ it.effect("rejects incomplete correction, ZIP and media branches at their own ke
   rejectsAt(schema, alter(single, ["sides", 0, "shots", 0, "src"], "/menu.png"), ["sides", 0, "shots", 0, "src"], "absolute shot path")
   rejectsAt(schema, alter(pair, ["sides", 0, "id"], "b"), ["sides", 0, "id"], "first side is b")
   rejectsAt(schema, alter(variants, ["upload"]), ["upload"], "archive option without upload")
-  rejectsAt(schema, alter(variants, ["current"], "../menu.png"), ["current"], "current outside archive")
+  rejectsAt(schema, alter(variants, ["current", "src"], "../menu.png"), ["current", "src"], "current outside archive")
+  rejectsAt(schema, alter(variants, ["current"], "current/menu.png"), ["current"], "current as a bare path")
+  rejectsAt(schema, alter(variants, ["options", 0, "shot"]), ["options", 0, "bundle"], "picture option without media")
   rejectsAt(schema, alter(variants, ["markers", 0, "optionId"], "absent"), ["markers", 0, "optionId"], "unknown picture option")
   rejectsAt(schema, alter(html, ["upload"]), ["upload"], "HTML options without upload")
   rejectsAt(schema, alter(html, ["options", 1, "bundle"]), ["options", 1, "bundle"], "missing second HTML bundle")

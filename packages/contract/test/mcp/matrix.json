@@ -78,7 +78,7 @@
       "markers?": {"shape": "variantMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
       "options": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
       "upload?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:71"},
-      "current?": {"shape": "archivePath", "source": "docs/prototype/src/lib/types.ts:199-200"}
+      "current?": {"shape": "shot", "source": "docs/prototype/src/lib/types.ts:199-200"}
     },
     "text": {
       "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},

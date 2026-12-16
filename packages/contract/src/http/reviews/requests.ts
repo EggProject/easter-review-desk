@@ -212,7 +212,15 @@ export const uploadNeedsZip = (meta: UploadMeta): boolean =>
 export const UploadRequest = Schema.Struct({
   file: Schema.optional(Schema.Union([Multipart.SingleFileSchema, Schema.NonEmptyArray(Multipart.PersistedFileSchema)])),
   meta: Schema.fromJsonString(UploadMeta),
-}).check(Schema.makeFilter(({ meta, file }) =>
-  meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
-)).pipe(HttpApiSchema.asMultipart())
+}).check(
+  Schema.makeFilter(({ meta, file }) =>
+    meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
+  ),
+  Schema.makeFilter(({ meta }) => {
+    if (meta.kind !== "variants") return undefined
+    const invalid = meta.options?.findIndex(({ image, bundle }) => (image === undefined) === (bundle === undefined)) ?? -1
+    return invalid === -1 ||
+      { path: ["meta", "options", invalid], issue: "Expected exactly one picture or HTML bundle" }
+  }),
+).pipe(HttpApiSchema.asMultipart())
 export type UploadRequest = typeof UploadRequest.Type
