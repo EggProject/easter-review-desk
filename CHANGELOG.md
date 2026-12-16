@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.43.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.0...v0.43.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **contract:** one media per variant option and a full current ([#370](https://github.com/EggProject/easter-review-desk-mcp/issues/370)) ([d785cba](https://github.com/EggProject/easter-review-desk-mcp/commit/d785cbab90ac381ee38665599cf66eb5b6bbe52b))
+* **mcp:** run the follow stdio tests on the shared bundle ([#324](https://github.com/EggProject/easter-review-desk-mcp/issues/324)) ([6206a08](https://github.com/EggProject/easter-review-desk-mcp/commit/6206a08d34d95d6b4a5d968ee4f074077d3e38dc))
+* **server:** drop unread arrival results after a retention time ([#362](https://github.com/EggProject/easter-review-desk-mcp/issues/362)) ([7872fe4](https://github.com/EggProject/easter-review-desk-mcp/commit/7872fe4004f84bd6fadf8f15cf1707915e5c2801))
+
 ## [0.43.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.42.0...v0.43.0) (2026-12-16)
 
 
