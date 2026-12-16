@@ -9,11 +9,14 @@ interface Observation {
   retry: Promise<never>
 }
 
-export function observeOwnerWait(test: (observation: Observation, signal: AbortSignal) => Promise<void>) {
+export function observeOwnerWait(
+  test: (observation: Observation, signal: AbortSignal) => Promise<void>,
+  openWindow?: typeof openDeskWindow,
+) {
   return Effect.acquireUseRelease(
     Effect.sync(() => new DisposableStack()),
     (hooks) => Effect.promise(async (signal) => {
-      const observation = await installOwnerWait(hooks)
+      const observation = await installOwnerWait(hooks, openWindow)
       signal.throwIfAborted()
       await test(observation, signal)
     }),
@@ -21,7 +24,7 @@ export function observeOwnerWait(test: (observation: Observation, signal: AbortS
   )
 }
 
-async function installOwnerWait(hooks: DisposableStack): Promise<Observation> {
+async function installOwnerWait(hooks: DisposableStack, openWindow?: typeof openDeskWindow): Promise<Observation> {
   let opening = false
   const watching = Promise.withResolvers<undefined>()
   const retry = Promise.withResolvers<never>()
@@ -84,13 +87,13 @@ async function installOwnerWait(hooks: DisposableStack): Promise<Observation> {
     return Object.assign({}, original, { on })
   }))
 
-  const window = await import("../../../src/window/control/open.ts")
+  const open = openWindow ?? (await import("../../../src/window/control/open.ts")).openDeskWindow
   return {
     open: async (options) => {
       // Event emitters can call listeners outside the opening call's async context.
       opening = true
       try {
-        return await window.openDeskWindow(options)
+        return await open(options)
       } finally {
         opening = false
       }
