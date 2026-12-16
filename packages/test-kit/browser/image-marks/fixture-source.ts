@@ -239,6 +239,7 @@ async function ensureReview(blob: Blob): Promise<string> {
     sides: [{ id: SIDE_ID, label: SIDE_LABEL, images: [{ path: IMAGE_NAME, width: IMAGE_WIDTH, commit: "c1" }] }],
     markers: [
       {
+        n: 1,
         author: "agent",
         sideId: SIDE_ID,
         width: IMAGE_WIDTH,
@@ -251,6 +252,7 @@ async function ensureReview(blob: Blob): Promise<string> {
         note: AGENT_NOTE,
       },
       {
+        n: 2,
         author: "agent",
         sideId: SIDE_ID,
         width: IMAGE_WIDTH,

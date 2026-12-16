@@ -12,6 +12,7 @@ const frames = Array.from({ length: 26 }, (_, index) => {
 })
 
 const agentMark = {
+  n: 1,
   x: 0.1, y: 0.2, w: 0.3, h: 0.4, frameId: "frame-01", author: "agent",
   note: "Does the cart button have enough space?",
 }

@@ -113,10 +113,10 @@ try {
       { folder: "new", entry: "index.html", label: "Új állapot" },
     ] },
     markers: [
-      { ...marker, sideId: "a", htmlPage: "old/index.html", note: "Régi kosár", color: "red" },
-      { ...marker, sideId: "b", htmlPage: "new/index.html", note: "Új kosár", color: "blue",
+      { ...marker, n: 1, sideId: "a", htmlPage: "old/index.html", note: "Régi kosár", color: "red" },
+      { ...marker, n: 2, sideId: "b", htmlPage: "new/index.html", note: "Új kosár", color: "blue",
         picture: { ...location, width: 18, height: 24, src: `data:image/png;base64,${original}` } },
-      { ...marker, sideId: "a", htmlPage: "old/details.html", note: "Kosár részletei", color: "green" },
+      { ...marker, n: 3, sideId: "a", htmlPage: "old/details.html", note: "Kosár részletei", color: "green" },
     ],
   }
   const members = [

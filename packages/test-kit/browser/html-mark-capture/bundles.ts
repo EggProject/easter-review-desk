@@ -7,8 +7,8 @@ import { SAMPLE_SPECS } from "../html-viewer/samples.ts"
 const reference = (name: string) => Bun.file(new URL(`../extension-capture/${name}`, import.meta.url))
 const decodeUpload = Schema.decodeUnknownSync(Schema.Struct({ reviewId: Schema.String }))
 const bundle = (folder: string, label: string) => ({ folder, label, entry: "index.html" })
-const mark = (selector: string, note: string) => ({
-  author: "agent", sideId: "a", width: 390, x: 0, y: 0, w: 1, h: 1,
+const mark = (n: number, selector: string, note: string) => ({
+  n, author: "agent", sideId: "a", width: 390, x: 0, y: 0, w: 1, h: 1,
   anchor: { selector, text: "" }, note,
 })
 
@@ -37,11 +37,11 @@ export async function uploadBundles(origin: string) {
     scroll: await upload(origin, "Kosár terméklistával", {
       kind: "html", html: { flavor: "prototype", widths, states: [bundle(".", "Kosár")] },
       markers: [
-        { ...mark("h1", "Lila agentjelölés"), color: "purple" },
-        mark("header", "Alapértelmezett agentjelölés"),
-        { ...mark("#row-mug", "Piros agentjelölés"), color: "red" },
-        { ...mark("#row-apron", "Zöld agentjelölés"), color: "green" },
-        { ...mark("#row-board", "Sárga agentjelölés"), color: "yellow" },
+        { ...mark(1, "h1", "Lila agentjelölés"), color: "purple" },
+        mark(2, "header", "Alapértelmezett agentjelölés"),
+        { ...mark(3, "#row-mug", "Piros agentjelölés"), color: "red" },
+        { ...mark(4, "#row-apron", "Zöld agentjelölés"), color: "green" },
+        { ...mark(5, "#row-board", "Sárga agentjelölés"), color: "yellow" },
       ],
     }, [
       { path: "index.html", content: Buffer.from(html) },

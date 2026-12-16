@@ -389,7 +389,7 @@ async function setupSamples() {
       { id: "b", label: "Utána", images: [{ path: "utana.png", width: 390, commit: "c2" }] },
     ],
     markers: [{
-      author: "agent", sideId: "a", width: 390, x: 0.55, y: 0.15, w: 0.3, h: 0.5,
+      n: 1, author: "agent", sideId: "a", width: 390, x: 0.55, y: 0.15, w: 0.3, h: 0.5,
       color: "blue", shape: "rect", note: "Az agent képjelölése.",
     }],
   }, [
@@ -414,7 +414,7 @@ async function setupSamples() {
     before: { label: "Előtte", text: "A Kosár üres jelenleg." },
     after: { label: "Utána", text: "Tovább a pénztárhoz." },
     markers: [{
-      author: "agent", x: 0, y: 0, w: 0, h: 0,
+      n: 1, author: "agent", x: 0, y: 0, w: 0, h: 0,
       passage: { side: "after", start: 0, end: 6, quote: "Tovább" },
       note: "Az agent szövegjelölése.",
     }],
@@ -436,7 +436,7 @@ async function setupSamples() {
     kind: "video",
     src: "felvetel.mp4",
     markers: [{
-      author: "agent", time: 2, x: 0.55, y: 0.25, w: 0.3, h: 0.4,
+      n: 1, author: "agent", time: 2, x: 0.55, y: 0.25, w: 0.3, h: 0.4,
       color: "blue", shape: "rect", note: "Az agent videójelölése.",
     }],
   }, undefined, {
@@ -459,7 +459,7 @@ async function setupSamples() {
     kind: "batch",
     frames: [{ id: "f1", page: "Kosár", image: { path: "sorozat-1.png", width: 390, commit: "c1" } }],
     markers: [{
-      author: "agent", frameId: "f1", x: 0.55, y: 0.2, w: 0.3, h: 0.45,
+      n: 1, author: "agent", frameId: "f1", x: 0.55, y: 0.2, w: 0.3, h: 0.45,
       color: "purple", shape: "rect", note: "Az agent sorozatjelölése.",
     }],
   }, [{ name: "sorozat-1.png", bytes: batchImg }])
@@ -486,7 +486,7 @@ async function setupSamples() {
       ],
     },
     markers: [{
-      author: "agent", sideId: "a", width: 390, htmlPage: "before/cart.html",
+      n: 1, author: "agent", sideId: "a", width: 390, htmlPage: "before/cart.html",
       anchor: { selector: "#row-apron", text: "Kosár" },
       x: 0.55, y: 0.2, w: 0.3, h: 0.4, color: "red", note: "Az agent HTML-jelölése.",
     }],

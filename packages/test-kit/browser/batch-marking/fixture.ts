@@ -83,7 +83,7 @@ async function upload(page: Page, request: APIRequestContext, url: string, dir: 
         frames: pictures.map(({ id, page, width }) => ({
           id, page, image: { path: `${id}.png`, width, commit: "original" },
         })),
-        markers: [{ ...seededRect, frameId: firstId, author: "agent", note: agentText }],
+        markers: [{ ...seededRect, n: 1, frameId: firstId, author: "agent", note: agentText }],
       }),
       file: { name: "batch.zip", mimeType: "application/zip", buffer: await readFile(join(dir, "batch.zip")) },
     },

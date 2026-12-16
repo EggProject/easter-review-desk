@@ -184,6 +184,7 @@ async function ensureReview(baseReview: VariantsReview): Promise<string> {
     })),
     current: image,
     markers: baseReview.markers.map((mark) => ({
+      n: mark.n,
       author: mark.author,
       x: mark.x,
       y: mark.y,

@@ -223,6 +223,7 @@ async function ensureServerReview(
       ? []
       : [
           {
+            n: mark.n,
             author: mark.author,
             x: mark.x,
             y: mark.y,
@@ -237,6 +238,7 @@ async function ensureServerReview(
   )
   if (options.zeroFrame) {
     markers.push({
+      n: 3,
       author: "agent",
       x: 0.55,
       y: 0.2,

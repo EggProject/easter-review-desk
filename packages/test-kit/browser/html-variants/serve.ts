@@ -36,6 +36,7 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
     })),
     markers: [
       {
+        n: 1,
         author: "agent",
         optionId: "a",
         width: 1280,

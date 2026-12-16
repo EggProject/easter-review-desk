@@ -53,6 +53,7 @@ const SnapshotBatch = Schema.Struct({
       markers: Schema.optional(
         Schema.Array(
           Schema.Struct({
+            n: Schema.Int,
             frameId: Schema.optional(Schema.String),
             author: Schema.String,
             x: Schema.Number,
@@ -82,6 +83,7 @@ interface BatchFrameMeta {
 interface BatchSeedBundle {
   readonly frames: ReadonlyArray<BatchFrameMeta>
   readonly markers: ReadonlyArray<{
+    readonly n: number
     readonly frameId: string
     readonly author: string
     readonly x: number
@@ -122,6 +124,7 @@ async function buildBundle(browser: Browser): Promise<BatchSeedBundle> {
     marker.frameId
       ? [
           {
+            n: marker.n,
             frameId: marker.frameId,
             author: marker.author,
             x: marker.x,

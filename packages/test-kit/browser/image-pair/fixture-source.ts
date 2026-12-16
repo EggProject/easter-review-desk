@@ -456,6 +456,7 @@ async function createMeasuredMismatchReview(): Promise<ImageReview> {
 
 function uploadMarker(marker: Marker) {
   return {
+    n: marker.n,
     author: marker.author,
     x: marker.x,
     y: marker.y,
