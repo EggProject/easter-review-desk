@@ -1,0 +1,112 @@
+import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { expect, type Page } from "@playwright/test"
+import { Schema } from "effect"
+import { pair, text, widthWarning } from "../../../../apps/mcp/test/tools/review-send/samples.ts"
+import { readDecisionDetail, readDeskReviews, setClock, sha256 } from "../app-routes/api.ts"
+import { deskTest } from "../app-routes/harness.ts"
+import { waitingBadge } from "../arrival-notification/desk.ts"
+import { withProfile } from "../desk-open/profile.ts"
+import { buildExtension, capture, deskPage, sendChrome, sendReview } from "./desk.ts"
+
+const test = deskTest()
+test.beforeAll(buildExtension)
+const readSnapshot = Schema.decodeUnknownSync(SnapshotResponse)
+const summary = "a gomb 1280-on a kártyán belül van"
+
+function title(page: Page, name: string) {
+  return page.getByRole("heading", { name, exact: true, level: 1 })
+}
+
+test("opens the newly saved item in headed Chrome, then preserves the view and focus while the counter grows", async ({ deskUrl, page: foreground }) => {
+  await withProfile(async (profile, connect) => {
+    const executable = await sendChrome(profile)
+    const { input } = await pair(profile)
+    const first = await sendReview(deskUrl, profile, executable, input)
+    expect(first).toMatchObject({ round: 1, delivery: "opened", warnings: [] })
+    expect(first.id).not.toBe("")
+    const browser = await connect()
+    const page = await deskPage(browser)
+    const firstUrl = `${deskUrl}/?review=${first.id}`
+    await expect(page).toHaveURL(firstUrl)
+    await expect(title(page, input.title)).toBeVisible()
+    await expect(page.getByRole("group", { name: "Szélesség" })).toBeVisible()
+    await expect(page.getByText("Szélesség eltér")).toHaveCount(0)
+    await expect(waitingBadge(page)).toHaveText("1")
+    await capture(page, "send-opened.png")
+
+    await foreground.goto("about:blank")
+    await (await foreground.context().newCDPSession(foreground)).send("Emulation.setFocusEmulationEnabled", { enabled: false })
+    await foreground.bringToFront()
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false)
+    const second = await sendReview(deskUrl, profile, executable, text)
+    expect(second.id).not.toBe(first.id)
+    expect(second.round).toBe(1)
+    expect(second).toMatchObject({ delivery: "neither", warnings: ["Permission was not requested."] })
+    await expect(waitingBadge(page)).toHaveText("2")
+    await expect(page).toHaveURL(firstUrl)
+    await expect(title(page, input.title)).toBeVisible()
+    expect(await page.evaluate(() => document.hasFocus())).toBe(false)
+    expect(await foreground.evaluate(() => document.hasFocus())).toBe(true)
+    await capture(page, "send-live-counter.png")
+  })
+})
+
+test("shows the measured width warning only at the mismatched picture width", async ({ deskUrl }) => {
+  await withProfile(async (profile, connect) => {
+    const { input } = await pair(profile, true)
+    const result = await sendReview(deskUrl, profile, await sendChrome(profile), input)
+    expect(result).toMatchObject({ round: 1, delivery: "opened", warnings: [widthWarning] })
+    const page = await deskPage(await connect())
+    const widths = page.getByRole("group", { name: "Szélesség" })
+    await expect(widths).toBeVisible()
+    await expect(page.getByRole("group", { name: "Nézet" })).toBeVisible()
+    await widths.getByRole("button", { name: "320 px" }).click()
+    await expect(page.getByText("Szélesség eltér", { exact: true })).toBeVisible()
+    await expect(page.getByText("Jelölt szélesség: 320, mért szélesség: 400", { exact: false })).toBeVisible()
+    await capture(page, "send-width-warning.png")
+    await widths.getByRole("button", { name: "390 px" }).click()
+    await expect(page.getByText("Szélesség eltér", { exact: true })).toHaveCount(0)
+  })
+})
+
+test("keeps the first browser decision, its note and media when a stdio correction reopens the same review", async ({ deskUrl }) => {
+  await withProfile(async (profile, connect) => {
+    const executable = await sendChrome(profile)
+    const { input, files } = await pair(profile)
+    const original = await sendReview(deskUrl, profile, executable, input)
+    const page = await deskPage(await connect())
+    await expect(title(page, input.title)).toBeVisible()
+    const note = "A gomb maradjon a kártyán belül."
+    const decisionRequest = page.waitForResponse((response) =>
+      response.request().method() === "POST" && response.url().endsWith(`/api/reviews/${original.id}/decisions`))
+    await page.getByLabel("Megjegyzés vagy kért változtatás").fill(note)
+    await page.getByRole("button", { name: "Elfogadom változtatással" }).click()
+    const decision = await decisionRequest
+    expect(decision.ok()).toBe(true)
+    const { decisionId } = readSnapshot(await (await fetch(`${deskUrl}/api/reviews/${original.id}`)).json())
+    if (decisionId === undefined) throw new Error("Expected the browser decision to be persisted")
+    const previous = await readDecisionDetail(deskUrl, decisionId)
+    const correction = sendReview(deskUrl, profile, executable, { ...input, review_id: original.id, summary })
+    await expect.poll(async () => (await readDeskReviews(deskUrl)).find(({ id }) => id === original.id)?.rounds.length).toBe(2)
+    await setClock(deskUrl, "2026-12-11T20:30:02.000Z")
+    expect(await correction).toMatchObject({ id: original.id, round: 2 })
+    const persisted = readSnapshot(await (await fetch(`${deskUrl}/api/reviews/${original.id}`)).json())
+    expect(persisted.rounds.at(-1)).toMatchObject({ n: 2, summary })
+    expect(persisted.rounds[0]).toMatchObject({ n: 1, outcome: "accepted-with-changes", note })
+    expect(persisted.status).toBe("waiting-user")
+    const archived = await readDecisionDetail(deskUrl, decisionId)
+    expect(archived).toEqual(previous)
+    expect(archived.decision).toMatchObject({ id: decisionId, note })
+    const shots = archived.round.sides?.flatMap(({ shots }) => shots) ?? []
+    for (const image of shots) {
+      const sample = files.find(({ name }) => image.id.endsWith(`/${name}`))
+      if (sample === undefined) throw new Error(`Unexpected archived file ${image.id}`)
+      const media = await fetch(new URL(image.src, deskUrl))
+      expect(media.ok).toBe(true)
+      expect(sha256(new Uint8Array(await media.arrayBuffer()))).toBe(sha256(sample.bytes))
+    }
+    expect(shots).toHaveLength(10)
+    await page.locator('[data-sidebar="menu-button"]').filter({ hasText: "Várakozók" }).click()
+    await expect(page.locator(`#inbox-row-${original.id}`)).toBeVisible()
+  })
+})

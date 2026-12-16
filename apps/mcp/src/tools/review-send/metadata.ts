@@ -1,0 +1,46 @@
+import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
+import { toUploadImage } from "@easter-review-desk-mcp/contract/mcp/send-media"
+import { uploadMarkers } from "./markers.ts"
+
+export async function uploadMetadata(input: ReviewSendInput, sessionId: string, file?: File): Promise<UploadMeta> {
+  const { kind, title, question, issue = "", page = "", tags = [], review_id, summary } = input
+  const meta: UploadMeta = {
+    kind, sessionId, title, question, issueKey: issue, page, tags, reviewId: review_id, summary,
+    markers: uploadMarkers(input),
+    options: input.options?.map(({ shot, bundle, ...option }) => ({
+      ...option,
+      image: shot && toUploadImage(shot),
+      bundle: bundle && {
+        flavor: bundle.flavor, widths: bundle.widths,
+        states: [{ label: option.label, folder: bundle.folder, entry: bundle.entry }],
+      },
+    })),
+  }
+  if ("sides" in input && input.sides !== undefined) return {
+    ...meta, sides: input.sides.map(({ id, label, shots }) => ({ id, label, images: shots.map(toUploadImage) })),
+  }
+  switch (input.kind) {
+    case "single": {
+      if (file === undefined) throw new Error("An image file is required.")
+      if (file.size > 2_000_000) throw new Error("The upload must be a ZIP.")
+      const { width } = await new Bun.Image(file).metadata()
+      return { ...meta, sides: [{ id: "a", label: file.name, images: [{ path: file.name, width, commit: "" }] }] }
+    }
+    case "video": return { ...meta, src: "src" in input ? input.src : file?.name }
+    case "text": return { ...meta, before: input.before, after: input.after }
+    case "variants": return { ...meta, current: input.current && toUploadImage(input.current) }
+    case "batch": return { ...meta, frames: input.frames.map(({ id, page, shot }) => ({
+      id, page, image: toUploadImage({ ...shot, commit: "" }),
+    })) }
+    case "html": {
+      const { panes: [first, second], flavor, widths } = input.html
+      const { label, folder, entry } = first
+      return { ...meta, html: { flavor, widths, states: [
+        { label, folder, entry },
+        ...(second === undefined ? [] : [{ label: second.label, folder: second.folder, entry: second.entry }]),
+      ] } }
+    }
+    default: return meta
+  }
+}

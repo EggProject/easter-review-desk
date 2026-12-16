@@ -1,0 +1,96 @@
+import { expect } from "@playwright/test"
+import { text } from "../../../../apps/mcp/test/tools/review-send/samples.ts"
+import { sessionId } from "../../../../apps/mcp/test/tools/review-send/wire.ts"
+import { postDecision, readDeskReviews, setClock } from "../app-routes/api.ts"
+import { deskTest } from "../app-routes/harness.ts"
+import { waitingBadge, waitForArrivalReport } from "../arrival-notification/desk.ts"
+import { readArrivalOutcome } from "../arrival-notification/intake.ts"
+import { observeNotifications, readNotifications, readPermissionRequests } from "../arrival-notification/observer.ts"
+import { withProfile } from "../desk-open/profile.ts"
+import { buildExtension, deskPage, insecureHost, sendChrome, sendReview } from "./desk.ts"
+
+const test = deskTest()
+test.beforeAll(buildExtension)
+const arrivalTitle = "Megérkezett termékkártya"
+const cases = [
+  { status: "granted", reason: "" },
+  { status: "denied", reason: "Permission was denied." },
+  { status: "insecure-or-unsupported", reason: "Notifications are unavailable." },
+  { status: "disconnected", reason: "No browser reported the notification outcome." },
+] as const
+
+for (const { status, reason } of cases) {
+  test(`matches the saved ID and actual Chrome notification outcome when ${status}`, async ({ deskUrl }) => {
+    await withProfile(async (profile, connect) => {
+      const executable = await sendChrome(profile)
+      const initial = await sendReview(deskUrl, profile, executable, text)
+      expect(initial.delivery).toBe("opened")
+      await postDecision(deskUrl, initial.id, { outcome: "accepted", note: "" })
+      const browser = await connect()
+      const page = await deskPage(browser)
+      const context = page.context()
+      const address = new URL(deskUrl)
+      if (status === "insecure-or-unsupported") address.hostname = insecureHost
+      const inboxUrl = new URL("/?screen=inbox", address).href
+
+      await observeNotifications(context)
+      await page.goto(inboxUrl)
+      await expect(page.getByText("Nincs rád váró tétel")).toBeVisible()
+      await expect(waitingBadge(page)).toHaveText("0")
+      expect(await page.evaluate(() => isSecureContext)).toBe(status !== "insecure-or-unsupported")
+      if (status === "granted") {
+        expect(await page.evaluate(() => Notification.permission)).toBe("default")
+        await page.getByRole("button", { name: "Értesítések engedélyezése" }).click()
+        expect(await readPermissionRequests(page)).toBe(1)
+        await context.grantPermissions(["notifications"], { origin: address.origin })
+        await expect.poll(() => page.evaluate(() => Notification.permission)).toBe("granted")
+      }
+      if (status === "denied") {
+        await (await browser.newBrowserCDPSession()).send("Browser.setPermission", {
+          permission: { name: "notifications" }, setting: "denied", origin: address.origin,
+        })
+        await expect.poll(() => page.evaluate(() => Notification.permission)).toBe("denied")
+      }
+      if (status === "disconnected") {
+        await context.grantPermissions(["notifications"], { origin: address.origin })
+        const disconnected = page.waitForEvent("requestfailed", {
+          predicate: (request) => new URL(request.url()).pathname === "/api/events",
+        })
+        await context.setOffline(true)
+        await disconnected
+      }
+
+      const focusedControl = page.getByRole("button", { name: "Döntések", exact: true })
+      await focusedControl.focus()
+      await expect(focusedControl).toBeFocused()
+      const focused = await page.evaluate(() => document.hasFocus())
+      const report = status === "disconnected" ? undefined : waitForArrivalReport(page)
+      let returned = false
+      const call = sendReview(address.origin, profile, executable, { ...text, title: arrivalTitle }, deskUrl).then((result) => {
+        returned = true
+        return result
+      })
+      if (status === "disconnected") {
+        await expect.poll(async () => (await readDeskReviews(deskUrl)).some(({ title }) => title === arrivalTitle)).toBe(true)
+        await setClock(deskUrl, "2026-12-11T20:30:01.999Z")
+        expect(returned).toBe(false)
+        await setClock(deskUrl, "2026-12-11T20:30:02.000Z")
+      }
+      const saved = await call
+      const notified = status === "granted"
+      const outcome = await readArrivalOutcome(deskUrl, saved.id)
+      expect(outcome).toEqual({ reviewId: saved.id, status, notified, ...(notified ? {} : { reason }) })
+      const savedItem = (await readDeskReviews(deskUrl)).find(({ id }) => id === saved.id)
+      expect(savedItem).toMatchObject({ title: arrivalTitle, status: "waiting-user" })
+      expect(saved).toMatchObject({ round: 1, delivery: notified ? "notified" : "neither", warnings: notified ? [] : [reason] })
+      expect(await report).toEqual(status === "disconnected" ? undefined : {
+        status: 204, report: { reviewId: saved.id, notified, ...(notified ? {} : { reason }) },
+      })
+      await expect(waitingBadge(page)).toHaveText(status === "disconnected" ? "0" : "1")
+      expect(await readNotifications(page)).toEqual(notified ? [{ title: arrivalTitle, body: sessionId }] : [])
+      await expect(page).toHaveURL(inboxUrl)
+      expect(await page.evaluate(() => document.hasFocus())).toBe(focused)
+      await expect(focusedControl).toBeFocused()
+    })
+  })
+}
