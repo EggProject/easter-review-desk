@@ -92,10 +92,15 @@ async function compareShell(): Promise<void> {
       .replace("\n    </SidebarFooter>", "\n      <EnableNotifications />\n    </SidebarFooter>")
     const referenceFile = ts.createSourceFile(path, reference, ts.ScriptTarget.Latest)
     const appFile = ts.createSourceFile(path, appText, ts.ScriptTarget.Latest)
+    const appRegistryImports = registryImports(appFile, [])
     if (path === "src/App.tsx") {
       expect(screenSelection(appFile, printer), `${path} screen selection`).toEqual(screenSelection(referenceFile, printer))
+      const providersPath = "src/components/app-providers.tsx"
+      const providersText = await readFile(new URL(providersPath, webFolder), "utf8")
+      const providersFile = ts.createSourceFile(providersPath, providersText, ts.ScriptTarget.Latest)
+      appRegistryImports.push(...registryImports(providersFile, []))
     }
-    expect(registryImports(appFile, []), `${path} registry imports`).toEqual(registryImports(referenceFile, omitted))
+    expect(appRegistryImports.sort(), `${path} registry imports`).toEqual(registryImports(referenceFile, omitted))
     for (const name of names) {
       expect(printer.printNode(ts.EmitHint.Expression, returnedJsx(appFile, name), appFile), `${path} ${name}`)
         .toBe(printer.printNode(ts.EmitHint.Expression, returnedJsx(referenceFile, name), referenceFile))

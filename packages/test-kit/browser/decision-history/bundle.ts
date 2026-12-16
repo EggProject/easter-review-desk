@@ -9,7 +9,7 @@ const src = join(web, "src")
 
 const entry = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { AppProviders } from "@/App"
+import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
@@ -86,7 +86,9 @@ export async function buildFixture(folder: string) {
     writeFile(join(folder, "vite.config.mts"), `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
+import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
 export default defineConfig({
+  build: webBuild,
   root: ${JSON.stringify(folder)},
   plugins: [react(), tailwindcss()],
   resolve: { alias: [
@@ -97,7 +99,7 @@ export default defineConfig({
   ])
   execFileSync("bun", [
     join(web, "node_modules/vite/bin/vite.js"), "build", "--config",
-    join(folder, "vite.config.mts"), "--outDir", dist,
+    join(folder, "vite.config.mts"),
   ], { cwd: folder, stdio: ["ignore", "ignore", "inherit"] })
   return dist
 }

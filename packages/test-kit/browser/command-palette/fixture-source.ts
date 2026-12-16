@@ -1,4 +1,5 @@
 import { symlink, writeFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 import { join } from "node:path"
 import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
 
@@ -20,7 +21,7 @@ const indexHtml = `<!doctype html>
 // and the item holds the one half-written mark that the leave guard asks about.
 const mainTsx = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { AppProviders } from "@/App"
+import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
@@ -114,7 +115,9 @@ function viteConfig(root: string, webSrc: string): string {
   return `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
+import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
 export default defineConfig({
+  build: webBuild,
   root: ${JSON.stringify(root)},
   plugins: [react(), tailwindcss()],
   resolve: { alias: [

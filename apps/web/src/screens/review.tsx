@@ -1,3 +1,4 @@
+import { lazy } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
 import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
@@ -15,7 +16,8 @@ import { ReviewHtmlScreen } from "./review-html"
 import { ReviewImageScreen } from "./review-image"
 import { ReviewTextScreen } from "./review-text"
 import { ReviewVariantsScreen } from "./review-variants"
-import { ReviewVideoScreen } from "./review-video"
+
+const ReviewVideoScreen = lazy(() => import("./review-video").then(({ ReviewVideoScreen }) => ({ default: ReviewVideoScreen })))
 
 function reportMarkError(title: string, error: unknown) {
   toast.add({

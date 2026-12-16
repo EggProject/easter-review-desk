@@ -1,4 +1,5 @@
 import { mkdir, symlink, writeFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 import { join } from "node:path"
 import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
 
@@ -29,7 +30,9 @@ function viteConfig(root: string, webSrc: string): string {
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
+import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
 export default defineConfig({
+  build: webBuild,
   root: ${JSON.stringify(root)},
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -64,7 +67,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(clock: string): string {
   return `import { useEffect, useState } from "react"
-import { AppProviders } from "@/App"
+import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import {

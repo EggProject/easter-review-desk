@@ -1,21 +1,28 @@
-import { useState, type ReactNode } from "react"
+import { lazy, Suspense, useState, type ComponentProps } from "react"
 import { AppHeader } from "@/components/app-header"
+import { AppProviders } from "@/components/app-providers"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
 import { RedirectDialog } from "@/components/redirect-dialog"
 import { LeaveGuardProvider, useLeaveGuard } from "@/components/review/leave-guard"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
-import { Toaster } from "@/components/ui/toast"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import type { Screen } from "@/lib/types"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
-import { ReviewScreen } from "@/screens/review"
 import { SubmissionsScreen } from "@/screens/submissions"
+
+const LazyReviewScreen = lazy(() => import("@/screens/review").then(({ ReviewScreen }) => ({ default: ReviewScreen })))
+
+function ReviewScreen(props: ComponentProps<typeof LazyReviewScreen>) {
+  return (
+    <Suspense fallback={null}>
+      <LazyReviewScreen {...props} />
+    </Suspense>
+  )
+}
 
 function AppShell() {
   const { state } = useDesk()
@@ -55,16 +62,6 @@ function AppShell() {
       </SidebarInset>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </SidebarProvider>
-  )
-}
-
-export function AppProviders({ children }: { children: ReactNode }) {
-  return (
-    <TooltipProvider>
-      <Toaster>
-        <InboxFilterProvider>{children}</InboxFilterProvider>
-      </Toaster>
-    </TooltipProvider>
   )
 }
 

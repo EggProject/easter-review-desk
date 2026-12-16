@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client"
-import { AppProviders } from "@/App"
+import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"

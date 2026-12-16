@@ -29,7 +29,9 @@ await Promise.all([
   writeFile(join(root, "vite.config.mts"), `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
+import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
 export default defineConfig({
+  build: webBuild,
   root: ${JSON.stringify(root)},
   plugins: [react(), tailwindcss()],
   resolve: { alias: [

@@ -1,5 +1,5 @@
 export const fixtureApp = (htmlOrigin: string) => `import { useEffect, useState } from "react"
-import { AppProviders } from "@/App"
+import { AppProviders } from "@/components/app-providers"
 import { ReviewHtmlScreen } from "@/screens/review-html"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { VariantsViewer } from "@/components/review/variants/variants-viewer"
