@@ -1,6 +1,6 @@
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import type { DeskOpenInput, DeskOpenResult } from "@easter-review-desk-mcp/contract/mcp/desk-open"
-import type { ServerRequest } from "../../config/server.ts"
+import { checkServerAddress, type ServerRequest } from "../../config/server.ts"
 import { openDeskWindow } from "../../window/control/open.ts"
 import { windowError, type WindowOptions } from "../../window/control/protocol.ts"
 
@@ -10,9 +10,8 @@ export const redirectPath = endpoint.path
 export async function deskOpen(
   options: WindowOptions, input: DeskOpenInput, request: ServerRequest, open = openDeskWindow,
 ) {
-  if (!/^https?:\/\/[^/?#\\\s][^\\\s]*$/i.test(options.address) || !URL.canParse(options.address)) {
-    return windowError("ServerAddressInvalid: A szerver címe érvénytelen.")
-  }
+  const invalidAddress = checkServerAddress(options.address)
+  if (invalidAddress) return invalidAddress
   const address = new URL("/", options.address)
   if ("review_id" in input) address.searchParams.set("review", input.review_id)
   else address.searchParams.set("screen", input.screen)
