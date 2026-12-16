@@ -1,22 +1,14 @@
 import { Schema } from "effect"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService } from "../../src/browser/service.ts"
 
-const ServeLine = Schema.Struct({ url: Schema.String })
-const decodeLine = Schema.decodeUnknownSync(ServeLine)
+const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 
-export interface DeskServer {
-  readonly url: string
-  stop(): Promise<void>
-}
-
-export async function startDeskServer(bundle: string): Promise<DeskServer> {
-  process.env["APP_ROUTES_BUNDLE"] = bundle
-  let service: StartedService
+export async function startDeskServer(bundle: string) {
+  const service = await startService("apps/server/test/app-routes/serve.ts", [bundle])
   try {
-    service = await startService("packages/test-kit/browser/app-routes/serve.ts")
-  } finally {
-    delete process.env["APP_ROUTES_BUNDLE"]
+    return { url: decodeLine(service.line).url, stop: () => service.stop() }
+  } catch (error) {
+    await service.stop()
+    throw error
   }
-  const { url } = decodeLine(service.line)
-  return { url, stop: () => service.stop() }
 }

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { Schema } from "effect"
 import type { Outcome } from "@easter-review-desk-mcp/contract/domain/review"
+import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
@@ -8,25 +9,13 @@ import { zipBytes } from "./zip.ts"
 
 const UploadAnswer = Schema.Struct({ reviewId: Schema.String, round: Schema.Number })
 const DecisionAnswer = Schema.Struct({ id: Schema.String, note: Schema.String, outcome: Schema.String, reviewId: Schema.String })
-const SnapshotAnswer = Schema.Struct({
-  id: Schema.String,
-  kind: Schema.String,
-  title: Schema.String,
-  question: Schema.String,
-  status: Schema.String,
-  sessionId: Schema.String,
-})
-const SnapshotAnswerAll = Schema.Struct({ reviews: Schema.Array(SnapshotAnswer) })
-const SnapshotList = Schema.Struct({ state: SnapshotAnswerAll })
-
 const decodeUpload = Schema.decodeUnknownSync(UploadAnswer)
 const decodeDecision = Schema.decodeUnknownSync(DecisionAnswer)
-const decodeSnapshot = Schema.decodeUnknownSync(SnapshotAnswer)
-const decodeSnapshotList = Schema.decodeUnknownSync(SnapshotList)
+const decodeEvent = Schema.decodeUnknownSync(LiveEvent)
 const decodeDetail = Schema.decodeUnknownSync(DecisionDetail)
 const decodeSubmission = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }))
 
-export const SavedDecision = Schema.Struct({
+const SavedDecision = Schema.Struct({
   id: Schema.String,
   reviewId: Schema.String,
   outcome: Schema.String,
@@ -46,7 +35,7 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex")
 }
 
-export function clockHeaders(at: string | undefined): Record<string, string> {
+function clockHeaders(at: string | undefined): Record<string, string> {
   return at === undefined ? {} : { "x-test-clock": at }
 }
 
@@ -120,12 +109,6 @@ export async function postComment(
   return JSON.parse(body)
 }
 
-export async function readReview(url: string, reviewId: string) {
-  const response = await fetch(`${url}/api/reviews/${encodeURIComponent(reviewId)}`)
-  if (!response.ok) throw new Error(`snapshot refused: ${String(response.status)}`)
-  return decodeSnapshot(JSON.parse(await response.text()))
-}
-
 export async function readDecisionDetail(url: string, decisionId: string) {
   const response = await fetch(`${url}/api/decisions/${encodeURIComponent(decisionId)}`)
   if (!response.ok) throw new Error(`decision detail refused: ${String(response.status)}`)
@@ -148,10 +131,8 @@ export async function readDeskReviews(url: string) {
       buffer = lines.pop() ?? ""
       for (const line of lines) {
         if (!line.startsWith("data: ")) continue
-        const event: unknown = JSON.parse(line.slice("data: ".length))
-        if (typeof event === "object" && event !== null && "kind" in event && event.kind === "snapshot") {
-          return decodeSnapshotList(event).state.reviews
-        }
+        const event = decodeEvent(JSON.parse(line.slice("data: ".length)))
+        if (event.kind === "snapshot") return event.state.reviews
       }
     }
   } finally {

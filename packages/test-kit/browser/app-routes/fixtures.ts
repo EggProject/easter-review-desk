@@ -48,7 +48,7 @@ console.log(JSON.stringify(output))
   return promise
 }
 
-export async function videoBytes(): Promise<Uint8Array> {
+async function videoBytes(): Promise<Uint8Array> {
   return new Uint8Array(await readFile(new URL("recording.mp4", mediaFolder)))
 }
 
@@ -154,7 +154,7 @@ export async function singleItem(options: {
   }
 }
 
-export async function variantsItem(options: {
+async function variantsItem(options: {
   readonly title: string
   readonly question: string
   readonly reviewId?: string
@@ -186,7 +186,7 @@ export async function variantsItem(options: {
   }
 }
 
-export async function videoItem(options: {
+async function videoItem(options: {
   readonly title: string
   readonly question: string
 }): Promise<FixtureItem> {
@@ -231,7 +231,7 @@ export async function batchItem(options: {
   }
 }
 
-export function htmlItem(options: {
+function htmlItem(options: {
   readonly title: string
   readonly question: string
   readonly reviewId?: string

@@ -2,21 +2,18 @@ import { useLeaveGuard } from "@/components/review/leave-guard"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
 import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
 import { toast } from "@/components/ui/toast"
-import { ReviewFrame } from "@/components/review/review-frame"
-import { ReviewSidePanel } from "@/components/review/review-side-panel"
-import { TextViewer } from "@/components/review/text/text-viewer"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { useDesk } from "@/lib/desk-context"
 import type { ImageReview } from "@/lib/image-view"
 import { htmlPaneEntries } from "@/lib/navigation/html-entries"
 import { useArchivedReview } from "@/lib/navigation/use-archived-review"
-import type { TextReview } from "@/components/review/text/text-review"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { VideoReview } from "@/lib/video-view"
 import { BatchScreen } from "./batch"
 import { ReviewHtmlScreen } from "./review-html"
 import { ReviewImageScreen } from "./review-image"
+import { ReviewTextScreen } from "./review-text"
 import { ReviewVariantsScreen } from "./review-variants"
 import { ReviewVideoScreen } from "./review-video"
 
@@ -83,14 +80,7 @@ export function ReviewScreen({
     case "variants":
       return <ReviewVariantsScreen review={review satisfies VariantsReview} />
     case "text":
-      return (
-        <ReviewFrame
-          review={review satisfies TextReview}
-          panel={<ReviewSidePanel review={review} />}
-        >
-          <TextViewer review={review} />
-        </ReviewFrame>
-      )
+      return <ReviewTextScreen review={review} />
     case "video":
       return <ReviewVideoScreen review={review satisfies VideoReview} />
     case "batch":

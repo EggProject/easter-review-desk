@@ -1,7 +1,6 @@
-import { rm } from "node:fs/promises"
-import { expect, test as base, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { decodeSavedDecision, readDeskReviews, sha256, uploadReview } from "./api.ts"
-import { buildAppBundle } from "./bundle.ts"
+import { deskTest } from "./harness.ts"
 import { batchItem, nineKindFixtures, type FixtureItem } from "./fixtures.ts"
 import {
   expectCleanViewer,
@@ -14,28 +13,7 @@ import {
   waitForImages,
   waitForInboxRows,
 } from "./reads.ts"
-import { startDeskServer } from "./server.ts"
-
-let bundle = ""
-
-const test = base.extend<{ deskUrl: string }>({
-  deskUrl: async ({}, use) => {
-    const server = await startDeskServer(bundle)
-    try {
-      await use(server.url)
-    } finally {
-      await server.stop()
-    }
-  },
-})
-
-test.beforeAll(async () => {
-  bundle = await buildAppBundle()
-})
-
-test.afterAll(async () => {
-  if (bundle !== "") await rm(bundle, { recursive: true, force: true })
-})
+const test = deskTest()
 
 function fileBytes(item: FixtureItem, name: string): Uint8Array {
   const entry = item.files.find((candidate) => candidate.name === name)
@@ -43,8 +21,8 @@ function fileBytes(item: FixtureItem, name: string): Uint8Array {
   return entry.bytes
 }
 
-async function expectFixtureViewer(page: Page, name: string, title: string, item: FixtureItem): Promise<void> {
-  await expectCleanViewer(page, title)
+async function expectFixtureViewer(page: Page, name: string, title: string, id: string, item: FixtureItem): Promise<void> {
+  await expectCleanViewer(page, title, id)
   switch (name) {
     case "before-after":
     case "spec-vs-result":
@@ -171,7 +149,7 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
   for (const entry of uploaded) {
     await openReviewFromInbox(page, entry.id)
     await expectScreen(page, entry.title)
-    await expectFixtureViewer(page, entry.name, entry.title, entry.item)
+    await expectFixtureViewer(page, entry.name, entry.title, entry.id, entry.item)
 
     await clickMenuLabel(page, "Várakozók")
     await expectScreen(page, "Várakozók")
@@ -179,7 +157,7 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
 
     await page.goto(`${deskUrl}/?review=${encodeURIComponent(entry.id)}`)
     await expectScreen(page, entry.title)
-    await expectFixtureViewer(page, entry.name, entry.title, entry.item)
+    await expectFixtureViewer(page, entry.name, entry.title, entry.id, entry.item)
     await clickMenuLabel(page, "Várakozók")
     await expectScreen(page, "Várakozók")
     await waitForInboxRows(page, ids)
@@ -197,7 +175,7 @@ test("opens a batch item from the waiting queue in the product batch screen and 
   await waitForInboxRows(page, [reviewId])
   await openReviewFromInbox(page, reviewId)
   await expectScreen(page, item.meta.title)
-  await expectCleanViewer(page, item.meta.title)
+  await expectCleanViewer(page, item.meta.title, reviewId)
   await expect(page.locator("[data-batch-list]")).toBeVisible()
   await expect(page.locator("[data-batch-detail]")).toBeVisible()
   await expect(page.getByText("2 kép vár átnézésre", { exact: true })).toBeVisible()

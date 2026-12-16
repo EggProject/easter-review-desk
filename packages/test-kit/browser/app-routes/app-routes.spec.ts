@@ -1,45 +1,19 @@
-import { rm } from "node:fs/promises"
-import { expect, test as base, type Page } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { LIST_SELECTOR } from "../inbox/read.ts"
 import { uploadReview, postComment, postDecision, submitSample } from "./api.ts"
-import { buildAppBundle } from "./bundle.ts"
+import { deskTest } from "./harness.ts"
 import { png, pairItem, textItem } from "./fixtures.ts"
 import {
   capture,
   expectCleanViewer,
   expectScreen,
-  INBOX_SECTION,
   openDeskPage,
   readActiveMenuLabels,
   readMenuLabels,
   waitForDecisionRows,
   waitForInboxRows,
 } from "./reads.ts"
-import { startDeskServer } from "./server.ts"
-
-let bundle = ""
-
-const test = base.extend<{ deskUrl: string }>({
-  deskUrl: async ({}, use) => {
-    const server = await startDeskServer(bundle)
-    try {
-      await use(server.url)
-    } finally {
-      await server.stop()
-    }
-  },
-})
-
-test.beforeAll(async () => {
-  bundle = await buildAppBundle()
-})
-
-test.afterAll(async () => {
-  if (bundle !== "") await rm(bundle, { recursive: true, force: true })
-})
-
-async function openPage(page: Page, url: string): Promise<void> {
-  await openDeskPage(page, url)
-}
+const test = deskTest()
 
 test("serves the built app at the root and shows the waiting queue", async ({ deskUrl, page, request }) => {
   const root = await request.get(deskUrl)
@@ -56,9 +30,9 @@ test("serves the built app at the root and shows the waiting queue", async ({ de
   const { meta } = textItem({ title: "Várakozó szöveg", question: "Elfogadod a szöveget?" })
   const { reviewId: pairId } = await uploadReview(deskUrl, pair.meta, pair.files, "2026-12-11T19:00:00.000Z")
   const { reviewId } = await uploadReview(deskUrl, meta, [], "2026-12-11T19:01:00.000Z")
-  await openPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`)
   await expectScreen(page, "Várakozók")
-  await expect(page.locator(INBOX_SECTION)).toBeVisible()
+  await expect(page.locator(LIST_SELECTOR)).toBeVisible()
   await waitForInboxRows(page, [pairId, reviewId])
   expect(await readActiveMenuLabels(page)).toEqual(["Várakozók"])
   await capture(page, "app-inbox.png")
@@ -72,8 +46,8 @@ test("opens a saved text item from its direct review address", async ({ deskUrl,
     after: { label: "Utána", text: "A szállítási díj 1 290 Ft." },
   })
   const { reviewId } = await uploadReview(deskUrl, item.meta, item.files, "2026-12-11T19:00:00.000Z")
-  await openPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
-  await expectCleanViewer(page, "A szállítási díj szövege")
+  await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
+  await expectCleanViewer(page, "A szállítási díj szövege", reviewId)
   await expectScreen(page, "A szállítási díj szövege")
   await expect(page.getByTestId("text-columns")).toBeVisible()
   const columns = page.getByTestId("text-columns")
@@ -85,15 +59,15 @@ test("opens a saved text item from its direct review address", async ({ deskUrl,
 })
 
 test("falls back to the waiting queue for an unknown review identifier", async ({ deskUrl, page }) => {
-  await openPage(page, `${deskUrl}/?review=missing-review-id`)
+  await openDeskPage(page, `${deskUrl}/?review=missing-review-id`)
   await expectScreen(page, "Várakozók")
-  await expect(page.locator(INBOX_SECTION)).toBeVisible()
+  await expect(page.locator(LIST_SELECTOR)).toBeVisible()
 })
 
 test("falls back to the waiting queue for an unknown screen value", async ({ deskUrl, page }) => {
-  await openPage(page, `${deskUrl}/?screen=unknown-screen`)
+  await openDeskPage(page, `${deskUrl}/?screen=unknown-screen`)
   await expectScreen(page, "Várakozók")
-  await expect(page.locator(INBOX_SECTION)).toBeVisible()
+  await expect(page.locator(LIST_SELECTOR)).toBeVisible()
 })
 
 test("opens the decisions and submissions screens from addresses and sidebar entries with active menu state", async ({
@@ -134,7 +108,7 @@ test("opens the decisions and submissions screens from addresses and sidebar ent
     issueKey: "SHOP-101",
     sessionId: "s-coord",
   }, "2026-12-11T19:30:00.000Z")
-  await openPage(page, `${deskUrl}/?screen=decisions`)
+  await openDeskPage(page, `${deskUrl}/?screen=decisions`)
   await expectScreen(page, "Döntések")
   await expect(page.getByRole("region", { name: "Döntések" })).toBeVisible()
   await waitForDecisionRows(page, [savedDecision.id])
@@ -142,13 +116,13 @@ test("opens the decisions and submissions screens from addresses and sidebar ent
   expect(await readActiveMenuLabels(page)).toEqual(["Döntések"])
   await capture(page, "app-decisions.png")
 
-  await openPage(page, `${deskUrl}/?screen=submissions`)
+  await openDeskPage(page, `${deskUrl}/?screen=submissions`)
   await expectScreen(page, "Beküldések")
   await expect(page.getByRole("region", { name: "Beküldések" })).toBeVisible()
   expect(await readActiveMenuLabels(page)).toEqual(["Beküldések"])
   await capture(page, "app-submissions.png")
 
-  await openPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`)
   await expectScreen(page, "Várakozók")
   for (const [label, title, region] of [
     ["Döntések", "Döntések", "Döntések"],
@@ -170,12 +144,12 @@ test("shows a comment written through the real API on the same item after reload
   const { meta } = textItem({ title: "Megjegyzéses tétel", question: "Rendben van a fejléc?" })
   const { reviewId } = await uploadReview(deskUrl, meta, [], "2026-12-11T19:00:00.000Z")
   const address = `${deskUrl}/?review=${encodeURIComponent(reviewId)}`
-  await openPage(page, address)
-  await expectCleanViewer(page, "Megjegyzéses tétel")
+  await openDeskPage(page, address)
+  await expectCleanViewer(page, "Megjegyzéses tétel", reviewId)
   await expectScreen(page, "Megjegyzéses tétel")
   await postComment(deskUrl, reviewId, text, "2026-12-11T19:05:00.000Z")
   await page.reload()
-  await expectCleanViewer(page, "Megjegyzéses tétel")
+  await expectCleanViewer(page, "Megjegyzéses tétel", reviewId)
   await expectScreen(page, "Megjegyzéses tétel")
   expect(new URL(page.url()).searchParams.get("review")).toBe(reviewId)
   await page.getByRole("tab", { name: /^Megjegyzések/ }).click()

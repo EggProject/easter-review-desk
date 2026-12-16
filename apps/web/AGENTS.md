@@ -34,9 +34,9 @@ are ported from the prototype in `docs/prototype`, and the application is bound 
 - `index.html`, `src/main.tsx` and `src/App.tsx` start the application
 - `src/index.css` holds the shared theme
 - `src/screens` holds one file per screen: the queue (`inbox.tsx`), the picture pair
-  (`review-image.tsx`), the variants, the text, the video, the series (`batch.tsx`), the HTML page
-  and the decision log (`decisions.tsx`). `src/App.tsx` mounts only the queue today. The browser
-  suites mount the other screens directly.
+  (`review-image.tsx`), the variants, the text, the video, the series (`batch.tsx`), the HTML page,
+  the decision log (`decisions.tsx`) and submissions (`submissions.tsx`). `src/App.tsx` opens the
+  queue, all review viewers, the decision log and submissions using the server snapshot and desk state.
 - `src/components` holds the shell, the queue parts (`components/inbox`), the decision log parts
   (`components/decisions`), the review parts grouped by item kind (`components/review/image`,
   `variants`, `text`, `video`, `batch`, `html`, and the shared mark parts in `marks`), and the

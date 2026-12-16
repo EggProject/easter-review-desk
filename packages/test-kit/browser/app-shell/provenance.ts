@@ -39,15 +39,30 @@ async function traceImports(): Promise<Map<string, string>> {
   return imports
 }
 
-function returnedJsx(file: ts.SourceFile, name: string): ts.JsxElement {
+function functionBody(file: ts.SourceFile, name: string): ts.Block {
   const declaration = file.statements.find(
     (node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === name
   )
-  const statement = declaration?.body?.statements.find(ts.isReturnStatement)
+  if (declaration?.body === undefined) throw new Error(`${file.fileName} has no function body in ${name}`)
+  return declaration.body
+}
+
+function returnedJsx(file: ts.SourceFile, name: string): ts.JsxElement {
+  const statement = functionBody(file, name).statements.find(ts.isReturnStatement)
   const expression = statement?.expression
   const jsx = expression && ts.isParenthesizedExpression(expression) ? expression.expression : expression
   if (!jsx || !ts.isJsxElement(jsx)) throw new Error(`${file.fileName} has no JSX return in ${name}`)
   return jsx
+}
+
+function screenSelection(file: ts.SourceFile, printer: ts.Printer): string[] {
+  return functionBody(file, "AppShell").statements.filter((statement) =>
+    ts.isIfStatement(statement) || (
+      ts.isVariableStatement(statement) && statement.declarationList.declarations.some(({ name }) =>
+        name.getText(file) === "screen" || name.getText(file) === "{ state }"
+      )
+    )
+  ).map((statement) => printer.printNode(ts.EmitHint.Unspecified, statement, file))
 }
 
 async function compareShell(): Promise<void> {
@@ -66,16 +81,21 @@ async function compareShell(): Promise<void> {
   ]) {
     const prototypeText = await readFile(new URL(path, prototypeFolder), "utf8")
     const appText = await readFile(new URL(path, webFolder), "utf8")
-    // The port serves the queue and theme controls and keeps the notification permission action at the foot of the sidebar in place of the prototype's demo controls. The prototype also owns other screens.
+    // Account for product routing data and the sidebar's notification control.
     const reference = prototypeText
       .replace(/ onHelp=\{(?:\(\) => setHelpOpen\(true\)|onHelp)\}/g, "")
       .replace(" onSearch={() => setSearchOpen(true)}", "")
-      .replace("{screen}", '{state.screen.name === "inbox" && <InboxScreen />}')
-      .replace(/\n      <(?:CommandPalette|KeyboardHelp) [^\n]+ \/>/g, "")
+      .replace('<div className="relative flex min-h-full flex-col">', '<div className="relative flex min-h-full flex-col" data-review-id={state.screen.name === "review" ? state.screen.reviewId : undefined}>')
+      .replace("reviewId={state.screen.reviewId}", "reviewId={state.screen.reviewId} {...(decisionId === undefined ? {} : { decisionId })}")
+      .replace("<DecisionsScreen />", "<DecisionsScreen onOpenReview={openArchivedReview} />")
+      .replace(/\n      <KeyboardHelp [^\n]+ \/>/g, "")
       .replace(/\n      <Button variant="ghost"[\s\S]+?(?=\n    <\/SidebarFooter>)/, "")
       .replace("\n    </SidebarFooter>", "\n      <EnableNotifications />\n    </SidebarFooter>")
     const referenceFile = ts.createSourceFile(path, reference, ts.ScriptTarget.Latest)
     const appFile = ts.createSourceFile(path, appText, ts.ScriptTarget.Latest)
+    if (path === "src/App.tsx") {
+      expect(screenSelection(appFile, printer), `${path} screen selection`).toEqual(screenSelection(referenceFile, printer))
+    }
     expect(registryImports(appFile, []), `${path} registry imports`).toEqual(registryImports(referenceFile, omitted))
     for (const name of names) {
       expect(printer.printNode(ts.EmitHint.Expression, returnedJsx(appFile, name), appFile), `${path} ${name}`)

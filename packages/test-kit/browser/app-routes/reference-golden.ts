@@ -39,7 +39,7 @@ const SubmissionSample = Schema.Struct({
   issueKey: Schema.optionalKey(Schema.String),
   sessionId: Schema.optionalKey(Schema.String),
 })
-export const ReferenceGolden = Schema.Struct({
+const ReferenceGolden = Schema.Struct({
   recordedWith: Schema.String,
   viewport: Viewport,
   shell: Schema.Struct({

@@ -2,15 +2,13 @@ import { expect, type BrowserContext, type Page, type TestInfo } from "@playwrig
 import { postDecision, submitSample, uploadReview } from "./api.ts"
 import { acceptOption, png, singleItem, textItem } from "./fixtures.ts"
 import { deskTest } from "./harness.ts"
-import { readPreview, readRow } from "../inbox/read.ts"
+import { LIST_SELECTOR, readPreview, readRow, readSelectedId } from "../inbox/read.ts"
 import {
   expectScreen,
-  INBOX_SECTION,
   readActiveMenuLabels,
   readColumnLabels,
   readDecisionRows,
   readMenuLabels,
-  readSelected,
   waitForInboxRows,
 } from "./reads.ts"
 import { loadReferenceGolden, type ReferenceGolden } from "./reference-golden.ts"
@@ -126,15 +124,15 @@ test("reference: checks the shell, inbox J preview, decisions and submissions la
     await openReferencePage(page, `${deskUrl}/`, golden)
     await expectShell(page, golden, "inbox")
     await waitForInboxRows(page, waitingIds)
-    await expect.poll(() => readSelected(page)).toBe(waitingIds[0])
+    await expect.poll(() => readSelectedId(page)).toBe(waitingIds[0])
     await page.keyboard.press("j")
-    await expect.poll(() => readSelected(page)).toBe(waitingIds[1])
-    expect(waitingIds.indexOf(await readSelected(page) ?? "")).toBe(golden.inbox.selectedIndexAfterJ)
+    await expect.poll(() => readSelectedId(page)).toBe(waitingIds[1])
+    expect(waitingIds.indexOf(await readSelectedId(page) ?? "")).toBe(golden.inbox.selectedIndexAfterJ)
     const selectedRow = await readRow(page, waitingIds[1] ?? "")
     expect({ title: selectedRow.title, question: selectedRow.question }).toEqual(golden.inbox.selectedAfterJ)
     const preview = await readPreview(page)
     expect({ title: preview.title, question: preview.question }).toEqual(golden.inbox.preview)
-    const listBox = await page.locator(INBOX_SECTION).boundingBox()
+    const listBox = await page.locator(LIST_SELECTOR).boundingBox()
     const previewBox = await page.locator('section[aria-label="Előnézet"]').boundingBox()
     expect(listBox).not.toBeNull()
     expect(previewBox).not.toBeNull()

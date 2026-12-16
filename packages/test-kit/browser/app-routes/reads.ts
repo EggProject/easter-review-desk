@@ -5,19 +5,13 @@ import { expect, type Browser, type BrowserContext, type Locator, type Page } fr
 import { readBreadcrumbPage, readRowIds, readSelectedId } from "../inbox/read.ts"
 import { decodeSavedDecision, type SavedDecision } from "./api.ts"
 
-export const evidenceFolder = fileURLToPath(
+const evidenceFolder = fileURLToPath(
   new URL("../../../../docs/evidence/issue-44/", import.meta.url)
 )
 
-export const INBOX_SECTION = 'section[aria-label="Várakozók"]'
-
-export async function readScreen(page: Page): Promise<string> {
-  return readBreadcrumbPage(page)
-}
-
 export async function expectScreen(page: Page, title: string): Promise<void> {
   await page.locator('header [data-slot="breadcrumb-page"]').waitFor({ state: "visible" })
-  await expect.poll(async () => readScreen(page)).toBe(title)
+  await expect.poll(async () => readBreadcrumbPage(page)).toBe(title)
 }
 
 export async function readActiveMenuLabels(page: Page): Promise<string[]> {
@@ -47,7 +41,7 @@ export async function readColumnLabels(page: Page): Promise<string[]> {
   })
 }
 
-export interface DecisionRow {
+interface DecisionRow {
   readonly id: string
   readonly outcome: string
   readonly option: string
@@ -91,21 +85,8 @@ export async function clickMenuLabel(page: Page, label: string): Promise<void> {
   await page.locator('[data-sidebar="menu-button"]').filter({ hasText: label }).first().click()
 }
 
-export async function openDecisions(page: Page): Promise<void> {
-  await clickMenuLabel(page, "Döntések")
-  await expectScreen(page, "Döntések")
-}
-
-export async function readTextPaneText(page: Page, testId: string): Promise<string> {
-  return page.getByTestId(testId).innerText()
-}
-
-export async function readIframeText(page: Page, title: string): Promise<string> {
-  const frame = page.frameLocator(`iframe[title="${title}"]`)
-  return frame.locator("body").innerText()
-}
-
-export async function expectCleanViewer(page: Page, title: string): Promise<void> {
+export async function expectCleanViewer(page: Page, title: string, reviewId: string): Promise<void> {
+  await expect(page.locator("[data-review-id]")).toHaveAttribute("data-review-id", reviewId)
   await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible()
   for (const placeholder of [
     "Ez a tétel nem található",
@@ -138,10 +119,6 @@ export async function openDeskPage(page: Page, url: string): Promise<void> {
 
 export async function waitForInboxRows(page: Page, ids: readonly string[]): Promise<void> {
   await expect.poll(async () => readRowIds(page)).toEqual([...ids])
-}
-
-export async function readSelected(page: Page): Promise<string | undefined> {
-  return readSelectedId(page)
 }
 
 export async function openReviewFromInbox(page: Page, reviewId: string): Promise<void> {
