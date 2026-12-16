@@ -35,10 +35,13 @@ export async function uploadMetadata(input: ReviewSendInput, sessionId: string, 
     })) }
     case "html": {
       const { panes: [first, second], flavor, widths } = input.html
-      const { label, folder, entry } = first
+      if (first.id === second?.id) throw new Error(`Duplicate HTML pane id: ${first.id}`)
+      const [a, b] = first.id === "a" ? [first, second] : [second, first]
+      if (a === undefined) throw new Error("HTML pane b requires pane a.")
+      const { label, folder, entry } = a
       return { ...meta, html: { flavor, widths, states: [
         { label, folder, entry },
-        ...(second === undefined ? [] : [{ label: second.label, folder: second.folder, entry: second.entry }]),
+        ...(b === undefined ? [] : [{ label: b.label, folder: b.folder, entry: b.entry }]),
       ] } }
     }
     default: return meta

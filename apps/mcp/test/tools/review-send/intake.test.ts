@@ -2,13 +2,17 @@ import { join } from "node:path"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Clock, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
+import { TestClock } from "effect/testing"
+import { arrivalDeadlineMs } from "../../../../server/src/events/arrival.ts"
+import { IntakeDelivery } from "../../../../server/src/reviews/intake/delivery.ts"
 import { openEventHttp } from "../../../../server/test/events/http.ts"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
 import { hash, picture, readMedia } from "../../../../server/test/reviews/intake/assets.ts"
 import { form, json, textItem, upload } from "../../../../server/test/reviews/intake/requests.ts"
 import { readState } from "../../../../server/test/reviews/intake/state.ts"
+import { pairManifest } from "./pair-manifest.ts"
 import { archive, pair, question, sample, text, widthWarning } from "./samples.ts"
 import { callSend, decodeSend, listTools, withSendWire } from "./wire.ts"
 
@@ -17,6 +21,16 @@ const decodeSnapshot = Schema.decodeUnknownSync(SnapshotResponse)
 const decodeTools = Schema.decodeUnknownSync(Schema.Struct({
   tools: Schema.Tuple([Schema.Struct({ name: Schema.String, description: Schema.String })]),
 }))
+const openSendHttp = Effect.gen(function* () {
+  const clock = yield* TestClock.make()
+  return yield* openEventHttp.pipe(
+    Effect.provideService(Clock.Clock, clock),
+    Effect.provideService(IntakeDelivery, {
+      // These stdio tests have no browser to report an outcome after commit.
+      deliver: () => clock.adjust(arrivalDeadlineMs).pipe(Effect.as("window")),
+    }),
+  )
+})
 const send = (address: string, folder: string, input: Readonly<Record<string, unknown>>) => Effect.promise(async () => {
   let result: unknown
   await withSendWire(address, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
@@ -27,7 +41,7 @@ const send = (address: string, folder: string, input: Readonly<Record<string, un
 
 it.live("sends a media-only ten-picture ZIP and returns only the previous decision matching both issue and page", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const web = yield* openEventHttp
+    const web = yield* openSendHttp
     const sql = yield* SqlClient.SqlClient
     const { input, files } = yield* Effect.promise(() => pair(folder))
     for (const [id, issueKey, page] of [
@@ -44,7 +58,12 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
       `
     }
     const options = [{ id: "plain", label: "Marad", description: "A gomb marad a helyén.", recommended: true }]
-    const markers = [{ n: 1, note: "Itt nézd a gombot.", sideId: "a", width: 390, x: 0, y: 0.25, w: 1, h: 0.5 }]
+    const region = { x: 0, y: 0.25, w: 1, h: 0.5 }
+    const markers = [
+      { ...region, n: 3, note: "Itt nézd a gombot.", sideId: "a", width: 390 },
+      { ...region, n: 7, note: "Itt nézd az árat.", sideId: "b", width: 480 },
+      { ...region, n: 5, note: "Itt nézd a címet.", sideId: "a", width: 1280 },
+    ]
     const result = yield* send(web.url, folder, { ...input, options, markers })
     expect(result.id).not.toBe("")
     expect(result.round).toBe(1)
@@ -61,19 +80,78 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
     const snapshot = decodeSnapshot(yield* json(yield* web.request(`/api/reviews/${result.id}`)))
     expect(snapshot).toMatchObject({ options, markers, issueKey: input.issue, page: input.page })
     expect(state.media.files).toHaveLength(10)
-    expect(state.sides).toStrictEqual(input.sides.map(({ id, label, shots }) => ({
-      id, label, images: shots.map(({ src, ...shot }) => ({ path: src, ...shot })),
+    expect(state.sides).toStrictEqual(pairManifest.map(({ id, label, images }) => ({
+      id, label, images: images.map(({ path, width, commit }) => ({ path, width, commit })),
     })))
-    for (const { name, bytes } of files) {
-      const saved = yield* readMedia(folder, state.media.files, name)
-      expect(saved.hash).toBe(hash(bytes))
-      expect(saved.bytes).toEqual(Buffer.from(bytes))
+    for (const { path, sha256 } of pairManifest.flatMap(({ images }) => [...images])) {
+      const fixture = files.find(({ name }) => name === path)
+      if (fixture === undefined) throw new Error(`Missing fixture for ${path}`)
+      const saved = yield* readMedia(folder, state.media.files, path)
+      expect(saved.hash).toBe(sha256)
+      expect(hash(saved.bytes)).toBe(sha256)
+      expect(saved.bytes).toEqual(Buffer.from(fixture.bytes))
     }
+  })))
+
+it.live("keeps reversed HTML panes and their marks associated by id through stdio", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const web = yield* openSendHttp
+    const path = join(folder, "panes.zip")
+    const current = new TextEncoder().encode('<!doctype html><button id="current">Current</button>')
+    const next = new TextEncoder().encode('<!doctype html><button id="next">Next</button>')
+    yield* Effect.promise(() => archive(path, [
+      { name: "current/index.html", bytes: current }, { name: "next/start.html", bytes: next },
+    ]))
+    const a = { id: "a", label: "Current", folder: "current", entry: "index.html" }
+    const b = { id: "b", label: "Next", folder: "next", entry: "start.html" }
+    const markers = [
+      { n: 7, note: "Review next button.", sideId: "b", width: 320, anchor: { selector: "#next" } },
+      { n: 3, note: "Review current button.", sideId: "a", width: 320, anchor: { selector: "#current" } },
+    ]
+    const saved = yield* send(web.url, folder, {
+      ...sample("two HTML states"), upload: path, html: { flavor: "prototype", widths: [320], panes: [b, a] }, markers,
+    })
+    const state = yield* readState(saved.id)
+    const currentMedia = yield* readMedia(folder, state.media.files, "current/index.html")
+    const nextMedia = yield* readMedia(folder, state.media.files, "next/start.html")
+    expect(currentMedia.bytes).toEqual(Buffer.from(current))
+    expect(nextMedia.bytes).toEqual(Buffer.from(next))
+    const snapshot = decodeSnapshot(yield* json(yield* web.request(`/api/reviews/${saved.id}`)))
+    expect(snapshot).toMatchObject({
+      markers,
+      panes: [
+        { id: "a", label: "Current", bundle: { entry: "index.html", files: { "index.html": `/api/media/${encodeURIComponent(currentMedia.name)}` } } },
+        { id: "b", label: "Next", bundle: { entry: "start.html", files: { "start.html": `/api/media/${encodeURIComponent(nextMedia.name)}` } } },
+      ],
+    })
+  })))
+
+it.live("rejects duplicate HTML pane ids and a lone pane b without creating an item", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const web = yield* openEventHttp
+    const sql = yield* SqlClient.SqlClient
+    const path = join(folder, "pane.zip")
+    yield* Effect.promise(() => archive(path, [
+      { name: "current/index.html", bytes: new TextEncoder().encode("<!doctype html><title>Current</title>") },
+    ]))
+    const pane = { id: "b", label: "Current", folder: "current", entry: "index.html" }
+    yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+      for (const [panes, message] of [
+        [[pane, pane], "Duplicate HTML pane id: b"],
+        [[pane], "HTML pane b requires pane a."],
+      ] as const) {
+        const result = await callSend(wire, {
+          ...sample("one HTML state"), upload: path, markers: [], html: { flavor: "mockup", widths: [320], panes },
+        })
+        expect(decodeError(result).content[0].text).toBe(message)
+      }
+    }))
+    expect(yield* sql`SELECT id FROM review_identity`).toEqual([])
   })))
 
 it.live("persists supplied options and marks and reports the separate 320 versus 400 width warning", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const web = yield* openEventHttp
+    const web = yield* openSendHttp
     const { input } = yield* Effect.promise(() => pair(folder, true))
     const options = [{ id: "plain", label: "Marad", description: "A gomb marad a helyén.", recommended: true }]
     const saved = yield* send(web.url, folder, { ...input, options })
@@ -90,7 +168,7 @@ it.live("persists supplied options and marks and reports the separate 320 versus
 
 it.live("saves two text versions through stdio without an upload and lists the public upload rules", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const web = yield* openEventHttp
+    const web = yield* openSendHttp
     const saved = yield* Effect.promise(async () => {
       let payload: unknown
       await withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
@@ -109,7 +187,7 @@ it.live("saves two text versions through stdio without an upload and lists the p
 
 it.live("uploads an unchanged two-megabyte single PNG from outside the project", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const web = yield* openEventHttp
+    const web = yield* openSendHttp
     const path = join(folder, "outside.png")
     const png = yield* picture(390, 85)
     const bytes = Buffer.alloc(2_000_000)
@@ -142,7 +220,7 @@ it.live("returns the failed local read and real ZIP rejection without creating a
 
 it.live("stores exact variant sentences and recommendations with one picture or HTML bundle and the current member", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const web = yield* openEventHttp
+    const web = yield* openSendHttp
     const input = sample("mixed picture and HTML options")
     const pictured = sample("picture options and archive current")
     if (input.kind !== "variants" || pictured.kind !== "variants" || pictured.current === undefined) {
@@ -176,7 +254,7 @@ it.live("stores exact variant sentences and recommendations with one picture or 
 
 it.live("reads the exact video bytes from the declared src archive member", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const web = yield* openEventHttp
+    const web = yield* openSendHttp
     const input = sample("video archive member")
     const src = "recordings/clip.mp4"
     const bytes = yield* Effect.promise(() =>
