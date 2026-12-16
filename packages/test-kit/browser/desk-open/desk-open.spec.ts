@@ -85,6 +85,12 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await expect(prompt).toBeHidden()
     await picture(page, "desk-open-inbox.png")
 
+    const mismatchedAddress = new URL("/?different-project", deskUrl).href
+    expect(await callDesk(deskUrl, profile, executable, "second", { screen: "decisions" }, mismatchedAddress)).toEqual({
+      isError: true,
+      content: [{ type: "text", text: `ServerUnreachable: A szerver nem érhető el. Ok: No HTTP fixture for ${mismatchedAddress}` }],
+    })
+
     async function requestRedirect(input: DeskOpenInput, label: string) {
       await otherPage.bringToFront()
       await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false)

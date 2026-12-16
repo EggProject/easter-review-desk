@@ -3,12 +3,12 @@ import type { DeskOpenInput, DeskOpenResult } from "@easter-review-desk-mcp/cont
 import { checkServerAddress, type ServerRequest } from "../../config/server.ts"
 import { openDeskWindow } from "../../window/control/open.ts"
 import { windowError, type WindowOptions } from "../../window/control/protocol.ts"
+import { requestServer } from "../review-get/server.ts"
 
 const endpoint = EventsGroup.endpoints.requestRedirect
-export const redirectPath = endpoint.path
 
 export async function deskOpen(
-  options: WindowOptions, input: DeskOpenInput, request: ServerRequest, open = openDeskWindow,
+  options: WindowOptions, input: DeskOpenInput, request?: ServerRequest, open = openDeskWindow,
 ) {
   const invalidAddress = checkServerAddress(options.address)
   if (invalidAddress) return invalidAddress
@@ -18,11 +18,11 @@ export async function deskOpen(
   const window = await open({ ...options, address: address.href })
   if (typeof window === "object") return window
   if (window === "focused") {
-    const response = await request({
+    const response = await requestServer(endpoint.path, {
       method: endpoint.method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
-    })
+    }, request ?? ["--server", options.address])
     if (!(response instanceof Response)) return response
     await response.body?.cancel()
     if (response.status === 404 && "review_id" in input) return windowError(`${input.review_id}: a tétel nem található.`)

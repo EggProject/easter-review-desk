@@ -11,18 +11,19 @@ const meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_M
 
 export async function callDesk(
   address: string, profile: string, executable: string, session: string, input: Record<string, unknown>,
+  serverAddress = address,
 ) {
   let answer: unknown
   const { stderr } = await runWireProcess({
     command: "bun",
-    args: [entry, "--server", address],
+    args: [entry, "--server", serverAddress],
     cwd: repo,
     env: {
       ...process.env,
       CLAUDE_CODE_SESSION_ID: session,
       STDIO_FEATURE_MODULE: feature,
       STDIO_PROJECT_ADDRESS: address,
-      STDIO_FIXTURE_ADDRESS: address,
+      STDIO_FIXTURE_ADDRESS: new URL("/api/events/redirect", address).href,
       DESK_PROFILE: profile,
       DESK_EXTENSION_PATH: extension,
       CHROME_PATH: executable,
