@@ -40,7 +40,7 @@ export const nextMarkNumber = Effect.fnUntraced(function* (reviewId: string) {
   const [row] = yield* sql`
     SELECT MAX(
       COALESCE((SELECT MAX(n) FROM review_mark WHERE review_id = ${reviewId}), 0),
-      COALESCE((SELECT MAX(COALESCE(marker.value ->> '$.n', CAST(marker.key AS INTEGER) + 1))
+      COALESCE((SELECT MAX(marker.value ->> '$.n')
         FROM review_intake, json_each(content, '$.markers') AS marker
         WHERE review_id = ${reviewId}), 0)
     ) + 1 AS n
@@ -54,7 +54,7 @@ export const hasMarkNumber = Effect.fnUntraced(function* (reviewId: string, n: n
     SELECT 1 FROM review_mark WHERE review_id = ${reviewId} AND n = ${n}
     UNION ALL
     SELECT 1 FROM review_intake, json_each(content, '$.markers') AS marker
-    WHERE review_id = ${reviewId} AND COALESCE(marker.value ->> '$.n', CAST(marker.key AS INTEGER) + 1) = ${n}
+    WHERE review_id = ${reviewId} AND marker.value ->> '$.n' = ${n}
     LIMIT 1
   `
   return rows.length !== 0

@@ -183,11 +183,7 @@ const UploadMetaBase = Schema.Struct({
   tags: Schema.Array(Schema.String),
   sides: Schema.optional(Schema.Array(UploadSide)),
   options: Schema.optional(Schema.Array(UploadOption)),
-  // Archived rounds from before numbered uploads have no stored number.
-  markers: Schema.optional(Schema.Array(Schema.Struct({
-    ...UploadMark.fields,
-    n: Schema.optionalKey(SubmittedMarkNumber),
-  }))),
+  markers: Schema.optional(Schema.Array(UploadMark)),
   before: Schema.optional(TextReview.fields.before),
   after: Schema.optional(TextReview.fields.after),
   frames: Schema.optional(Schema.Array(UploadFrame)),
@@ -209,26 +205,21 @@ const uploadMarkerIssues = (meta: typeof UploadMetaBase.Type): ReadonlyArray<Sch
   return issues
 }
 
-export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(uploadMarkerIssues))
-export type UploadMeta = typeof UploadMeta.Type
-
-const SubmittedUploadMeta = Schema.Struct({
-  ...UploadMetaBase.fields,
-  markers: Schema.optional(Schema.Array(UploadMark)),
-}).check(Schema.makeFilter(uploadMarkerIssues), Schema.makeFilter(({ markers }) => {
+export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(uploadMarkerIssues), Schema.makeFilter(({ markers }) => {
   const numbers = new Set<number>()
   for (const [index, { n }] of (markers ?? []).entries()) {
     if (numbers.has(n)) return { path: ["markers", index, "n"], issue: "A marker number must be unique within its round" }
     numbers.add(n)
   }
 }))
+export type UploadMeta = typeof UploadMeta.Type
 
 export const uploadNeedsZip = (meta: UploadMeta): boolean =>
   meta.kind === "html" || meta.html !== undefined || (meta.options ?? []).some(({ bundle }) => bundle !== undefined)
 
 export const UploadRequest = Schema.Struct({
   file: Schema.optional(Schema.Union([Multipart.SingleFileSchema, Schema.NonEmptyArray(Multipart.PersistedFileSchema)])),
-  meta: Schema.fromJsonString(SubmittedUploadMeta),
+  meta: Schema.fromJsonString(UploadMeta),
 }).check(
   Schema.makeFilter(({ meta, file }) =>
     meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },

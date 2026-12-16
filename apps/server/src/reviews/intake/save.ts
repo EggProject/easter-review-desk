@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { join } from "node:path"
-import { UploadMeta, type UploadRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Context, DateTime, Effect, Schema } from "effect"
 import type { Multipart } from "effect/http"
 import { SqlClient } from "effect/sql"
@@ -17,7 +17,7 @@ const encodeContent = Schema.encodeSync(Schema.fromJsonString(UploadMeta))
 const encodeMedia = Schema.encodeSync(RoundMedia)
 const decodeRound = Schema.decodeUnknownSync(Schema.Struct({ n: Schema.Int }))
 
-export const saveUpload = Effect.fnUntraced(function* (meta: UploadRequest["meta"], files: readonly Multipart.PersistedFile[]) {
+export const saveUpload = Effect.fnUntraced(function* (meta: UploadMeta, files: readonly Multipart.PersistedFile[]) {
   const folder = yield* IntakeFolder
   const sql = yield* SqlClient.SqlClient
   const finalizer = yield* MediaFinalizer

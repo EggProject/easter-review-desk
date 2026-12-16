@@ -14,11 +14,7 @@ const decodeRounds = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
 export type MarkRound = ReturnType<typeof decodeRounds>[number]
 
 export const agentMarks = ({ n: round, content }: MarkRound): readonly MarkerResponse[] =>
-  (content.markers ?? []).map((marker, index) => {
-    // Rounds saved before numbers were stored used array positions for their IDs.
-    const n = marker.n ?? index + 1
-    return { ...marker, id: `agent-${String(round)}-${String(n)}`, n }
-  })
+  (content.markers ?? []).map((marker) => ({ ...marker, id: `agent-${String(round)}-${String(marker.n)}` }))
 
 export const readMarkRounds = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient

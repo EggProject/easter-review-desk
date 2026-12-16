@@ -152,20 +152,24 @@ it.effect("rejects a non-text upload without a file", () => Effect.sync(() => {
   expect(failure(Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(samples.upload) }))).toContain('["file"]')
 }))
 
-it.effect("requires unique positive integer marker numbers on multipart uploads", () => Effect.sync(() => {
+it.effect("requires unique positive integer marker numbers on multipart uploads and stored metadata", () => Effect.sync(() => {
   const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
   const meta = { ...upload, kind: "text" }
   const marker = {
     author: "agent", note: "Check this word.", passage: { side: "before", start: 0, end: 4, quote: "This" },
     x: 0, y: 0, w: 0, h: 0,
   }
-  const decode = (numbers: readonly unknown[]) =>
-    Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify({ ...meta, markers: numbers.map((n) => ({ ...marker, n })) }) })
-  expect(Result.isSuccess(decode([1, Number.MAX_SAFE_INTEGER - 1]))).toBe(true)
-  for (const n of [undefined, 0, -1, 1.5, "7", Number.MAX_SAFE_INTEGER]) {
-    expect(failure(decode([n]))).toContain('["markers"][0]["n"]')
+  const withNumbers = (numbers: readonly unknown[]) => ({ ...meta, markers: numbers.map((n) => ({ ...marker, n })) })
+  for (const decode of [
+    (numbers: readonly unknown[]) => Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(withNumbers(numbers)) }),
+    (numbers: readonly unknown[]) => Schema.decodeUnknownResult(UploadMeta)(withNumbers(numbers)),
+  ]) {
+    expect(Result.isSuccess<unknown, Schema.SchemaError>(decode([1, Number.MAX_SAFE_INTEGER - 1]))).toBe(true)
+    for (const n of [undefined, 0, -1, 1.5, "7", Number.MAX_SAFE_INTEGER]) {
+      expect(failure(decode([n]))).toContain('["markers"][0]["n"]')
+    }
+    expect(failure(decode([7, 7]))).toContain('["markers"][1]["n"]')
   }
-  expect(failure(decode([7, 7]))).toContain('["markers"][1]["n"]')
 }))
 
 it.effect("rejects upload metadata without a session", () => Effect.sync(() => {
@@ -177,7 +181,8 @@ it.effect("accepts an HTML upload mark without a picture but requires one when s
   const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
   const mark = Schema.decodeUnknownSync(SaveMarkRequest)(samples.saveMark)
   const htmlMark = { ...mark, anchor: { selector: "#button", text: "Button" } }
-  expect(Schema.decodeUnknownSync(UploadMeta)({ ...upload, kind: "html", markers: [htmlMark] }).markers?.[0]?.anchor).toStrictEqual(htmlMark.anchor)
+  expect(Schema.decodeUnknownSync(UploadMeta)({ ...upload, kind: "html", markers: [{ ...htmlMark, n: 7 }] }).markers?.[0]?.anchor)
+    .toStrictEqual(htmlMark.anchor)
   expect(failure(Schema.decodeUnknownResult(SaveMarkRequest)({ ...htmlMark, kind: "html" }))).toContain('["picture"]')
 }))
 
@@ -210,7 +215,8 @@ it.effect("rejects a mark target that does not fit the item kind", () => Effect.
   expect(failure(Schema.decodeUnknownResult(SaveMarkRequest)({ ...mark, passage }))).toContain('["passage"]')
   expect(failure(Schema.decodeUnknownResult(SaveMarkRequest)({ ...mark, kind: "text" }))).toContain('["sideId"]')
   const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
-  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, markers: [{ ...mark, passage }] }))).toContain('["markers"][0]["passage"]')
+  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, markers: [{ ...mark, n: 7, passage }] })))
+    .toContain('["markers"][0]["passage"]')
 }))
 
 it.effect("validates the observed round, submitted numbers and complete optional regions", () => Effect.sync(() => {

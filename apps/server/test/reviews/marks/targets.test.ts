@@ -135,15 +135,3 @@ it.effect("uses actual uploaded numbers and assigns the owner one more than the 
       ...markers.map((marker) => ({ ...marker, id: `agent-1-${String(marker.n)}` })), saved,
     ])
   })))
-
-it.effect("preserves the published numbers of rounds saved before marker numbers were stored", () =>
-  inMarkStore((folder) => Effect.gen(function* () {
-    const request = yield* webMarks(folder)
-    const marker = asAgent(textMark, 7)
-    const { reviewId } = yield* upload(request, form({ ...textItem, markers: [marker] }), "legacy round fixture")
-    const sql = yield* SqlClient.SqlClient
-    yield* sql`UPDATE review_intake SET content = json_remove(content, '$.markers[0].n') WHERE review_id = ${reviewId}`
-    expect((yield* readFixtureState(reviewId)).markers).toStrictEqual([{ ...marker, id: "agent-1-1", n: 1 }])
-    expect(yield* hasMarkNumber(reviewId, 1)).toBe(true)
-    expect((yield* changeMark(request, "POST", `${reviewId}/markers`, textMark)).n).toBe(2)
-  })))
