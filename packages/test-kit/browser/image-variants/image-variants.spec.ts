@@ -1154,6 +1154,9 @@ test("takes a new mark from a refreshed review into the list and card while keep
   await expect(savedRow).toHaveCount(1)
 
   const addedNote = "Az új lapozónyíl a cím sorában áll."
+  const addedRow = markList(page)
+    .getByRole("listitem")
+    .filter({ hasText: addedNote })
   const response = await page.request.post(
     `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`,
     {
@@ -1173,11 +1176,9 @@ test("takes a new mark from a refreshed review into the list and card while keep
   )
   expect(response.ok()).toBe(true)
 
+  await expect(addedRow).toHaveCount(0)
   await refreshReview(page, 2)
 
-  const addedRow = markList(page)
-    .getByRole("listitem")
-    .filter({ hasText: addedNote })
   await expect(addedRow).toHaveCount(1)
   await expect(savedRow).toHaveCount(1)
   await expect(markList(page).getByRole("listitem")).toHaveCount(3)
@@ -1213,6 +1214,7 @@ test("keeps one row and one frame when a refreshed review delivers the saved mar
       page.getByRole("button", { name: "Mentés", exact: true }).click(),
     ])
     expect(response.ok()).toBe(true)
+    await expect(savedRow).toHaveCount(0)
     await refreshReview(page, 2)
     await expect(savedRow).toHaveCount(1)
   })
@@ -1263,6 +1265,8 @@ test("keeps a deleted variant mark gone when its late save answer arrives", asyn
     const frame = dialog(page).getByRole("button", {
       name: `${String(stored.n)}. jelölés, ${label}`,
     })
+    await expect(row).toHaveCount(0)
+    await expect(frame).toHaveCount(0)
     await refreshReview(page, 2)
     await expect(row).toHaveCount(1)
     await expect(frame).toHaveCount(1)
@@ -1301,8 +1305,25 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
   const reviewId = encodeURIComponent(await reviewIdOf(page))
   const stateUrl = `${baseUrl}/fixture/state/${reviewId}`
   const markersUrl = `${baseUrl}/api/reviews/${reviewId}/markers`
+  // Only a refresh should make this independent mark appear or disappear in the list.
+  const staleOnlyNote = "Csak a mentés előtti frissítésben látható jelölés."
+  const staleOnly = await page.request.post(markersUrl, {
+    data: {
+      kind: "variants",
+      author: "user",
+      optionId: "b",
+      x: 0.6,
+      y: 0.2,
+      w: 0.2,
+      h: 0.2,
+      note: staleOnlyNote,
+    },
+  })
+  expect(staleOnly.ok()).toBe(true)
+  const staleOnlyMarker = parseMarker(await staleOnly.json())
   const before = await storedState(page)
   const row = markList(page).getByRole("listitem").filter({ hasText: note })
+  const staleOnlyRow = markList(page).getByRole("listitem").filter({ hasText: staleOnlyNote })
   await withHeldResponse(page, stateUrl, "GET", async (received) => {
     const [stale] = await Promise.all([received, requestRefresh(page)])
     expect(stale.ok()).toBe(true)
@@ -1320,11 +1341,26 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
     expect(save.ok()).toBe(true)
     await expect(noteField(page)).toHaveCount(0)
     await expect(row).toHaveCount(1)
+    await expect(staleOnlyRow).toHaveCount(0)
   })
   await expect(fixture).toHaveAttribute("data-snapshot-count", "2")
+  await expect(staleOnlyRow).toHaveCount(1)
   await expect(row).toHaveCount(1)
 
-  await refreshReview(page, 3)
+  const removeStaleOnly = await page.request.delete(
+    `${markersUrl}/${encodeURIComponent(staleOnlyMarker.id)}`,
+    { headers: { "content-type": "application/json" } }
+  )
+  expect(removeStaleOnly.ok()).toBe(true)
+  const [fresh] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.url() === stateUrl && response.request().method() === "GET"
+    ),
+    refreshReview(page, 3),
+  ])
+  expect(fresh.ok()).toBe(true)
+  expect(parseState(await fresh.json()).markers.filter((mark) => mark.note === note)).toHaveLength(1)
+  await expect(staleOnlyRow).toHaveCount(0)
   await expect(row).toHaveCount(1)
   const saved = (await storedState(page)).markers.find((marker) => marker.note === note)
   if (saved === undefined) throw new Error("missing the saved mark")
