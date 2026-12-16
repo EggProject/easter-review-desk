@@ -69,7 +69,6 @@ test("searches the four fields and filters by exact outcome and issue IDs", asyn
 
   const issue = page.getByRole("combobox", { name: "Issue" })
   await issue.click()
-  await expect.poll(() => page.getByRole("option").allTextContents()).toContain("SHOP-101")
   await page.getByRole("option", { name: "SHOP-101", exact: true }).click()
   await expect(ids(page)).toHaveText(["D-0004", "D-0003", "D-0001"])
   await issue.click()
