@@ -175,7 +175,7 @@ function dependencies(entries: readonly string[]): Set<string> {
   return inputs
 }
 
-export function importedInputs(suite: string): string[] {
+export function importedInputs(suite: string, snapshotText?: string): string[] {
   const own = `${kit}browser/${suite}/`
   const tests = globSync(`${own}**/*`, { cwd: workspaceRoot })
     .filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/i.test(file))
@@ -185,7 +185,7 @@ export function importedInputs(suite: string): string[] {
     && !tests.some((file) => /\bnineKindFixtures\(/.test(readFileSync(join(workspaceRoot, file), "utf8")))) {
     inputs.delete(`${kit}fixtures/prototype/media/recording.mp4`)
   }
-  for (const asset of fixtureAssets(suite)) inputs.add(asset)
+  for (const asset of fixtureAssets(suite, snapshotText)) inputs.add(asset)
   if (inputs.has(`${own}provenance.ts`)) {
     // The provenance check compares copies of the components reachable from the web entry point.
     for (const path of dependencies([`${web}/src/main.tsx`])) {

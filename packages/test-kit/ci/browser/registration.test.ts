@@ -9,6 +9,7 @@ import { browserSuites } from "./suites.ts"
 
 const config = new URL("../../../../turbo.json", import.meta.url)
 const manifest = new URL("../../package.json", import.meta.url)
+const prototypeSnapshot = new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
 const root = fileURLToPath(new URL("../../../../", import.meta.url))
 const kit = fileURLToPath(new URL("../../", import.meta.url))
 const rootPrefix = "$TURBO_ROOT$/"
@@ -85,8 +86,8 @@ function inputsFor(definition: unknown): readonly string[] {
   return definition.inputs
 }
 
-function verifyInputs(suite: string, inputs: readonly string[]): void {
-  const expected = new Set(importedInputs(suite))
+function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: string): void {
+  const expected = new Set(importedInputs(suite, snapshotText))
   const shared = sharedInputs(suite)
   const missing = [...expected].filter((file) => !inputs.some((input) => matchesGlob(file, input)))
   const extra = inputs.filter((input) => !shared.includes(input)).flatMap((input) => {
@@ -110,6 +111,20 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
   expect(registrations).toHaveLength(48)
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
+  }
+}))
+
+it.effect("reports the missing and obsolete paths when a served fixture shot changes", () => Effect.sync(() => {
+  const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const original = readFileSync(prototypeSnapshot, "utf8")
+  const changed = original.replace('"/api/media/picture-15.svg"', '"/api/media/picture-51.svg"')
+  expect(changed).not.toBe(original)
+  for (const suite of ["app-shell", "chrome-app-launch", "image-pair"]) {
+    const task = registrations.find(([name]) => name === suite)
+    const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
+    expect(() => { verifyInputs(suite, inputs, changed) }).toThrow(new Error(
+      `${suite} inputs: missing [fixtures/prototype/media/picture-51.svg], extra [fixtures/prototype/media/picture-15.svg]`
+    ))
   }
 }))
 
