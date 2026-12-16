@@ -9,7 +9,7 @@ import { expectPicture, expectedCrop } from "../review-get/pictures.ts"
 import { completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
 import { correction, note, stimuli } from "./stimuli.ts"
-import { call, expectResult, poll, result, wire } from "./wire.ts"
+import { bundledWire, call, expectResult, poll, result } from "./wire.ts"
 
 const markNote = "Itt vágd."
 const sideMark = { kind: "single", author: "user", sideId: "a", width: 390, note: markNote, ...region }
@@ -24,11 +24,11 @@ function cropPath(body: unknown) {
   return mark.cropPath
 }
 
-// Starting a Bun server and two stdio sessions took up to 5.2 s under CPU load (issue 324).
 it.effect.each(["image", "batch"] as const)("returns the archived %s decision and original crop bytes across stdio processes", (kind) =>
   Effect.scoped(Effect.gen(function* () {
     const id = `r-${kind}`
     const folder = yield* tempFolder
+    const wire = yield* bundledWire
     const frames = [
       { id: "cart", page: "Kosár", image },
       { id: "checkout", page: "Fizetés", image: { ...image, path: "checkout.png" } },
@@ -95,4 +95,4 @@ it.effect.each(["image", "batch"] as const)("returns the archived %s decision an
         await checkPoll(await poll(rpc, task.taskId))
       })
     })
-  })), 11_000)
+  })))

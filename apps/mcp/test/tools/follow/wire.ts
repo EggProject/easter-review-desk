@@ -1,11 +1,10 @@
-import { fileURLToPath } from "node:url"
+import { bundleStdioFeature } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
-import { Predicate } from "effect"
+import { Effect, Predicate } from "effect"
 import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
-const entry = new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url)
 export const serverMeta = { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } }
 export const extensions = { "io.modelcontextprotocol/tasks": {} }
 
@@ -13,25 +12,26 @@ type RequestWire = Parameters<Parameters<typeof runWireProcess>[1]>[0]
 export type Response = Awaited<ReturnType<RequestWire>>
 type Request = (method: string, params: { _meta: ReturnType<typeof meta>; [key: string]: unknown }) => Promise<Response>
 
-export async function wire(address: string, folder: string, session: string, use: (rpc: Request) => Promise<void>) {
-  const { stderr } = await runWireProcess({
-    command: "bun",
-    args: ["run", fileURLToPath(entry), "--server", stdioProjectAddress],
-    cwd: import.meta.dirname,
-    env: {
-      PATH: process.env.PATH,
-      TMPDIR: folder,
-      CLAUDE_CODE_SESSION_ID: session,
-      STDIO_FEATURE_MODULE: new URL("./feature.ts", import.meta.url).href,
-      STDIO_PROJECT_ADDRESS: stdioProjectAddress,
-      STDIO_FIXTURE_ADDRESS: address,
-    },
-  }, async (request) => {
-    await use(async (method, { _meta, ...params }) =>
-      request(method, { ...params, _meta: { ..._meta, [CLIENT_INFO_META_KEY]: { name: session, version: "1.0.0" } } }))
+export const bundledWire = Effect.map(bundleStdioFeature(new URL("./feature.ts", import.meta.url)),
+  ({ entryPath, featurePath }) => async (address: string, folder: string, session: string, use: (rpc: Request) => Promise<void>) => {
+    const { stderr } = await runWireProcess({
+      command: "bun",
+      args: ["run", entryPath, "--server", stdioProjectAddress],
+      cwd: import.meta.dirname,
+      env: {
+        PATH: process.env.PATH,
+        TMPDIR: folder,
+        CLAUDE_CODE_SESSION_ID: session,
+        STDIO_FEATURE_MODULE: featurePath,
+        STDIO_PROJECT_ADDRESS: stdioProjectAddress,
+        STDIO_FIXTURE_ADDRESS: address,
+      },
+    }, async (request) => {
+      await use(async (method, { _meta, ...params }) =>
+        request(method, { ...params, _meta: { ..._meta, [CLIENT_INFO_META_KEY]: { name: session, version: "1.0.0" } } }))
+    })
+    expect(stderr).toBe("")
   })
-  expect(stderr).toBe("")
-}
 
 export function meta(capable = true) {
   return { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: capable ? { extensions } : {} }

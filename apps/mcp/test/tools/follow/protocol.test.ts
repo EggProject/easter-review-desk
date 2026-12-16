@@ -5,12 +5,13 @@ import { rows } from "../../../../server/test/tasks/database.ts"
 import { cancelled, completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
 import { answer, question, stimuli, waiting } from "./stimuli.ts"
-import { call, cancel, expectResult, extensions, meta, poll, result, wire } from "./wire.ts"
+import { bundledWire, call, cancel, expectResult, extensions, meta, poll, result } from "./wire.ts"
 
 it.effect("discovers Tasks, switches capability per request and polls a durable task immediately", () =>
   Effect.scoped(Effect.gen(function* () {
     const id = "r-protocol"
     const folder = yield* tempFolder
+    const wire = yield* bundledWire
     const address = yield* startServer(folder, id)
     yield* Effect.promise(async () => {
       await stimuli(address, id).text(0)
@@ -40,6 +41,7 @@ it.effect("returns one durable live task for concurrent follows", () =>
   Effect.scoped(Effect.gen(function* () {
     const id = "r-live"
     const folder = yield* tempFolder
+    const wire = yield* bundledWire
     const address = yield* startServer(folder, id)
     yield* Effect.promise(async () => {
       await stimuli(address, id).text(0)
@@ -56,6 +58,7 @@ it.effect("returns one durable live task for concurrent follows", () =>
 it.effect("acknowledges cancelling a completed and an already cancelled task without changing them", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
+    const wire = yield* bundledWire
     const completedId = "r-settled-completed"
     const cancelledId = "r-settled-cancelled"
     const address = yield* startServer(folder, completedId, cancelledId)
@@ -85,6 +88,7 @@ it.effect("completes withdrawal and returns the withdrawn status immediately on 
   Effect.scoped(Effect.gen(function* () {
     const id = "r-withdraw"
     const folder = yield* tempFolder
+    const wire = yield* bundledWire
     const address = yield* startServer(folder, id)
     yield* Effect.promise(async () => {
       const fixture = stimuli(address, id)
