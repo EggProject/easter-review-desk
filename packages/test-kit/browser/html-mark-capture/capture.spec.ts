@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { openReview, test, zoomTab } from "./fixture.ts"
-import { hash, pixelSamples, previewBytes, publishedPictureSize, recordPicture } from "./pictures.ts"
+import { captureReference, hash, pixelSamples, previewBytes, publishedPictureSize, recordPicture } from "./pictures.ts"
 import { expectCartPicture } from "../ci-browser-smoke/picture.ts"
 
 test.setTimeout(90000)
@@ -51,10 +51,10 @@ async function frameReference(iframe: Locator) {
   await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "hidden" })
   try {
     const { x, y, width, height } = await visibleBox(iframe)
-    return await iframe.page().screenshot({ scale: "css", clip: {
+    return await captureReference(iframe.page(), {
       x: Math.round(x), y: Math.round(y),
       width: Math.round(x + width) - Math.round(x), height: Math.round(y + height) - Math.round(y),
-    } })
+    })
   } finally {
     await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "" })
   }
@@ -149,7 +149,7 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   const listBox = await box(list)
   await row.click()
   const before = await previewBytes(preview(page))
-  await expectCartPicture(before, reference, info)
+  await expectCartPicture(before, await reference(), info)
   await expect(note(page)).toHaveValue("")
   expect(await requests(page)).toBe(1)
   await expectSelection(page, iframeBox, rowBox)
@@ -235,7 +235,7 @@ test("captures the second live cart pane and reopens its stored crop after reloa
   const targetBox = await box(target)
   await target.click()
   const before = await previewBytes(preview(page))
-  await expectCartPicture(before, reference, info)
+  await expectCartPicture(before, await reference(), info)
   await expectSelection(page, frameBox, targetBox)
   await expect(b.contentFrame().locator("#row-apron [data-quantity]")).toHaveText("1")
   await recordPicture(page, "html-two-pane-capture.png")
@@ -309,7 +309,7 @@ test("drags only the selected part of the summary and saves a picture from the e
   await page.mouse.move(x + 120, y + 22, { steps: 6 })
   await page.mouse.up()
   const bytes = await previewBytes(preview(page))
-  await expectCartPicture(bytes, reference, info)
+  await expectCartPicture(bytes, await reference(), info)
   const [offsetX, offsetY, selectedWidth, selectedHeight] = await selection(page)
   const cropSize = await preview(page).evaluate((element) => {
     if (!(element instanceof HTMLImageElement)) throw new Error("Missing variant crop")
@@ -502,7 +502,7 @@ for (const [target, background] of [
     ] as const
     await element.click()
     const before = await previewBytes(preview(page))
-    const referencePixels = await pixelSamples(page, expected, points)
+    const referencePixels = await pixelSamples(page, await expected(), points)
     const [inside, bottomEdge, below, rightEdge, beside] = await pixelSamples(page, before, points)
     expect([inside, bottomEdge, below, rightEdge, beside]).toEqual(referencePixels)
     expect(inside).toEqual(background)
