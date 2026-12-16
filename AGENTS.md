@@ -94,6 +94,10 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - `REVIEW.md` tells a reviewer what to check in a pull request and when an issue may be closed.
 - A rule lives in one of the two files, and the other links to it.
 
+## React skills
+
+> **Warning:** using the React skills installed from `vercel-labs/agent-skills` under `.agents/skills/` (linked under `.claude/skills/`) is mandatory. Every agent uses them whenever its work touches React code or the user interface: the main session, every subagent and every Codex run.
+
 ## shadcn
 
 The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
