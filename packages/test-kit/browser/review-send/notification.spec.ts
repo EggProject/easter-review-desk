@@ -78,9 +78,12 @@ for (const { status, reason } of cases) {
       }
       const saved = await call
       const notified = status === "granted"
-      const outcome = await readArrivalOutcome(deskUrl, saved.id)
+      const [outcome, reviews] = await Promise.all([
+        readArrivalOutcome(deskUrl, saved.id),
+        readDeskReviews(deskUrl),
+      ])
       expect(outcome).toEqual({ reviewId: saved.id, status, notified, ...(notified ? {} : { reason }) })
-      const savedItem = (await readDeskReviews(deskUrl)).find(({ id }) => id === saved.id)
+      const savedItem = reviews.find(({ id }) => id === saved.id)
       expect(savedItem).toMatchObject({ title: arrivalTitle, status: "waiting-user" })
       expect(saved).toMatchObject({ round: 1, delivery: notified ? "notified" : "neither", warnings: notified ? [] : [reason] })
       expect(await report).toEqual(status === "disconnected" ? undefined : {
