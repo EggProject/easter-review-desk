@@ -51,5 +51,5 @@ export async function beginReview(page: Page, desk: Parameters<typeof openReview
     await expectUnchanged()
   }
 
-  return { row, root, note, form, picture, expectOverlays, expectUnchanged, expectFailure }
+  return { row, root, note, form, picture, before, expectOverlays, expectUnchanged, expectFailure }
 }

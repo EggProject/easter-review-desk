@@ -1,10 +1,11 @@
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
+import { previewBytes } from "../html-mark-capture/pictures.ts"
 import { traceCapture, traceClicks } from "./capture-trace.ts"
 import { activateOtherTabDuringCapture, askChromeToCaptureMissingWindow, changeCaptureAddress } from "./chrome-faults.ts"
 import { beginReview } from "./failure-fixture.ts"
-import { test, viewport } from "./fixture.ts"
+import { savedMarkers, test, viewport } from "./fixture.ts"
 import { holdCaptureReply, releaseCaptureReply, waitForHeldCapture } from "./held-capture.ts"
 
 test.setTimeout(90000)
@@ -56,7 +57,7 @@ test("times out after 3000 ms, drops the late picture, and crops a new picture w
   await review.expectUnchanged()
 })
 
-test("reports a refused address after the extension handshake succeeded", async ({ chromePage: page, desk }) => {
+test("writes nothing for a refused capture and saves the next row with its picture without reloading", async ({ chromePage: page, desk }) => {
   const review = await beginReview(page, desk)
   await traceCapture(page)
   await changeCaptureAddress(page, desk.htmlOrigin)
@@ -65,6 +66,32 @@ test("reports a refused address after the extension handshake succeeded", async 
   expect(await page.evaluate(() => window.captureReplies)).toEqual([
     expect.objectContaining({ kind: "refused" }),
   ])
+
+  await changeCaptureAddress(page, desk.origin)
+  await review.root.locator("#row-apron").click()
+  const preview = await previewBytes(review.picture)
+  const note = "Ellenőrizd a kötény árát"
+  await review.note.fill(note)
+  await review.form.getByRole("button", { name: "Mentés", exact: true }).click()
+  await expect(review.form).toHaveCount(0)
+
+  const { requests, replies } = await page.evaluate(() => ({
+    requests: window.captureRequests, replies: window.captureReplies,
+  }))
+  expect(requests).toHaveLength(2)
+  expect(replies).toEqual([
+    expect.objectContaining({ id: requests[0]?.id, kind: "refused" }),
+    expect.objectContaining({ id: requests[1]?.id, kind: "captured" }),
+  ])
+  const saved = await savedMarkers(page, desk.ids.scroll)
+  expect(saved).toHaveLength(review.before.length + 1)
+  expect(saved.slice(0, -1)).toEqual(review.before)
+  const mark = saved.at(-1)
+  expect(mark?.note).toBe(note)
+  if (!mark?.picture) throw new Error("Missing saved picture")
+  const picture = await page.request.get(new URL(mark.picture.src, desk.origin).href)
+  expect(picture.ok()).toBe(true)
+  expect(await picture.body()).toEqual(preview)
 })
 
 test("reports zero visible frame area at capture time", async ({ chromePage: page, desk }) => {
