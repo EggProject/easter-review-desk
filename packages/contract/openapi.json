@@ -1629,6 +1629,109 @@
         ]
       }
     },
+    "/api/events/arrival/{reviewId}": {
+      "get": {
+        "operationId": "events.getArrivalOutcome",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "notified": {
+                          "enum": [
+                            true
+                          ],
+                          "type": "boolean"
+                        },
+                        "reviewId": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "granted"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reviewId",
+                        "notified",
+                        "status"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "notified": {
+                          "enum": [
+                            false
+                          ],
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "reviewId": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "denied",
+                            "not-requested",
+                            "insecure-or-unsupported",
+                            "disconnected",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reviewId",
+                        "notified",
+                        "status",
+                        "reason"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewNotFoundEncoded"
+                }
+              }
+            },
+            "description": "ReviewNotFound"
+          }
+        },
+        "security": [],
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/events/redirect": {
       "post": {
         "operationId": "events.requestRedirect",

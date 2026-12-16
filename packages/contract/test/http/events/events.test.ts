@@ -4,6 +4,7 @@ import { HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api"
 import { expect } from "vitest"
 import { ArrivalResult } from "../../../src/http/tasks/results.ts"
+import { ArrivalOutcome } from "../../../src/http/events/arrival.ts"
 import { LiveEvent, RedirectTarget } from "../../../src/http/events/events.ts"
 import { EventsGroup } from "../../../src/http/events/group.ts"
 import samples from "../tasks/samples.json"
@@ -26,6 +27,9 @@ it.effect("streams the snapshot and saved change through typed HTTP", () => {
   const handlers = HttpApiBuilder.group(api, "events", (group) => group
     .handle("stream", () => Effect.succeed(Stream.fromIterable(events)))
     .handle("reportArrival", ({ payload }) => Effect.sync(() => { reports.push(payload) }))
+    .handle("getArrivalOutcome", ({ params }) => Effect.succeed({
+      reviewId: params.reviewId, notified: true, status: "granted",
+    }))
     .handle("requestRedirect", ({ payload }) => Effect.sync(() => { redirects.push(payload) })))
   return Effect.gen(function*() {
     const client = yield* HttpApiTest.groups(api, ["events"])
@@ -39,6 +43,8 @@ it.effect("streams the snapshot and saved change through typed HTTP", () => {
       expect(body).toBeUndefined()
     }
     expect(reports).toStrictEqual(outcomes)
+    expect(yield* client.events.getArrivalOutcome({ params: { reviewId: "review-arrival" } }))
+      .toStrictEqual({ reviewId: "review-arrival", notified: true, status: "granted" })
     const targets = [{ review_id: "r-123" }, { screen: "decisions" }] as const
     for (const payload of targets) {
       const [body, response] = yield* client.events.requestRedirect({ payload, responseMode: "decoded-and-response" })
@@ -47,6 +53,13 @@ it.effect("streams the snapshot and saved change through typed HTTP", () => {
     }
     expect(redirects).toStrictEqual(targets)
   }).pipe(Effect.provide(Layer.mergeAll(handlers, HttpServer.layerServices)))
+})
+
+it("rejects unknown notification statuses and a granted outcome without delivery", () => {
+  const decode = Schema.decodeUnknownResult(ArrivalOutcome)
+  for (const status of ["unknown", "granted"]) {
+    expect(Result.isFailure(decode({ reviewId: "review-arrival", status, notified: false, reason: "Denied" }))).toBe(true)
+  }
 })
 
 it.effect("rejects redirect events with a missing title, an unknown screen, or multiple targets", () => Effect.sync(() => {

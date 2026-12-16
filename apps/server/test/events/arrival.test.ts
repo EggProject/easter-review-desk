@@ -11,21 +11,31 @@ it.effect("matches the review-arrival Chrome outcome and keeps waiting for a dif
   Effect.gen(function* () {
     const arrival = yield* Arrival
     const expected = decode(goldens.arrivalConfirmed)
+    yield* arrival.start(expected.reviewId)
     const waiting = yield* arrival.wait(expected.reviewId).pipe(Effect.forkChild({ startImmediately: true }))
     yield* arrival.report(decode({ ...expected, reviewId: "review-other" }))
     yield* TestClock.adjust(1)
     expect(waiting.pollUnsafe(), "report for review-other").toBeUndefined()
     yield* arrival.report(expected)
-    expect(yield* Fiber.join(waiting), "Chrome report for review-arrival").toStrictEqual(goldens.arrivalConfirmed)
+    expect(yield* Fiber.join(waiting), "Chrome report for review-arrival").toStrictEqual({
+      ...expected, status: "granted",
+    })
   }).pipe(Effect.provide(Arrival.layer)))
 
 it.effect("completes a disconnected review-arrival at the TestClock deadline with the contract reason", () =>
   Effect.gen(function* () {
     const arrival = yield* Arrival
-    const expected = decode(goldens.arrivalUnavailable)
-    const waiting = yield* arrival.wait(expected.reviewId).pipe(Effect.forkChild({ startImmediately: true }))
-    yield* TestClock.adjust(arrivalDeadlineMs - 1)
+    const { reviewId } = decode(goldens.arrivalUnavailable)
+    yield* arrival.start(reviewId)
+    yield* TestClock.adjust(1)
+    const waiting = yield* arrival.wait(reviewId).pipe(Effect.forkChild({ startImmediately: true }))
+    yield* TestClock.adjust(arrivalDeadlineMs - 2)
     expect(waiting.pollUnsafe(), "one millisecond before deadline").toBeUndefined()
     yield* TestClock.adjust(1)
-    expect(yield* Fiber.join(waiting), "deadline for review-arrival").toStrictEqual(goldens.arrivalUnavailable)
+    const expected = {
+      reviewId, notified: false, status: "disconnected", reason: "No browser reported the notification outcome.",
+    }
+    expect(yield* Fiber.join(waiting), "deadline for review-arrival").toStrictEqual(expected)
+    yield* arrival.report({ reviewId, notified: true })
+    expect(yield* arrival.wait(reviewId)).toStrictEqual(expected)
   }).pipe(Effect.provide(Arrival.layer)))

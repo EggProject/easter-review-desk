@@ -21,7 +21,6 @@ import {
   sendReview,
   serviceUrl,
   textReview,
-  useArrivalTestClock,
 } from "./intake.ts"
 import { startDeskOrigin } from "./desk-origin.ts"
 import { observeNotifications, readNotifications, readPermissionRequests } from "./observer.ts"
@@ -38,11 +37,11 @@ interface Scene {
   readonly remoteDesk: string
 }
 
-async function withService(run: (scene: Scene) => Promise<void>): Promise<void> {
+async function withService(run: (scene: Scene) => Promise<void>, args: readonly string[] = []): Promise<void> {
   const folder = await mkdtemp(join(tmpdir(), "arrival-notification-"))
   try {
     const dist = await buildProbe(folder)
-    const service = await startService("apps/server/test/events/serve-arrival.ts")
+    const service = await startService("apps/server/test/events/serve-arrival.ts", args)
     try {
       const api = serviceUrl(service.line)
       const origin = await startDeskOrigin(dist, api)
@@ -103,7 +102,7 @@ test("grants notification permission with the in-app action and notifies one new
       const sent = await report
       expect(sent.status).toBe(204)
       expect(sent.report).toStrictEqual({ reviewId, notified: true })
-      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual({ ...sent.report, status: "granted" })
       await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
       await expectForegroundWindow(foreground)
     })
@@ -133,7 +132,7 @@ test("reports a never asked permission with its own reason and shows no system n
       notified: false,
       reason: "Permission was not requested.",
     })
-    expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+    expect(await readArrivalOutcome(api, reviewId)).toStrictEqual({ ...sent.report, status: "not-requested" })
     await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
   })
 })
@@ -214,7 +213,7 @@ test("keeps the open review view and the foreground window unchanged while the c
       const sent = await report
       expect(sent.status).toBe(204)
       expect(sent.report).toStrictEqual({ reviewId: arrivalId, notified: true })
-      expect(await readArrivalOutcome(api, arrivalId)).toStrictEqual(sent.report)
+      expect(await readArrivalOutcome(api, arrivalId)).toStrictEqual({ ...sent.report, status: "granted" })
 
       await expect(screen).toHaveAttribute("data-screen", "review")
       await expect(screen).toHaveAttribute("data-review-id", initialId)
@@ -249,7 +248,7 @@ test("shows no system notification with denied permission while the counter grow
       const sent = await report
       expect(sent.status).toBe(204)
       expect(sent.report).toStrictEqual({ reviewId, notified: false, reason: "Permission was denied." })
-      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual({ ...sent.report, status: "denied" })
       await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
       await capture(page, "counter-only.png", 1400)
       await expectForegroundWindow(foreground)
@@ -278,7 +277,7 @@ test("shows no system notification on the remote plain HTTP origin while the cou
       const sent = await report
       expect(sent.status).toBe(204)
       expect(sent.report).toStrictEqual({ reviewId, notified: false, reason: "Notifications are unavailable." })
-      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(sent.report)
+      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual({ ...sent.report, status: "insecure-or-unsupported" })
       await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
       await expectForegroundWindow(foreground)
     })
@@ -353,12 +352,13 @@ test("closes the disconnected arrival rendezvous at the contract deadline", asyn
       await context.setOffline(true)
       await disconnected
 
-      await useArrivalTestClock(api)
       const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
       expect(await advanceArrivalClock(api, reviewId, 1_999)).toBeUndefined()
-      expect(await advanceArrivalClock(api, reviewId, 1)).toStrictEqual({
-        reviewId, notified: false, reason: "Notifications are unavailable.",
-      })
+      const expected = {
+        reviewId, notified: false, status: "disconnected", reason: "No browser reported the notification outcome.",
+      }
+      expect(await advanceArrivalClock(api, reviewId, 1)).toStrictEqual(expected)
+      expect(await readArrivalOutcome(api, reviewId)).toStrictEqual(expected)
       expect(await readNotifications(page)).toEqual([])
       expect(reports).toEqual([])
       await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
@@ -366,7 +366,7 @@ test("closes the disconnected arrival rendezvous at the contract deadline", asyn
       await expect(waitingBadge(page)).toHaveText("0")
       await expectForegroundWindow(foreground)
     })
-  })
+  }, ["--test-clock"])
 })
 
 test("opens the arrived item from the toast and guards a half-written note with Maradok and Eldobom", async ({

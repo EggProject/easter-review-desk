@@ -1,41 +1,56 @@
+import type { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
 import type { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
-import { Context, Deferred, Effect, Layer } from "effect"
-
-type Outcome = typeof ArrivalResult.Type
+import { Clock, Context, Deferred, Effect, Layer } from "effect"
 
 export const arrivalDeadlineMs = 2_000
 
+export const disconnectedArrival = (reviewId: string): ArrivalOutcome => ({
+  reviewId, notified: false, status: "disconnected", reason: "No browser reported the notification outcome.",
+})
+
+const browserOutcome = (report: typeof ArrivalResult.Type): ArrivalOutcome => {
+  if (report.notified) return { ...report, status: "granted" }
+  switch (report.reason) {
+    case "Permission was denied.": return { ...report, status: "denied" }
+    case "Permission was not requested.": return { ...report, status: "not-requested" }
+    case "Notifications are unavailable.": return { ...report, status: "insecure-or-unsupported" }
+    default: return { ...report, status: "unavailable" }
+  }
+}
+
 export class Arrival extends Context.Service<Arrival, {
-  readonly wait: (reviewId: string) => Effect.Effect<Outcome>
-  readonly report: (outcome: Outcome) => Effect.Effect<void>
+  readonly start: (reviewId: string) => Effect.Effect<void>
+  readonly wait: (reviewId: string) => Effect.Effect<ArrivalOutcome | undefined>
+  readonly report: (outcome: typeof ArrivalResult.Type) => Effect.Effect<void>
 }>()("server/events/Arrival") {
   static readonly layer = Layer.sync(Arrival, () => {
-    const pending = new Map<string, Set<Deferred.Deferred<Outcome>>>()
+    const arrivals = new Map<string, { deadline: number; result: Deferred.Deferred<ArrivalOutcome> }>()
 
     return Arrival.of({
-      wait: (reviewId) => Effect.acquireUseRelease(
-        Deferred.make<Outcome>().pipe(Effect.tap((waiter) => Effect.sync(() => {
-          const waiters = pending.get(reviewId) ?? new Set()
-          waiters.add(waiter)
-          pending.set(reviewId, waiters)
-        }))),
-        (waiter) => Deferred.await(waiter).pipe(Effect.timeoutOrElse({
-          duration: arrivalDeadlineMs,
-          orElse: () => Effect.succeed<Outcome>({
-            reviewId, notified: false, reason: "Notifications are unavailable.",
-          }),
-        })),
-        (waiter) => Effect.sync(() => {
-          const waiters = pending.get(reviewId)
-          waiters?.delete(waiter)
-          if (waiters?.size === 0) pending.delete(reviewId)
-        }),
-      ),
-      report: (outcome) => Effect.suspend(() => Effect.forEach(
-        pending.get(outcome.reviewId) ?? [],
-        (waiter) => Deferred.succeed(waiter, outcome),
-        { discard: true },
-      )),
+      start: Effect.fnUntraced(function* (reviewId) {
+        const result = yield* Deferred.make<ArrivalOutcome>()
+        const now = yield* Clock.currentTimeMillis
+        arrivals.set(reviewId, { deadline: now + arrivalDeadlineMs, result })
+      }),
+      wait: Effect.fnUntraced(function* (reviewId) {
+        const arrival = arrivals.get(reviewId)
+        if (arrival === undefined) return undefined
+        const now = yield* Clock.currentTimeMillis
+        const { result, deadline } = arrival
+        if (yield* Deferred.isDone(result)) return yield* Deferred.await(result)
+        if (now >= deadline) return disconnectedArrival(reviewId)
+        return yield* Deferred.await(result).pipe(Effect.timeoutOrElse({
+          duration: deadline - now,
+          orElse: () => Effect.succeed(disconnectedArrival(reviewId)),
+        }))
+      }),
+      report: Effect.fnUntraced(function* (report) {
+        const now = yield* Clock.currentTimeMillis
+        const arrival = arrivals.get(report.reviewId)
+        if (arrival !== undefined && now < arrival.deadline) {
+          yield* Deferred.succeed(arrival.result, browserOutcome(report))
+        }
+      }),
     })
   })
 }

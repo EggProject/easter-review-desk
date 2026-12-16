@@ -11,6 +11,7 @@ import { Arrival } from "../../src/events/arrival.ts"
 import { LiveEvents } from "../../src/events/live.ts"
 import { finishBatchHandler, setFrameResultHandler } from "../../src/http/batch/handlers.ts"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
+import { getArrivalOutcomeHandler } from "../../src/http/events/outcome.ts"
 import { requestRedirectHandler } from "../../src/http/events/redirect.ts"
 import { reportArrivalHandler } from "../../src/http/events/report.ts"
 import { uploadHandler } from "../../src/http/intake/upload.ts"
@@ -40,6 +41,7 @@ const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
   HttpApiBuilder.group(api, "events", (group) => group
     .handle("stream", deskSnapshotHandler)
     .handle("reportArrival", reportArrivalHandler)
+    .handle("getArrivalOutcome", getArrivalOutcomeHandler)
     .handle("requestRedirect", requestRedirectHandler)),
   HttpApiBuilder.group(api, "reviews", (group) => group
     .handle("snapshot", reviewSnapshotHandler)

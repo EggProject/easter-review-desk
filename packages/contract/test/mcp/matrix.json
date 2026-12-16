@@ -682,7 +682,7 @@
     "docs/artifact/site-src/pages/eszkozok.html:58": "Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.",
     "docs/artifact/site-src/pages/eszkozok.html:59": "HTML oldalnál: mockup vagy prototípus, egy vagy két állapot (mindegyik: név, a mappája a zipben, a belépő fájl neve), és a szélességek, amelyeken az app a keretet felkínálja.",
     "docs/artifact/site-src/pages/eszkozok.html:60": "Új körnél a meglévő tétel azonosítója és egy mondat arról, mi változott az előző kör óta.",
-    "docs/artifact/site-src/pages/eszkozok.html:64": "a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, és hogy megnyílt-e az ablak vagy értesítés ment.",
+    "docs/artifact/site-src/pages/eszkozok.html:64": "a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az ablak megnyitásának vagy az értesítésnek a tényleges eredményét.",
     "docs/artifact/site-src/pages/eszkozok.html:71": "Egy zip változatonként egy mappával, a kind változatok, minden javaslat a saját csomagjával.",
     "docs/artifact/site-src/pages/eszkozok.html:86": "A 27-es munkás beküldi a termékkártyát, majd meghívja a review_follow eszközt a tétel azonosítójával.",
     "docs/artifact/site-src/pages/eszkozok.html:90": "Feladattal válaszol. A feladat állapota „dolgozik”, a szövege a tétel címe.",

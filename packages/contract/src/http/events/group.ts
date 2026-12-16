@@ -1,6 +1,8 @@
+import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { ArrivalResult } from "../tasks/results.ts"
 import { ReviewNotFoundResponse } from "../reviews/responses.ts"
+import { ArrivalOutcome } from "./arrival.ts"
 import { LiveEvent, RedirectTarget } from "./events.ts"
 
 export const EventsGroup = HttpApiGroup.make("events").add(
@@ -8,6 +10,11 @@ export const EventsGroup = HttpApiGroup.make("events").add(
   HttpApiEndpoint.post("reportArrival", "/arrival", {
     payload: ArrivalResult,
     success: HttpApiSchema.NoContent,
+  }),
+  HttpApiEndpoint.get("getArrivalOutcome", "/arrival/:reviewId", {
+    params: { reviewId: Schema.NonEmptyString },
+    success: ArrivalOutcome,
+    error: ReviewNotFoundResponse,
   }),
   HttpApiEndpoint.post("requestRedirect", "/redirect", {
     payload: RedirectTarget,

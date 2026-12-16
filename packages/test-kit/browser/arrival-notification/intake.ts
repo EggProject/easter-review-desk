@@ -1,10 +1,10 @@
+import { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
 import { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Schema } from "effect"
 
-export type ArrivalOutcome = typeof ArrivalResult.Type
-
-export const decodeArrivalOutcome = Schema.decodeUnknownSync(ArrivalResult)
+export const decodeArrivalReport = Schema.decodeUnknownSync(ArrivalResult)
+const decodeArrivalOutcome = Schema.decodeUnknownSync(ArrivalOutcome)
 const decodeUpload = Schema.decodeUnknownSync(Schema.Struct({ reviewId: Schema.String }))
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 
@@ -54,7 +54,7 @@ export async function readArrivalOutcome(
   signal?: AbortSignal
 ): Promise<ArrivalOutcome> {
   const response = await fetch(
-    `${serviceUrl}/probe/arrival-outcome?reviewId=${encodeURIComponent(reviewId)}`,
+    `${serviceUrl}/api/events/arrival/${encodeURIComponent(reviewId)}`,
     { signal }
   )
   const text = await response.text()
@@ -63,13 +63,6 @@ export async function readArrivalOutcome(
   }
   const parsed: unknown = JSON.parse(text)
   return decodeArrivalOutcome(parsed)
-}
-
-export async function useArrivalTestClock(serviceUrl: string): Promise<void> {
-  const response = await fetch(`${serviceUrl}/probe/use-test-clock`, { method: "POST" })
-  if (!response.ok) {
-    throw new Error(`Arrival test clock failed (${String(response.status)}): ${await response.text()}`)
-  }
 }
 
 export async function advanceArrivalClock(

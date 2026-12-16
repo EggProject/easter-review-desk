@@ -1637,7 +1637,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </ul>
 
 <h2>review_send</h2>
-<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás azonnal visszatér, nem várja meg a döntésedet. <span class="src decided">döntötted</span></p>
+<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás a döntésed előtt visszatér. Az értesítés eredményét az MCP a mentett tétel azonosítójával kéri le, a szerver pedig az esemény közzétételétől számítva legfeljebb két másodpercet vár a böngésző jelentésére. <span class="src decided">döntötted</span></p>
 <div class="wide">
 <table>
   <tr><th>Mező</th><th>Tartalom</th></tr>
@@ -1669,8 +1669,12 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     D --&gt; G["Mérés: a képek valós szélessége és magassága"]
     F --&gt; G
     G --&gt; H["Korábbi döntések keresése"]
-    H --&gt; I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, megnyílt-e az ablak"])</pre></div>
-<p><strong>Amit visszaad:</strong> a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, és hogy megnyílt-e az ablak vagy értesítés ment.</p>
+    H --&gt; J{"Az ablak nyitva van?"}
+    J --&gt;|nem| K["Ablak megnyitása a tételen"]
+    J --&gt;|igen| L["A mentett azonosítóval lekéri az értesítés eredményét, legfeljebb két másodperc várakozással"]
+    K --&gt; I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, az ablak vagy az értesítés eredménye"])
+    L --&gt; I</pre></div>
+<p><strong>Amit visszaad:</strong> a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az ablak megnyitásának vagy az értesítésnek a tényleges eredményét. Az értesítés eredménye megmondja, hogy a böngésző elküldte-e, vagy megadja az elmaradás típusos okát, például az elutasított engedélyt, a nem biztonságos környezetet vagy a böngészőjelentés hiányát a határidőig. <span class="src decided">döntötted</span></p>
 <h3>HTML oldal három alakban</h3>
 <div class="wide">
 <table>
@@ -1837,27 +1841,38 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <h2>1. Az agent beküld egy tételt</h2>
 <div class="diagram"><pre class="mermaid">sequenceDiagram
     participant AG as Agent
-    participant RD as Review Desk
+    participant MCP as Review Desk MCP
+    participant RD as Review Desk szerver
     participant AP as App ablak
     participant TE as Te
     AG-&gt;&gt;AG: több fájlnál vagy 2 MB fölött zipet készít
-    AG-&gt;&gt;RD: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
+    AG-&gt;&gt;MCP: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
+    MCP-&gt;&gt;RD: feltölti a tételt
     RD-&gt;&gt;RD: ellenőrzi és kicsomagolja a zipet, megméri a képeket
     RD-&gt;&gt;RD: menti a médiát és a tételt
     RD-&gt;&gt;RD: korábbi döntéseket keres ugyanarra az oldalra
-    RD--&gt;&gt;AG: azonosító, figyelmeztetések, korábbi döntések
     alt az ablak nincs nyitva
-        RD-&gt;&gt;AP: megnyitja az ablakot a tételen
+        RD--&gt;&gt;MCP: mentett azonosító, figyelmeztetések, korábbi döntések
+        MCP-&gt;&gt;AP: megnyitja az ablakot a tételen
     else az ablak nyitva van
         RD-&gt;&gt;AP: élő frissítés, a számláló nő
-        RD-&gt;&gt;TE: rendszerértesítés
-    end</pre></div>
+        RD--&gt;&gt;MCP: mentett azonosító, figyelmeztetések, korábbi döntések
+        MCP-&gt;&gt;RD: lekéri az értesítés eredményét a mentett azonosítóval
+        opt a böngésző kapcsolódik
+            opt a böngésző engedi az értesítést
+                AP-&gt;&gt;TE: rendszerértesítés
+            end
+            AP-&gt;&gt;RD: jelenti az értesítés eredményét
+        end
+        RD--&gt;&gt;MCP: típusos eredmény a jelentésből, vagy ok a határidőnél
+    end
+    MCP--&gt;&gt;AG: mentett azonosító, figyelmeztetések, korábbi döntések, ablak vagy értesítés eredménye</pre></div>
 <p><strong>User story.</strong> A 27-es munkás elkészül a termékkártya új elrendezésével, és öt szélességen lefényképezi a régit és az újat.</p>
 <ol>
   <li>A tíz kép egynél több fájl, ezért a munkás egy zipbe teszi őket.</li>
   <li>A munkás meghívja a <code>review_send</code> eszközt: a kérdés „Az új elrendezésben az ár a kártya alján áll. Elfogadod?”, a zip útvonala, két oldal öt-öt képpel, két javaslat, két jelölés.</li>
   <li>A Review Desk ellenőrzi és kicsomagolja a zipet, megméri a tíz képet, és visszaadja: a 390-es kép rendben, korábbi döntés ugyanerről az oldalról: „Az ár rossz helyen van, nem csak a mérete a gond”.</li>
-  <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. Ha nyitva van, értesítést kapsz, és a Várakozók számlálója eggyel nő. Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
+  <li><strong>Te ekkor:</strong> ha az ablak nincs nyitva, megnyílik a tételen. A szerverhez kapcsolódó nyitott ablakban a Várakozók számlálója eggyel nő. Rendszerértesítést akkor kapsz, ha a böngésző engedi. <span class="src decided">döntötted</span> Nem kell semmit megnyitnod, és nem kapsz útvonalat.</li>
   <li>A munkás meghívja a <code>review_follow</code> eszközt. A hívás azonnal visszatér, és a munkás a következő feladatával halad.</li>
 </ol>
 

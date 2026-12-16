@@ -20,21 +20,32 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant AG as Agent
-    participant RD as Review Desk
+    participant MCP as Review Desk MCP
+    participant RD as Review Desk szerver
     participant AP as App ablak
     participant TE as Te
     AG->>AG: több fájlnál vagy 2 MB fölött zipet készít
-    AG->>RD: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
+    AG->>MCP: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
+    MCP->>RD: feltölti a tételt
     RD->>RD: ellenőrzi és kicsomagolja a zipet, megméri a képeket
     RD->>RD: menti a médiát és a tételt
     RD->>RD: korábbi döntéseket keres ugyanarra az oldalra
-    RD-->>AG: azonosító, figyelmeztetések, korábbi döntések
     alt az ablak nincs nyitva
-        RD->>AP: megnyitja az ablakot a tételen
+        RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
+        MCP->>AP: megnyitja az ablakot a tételen
     else az ablak nyitva van
         RD->>AP: élő frissítés, a számláló nő
-        RD->>TE: rendszerértesítés
+        RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
+        MCP->>RD: lekéri az értesítés eredményét a mentett azonosítóval
+        opt a böngésző kapcsolódik
+            opt a böngésző engedi az értesítést
+                AP->>TE: rendszerértesítés
+            end
+            AP->>RD: jelenti az értesítés eredményét
+        end
+        RD-->>MCP: típusos eredmény a jelentésből, vagy ok a határidőnél
     end
+    MCP-->>AG: mentett azonosító, figyelmeztetések, korábbi döntések, ablak vagy értesítés eredménye
 ```
 
 ## answer
@@ -124,7 +135,11 @@ flowchart TD
     D --> G["Mérés: a képek valós szélessége és magassága"]
     F --> G
     G --> H["Korábbi döntések keresése"]
-    H --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, megnyílt-e az ablak"])
+    H --> J{"Az ablak nyitva van?"}
+    J -->|nem| K["Ablak megnyitása a tételen"]
+    J -->|igen| L["A mentett azonosítóval lekéri az értesítés eredményét, legfeljebb két másodperc várakozással"]
+    K --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, az ablak vagy az értesítés eredménye"])
+    L --> I
 ```
 
 ## tool-follow

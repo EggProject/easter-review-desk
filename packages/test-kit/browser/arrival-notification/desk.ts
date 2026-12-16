@@ -2,8 +2,7 @@ import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
-import type { ArrivalOutcome } from "./intake.ts"
-import { decodeArrivalOutcome } from "./intake.ts"
+import { decodeArrivalReport } from "./intake.ts"
 
 export const evidenceFolder = fileURLToPath(
   new URL("../../../../docs/evidence/issue-43/", import.meta.url)
@@ -43,7 +42,7 @@ export async function capture(page: Page, name: string, cssWidth: number): Promi
   await page.screenshot({ path: join(evidenceFolder, name) })
 }
 
-export function waitForArrivalReport(page: Page): Promise<{ status: number; report: ArrivalOutcome }> {
+export function waitForArrivalReport(page: Page): Promise<{ status: number; report: ReturnType<typeof decodeArrivalReport> }> {
   const requestPromise = page.waitForRequest(
     (request) =>
       request.method() === "POST" && new URL(request.url()).pathname === "/api/events/arrival"
@@ -55,7 +54,7 @@ export function waitForArrivalReport(page: Page): Promise<{ status: number; repo
   )
   return Promise.all([requestPromise, responsePromise]).then(([request, response]) => {
     const data: unknown = JSON.parse(request.postData() ?? "null")
-    return { status: response.status(), report: decodeArrivalOutcome(data) }
+    return { status: response.status(), report: decodeArrivalReport(data) }
   })
 }
 
