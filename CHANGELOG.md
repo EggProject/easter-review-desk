@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.2...v0.40.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **mcp:** keep the stdio tests inside their budget ([#324](https://github.com/EggProject/easter-review-desk-mcp/issues/324)) ([17a66c7](https://github.com/EggProject/easter-review-desk-mcp/commit/17a66c7ebc9e294be7c3d1e9693b07adab24a8e7))
+
 ## [0.40.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.1...v0.40.2) (2026-12-16)
 
 
