@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.38.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.37.0...v0.38.0) (2026-12-16)
+
+
+### Features
+
+* **web:** confirm a redirect request before the app switches ([#281](https://github.com/EggProject/easter-review-desk-mcp/issues/281)) ([e4170ab](https://github.com/EggProject/easter-review-desk-mcp/commit/e4170ab20e2b44a5c874c00035b47d4477a2d961))
+
+
+### Bug Fixes
+
+* **web:** open the redirect target through the leave guard ([#281](https://github.com/EggProject/easter-review-desk-mcp/issues/281)) ([3b8b7f1](https://github.com/EggProject/easter-review-desk-mcp/commit/3b8b7f183def2b3ba5902d046324bedf2d5cad6f))
+
 ## [0.37.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.36.2...v0.37.0) (2026-12-16)
 
 
