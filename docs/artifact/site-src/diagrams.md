@@ -34,7 +34,9 @@ sequenceDiagram
         RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
         MCP->>AP: megnyitja az ablakot a tételen
     else az ablak nyitva van
-        RD->>AP: élő frissítés, a számláló nő
+        opt a böngésző kapcsolódik
+            RD->>AP: élő frissítés, a számláló nő
+        end
         RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
         MCP->>RD: lekéri az értesítés eredményét a mentett azonosítóval
         opt a böngésző kapcsolódik

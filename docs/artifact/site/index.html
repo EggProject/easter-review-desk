@@ -209,7 +209,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Hol legyen a terv?</td><td>Privát claude.ai artifact.</td></tr>
   <tr><td>Melyik képernyők épüljenek meg?</td><td>Mind a hét: Várakozók, Képpár, Változatok, Szöveg, Videó, Sorozat, Döntések. A nyolcadik, a HTML oldal, a későbbi kérésedből jön.</td></tr>
   <tr><td>Honnan jöhetnek kész komponensek?</td><td>A hivatalos shadcn és a Dice UI gyűjteményből.</td></tr>
-  <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Rendszerértesítés, a számláló nő, az ablak nem ugrik eléd.</td></tr>
+  <tr><td>Mi történjen új tételnél, ha az ablak már nyitva van?</td><td>Az ablak nem ugrik eléd. A szerverhez kapcsolódó ablakban a számláló nő, és ha a böngésző engedi, rendszerértesítést kapsz. <span class="src invented">mi találtuk ki</span></td></tr>
   <tr><td>Milyen üzemmódban fusson?</td><td>Csak szerver módban: minden MCP egy állandóan futó szerverhez kapcsolódik, és ott egy helyen látsz mindent. Szerver nélküli mód nincs.</td></tr>
   <tr><td>Hogyan kapja meg az agent a döntésedet?</td><td>Aszinkron módon, az MCP szabvány Tasks kiegészítésével. Az agent nem vár, és nem kérdezget: a hívás azonnal visszatér, a döntésed pedig magától megérkezik hozzá.</td></tr>
   <tr><td>Kell-e tartalék út régebbi Claude Code vagy régebbi protokoll miatt?</td><td>Nem.</td></tr>
@@ -1216,7 +1216,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   </tr>
   <tr>
     <td><strong>Értesítő</strong></td>
-    <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a nyitott ablak adja a böngésző értesítésével, a háttérből is. Ehhez egyszer engedélyezned kell az ablakban, és a szerver címének <code>localhost</code> vagy HTTPS címnek kell lennie. Sima <code>http</code> címen, másik gépről a böngésző nem ad értesítést, ott csak a számláló nő.</td>
+    <td>A szerver nem ér el a géped értesítéseihez. Az értesítést a szerverhez kapcsolódó nyitott ablak adja a böngésző értesítésével, a háttérből is. Ehhez egyszer engedélyezned kell az ablakban, és a szerver címének <code>localhost</code> vagy HTTPS címnek kell lennie. Sima <code>http</code> címen, másik gépről a böngésző nem ad értesítést. A számláló akkor nő, ha az ablak kapcsolódik a szerverhez. <span class="src invented">mi találtuk ki</span></td>
     <td><span class="src decided">döntötted</span> értesítés, a számláló nő, az ablak nem ugrik eléd. <span class="src measured">igazolt</span> a böngésző értesítése és a feltétele: az MDN, a W3C és a web.dev szerint. <span class="src invented">mi találtuk ki</span> hogy az MCP saját értesítése nem készül.</td>
   </tr>
 </table>
@@ -1855,7 +1855,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
         RD--&gt;&gt;MCP: mentett azonosító, figyelmeztetések, korábbi döntések
         MCP-&gt;&gt;AP: megnyitja az ablakot a tételen
     else az ablak nyitva van
-        RD-&gt;&gt;AP: élő frissítés, a számláló nő
+        opt a böngésző kapcsolódik
+            RD-&gt;&gt;AP: élő frissítés, a számláló nő
+        end
         RD--&gt;&gt;MCP: mentett azonosító, figyelmeztetések, korábbi döntések
         MCP-&gt;&gt;RD: lekéri az értesítés eredményét a mentett azonosítóval
         opt a böngésző kapcsolódik

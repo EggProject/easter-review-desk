@@ -24,25 +24,34 @@ export class Arrival extends Context.Service<Arrival, {
   readonly report: (outcome: typeof ArrivalResult.Type) => Effect.Effect<void>
 }>()("server/events/Arrival") {
   static readonly layer = Layer.sync(Arrival, () => {
-    const arrivals = new Map<string, { deadline: number; result: Deferred.Deferred<ArrivalOutcome> }>()
+    const arrivals = new Map<string, {
+      deadline: number
+      result: Deferred.Deferred<ArrivalOutcome>
+      read: boolean
+    }>()
 
     return Arrival.of({
       start: Effect.fnUntraced(function* (reviewId) {
         const result = yield* Deferred.make<ArrivalOutcome>()
         const now = yield* Clock.currentTimeMillis
         for (const [id, arrival] of arrivals) {
-          if (arrival.deadline <= now) arrivals.delete(id)
+          // A report can arrive before the upload response reaches its caller.
+          if (arrival.deadline <= now && (arrival.read || !Deferred.isDoneUnsafe(arrival.result))) arrivals.delete(id)
         }
-        arrivals.set(reviewId, { deadline: now + arrivalDeadlineMs, result })
+        arrivals.set(reviewId, { deadline: now + arrivalDeadlineMs, result, read: false })
       }),
       wait: Effect.fnUntraced(function* (reviewId) {
         const arrival = arrivals.get(reviewId)
         if (arrival === undefined) return undefined
         const now = yield* Clock.currentTimeMillis
         const { result, deadline } = arrival
-        if (yield* Deferred.isDone(result)) return yield* Deferred.await(result)
+        const reported = Deferred.await(result).pipe(Effect.map((outcome) => {
+          arrival.read = true
+          return outcome
+        }))
+        if (yield* Deferred.isDone(result)) return yield* reported
         if (now >= deadline) return disconnectedArrival(reviewId)
-        return yield* Deferred.await(result).pipe(Effect.timeoutOrElse({
+        return yield* reported.pipe(Effect.timeoutOrElse({
           duration: deadline - now,
           orElse: () => Effect.succeed(disconnectedArrival(reviewId)),
         }))

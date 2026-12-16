@@ -88,17 +88,17 @@
     "submission_assign": {"request":{"submission_id":"sub-a"},"path":["session_id"],"response":{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"Invalid submission_assign argument: session_id"}}}
   },
   "errors": [
-    {"tool":"review_send","reason":"missing ZIP member","source":"docs/artifact/site-src/diagrams.md:129","response":{"content":[{"type":"text","text":"regi/391.png: a megnevezett fájl hiányzik a ZIP-ből."}],"isError":true}},
-    {"tool":"review_send","reason":"unreadable upload","source":"docs/artifact/site-src/diagrams.md:127","response":{"content":[{"type":"text","text":"/tmp/unreadable.zip: nem olvasható."}],"isError":true}},
+    {"tool":"review_send","reason":"missing ZIP member","source":"docs/artifact/site-src/diagrams.md:131","response":{"content":[{"type":"text","text":"regi/391.png: a megnevezett fájl hiányzik a ZIP-ből."}],"isError":true}},
+    {"tool":"review_send","reason":"unreadable upload","source":"docs/artifact/site-src/diagrams.md:129","response":{"content":[{"type":"text","text":"/tmp/unreadable.zip: nem olvasható."}],"isError":true}},
     {"tool":"review_send","reason":"forbidden ZIP entry","source":"docs/artifact/site-src/pages/eszkozok.html:39","response":{"content":[{"type":"text","text":"../outside.png: a ZIP-tag a célmappán kívülre mutat."}],"isError":true}},
     {"tool":"review_send","reason":"absolute ZIP entry","source":"docs/artifact/site-src/pages/eszkozok.html:39","response":{"content":[{"type":"text","text":"/outside.png: a ZIP-tag abszolút útvonal."}],"isError":true}},
     {"tool":"review_send","reason":"ZIP symlink","source":"docs/artifact/site-src/pages/eszkozok.html:40","response":{"content":[{"type":"text","text":"current/link.png: a ZIP-tag szimbolikus hivatkozás."}],"isError":true}},
-    {"tool":"review_send","reason":"large file requires ZIP","source":"docs/artifact/site-src/diagrams.md:125","response":{"content":[{"type":"text","text":"Hiba: zipben kell átadni. Semmi nem jön létre"}],"isError":true}},
-    {"tool":"review_send","reason":"unknown correction review","source":"docs/artifact/site-src/diagrams.md:133","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
-    {"tool":"review_follow","reason":"unknown review","source":"docs/artifact/site-src/diagrams.md:150","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
-    {"tool":"review_get","reason":"unknown review","source":"docs/artifact/site-src/diagrams.md:190","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
+    {"tool":"review_send","reason":"large file requires ZIP","source":"docs/artifact/site-src/diagrams.md:127","response":{"content":[{"type":"text","text":"Hiba: zipben kell átadni. Semmi nem jön létre"}],"isError":true}},
+    {"tool":"review_send","reason":"unknown correction review","source":"docs/artifact/site-src/diagrams.md:135","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
+    {"tool":"review_follow","reason":"unknown review","source":"docs/artifact/site-src/diagrams.md:152","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
+    {"tool":"review_get","reason":"unknown review","source":"docs/artifact/site-src/diagrams.md:192","response":{"content":[{"type":"text","text":"r-missing: ismeretlen tétel."}],"isError":true}},
     {"tool":"review_get","reason":"missing crop bytes","source":"docs/artifact/site-src/pages/eszkozok.html:129","response":{"content":[{"type":"text","text":"/api/media/missing.png: a kivágott kép nem olvasható. HTTP 404."}],"isError":true}},
-    {"tool":"desk_open","reason":"without Chrome","source":"docs/artifact/site-src/diagrams.md:212","response":{"content":[{"type":"text","text":"Hiba: a Review Desk felülete Chrome-ot kíván"}],"isError":true}},
-    {"tool":"submission_assign","reason":"empty assignment","source":"docs/artifact/site-src/diagrams.md:390","response":{"content":[{"type":"text","text":"sub-a: munkamenet vagy issue megadása kötelező."}],"isError":true}}
+    {"tool":"desk_open","reason":"without Chrome","source":"docs/artifact/site-src/diagrams.md:214","response":{"content":[{"type":"text","text":"Hiba: a Review Desk felülete Chrome-ot kíván"}],"isError":true}},
+    {"tool":"submission_assign","reason":"empty assignment","source":"docs/artifact/site-src/diagrams.md:392","response":{"content":[{"type":"text","text":"sub-a: munkamenet vagy issue megadása kötelező."}],"isError":true}}
   ]
 }

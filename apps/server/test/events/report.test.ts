@@ -77,7 +77,7 @@ it.effect("ignores unmatched and duplicate reports and gives a new arrival its o
     expect(yield* Fiber.join(next)).toMatchObject({ reviewId: confirmed.reviewId, status: "disconnected" })
   })))
 
-it.effect("keeps an immediate browser report for the saved ID before the upload responds", () =>
+it.effect("keeps an immediate browser report past the deadline and another upload before the first lookup", () =>
   inBatchStore(() => Effect.gen(function* () {
     const reported = yield* Deferred.make<"window">()
     const { outcome, report, request } = yield* openReportHttp.pipe(Effect.provideService(IntakeDelivery, {
@@ -91,8 +91,14 @@ it.effect("keeps an immediate browser report for the saved ID before the upload 
     const reviewId = event.review.id
     expect((yield* report({ reviewId, notified: true })).status).toBe(204)
     expect(uploading.pollUnsafe()).toBeUndefined()
+    yield* TestClock.adjust(arrivalDeadlineMs)
+    const anotherUpload = yield* upload(request, form(textItem), "another arrival").pipe(Effect.forkChild)
+    const anotherEvent = yield* next
+    if (anotherEvent.kind !== "review") throw new Error("Expected the second saved review event")
+    expect(anotherEvent.review.id).not.toBe(reviewId)
     yield* Deferred.succeed(reported, "window")
     expect((yield* Fiber.join(uploading)).reviewId).toBe(reviewId)
+    expect((yield* Fiber.join(anotherUpload)).reviewId).toBe(anotherEvent.review.id)
     const response = yield* outcome(reviewId)
     expect(response.status).toBe(200)
     expect(yield* json(response)).toStrictEqual({ reviewId, notified: true, status: "granted" })

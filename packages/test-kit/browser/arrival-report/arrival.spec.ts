@@ -9,7 +9,9 @@ const cases = [
 
 for (const { mode, name } of cases) {
   test(name, async ({ page }) => {
-    const service = await startService("apps/server/test/events/serve-arrival.ts")
+    const service = await startService(
+      "apps/server/test/events/serve-arrival.ts", mode === "disconnected" ? ["--test-clock"] : [],
+    )
     try {
       const { line } = service
       if (typeof line !== "object" || line === null || !("url" in line) || typeof line.url !== "string") {
@@ -68,6 +70,10 @@ for (const { mode, name } of cases) {
               method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(outcome),
             })
             report = { status: response.status, text: await response.text() }
+          } else {
+            const query = new URLSearchParams({ reviewId: saved.reviewId, milliseconds: "2000" })
+            const clock = await fetch(`/probe/advance-clock?${query}`, { method: "POST" })
+            if (clock.status !== 200) throw new Error(`Arrival deadline not reached: ${String(clock.status)}`)
           }
           const observation = await fetch(`/api/events/arrival/${encodeURIComponent(saved.reviewId)}`)
           if (!observation.ok) throw new Error(`Arrival outcome lookup failed: ${String(observation.status)}`)
