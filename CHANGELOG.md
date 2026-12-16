@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.39.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.38.0...v0.39.0) (2026-12-16)
+
+
+### Features
+
+* **web:** lock the html mark form while its picture is pending ([#286](https://github.com/EggProject/easter-review-desk-mcp/issues/286)) ([90f815a](https://github.com/EggProject/easter-review-desk-mcp/commit/90f815a81cde2aab739fd0c1d8019281372fcdec))
+
+
+### Bug Fixes
+
+* **web:** disable html mark picture buttons while capturing ([#286](https://github.com/EggProject/easter-review-desk-mcp/issues/286)) ([577799e](https://github.com/EggProject/easter-review-desk-mcp/commit/577799ea45ac6bcf9e1531db61ba56c4c07b58a9))
+
 ## [0.38.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.37.0...v0.38.0) (2026-12-16)
 
 
