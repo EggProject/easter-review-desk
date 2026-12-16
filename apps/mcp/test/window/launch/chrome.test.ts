@@ -1,22 +1,27 @@
-import { spawn } from "node:child_process"
+import { spawn, type ChildProcess } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
+import { openChromeWindow } from "../../../src/window/control/chrome-window.ts"
 import { launchChromeApp } from "../../../src/window/launch/chrome.ts"
 
 const extensionPath = fileURLToPath(new URL(".", import.meta.url))
 const profile = fileURLToPath(new URL("profile with spaces/", import.meta.url))
 const address = "http://127.0.0.1:32123/?review=cart"
 const bootstrap = new URL("../../../src/window/launch/blank.html", import.meta.url).href
+const fakeCommand = [fileURLToPath(new URL("fake-chrome.ts", import.meta.url)), extensionPath, address, bootstrap]
+
+type StartChrome = NonNullable<Parameters<typeof launchChromeApp>[1]>
+
+function startFakeChrome(binary: string, { stdio }: Parameters<StartChrome>[2], ...args: string[]) {
+  return spawn(binary, [...fakeCommand, ...args], { stdio: [stdio[0], stdio[1], "inherit", stdio[3], stdio[4]] })
+}
 
 it("opens the requested URL in app mode and loads and configures the extension before navigation on each launch", async () => {
   const starts: string[][] = []
   for (let launch = 0; launch < 2; launch++) {
     const app = await launchChromeApp({ address, profile, extensionPath, executable: process.execPath }, (binary, args, options) => {
       starts.push(args)
-      const command = [fileURLToPath(new URL("fake-chrome.ts", import.meta.url)), extensionPath, address, bootstrap]
-      return spawn(binary, command, {
-        stdio: [options.stdio[0], options.stdio[1], "inherit", options.stdio[3], options.stdio[4]],
-      })
+      return startFakeChrome(binary, options)
     })
     expect(app).toHaveProperty("extensionId", "desk-extension")
     if ("isError" in app) throw new Error(app.content[0].text)
@@ -41,6 +46,21 @@ it("opens the requested URL in app mode and loads and configures the extension b
     `--app=${bootstrap}`,
   ]
   expect(starts).toEqual([start, start])
+})
+
+it("focuses the owned Chrome target through one pipe reader and closes on target destruction", async ({ onTestFinished }) => {
+  let chrome: ChildProcess | undefined
+  const app = await openChromeWindow({ address, profile, extensionPath, executable: process.execPath }, (binary, _args, options) => {
+    chrome = startFakeChrome(binary, options, "owner")
+    return chrome
+  })
+  if ("isError" in app) throw new Error(app.content[0].text)
+  onTestFinished(() => app.close())
+  expect(chrome?.stdio[4]?.listenerCount("data")).toBe(1)
+  expect(await Promise.race([app.closed, Promise.resolve("open")])).toBe("open")
+  await app.focus()
+  await expect(app.closed).resolves.toBeUndefined()
+  expect(chrome?.signalCode).toBe("SIGTERM")
 })
 
 it("gives the exact tool answer when the Chrome executable is missing", async () => {

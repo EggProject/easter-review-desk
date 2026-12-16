@@ -1,10 +1,17 @@
-import { deepStrictEqual } from "node:assert"
+import { deepStrictEqual, ok } from "node:assert"
 import { createReadStream, writeSync } from "node:fs"
 import { resolve } from "node:path"
 
-const [, , extensionPath, address, bootstrap] = process.argv
+const [, , extensionPath, address, bootstrap, mode] = process.argv
 if (!extensionPath || !address || !bootstrap) throw new Error("Missing fake Chrome inputs")
 
+const readiness = {
+  method: "Runtime.evaluate",
+  params: { awaitPromise: true, returnByValue: true },
+  sessionId: "app",
+  result: { result: { value: true } },
+  event: undefined,
+}
 const exchanges = [
   { method: "Extensions.loadUnpacked", params: { path: resolve(extensionPath) }, result: { id: "desk-extension" } },
   { method: "Target.getTargets", params: {}, result: { targetInfos: [
@@ -33,6 +40,7 @@ const exchanges = [
     sessionId: "app",
   },
   { method: "Page.navigate", params: { url: address }, sessionId: "app" },
+  ...(mode === "owner" ? [readiness] : []),
   { method: "Target.detachFromTarget", params: { sessionId: "app" } },
   {
     method: "Target.activateTarget",
@@ -48,12 +56,23 @@ for await (const chunk of input) {
   buffer += String(chunk)
   let end = buffer.indexOf("\0")
   while (end !== -1) {
-    const { result = {}, event, ...expected } = exchanges[index] ?? {}
-    const actual: unknown = JSON.parse(buffer.slice(0, end))
+    const exchange = exchanges[index]
+    ok(exchange, "Unexpected fake Chrome request")
+    const { result = {}, event, ...expected } = exchange
+    let actual: unknown = JSON.parse(buffer.slice(0, end))
+    if (exchange === readiness) {
+      ok(typeof actual === "object" && actual !== null && "params" in actual)
+      ok(typeof actual.params === "object" && actual.params !== null && "expression" in actual.params)
+      const { expression, ...params } = actual.params
+      ok(typeof expression === "string")
+      actual = { ...actual, params }
+    }
     deepStrictEqual(actual, { id: ++index, ...expected })
-    if (event) writeSync(4, `${JSON.stringify(event)}\0`)
-    writeSync(4, `${JSON.stringify({ id: index, result })}\0`)
-    if (index === exchanges.length) input.destroy()
+    const reply = `${JSON.stringify({ id: index, result })}\0`
+    // The owner can terminate Chrome as soon as it receives the destruction event.
+    writeSync(4, event ? `${JSON.stringify(event)}\0${reply}` : reply)
+    // The owner needs a live process to distinguish target destruction from process exit.
+    if (mode !== "owner" && index === exchanges.length) input.destroy()
     buffer = buffer.slice(end + 1)
     end = buffer.indexOf("\0")
   }

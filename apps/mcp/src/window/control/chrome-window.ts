@@ -4,8 +4,8 @@ import type { WindowOptions } from "./protocol.ts"
 
 const ready = Schema.is(Schema.Struct({ result: Schema.Struct({ value: Schema.Literal(true) }) }))
 
-export async function openChromeWindow(options: WindowOptions) {
-  const app = await launchChromeApp(options)
+export async function openChromeWindow(options: WindowOptions, start?: Parameters<typeof launchChromeApp>[1]) {
+  const app = await launchChromeApp(options, start)
   if ("isError" in app) return app
   const { send, targetId, sessionId } = app
   try {
