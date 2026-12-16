@@ -54,7 +54,7 @@ const video = { ...base, kind: Schema.Literals([Video.fields.kind.literal]), mar
 const VideoLocal = Schema.Struct({ ...video, upload: LocalMediaPath })
 const VideoArchive = Schema.Struct({ ...video, upload: Schema.String, src: ArchivePath })
 
-export const reviewSendDescription = "Send a review or a correction. Give upload as the readable local file path for one file of at most 2 MB (2,000,000 bytes). Use one ZIP for larger files or multiple files. HTML mockups and prototypes always use a ZIP. Name the ZIP members by their archive-relative paths in the call."
+export const reviewSendDescription = "Send a review or a correction. Give upload as the readable local file path for one file of at most 2 MB (2,000,000 bytes). Use one ZIP for larger files or multiple files. HTML mockups and prototypes always use a ZIP. Name the ZIP members by their archive-relative paths in the call. A text mark selects the first occurrence of the quotation on the specified side. To mark a later occurrence, include enough surrounding text to make the quotation unique on that side."
 
 export const ReviewSendInput = Schema.Union([
   pair(BeforeAfter.fields.kind),

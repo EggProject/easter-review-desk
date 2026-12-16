@@ -93,13 +93,15 @@ it.effect.each([
   expect(lines[line - 1], source).toContain(rule)
 }))
 
-it.effect("publishes the local file size, shared ZIP, HTML and relative member rules", () => Effect.sync(() => {
+it.effect("publishes the upload and text quotation rules", () => Effect.sync(() => {
   const { description } = tools.review_send
   expect(SchemaAST.resolveDescription(tools.review_send.input.ast)).toBe(description)
   expect(description).toEqual(expect.stringContaining("readable local file path for one file of at most 2 MB (2,000,000 bytes)"))
   expect(description).toEqual(expect.stringContaining("one ZIP for larger files or multiple files"))
   expect(description).toEqual(expect.stringContaining("HTML mockups and prototypes always use a ZIP"))
   expect(description).toEqual(expect.stringContaining("archive-relative paths in the call"))
+  expect(description).toContain("A text mark selects the first occurrence of the quotation on the specified side.")
+  expect(description).toContain("To mark a later occurrence, include enough surrounding text to make the quotation unique on that side.")
 }))
 
 it.effect("publishes exclusive option media and an optional complete current picture", () => Effect.sync(() => {
