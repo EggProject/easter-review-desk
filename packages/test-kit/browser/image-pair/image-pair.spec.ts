@@ -141,6 +141,19 @@ async function openReview(
   })
   if (size !== undefined) await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: "light" })
+  const eventsUrl = baseUrl + "/api/events"
+  let event: string | undefined
+  await page.unroute(eventsUrl)
+  await page.route(eventsUrl, (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postData()
+      if (!body) return route.fulfill({ status: 400 })
+      event = "event: message\ndata: " + body + "\n\n"
+      return route.fulfill({ status: 204 })
+    }
+    if (event === undefined) return route.continue()
+    return route.fulfill({ contentType: "text/event-stream", body: event })
+  })
   const suffix = extraQuery ? "&" + extraQuery : ""
   await page.goto(baseUrl + "/?review=" + encodeURIComponent(reviewId) + suffix)
   await page.waitForSelector('[data-testid="image-pair-fixture"][data-ready="true"]', {
@@ -700,7 +713,15 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   await chooseWidth(page, 1440)
   await expect(page.getByTestId("image-width-warning")).toHaveCount(0)
 
-  await openReview(page, "r-measured-mismatch", { width: 2000, height: 900 })
+  const [upload] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.request().method() === "POST" && response.url() === baseUrl + "/api/reviews/"
+    ),
+    openReview(page, "r-measured-mismatch", { width: 2000, height: 900 }),
+  ])
+  expect(upload.ok()).toBe(true)
+  const uploaded: unknown = await upload.json()
+  await expect(page.getByTestId("image-pair-fixture")).toHaveAttribute("data-review-id", readString(uploaded, "reviewId"))
   await chooseWidth(page, 390)
   await waitForImageDecoded(page)
   const measuredWarning = page.getByTestId("image-width-warning")

@@ -72,10 +72,9 @@ import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useMinWidth } from "@/hooks/use-min-width"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import type { ImageReview } from "@/lib/image-view"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState, Review, Shot } from "@/lib/types"
+import type { Review, Shot } from "@/lib/types"
 import type { Marker, MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
 import { ReviewImageScreen } from "@/screens/review-image"
 
@@ -586,11 +585,11 @@ function FixtureReview() {
 }
 
 export function FixtureRoot() {
-  const [initialState, setInitialState] = useState<DeskState>()
+  const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState<string>()
   useEffect(() => {
-    const search = window.location.search
-    const params = new URLSearchParams(search)
+    const url = new URL(window.location.href)
+    const params = url.searchParams
     const requestedId = params.get("review")
     const onlyImages = params.get("nav") === "images"
     let active = true
@@ -600,51 +599,34 @@ export function FixtureRoot() {
           const baseReviews = onlyImages
             ? snapshot.reviews.filter((candidate) => isImageReview(candidate))
             : snapshot.reviews
-          const withDifference = {
-            ...snapshot,
-            reviews: [...baseReviews, makeDifferenceReview()],
-          }
-          if (requestedId === DIFFERENCE_REVIEW_ID || requestedId === null) {
-            if (active) setInitialState(deskStateFromSnapshot(withDifference, search))
-            return
-          }
+          let reviews = [...baseReviews, makeDifferenceReview()]
           if (requestedId === MEASURED_MISMATCH_REVIEW_ID) {
             const measured = await createMeasuredMismatchReview()
-            if (!active) return
-            const nextSnapshot = {
-              ...withDifference,
-              reviews: [...withDifference.reviews, measured],
+            reviews.push(measured)
+            params.set("review", measured.id)
+          } else if (requestedId !== DIFFERENCE_REVIEW_ID && requestedId !== null) {
+            const baseReview = reviews.find((candidate) => candidate.id === requestedId)
+            if (!isImageReview(baseReview)) {
+              if (active) setFailure("Unknown review: " + requestedId)
+              return
             }
-            setInitialState(
-              deskStateFromSnapshot(
-                nextSnapshot,
-                "?review=" + encodeURIComponent(measured.id)
-              )
-            )
-            return
-          }
-          const baseRaw = withDifference.reviews.find((candidate) => candidate.id === requestedId)
-          const baseReview = isImageReview(baseRaw) ? baseRaw : undefined
-          if (baseReview === undefined) {
-            if (active) setFailure("Unknown review: " + requestedId)
-            return
-          }
-          const created = await createServerReview(baseReview)
-          if (!active) return
-          const syncedSnapshot = {
-            ...withDifference,
-            reviews: withDifference.reviews.map((candidate) =>
+            const created = await createServerReview(baseReview)
+            reviews = reviews.map((candidate) =>
               candidate.id === baseReview.id
                 ? { ...baseReview, id: created.reviewId, markers: created.markers }
                 : candidate
-            ),
-          }
-          setInitialState(
-            deskStateFromSnapshot(
-              syncedSnapshot,
-              "?review=" + encodeURIComponent(created.reviewId)
             )
-          )
+            params.set("review", created.reviewId)
+          }
+          if (!active) return
+          const response = await fetch("/api/events", {
+            method: "PUT",
+            body: JSON.stringify({ kind: "snapshot", state: { ...snapshot, reviews } }),
+          })
+          if (!response.ok) throw new Error("Could not publish the fixture snapshot: " + response.status)
+          if (!active) return
+          window.history.replaceState(window.history.state, "", url)
+          setReady(true)
         } catch (error) {
           if (active) setFailure(error instanceof Error ? error.message : String(error))
         }
@@ -662,9 +644,9 @@ export function FixtureRoot() {
       </p>
     )
   }
-  if (!initialState) return null
+  if (!ready) return null
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider>
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
