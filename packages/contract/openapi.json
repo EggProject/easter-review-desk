@@ -2246,6 +2246,11 @@
                                       }
                                     ]
                                   },
+                                  "n": {
+                                    "maximum": 9007199254740990,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
                                   "note": {
                                     "type": "string"
                                   },
@@ -2479,7 +2484,8 @@
                                   "y",
                                   "w",
                                   "h",
-                                  "note"
+                                  "note",
+                                  "n"
                                 ],
                                 "type": "object"
                               },

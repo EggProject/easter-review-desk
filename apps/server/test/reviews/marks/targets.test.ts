@@ -4,6 +4,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import sharp from "sharp"
+import { hasMarkNumber } from "../../../src/reviews/marks/rows.ts"
 import { member, zipFile } from "../intake/assets.ts"
 import { base, form, json, upload } from "../intake/requests.ts"
 import { webMarks } from "./http.ts"
@@ -119,4 +120,30 @@ it.effect("keeps an archived round's marks and numbers concurrent own marks on t
       { n: 2, markers: current },
     ])
     expect(state.markers).toStrictEqual(current)
+  })))
+
+it.effect("uses actual uploaded numbers and assigns the owner one more than the highest", () =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const markers = [3, 7, 5].map((n) => asAgent(textMark, n))
+    const { reviewId } = yield* upload(request, form({ ...textItem, markers }), "sparse marker numbers")
+    expect(yield* hasMarkNumber(reviewId, 7)).toBe(true)
+    expect(yield* hasMarkNumber(reviewId, 1)).toBe(false)
+    const saved = yield* changeMark(request, "POST", `${reviewId}/markers`, textMark)
+    expect(saved.n).toBe(8)
+    expect((yield* readFixtureState(reviewId)).markers).toStrictEqual([
+      ...markers.map((marker) => ({ ...marker, id: `agent-1-${String(marker.n)}` })), saved,
+    ])
+  })))
+
+it.effect("preserves the published numbers of rounds saved before marker numbers were stored", () =>
+  inMarkStore((folder) => Effect.gen(function* () {
+    const request = yield* webMarks(folder)
+    const marker = asAgent(textMark, 7)
+    const { reviewId } = yield* upload(request, form({ ...textItem, markers: [marker] }), "legacy round fixture")
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`UPDATE review_intake SET content = json_remove(content, '$.markers[0].n') WHERE review_id = ${reviewId}`
+    expect((yield* readFixtureState(reviewId)).markers).toStrictEqual([{ ...marker, id: "agent-1-1", n: 1 }])
+    expect(yield* hasMarkNumber(reviewId, 1)).toBe(true)
+    expect((yield* changeMark(request, "POST", `${reviewId}/markers`, textMark)).n).toBe(2)
   })))

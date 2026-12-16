@@ -40,8 +40,9 @@ export const nextMarkNumber = Effect.fnUntraced(function* (reviewId: string) {
   const [row] = yield* sql`
     SELECT MAX(
       COALESCE((SELECT MAX(n) FROM review_mark WHERE review_id = ${reviewId}), 0),
-      COALESCE((SELECT MAX(json_array_length(content, '$.markers'))
-        FROM review_intake WHERE review_id = ${reviewId}), 0)
+      COALESCE((SELECT MAX(COALESCE(marker.value ->> '$.n', CAST(marker.key AS INTEGER) + 1))
+        FROM review_intake, json_each(content, '$.markers') AS marker
+        WHERE review_id = ${reviewId}), 0)
     ) + 1 AS n
   `
   return decodeNumber(row).n
@@ -52,8 +53,8 @@ export const hasMarkNumber = Effect.fnUntraced(function* (reviewId: string, n: n
   const rows = yield* sql`
     SELECT 1 FROM review_mark WHERE review_id = ${reviewId} AND n = ${n}
     UNION ALL
-    SELECT 1 FROM review_intake
-    WHERE review_id = ${reviewId} AND ${n} BETWEEN 1 AND json_array_length(content, '$.markers')
+    SELECT 1 FROM review_intake, json_each(content, '$.markers') AS marker
+    WHERE review_id = ${reviewId} AND COALESCE(marker.value ->> '$.n', CAST(marker.key AS INTEGER) + 1) = ${n}
     LIMIT 1
   `
   return rows.length !== 0

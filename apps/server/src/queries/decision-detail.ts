@@ -8,7 +8,8 @@ import { readFrameResults } from "../reviews/batch/results.ts"
 import { RoundMedia } from "../reviews/intake/media.ts"
 import { namesIn } from "../reviews/intake/references.ts"
 import { IntakeFolder } from "../reviews/intake/save.ts"
-import { readOwnMarkRows } from "../reviews/marks/rows.ts"
+import { agentMarks } from "../reviews/marks/rounds.ts"
+import { readStoredMarkRows } from "../reviews/marks/rows.ts"
 import { reviewContent, roundMedia } from "./review-content.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.Struct({
@@ -45,7 +46,7 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
     return { ...result, id, page, shot: shot(id, image) }
   }))
 
-  const rows = yield* readOwnMarkRows(decision.reviewId, n)
+  const rows = yield* readStoredMarkRows(decision.reviewId, n)
   const folder = yield* IntakeFolder
   const storedPaths = new Set(media.files.map(({ path }) => path))
   for (const path of namesIn(content)) {
@@ -61,7 +62,8 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
   return {
     decision: { ...decision, ...(optionId === null ? {} : { optionId }) },
     round: {
-      n, question: content.question, kind: content.kind, options, markers: rows.map(({ marker }) => marker),
+      n, question: content.question, kind: content.kind, options,
+      markers: [...agentMarks({ n, content, media }), ...rows.map(({ marker }) => marker)],
       ...(sides === undefined ? {} : { sides }),
       ...(panes === undefined ? {} : { panes }),
       ...(current === undefined ? {} : { current }),

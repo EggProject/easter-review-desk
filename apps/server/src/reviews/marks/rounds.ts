@@ -15,7 +15,8 @@ export type MarkRound = ReturnType<typeof decodeRounds>[number]
 
 export const agentMarks = ({ n: round, content }: MarkRound): readonly MarkerResponse[] =>
   (content.markers ?? []).map((marker, index) => {
-    const n = index + 1
+    // Rounds saved before numbers were stored used array positions for their IDs.
+    const n = marker.n ?? index + 1
     return { ...marker, id: `agent-${String(round)}-${String(n)}`, n }
   })
 

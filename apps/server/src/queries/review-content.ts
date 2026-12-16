@@ -50,6 +50,6 @@ export const reviewContent = ({ content, media }: MarkRound, at: string, key: st
   return {
     options, sides, panes, before: content.before, after: content.after,
     src: content.src === undefined ? undefined : source(content.src),
-    current: content.current === undefined ? undefined : shot("current", content.current),
+    ...(content.current === undefined ? {} : { current: shot("current", content.current) }),
   }
 }

@@ -125,6 +125,28 @@ it.effect("rejects a variant option with zero or two media without saving rows o
     }
   })))
 
+it.effect("rejects absent, invalid and duplicate marker numbers without saving a new item or round", () =>
+  inIntakeStore((folder) => Effect.gen(function* () {
+    const request = yield* webIntake
+    const sql = yield* SqlClient.SqlClient
+    const file = [single.sides[0].images[0].path, new Blob([yield* picture(390, 11)])] as const
+    const marker = { author: "agent", sideId: "a", width: 390, note: "Check the card.", x: 0, y: 0, w: 1, h: 1 }
+    const first = yield* upload(request, form({ ...single, markers: [{ ...marker, n: 1 }] }, file), "first round")
+    const before = yield* readState(first.reviewId)
+    for (const reviewId of [undefined, first.reviewId]) {
+      for (const numbers of [[undefined], [0], [-1], [1.5], ["7"], [null], [7, 7]]) {
+        const markers = numbers.map((n) => ({ ...marker, n }))
+        const response = yield* request("/api/reviews/", {
+          method: "POST", headers: uploadHeaders, body: form({ ...single, reviewId, markers }, file),
+        })
+        expect(response.status, JSON.stringify(numbers)).toBe(400)
+        expect(yield* counts(folder)).toStrictEqual({ items: 1, rounds: 1, media: 1 })
+        expect(yield* sql`SELECT n FROM review_intake`).toStrictEqual([{ n: 1 }])
+        expect(yield* readState(first.reviewId)).toStrictEqual(before)
+      }
+    }
+  })))
+
 it.effect("preserves old screenshot bytes and the exact multi-clause question with a later code commit and no freshness warning", () =>
   inIntakeStore((folder) => Effect.gen(function* () {
     const request = yield* webIntake

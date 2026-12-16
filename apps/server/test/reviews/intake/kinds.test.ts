@@ -1,9 +1,15 @@
 import { expect, it } from "@effect/vitest"
+import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { toUploadImage } from "@easter-review-desk-mcp/contract/mcp/send-media"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
+import { readMarks } from "../../../src/reviews/marks/read.ts"
+import { openQueryHttp } from "../../queries/http.ts"
+import { decodeDecision, patchFrame, send } from "../batch/requests.ts"
+import { inBatchStore } from "../batch/store.ts"
 import { hash, member, picture, readMedia, zipFile } from "./assets.ts"
 import { webIntake } from "./http.ts"
 import { base, form, json, textItem, upload, uploadHeaders } from "./requests.ts"
@@ -20,29 +26,36 @@ const newPane = { label: "After", folder: "new", entry: "card.html" }
 const markup = Buffer.from('<button id="action">Continue</button>')
 const recording = Buffer.from("recording fixture bytes")
 
-it.effect("stores nine distinct multipart items in round one, including both texts without a file", () =>
-  inIntakeStore((folder) => Effect.gen(function* () {
-    yield* TestClock.setTime(Date.UTC(2026, 0, 3))
-    const request = yield* webIntake
+it.effect("stores nine distinct multipart items and reads submitted marks unchanged in both rounds", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const { request } = yield* openQueryHttp
+    const at = Date.UTC(2026, 0, 3)
     const pixels = yield* picture(390, 24)
     const pair = yield* zipFile(folder, [member(image.path, pixels), member("after.png", pixels)])
     const page = yield* zipFile(folder, [member("old/main.html", markup)])
     const raw = new Blob([pixels], { type: "image/png" })
     const movie = new Blob([recording], { type: "video/mp4" })
+    const side = { sideId: a.id, width: image.width }
+    const anchor = { selector: "#action", text: "Continue" }
     const cases = [
-      [ { ...base, kind: "before-after", sides: [a, b], options: [option] }, ["pair.zip", pair] ],
-      [ { ...base, kind: "spec-vs-result", sides: [a, b] }, ["pair.zip", pair] ],
-      [ { ...base, kind: "reference-vs-ours", sides: [a, b] }, ["pair.zip", pair] ],
-      [ { ...base, kind: "single", sides: [a] }, [image.path, raw] ],
-      [ { ...base, kind: "variants", options: [{ ...option, image }] }, [image.path, raw] ],
-      [ textItem, undefined ],
-      [ { ...base, kind: "video", src: "card.mp4" }, ["card.mp4", movie] ],
-      [ { ...base, kind: "batch", frames: [{ id: "frame", page: base.page, image }] }, [image.path, raw] ],
-      [ { ...base, kind: "html", html: { ...mockup, states: [oldPane] } }, ["page.zip", page] ],
-    ] as const satisfies readonly (readonly [UploadMeta, (readonly [string, Blob]) | undefined])[]
+      [{ ...base, kind: "before-after", sides: [a, b], options: [option] }, ["pair.zip", pair], side],
+      [{ ...base, kind: "spec-vs-result", sides: [a, b] }, ["pair.zip", pair], side],
+      [{ ...base, kind: "reference-vs-ours", sides: [a, b] }, ["pair.zip", pair], side],
+      [{ ...base, kind: "single", sides: [a] }, [image.path, raw], side],
+      [{ ...base, kind: "variants", options: [{ ...option, image }] }, [image.path, raw], { optionId: option.id }],
+      [{ ...base, kind: "variants", options: [{ ...option, bundle: { ...mockup, states: [oldPane] } }] },
+        ["page.zip", page], { optionId: option.id, anchor }],
+      [textItem, undefined, { passage: { side: "before", start: 0, end: 3, quote: "Old" } }],
+      [{ ...base, kind: "video", src: "card.mp4" }, ["card.mp4", movie], { time: 2 }],
+      [{ ...base, kind: "batch", frames: [{ id: "frame", page: base.page, image }] }, [image.path, raw], { frameId: "frame" }],
+      [{ ...base, kind: "html", html: { ...mockup, states: [oldPane] } }, ["page.zip", page], { ...side, anchor }],
+    ] as const
     const ids = new Set<string>()
-    for (const [meta, file] of cases) {
-      const { reviewId, ...answer } = yield* upload(request, file === undefined ? form(meta) : form(meta, file), meta.kind)
+    for (const [index, [item, file, target]] of cases.entries()) {
+      const marker = { ...target, author: "agent", n: 7, note: "Check the submitted item.", x: 0, y: 0, w: 1, h: 1 } as const
+      const meta = { ...item, page: `${item.page} ${String(index + 1)}`, markers: [marker] } satisfies UploadMeta
+      const uploadAt = (path: string, init?: RequestInit) => request(path, init, at)
+      const { reviewId, ...answer } = yield* upload(uploadAt, file === undefined ? form(meta) : form(meta, file), meta.kind)
       expect(reviewId, meta.kind).not.toBe("")
       ids.add(reviewId)
       expect(answer, meta.kind).toStrictEqual({ round: 1, warnings: [], earlierDecisions: [], delivery: "window" })
@@ -51,8 +64,38 @@ it.effect("stores nine distinct multipart items in round one, including both tex
       expect(state.rounds, meta.kind).toHaveLength(1)
       expect(state.rounds[0], meta.kind).toMatchObject({ ...meta, n: 1, at: "2026-01-03T00:00:00.000Z" })
       if (meta.kind === "text") expect(state.media.files).toStrictEqual([])
+      const archived = []
+      for (const round of [1, 2]) {
+        const markers = round === 1 ? [marker] : [3, 7, 5].map((n) => ({ ...marker, n }))
+        const expected = markers.map((mark) => ({ ...mark, id: `agent-${String(round)}-${String(mark.n)}` }))
+        if (round === 2) {
+          const next = { ...meta, reviewId, markers }
+          expect(yield* upload(request, file === undefined ? form(next) : form(next, file), meta.kind)).toMatchObject({ reviewId, round })
+        }
+        expect((yield* readState(reviewId)).markers, meta.kind).toStrictEqual(markers)
+        const snapshot = yield* request(`/api/reviews/${reviewId}`)
+        expect(snapshot.status, meta.kind).toBe(200)
+        expect(Schema.decodeUnknownSync(SnapshotResponse)(yield* json(snapshot)).markers, meta.kind).toStrictEqual(expected)
+        const decision = meta.kind === "batch"
+          ? yield* Effect.andThen(patchFrame(request, reviewId, "frame", { verdict: "ok" }),
+            () => Effect.flatMap(send(request, "POST", `${reviewId}/frames/finish`), decodeDecision))
+          : yield* decodeDecision(yield* send(request, "POST", `${reviewId}/decisions`, {
+            outcome: "accepted-with-changes", note: "Keep this round.",
+            optionId: "options" in item ? item.options[0].id : undefined,
+          }))
+        archived.push({ round, id: decision.id, expected })
+      }
+      const markList = yield* readMarks(reviewId)
+      expect(markList.map(({ markers }) => markers), meta.kind).toStrictEqual(archived.map(({ expected }) => expected))
+      for (const { id, round, expected } of archived) {
+        const detail = yield* request(`/api/decisions/${id}`)
+        expect(detail.status, meta.kind).toBe(200)
+        expect(Schema.decodeUnknownSync(DecisionDetail)(yield* json(detail)).round, meta.kind)
+          .toMatchObject({ n: round, markers: expected })
+      }
     }
-    expect(ids.size).toBe(9)
+    expect(new Set(cases.map(([meta]) => meta.kind)).size).toBe(9)
+    expect(ids.size).toBe(cases.length)
   })))
 
 it.effect("runs review, lifecycle and intake migrations in order and reads the exact first round over HTTP", () =>
@@ -133,7 +176,7 @@ it.effect("keeps the original mark on only the second HTML option when both page
       ...option, id: pane.folder, bundle: { ...mockup, states: [pane] as const },
     }))
     const marker = {
-      author: "agent", optionId: "new", anchor: { selector: "#action", text: "Continue" },
+      author: "agent", n: 7, optionId: "new", anchor: { selector: "#action", text: "Continue" },
       note: "Does the second button have enough space?", x: 0, y: 0, w: 1, h: 1,
     } as const
     const archive = yield* zipFile(folder, [member("old/main.html", markup), member("new/card.html", markup)])

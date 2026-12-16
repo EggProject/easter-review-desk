@@ -28,6 +28,8 @@ export type FrameParams = typeof FrameParams.Type
 
 const MarkInput = Schema.Struct(Struct.omit(Marker.fields, ["id", "n"]))
 type MarkInput = typeof MarkInput.Type
+const SubmittedMarkNumber = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER - 1 }))
+const UploadMark = Schema.Struct({ ...MarkInput.fields, n: SubmittedMarkNumber })
 
 const targetFields = ["sideId", "width", "optionId", "frameId", "anchor", "picture", "passage", "time", "htmlPage"] as const
 type TargetField = typeof targetFields[number]
@@ -86,7 +88,7 @@ const regionFields = ["x", "y", "w", "h"] as const
 const regionlessKinds = ["text", "video"] as const
 const AnnotationMark = Schema.Struct({
   kind: ReviewKindSchema,
-  n: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER - 1 })),
+  n: SubmittedMarkNumber,
   ...Struct.omit(MarkInput.fields, ["author", ...regionFields]),
   x: Schema.optionalKey(Marker.fields.x),
   y: Schema.optionalKey(Marker.fields.y),
@@ -181,7 +183,11 @@ const UploadMetaBase = Schema.Struct({
   tags: Schema.Array(Schema.String),
   sides: Schema.optional(Schema.Array(UploadSide)),
   options: Schema.optional(Schema.Array(UploadOption)),
-  markers: Schema.optional(Schema.Array(MarkInput)),
+  // Archived rounds from before numbered uploads have no stored number.
+  markers: Schema.optional(Schema.Array(Schema.Struct({
+    ...UploadMark.fields,
+    n: Schema.optionalKey(SubmittedMarkNumber),
+  }))),
   before: Schema.optional(TextReview.fields.before),
   after: Schema.optional(TextReview.fields.after),
   frames: Schema.optional(Schema.Array(UploadFrame)),
@@ -206,12 +212,23 @@ const uploadMarkerIssues = (meta: typeof UploadMetaBase.Type): ReadonlyArray<Sch
 export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(uploadMarkerIssues))
 export type UploadMeta = typeof UploadMeta.Type
 
+const SubmittedUploadMeta = Schema.Struct({
+  ...UploadMetaBase.fields,
+  markers: Schema.optional(Schema.Array(UploadMark)),
+}).check(Schema.makeFilter(uploadMarkerIssues), Schema.makeFilter(({ markers }) => {
+  const numbers = new Set<number>()
+  for (const [index, { n }] of (markers ?? []).entries()) {
+    if (numbers.has(n)) return { path: ["markers", index, "n"], issue: "A marker number must be unique within its round" }
+    numbers.add(n)
+  }
+}))
+
 export const uploadNeedsZip = (meta: UploadMeta): boolean =>
   meta.kind === "html" || meta.html !== undefined || (meta.options ?? []).some(({ bundle }) => bundle !== undefined)
 
 export const UploadRequest = Schema.Struct({
   file: Schema.optional(Schema.Union([Multipart.SingleFileSchema, Schema.NonEmptyArray(Multipart.PersistedFileSchema)])),
-  meta: Schema.fromJsonString(UploadMeta),
+  meta: Schema.fromJsonString(SubmittedUploadMeta),
 }).check(
   Schema.makeFilter(({ meta, file }) =>
     meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },

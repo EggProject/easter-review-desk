@@ -63,6 +63,6 @@ export const htmlSample = Effect.fnUntraced(function* (folder: string) {
   return { meta, agent, mark: htmlMark, file, capture, originalCapture }
 })
 
-export const asAgent = (mark: SaveMarkRequest) => ({
-  ...Struct.omit(mark, ["kind"]), author: "agent", note: "Does the cart button have enough space?",
+export const asAgent = (mark: SaveMarkRequest, n = 1) => ({
+  ...Struct.omit(mark, ["kind"]), n, author: "agent", note: "Does the cart button have enough space?",
 } as const)

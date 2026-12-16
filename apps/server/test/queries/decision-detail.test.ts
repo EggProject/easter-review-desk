@@ -10,7 +10,7 @@ import { Effect, FileSystem, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import sharp from "sharp"
 import { decodeDecision, patchFrame, send } from "../reviews/batch/requests.ts"
-import { batchUpload, frames, ownMark } from "../reviews/batch/samples.ts"
+import { agentMark, batchUpload, frames, ownMark } from "../reviews/batch/samples.ts"
 import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 import { hash, member, picture, zipFile } from "../reviews/intake/assets.ts"
 import { base, decide, form, textItem, upload } from "../reviews/intake/requests.ts"
@@ -38,7 +38,7 @@ const readInNewBun = (folder: string, id: string) => {
       const response = yield* request("/api/decisions/" + encodeURIComponent(id))
       if (!response.ok) throw new Error("Archived decision returned HTTP " + response.status)
       const detail = Schema.decodeUnknownSync(DecisionDetail)(yield* Effect.promise(() => response.json()))
-      const crops = yield* Effect.forEach(detail.round.markers, ({ picture }) => Effect.gen(function* () {
+      const crops = yield* Effect.forEach(detail.round.markers.filter(({ author }) => author === "user"), ({ picture }) => Effect.gen(function* () {
         if (picture === undefined) throw new Error("Missing archived crop")
         const crop = yield* request(picture.src)
         if (!crop.ok) throw new Error("Archived crop returned HTTP " + crop.status)
@@ -144,11 +144,12 @@ it.effect("returns the original frames for a saved batch decision", () =>
     expect(detail.decision).toStrictEqual(decision)
     expect(detail.round.kind).toBe("batch")
     expect(detail.round.frames).toStrictEqual([frame])
-    expect(detail.round.markers).toStrictEqual([])
+    expect(detail.round.markers).toStrictEqual([{ ...agentMark, id: "agent-1-1" }])
+    expect(detail.round.markers.filter(({ author }) => author === "user")).toStrictEqual([])
     expect(yield* sourceHashes(request, [frame.shot.src])).toStrictEqual([hash(yield* picture(frame.shot.width, 0))])
   })))
 
-it.effect("returns the two original owner marks and byte-identical crops in a new Bun process after another image round", () =>
+it.effect("returns all original marks and byte-identical owner crops in a new Bun process after another image round", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const original = yield* openBatchStore(folder, Effect.gen(function* () {
@@ -160,10 +161,11 @@ it.effect("returns the two original owner marks and byte-identical crops in a ne
         note: "Keep the original spacing." } as const
       const meta = { ...base, kind: mark.kind, sides: [imageSide, { id: "b", label: "After", images: [after] }] }
       const archive = yield* zipFile(folder, [member(image.path, a), member(after.path, b)])
-      const { reviewId } = yield* upload(request, form({ ...meta, markers: [asAgent(mark)] }, ["images.zip", archive]), "first pair")
+      const uploaded = asAgent(mark, 7)
+      const { reviewId } = yield* upload(request, form({ ...meta, markers: [uploaded] }, ["images.zip", archive]), "first pair")
       const path = `${reviewId}/markers`
       const first = yield* changeMark(request, "POST", path, mark)
-      yield* changeMark(request, "POST", path, { ...mark, author: "agent", note: "Agent feedback." })
+      const agent = yield* changeMark(request, "POST", path, { ...mark, author: "agent", note: "Agent feedback." })
       const second = yield* changeMark(request, "POST", path, { ...mark, sideId: "b", note: "Keep the other image." })
       const decision = yield* decide(request, reviewId, "Keep the original pair.")
       const next = yield* zipFile(folder, [
@@ -175,13 +177,14 @@ it.effect("returns the two original owner marks and byte-identical crops in a ne
       yield* decide(request, reviewId, "Keep the new pair.")
       const crops = yield* Effect.forEach([a, b], (source) =>
         Effect.promise(() => sharp(source).extract({ left: 39, top: 10, width: 117, height: 20 }).png().toBuffer()))
-      return { decision, markers: [first, second], crops }
+      return { decision, markers: [{ ...uploaded, id: "agent-1-7" }, first, agent, second], ownerMarks: [first, second], crops }
     }))
 
     const { detail, crops } = readInNewBun(folder, original.decision.id)
     expect(detail.decision).toStrictEqual(original.decision)
     expect(detail.round.n).toBe(1)
     expect(detail.round.markers).toStrictEqual(original.markers)
+    expect(detail.round.markers.filter(({ author }) => author === "user")).toStrictEqual(original.ownerMarks)
     expect(crops.map((crop) => Buffer.from(crop, "base64"))).toStrictEqual(original.crops)
   })))
 

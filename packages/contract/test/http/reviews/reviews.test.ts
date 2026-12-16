@@ -152,6 +152,22 @@ it.effect("rejects a non-text upload without a file", () => Effect.sync(() => {
   expect(failure(Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(samples.upload) }))).toContain('["file"]')
 }))
 
+it.effect("requires unique positive integer marker numbers on multipart uploads", () => Effect.sync(() => {
+  const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
+  const meta = { ...upload, kind: "text" }
+  const marker = {
+    author: "agent", note: "Check this word.", passage: { side: "before", start: 0, end: 4, quote: "This" },
+    x: 0, y: 0, w: 0, h: 0,
+  }
+  const decode = (numbers: readonly unknown[]) =>
+    Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify({ ...meta, markers: numbers.map((n) => ({ ...marker, n })) }) })
+  expect(Result.isSuccess(decode([1, Number.MAX_SAFE_INTEGER - 1]))).toBe(true)
+  for (const n of [undefined, 0, -1, 1.5, "7", Number.MAX_SAFE_INTEGER]) {
+    expect(failure(decode([n]))).toContain('["markers"][0]["n"]')
+  }
+  expect(failure(decode([7, 7]))).toContain('["markers"][1]["n"]')
+}))
+
 it.effect("rejects upload metadata without a session", () => Effect.sync(() => {
   const upload = Schema.decodeUnknownSync(UploadMeta)(samples.upload)
   expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...upload, sessionId: undefined }))).toContain('["sessionId"]')
