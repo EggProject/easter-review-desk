@@ -23,7 +23,7 @@ export function HtmlMarkToolbar({
   children?: ReactNode
 }) {
   const switchId = useId()
-  const { bridge } = marks.capture
+  const { bridge, pending } = marks.capture
   const controls = markControls({
     showable: true,
     markable: canDraw && bridge === "ready",
@@ -41,7 +41,7 @@ export function HtmlMarkToolbar({
             disabled={!controls.canToggleVisible} />
           <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
         </Field>
-        <Toggle ref={toggleRef} variant="outline" pressed={picking} disabled={!controls.canDraw}
+        <Toggle ref={toggleRef} variant="outline" pressed={picking} disabled={pending || !controls.canDraw}
           onPressedChange={onDrawingChange}>
           Jelölés rajzolása
         </Toggle>

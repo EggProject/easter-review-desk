@@ -59,7 +59,7 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
 
   function selectionDisabled(marker: Marker) {
     const target = offeredWidth(marker)
-    return draft !== undefined && target !== undefined && target !== width
+    return capture.pending || (draft !== undefined && target !== undefined && target !== width)
   }
 
   function select(sideId: Side, marker: Marker) {

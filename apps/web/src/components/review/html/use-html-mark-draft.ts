@@ -48,8 +48,9 @@ export function useHtmlMarkDraft() {
     setPending(true)
     setPicture(undefined)
     void requestTabCapture()
-      .then((src) => cropMark(src, measurement, next.mark.view))
-      .then((result) => {
+      .then(async (src) => {
+        if (active.current !== next) return
+        const result = await cropMark(src, measurement, next.mark.view)
         if (active.current !== next) return
         setPicture(result)
         setPending(false)
