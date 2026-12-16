@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.36.1...v0.36.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **web:** save the text viewer's own mark to the server ([#291](https://github.com/EggProject/easter-review-desk-mcp/issues/291)) ([e75f1ba](https://github.com/EggProject/easter-review-desk-mcp/commit/e75f1ba47f5b951a0a0f9cb91ea84231f35aa5a2))
+
 ## [0.36.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.36.0...v0.36.1) (2026-12-16)
 
 
