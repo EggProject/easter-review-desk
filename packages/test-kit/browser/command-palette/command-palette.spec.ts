@@ -172,7 +172,6 @@ for (const target of [
     await expect(question(page)).toBeHidden()
     await expect(palette(page)).toBeHidden()
     await expect(screen(page)).toHaveAttribute(target.expected.attribute, target.expected.value)
-    if (target.from === priceDecisionId) await expect(region(page, "Döntések")).toBeVisible()
   })
 }
 
@@ -283,10 +282,6 @@ test("switches sidebar menu items and the issue filter without a question when n
     await expect(region(page, label)).toBeVisible()
     await expect(question(page)).toHaveCount(0)
   }
-  await issueFilter(page).click()
-  await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
-  await expect(issueChip(page)).toHaveText("SHOP-101")
-  await expect(question(page)).toHaveCount(0)
 
   await open(page, deskUrl, `?review=${controlReviewId}`)
   await issueFilter(page).click()

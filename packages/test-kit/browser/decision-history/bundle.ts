@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client"
 import { AppProviders } from "@/App"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
+import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
@@ -53,7 +54,9 @@ function Fixture() {
   return (
     <ThemeProvider defaultTheme="light">
       <DeskProvider initialState={state}>
-        <AppProviders><Shell /></AppProviders>
+        <LeaveGuardProvider>
+          <AppProviders><Shell /></AppProviders>
+        </LeaveGuardProvider>
       </DeskProvider>
     </ThemeProvider>
   )
