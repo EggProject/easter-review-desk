@@ -4,15 +4,27 @@ import { resolve } from "node:path"
 
 const browserImage =
   "mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b"
-const bunImage =
-  "oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18"
 
-// the pinned browser image holds no bun, so the suite image takes the bun binary from the pinned bun image
-const dockerfile = `ARG BUN_IMAGE
-ARG BROWSER_IMAGE
-FROM \${BUN_IMAGE} AS bun
-FROM \${BROWSER_IMAGE}
-COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+// Use Playwright's bundled ZIP reader to keep the build independent of package repositories.
+const dockerfile = `FROM ${browserImage}
+ARG TARGETARCH
+RUN set -eu; \\
+    case "$TARGETARCH" in \\
+      amd64) archive=bun-linux-x64.zip; digest=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb ;; \\
+      arm64) archive=bun-linux-aarch64.zip; digest=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;; \\
+      *) printf 'Unsupported Bun architecture: %s\\n' "$TARGETARCH" >&2; exit 1 ;; \\
+    esac; \\
+    tmp=$(mktemp -d); \\
+    cd "$tmp"; \\
+    curl -fsSL -o "$archive" "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/$archive"; \\
+    printf '%s  %s\\n' "$digest" "$archive" | sha256sum --check; \\
+    perl '-MIO::Uncompress::Unzip=unzip,$UnzipError' \\
+      -e 'unzip $ARGV[0] => $ARGV[2], Name => $ARGV[1], Strict => 1 or die "$UnzipError\\n"' \\
+      "$archive" "\${archive%.zip}/bun" bun; \\
+    install -m 0755 bun /usr/local/bin/bun; \\
+    version=$(/usr/local/bin/bun --version); \\
+    test "$version" = 1.4.5; \\
+    rm -rf "$tmp"
 `
 
 const feature = process.argv[2]
@@ -50,15 +62,7 @@ if (feature === undefined) {
       // the native packages must load inside the container, so the image carries the linux bun next to the browser
       const build = spawnSync(
         "docker",
-        [
-          "build",
-          "-q",
-          "--build-arg",
-          `BUN_IMAGE=${bunImage}`,
-          "--build-arg",
-          `BROWSER_IMAGE=${browserImage}`,
-          "-",
-        ],
+        ["build", "-q", "-"],
         { input: dockerfile, encoding: "utf8" },
       )
       if ((build.status ?? 1) !== 0) {
