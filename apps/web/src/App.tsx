@@ -48,10 +48,7 @@ function AppShell() {
       <SidebarInset className="h-dvh min-w-0">
         <ScrollArea className="h-full">
           {/* Relative positioning keeps visually hidden text within the scrollable content. */}
-          <div
-            className="relative flex min-h-full flex-col"
-            data-review-id={state.screen.name === "review" ? state.screen.reviewId : undefined}
-          >
+          <div className="relative flex min-h-full flex-col">
             <AppHeader />
             {screen}
           </div>

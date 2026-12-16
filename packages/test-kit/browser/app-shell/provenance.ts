@@ -85,7 +85,6 @@ async function compareShell(): Promise<void> {
     const reference = prototypeText
       .replace(/ onHelp=\{(?:\(\) => setHelpOpen\(true\)|onHelp)\}/g, "")
       .replace(" onSearch={() => setSearchOpen(true)}", "")
-      .replace('<div className="relative flex min-h-full flex-col">', '<div className="relative flex min-h-full flex-col" data-review-id={state.screen.name === "review" ? state.screen.reviewId : undefined}>')
       .replace("reviewId={state.screen.reviewId}", "reviewId={state.screen.reviewId} {...(decisionId === undefined ? {} : { decisionId })}")
       .replace("<DecisionsScreen />", "<DecisionsScreen onOpenReview={openArchivedReview} />")
       .replace(/\n      <KeyboardHelp [^\n]+ \/>/g, "")

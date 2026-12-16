@@ -21,8 +21,8 @@ function fileBytes(item: FixtureItem, name: string): Uint8Array {
   return entry.bytes
 }
 
-async function expectFixtureViewer(page: Page, name: string, title: string, id: string, item: FixtureItem): Promise<void> {
-  await expectCleanViewer(page, title, id)
+async function expectFixtureViewer(page: Page, name: string, title: string, item: FixtureItem): Promise<void> {
+  await expectCleanViewer(page, title)
   switch (name) {
     case "before-after":
     case "spec-vs-result":
@@ -149,7 +149,7 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
   for (const entry of uploaded) {
     await openReviewFromInbox(page, entry.id)
     await expectScreen(page, entry.title)
-    await expectFixtureViewer(page, entry.name, entry.title, entry.id, entry.item)
+    await expectFixtureViewer(page, entry.name, entry.title, entry.item)
 
     await clickMenuLabel(page, "Várakozók")
     await expectScreen(page, "Várakozók")
@@ -157,7 +157,7 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
 
     await page.goto(`${deskUrl}/?review=${encodeURIComponent(entry.id)}`)
     await expectScreen(page, entry.title)
-    await expectFixtureViewer(page, entry.name, entry.title, entry.id, entry.item)
+    await expectFixtureViewer(page, entry.name, entry.title, entry.item)
     await clickMenuLabel(page, "Várakozók")
     await expectScreen(page, "Várakozók")
     await waitForInboxRows(page, ids)
@@ -175,7 +175,7 @@ test("opens a batch item from the waiting queue in the product batch screen and 
   await waitForInboxRows(page, [reviewId])
   await openReviewFromInbox(page, reviewId)
   await expectScreen(page, item.meta.title)
-  await expectCleanViewer(page, item.meta.title, reviewId)
+  await expectCleanViewer(page, item.meta.title)
   await expect(page.locator("[data-batch-list]")).toBeVisible()
   await expect(page.locator("[data-batch-detail]")).toBeVisible()
   await expect(page.getByText("2 kép vár átnézésre", { exact: true })).toBeVisible()

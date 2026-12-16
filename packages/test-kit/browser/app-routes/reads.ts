@@ -85,8 +85,7 @@ export async function clickMenuLabel(page: Page, label: string): Promise<void> {
   await page.locator('[data-sidebar="menu-button"]').filter({ hasText: label }).first().click()
 }
 
-export async function expectCleanViewer(page: Page, title: string, reviewId: string): Promise<void> {
-  await expect(page.locator("[data-review-id]")).toHaveAttribute("data-review-id", reviewId)
+export async function expectCleanViewer(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible()
   for (const placeholder of [
     "Ez a tétel nem található",

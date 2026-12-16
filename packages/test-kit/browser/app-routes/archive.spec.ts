@@ -180,7 +180,7 @@ test("keeps the original decision, question and sources in the archived viewer w
   expect(await imageHash(thumbnail)).toBe(pairHashes1[0])
   await pairSheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
   await expectScreen(page, pair1.meta.title)
-  await expectCleanViewer(page, pair1.meta.title, pairId)
+  await expectCleanViewer(page, pair1.meta.title)
   await expectArchivedSentence(page, pairQuestion1, pairQuestion2)
   await expect(page.getByText(pairNote, { exact: true })).toBeVisible()
   await expect(page.getByTestId("image-viewer")).toBeVisible()
@@ -192,7 +192,7 @@ test("keeps the original decision, question and sources in the archived viewer w
 
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(pairId)}`)
   await expectScreen(page, pair1.meta.title)
-  await expectCleanViewer(page, pair1.meta.title, pairId)
+  await expectCleanViewer(page, pair1.meta.title)
   await expectArchivedSentence(page, pairQuestion2, pairQuestion1)
   await expect(page.getByTestId("image-viewer")).toBeVisible()
   await waitForImages(page, '[data-testid="image-shot"]', 2)
@@ -211,7 +211,7 @@ test("keeps the original decision, question and sources in the archived viewer w
   await expect(htmlSheet.getByRole("img")).toHaveCount(0)
   await htmlSheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
   await expectScreen(page, html1.meta.title)
-  await expectCleanViewer(page, html1.meta.title, htmlId)
+  await expectCleanViewer(page, html1.meta.title)
   await expectArchivedSentence(page, htmlQuestion1, htmlQuestion2)
   await expect(page.getByText(htmlNote, { exact: true })).toBeVisible()
   await expect(page.getByTestId("html-viewer")).toBeVisible()
@@ -232,7 +232,7 @@ test("keeps the original decision, question and sources in the archived viewer w
 
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(htmlId)}`)
   await expectScreen(page, html1.meta.title)
-  await expectCleanViewer(page, html1.meta.title, htmlId)
+  await expectCleanViewer(page, html1.meta.title)
   await expectArchivedSentence(page, htmlQuestion2, htmlQuestion1)
   await expect(page.getByTestId("html-viewer")).toBeVisible()
   await expect(page.locator('iframe[title="Régi"]')).toHaveAttribute(
