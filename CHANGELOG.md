@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.40.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.1...v0.40.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **test-kit:** give the sidebar fixtures the leave guard provider ([#300](https://github.com/EggProject/easter-review-desk-mcp/issues/300)) ([aec226c](https://github.com/EggProject/easter-review-desk-mcp/commit/aec226c9ab1f5d68b4b0d509f171c3db6bddf736))
+* **web:** ask before the sidebar leaves unfinished work ([#300](https://github.com/EggProject/easter-review-desk-mcp/issues/300)) ([8311004](https://github.com/EggProject/easter-review-desk-mcp/commit/8311004be9002dca866c73ad307a1e99240d66c3))
+* **web:** guard the queue item open and tighten sidebar checks ([#300](https://github.com/EggProject/easter-review-desk-mcp/issues/300)) ([268a910](https://github.com/EggProject/easter-review-desk-mcp/commit/268a91012dc10daaa4f448335a4f2a26da14063a))
+
 ## [0.40.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.0...v0.40.1) (2026-12-16)
 
 
