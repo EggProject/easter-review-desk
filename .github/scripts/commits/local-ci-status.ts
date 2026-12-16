@@ -1,3 +1,4 @@
+import { isObject as record } from "effect/Predicate"
 import { spawnSync } from "node:child_process"
 
 export const repository = "EggProject/easter-review-desk-mcp"
@@ -8,9 +9,7 @@ export function sha(value: unknown, field: string): string {
   return value
 }
 
-export function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
+export { record }
 
 export function prNumber(args: readonly string[], entrypoint: string): string {
   const [pr] = args
@@ -67,9 +66,6 @@ export function publishStatus(head: string, runId: string, state: Status): void 
     if (matches(status)) return
     throw new Error("unexpected status response")
   } catch (error) {
-    const recent = ghJson(["api", `repos/${repository}/commits/${head}/statuses?per_page=100`], env)
-    if (Array.isArray(recent) && matches(recent.find((entry: unknown) =>
-      record(entry) && typeof entry.context === "string" && entry.context.toLowerCase() === context))) return
     throw new Error(`could not confirm ${state} status for run ${runId}`, { cause: error })
   }
 }

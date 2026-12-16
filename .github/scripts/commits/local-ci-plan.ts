@@ -1,3 +1,4 @@
+import { isObject } from "effect/Predicate"
 import { isRootCheckId, type RootCheckId } from "../affected/root-checks.ts"
 
 const taskId = /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
@@ -46,12 +47,12 @@ export function readTasks(output: string, checks: readonly RootCheckId[]): reado
 
 export function readBrowserMatrix(output: string): readonly BrowserGroup[] {
   const matrix: unknown = JSON.parse(output)
-  if (typeof matrix !== "object" || matrix === null || !("include" in matrix) ||
+  if (!isObject(matrix) || !("include" in matrix) ||
       Object.keys(matrix).length !== 1 || !Array.isArray(matrix.include) || matrix.include.length > 16) {
     throw new Error("invalid browser matrix")
   }
   const groups = matrix.include.map((entry: unknown, index: number): BrowserGroup => {
-    if (typeof entry !== "object" || entry === null || Object.keys(entry).length !== 3 ||
+    if (!isObject(entry) || Object.keys(entry).length !== 3 ||
         !("id" in entry) || entry.id !== index + 1 ||
         !("suites" in entry) || typeof entry.suites !== "string" ||
         !("prerequisites" in entry) || typeof entry.prerequisites !== "string") {

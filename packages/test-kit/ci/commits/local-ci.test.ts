@@ -17,6 +17,7 @@ it.effect.each(["no-install", "version"])("validates commits for a %s plan witho
       "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a",
       "--experimental-strip-types", ".github/scripts/commits/check.mts", fixture.target, fixture.head]))
     expect(fixture.calls()).not.toContain('["bun","install"')
+    if (scenario === "version") expect(fixture.calls()).not.toContain('["bun"')
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls().includes('"--plan"')).toBe(scenario === "no-install")
   }), 25_000)
@@ -44,3 +45,11 @@ it.effect("runs every group and a full headed smoke invocation with the workflow
     expect(calls).toContain('["bun","run","browser","video-marks","--update-snapshots=none"')
     expect(calls).toContain('["bun","run","browser","ci-browser-smoke","--update-snapshots=none","--trace","retain-on-failure","--output","/repo/browser-results/raw"]')
   }), 25_000)
+
+it.effect("leaves integration to the selected test-kit test", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "test-kit")
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expect(fixture.calls()).toContain('["bunx","turbo","run","test","--affected","--concurrency=1"]')
+  expect(fixture.calls()).not.toContain("test:ci-browser")
+}), 25_000)

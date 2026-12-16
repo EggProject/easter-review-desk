@@ -10,7 +10,8 @@ repository, so restrict merge credentials to the authorized operator.
 ## Local runner
 
 Run from the owner's trusted Mac shell with Git and full history, Bun, Node
-26.13.1, npm and an authenticated GitHub CLI. The controller needs read access
+26.13.1, npm and an authenticated GitHub CLI. Run
+`bun install --frozen-lockfile` in the trusted checkout for Effect. The controller needs read access
 to the configured Git origin. Start the existing Docker Desktop installation
 for plans that require the pinned commitlint image or browser suites.
 
@@ -21,6 +22,20 @@ local Git bundle and a private disposable workspace with a fresh home, caches
 and GitHub and Docker configuration. Validation subprocesses receive only the
 environment they need. The same owner identity runs both phases, so this
 boundary prevents credential inheritance and relies on trusted repository code.
+It cannot contain hostile code. Candidate processes run as the owner and can
+access owner-readable files and local services. Only Docker readiness,
+containerized commitlint and browser runs receive the Docker Desktop endpoint.
+Hosted job deadlines apply only on Actions. Local runs preserve command
+timeouts and stop on interruption.
+
+Before independent review, run
+`bun .github/scripts/commits/local-ci.ts <pr-number>` on the final head.
+Record its run ID, head, target, fetched main, merge base and controller SHA.
+When smoke is selected, put the complete passing output from that diagnostic
+in the PR, including the passing headed MV3 capture line. Obtain independent
+review of that evidence. The orchestrator then runs the merge command, which
+executes the entire gate again including selected smoke. If any input changes,
+stop and repeat the diagnostic and review with the new inputs.
 
 1. The script accepts an open, mergeable, non-draft, same-repository PR to main.
    It records the head and target SHAs, fetches main and computes the merge
@@ -51,18 +66,22 @@ no merge authorization.
 ## Workflow changes and adoption
 
 The controller pins the reviewed SHA-256 of `.github/workflows/ci.yml`.
-When it changes, independently review the workflow, orchestration and updated
-digest together. Require parity tests for each changed command, condition or
-browser step. Freeze merges during the transition. Obtain explicit owner
-authorization scoped to the transition PR and its final head SHA, and run
-the full gate with the independently reviewed controller from a clean
-checkout of that exact head. The owner records the PR number and full head
-SHA on one line, separated by a space, in `approved-controller` inside the
-private evidence directory. Remove the authorization after the transition.
-Apply the same process for the first adoption.
-The authorized bootstrap PR goes through the new merge command. Resume
-normal merges from trusted main after independently verifying the landed
-revision and recording the exact head, run ID and resulting main SHA.
+For future changes use two independently reviewed PRs. First land a controller
+that supports the current and proposed exact digests and their corresponding
+commands, conditions and browser steps. Test both under the current gate.
+Then land the workflow change and retire the old digest in the second PR.
+Run both merge commands from freshly fetched main.
+
+For issue 421 only, freeze all other merges. Under the owner's standing
+delegation the orchestrator records the actual bootstrap PR number and full
+independently reviewed head SHA, separated by one space, in
+`~/.local/state/review-desk/local-ci/approved-controller` in the private
+directory (mode 0700). Run the diagnostic and normal merge procedure from
+a clean checkout of that exact reviewed head. This exception requires fetched
+main to equal `249aa1a7b073b249cd8f3177f568111eea1daddb`. Verify the landed
+revision, record the authoritative run and resulting main SHA in the issue,
+remove the approval file and resume merges from trusted main. Advancing
+main disables the exception even if the file is recreated.
 
 ## Automated version pull requests
 

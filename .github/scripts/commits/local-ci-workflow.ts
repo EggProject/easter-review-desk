@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"
+import { dirname, join, sep } from "node:path"
 import { CheckFailed, type Execution, type Worker } from "./local-ci-execution.ts"
 import { readBrowserMatrix, readPlan, readTasks } from "./local-ci-plan.ts"
 
@@ -34,7 +34,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     execution.run(step, cwd, argv, { worker, env })
   const validate = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
     execution.run(step, cwd, argv, { worker, env, validation: true })
-  let docker: Promise<void> | undefined
+  let docker: Promise<Record<string, string>> | undefined
   const requireDocker = () => docker ??= worker.requireDocker(execution)
 
   async function checkout(job: string): Promise<string> {
@@ -49,7 +49,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
 
   const planDir = await checkout("plan")
-  const bunVersion = (await run("Bun version", planDir, ["bun", "--version"])).trim()
+  const bunVersion = versionPr ? undefined : (await run("Bun version", planDir, ["bun", "--version"])).trim()
   const plan = versionPr ? { install: false, checks: [] } : readPlan(
     await run("affected plan", planDir, ["bun", "run", ".github/scripts/affected/select.ts", "--plan", comparison, head]),
   )
@@ -77,11 +77,11 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       await validate("commit check", gates, ["node", check, target, head])
     } else {
       execution.skip("gates install and affected task selection", "the plan does not require dependencies")
-      await requireDocker()
+      const endpoint = await requireDocker()
       const { uid, gid } = statSync(gates)
       await validate("commit check", gates, ["docker", "run", "--rm", "--network", "none", "--user", [uid, gid].join(":"),
         "-v", `${gates}:/repo:ro`, "-w", "/repo", "-e", "CI=true", "-e", "COMMITLINT_BIN=commitlint",
-        "--entrypoint", "node", commitlintImage, "--experimental-strip-types", check, target, head])
+        "--entrypoint", "node", commitlintImage, "--experimental-strip-types", check, target, head], endpoint)
     }
 
     const scm = { TURBO_SCM_BASE: comparison, TURBO_SCM_HEAD: head }
@@ -113,15 +113,19 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       else execution.skip(`${job} prerequisites`, "the browser group has no build prerequisites")
       const [first, ...others] = suites
       if (first === undefined) throw new Error("browser group has no suite")
-      await requireDocker()
+      const endpoint = await requireDocker()
       await run(`${job} artifact directory`, cwd, ["mkdir", "-p", "browser-results/raw"])
       try {
-        await validate(`${job} tests`, cwd, ["bun", "run", "browser", first,
+        const output = await validate(`${job} tests`, cwd, ["bun", "run", "browser", first,
           ...others.map((suite) => `browser/${suite}/`), "--update-snapshots=none", ...browserOutput,
-          ...(full ? [] : ["--grep-invert", excludedCapture])])
+          ...(full ? [] : ["--grep-invert", excludedCapture])], endpoint)
+        if (full && !execution.sanitize(output).split("\n").some((line) =>
+          /^\s*(?:✓|ok)\s+\d+ (?:browser\/)?ci-browser-smoke\/extension\.SPEC\.ts:\d+:\d+ › the headed MV3 worker captures the reference colours and returns the request ID \([^)]+\)\s*$/u.test(line))) {
+          throw new CheckFailed("missing passing headed MV3 capture result")
+        }
       } catch (error) {
         const output = await execution.run(`${job} list failure artifacts`, cwd, ["find", "browser-results",
-          "-type", "f", "(", "-name", "trace.zip", "-o", "-name", "*-diff.png", ")", "-print0"], { worker, cleanup: true })
+          "(", "-type", "f", "-o", "-type", "l", ")", "(", "-name", "trace.zip", "-o", "-name", "*-diff.png", ")", "-print0"], { worker, cleanup: true })
         for (const path of output.split("\0").filter(Boolean)) {
           const segments = path.split("/")
           if (segments[0] !== "browser-results" || segments[1] !== "raw") continue
@@ -132,9 +136,16 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
               segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
             throw new Error("could not identify the suite for a browser failure artifact")
           }
+          let source = cwd
+          for (const component of segments) {
+            source = join(source, component)
+            if (lstatSync(source).isSymbolicLink()) throw new Error("symlink in browser artifact path")
+          }
+          if (!realpathSync(source).startsWith(join(realpathSync(cwd), "browser-results/raw") + sep) ||
+              !lstatSync(source).isFile()) throw new Error("invalid browser artifact path")
           const destination = join(execution.folder, job, suite, result, ...files)
           mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
-          writeFileSync(destination, readFileSync(join(cwd, path)), { mode: 0o600 })
+          writeFileSync(destination, readFileSync(source), { mode: 0o600 })
         }
         throw error
       }
@@ -156,7 +167,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     "commit check",
     ...(versionPr ? [] : ["affected plan"]),
     ...(plan.install ? ["plan install", "browser matrix", "gates install", "affected tasks"] : []),
-    ...(tasks.length ? turboGates.map((gate) => `affected ${gate}`) : []),
+    ...(tasks.length ? ["affected build", "affected test", "affected typecheck", "affected lint"] : []),
     ...(plan.checks.length ? ["root checks"] : []),
     ...(browserIntegration() ? ["browser integration"] : []),
     ...groups.flatMap(({ id, prerequisites }) => [

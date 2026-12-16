@@ -94,8 +94,9 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       main = sha((await git("fetched main", staging, "rev-parse", mainRef)).trim(), "origin/main")
       if (controller !== main) {
         const authorization = join(state, "approved-controller")
-        if (controller !== request.head || readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {
-          throw new Error("use fetched main or the owner-authorized controller for this exact transition PR and head")
+        if (main !== "249aa1a7b073b249cd8f3177f568111eea1daddb" || controller !== request.head ||
+            readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {
+          throw new Error("use fetched main or the approved bootstrap controller for this exact PR and head")
         }
       }
       if (sha((await git("fetched head", staging, "rev-parse", "refs/heads/candidate")).trim(), "fetched head") !== request.head) {
@@ -139,15 +140,15 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       }
       if (!passed) throw problem
       if (main === undefined) throw new Error("origin/main was not resolved")
-      persist("success")
       publishStatus(request.head, runId, "success")
       await recheck("verify before merge")
       interruption.signal.throwIfAborted()
+      persist("success")
     } catch (error) {
       const verdict: Status = error instanceof CheckFailed ? "failure" : "error"
       try {
-        execution.log(`Run failed: ${String(error)}\n`)
         persist(verdict)
+        execution.log(`Run failed: ${String(error)}\n`)
       } catch {
         if (pending) publishStatus(request.head, runId, "error")
         throw new Error(`could not retain local CI evidence at ${evidence}: ${execution.sanitize(String(error))}`, { cause: error })

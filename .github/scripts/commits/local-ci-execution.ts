@@ -23,7 +23,13 @@ export class Execution {
     .map(([, value]) => value ?? "")
     .sort((left, right) => right.length - left.length)
 
-  constructor(readonly folder: string, private readonly signal: AbortSignal) {}
+  readonly folder: string
+  private readonly signal: AbortSignal
+
+  constructor(folder: string, signal: AbortSignal) {
+    this.folder = folder
+    this.signal = signal
+  }
 
   sanitize(text: string): string {
     let output = stripVTControlCharacters(text)
@@ -92,9 +98,10 @@ export class Execution {
 
 export class Worker {
   private readonly docker: string
-  private dockerHost: string | undefined
+  readonly folder: string
 
-  constructor(readonly folder: string) {
+  constructor(folder: string) {
+    this.folder = folder
     this.docker = join(folder, "docker")
     for (const directory of ["home", "home/.config", "gh", "docker", "tmp"]) {
       mkdirSync(join(folder, directory), { recursive: true, mode: 0o700 })
@@ -109,15 +116,16 @@ export class Worker {
       PATH: process.env.PATH, CI: "true",
       HOME: join(this.folder, "home"), XDG_CONFIG_HOME: join(this.folder, "home/.config"),
       GH_CONFIG_DIR: join(this.folder, "gh"), TMPDIR: join(this.folder, "tmp"),
-      DOCKER_CONFIG: this.docker, DOCKER_HOST: this.dockerHost,
+      DOCKER_CONFIG: this.docker,
       BUN_INSTALL_CACHE_DIR: join(this.folder, "bun"), TURBO_CACHE_DIR: join(this.folder, "turbo"),
       npm_config_cache: join(this.folder, "npm"), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
     }
   }
 
-  async requireDocker(execution: Execution): Promise<void> {
+  async requireDocker(execution: Execution): Promise<Record<string, string>> {
     const desktopSocket = join(homedir(), ".docker/run/docker.sock")
-    if (process.platform === "darwin" && existsSync(desktopSocket)) this.dockerHost = `unix://${desktopSocket}`
+    const env: Record<string, string> = {}
+    if (process.platform === "darwin" && existsSync(desktopSocket)) env.DOCKER_HOST = `unix://${desktopSocket}`
     const buildx = join(homedir(), ".docker/cli-plugins/docker-buildx")
     if (existsSync(buildx)) {
       const plugins = join(this.docker, "cli-plugins")
@@ -125,8 +133,9 @@ export class Worker {
       symlinkSync(buildx, join(plugins, "docker-buildx"))
     }
     const platform = await execution.run("inspect validation Docker", this.folder,
-      ["docker", "info", "--format", "{{.OSType}}"], { worker: this })
+      ["docker", "info", "--format", "{{.OSType}}"], { worker: this, env })
     if (platform.trim() !== "linux") throw new Error("required Docker checks need a Linux Docker engine")
+    return env
   }
 }
 

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { Effect } from "effect"
@@ -29,7 +29,8 @@ export function run(command: string, args: readonly string[], cwd: string, env =
 export function localCiFixture(root: string, scenario = "") {
   const head = "a".repeat(40)
   const target = "b".repeat(40)
-  const main = "c".repeat(40)
+  const main = scenario === "bootstrap" || scenario === "wrong-approval"
+    ? "249aa1a7b073b249cd8f3177f568111eea1daddb" : "c".repeat(40)
   const comparison = "d".repeat(40)
   const merged = "e".repeat(40)
   const state = join(root, ".local/state/review-desk/local-ci")
@@ -51,20 +52,32 @@ export function localCiFixture(root: string, scenario = "") {
   const ownerGh = join(root, "owner-gh")
   const ownerDocker = join(root, ".docker")
   mkdirSync(ownerGh)
-  mkdirSync(ownerDocker)
+  mkdirSync(join(ownerDocker, "run"), { recursive: true })
+  writeFileSync(join(ownerDocker, "run/docker.sock"), "")
+  if (["bootstrap", "expired", "wrong-approval"].includes(scenario)) {
+    mkdirSync(state, { recursive: true, mode: 0o700 })
+    writeFileSync(join(state, "approved-controller"), `17 ${scenario === "wrong-approval" ? merged : head}`)
+  }
   writeFileSync(join(ownerGh, "hosts.yml"), "fake-authenticated-gh-session")
   writeFileSync(join(ownerDocker, "config.json"), '{"credsStore":"fake-owner-helper"}')
+  if (scenario === "older") {
+    const prior = join(state, "run-previous")
+    mkdirSync(prior, { recursive: true, mode: 0o700 })
+    writeFileSync(join(prior, "report.json"), JSON.stringify({
+      head, target, main, comparison, pr: "17", runId: "run-previous", verdict: "success",
+    }))
+  }
   const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, credentials, ownerGh }
   writeFileSync(calls, "")
   writeFileSync(launcher, `
 import { spawnSync } from "node:child_process"
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, sep } from "node:path"
 const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, credentials, ownerGh } = ${JSON.stringify(data)}
 const [command, ...args] = process.argv.slice(2)
-const noInstall = ["no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
+const noInstall = ["bootstrap", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
   "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable"].includes(scenario)
-const emptyGroups = ["root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
+const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
 const log = (entry) => appendFileSync(calls, entry + "\\n")
 log(JSON.stringify([command, ...args]))
@@ -76,6 +89,11 @@ if (validating || !["gh", "git", "uname"].includes(command)) {
   const env = process.env
   const dockerConfig = join(worker, "docker")
   const ghConfig = join(worker, "gh")
+  const needsDocker = command === "docker" || (command === "bun" && is("run", "browser"))
+  if ((env.DOCKER_HOST !== undefined) !== (process.platform === "darwin" && needsDocker)) process.exit(77)
+  if (command === "bunx" && args.includes("--affected") || is("run", ".github/scripts/affected/select.ts") && args[2] !== "--plan") {
+    log(JSON.stringify(["scm", env.TURBO_SCM_BASE, env.TURBO_SCM_HEAD]))
+  }
   if (!validating || (statSync(join(root, runFolder)).mode & 0o077) !== 0 ||
     Object.keys(credentials).some((name) => env[name] !== undefined) || env.GIT_CONFIG_COUNT !== undefined ||
     env.CI !== "true" || env.HOME !== join(worker, "home") ||
@@ -111,26 +129,38 @@ if (command === "gh") {
   } else if (is("api", "--method", "POST")) {
     const description = args.find((item) => item.startsWith("description=")).slice(12)
     const result = args.find((item) => item.startsWith("state=")).slice(6)
-    if (result === "success" && scenario === "status-failed") process.exit(1)
+    if (result === "success" && ["status-failed", "foreign"].includes(scenario)) {
+      writeFileSync(join(root, "unconfirmed"), description)
+      process.exit(1)
+    }
     if (result === "pending" && scenario === "evidence-failed") {
       const folder = readdirSync(state).find((name) => name.startsWith("run-"))
       mkdirSync(join(state, folder, "report.json"))
     }
     out({ state: result, context: "local-ci", id: 1, description })
   } else if (is("api")) {
-    out([{ context: "local-ci", state: "success", id: 2, description: "older manual status" }])
+    out([{ context: "local-ci", state: "success", id: 2, creator: { login: "other" },
+      description: scenario === "foreign" ? readFileSync(join(root, "unconfirmed"), "utf8") : "older manual status" }])
+  } else if (is("run", "list") && scenario === "hosted") {
+    out([{ headSha: head, conclusion: "success", status: "completed" }])
   }
 } else if (command === "git") {
   const argv = args[0] === "-c" ? args.slice(2) : args
   const [action, ref, destination] = argv
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
-  if (action === "rev-parse") out((ref === "refs/heads/candidate" || (ref === "HEAD" && args[0] !== "-c") ? head : main) + "\\n")
+  if (action === "rev-parse") out((ref === "refs/heads/candidate" || (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
   if (action === "show") out(scenario === "workflow-command" ? workflow.replace("bunx turbo run build", "bunx turbo run lint")
     : scenario === "workflow-condition" ? workflow.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''")
     : scenario === "workflow-browser" ? workflow.replace("retain-on-failure", "off") : workflow)
   if (action === "ls-remote") {
     const complete = (existsSync(state) ? readdirSync(state, { recursive: true }) : []).some((name) => String(name).endsWith("report.json"))
+    if (complete && scenario === "late-log") {
+      const folder = readdirSync(state).find((name) => name.startsWith("run-"))
+      const path = join(state, folder, "run.log")
+      rmSync(path)
+      mkdirSync(path)
+    }
     out((complete && scenario === "main-changed" ? merged : main) + "\\trefs/heads/main\\n")
   }
   if (action === "init") mkdirSync(destination)
@@ -154,13 +184,13 @@ if (command === "gh") {
   if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")
   if (command === "node" && is("--version")) out("v26.13.1\\n")
-  if (command === "node" && !is("--version") && scenario === "commit-failed") process.exit(1)
+  if (command === "node" && !is("--version") && ["commit-failed", "older", "hosted"].includes(scenario)) process.exit(1)
   if (command === "node" && !is("--version") && scenario === "missing-tool") process.exit(127)
   if (command === "node" && !is("--version") && scenario === "interrupted") process.kill(process.pid, "SIGTERM")
   if (command === "bun" && is("run", ".github/scripts/affected/select.ts", "--plan")) {
     out(scenario === "bad-plan" ? "install maybe\\n" : noInstall ? "install false\\n" : "install true\\ncheck ci-affected\\n")
   } else if (command === "bun" && is("run", ".github/scripts/affected/select.ts")) {
-    out(scenario === "root-only" ? "check ci-affected\\n" : "task @scope/web#test\\ncheck ci-affected\\n")
+    out(scenario === "test-kit" ? "task @easter-review-desk-mcp/test-kit#test\\ncheck ci-affected\\n" : scenario === "root-only" ? "check ci-affected\\n" : "task @scope/web#test\\ncheck ci-affected\\n")
   }
   if (command === "bun" && is("run", ".github/scripts/affected/browser-plan.ts")) {
     out(scenario === "invalid-matrix" ? { include: [{ id: 1, suites: "" }] }
@@ -169,13 +199,23 @@ if (command === "gh") {
         { id: 2, suites: "video-marks", prerequisites: "" },
       ] })
   }
-  if (command === "bun" && is("run", "browser", "ci-browser-smoke") && args.includes("--grep-invert") &&
-    scenario === "browser-failed") process.exit(1)
-  if (command === "find" && scenario === "browser-failed") {
-    const path = "browser-results/raw/image-pair-example/trace.zip"
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, "trace")
-    out(path + "\\0")
+  if (command === "bun" && is("run", "browser", "ci-browser-smoke")) {
+    if (args.includes("--grep-invert")) {
+      if (["browser-failed", "symlink"].includes(scenario)) process.exit(1)
+    } else if (scenario !== "absent") {
+      out("  " + (scenario === "skipped" ? "-" : "✓") +
+        "  1 ci-browser-smoke/extension.SPEC.ts:13:1 › the headed MV3 worker captures the reference colours and returns the request ID (1s)\\n")
+    }
+  }
+  if (command === "find" && ["browser-failed", "symlink"].includes(scenario)) {
+    const folder = "browser-results/raw/image-pair-example"
+    mkdirSync(folder, { recursive: true })
+    for (const [pattern, name, bytes] of [["trace.zip", "trace.zip", "trace"], ["*-diff.png", "cart-diff.png", "pixels"]]) {
+      const path = join(folder, name)
+      if (scenario === "symlink") symlinkSync(join(root, "calls"), path)
+      else writeFileSync(path, bytes)
+      if (args.includes(pattern) && args.includes("-print0")) out(path + "\\0")
+    }
   }
 }
 `)
@@ -185,16 +225,28 @@ if (command === "gh") {
     writeFileSync(join(root, command), `#!/bin/sh\nexec "${bun}" "${launcher}" ${command} "$@"\n`, { mode: 0o755 })
   }
   function evidence(file: string): string {
-    return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-")) ?? "", file), "utf8")
+    return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-") && name !== "run-previous") ?? "", file), "utf8")
+  }
+  let controller = scripts
+  if (scenario === "omitted") {
+    controller = join(root, "controller/.github/scripts/commits")
+    mkdirSync(controller, { recursive: true })
+    symlinkSync(resolve(scripts, "../../../node_modules"), join(root, "controller/node_modules"))
+    symlinkSync(resolve(scripts, "../affected"), join(controller, "../affected"))
+    for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts")) {
+      const source = readFileSync(join(scripts, file), "utf8")
+      writeFileSync(join(controller, file), file === "local-ci-workflow.ts"
+        ? source.replace('["build", "test", "typecheck", "lint"]', '["build", "test", "lint"]') : source)
+    }
   }
   return {
     head, target, comparison, merged, credentials,
     calls: () => readFileSync(calls, "utf8"),
     report: () => evidence("report.json"),
     log: () => evidence("run.log"),
-    artifact: () => evidence("browser-1/image-pair/image-pair-example/trace.zip"),
+    artifact: (name: string) => evidence(`browser-1/image-pair/image-pair-example/${name}`),
     workspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-ci-")),
-    merge: (pr = "17") => run(bun, [join(scripts, "merge-pr.ts"), pr], root, {
+    merge: (pr = "17") => run(bun, [join(controller, "merge-pr.ts"), pr], root, {
       ...process.env, ...credentials, GIT_CONFIG_COUNT: "1", PATH: root, HOME: root, TMPDIR: root,
       GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
     }),
