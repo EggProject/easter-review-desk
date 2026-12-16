@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.41.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.3...v0.41.0) (2026-12-16)
+
+
+### Features
+
+* **mcp:** open one desk window and redirect it on desk_open ([#69](https://github.com/EggProject/easter-review-desk-mcp/issues/69)) ([8882b48](https://github.com/EggProject/easter-review-desk-mcp/commit/8882b482b3007ef39185973974ca70f83d11a30e))
+
+
+### Bug Fixes
+
+* **mcp:** take over the desk window when its owner exits ([#69](https://github.com/EggProject/easter-review-desk-mcp/issues/69)) ([47ad3ed](https://github.com/EggProject/easter-review-desk-mcp/commit/47ad3edd48ad4588f783f3a5c1c47f909a31e2b8))
+* **mcp:** wait for the desk window owner without respawning it ([#69](https://github.com/EggProject/easter-review-desk-mcp/issues/69)) ([5f7526e](https://github.com/EggProject/easter-review-desk-mcp/commit/5f7526e4d1f9017626b686c632be1709b030a07e))
+
 ## [0.40.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.2...v0.40.3) (2026-12-16)
 
 
