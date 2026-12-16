@@ -9,12 +9,16 @@ import { arrivalDeadlineMs } from "../../../../server/src/events/arrival.ts"
 import { IntakeDelivery } from "../../../../server/src/reviews/intake/delivery.ts"
 import { openEventHttp } from "../../../../server/test/events/http.ts"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
-import { hash, picture, readMedia } from "../../../../server/test/reviews/intake/assets.ts"
+import { hash, member, picture, readMedia } from "../../../../server/test/reviews/intake/assets.ts"
 import { form, json, textItem, upload } from "../../../../server/test/reviews/intake/requests.ts"
 import { readState } from "../../../../server/test/reviews/intake/state.ts"
+import { writeZip } from "../../../../server/test/uploads/archive/zip-writer.ts"
 import { pairManifest } from "./pair-manifest.ts"
-import { archive, pair, question, sample, text, widthWarning } from "./samples.ts"
+import { pairSample, question, sample, text, widthWarning } from "./samples.ts"
 import { callSend, decodeSend, listTools, withSendWire } from "./wire.ts"
+
+const archive = (path: string, files: readonly { readonly name: string; readonly bytes: Uint8Array }[]) =>
+  writeZip(path, files.map(({ name, bytes }) => member(name, bytes)))
 
 const decodeError = Schema.decodeUnknownSync(ToolError)
 const decodeSnapshot = Schema.decodeUnknownSync(SnapshotResponse)
@@ -43,7 +47,8 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
   inBatchStore((folder) => Effect.gen(function* () {
     const web = yield* openSendHttp
     const sql = yield* SqlClient.SqlClient
-    const { input, files } = yield* Effect.promise(() => pair(folder))
+    const { input, files } = pairSample(folder)
+    yield* archive(input.upload, files)
     for (const [id, issueKey, page] of [
       ["decision-both", input.issue, input.page],
       ["decision-issue", input.issue, "Elsewhere"],
@@ -99,9 +104,9 @@ it.live("keeps reversed HTML panes and their marks associated by id through stdi
     const path = join(folder, "panes.zip")
     const current = new TextEncoder().encode('<!doctype html><button id="current">Current</button>')
     const next = new TextEncoder().encode('<!doctype html><button id="next">Next</button>')
-    yield* Effect.promise(() => archive(path, [
+    yield* archive(path, [
       { name: "current/index.html", bytes: current }, { name: "next/start.html", bytes: next },
-    ]))
+    ])
     const a = { id: "a", label: "Current", folder: "current", entry: "index.html" }
     const b = { id: "b", label: "Next", folder: "next", entry: "start.html" }
     const markers = [
@@ -131,9 +136,9 @@ it.live("rejects duplicate HTML pane ids and a lone pane b without creating an i
     const web = yield* openEventHttp
     const sql = yield* SqlClient.SqlClient
     const path = join(folder, "pane.zip")
-    yield* Effect.promise(() => archive(path, [
+    yield* archive(path, [
       { name: "current/index.html", bytes: new TextEncoder().encode("<!doctype html><title>Current</title>") },
-    ]))
+    ])
     const pane = { id: "b", label: "Current", folder: "current", entry: "index.html" }
     yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
       for (const [panes, message] of [
@@ -152,7 +157,8 @@ it.live("rejects duplicate HTML pane ids and a lone pane b without creating an i
 it.live("persists supplied options and marks and reports the separate 320 versus 400 width warning", () =>
   inBatchStore((folder) => Effect.gen(function* () {
     const web = yield* openSendHttp
-    const { input } = yield* Effect.promise(() => pair(folder, true))
+    const { input, files } = pairSample(folder, true)
+    yield* archive(input.upload, files)
     const options = [{ id: "plain", label: "Marad", description: "A gomb marad a helyén.", recommended: true }]
     const saved = yield* send(web.url, folder, { ...input, options })
     expect(saved.warnings).toContain(widthWarning)
@@ -196,7 +202,8 @@ it.live("uploads an unchanged two-megabyte single PNG from outside the project",
     const result = yield* send(web.url, folder, { ...sample("one local image of 2000000 bytes"), upload: path })
     const state = yield* readState(result.id)
     expect(result.round).toBe(1)
-    expect((yield* readMedia(folder, state.media.files, "outside.png")).bytes).toEqual(bytes)
+    const saved = yield* readMedia(folder, state.media.files, "outside.png")
+    expect(bytes.equals(saved.bytes)).toBe(true)
   })))
 
 it.live("returns the failed local read and real ZIP rejection without creating an item", () =>
@@ -205,7 +212,7 @@ it.live("returns the failed local read and real ZIP rejection without creating a
     const sql = yield* SqlClient.SqlClient
     const missing = join(folder, "missing.zip")
     const rejected = join(folder, "rejected.zip")
-    yield* Effect.promise(() => archive(rejected, [{ name: "../outside.png", bytes: new Uint8Array([0]) }]))
+    yield* archive(rejected, [{ name: "../outside.png", bytes: new Uint8Array([0]) }])
     yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
       const pairInput = sample("ZIP with multi-file media only")
       const error = decodeError(await callSend(wire, { ...pairInput, upload: missing })).content[0].text
@@ -230,10 +237,10 @@ it.live("stores exact variant sentences and recommendations with one picture or 
     const option = yield* picture(390, 100)
     const html = new TextEncoder().encode("<!doctype html><title>Kosár</title>")
     const path = join(folder, "variants.zip")
-    yield* Effect.promise(() => archive(path, [
+    yield* archive(path, [
       { name: "current/menu.png", bytes: current }, { name: "menu/390.png", bytes: option },
       { name: "next/index.html", bytes: html },
-    ]))
+    ])
     const saved = yield* send(web.url, folder, { ...input, current: pictured.current, upload: path })
     const state = yield* readState(saved.id)
     expect(state.current).toEqual({ path: "current/menu.png", width: 320, commit: "commit-current" })
@@ -260,9 +267,10 @@ it.live("reads the exact video bytes from the declared src archive member", () =
     const bytes = yield* Effect.promise(() =>
       Bun.file(new URL("../../../../../packages/test-kit/fixtures/prototype/media/recording.mp4", import.meta.url)).bytes())
     const path = join(folder, "recording.zip")
-    yield* Effect.promise(() => archive(path, [{ name: src, bytes }]))
+    yield* archive(path, [{ name: src, bytes }])
     const saved = yield* send(web.url, folder, { ...input, upload: path })
     const state = yield* readState(saved.id)
     expect(state.src).toBe(src)
-    expect((yield* readMedia(folder, state.media.files, src)).bytes).toEqual(Buffer.from(bytes))
+    const savedMedia = yield* readMedia(folder, state.media.files, src)
+    expect(Buffer.from(bytes).equals(savedMedia.bytes)).toBe(true)
   })))

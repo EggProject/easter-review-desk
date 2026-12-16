@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
 import { Schema } from "effect"
-import { png } from "../../../../../packages/test-kit/browser/app-routes/fixtures.ts"
 import { zipBytes } from "../../../../../packages/test-kit/browser/app-routes/zip.ts"
 
 const Samples = Schema.Struct({ cases: Schema.Struct({
@@ -28,30 +28,50 @@ export async function archive(path: string, files: readonly { readonly name: str
   await writeFile(path, await zipBytes(files))
 }
 
-export async function pair(folder: string, mismatch = false) {
+const serverFolder = fileURLToPath(new URL("../../../../server/", import.meta.url))
+const decodePictures = Schema.decodeUnknownSync(Schema.Array(Schema.String))
+const renderPictures = `
+import sharp from "sharp"
+const specs = JSON.parse(process.argv[1])
+const output = []
+for (const { width, color, mismatched } of specs) {
+  const measured = mismatched ? 400 : width
+  const height = Math.max(24, Math.round(measured * 0.6))
+  const base = await sharp({
+    create: { width: measured, height, channels: 3, background: { r: color, g: 90, b: 140 } },
+  }).png().toBuffer()
+  const bytes = mismatched ? await new Bun.Image(base).resize(400, 300).png().bytes() : base
+  output.push(Buffer.from(bytes).toString("base64"))
+}
+console.log(JSON.stringify(output))
+`
+
+export function pairSample(folder: string, mismatch = false) {
   const golden = sample(mismatch ? "nonfatal width mismatch" : "ZIP with multi-file media only")
   if (golden.kind !== "before-after" && golden.kind !== "spec-vs-result") throw new Error("Expected the pair golden")
   const upload = join(folder, mismatch ? "warning.zip" : "card.zip")
   const widths = mismatch ? [320, 390] : [390, 480, 640, 960, 1280]
-  const sides = await Promise.all(golden.sides.map(async ({ id, label }) => {
-    const files = await Promise.all(widths.map(async (width, index) => {
-      const name = `${id === "a" ? "regi" : "uj"}/${String(width)}.png`
-      const mismatched = mismatch && id === "a" && width === 320
-      const measured = mismatched ? 400 : width
-      const base = await png(measured, (id === "a" ? 65 : 165) + index)
-      const bytes = mismatched ? execFileSync("bun", ["-e", `
-        const source = await Bun.stdin.bytes()
-        await Bun.write(Bun.stdout, await new Bun.Image(source).resize(400, 300).png().bytes())
-      `], { input: base }) : base
-      return { name, bytes, shot: { src: name, width, commit: `commit-${id}-${String(width)}` } }
-    }))
-    return { id, label, files, shots: files.map(({ shot }) => shot) }
+  const sides = golden.sides.map(({ id, label }) => ({
+    id, label, shots: widths.map((width) => ({
+      src: `${id === "a" ? "regi" : "uj"}/${String(width)}.png`, width, commit: `commit-${id}-${String(width)}`,
+    })),
   }))
-  const files = sides.flatMap(({ files }) => files)
-  await archive(upload, files)
-  const input = {
-    ...golden, upload, question,
-    sides: sides.map(({ id, label, shots }) => ({ id, label, shots })),
-  }
-  return { input, files }
+  const pictures = sides.flatMap(({ id, shots }) => shots.map(({ src, width }, index) => ({
+    src, width, color: (id === "a" ? 65 : 165) + index, mismatched: mismatch && id === "a" && width === 320,
+  })))
+  const encoded = decodePictures(JSON.parse(execFileSync("bun", ["-e", renderPictures, JSON.stringify(pictures)], {
+    cwd: serverFolder, encoding: "utf8",
+  })))
+  const files = pictures.map(({ src }, index) => {
+    const bytes = encoded[index]
+    if (bytes === undefined) throw new Error(`Missing PNG bytes for ${src}`)
+    return { name: src, bytes: Buffer.from(bytes, "base64") }
+  })
+  return { input: { ...golden, upload, question, sides }, files }
+}
+
+export async function pair(folder: string, mismatch = false) {
+  const fixture = pairSample(folder, mismatch)
+  await archive(fixture.input.upload, fixture.files)
+  return fixture
 }
