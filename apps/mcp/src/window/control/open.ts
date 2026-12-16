@@ -42,16 +42,16 @@ async function focusOwner(profile: string) {
 export async function openDeskWindow(options: WindowOptions) {
   try {
     await mkdir(options.profile, { mode: 0o700, recursive: true })
+    if (await focusOwner(options.profile) === "focused") return "focused"
+    const started = await startOwner(options)
+    if (started === "opened" || typeof started === "object") return started
     const deadline = performance.now() + 30000
     while (performance.now() < deadline) {
-      const existing = await focusOwner(options.profile)
-      if (existing === "focused") return existing
-      const started = await startOwner(options)
-      if (started === "opened" || typeof started === "object") return started
+      if (await focusOwner(options.profile) === "focused") return "focused"
       await setTimeout(50)
     }
-  } catch {
-    return windowError("Hiba: a Review Desk ablaka nem érhető el.")
+  } catch (error) {
+    return windowError(`Hiba: a Review Desk ablaka nem érhető el. ${error instanceof Error ? error.message : String(error)}`)
   }
   return windowError("Hiba: a Review Desk ablaka nem érhető el.")
 }

@@ -22,7 +22,7 @@ export async function callDesk(
       CLAUDE_CODE_SESSION_ID: session,
       STDIO_FEATURE_MODULE: feature,
       STDIO_PROJECT_ADDRESS: address,
-      STDIO_FIXTURE_ADDRESS: new URL("/api/events/redirect", address).href,
+      STDIO_FIXTURE_ADDRESS: address,
       DESK_PROFILE: profile,
       DESK_EXTENSION_PATH: extension,
       CHROME_PATH: executable,

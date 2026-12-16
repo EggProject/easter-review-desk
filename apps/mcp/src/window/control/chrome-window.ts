@@ -18,7 +18,7 @@ const ready = Schema.is(Schema.Struct({ result: Schema.Struct({ value: Schema.Li
 export async function openChromeWindow(options: WindowOptions) {
   let chrome: ChildProcess | undefined
   const app = await launchChromeApp(options, (binary, args, spawnOptions) => {
-    chrome = spawn(binary, [...args, ...options.chromeArguments ?? []], spawnOptions)
+    chrome = spawn(binary, args, spawnOptions)
     return chrome
   })
   if ("isError" in app) return app

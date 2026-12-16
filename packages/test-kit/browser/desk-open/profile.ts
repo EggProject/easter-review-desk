@@ -1,9 +1,18 @@
-import { access, mkdtemp, readFile, rm } from "node:fs/promises"
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { chromium, expect, type Browser } from "@playwright/test"
 
-export async function browserFromProfile(profile: string) {
+export async function chromeWrapper(profile: string) {
+  const executable = join(profile, "chrome")
+  const chrome = chromium.executablePath().replaceAll("'", "'\\''")
+  await writeFile(executable, `#!/bin/sh
+exec '${chrome}' --remote-debugging-port=0 --no-sandbox --force-device-scale-factor=2 --window-size=1440,940 --disable-background-mode "$@"
+`, { mode: 0o700 })
+  return executable
+}
+
+async function browserFromProfile(profile: string) {
   const [port] = (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")
   if (!port || !/^\d+$/.test(port)) throw new Error("Chrome did not publish its DevTools port")
   return chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 2000 })
@@ -23,7 +32,8 @@ export async function withProfile(run: (profile: string, connect: () => Promise<
     })
   } finally {
     try {
-      if (await ownerPresent(profile)) {
+      const portPublished = await access(join(profile, "DevToolsActivePort")).then(() => true, () => false)
+      if (await ownerPresent(profile) || portPublished) {
         const remaining = browser?.isConnected() ? browser : await browserFromProfile(profile)
         const session = await remaining.newBrowserCDPSession()
         await session.send("Browser.close")

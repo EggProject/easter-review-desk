@@ -6,7 +6,6 @@ export const WindowOptions = Schema.Struct({
   profile: Schema.String,
   extensionPath: Schema.String,
   executable: Schema.optionalKey(Schema.String),
-  chromeArguments: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 export type WindowOptions = typeof WindowOptions.Type
 

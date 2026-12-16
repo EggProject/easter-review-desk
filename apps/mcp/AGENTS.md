@@ -37,7 +37,9 @@ local Chrome app window on the address the server serves the application at.
 - `src/config/server.ts`: the server address from the launch parameter
 - `src/session`: the ID-only announcement during stdio registration
 - `src/window/launch`: the opening of the Chrome window
-- `src/tools/<tool>`: one folder per tool. `review-get` and `decisions-search` exist today.
+- `src/window/control`: the shared Chrome window's profile reservation, lifetime and focus
+- `src/tools/<tool>`: one folder per tool
+- `src/tools/desk-open`: opens the requested view or asks the server to redirect the focused window
 - `src/media/download`: the download of the mark pictures that `review_get` returns
 - `src/skill`: the served skill (`SKILL.md`) and its registration
 - `test/` with `stdio`, `session`, `tools/<tool>`, `window` and `skill`

@@ -45,3 +45,18 @@ it.live("forwards the launcher error and returns a typed error for a missing red
       () => Promise.resolve(new Response(null, { status: 404 })), () => Promise.resolve("focused"))
     expect(result).toEqual(windowError("missing: a tétel nem található."))
   }))
+
+it.live("returns a typed error when redirect responds with an unexpected HTTP status", () =>
+  Effect.promise(async () => {
+    const result = await deskOpen(options, { screen: "decisions" },
+      () => Promise.resolve(new Response(null, { status: 503 })), () => Promise.resolve("focused"))
+    expect(result).toEqual(windowError("Hiba: az átirányítás sikertelen (HTTP 503)."))
+  }))
+
+it.live("passes through the server request error after focusing", () =>
+  Effect.promise(async () => {
+    const refused = windowError("ServerUnreachable: A szerver nem érhető el. Ok: offline")
+    const result = await deskOpen(options, { screen: "decisions" },
+      () => Promise.resolve(refused), () => Promise.resolve("focused"))
+    expect(result).toBe(refused)
+  }))

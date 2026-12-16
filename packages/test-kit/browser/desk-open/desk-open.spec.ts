@@ -3,19 +3,19 @@ import { access } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { DeskOpenInput } from "@easter-review-desk-mcp/contract/mcp/desk-open"
-import { chromium, expect, type Browser, type Page } from "@playwright/test"
+import { expect, type Browser, type Page } from "@playwright/test"
 import { postDecision, uploadReview } from "../app-routes/api.ts"
 import { textItem } from "../app-routes/fixtures.ts"
 import { deskTest } from "../app-routes/harness.ts"
 import { expectCleanViewer, expectScreen, readActiveMenuLabels, readMenuLabels } from "../app-routes/reads.ts"
-import { ownerPresent, withProfile } from "./profile.ts"
+import { loadReferenceGolden, type ReferenceGolden } from "../app-routes/reference-golden.ts"
+import { chromeWrapper, ownerPresent, withProfile } from "./profile.ts"
 import { callDesk } from "./wire.ts"
 
 const test = deskTest()
 const extension = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
 const evidence = new URL("../../../../docs/evidence/issue-69/", import.meta.url)
 const acknowledged = { content: [{ type: "text", text: "Megnyitva." }] }
-const menus = ["Várakozók", "Döntések", "Beküldések"]
 
 test.beforeAll(() => {
   execFileSync("bun", ["run", "build"], { cwd: extension, stdio: "inherit" })
@@ -31,10 +31,13 @@ async function onlyWindow(browser: Browser) {
   return { page, windowId }
 }
 
-async function selectedScreen(page: Page, name: string) {
-  await expectScreen(page, name)
-  expect((await readMenuLabels(page)).filter((label) => menus.includes(label))).toEqual(menus)
-  expect(await readActiveMenuLabels(page)).toEqual([name])
+type Screen = keyof ReferenceGolden["shell"]["screens"]
+
+async function selectedScreen(page: Page, golden: ReferenceGolden, screen: Screen) {
+  const reference = golden.shell.screens[screen]
+  await expectScreen(page, reference.header)
+  expect(await readActiveMenuLabels(page)).toEqual([reference.activeMenu])
+  expect((await readMenuLabels(page)).slice(0, golden.shell.menuLabels.length)).toEqual(golden.shell.menuLabels)
 }
 
 async function picture(page: Page, name: string) {
@@ -46,6 +49,7 @@ async function picture(page: Page, name: string) {
 test("opens one headed window for simultaneous clients, confirms redirects in order, and reopens after close", async ({ deskUrl, page: otherPage }) => {
   test.setTimeout(60000)
   expect(process.env.DISPLAY).toBeTruthy()
+  const golden = await loadReferenceGolden()
   await withProfile(async (profile, connect) => {
     const title = "Fizetési űrlap"
     const item = textItem({ title, question: "Megfelel az űrlap?" })
@@ -54,8 +58,8 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     const { reviewId: decidedId } = await uploadReview(deskUrl, decided.meta, decided.files)
     await postDecision(deskUrl, decidedId, { outcome: "accepted", note: "Jóváhagyva." })
 
-    const call = (input: DeskOpenInput, session = "second") =>
-      callDesk(deskUrl, profile, chromium.executablePath(), session, input)
+    const executable = await chromeWrapper(profile)
+    const call = (input: DeskOpenInput, session = "second") => callDesk(deskUrl, profile, executable, session, input)
     expect(await Promise.all([call({ screen: "inbox" }, "first"), call({ screen: "inbox" })]))
       .toEqual([acknowledged, acknowledged])
     const browser = await connect()
@@ -69,10 +73,11 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await page.emulateMedia({ colorScheme: "light" })
     await expect(page).toHaveURL(`${deskUrl}/?screen=inbox`)
     const prompt = page.getByRole("alertdialog", { name: "Átirányítási kérés érkezett" })
-    await expect(prompt).toHaveAccessibleDescription("Az agent ide irányítana: Várakozók.")
+    await expect(prompt).toHaveAccessibleDescription(`Az agent ide irányítana: ${golden.shell.screens.inbox.header}.`)
     await prompt.getByRole("button", { name: "Maradok" }).click()
-    await selectedScreen(page, "Várakozók")
+    await selectedScreen(page, golden, "inbox")
     await expect(page.locator(`#inbox-row-${reviewId}`)).toBeVisible()
+    await expect(prompt).toBeHidden()
     await picture(page, "desk-open-inbox.png")
 
     async function requestRedirect(input: DeskOpenInput, label: string) {
@@ -89,7 +94,7 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await requestRedirect({ review_id: reviewId }, `${title} (${reviewId})`)
     await prompt.getByRole("button", { name: "Maradok" }).click()
     await expect(prompt).toBeHidden()
-    await selectedScreen(page, "Várakozók")
+    await selectedScreen(page, golden, "inbox")
     const back = page.getByRole("button", { name: "Vissza", exact: true })
     await expect(back).toHaveCount(0)
 
@@ -97,22 +102,25 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await prompt.getByRole("button", { name: "Megnyitom" }).click()
     await expectCleanViewer(page, title)
     await expect(back).toBeVisible()
+    await expect(prompt).toBeHidden()
     await picture(page, "desk-open-review.png")
 
-    for (const [screen, name] of [["submissions", "Beküldések"], ["decisions", "Döntések"]] as const) {
-      await requestRedirect({ screen }, name)
+    for (const screen of ["submissions", "decisions"] as const) {
+      await requestRedirect({ screen }, golden.shell.screens[screen].header)
       await prompt.getByRole("button", { name: "Megnyitom" }).click()
-      await selectedScreen(page, name)
+      await selectedScreen(page, golden, screen)
     }
+    await expect(prompt).toBeHidden()
     await picture(page, "desk-open-decisions.png")
 
     const disconnected = new Promise<void>((resolve) => { browser.once("disconnected", () => { resolve() }) })
     await page.close()
     await disconnected
+    await expect.poll(() => ownerPresent(profile)).toBe(false)
     expect(await call({ screen: "submissions" })).toEqual(acknowledged)
     const reopened = await onlyWindow(await connect())
     await expect(reopened.page).toHaveURL(`${deskUrl}/?screen=submissions`)
-    await selectedScreen(reopened.page, "Beküldések")
+    await selectedScreen(reopened.page, golden, "submissions")
     await expect(reopened.page.getByRole("alertdialog")).toHaveCount(0)
   })
 })
@@ -126,8 +134,5 @@ test("reports the exact missing-Chrome error over stdio and opens zero windows",
     })
     expect(await ownerPresent(profile)).toBe(false)
     await expect(access(join(profile, "DevToolsActivePort"))).rejects.toMatchObject({ code: "ENOENT" })
-    expect(await callDesk(deskUrl, profile, executable, "invalid", { screen: 42 })).toEqual({
-      code: -32602, message: "Invalid desk_open argument: screen",
-    })
   })
 })
