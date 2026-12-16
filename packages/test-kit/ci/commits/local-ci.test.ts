@@ -1,3 +1,4 @@
+import { statSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
@@ -6,7 +7,15 @@ it.effect.each(["no-install", "version"])("validates commits for a %s plan witho
     const fixture = localCiFixture(root, scenario)
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(0)
-    expect(fixture.calls()).toContain("commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a")
+    const checkout = fixture.calls().match(/"([^"]+\/gates)"\]/u)?.[1]
+    if (checkout === undefined) throw new Error("expected a disposable gates checkout")
+    expect(checkout).toMatch(/\/review-desk-ci-[^/]+\/worker\/gates$/u)
+    const { uid, gid } = statSync(root)
+    expect(fixture.calls()).toContain(JSON.stringify(["docker", "run", "--rm", "--network", "none",
+      "--user", [uid, gid].join(":"), "-v", `${checkout}:/repo:ro`, "-w", "/repo",
+      "-e", "CI=true", "-e", "COMMITLINT_BIN=commitlint", "--entrypoint", "node",
+      "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a",
+      "--experimental-strip-types", ".github/scripts/commits/check.mts", fixture.target, fixture.head]))
     expect(fixture.calls()).not.toContain('["bun","install"')
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls().includes('"--plan"')).toBe(scenario === "no-install")
@@ -19,6 +28,7 @@ it.effect("runs root-only checks and browser integration without affected Turbo 
     expect(result.status, result.stderr).toBe(0)
     expect(fixture.calls()).not.toContain('["bunx","turbo"')
     expect(fixture.calls()).not.toContain('["bun","run","browser"')
+    expect(fixture.calls()).not.toContain('["docker"')
     expect(fixture.calls().match(/check\/run\.ts/gu)).toHaveLength(1)
     expect(fixture.calls().match(/test:ci-browser/gu)).toHaveLength(1)
   }), 25_000)

@@ -9,18 +9,18 @@ repository, so restrict merge credentials to the authorized operator.
 
 ## Local runner
 
-Run from the owner's trusted Linux shell with full Git history, Bun, Node
-26.13.1 and an authenticated GitHub CLI. Origin must point to this repository.
-Provision a separate non-root Linux account for validation. Install Bun, Node,
-npm, Git, GNU core utilities and Docker CLI on its system path. Start that
-account's rootless Docker daemon on its standard per-user socket. Grant the
-owner noninteractive sudo access as that account and keep the worker out of
-privileged groups. Keep the controller checkout, GitHub configuration and
-credential files private to the owner. Set `REVIEW_DESK_CI_USER` to that account
-and supply `REVIEW_DESK_CI_STATUS_TOKEN` from the owner's secret store with
-repository-scoped Commit statuses write permission. The GitHub CLI session
-used for PR reads and merging stays with the owner. The worker receives a
-credential-free Git bundle and a fresh home, caches and Docker configuration.
+Run from the owner's trusted Mac shell with Git and full history, Bun, Node
+26.13.1, npm and an authenticated GitHub CLI. The controller needs read access
+to the configured Git origin. Start the existing Docker Desktop installation
+for plans that require the pinned commitlint image or browser suites.
+
+Supply `REVIEW_DESK_CI_STATUS_TOKEN` from the owner's secret store with
+repository-scoped Commit statuses write permission. The controller uses the
+owner's GitHub CLI session for PR reads and merging. Validation gets a
+local Git bundle and a private disposable workspace with a fresh home, caches
+and GitHub and Docker configuration. Validation subprocesses receive only the
+environment they need. The same owner identity runs both phases, so this
+boundary prevents credential inheritance and relies on trusted repository code.
 
 1. The script accepts an open, mergeable, non-draft, same-repository PR to main.
    It records the head and target SHAs, fetches main and computes the merge
@@ -70,9 +70,9 @@ Inspect the release app's pull request from `release-please--branches--main`
 to `main`. Check agreement among the root manifest, release manifest and
 new changelog section. Confirm that the lockfile and workspace manifests
 have no changes. Run the same merge command. The local gate uses the version
-PR's commit-only plan with the workflow-pinned commitlint image. Rootless
-Docker maps the container's user to the unprivileged checkout owner. After landing,
-verify the Release workflow, the matching version tag and release. Hosted
+PR's commit-only plan with the workflow-pinned commitlint image and the
+checkout owner's UID and GID. After landing, verify the Release workflow,
+the matching version tag and release. Hosted
 release execution remains subject to Actions availability.
 
 ## Browser checks

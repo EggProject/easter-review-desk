@@ -44,7 +44,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two issues that run in parallel never write the same file.
 - An issue changes a manifest, `turbo.json`, a `tsconfig` or the lint configuration only when its own text lists that file among the files it may write.
 - Commits follow Conventional Commits.
-- Every pull request goes through `bun .github/scripts/commits/merge-pr.ts <pr-number>` from trusted main. The command runs mandatory local CI for the exact PR head, retains the report and log, and publishes the `local-ci` status before requesting a SHA-matched rebase merge. Record the tested revisions, run ID, evidence location and resulting main SHA in the issue. Keep merge and status credentials out of the validation account. GitHub Free cannot enforce this path for the private repository. Other merge routes and direct pushes to main are prohibited. Follow [the merge procedure](.github/merge.md).
+- Every pull request goes through `bun .github/scripts/commits/merge-pr.ts <pr-number>` from trusted main. The command runs mandatory local CI for the exact PR head, retains the report and log, and publishes the `local-ci` status before requesting a SHA-matched rebase merge. Record the tested revisions, run ID, evidence location and resulting main SHA in the issue. Keep merge and status credentials in the trusted controller and out of validation subprocesses. GitHub Free cannot enforce this path for the private repository. Other merge routes and direct pushes to main are prohibited. Follow [the merge procedure](.github/merge.md).
 
 ## Code rules
 

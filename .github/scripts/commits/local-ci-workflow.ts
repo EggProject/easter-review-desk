@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { CheckFailed, type Execution, type Worker } from "./local-ci-execution.ts"
 import { readBrowserMatrix, readPlan, readTasks } from "./local-ci-plan.ts"
@@ -34,10 +34,12 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     execution.run(step, cwd, argv, { worker, env })
   const validate = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
     execution.run(step, cwd, argv, { worker, env, validation: true })
+  let docker: Promise<void> | undefined
+  const requireDocker = () => docker ??= worker.requireDocker(execution)
 
   async function checkout(job: string): Promise<string> {
     const cwd = join(worker.folder, job)
-    await run(`${job} clone`, worker.folder, ["git", "clone", "--no-local", "--no-checkout", staging, cwd])
+    await run(`${job} clone`, worker.folder, ["git", "clone", "--no-local", "--no-checkout", "--template=", staging, cwd])
     await run(`${job} main ref`, cwd, ["git", "update-ref", "refs/remotes/origin/main", main])
     await run(`${job} checkout`, cwd, ["git", "checkout", "--detach", head])
     const sha = await run(`${job} head`, cwd, ["git", "rev-parse", "HEAD"])
@@ -75,8 +77,9 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       await validate("commit check", gates, ["node", check, target, head])
     } else {
       execution.skip("gates install and affected task selection", "the plan does not require dependencies")
-      // Container root maps to the unprivileged checkout owner under rootless Docker.
-      await validate("commit check", gates, ["docker", "run", "--rm", "--network", "none", "--user", "0:0",
+      await requireDocker()
+      const { uid, gid } = statSync(gates)
+      await validate("commit check", gates, ["docker", "run", "--rm", "--network", "none", "--user", [uid, gid].join(":"),
         "-v", `${gates}:/repo:ro`, "-w", "/repo", "-e", "CI=true", "-e", "COMMITLINT_BIN=commitlint",
         "--entrypoint", "node", commitlintImage, "--experimental-strip-types", check, target, head])
     }
@@ -110,6 +113,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       else execution.skip(`${job} prerequisites`, "the browser group has no build prerequisites")
       const [first, ...others] = suites
       if (first === undefined) throw new Error("browser group has no suite")
+      await requireDocker()
       await run(`${job} artifact directory`, cwd, ["mkdir", "-p", "browser-results/raw"])
       try {
         await validate(`${job} tests`, cwd, ["bun", "run", "browser", first,
@@ -118,7 +122,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       } catch (error) {
         const output = await execution.run(`${job} list failure artifacts`, cwd, ["find", "browser-results",
           "-type", "f", "(", "-name", "trace.zip", "-o", "-name", "*-diff.png", ")", "-print0"], { worker, cleanup: true })
-        for (const [index, path] of output.split("\0").filter(Boolean).entries()) {
+        for (const path of output.split("\0").filter(Boolean)) {
           const segments = path.split("/")
           if (segments[0] !== "browser-results" || segments[1] !== "raw") continue
           const [, , result, ...files] = segments
@@ -128,11 +132,9 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
               segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
             throw new Error("could not identify the suite for a browser failure artifact")
           }
-          const encoded = await execution.run(`${job} retain artifact ${index + 1}`, cwd,
-            ["base64", "--wrap=0", path], { worker, cleanup: true, binary: true })
           const destination = join(execution.folder, job, suite, result, ...files)
           mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
-          writeFileSync(destination, Buffer.from(encoded, "base64"), { mode: 0o600 })
+          writeFileSync(destination, readFileSync(join(cwd, path)), { mode: 0o600 })
         }
         throw error
       }

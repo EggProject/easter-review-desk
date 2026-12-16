@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process"
-import { appendFileSync, renameSync, writeFileSync } from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs"
+import { homedir } from "node:os"
 import { join } from "node:path"
 import { stripVTControlCharacters } from "node:util"
 
@@ -45,19 +46,19 @@ export class Execution {
   async run(
     step: string, cwd: string, argv: readonly [string, ...string[]],
     options: { readonly worker?: Worker; readonly env?: Readonly<Record<string, string>>;
-      readonly cleanup?: boolean; readonly input?: string | Buffer; readonly binary?: boolean; readonly validation?: boolean } = {},
+      readonly cleanup?: boolean; readonly validation?: boolean } = {},
   ): Promise<string> {
     if (!options.cleanup) this.signal.throwIfAborted()
     if (this.scheduled.has(step)) throw new Error(`duplicate required step: ${step}`)
     this.scheduled.add(step)
-    const [command, ...args] = options.worker?.command(cwd, argv, options.env) ?? argv
+    const [command, ...args] = argv
     this.log(`${step}: ${JSON.stringify(argv)} (cwd ${cwd})\n`)
     const result = await new Promise<{
       stdout: string; stderr: string; exitCode: number | null; signal: NodeJS.Signals | null; error?: Error
     }>((resolve) => {
       const child = spawn(command, args, {
-        cwd: options.worker ? "/" : cwd, env: options.worker ? { PATH: process.env.PATH } : { ...process.env, CI: "true" },
-        stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+        cwd, env: options.worker?.environment(options.env) ?? { ...process.env, CI: "true" },
+        stdio: ["ignore", "pipe", "pipe"],
         signal: options.cleanup ? undefined : this.signal,
       })
       let stdout = ""
@@ -65,13 +66,11 @@ export class Execution {
       let error: Error | undefined
       child.stdout?.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk })
       child.stderr?.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk })
-      child.stdin?.on("error", (cause) => { error = cause })
-      child.stdin?.end(options.input)
       child.on("error", (cause) => { error = cause })
       child.on("close", (exitCode, signal) => resolve({ stdout, stderr, exitCode, signal, error }))
     })
     this.results.push({ step, cwd, args: argv, exitCode: result.exitCode, signal: result.signal })
-    this.log(`${options.binary ? "" : result.stdout}${result.stderr}\n${step}: exit ${result.exitCode ?? result.signal ?? "unavailable"}\n`)
+    this.log(`${result.stdout}${result.stderr}\n${step}: exit ${result.exitCode ?? result.signal ?? "unavailable"}\n`)
     if (result.error || result.exitCode === null || (options.worker && [126, 127, 130, 143].includes(result.exitCode))) {
       throw new Error(`${step} could not run: ${result.error?.message ?? result.signal ?? result.stderr.trim()}`)
     }
@@ -92,32 +91,42 @@ export class Execution {
 }
 
 export class Worker {
-  constructor(readonly account: string, readonly folder: string, readonly dockerHost: string) {}
+  private readonly docker: string
+  private dockerHost: string | undefined
 
-  command(cwd: string, argv: readonly [string, ...string[]], extra: Readonly<Record<string, string>> = {}):
-    readonly [string, ...string[]] {
-    return ["sudo", "-n", "-u", this.account, "--", "/usr/bin/env", "-i", "-C", cwd,
-      "PATH=/usr/local/bin:/usr/bin:/bin", "CI=true",
-      `HOME=${this.folder}/home`, `XDG_CONFIG_HOME=${this.folder}/home/.config`,
-      `DOCKER_CONFIG=${this.folder}/docker`, `DOCKER_HOST=${this.dockerHost}`,
-      `BUN_INSTALL_CACHE_DIR=${this.folder}/bun`, `TURBO_CACHE_DIR=${this.folder}/turbo`,
-      `npm_config_cache=${this.folder}/npm`, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
-      ...Object.entries(extra).map(([name, value]) => `${name}=${value}`),
-      ...argv]
+  constructor(readonly folder: string) {
+    this.docker = join(folder, "docker")
+    for (const directory of ["home", "home/.config", "gh", "docker", "tmp"]) {
+      mkdirSync(join(folder, directory), { recursive: true, mode: 0o700 })
+    }
+    // An explicit anonymous entry prevents Docker from auto-selecting a native credential store.
+    writeFileSync(join(this.docker, "config.json"), '{"auths":{"https://index.docker.io/v1/":{}}}\n', { mode: 0o600 })
   }
 
-  async prepare(execution: Execution): Promise<void> {
-    await execution.run("create worker directories", this.folder, ["mkdir", "-p", "home", "docker"], { worker: this })
-    await execution.run("initialize Docker config", this.folder, ["tee", "docker/config.json"], {
-      worker: this, input: "{}\n",
-    })
-    const info = await execution.run("inspect worker Docker", this.folder,
-      ["docker", "info", "--format", "{{json .SecurityOptions}} {{.ServerVersion}}"], { worker: this })
-    const separator = info.lastIndexOf(" ")
-    const options: unknown = JSON.parse(info.slice(0, separator))
-    if (!Array.isArray(options) || !options.includes("name=rootless") || !info.slice(separator + 1).trim()) {
-      throw new Error("local CI requires a rootless Docker daemon owned by the worker account")
+  environment(extra: Readonly<Record<string, string>> = {}): NodeJS.ProcessEnv {
+    return {
+      ...extra,
+      PATH: process.env.PATH, CI: "true",
+      HOME: join(this.folder, "home"), XDG_CONFIG_HOME: join(this.folder, "home/.config"),
+      GH_CONFIG_DIR: join(this.folder, "gh"), TMPDIR: join(this.folder, "tmp"),
+      DOCKER_CONFIG: this.docker, DOCKER_HOST: this.dockerHost,
+      BUN_INSTALL_CACHE_DIR: join(this.folder, "bun"), TURBO_CACHE_DIR: join(this.folder, "turbo"),
+      npm_config_cache: join(this.folder, "npm"), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
     }
+  }
+
+  async requireDocker(execution: Execution): Promise<void> {
+    const desktopSocket = join(homedir(), ".docker/run/docker.sock")
+    if (process.platform === "darwin" && existsSync(desktopSocket)) this.dockerHost = `unix://${desktopSocket}`
+    const buildx = join(homedir(), ".docker/cli-plugins/docker-buildx")
+    if (existsSync(buildx)) {
+      const plugins = join(this.docker, "cli-plugins")
+      mkdirSync(plugins, { mode: 0o700 })
+      symlinkSync(buildx, join(plugins, "docker-buildx"))
+    }
+    const platform = await execution.run("inspect validation Docker", this.folder,
+      ["docker", "info", "--format", "{{.OSType}}"], { worker: this })
+    if (platform.trim() !== "linux") throw new Error("required Docker checks need a Linux Docker engine")
   }
 }
 

@@ -1,14 +1,14 @@
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { delimiter, join, resolve } from "node:path"
+import { join, resolve } from "node:path"
 import { Effect } from "effect"
 
 export const scripts = resolve(import.meta.dirname, "../../../../.github/scripts/commits")
 
 export function withProcessFixture(use: (root: string) => void): Effect.Effect<void> {
   return Effect.sync(() => {
-    const root = mkdtempSync(join(tmpdir(), "review-desk-commits-"))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "review-desk-commits-")))
     try {
       use(root)
     } finally {
@@ -36,22 +36,65 @@ export function localCiFixture(root: string, scenario = "") {
   const calls = join(root, "calls")
   const workflow = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf8")
   const launcher = join(root, "mock.mjs")
-  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario }
+  const credentials = {
+    GH_TOKEN: "fake-merge-token",
+    GH_ENTERPRISE_TOKEN: "fake-enterprise-token",
+    GITHUB_TOKEN: "fake-github-token",
+    GITHUB_ENTERPRISE_TOKEN: "fake-github-enterprise-token",
+    REVIEW_DESK_CI_STATUS_TOKEN: "fake-status-token",
+    SSH_AUTH_SOCK: "fake-agent-socket",
+    GIT_CONFIG_KEY_0: "http.extraHeader",
+    GIT_CONFIG_VALUE_0: "fake-git-header",
+    DOCKER_AUTH_CONFIG: "fake-registry-credential",
+    NPM_TOKEN: "fake-npm-token",
+  }
+  const ownerGh = join(root, "owner-gh")
+  const ownerDocker = join(root, ".docker")
+  mkdirSync(ownerGh)
+  mkdirSync(ownerDocker)
+  writeFileSync(join(ownerGh, "hosts.yml"), "fake-authenticated-gh-session")
+  writeFileSync(join(ownerDocker, "config.json"), '{"credsStore":"fake-owner-helper"}')
+  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, credentials, ownerGh }
   writeFileSync(calls, "")
   writeFileSync(launcher, `
 import { spawnSync } from "node:child_process"
-import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
-const { root, state, calls, head, target, main, comparison, merged, workflow, scenario } = ${JSON.stringify(data)}
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { dirname, join, relative, sep } from "node:path"
+const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, credentials, ownerGh } = ${JSON.stringify(data)}
 const [command, ...args] = process.argv.slice(2)
 const noInstall = ["no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
-  "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race"].includes(scenario)
+  "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable"].includes(scenario)
 const emptyGroups = ["root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
 const log = (entry) => appendFileSync(calls, entry + "\\n")
-if (command !== "sudo") log(JSON.stringify([command, ...args]))
+log(JSON.stringify([command, ...args]))
 const is = (...prefix) => prefix.every((value, index) => args[index] === value)
+const [runFolder, workerFolder] = relative(root, process.cwd()).split(sep)
+const validating = runFolder.startsWith("review-desk-ci-") && workerFolder === "worker"
+if (validating || !["gh", "git", "uname"].includes(command)) {
+  const worker = join(root, runFolder, "worker")
+  const env = process.env
+  const dockerConfig = join(worker, "docker")
+  const ghConfig = join(worker, "gh")
+  if (!validating || (statSync(join(root, runFolder)).mode & 0o077) !== 0 ||
+    Object.keys(credentials).some((name) => env[name] !== undefined) || env.GIT_CONFIG_COUNT !== undefined ||
+    env.CI !== "true" || env.HOME !== join(worker, "home") ||
+    env.XDG_CONFIG_HOME !== join(worker, "home/.config") || env.TMPDIR !== join(worker, "tmp") ||
+    env.GH_CONFIG_DIR !== ghConfig || existsSync(join(ghConfig, "hosts.yml")) ||
+    env.DOCKER_CONFIG !== dockerConfig || env.GIT_CONFIG_NOSYSTEM !== "1" || env.GIT_CONFIG_GLOBAL !== "/dev/null" ||
+    readFileSync(join(dockerConfig, "config.json"), "utf8").includes("fake-owner-helper")) {
+    process.stderr.write("validation process inherited credentials or used a non-disposable configuration")
+    process.exit(79)
+  }
+  log(command === "probe" ? "credential-free descendant" : "credential-free " + command)
+}
 if (command === "gh") {
+  const publishing = is("api")
+  if (process.env.GH_TOKEN !== (publishing ? credentials.REVIEW_DESK_CI_STATUS_TOKEN : credentials.GH_TOKEN) ||
+      process.env.GH_CONFIG_DIR !== ownerGh || readFileSync(join(ownerGh, "hosts.yml"), "utf8") !== "fake-authenticated-gh-session") {
+    process.exit(78)
+  }
+  if (publishing) log("trusted publisher authenticated")
   if (is("pr", "view") && args.includes("state,mergeCommit")) {
     out({ state: scenario === "merged-state" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
   } else if (is("pr", "view")) {
@@ -93,28 +136,22 @@ if (command === "gh") {
   if (action === "init") mkdirSync(destination)
   if (action === "bundle") writeFileSync(destination, "")
   if (action === "clone") {
+    if (!validating || !relative(root, argv.at(-2)).startsWith(runFolder + sep) || !argv.at(-2).endsWith(".bundle")) process.exit(79)
+    const probe = spawnSync(process.execPath, [process.argv[1], "probe"], { stdio: "inherit" })
+    if (probe.status !== 0) process.exit(79)
     mkdirSync(join(argv.at(-1), "packages/test-kit"), { recursive: true })
   }
-} else if (command === "uname") {
-  out(scenario === "platform" ? "Darwin test arm64\\n" : "Linux test x86_64\\n")
-} else if (command === "id") {
-  out("31337\\n")
-} else if (command === "sudo") {
-  const [, , , , , , , cwd, ...operands] = args
-  const split = operands.findIndex((value) => !value.includes("="))
-  const env = Object.fromEntries(operands.slice(0, split).map((value) => [value.slice(0, value.indexOf("=")), value.slice(value.indexOf("=") + 1)]))
-  const result = spawnSync(process.execPath, [process.argv[1], ...operands.slice(split)], { cwd, env, stdio: "inherit" })
-  if (result.signal) process.kill(process.pid, result.signal)
-  process.exit(result.status ?? 1)
-} else {
-  if (process.env.GH_TOKEN || process.env.REVIEW_DESK_CI_STATUS_TOKEN || process.env.GH_CONFIG_DIR ||
-    process.env.CI !== "true" || !process.env.HOME?.endsWith("/worker/home")) {
-    process.exit(79)
+  if (action === "checkout" && scenario === "log-failed") {
+    const folder = readdirSync(state).find((name) => name.startsWith("run-"))
+    const path = join(state, folder, "run.log")
+    rmSync(path)
+    mkdirSync(path)
   }
-  log("credential-free CI=true")
+} else if (command === "uname") {
+  out("Darwin test arm64\\n")
+} else {
   if (command === "mkdir") mkdirSync(args.at(-1), { recursive: true })
-  if (command === "rm") rmSync(args.at(-1), { recursive: true, force: true })
-  if (command === "docker" && is("info")) out('["name=rootless"] 29.0.0\\n')
+  if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")
   if (command === "node" && is("--version")) out("v26.13.1\\n")
   if (command === "node" && !is("--version") && scenario === "commit-failed") process.exit(1)
@@ -134,26 +171,32 @@ if (command === "gh") {
   }
   if (command === "bun" && is("run", "browser", "ci-browser-smoke") && args.includes("--grep-invert") &&
     scenario === "browser-failed") process.exit(1)
-  if (command === "find" && scenario === "browser-failed") out("browser-results/raw/image-pair-example/trace.zip\\0")
-  if (command === "base64") out("dHJhY2U=")
+  if (command === "find" && scenario === "browser-failed") {
+    const path = "browser-results/raw/image-pair-example/trace.zip"
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, "trace")
+    out(path + "\\0")
+  }
 }
 `)
   const bun = run("bun", ["--print", "process.execPath"], root).stdout.trim()
-  for (const command of ["gh", "git", "uname", "id", "sudo"]) {
+  for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find",
+    ...(scenario === "docker-unavailable" ? [] : ["docker"])]) {
     writeFileSync(join(root, command), `#!/bin/sh\nexec "${bun}" "${launcher}" ${command} "$@"\n`, { mode: 0o755 })
   }
   function evidence(file: string): string {
     return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-")) ?? "", file), "utf8")
   }
   return {
-    head, target, comparison, merged,
+    head, target, comparison, merged, credentials,
     calls: () => readFileSync(calls, "utf8"),
     report: () => evidence("report.json"),
+    log: () => evidence("run.log"),
     artifact: () => evidence("browser-1/image-pair/image-pair-example/trace.zip"),
-    merge: (pr = "17") => run("bun", [join(scripts, "merge-pr.ts"), pr], root, {
-      ...process.env, PATH: [root, process.env.PATH].join(delimiter),
-      HOME: root, TMPDIR: root, GH_TOKEN: "fake-merge-token", GH_CONFIG_DIR: "/private/owner/gh",
-      REVIEW_DESK_CI_USER: "local-ci-fixture", REVIEW_DESK_CI_STATUS_TOKEN: "fake-status-token",
+    workspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-ci-")),
+    merge: (pr = "17") => run(bun, [join(scripts, "merge-pr.ts"), pr], root, {
+      ...process.env, ...credentials, GIT_CONFIG_COUNT: "1", PATH: root, HOME: root, TMPDIR: root,
+      GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
     }),
   }
 }

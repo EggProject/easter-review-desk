@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, chmodSync, readFileSync, statSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, statSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
@@ -39,18 +39,15 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
   const interrupt = () => interruption.abort(new Error("local CI interrupted"))
   process.on("SIGINT", interrupt)
   process.on("SIGTERM", interrupt)
-  let temporary: string | undefined
   try {
-    temporary = mkdtempSync(join(tmpdir(), "review-desk-ci-"))
     const evidence = mkdtempSync(join(state, "run-"))
     const runId = evidence.slice(state.length + 1)
     const execution = new Execution(evidence, interruption.signal)
     const startedAt = new Date().toISOString()
     const git = (step: string, cwd: string, ...args: string[]) =>
       execution.run(step, cwd, ["git", "-c", "core.hooksPath=/dev/null", ...args])
-    const staging = join(temporary, "history.git")
     let pending = false
-    let worker: Worker | undefined
+    let temporary: string | undefined
     let main: string | undefined
     let comparison: string | undefined
     let controller: string | undefined
@@ -89,13 +86,8 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
         throw new Error("local CI requires a clean controller checkout")
       }
       platform = (await execution.run("platform", root, ["uname", "-srm"])).trim()
-      if (!platform.startsWith("Linux ")) throw new Error("local CI requires a compatible Linux runner")
-      const account = process.env.REVIEW_DESK_CI_USER ?? ""
-      if (!/^[a-z_][a-z0-9_-]*$/u.test(account)) throw new Error("set REVIEW_DESK_CI_USER to the isolated Linux worker account")
-      const uid = (await execution.run("resolve worker user", root, ["id", "-u", account])).trim()
-      if (!/^[1-9][0-9]*$/u.test(uid) || Number(uid) === process.getuid?.()) {
-        throw new Error("local CI worker must run as a separate non-root user")
-      }
+      temporary = mkdtempSync(join(tmpdir(), "review-desk-ci-"))
+      const staging = join(temporary, "history.git")
       await git("initialize history", root, "init", "--bare", staging)
       await git("fetch main and pull request", staging, "fetch", "--no-tags", origin,
         `+${mainRef}:${mainRef}`, `+refs/pull/${pr}/head:refs/heads/candidate`)
@@ -114,21 +106,10 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       execution.log(`M=${main}, C=${comparison}, controller=${controller}, workflow=${workflowDigest}, platform=${platform}\n`)
       verifyWorkflow(await git("read candidate workflow", staging, "show", `${request.head}:${workflowPath}`))
 
-      const work = join(temporary, "worker")
       const bundle = join(temporary, "history.bundle")
       await git("export credential-free history", staging, "bundle", "create", bundle, "--all")
-      chmodSync(staging, 0o700)
-      chmodSync(bundle, 0o600)
-      chmodSync(temporary, 0o1733)
-      const isolated = new Worker(account, work, `unix:///run/user/${uid}/docker.sock`)
-      await execution.run("create isolated worker directory", temporary, ["mkdir", "-m", "700", work], { worker: isolated })
-      worker = isolated
-      await worker.prepare(execution)
-      const workerBundle = join(work, "history.bundle")
-      await execution.run("transfer credential-free history", work, ["dd", `of=${workerBundle}`, "status=none"], {
-        worker, input: readFileSync(bundle),
-      })
-      plan = await executeWorkflow(execution, worker, workerBundle, {
+      const worker = new Worker(join(temporary, "worker"))
+      plan = await executeWorkflow(execution, worker, bundle, {
         ...request, main, comparison, versionPr: request.branch === "release-please--branches--main",
       })
       await recheck("verify run revisions")
@@ -137,31 +118,23 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       problem = error
     } finally {
       try {
-        persist(passed ? "success" : problem instanceof CheckFailed ? "failure" : "error")
+        persist(passed ? "pending" : problem instanceof CheckFailed ? "failure" : "error")
       } catch (error) {
         passed = false
-        problem = new Error(`could not retain local CI evidence at ${evidence}`, { cause: error })
-      }
-      if (worker) {
-        try {
-          await execution.run("clean worker directory", temporary,
-            ["rm", "-rf", "--", worker.folder], { worker, cleanup: true })
-        } catch (error) {
-          problem = error
-          passed = false
-        }
+        problem = new Error(`could not retain local CI evidence at ${evidence}: ${String(problem ?? error)}`, { cause: error })
       }
       try {
-        rmSync(temporary, { recursive: true, force: true })
+        if (temporary) rmSync(temporary, { recursive: true, force: true })
       } catch (error) {
-        problem = error
+        problem = new Error(`could not remove local CI workspace: ${String(error)}${problem === undefined ? "" : `; run failed: ${String(problem)}`}`,
+          { cause: problem ?? error })
         passed = false
       }
     }
 
     try {
       if (interruption.signal.aborted) {
-        problem = interruption.signal.reason
+        problem ??= interruption.signal.reason
         passed = false
       }
       if (!passed) throw problem
@@ -177,7 +150,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
         persist(verdict)
       } catch {
         if (pending) publishStatus(request.head, runId, "error")
-        throw new Error(`could not retain local CI evidence at ${evidence}`, { cause: error })
+        throw new Error(`could not retain local CI evidence at ${evidence}: ${execution.sanitize(String(error))}`, { cause: error })
       }
       if (pending) publishStatus(request.head, runId, verdict)
       throw new Error(execution.sanitize(String(error)), { cause: error })
@@ -185,13 +158,9 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
 
     return await finish({ ...request, main, runId, evidence })
   } finally {
-    try {
-      if (temporary) rmSync(temporary, { force: true, recursive: true })
-    } finally {
-      process.off("SIGINT", interrupt)
-      process.off("SIGTERM", interrupt)
-      rmSync(lock, { recursive: true })
-    }
+    process.off("SIGINT", interrupt)
+    process.off("SIGTERM", interrupt)
+    rmSync(lock, { recursive: true })
   }
 }
 
