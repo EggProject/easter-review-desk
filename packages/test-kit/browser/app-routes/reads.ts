@@ -97,17 +97,17 @@ export async function expectCleanViewer(page: Page, title: string): Promise<void
   }
 }
 
-export async function capture(page: Page, name: string): Promise<void> {
+export async function capture(page: Page, name: string, folder: string = evidenceFolder): Promise<void> {
   expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(1400)
   expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(2)
-  await mkdir(evidenceFolder, { recursive: true })
+  await mkdir(folder, { recursive: true })
   await page.addStyleTag({
     content: "* { transition-duration: 0s !important; animation-duration: 0s !important; }",
   })
   await page.evaluate(async () => {
     await document.fonts.ready
   })
-  await page.screenshot({ path: join(evidenceFolder, name) })
+  await page.screenshot({ path: join(folder, name) })
 }
 
 export async function openDeskPage(page: Page, url: string): Promise<void> {
@@ -231,12 +231,17 @@ export async function reconnectAfterOffline(page: Page, context: BrowserContext)
   await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true)
 }
 
-export async function captureSynchronized(first: Page, second: Page, name: string): Promise<void> {
+export async function captureSynchronized(
+  first: Page,
+  second: Page,
+  name: string,
+  folder: string = evidenceFolder
+): Promise<void> {
   for (const page of [first, second]) {
     expect(page.viewportSize()?.width, "Synchronized window width in CSS pixels").toBe(1400)
     expect(await page.evaluate(() => window.devicePixelRatio), "Synchronized device pixel ratio").toBe(2)
   }
-  await mkdir(evidenceFolder, { recursive: true })
+  await mkdir(folder, { recursive: true })
   const captures = await Promise.all([first, second].map((page) =>
     page.screenshot({ animations: "disabled" })
   ))
@@ -246,7 +251,7 @@ export async function captureSynchronized(first: Page, second: Page, name: strin
     await proof.setContent(`<body style="margin:0;background:#fff">${captures.map((buffer) =>
       `<img style="display:block;width:100%" alt="" src="data:image/png;base64,${buffer.toString("base64")}">`
     ).join("")}</body>`)
-    await proof.screenshot({ path: join(evidenceFolder, name) })
+    await proof.screenshot({ path: join(folder, name) })
   } finally {
     await proof.close()
   }

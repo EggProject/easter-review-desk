@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
 import {
   attemptDecision,
@@ -8,6 +9,7 @@ import {
 import { acceptOption, pairItem, textItem } from "./fixtures.ts"
 import { deskTest } from "./harness.ts"
 import {
+  capture,
   captureSynchronized,
   clickMenuLabel,
   expectScreen,
@@ -278,6 +280,11 @@ test("shows the oldest-first waiting order and newest-first saved decisions acro
       await expectScreen(page, "Döntések")
       expect(pairs(await waitForDecisionRows(page, [imageDecision.id, textDecision.id]))).toEqual(expectedPairs)
     }
+    const pictureFolder = fileURLToPath(
+      new URL("../../../../docs/evidence/issue-290/", import.meta.url)
+    )
+    await captureSynchronized(first.page, second.page, "synchronized-app-screens.png", pictureFolder)
+    await capture(first.page, "app-decisions.png", pictureFolder)
   } finally {
     await first.context.close()
     await second.context.close()
