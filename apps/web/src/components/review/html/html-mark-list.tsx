@@ -12,12 +12,13 @@ import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 import type { HtmlFrameStatus } from "./use-html-frame"
 import { HtmlMarkPicture } from "./html-mark-picture"
 
-function MarkPicture({ marker }: { marker: Marker }) {
+function MarkPicture({ marker, disabled }: { marker: Marker; disabled: boolean }) {
   const { picture, n } = marker
   if (!picture) return null
   return (
     <Dialog>
-      <DialogTrigger render={<Button type="button" variant="outline" />} aria-label={`${String(n)}. jelölés képe`}>
+      <DialogTrigger render={<Button type="button" variant="outline" />} disabled={disabled}
+        aria-label={`${String(n)}. jelölés képe`}>
         Kép
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] p-0 sm:max-w-3xl" showCloseButton={false}>
@@ -42,12 +43,13 @@ export type HtmlMarkRow = {
 }
 
 export function HtmlMarkList({
-  rows, paired, selectedId, selectionDisabled, onSelect,
+  rows, paired, selectedId, selectionDisabled, pictureDisabled, onSelect,
 }: {
   rows: readonly HtmlMarkRow[]
   paired: boolean
   selectedId: string | undefined
   selectionDisabled: (marker: Marker) => boolean
+  pictureDisabled: boolean
   onSelect: (sideId: HtmlPane["id"], marker: Marker) => void
 }) {
   const headingId = useId()
@@ -79,7 +81,7 @@ export function HtmlMarkList({
                   {status && !status.found.includes(marker.id) && <Badge variant="outline">Most nem látszik</Badge>}
                 </span>
               </Item>
-              <MarkPicture marker={marker} />
+              <MarkPicture marker={marker} disabled={pictureDisabled} />
             </div>
           ))}
         </ItemGroup>

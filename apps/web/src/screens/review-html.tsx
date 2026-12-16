@@ -120,7 +120,7 @@ function HtmlViewer({
     : []).sort((a, b) => a.marker.n - b.marker.n)
   const lower = lowerContent ?? (
     <HtmlMarkList rows={rows} paired={panes.length === 2} selectedId={marks.selectedId}
-      selectionDisabled={marks.selectionDisabled} onSelect={marks.select} />
+      selectionDisabled={marks.selectionDisabled} pictureDisabled={marks.capture.pending} onSelect={marks.select} />
   )
 
   return (

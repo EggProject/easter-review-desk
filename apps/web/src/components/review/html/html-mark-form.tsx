@@ -42,7 +42,7 @@ export function HtmlMarkForm({ capture, label, width, onSave, onCancel }: {
         </div>
       )}
       <FieldGroup>
-        <Field data-disabled={disabled}>
+        <Field>
           <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>
           <Textarea ref={textarea} id={noteId} value={note} disabled={disabled}
             onKeyDown={(event) => { cancelNoteOnEscape(event, onCancel) }}

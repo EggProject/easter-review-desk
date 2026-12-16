@@ -159,6 +159,7 @@ export function VariantHtml({
         paired={false}
         selectedId={marks.selectedId}
         selectionDisabled={marks.selectionDisabled}
+        pictureDisabled={marks.capture.pending}
         onSelect={marks.select}
       />
     </div>

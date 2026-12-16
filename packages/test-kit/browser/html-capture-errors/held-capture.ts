@@ -7,9 +7,7 @@ declare global {
 }
 
 export async function holdCaptureReply(page: Page) {
-  await page.addInitScript(() => {
-    if (window !== window.top) return
-
+  await page.evaluate(() => {
     // Hold the real extension reply at the page boundary so the test controls when it arrives.
     function hold(event: MessageEvent<unknown>) {
       const { source, origin, data } = event
