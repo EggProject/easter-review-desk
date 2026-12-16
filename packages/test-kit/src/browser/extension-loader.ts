@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { inspect } from "node:util"
 import { chromium } from "@playwright/test"
 import type { BrowserContext } from "@playwright/test"
 
@@ -8,6 +9,27 @@ export interface ChromeWithExtension {
   readonly context: BrowserContext
   readonly extensionId: string
   close(): Promise<void>
+}
+
+async function withCleanup<T>(run: () => T | Promise<T>, cleanup: () => Promise<void>): Promise<T> {
+  let result: T
+  try {
+    result = await run()
+  } catch (error) {
+    try {
+      await cleanup()
+    } catch (cleanupError) {
+      const detail = cleanupError instanceof Error ? cleanupError.message : inspect(cleanupError)
+      throw new AggregateError([error, cleanupError], `Chrome profile cleanup failed: ${detail}`, { cause: error })
+    }
+    throw error
+  }
+  await cleanup()
+  return result
+}
+
+function closeChromeProfile(profile: string, close: () => Promise<void> | undefined): Promise<void> {
+  return withCleanup(close, () => rm(profile, { recursive: true, force: true, maxRetries: 3 }))
 }
 
 export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor = 2): Promise<ChromeWithExtension> {
@@ -32,20 +54,9 @@ export async function launchChromeWithExtension(extensionPath: string, deviceSca
     return {
       context: loaded,
       extensionId: id,
-      close: async () => {
-        try {
-          await loaded.close()
-        } finally {
-          await rm(profile, { recursive: true, force: true })
-        }
-      },
+      close: () => closeChromeProfile(profile, () => loaded.close()),
     }
   } catch (error) {
-    try {
-      await context?.close()
-    } finally {
-      await rm(profile, { recursive: true, force: true })
-    }
-    throw error
+    return withCleanup(() => { throw error }, () => closeChromeProfile(profile, () => context?.close()))
   }
 }

@@ -3,7 +3,7 @@ import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { promisify } from "node:util"
+import { inspect, promisify } from "node:util"
 import { chromium, expect, type Browser } from "@playwright/test"
 
 const probe = fileURLToPath(new URL("../../../../apps/mcp/test/tools/desk-open/probe-profile.ts", import.meta.url))
@@ -34,23 +34,36 @@ export async function ownerPresent(profile: string) {
 export async function withProfile(run: (profile: string, connect: () => Promise<Browser>) => Promise<void>) {
   const profile = await mkdtemp(join(tmpdir(), "desk-open-"))
   let browser: Browser | undefined
+  const errors: unknown[] = []
   try {
     await run(profile, async () => {
       browser = await browserFromProfile(profile)
       return browser
     })
-  } finally {
-    try {
-      const portPublished = await access(join(profile, "DevToolsActivePort")).then(() => true, () => false)
-      if (portPublished) {
-        const remaining = browser?.isConnected() ? browser : await browserFromProfile(profile)
-        const session = await remaining.newBrowserCDPSession()
-        await session.send("Browser.close")
-        await remaining.close()
-      }
-      await expect.poll(() => ownerPresent(profile)).toBe(false)
-    } finally {
-      await rm(profile, { recursive: true, force: true })
+  } catch (error) {
+    errors.push(error)
+  }
+  try {
+    const portPublished = await access(join(profile, "DevToolsActivePort")).then(() => true, () => false)
+    if (portPublished) {
+      const remaining = browser?.isConnected() ? browser : await browserFromProfile(profile)
+      const session = await remaining.newBrowserCDPSession()
+      await session.send("Browser.close")
+      await remaining.close()
     }
+    await expect.poll(() => ownerPresent(profile)).toBe(false)
+  } catch (error) {
+    errors.push(error)
+  }
+  try {
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 })
+  } catch (error) {
+    errors.push(error)
+  }
+  const [first, ...later] = errors
+  if (errors.length === 1) throw first
+  if (later.length > 0) {
+    const detail = later.map((error) => error instanceof Error ? error.message : inspect(error)).join("\n")
+    throw new AggregateError(errors, `Chrome profile cleanup failed: ${detail}`, { cause: first })
   }
 }
