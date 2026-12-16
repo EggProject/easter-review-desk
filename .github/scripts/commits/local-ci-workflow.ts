@@ -1,0 +1,168 @@
+import { createHash } from "node:crypto"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { CheckFailed, type Execution, type Worker } from "./local-ci-execution.ts"
+import { readBrowserMatrix, readPlan, readTasks } from "./local-ci-plan.ts"
+
+export const workflowPath = ".github/workflows/ci.yml"
+export const workflowDigest = "3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4"
+
+export function verifyWorkflow(contents: string): void {
+  if (createHash("sha256").update(contents).digest("hex") !== workflowDigest) {
+    throw new Error("ci.yml differs from the reviewed workflow; review local CI parity before merging")
+  }
+}
+
+const nodeVersion = "26.13.1"
+const commitlintImage = "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a"
+const check = ".github/scripts/commits/check.mts"
+const install = ["bun", "install", "--frozen-lockfile"] as const
+const browserOutput = ["--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"] as const
+const excludedCapture = "(^| )ci-browser-smoke/extension\\.SPEC\\.ts the headed MV3 worker captures the reference colours and returns the request ID$"
+
+export interface WorkflowInputs {
+  readonly head: string
+  readonly target: string
+  readonly main: string
+  readonly comparison: string
+  readonly versionPr: boolean
+}
+
+export async function executeWorkflow(execution: Execution, worker: Worker, staging: string, inputs: WorkflowInputs) {
+  const { head, target, main, comparison, versionPr } = inputs
+  const run = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
+    execution.run(step, cwd, argv, { worker, env })
+  const validate = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
+    execution.run(step, cwd, argv, { worker, env, validation: true })
+
+  async function checkout(job: string): Promise<string> {
+    const cwd = join(worker.folder, job)
+    await run(`${job} clone`, worker.folder, ["git", "clone", "--no-local", "--no-checkout", staging, cwd])
+    await run(`${job} main ref`, cwd, ["git", "update-ref", "refs/remotes/origin/main", main])
+    await run(`${job} checkout`, cwd, ["git", "checkout", "--detach", head])
+    const sha = await run(`${job} head`, cwd, ["git", "rev-parse", "HEAD"])
+    const dirty = await run(`${job} cleanliness`, cwd, ["git", "status", "--porcelain", "--untracked-files=all"])
+    if (sha.trim() !== head || dirty !== "") throw new Error(`${job} checkout is dirty or has the wrong HEAD`)
+    return cwd
+  }
+
+  const planDir = await checkout("plan")
+  const bunVersion = (await run("Bun version", planDir, ["bun", "--version"])).trim()
+  const plan = versionPr ? { install: false, checks: [] } : readPlan(
+    await run("affected plan", planDir, ["bun", "run", ".github/scripts/affected/select.ts", "--plan", comparison, head]),
+  )
+  if (versionPr) execution.skip("affected plan", "same-repository release-please version pull request")
+  if (plan.install) await run("plan install", planDir, install)
+  else execution.skip("plan install and browser planner", "the plan does not require dependencies")
+  const groups = plan.install ? readBrowserMatrix(
+    await run("browser matrix", planDir, ["bun", "run", ".github/scripts/affected/browser-plan.ts", comparison, head]),
+  ) : []
+  execution.log(`Validated plan: ${JSON.stringify({ ...plan, groups })}\n`)
+
+  const failures: unknown[] = []
+  const turboGates = ["build", "test", "typecheck", "lint"]
+  let node: string | undefined
+  let tasks: readonly string[] = []
+  const browserIntegration = () => (plan.checks.includes("ci-affected") || groups.length > 0) &&
+    !tasks.includes("@easter-review-desk-mcp/test-kit#test")
+
+  try {
+    const gates = await checkout("gates")
+    if (plan.install) {
+      node = (await run("Node version", gates, ["node", "--version"])).trim()
+      if (node !== `v${nodeVersion}`) throw new Error(`local CI requires Node ${nodeVersion}`)
+      await run("gates install", gates, install)
+      await validate("commit check", gates, ["node", check, target, head])
+    } else {
+      execution.skip("gates install and affected task selection", "the plan does not require dependencies")
+      // Container root maps to the unprivileged checkout owner under rootless Docker.
+      await validate("commit check", gates, ["docker", "run", "--rm", "--network", "none", "--user", "0:0",
+        "-v", `${gates}:/repo:ro`, "-w", "/repo", "-e", "CI=true", "-e", "COMMITLINT_BIN=commitlint",
+        "--entrypoint", "node", commitlintImage, "--experimental-strip-types", check, target, head])
+    }
+
+    const scm = { TURBO_SCM_BASE: comparison, TURBO_SCM_HEAD: head }
+    tasks = plan.install ? readTasks(
+      await run("affected tasks", gates, ["bun", "run", ".github/scripts/affected/select.ts", comparison, head], scm),
+      plan.checks,
+    ) : []
+    if (tasks.length === 0) execution.skip("affected Turbo gates", "the affected task list is empty")
+    else for (const task of turboGates) {
+      await validate(`affected ${task}`, gates, ["bunx", "turbo", "run", task, "--affected",
+        ...(task === "test" ? ["--concurrency=1"] : [])], scm)
+    }
+    if (plan.checks.length) {
+      await validate("root checks", gates, ["bun", "run", ".github/scripts/check/run.ts", ...plan.checks])
+    } else execution.skip("root checks", "the affected root-check list is empty")
+    if (browserIntegration()) {
+      await validate("browser integration", join(gates, "packages/test-kit"), ["bun", "run", "test:ci-browser"])
+    } else execution.skip("browser integration", tasks.includes("@easter-review-desk-mcp/test-kit#test") ? "the affected test-kit task covers it" : "no browser groups or ci-affected check")
+
+  } catch (error) {
+    failures.push(error)
+  }
+
+  async function browser(job: string, suites: readonly string[], prerequisites: readonly string[], full: boolean) {
+    try {
+      const cwd = await checkout(job)
+      await run(`${job} install`, cwd, install)
+      if (prerequisites.length) await run(`${job} prerequisites`, cwd, ["bunx", "turbo", "run", ...prerequisites])
+      else execution.skip(`${job} prerequisites`, "the browser group has no build prerequisites")
+      const [first, ...others] = suites
+      if (first === undefined) throw new Error("browser group has no suite")
+      await run(`${job} artifact directory`, cwd, ["mkdir", "-p", "browser-results/raw"])
+      try {
+        await validate(`${job} tests`, cwd, ["bun", "run", "browser", first,
+          ...others.map((suite) => `browser/${suite}/`), "--update-snapshots=none", ...browserOutput,
+          ...(full ? [] : ["--grep-invert", excludedCapture])])
+      } catch (error) {
+        const output = await execution.run(`${job} list failure artifacts`, cwd, ["find", "browser-results",
+          "-type", "f", "(", "-name", "trace.zip", "-o", "-name", "*-diff.png", ")", "-print0"], { worker, cleanup: true })
+        for (const [index, path] of output.split("\0").filter(Boolean).entries()) {
+          const segments = path.split("/")
+          if (segments[0] !== "browser-results" || segments[1] !== "raw") continue
+          const [, , result, ...files] = segments
+          const suite = [...suites].sort((a, b) => b.length - a.length)
+            .find((name) => result?.startsWith(`${name}-`))
+          if (!suite || result === undefined || !files.length ||
+              segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
+            throw new Error("could not identify the suite for a browser failure artifact")
+          }
+          const encoded = await execution.run(`${job} retain artifact ${index + 1}`, cwd,
+            ["base64", "--wrap=0", path], { worker, cleanup: true, binary: true })
+          const destination = join(execution.folder, job, suite, result, ...files)
+          mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
+          writeFileSync(destination, Buffer.from(encoded, "base64"), { mode: 0o600 })
+        }
+        throw error
+      }
+    } catch (error) {
+      failures.push(error)
+    }
+  }
+
+  if (!groups.length) execution.skip("browser groups", "the browser matrix is empty")
+  for (const group of groups) await browser(`browser-${group.id}`, group.suites, group.prerequisites, false)
+  const smoke = groups.find(({ suites }) => suites.includes("ci-browser-smoke"))
+  if (smoke) await browser("headed-smoke", ["ci-browser-smoke"], smoke.prerequisites, true)
+  else execution.skip("headed smoke", "ci-browser-smoke is absent from the browser matrix")
+  if (failures.length) {
+    const error = failures.find((failure) => !(failure instanceof CheckFailed))
+    throw error ?? failures[0]
+  }
+  execution.confirm([
+    "commit check",
+    ...(versionPr ? [] : ["affected plan"]),
+    ...(plan.install ? ["plan install", "browser matrix", "gates install", "affected tasks"] : []),
+    ...(tasks.length ? turboGates.map((gate) => `affected ${gate}`) : []),
+    ...(plan.checks.length ? ["root checks"] : []),
+    ...(browserIntegration() ? ["browser integration"] : []),
+    ...groups.flatMap(({ id, prerequisites }) => [
+      `browser-${id} install`, `browser-${id} tests`,
+      ...(prerequisites.length ? [`browser-${id} prerequisites`] : []),
+    ]),
+    ...(smoke ? ["headed-smoke install", "headed-smoke tests",
+      ...(smoke.prerequisites.length ? ["headed-smoke prerequisites"] : [])] : []),
+  ])
+  return { ...plan, tasks, groups, bunVersion, node }
+}

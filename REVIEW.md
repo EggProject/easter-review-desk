@@ -60,5 +60,5 @@ A reviewer walks a pull request in this order. Each step names what to check and
 ## 10. Merge
 
 - If browser selection includes `ci-browser-smoke`, check the pull request for passing local `bun run browser ci-browser-smoke` output that includes the headed MV3 capture test before merging. Chromium reported `Failed to capture tab: image readback failed` in CI, and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. CI runs the cart tests when the suite is selected.
-- The merger reads that the pull request is mergeable and that the CI run on its head commit is green, then merges it with a rebase-merge.
-- The repository has no branch protection and no required check, so the merger checks that CI run itself.
+- Require `bun .github/scripts/commits/merge-pr.ts <pr-number>` from trusted main. Review the required local CI results against the exact head and input revisions in the retained report and log. Check the run ID, evidence location, `local-ci` status and resulting main SHA in the issue.
+- Confirm that validation ran without the owner's status and merge credentials. GitHub Free cannot enforce this merge path for the private repository. Prohibit manual merges and direct pushes to main. Follow [the merge procedure](.github/merge.md).
