@@ -33,25 +33,19 @@ const success = Effect.gen(function* () {
   yield* Effect.promise(() => rejects(access(directory), { code: "ENOENT" }))
 })
 
-const checkFailure = Effect.fnUntraced(function* (feature: URL, diagnostic: RegExp) {
-  const result = yield* Effect.result(bundleStdioFeature(feature))
+const failure = Effect.scoped(Effect.gen(function* () {
+  const result = yield* Effect.result(bundleStdioFeature(new URL("./missing-feature.ts", import.meta.url)))
   ok(Result.isFailure(result))
-  const { failure } = result
-  ok(failure instanceof StdioBundleError)
-  match(failure.message, diagnostic)
-  yield* Effect.promise(() => rejects(access(failure.directory), { code: "ENOENT" }))
-})
+  const error = result.failure
+  ok(error instanceof StdioBundleError)
+  match(error.message, /ModuleNotFound resolving .*missing-feature\.ts/)
+  yield* Effect.promise(() => rejects(access(error.directory), { code: "ENOENT" }))
+}))
 
 const scenario = process.argv[2]
 if (scenario === "success") {
   await Effect.runPromise(success)
-} else if (scenario === "failure") {
-  await Effect.runPromise(Effect.scoped(checkFailure(
-    new URL("./missing-feature.ts", import.meta.url), /ModuleNotFound resolving .*missing-feature\.ts/,
-  )))
 } else {
-  ok(scenario === "duplicate")
-  await Effect.runPromise(Effect.scoped(checkFailure(
-    new URL("../../src/stdio/feature-entry.ts", import.meta.url), /Expected distinct entry outputs/,
-  )))
+  ok(scenario === "failure")
+  await Effect.runPromise(failure)
 }

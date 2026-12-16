@@ -34,8 +34,8 @@ export const bundleStdioFeature = Effect.fnUntraced(function* (feature: URL) {
         const entryPath = entryOutput(entrySource)
         const featurePath = entryOutput(featureSource)
         const entryOutputs = new Set(outputs.filter((output) => output.kind === "entry-point").map((output) => output.path))
-        if (entryPath === featurePath || !entryOutputs.has(entryPath) || !entryOutputs.has(featurePath)) {
-          throw new Error(`Expected distinct entry outputs at ${entryPath} and ${featurePath}. Found: ${[...entryOutputs].join(", ")}`)
+        if (!entryOutputs.has(entryPath) || !entryOutputs.has(featurePath)) {
+          throw new Error(`Expected entry outputs at ${entryPath} and ${featurePath}. Found: ${[...entryOutputs].join(", ")}`)
         }
         return { directory, entryPath, featurePath }
       },
