@@ -568,13 +568,6 @@ function visibleFrames(page: Page): Locator {
   )
 }
 
-async function hasClass(locator: Locator, name: string): Promise<boolean> {
-  return locator.evaluate(
-    (element, className) => element.classList.contains(className),
-    name
-  )
-}
-
 async function dragOnVideo(
   page: Page,
   fromX: number,
@@ -611,14 +604,29 @@ async function expectActiveOnly(
 }
 
 test("matches the plan picture state at 1440 x 900: paused sample frame, timeline and 2.5s and 3s marker labels", async ({
+  browser,
   page,
 }) => {
+  console.log(
+    "video-marks environment",
+    JSON.stringify({
+      platform: `${process.platform}/${process.arch}`,
+      chrome: browser.version(),
+      image: process.env.REVIEW_DESK_BROWSER_IMAGE,
+    })
+  )
   await page.setViewportSize({
     width: golden.viewport.width,
     height: golden.viewport.height,
   })
   await openVideo(page)
 
+  expect(
+    await page.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }))
+  ).toEqual({ width: golden.viewport.width, height: golden.viewport.height })
   expect(await page.evaluate(() => window.devicePixelRatio)).toBe(
     golden.viewport.deviceScaleFactor
   )
@@ -627,11 +635,16 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
   ).toBe(golden.reviewId)
 
   const state = await videoState(page)
+  await expect(page.locator("video")).toHaveJSProperty(
+    "currentSrc",
+    new URL("/api/media/recording.mp4", baseUrl).href
+  )
   expect(state.paused).toBe(true)
+  expect(state.seeking).toBe(false)
   expect(state.currentTime).toBe(golden.pausedTime)
-  expect(state.duration).toBeGreaterThan(3)
-  expect(state.videoWidth).toBeGreaterThan(0)
-  expect(state.videoHeight).toBeGreaterThan(0)
+  expect(state.duration).toBe(8)
+  expect(state.videoWidth).toBe(640)
+  expect(state.videoHeight).toBe(400)
 
   await expect(currentTimeLabel(page)).toHaveText(
     `Aktuális idő: ${golden.formattedTime}`
@@ -660,13 +673,15 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
     )
     return controls !== null && controls.hasAttribute("data-visible")
   })
-  await expect(player).toHaveScreenshot("video-player.png")
+  await expect(player.locator('[data-slot="media-player-controls"]')).toHaveCSS(
+    "opacity",
+    "1"
+  )
 
   const track = timeline(page)
   await expect(track).toBeVisible()
   const trackMarkers = track.getByRole("button")
   await expect(trackMarkers).toHaveCount(golden.markers.length)
-  await expect(track).toHaveScreenshot("video-timeline.png")
 
   const trackBox = await track.boundingBox()
   if (trackBox === null) throw new Error("missing track box")
@@ -689,6 +704,11 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
     await expect(row).toContainText(expected.formattedTime)
   }
   expect(lefts[0] ?? 1).toBeLessThan(lefts[1] ?? 0)
+
+  // Chrome rounds the translucent controls backdrop differently on Linux x64.
+  const suffix = process.platform === "linux" && process.arch === "x64" ? "-linux-x64" : ""
+  await expect(player).toHaveScreenshot(`video-player${suffix}.png`)
+  await expect(track).toHaveScreenshot("video-timeline.png")
 })
 
 test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 0 and file length", async ({
@@ -1239,8 +1259,8 @@ test("draws no frame and highlights no row until the browser knows the recording
   await waitForRecording(page)
 
   await expect(visibleFrames(page)).toHaveCount(1)
-  expect(await hasClass(visibleFrames(page).first(), "outline-mark-red")).toBe(true)
-  expect(await hasClass(visibleFrames(page).first(), "rounded-[50%]")).toBe(false)
+  await expect(visibleFrames(page).first()).toContainClass("outline-mark-red")
+  await expect(visibleFrames(page).first()).not.toContainClass("rounded-[50%]")
 
   await timeline(page)
     .getByRole("button", { name: "1. jelölés, 0:02,5" })
@@ -1446,8 +1466,8 @@ test("saves red rectangle at 3s, hides frame two frames later, edits to green el
   const frames = visibleFrames(page)
   await expect(frames).toHaveCount(1)
   await expect(frames.first()).toBeVisible()
-  expect(await hasClass(frames.first(), "outline-mark-red")).toBe(true)
-  expect(await hasClass(frames.first(), "rounded-[50%]")).toBe(false)
+  await expect(frames.first()).toContainClass("outline-mark-red")
+  await expect(frames.first()).not.toContainClass("rounded-[50%]")
 
   const stateAfterFramed = await storedState(page)
   const savedFramed = stateAfterFramed.markers.find(
@@ -1538,10 +1558,7 @@ test("saves red rectangle at 3s, hides frame two frames later, edits to green el
   await expect(framedRow).toHaveCount(1)
   await expect(visibleFrames(page)).toHaveCount(1)
   await expect(visibleFrames(page).first()).toBeVisible()
-  expect(await hasClass(visibleFrames(page).first(), "outline-mark-green")).toBe(
-    true
-  )
-  expect(await hasClass(visibleFrames(page).first(), "rounded-[50%]")).toBe(true)
+  await expect(visibleFrames(page).first()).toContainClass("outline-mark-green rounded-[50%]")
 
   await timeline(page)
     .getByRole("button", { name: "1. jelölés, 0:02,5" })
@@ -1606,10 +1623,7 @@ test("saves red rectangle at 3s, hides frame two frames later, edits to green el
 
   await expect(visibleFrames(page)).toHaveCount(1)
   await expect(visibleFrames(page).first()).toBeVisible()
-  expect(await hasClass(visibleFrames(page).first(), "rounded-[50%]")).toBe(true)
-  expect(await hasClass(visibleFrames(page).first(), "outline-mark-blue")).toBe(
-    true
-  )
+  await expect(visibleFrames(page).first()).toContainClass("outline-mark-blue rounded-[50%]")
 
   const stateAfterCircle = await storedState(page)
   const savedCircle = stateAfterCircle.markers.find(
