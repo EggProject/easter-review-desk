@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.43.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.1...v0.43.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** declare the module format of the git range helper ([#398](https://github.com/EggProject/easter-review-desk-mcp/issues/398)) ([acf7bba](https://github.com/EggProject/easter-review-desk-mcp/commit/acf7bbab004e35e26fa3f41cc61f580f58e4e43f))
+* **server:** keep the submitted marker numbers ([#377](https://github.com/EggProject/easter-review-desk-mcp/issues/377)) ([42bae6b](https://github.com/EggProject/easter-review-desk-mcp/commit/42bae6be6c25875083db4209534828888434f2d2))
+* **server:** require the marker number with no legacy fallback ([#377](https://github.com/EggProject/easter-review-desk-mcp/issues/377)) ([6d4fc3c](https://github.com/EggProject/easter-review-desk-mcp/commit/6d4fc3cf116c6fcdc38bdef1bcead2b0e47533dd))
+
 ## [0.43.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.0...v0.43.1) (2026-12-16)
 
 
