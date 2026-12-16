@@ -1788,10 +1788,13 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <h2>desk_open</h2>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["desk_open hívás"] --&gt; D{"Nyitva van már az önálló ablak?"}
-    D --&gt;|igen| E(["Az ablak a kért tételre vált, és előre jön"])
+    D --&gt;|igen| E["Az ablak előre jön, és megerősítést kér a cél megnevezésével"]
+    E --&gt;|Maradok| I(["Az ablak az aktuális képernyőn marad"])
+    E --&gt;|Megnyitom| J(["A kért tétel vagy képernyő nyílik meg"])
     D --&gt;|nem| F{"Van Chrome a gépen?"}
     F --&gt;|igen| G(["Keret nélküli Chrome-ablak nyílik a szerver címén, a kért tételen, a bővítménnyel"])
     F --&gt;|nem| H(["Hiba: a Review Desk felülete Chrome-ot kíván"])</pre></div>
+<p>Ha az app már nyitva van, az „Átirányítási kérés érkezett” ablak megnevezi a kért tételt vagy képernyőt akkor is, ha nincs félkész munka. A „Maradok” gomb megtartja az aktuális képernyőt és minden beírt értéket. A „Megnyitom” gomb a megnevezett helyre vált. Az első ablak közvetlenül a kért helyen nyílik. <span class="src decided">döntötted</span></p>
 <p>Erre akkor van szükség, ha azt mondod az agentnek: „nyisd meg a várólistát”. A <code>review_send</code> magától is megnyitja az ablakot, ha még nincs nyitva.</p>
 
 <h2>submissions_list</h2>

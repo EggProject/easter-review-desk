@@ -8,8 +8,10 @@ import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { Arrival } from "../../src/events/arrival.ts"
+import { LiveEvents } from "../../src/events/live.ts"
 import { finishBatchHandler, setFrameResultHandler } from "../../src/http/batch/handlers.ts"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
+import { requestRedirectHandler } from "../../src/http/events/redirect.ts"
 import { reportArrivalHandler } from "../../src/http/events/report.ts"
 import { uploadHandler } from "../../src/http/intake/upload.ts"
 import { commentHandler } from "../../src/http/lifecycle/comment.ts"
@@ -37,7 +39,8 @@ const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
   queryHandlers,
   HttpApiBuilder.group(api, "events", (group) => group
     .handle("stream", deskSnapshotHandler)
-    .handle("reportArrival", reportArrivalHandler)),
+    .handle("reportArrival", reportArrivalHandler)
+    .handle("requestRedirect", requestRedirectHandler)),
   HttpApiBuilder.group(api, "reviews", (group) => group
     .handle("snapshot", reviewSnapshotHandler)
     .handle("upload", uploadHandler)
@@ -60,7 +63,7 @@ export const openQueryHttp = Effect.gen(function* () {
   >()
   const clock = yield* TestClock.make()
   const application = routes(folder).pipe(
-    Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Arrival.layer, Layer.succeedContext(
+    Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Arrival.layer, LiveEvents.layer, Layer.succeedContext(
       Context.add(services, Clock.Clock, clock),
     ))),
   )

@@ -25,7 +25,7 @@ function recordDecision(review: Review, decision: Decision): Review {
   }
 }
 
-export function reduceDesk(state: DeskState, event: DeskEvent): DeskState {
+export function reduceDesk(state: DeskState, event: Exclude<DeskEvent, { kind: "redirect" }>): DeskState {
   switch (event.kind) {
     case "snapshot":
       return { ...state, ...event.state }

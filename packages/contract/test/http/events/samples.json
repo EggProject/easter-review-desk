@@ -4,5 +4,9 @@
   {"kind":"decision","decision":{"id":"d-1","reviewId":"r-round","reviewTitle":"Card","issueKey":"SHOP-1","sessionId":"worker-27","outcome":"accepted","optionLabel":"","note":"Accepted.","at":"2026-01-01T11:00:00Z"}},
   {"kind":"comment","reviewId":"r-round","comment":{"id":"c-1","author":"user","text":"Miért került lejjebb?","at":"2026-01-01T10:00:00Z"}},
   {"kind":"mark","reviewId":"r-round","mark":{"id":"m-1","n":1,"author":"user","x":0.1,"y":0.2,"w":0.3,"h":0.4,"note":"Move this."}},
-  {"kind":"submission","submission":{"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}]}}
+  {"kind":"submission","submission":{"id":"s-1","pageUrl":"https://example.com/","pageTitle":"Card","sentAt":"2026-01-01T10:00:00Z","marks":[{"picture":{"src":"/api/media/picture.png","width":800,"height":600,"x":0.1,"y":0.2,"w":0.3,"h":0.4},"note":"Miért került lejjebb?"}]}},
+  {"kind":"redirect","target":{"review_id":"r-123","title":"Fizetési űrlap"}},
+  {"kind":"redirect","target":{"screen":"decisions"}},
+  {"kind":"redirect","target":{"screen":"submissions"}},
+  {"kind":"redirect","target":{"screen":"inbox"}}
 ]

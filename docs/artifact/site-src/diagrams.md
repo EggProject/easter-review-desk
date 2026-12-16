@@ -185,7 +185,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["desk_open hívás"] --> D{"Nyitva van már az önálló ablak?"}
-    D -->|igen| E(["Az ablak a kért tételre vált, és előre jön"])
+    D -->|igen| E["Az ablak előre jön, és megerősítést kér a cél megnevezésével"]
+    E -->|Maradok| I(["Az ablak az aktuális képernyőn marad"])
+    E -->|Megnyitom| J(["A kért tétel vagy képernyő nyílik meg"])
     D -->|nem| F{"Van Chrome a gépen?"}
     F -->|igen| G(["Keret nélküli Chrome-ablak nyílik a szerver címén, a kért tételen, a bővítménnyel"])
     F -->|nem| H(["Hiba: a Review Desk felülete Chrome-ot kíván"])

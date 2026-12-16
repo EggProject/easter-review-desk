@@ -1,18 +1,17 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
+import { RedirectDialog } from "@/components/redirect-dialog"
 import { LeaveGuardProvider, useLeaveGuard } from "@/components/review/leave-guard"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState, Screen } from "@/lib/types"
+import type { Screen } from "@/lib/types"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
 import { ReviewScreen } from "@/screens/review"
@@ -70,21 +69,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
 }
 
 export function App() {
-  const [initialState, setInitialState] = useState<DeskState>()
-  useEffect(() => {
-    const search = window.location.search
-    return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
-    })
-  }, [])
-
-  if (!initialState) return null
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider>
       <LeaveGuardProvider>
         <AppProviders>
           <AppShell />
           <ArrivalNotifier />
+          <RedirectDialog />
         </AppProviders>
       </LeaveGuardProvider>
     </DeskProvider>
