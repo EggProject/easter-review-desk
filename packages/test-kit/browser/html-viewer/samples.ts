@@ -1,6 +1,6 @@
-export interface BundleFile {
+interface BundleFile {
   readonly path: string
-  readonly content: Uint8Array
+  readonly content: Buffer
 }
 
 export interface SampleBundleSpec {
@@ -15,12 +15,6 @@ export interface SampleBundleSpec {
     readonly entry: string
     readonly files: readonly BundleFile[]
   }[]
-}
-
-const encoder = new TextEncoder()
-
-function utf8(text: string): Uint8Array {
-  return encoder.encode(text)
 }
 
 const ordersCss = `* { box-sizing: border-box; }
@@ -408,9 +402,9 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
         folder: ".",
         entry: "index.html",
         files: [
-          { path: "index.html", content: utf8(ordersHtml) },
-          { path: "style.css", content: utf8(ordersCss) },
-          { path: "app.js", content: utf8(ordersJs) },
+          { path: "index.html", content: Buffer.from(ordersHtml) },
+          { path: "style.css", content: Buffer.from(ordersCss) },
+          { path: "app.js", content: Buffer.from(ordersJs) },
         ],
       },
     ],
@@ -427,9 +421,9 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
         folder: ".",
         entry: " index.html",
         files: [
-          { path: " index.html", content: utf8(cartHtml("single")) },
-          { path: "style.css", content: utf8(cartCss(false)) },
-          { path: "app.js", content: utf8(cartJs) },
+          { path: " index.html", content: Buffer.from(cartHtml("single")) },
+          { path: "style.css", content: Buffer.from(cartCss(false)) },
+          { path: "app.js", content: Buffer.from(cartJs) },
         ],
       },
     ],
@@ -446,9 +440,9 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
         folder: "old",
         entry: "index.html",
         files: [
-          { path: "old/index.html", content: utf8(cartHtml("old")) },
-          { path: "old/style.css", content: utf8(cartCss(true)) },
-          { path: "old/app.js", content: utf8(cartJs) },
+          { path: "old/index.html", content: Buffer.from(cartHtml("old")) },
+          { path: "old/style.css", content: Buffer.from(cartCss(true)) },
+          { path: "old/app.js", content: Buffer.from(cartJs) },
         ],
       },
       {
@@ -456,9 +450,9 @@ export const SAMPLE_SPECS: readonly SampleBundleSpec[] = [
         folder: "new",
         entry: "index.html",
         files: [
-          { path: "new/index.html", content: utf8(cartHtml("new")) },
-          { path: "new/style.css", content: utf8(cartCss(false)) },
-          { path: "new/app.js", content: utf8(cartJs) },
+          { path: "new/index.html", content: Buffer.from(cartHtml("new")) },
+          { path: "new/style.css", content: Buffer.from(cartCss(false)) },
+          { path: "new/app.js", content: Buffer.from(cartJs) },
         ],
       },
     ],

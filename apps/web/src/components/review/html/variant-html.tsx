@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react"
-import { flushSync } from "react-dom"
 import { useReportDraft } from "@/components/review/leave-guard"
 import type { VariantMarkControls } from "@/components/review/variants/variant-dialog"
 import { markersOfOption } from "@/components/review/variants/variant-marks"
@@ -7,6 +6,7 @@ import type { VariantsReview } from "@/components/review/variants/variants-revie
 import { marksOnPage } from "@/lib/html-marks"
 import type { HtmlBundle, HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
 import type { Option } from "@easter-review-desk-mcp/contract/domain/review"
+import { cancelHtmlDrawing } from "./cancel-html-drawing"
 import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "./html-frame"
 import { HtmlMarkList } from "./html-mark-list"
 import { HtmlMarkForm } from "./html-mark-form"
@@ -87,10 +87,7 @@ export function VariantHtml({
 
   useReportDraft(marks.draft ? "draft" : null)
 
-  function cancel() {
-    flushSync(() => { changeDrawing(false) })
-    toggleRef.current?.focus()
-  }
+  const cancel = () => { cancelHtmlDrawing(changeDrawing, toggleRef) }
 
   useEffect(() => {
     cancelRef.current = {

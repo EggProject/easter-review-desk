@@ -1,7 +1,8 @@
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 
-export function indexHtml(title: string): string {
+function indexHtml(title: string): string {
   return `<!doctype html>
 <html lang="hu">
   <head>
@@ -17,13 +18,14 @@ export function indexHtml(title: string): string {
 `
 }
 
-export function fixtureCss(webSrc: string): string {
+function fixtureCss(webSrc: string): string {
   return `@import "${join(webSrc, "index.css")}";
 @source "${webSrc}";
 `
 }
 
-export function viteConfig(root: string, webSrc: string): string {
+function viteConfig(root: string, webSrc: string): string {
+  const effect = fileURLToPath(import.meta.resolve("effect"))
   return `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
@@ -32,15 +34,16 @@ export default defineConfig({
   root: ${JSON.stringify(root)},
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": ${JSON.stringify(webSrc)},
-    },
+    alias: [
+      { find: "@", replacement: ${JSON.stringify(webSrc)} },
+      { find: /^effect$/, replacement: ${JSON.stringify(effect)} },
+    ],
   },
 })
 `
 }
 
-export function mainTsx(): string {
+function mainTsx(): string {
   return `import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -60,8 +63,9 @@ createRoot(rootElement).render(
 `
 }
 
-export function fixtureAppTsx(): string {
-  return `import { useEffect, useState } from "react"
+export function fixtureAppSource(viewSource: string): string {
+  return `import { Predicate } from "effect"
+import { useEffect, useState } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
@@ -75,29 +79,141 @@ import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
-import { ReviewHtmlScreen, type HtmlPaneEntries, type HtmlReview } from "@/screens/review-html"
+
+${viewSource}
+
+type FixtureReview = DeskState["reviews"][number]
+
+function isFixtureEntry(value: unknown): value is { path: string; url: string } {
+  return Predicate.isObject(value) &&
+    typeof value.path === "string" && typeof value.url === "string"
+}
+
+function FixtureShell({ config }: { config: FixtureConfig }) {
+  const { state, openScreen } = useDesk()
+  const reviewId = state.screen.name === "review" ? state.screen.reviewId : undefined
+  const activeReview = reviewId === undefined
+    ? undefined
+    : state.reviews.find((review) => review.id === reviewId)
+
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset className="h-dvh min-w-0">
+        <ScrollArea className="h-full">
+          <div
+            data-testid="fixture-screen"
+            data-screen={state.screen.name}
+            data-review-id={reviewId ?? ""}
+            className="relative flex min-h-full flex-col"
+          >
+            <AppHeader />
+            {reviewContent(activeReview, config) ?? (
+              <div data-testid="fixture-inbox" className="flex flex-col gap-2 p-4">
+                <p className="text-sm font-medium">{inboxTitle}</p>
+                <div className="flex flex-wrap gap-2">
+                  {state.reviews.map((review) => {
+                    const label = inboxLabel(review)
+                    return label === undefined ? null : (
+                      <Button
+                        key={review.id}
+                        variant="outline"
+                        onClick={() => {
+                          openScreen({ name: "review", reviewId: review.id })
+                        }}
+                      >
+                        {label}
+                      </Button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}
+
+export function FixtureRoot() {
+  const [initialState, setInitialState] = useState<DeskState>()
+  const [config, setConfig] = useState<FixtureConfig>()
+  const [error, setError] = useState<string>()
+
+  useEffect(() => {
+    const search = window.location.search
+    return readInitialSnapshot((snapshot) => {
+      setInitialState(deskStateFromSnapshot(snapshot, search))
+    })
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    void fetch("/fixture/config")
+      .then(async (response) => {
+        const value: unknown = await response.json()
+        if (!isFixtureConfig(value)) {
+          throw new Error(invalidConfigMessage)
+        }
+        if (active) setConfig(value)
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : String(cause))
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (error !== undefined) {
+    return (
+      <p role="alert" data-testid="fixture-error">
+        {error}
+      </p>
+    )
+  }
+  if (!initialState || config === undefined) return null
+
+  return (
+    <DeskProvider initialState={initialState}>
+      <TooltipProvider>
+        <Toaster>
+          <LeaveGuardProvider>
+            <InboxFilterProvider>
+              <FixtureShell config={config} />
+            </InboxFilterProvider>
+          </LeaveGuardProvider>
+        </Toaster>
+      </TooltipProvider>
+    </DeskProvider>
+  )
+}
+`
+}
+
+export function fixtureAppTsx(): string {
+  return fixtureAppSource(`import { ReviewHtmlScreen, type HtmlPaneEntries, type HtmlReview } from "@/screens/review-html"
 
 interface FixtureConfig {
   readonly htmlOrigin: string
   readonly entriesByReview: Record<string, HtmlPaneEntries>
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function isPaneEntries(value: unknown): value is HtmlPaneEntries {
-  if (!isRecord(value)) return false
+  if (!Predicate.isObject(value)) return false
   return Object.entries(value).every(
     ([key, entry]) =>
       (key === "a" || key === "b") &&
-      isRecord(entry) && typeof entry.path === "string" && typeof entry.url === "string"
+      isFixtureEntry(entry)
   )
 }
 
 function isFixtureConfig(value: unknown): value is FixtureConfig {
-  if (!isRecord(value) || typeof value.htmlOrigin !== "string") return false
-  if (!isRecord(value.entriesByReview)) return false
+  if (!Predicate.isObject(value) || typeof value.htmlOrigin !== "string") return false
+  if (!Predicate.isObject(value.entriesByReview)) return false
   return Object.values(value.entriesByReview).every(isPaneEntries)
 }
 
@@ -138,12 +254,6 @@ function StandInLowerPanel() {
   )
 }
 
-function isHtmlReview(
-  review: DeskState["reviews"][number] | undefined
-): review is HtmlReview {
-  return review?.kind === "html"
-}
-
 function entriesForMode(
   review: HtmlReview,
   configured: HtmlPaneEntries,
@@ -168,129 +278,28 @@ function entriesForMode(
   return configured
 }
 
-function FixtureShell({ config }: { config: FixtureConfig }) {
-  const { state, openScreen } = useDesk()
+const inboxTitle = "HTML tételek"
+const invalidConfigMessage = "Invalid HTML fixture config"
+
+function inboxLabel(review: FixtureReview) {
+  return review.kind === "html" ? review.id : undefined
+}
+
+function reviewContent(review: FixtureReview | undefined, config: FixtureConfig) {
+  if (review?.kind !== "html") return undefined
   const params = new URLSearchParams(window.location.search)
-  const useRealTabs = params.get("panel") === "tabs"
-  const entryMode = params.get("entry")
-  const activeReview =
-    state.screen.name === "review"
-      ? state.reviews.find((review) => review.id === state.screen.reviewId)
-      : undefined
-  const htmlReview = isHtmlReview(activeReview) ? activeReview : undefined
-  const entries = htmlReview
-    ? entriesForMode(
-        htmlReview,
-        config.entriesByReview[htmlReview.id] ?? {},
-        entryMode
-      )
-    : {}
-
+  const entries = entriesForMode(review, config.entriesByReview[review.id] ?? {}, params.get("entry"))
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset className="h-dvh min-w-0">
-        <ScrollArea className="h-full">
-          <div
-            data-testid="fixture-screen"
-            data-screen={state.screen.name}
-            data-review-id={
-              state.screen.name === "review" ? state.screen.reviewId : ""
-            }
-            className="relative flex min-h-full flex-col"
-          >
-            <AppHeader />
-            {htmlReview ? (
-              <ReviewHtmlScreen
-                review={htmlReview}
-                htmlOrigin={config.htmlOrigin}
-                entries={entries}
-                panel={useRealTabs ? undefined : <StandInUpperPanel />}
-                lowerContent={<StandInLowerPanel />}
-              />
-            ) : (
-              <div data-testid="fixture-inbox" className="flex flex-col gap-2 p-4">
-                <p className="text-sm font-medium">HTML tételek</p>
-                <div className="flex flex-wrap gap-2">
-                  {state.reviews
-                    .filter((review) => review.kind === "html")
-                    .map((review) => (
-                      <Button
-                        key={review.id}
-                        variant="outline"
-                        onClick={() => {
-                          openScreen({ name: "review", reviewId: review.id })
-                        }}
-                      >
-                        {review.id}
-                      </Button>
-                    ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </ScrollArea>
-      </SidebarInset>
-    </SidebarProvider>
+    <ReviewHtmlScreen
+      review={review}
+      htmlOrigin={config.htmlOrigin}
+      entries={entries}
+      panel={params.get("panel") === "tabs" ? undefined : <StandInUpperPanel />}
+      lowerContent={<StandInLowerPanel />}
+    />
   )
 }
-
-export function FixtureRoot() {
-  const [initialState, setInitialState] = useState<DeskState>()
-  const [config, setConfig] = useState<FixtureConfig>()
-  const [error, setError] = useState<string>()
-
-  useEffect(() => {
-    const search = window.location.search
-    return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
-    })
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    void fetch("/fixture/config")
-      .then(async (response) => {
-        const value: unknown = await response.json()
-        if (!isFixtureConfig(value)) {
-          throw new Error("Invalid HTML fixture config")
-        }
-        if (active) setConfig(value)
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : String(cause))
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (error !== undefined) {
-    return (
-      <p role="alert" data-testid="fixture-error">
-        {error}
-      </p>
-    )
-  }
-  if (!initialState || config === undefined) return null
-
-  return (
-    <DeskProvider initialState={initialState}>
-      <TooltipProvider>
-        <Toaster>
-          <LeaveGuardProvider>
-            <InboxFilterProvider>
-              <FixtureShell config={config} />
-            </InboxFilterProvider>
-          </LeaveGuardProvider>
-        </Toaster>
-      </TooltipProvider>
-    </DeskProvider>
-  )
-}
-`
+`)
 }
 
 export async function writeFixtureProject(

@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect"
+import { Effect, Predicate, Schema } from "effect"
 import { execFileSync } from "node:child_process"
 import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
@@ -13,7 +13,7 @@ import { SAMPLE_SPECS, type SampleBundleSpec } from "./samples.ts"
 
 export const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 
-export interface DeskFixture {
+interface DeskFixture {
   readonly events: (request: Request) => Response | Promise<Response>
   readonly config: () => Response
   readonly log: (viewerOrigin: string) => Record<string, unknown>
@@ -32,25 +32,18 @@ export async function fileRoutes(folder: string, prefix: string) {
   )
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function isHtmlServiceLine(value: unknown): value is { desk: string; entry: string } {
   return (
-    isRecord(value) &&
+    Predicate.isObject(value) &&
     typeof value.desk === "string" &&
     typeof value.entry === "string"
   )
 }
 
-function isUploadResponse(value: unknown): value is { reviewId: string; round: number } {
-  return (
-    isRecord(value) &&
-    typeof value.reviewId === "string" &&
-    typeof value.round === "number"
-  )
-}
+const isUploadResponse = Schema.is(Schema.Struct({
+  reviewId: Schema.String,
+  round: Schema.Int,
+}))
 
 const isHtmlSnapshot = Schema.is(Schema.Struct({
   id: Schema.String,
@@ -79,10 +72,10 @@ interface RawSnapshot {
 
 function isRawSnapshot(value: unknown): value is RawSnapshot {
   return (
-    isRecord(value) &&
+    Predicate.isObject(value) &&
     "reviews" in value &&
     Array.isArray(value.reviews) &&
-    value.reviews.every(isRecord)
+    value.reviews.every(Predicate.isObject)
   )
 }
 
@@ -90,44 +83,20 @@ function normalizeFolderPrefix(folder: string): string {
   return folder === "" || folder === "." ? "" : `${folder.replace(/\/+$/, "")}/`
 }
 
-async function uploadSpec(
+export async function uploadBundle(
   deskOrigin: string,
-  spec: SampleBundleSpec,
-  htmlOrigin: string
+  name: string,
+  files: readonly { path: string; content: Buffer }[],
+  meta: object
 ) {
-  const members = spec.panes.flatMap((pane) =>
-    pane.files.map(({ path, content }) => member(path, Buffer.from(content))))
+  const members = files.map(({ path, content }) => member(path, content))
   const zipBytes = await Effect.runPromise(withArchiveFolder(({ zip }) => Effect.gen(function* () {
     yield* writeZip(zip, members)
     return yield* Effect.promise(() => Bun.file(zip).arrayBuffer())
   })))
   const body = new FormData()
-  body.set(
-    "meta",
-    JSON.stringify({
-      sessionId: "s-w27",
-      title: spec.title,
-      question: spec.question,
-      kind: "html",
-      issueKey: "SHOP-101",
-      page: "Rendelések",
-      tags: ["html", spec.flavor],
-      html: {
-        flavor: spec.flavor,
-        widths: [...spec.widths],
-        states: spec.panes.map((pane) => ({
-          label: pane.label,
-          folder: pane.folder,
-          entry: pane.entry,
-        })),
-      },
-    })
-  )
-  body.append(
-    "file",
-    new Blob([zipBytes], { type: "application/zip" }),
-    `${spec.reviewId}.zip`
-  )
+  body.set("meta", JSON.stringify(meta))
+  body.append("file", new Blob([zipBytes], { type: "application/zip" }), `${name}.zip`)
 
   const uploadResponse = await fetch(new URL("/api/reviews/", deskOrigin), {
     method: "POST",
@@ -137,9 +106,38 @@ async function uploadSpec(
   const uploadResult: unknown = await uploadResponse.json()
   if (!uploadResponse.ok || !isUploadResponse(uploadResult)) {
     throw new Error(
-      `Failed HTML bundle upload for ${spec.reviewId}: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`
+      `Failed HTML bundle upload for ${name}: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`
     )
   }
+  return uploadResult
+}
+
+export function htmlBundleEntry(htmlOrigin: string, reviewPath: string, round: number, path: string) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/")
+  const url = new URL(`/html/${reviewPath}/${String(round)}/${encodedPath}`, htmlOrigin).href
+  return { path, url }
+}
+
+async function uploadSpec(deskOrigin: string, spec: SampleBundleSpec, htmlOrigin: string) {
+  const files = spec.panes.flatMap((pane) => pane.files)
+  const uploadResult = await uploadBundle(deskOrigin, spec.reviewId, files, {
+    sessionId: "s-w27",
+    title: spec.title,
+    question: spec.question,
+    kind: "html",
+    issueKey: "SHOP-101",
+    page: "Rendelések",
+    tags: ["html", spec.flavor],
+    html: {
+      flavor: spec.flavor,
+      widths: [...spec.widths],
+      states: spec.panes.map((pane) => ({
+        label: pane.label,
+        folder: pane.folder,
+        entry: pane.entry,
+      })),
+    },
+  })
 
   const reviewPath = encodeURIComponent(uploadResult.reviewId)
   const snapshotResponse = await fetch(new URL(`/api/reviews/${reviewPath}`, deskOrigin))
@@ -178,12 +176,30 @@ async function uploadSpec(
       }
     }
 
-    const path = prefix + pane.bundle.entry
-    const encodedPath = path.split("/").map(encodeURIComponent).join("/")
-    const url = new URL(`/html/${reviewPath}/${String(uploadResult.round)}/${encodedPath}`, htmlOrigin).href
-    entries[pane.id] = { path, url }
+    entries[pane.id] = htmlBundleEntry(htmlOrigin, reviewPath, uploadResult.round, prefix + pane.bundle.entry)
   }
   return { review, entries }
+}
+
+export function snapshotResponse(snapshot: object, signal?: AbortSignal): Response {
+  const payload = JSON.stringify({ kind: "snapshot", state: snapshot })
+  const event = `event: message\ndata: ${payload.replaceAll("\n", "\ndata: ")}\n\n`
+  const headers = { "content-type": "text/event-stream" }
+  if (!signal) return new Response(event, { headers })
+
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(Buffer.from(event))
+      signal.addEventListener("abort", () => {
+        try {
+          controller.close()
+        } catch {
+          // The reader can cancel before the request aborts.
+        }
+      }, { once: true })
+    },
+  })
+  return new Response(stream, { headers: { ...headers, "cache-control": "no-cache" } })
 }
 
 export async function startFixture(
@@ -320,13 +336,8 @@ if (import.meta.main) {
       reviews: [...uploadedReviews, invalidReview, ...remainingReviews],
     }
 
-    const snapshotEvent = `{"kind":"snapshot","state":${JSON.stringify(snapshot)}}`
-    const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
-
     return {
-      events: () => new Response(event, {
-        headers: { "content-type": "text/event-stream" },
-      }),
+      events: () => snapshotResponse(snapshot),
       config: () => Response.json({ htmlOrigin, entriesByReview }),
       log: (url) => ({ url, htmlOrigin, reviewIds }),
     }

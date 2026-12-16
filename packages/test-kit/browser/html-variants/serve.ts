@@ -1,37 +1,14 @@
-import { Effect, Schema } from "effect"
+import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
-import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
-import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
-import { startFixture, type DeskFixture } from "../html-viewer/serve.ts"
+import { htmlBundleEntry, snapshotResponse, startFixture, uploadBundle } from "../html-viewer/serve.ts"
 import { fixtureAppTsx } from "./fixture-source.ts"
 import { CART_VARIANTS, variantBundleFiles } from "./samples.ts"
-
-const isUploadResult = Schema.is(
-  Schema.Struct({
-    reviewId: Schema.String,
-    round: Schema.Int,
-  })
-)
 
 const decodeSnapshotResponse = Schema.decodeUnknownSync(
   Schema.toCodecJson(SnapshotResponse)
 )
 
 async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
-  const members = CART_VARIANTS.flatMap((variant) =>
-    variantBundleFiles(variant).map(({ path, content }) =>
-      member(path, content)
-    )
-  )
-  const zipBytes = await Effect.runPromise(
-    withArchiveFolder(({ zip }) =>
-      Effect.gen(function* () {
-        yield* writeZip(zip, members)
-        return yield* Effect.promise(() => Bun.file(zip).arrayBuffer())
-      })
-    )
-  )
-
   const meta = {
     sessionId: "s-w22",
     title: "Kosár oldal: hol legyen az összesítő",
@@ -75,26 +52,9 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
     ],
   }
 
-  const body = new FormData()
-  body.set("meta", JSON.stringify(meta))
-  body.append(
-    "file",
-    new Blob([zipBytes], { type: "application/zip" }),
-    "cart-variants.zip"
+  const uploadResult = await uploadBundle(
+    deskOrigin, "cart-variants", CART_VARIANTS.flatMap(variantBundleFiles), meta
   )
-
-  const uploadResponse = await fetch(new URL("/api/reviews/", deskOrigin), {
-    method: "POST",
-    headers: { "x-review-desk": "1" },
-    body,
-  })
-  const uploadResult: unknown = await uploadResponse.json()
-  if (!uploadResponse.ok || !isUploadResult(uploadResult)) {
-    throw new Error(
-      `Failed HTML variants upload: ${String(uploadResponse.status)} ${JSON.stringify(uploadResult)}`
-    )
-  }
-
   const reviewPath = encodeURIComponent(uploadResult.reviewId)
   const snapshotResponse = await fetch(
     new URL(`/api/reviews/${reviewPath}`, deskOrigin)
@@ -123,21 +83,15 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
     if (!option?.bundle) {
       throw new Error(`Missing projected option ${variant.id}`)
     }
-    const path = `${variant.id}/${option.bundle.entry}`
-    const encodedPath = path.split("/").map(encodeURIComponent).join("/")
-    entries[variant.id] = {
-      path,
-      url: new URL(
-        `/html/${reviewPath}/${String(uploadResult.round)}/${encodedPath}`,
-        htmlOrigin
-      ).href,
-    }
+    entries[variant.id] = htmlBundleEntry(
+      htmlOrigin, reviewPath, uploadResult.round, `${variant.id}/${option.bundle.entry}`
+    )
   }
 
   return { reviewId: uploadResult.reviewId, entries }
 }
 
-async function liveSnapshotEvent(deskOrigin: string, reviewId: string) {
+async function liveSnapshot(deskOrigin: string, reviewId: string) {
   const response = await fetch(
     new URL(`/api/reviews/${encodeURIComponent(reviewId)}`, deskOrigin)
   )
@@ -146,45 +100,23 @@ async function liveSnapshotEvent(deskOrigin: string, reviewId: string) {
   }
   const rawReview: unknown = await response.json()
   const { decision, ...review } = decodeSnapshotResponse(rawReview)
-  const snapshot = {
+  return {
     reviews: [review],
     decisions: decision ? [decision] : [],
     submissions: [],
     sessions: [{ id: "s-w22", folder: "" }],
     issues: [{ key: "SHOP-102", title: "Kosár" }],
   }
-  const payload = JSON.stringify({ kind: "snapshot", state: snapshot })
-  return `event: message\ndata: ${payload.replaceAll("\n", "\ndata: ")}\n\n`
 }
 
 await startFixture(
   "html-variants",
   fixtureAppTsx(),
   "Review Desk HTML Variants Fixture",
-  async (desk, htmlOrigin): Promise<DeskFixture> => {
+  async (desk, htmlOrigin) => {
     const { reviewId, entries } = await uploadCartVariants(desk, htmlOrigin)
     return {
-      events: async (request) => {
-        const event = await liveSnapshotEvent(desk, reviewId)
-        const stream = new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode(event))
-            request.signal.addEventListener("abort", () => {
-              try {
-                controller.close()
-              } catch {
-                // Stream already closed.
-              }
-            })
-          },
-        })
-        return new Response(stream, {
-          headers: {
-            "content-type": "text/event-stream",
-            "cache-control": "no-cache",
-          },
-        })
-      },
+      events: async (request) => snapshotResponse(await liveSnapshot(desk, reviewId), request.signal),
       config: () => Response.json({ htmlOrigin, reviewId, entries }),
       log: (viewer) => ({ desk, viewer, htmlOrigin, reviewId }),
     }

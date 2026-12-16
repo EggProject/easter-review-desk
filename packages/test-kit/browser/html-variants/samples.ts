@@ -38,8 +38,6 @@ export const CART_VARIANTS: readonly [
   },
 ]
 
-const encoder = new TextEncoder()
-
 export function variantBundleFiles(
   variant: CartVariantSpec
 ): ReadonlyArray<{ path: string; content: Buffer }> {
@@ -50,6 +48,6 @@ export function variantBundleFiles(
   })
   return Object.entries(bundle.files).map(([path, content]) => ({
     path: `${variant.id}/${path}`,
-    content: Buffer.from(encoder.encode(content)),
+    content: Buffer.from(content),
   }))
 }

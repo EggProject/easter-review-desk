@@ -283,6 +283,13 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
   await drawToggle.click()
   await expect(drawToggle).toHaveAttribute("aria-pressed", "false")
 
+  await drawToggle.click()
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "true")
+  await widthGroup.getByRole("button", { name: "390 px" }).press("Escape")
+  await expect(enlarged).toBeVisible()
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "false")
+  await expect(drawToggle).toBeFocused()
+
   // Verify the initial enlarged B frame source and cart at 390 px before switching variants.
   const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
   const expectedBUrl = fixture.bundleUrl("b")

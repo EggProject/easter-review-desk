@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type FrameLocator, type Locator, type Page } from "@playwright/test"
+import { Predicate } from "effect"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = fileURLToPath(
@@ -19,16 +20,12 @@ interface ServeLine {
   readonly reviewIds: Readonly<Record<string, string>>
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function isServeLine(value: unknown): value is ServeLine {
-  if (!isRecord(value)) return false
+  if (!Predicate.isObject(value)) return false
   if (typeof value.url !== "string" || typeof value.htmlOrigin !== "string") {
     return false
   }
-  if (!isRecord(value.reviewIds)) return false
+  if (!Predicate.isObject(value.reviewIds)) return false
   return Object.values(value.reviewIds).every((entry) => typeof entry === "string")
 }
 

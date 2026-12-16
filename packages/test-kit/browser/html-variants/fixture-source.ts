@@ -1,23 +1,10 @@
+import { fixtureAppSource } from "../html-viewer/fixture-source.ts"
+
 export function fixtureAppTsx(): string {
-  return `import { useEffect, useState } from "react"
-import { AppHeader } from "@/components/app-header"
-import { AppSidebar } from "@/components/app-sidebar"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
-import type { VariantHtmlEntries } from "@/components/review/html/variant-html"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+  return fixtureAppSource(`import type { VariantHtmlEntries } from "@/components/review/html/variant-html"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { VariantsViewer } from "@/components/review/variants/variants-viewer"
-import type { VariantsReview } from "@/components/review/variants/variants-review"
-import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { Toaster } from "@/components/ui/toast"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState } from "@/lib/types"
 
 interface FixtureConfig {
   readonly htmlOrigin: string
@@ -25,33 +12,18 @@ interface FixtureConfig {
   readonly entries: VariantHtmlEntries
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function isEntries(value: unknown): value is VariantHtmlEntries {
-  if (!isRecord(value)) return false
-  return Object.values(value).every(
-    (entry) =>
-      isRecord(entry) &&
-      typeof entry.path === "string" &&
-      typeof entry.url === "string"
-  )
+  if (!Predicate.isObject(value)) return false
+  return Object.values(value).every(isFixtureEntry)
 }
 
 function isFixtureConfig(value: unknown): value is FixtureConfig {
   return (
-    isRecord(value) &&
+    Predicate.isObject(value) &&
     typeof value.htmlOrigin === "string" &&
     typeof value.reviewId === "string" &&
     isEntries(value.entries)
   )
-}
-
-function isVariantsReview(
-  review: DeskState["reviews"][number] | undefined
-): review is VariantsReview {
-  return review?.kind === "variants"
 }
 
 function entriesForMode(
@@ -67,124 +39,26 @@ function entriesForMode(
   }
 }
 
-function FixtureShell({ config }: { config: FixtureConfig }) {
-  const { state, openScreen } = useDesk()
+const inboxTitle = "Változatok"
+const invalidConfigMessage = "Invalid HTML variants fixture config"
+
+function inboxLabel(review: FixtureReview) {
+  return review.title
+}
+
+function reviewContent(review: FixtureReview | undefined, config: FixtureConfig) {
+  if (review?.kind !== "variants") return undefined
   const entryMode = new URLSearchParams(window.location.search).get("entry")
-  const activeReview =
-    state.screen.name === "review"
-      ? state.reviews.find((review) => review.id === state.screen.reviewId)
-      : undefined
-  const variantsReview = isVariantsReview(activeReview)
-    ? activeReview
-    : undefined
-  const entries = entriesForMode(config.entries, entryMode)
-
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset className="h-dvh min-w-0">
-        <ScrollArea className="h-full">
-          <div
-            data-testid="fixture-screen"
-            data-screen={state.screen.name}
-            data-review-id={
-              state.screen.name === "review" ? state.screen.reviewId : ""
-            }
-            className="relative flex min-h-full flex-col"
-          >
-            <AppHeader />
-            {variantsReview ? (
-              <ReviewFrame
-                key={variantsReview.id}
-                review={variantsReview}
-                panel={<ReviewSidePanel review={variantsReview} />}
-              >
-                <VariantsViewer
-                  key={variantsReview.id}
-                  review={variantsReview}
-                  htmlOrigin={config.htmlOrigin}
-                  entries={entries}
-                />
-              </ReviewFrame>
-            ) : (
-              <div data-testid="fixture-inbox" className="flex flex-col gap-2 p-4">
-                <p className="text-sm font-medium">Változatok</p>
-                <div className="flex flex-wrap gap-2">
-                  {state.reviews.map((review) => (
-                    <Button
-                      key={review.id}
-                      variant="outline"
-                      onClick={() => {
-                        openScreen({ name: "review", reviewId: review.id })
-                      }}
-                    >
-                      {review.title}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </ScrollArea>
-      </SidebarInset>
-    </SidebarProvider>
+    <ReviewFrame key={review.id} review={review} panel={<ReviewSidePanel review={review} />}>
+      <VariantsViewer
+        key={review.id}
+        review={review}
+        htmlOrigin={config.htmlOrigin}
+        entries={entriesForMode(config.entries, entryMode)}
+      />
+    </ReviewFrame>
   )
 }
-
-export function FixtureRoot() {
-  const [initialState, setInitialState] = useState<DeskState>()
-  const [config, setConfig] = useState<FixtureConfig>()
-  const [error, setError] = useState<string>()
-
-  useEffect(() => {
-    const search = window.location.search
-    return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
-    })
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    void fetch("/fixture/config")
-      .then(async (response) => {
-        const value: unknown = await response.json()
-        if (!isFixtureConfig(value)) {
-          throw new Error("Invalid HTML variants fixture config")
-        }
-        if (active) setConfig(value)
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : String(cause))
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (error !== undefined) {
-    return (
-      <p role="alert" data-testid="fixture-error">
-        {error}
-      </p>
-    )
-  }
-  if (!initialState || config === undefined) return null
-
-  return (
-    <DeskProvider initialState={initialState}>
-      <TooltipProvider>
-        <Toaster>
-          <LeaveGuardProvider>
-            <InboxFilterProvider>
-              <FixtureShell config={config} />
-            </InboxFilterProvider>
-          </LeaveGuardProvider>
-        </Toaster>
-      </TooltipProvider>
-    </DeskProvider>
-  )
-}
-`
+`)
 }

@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { createPortal, flushSync } from "react-dom"
+import { createPortal } from "react-dom"
 import { cn } from "cn"
+import { cancelHtmlDrawing } from "@/components/review/html/cancel-html-drawing"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/components/review/html/html-frame"
 import { HtmlMarkList } from "@/components/review/html/html-mark-list"
@@ -85,11 +86,7 @@ function HtmlViewer({
     if (!canDraw && marks.picking) marks.changeDrawing(false)
   }, [canDraw, marks])
 
-  function cancelDrawing() {
-    // A queued draft can arrive before React commits the cancellation in both panes.
-    flushSync(() => { marks.changeDrawing(false) })
-    toggle.current?.focus()
-  }
+  const cancelDrawing = () => { cancelHtmlDrawing(marks.changeDrawing, toggle) }
   useScreenKeys(picking ? { Escape: cancelDrawing } : {})
 
   const isSideBySide = wide && review.panes.length === 2 && !stacked
