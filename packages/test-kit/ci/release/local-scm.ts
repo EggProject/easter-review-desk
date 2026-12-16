@@ -2,16 +2,20 @@ import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { Errors, GitHub, Manifest, type PullRequest } from "release-please"
 
+// Every git call is a process start, so each read below takes its whole answer from one process.
 const exec = promisify(execFile)
 
 export async function localScm(folder: string, pullRequest?: PullRequest): Promise<GitHub> {
-  async function git(args: string[]): Promise<string> {
-    return (await exec("git", args, { cwd: folder, encoding: "utf8" })).stdout
+  async function git(args: string[], input?: string): Promise<string> {
+    const run = exec("git", args, { cwd: folder, encoding: "utf8" })
+    run.child.stdin?.end(input)
+    return (await run).stdout
   }
 
   async function* tags() {
-    for (const name of (await git(["tag", "--list"])).trim().split("\n").filter(Boolean)) {
-      yield { name, sha: (await git(["rev-parse", name])).trim() }
+    for (const line of (await git(["for-each-ref", "--format=%(objectname) %(refname:short)", "refs/tags"])).split("\n").filter(Boolean)) {
+      const separator = line.indexOf(" ")
+      yield { sha: line.slice(0, separator), name: line.slice(separator + 1) }
     }
   }
 
@@ -25,22 +29,22 @@ export async function localScm(folder: string, pullRequest?: PullRequest): Promi
   const local: Pick<Parameters<typeof Manifest.fromManifest>[0],
     "getFileContentsOnBranch" | "mergeCommitIterator" | "releaseIterator" | "tagIterator"> = {
     async getFileContentsOnBranch(path, branch) {
-      const object = `${branch}:${path}`
-      if (await git(["ls-tree", "--name-only", branch, "--", path]) === "") {
-        throw new Errors.FileNotFoundError(path)
-      }
-      const parsedContent = await git(["show", object])
+      const answer = await git(["cat-file", "--batch"], `${branch}:${path}\n`)
+      const header = answer.slice(0, answer.indexOf("\n"))
+      if (header.endsWith(" missing")) throw new Errors.FileNotFoundError(path)
+      const parsedContent = answer.slice(header.length + 1, -1)
       return {
-        sha: (await git(["rev-parse", object])).trim(),
+        sha: header.slice(0, header.indexOf(" ")),
         mode: "100644",
         content: Buffer.from(parsedContent).toString("base64"),
         parsedContent,
       }
     },
     async *mergeCommitIterator(branch) {
-      for (const sha of (await git(["rev-list", "--date-order", branch])).trim().split("\n")) {
-        const message = (await git(["show", "-s", "--format=%B", sha])).trimEnd()
-        yield { sha, message, files: [], ...(pullRequest?.sha === sha ? { pullRequest } : {}) }
+      for (const record of (await git(["log", "--date-order", "-z", "--format=%H%n%B", branch])).split("\0").filter(Boolean)) {
+        const separator = record.indexOf("\n")
+        const sha = record.slice(0, separator)
+        yield { sha, message: record.slice(separator + 1).trimEnd(), files: [], ...(pullRequest?.sha === sha ? { pullRequest } : {}) }
       }
     },
     tagIterator: tags,

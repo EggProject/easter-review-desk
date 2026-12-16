@@ -69,12 +69,11 @@ const cases = [
 it.effect.each(cases)("$name", (example) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const history = releaseHistory(folder, example.from)
-    const originalShas = example.messages.map(message =>
-      example.pullRequestTitle === undefined ? history.commit(message) : history.rebaseOlderCommit(message))
+    const history = releaseHistory(folder, example.from, example.messages, example.pullRequestTitle !== undefined)
+    const originalShas = history.originals
     const context = history.git(["log", "--date-order", "--format=%h %aI %cI %P %B", "main"])
     const diagnostic = `Expected ${example.from} to become ${example.to}. Git history:\n${context}`
-    const sha = history.git(["rev-parse", "main"]).trim()
+    const sha = history.head
     if (example.pullRequestTitle !== undefined) {
       const [original] = originalShas
       if (original === undefined) throw new Error(diagnostic)
