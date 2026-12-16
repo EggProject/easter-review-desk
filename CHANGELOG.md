@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.36.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.35.0...v0.36.0) (2026-12-16)
+
+
+### Features
+
+* **web:** open every screen and direct address in the app ([#44](https://github.com/EggProject/easter-review-desk-mcp/issues/44)) ([0cf3e4f](https://github.com/EggProject/easter-review-desk-mcp/commit/0cf3e4f353fe400a33e14b4f2a3b03c1590ad88d))
+
+
+### Bug Fixes
+
+* **web:** drop the test-only review id from the app shell ([#44](https://github.com/EggProject/easter-review-desk-mcp/issues/44)) ([1d68b8a](https://github.com/EggProject/easter-review-desk-mcp/commit/1d68b8ad08df78f5890cdff352023a96451e00f8))
+* **web:** reuse the shell, text screen and server fixture ([#44](https://github.com/EggProject/easter-review-desk-mcp/issues/44)) ([34688f6](https://github.com/EggProject/easter-review-desk-mcp/commit/34688f6fc3790dee3e4d0eee84ddae06f2ec9eee))
+
 ## [0.35.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.34.3...v0.35.0) (2026-12-16)
 
 
