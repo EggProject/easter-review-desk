@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.44.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.3...v0.44.0) (2026-12-16)
+
+
+### Features
+
+* **mcp:** send a review with one MCP call ([#70](https://github.com/EggProject/easter-review-desk-mcp/issues/70)) ([19e6be1](https://github.com/EggProject/easter-review-desk-mcp/commit/19e6be152b0381ee90016c3f3646d5849b763b59))
+
+
+### Bug Fixes
+
+* **mcp:** keep marker numbers and pane ids in review_send ([#70](https://github.com/EggProject/easter-review-desk-mcp/issues/70)) ([dcbaa5b](https://github.com/EggProject/easter-review-desk-mcp/commit/dcbaa5b823eba81ca8802e01f7cde4e69bbe1104))
+* **test-kit:** start Xvfb without unresolved keysym warnings ([#399](https://github.com/EggProject/easter-review-desk-mcp/issues/399)) ([1d17982](https://github.com/EggProject/easter-review-desk-mcp/commit/1d179827542d24ff2c8e1f788b093cc31c24e2b4))
+
 ## [0.43.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.2...v0.43.3) (2026-12-16)
 
 
