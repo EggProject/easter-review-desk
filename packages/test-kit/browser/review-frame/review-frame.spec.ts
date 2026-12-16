@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page } from "@playwright/test"
+import { loadReferenceGolden } from "../app-routes/reference-golden.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = fileURLToPath(
@@ -20,6 +21,7 @@ function isServeLine(value: unknown): value is ServeLine {
 
 let service: StartedService | undefined
 let baseUrl: string
+let backLabel: string
 
 test.beforeAll(async () => {
   service = await startService("packages/test-kit/browser/review-frame/serve.ts")
@@ -28,6 +30,7 @@ test.beforeAll(async () => {
   }
   baseUrl = service.line.url
   await mkdir(evidenceFolder, { recursive: true })
+  backLabel = (await loadReferenceGolden()).inbox.itemBackLabel
 })
 
 test.afterAll(async () => {
@@ -117,7 +120,7 @@ test("wraps narrow header at 390px and 320px and places decision panel below vie
     await page.setViewportSize({ width, height: 844 })
     await openReview(page, "r-price")
 
-    const back = page.getByRole("button", { name: "Vissza" })
+    const back = page.getByRole("button", { name: backLabel })
     const title = page.locator("section header h1")
     const nav = page.getByRole("navigation", { name: "Várakozók közötti navigáció" })
     const prev = page.getByRole("button", { name: "Előző váró" })
@@ -170,7 +173,7 @@ test("guards half-written mark on Vissza, [, ] with Maradok, Esc, Eldobom and re
   await page.getByRole("button", { name: "Jelölőűrlap nyitása" }).click()
   await page.locator("#mark-note-input").fill("Félkész megjegyzés")
 
-  const backButton = page.getByRole("button", { name: "Vissza" })
+  const backButton = page.getByRole("button", { name: backLabel })
   await backButton.click()
 
   const dialog = page.getByRole("alertdialog")
@@ -204,7 +207,7 @@ test("guards half-written mark on Vissza, [, ] with Maradok, Esc, Eldobom and re
   await openReview(page, middleId)
   await page.getByRole("button", { name: "Jelölőűrlap nyitása" }).click()
   await page.locator("#mark-note-input").fill("Félkész megjegyzés")
-  await page.getByRole("button", { name: "Vissza" }).focus()
+  await page.getByRole("button", { name: backLabel }).focus()
   await page.keyboard.press("[")
   await expect(dialog).toBeVisible()
   await dialog.getByRole("button", { name: "Eldobom" }).click()
@@ -214,7 +217,7 @@ test("guards half-written mark on Vissza, [, ] with Maradok, Esc, Eldobom and re
   await openReview(page, middleId)
   await page.getByRole("button", { name: "Jelölőűrlap nyitása" }).click()
   await page.locator("#mark-note-input").fill("Félkész megjegyzés")
-  await page.getByRole("button", { name: "Vissza" }).click()
+  await page.getByRole("button", { name: backLabel }).click()
   await dialog.getByRole("button", { name: "Eldobom" }).click()
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
 })
@@ -240,7 +243,7 @@ test("locks panel controls for mark form, capture, and edit drafts, but allows s
   }
 
   await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
-  await page.getByRole("button", { name: "Vissza" }).click()
+  await page.getByRole("button", { name: backLabel }).click()
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
 })
@@ -257,7 +260,7 @@ test("keeps tabs and submit buttons enabled with decision note or comment and gu
   await page.getByRole("tab", { name: "Napló" }).click()
   await expect(page.getByText("Döntésnapló tartalom")).toBeVisible()
 
-  await page.getByRole("button", { name: "Vissza" }).click()
+  await page.getByRole("button", { name: backLabel }).click()
   await expect(page.getByRole("alertdialog")).toBeVisible()
   await page.getByRole("button", { name: "Maradok" }).click()
   await page.getByRole("tab", { name: "Döntés" }).click()
@@ -271,7 +274,7 @@ test("keeps tabs and submit buttons enabled with decision note or comment and gu
   await sendComment.click()
   await expect(page.getByTestId("comment-submitted-count")).toHaveText("1")
 
-  await page.getByRole("button", { name: "Vissza" }).click()
+  await page.getByRole("button", { name: backLabel }).click()
   await expect(page.getByRole("alertdialog")).toBeVisible()
   await page.getByRole("button", { name: "Maradok" }).click()
   await expect(page.locator("#comment-input")).toHaveValue("Félkész hozzászólás")

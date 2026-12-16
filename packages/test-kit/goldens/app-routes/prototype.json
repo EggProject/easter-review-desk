@@ -1,5 +1,5 @@
 {
-  "recordedWith": "docs/artifact/site/proto/index.html at 1440x900 CSS pixels, deviceScaleFactor 2, after pressing J on the waiting list",
+  "recordedWith": "docs/artifact/site/proto/index.html at 1440x900 CSS pixels, deviceScaleFactor 2, after pressing J on the waiting list, and the Vissza control read after pressing Enter on the selected item",
   "viewport": { "width": 1440, "height": 900, "deviceScaleFactor": 2 },
   "shell": {
     "menuLabels": ["Várakozók", "Döntések", "Beküldések"],
@@ -11,6 +11,7 @@
   },
   "inbox": {
     "selectedIndexAfterJ": 1,
+    "itemBackLabel": "Vissza",
     "selectedAfterJ": {
       "title": "Kosár oldal: a referencia és a miénk",
       "question": "A referencia ajándék sort és jobb oldali összesítőt mutat, a miénk nem. Kövessük?"

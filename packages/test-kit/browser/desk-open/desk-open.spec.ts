@@ -100,7 +100,7 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await prompt.getByRole("button", { name: "Maradok" }).click()
     await expect(prompt).toBeHidden()
     await selectedScreen(page, golden, "inbox")
-    const back = page.getByRole("button", { name: "Vissza", exact: true })
+    const back = page.getByRole("button", { name: golden.inbox.itemBackLabel, exact: true })
     await expect(back).toHaveCount(0)
 
     await requestRedirect({ review_id: reviewId }, `${title} (${reviewId})`)

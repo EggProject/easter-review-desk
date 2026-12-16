@@ -52,6 +52,7 @@ const ReferenceGolden = Schema.Struct({
   }),
   inbox: Schema.Struct({
     selectedIndexAfterJ: Schema.Number,
+    itemBackLabel: Schema.String,
     selectedAfterJ: SelectedAfterJ,
     preview: SelectedAfterJ,
     layout: Schema.Struct({
