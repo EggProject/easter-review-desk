@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { inspect } from "node:util"
 import { chromium, expect, test } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 import { buildWeb } from "../app-shell/bundle.ts"
@@ -22,6 +23,7 @@ test.beforeAll(() => {
 test("opens and reopens the headed Desk app, captures the Desk origin, and refuses both foreign origins", async () => {
   const fixture = await startService("packages/test-kit/browser/chrome-app-launch/serve.ts")
   const profile = await mkdtemp(join(tmpdir(), "review-desk-app-"))
+  const errors: unknown[] = []
   try {
     const manifest: unknown = JSON.parse(await readFile(join(extension, "manifest.json"), "utf8"))
     if (typeof manifest !== "object" || manifest === null || !("version" in manifest) || typeof manifest.version !== "string") {
@@ -106,13 +108,22 @@ test("opens and reopens the headed Desk app, captures the Desk origin, and refus
           }
           await browserSession.send("Target.closeTarget", { targetId: (await pageSession.send("Target.getTargetInfo")).targetInfo.targetId })
           await opened.closed
+        } catch (error) {
+          errors.push(error)
         } finally {
           await opened.stop()
         }
       })
+      if (errors.length > 0) break
     }
-  } finally {
-    await fixture.stop()
-    await rm(profile, { recursive: true, force: true })
+  } catch (error) {
+    errors.push(error)
+  }
+  await fixture.stop().catch((error: unknown) => { errors.push(error) })
+  await rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch((error: unknown) => { errors.push(error) })
+  if (errors.length === 1) throw errors[0]
+  if (errors.length > 1) {
+    const detail = errors.map((error) => error instanceof Error ? error.message : inspect(error)).join("\n")
+    throw new AggregateError(errors, `Chrome app launch or cleanup failed: ${detail}`, { cause: errors[0] })
   }
 })

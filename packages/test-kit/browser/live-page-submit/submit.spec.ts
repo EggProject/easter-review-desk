@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { inspect } from "node:util"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { Schema } from "effect"
@@ -120,6 +121,7 @@ test("submits two marked notes unassigned and with both targets while the connec
   let loaded: ChromeWithExtension | undefined
   let opened: OpenedPanel | undefined
   let events: EventLog | undefined
+  const errors: unknown[] = []
   try {
     pageServer = await startCountedServer(fixtures)
     service = await startDeskService()
@@ -397,13 +399,25 @@ test("submits two marked notes unassigned and with both targets while the connec
     expect(inventory.media).toHaveLength(6)
 
     expect(pageServer.requests.filter(({ path }) => path.startsWith("/api"))).toEqual([])
-  } finally {
-    const cleanup = await Promise.allSettled([
-      events?.close(), opened?.close(), loaded?.close(), service?.stop(),
-      pageServer?.close(),
-    ])
+  } catch (error) {
+    errors.push(error)
+  }
+  const cleanup = await Promise.allSettled([
+    events?.close(), opened?.close(), loaded?.close(), service?.stop(),
+    pageServer?.close(),
+  ])
+  for (const result of cleanup) {
+    if (result.status === "rejected") errors.push(result.reason)
+  }
+  try {
+    await rm(join(folder, "chrome"), { recursive: true, force: true, maxRetries: 3 })
     await rm(folder, { recursive: true, force: true })
-    const failures = cleanup.filter((result) => result.status === "rejected")
-    if (failures.length > 0) throw new AggregateError(failures.map((result): unknown => result.reason), "Cleanup failed")
+  } catch (error) {
+    errors.push(error)
+  }
+  if (errors.length === 1) throw errors[0]
+  if (errors.length > 1) {
+    const detail = errors.map((error) => error instanceof Error ? error.message : inspect(error)).join("\n")
+    throw new AggregateError(errors, `Live page submission or cleanup failed: ${detail}`, { cause: errors[0] })
   }
 })
