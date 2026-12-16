@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import { seededDraftNote } from "./fixture-source.ts"
 
@@ -53,6 +53,12 @@ async function openBatch(page: Page, reviewId: string): Promise<void> {
   await expect(page.getByTestId("fixture-editor")).toBeVisible()
 }
 
+// The picture heading sits inside the editor's own scroller, and it is the editor's role based handle.
+// Its name is the page and the width of whichever picture the editor shows.
+function editorHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: /^.+ · \d+ px$/ })
+}
+
 interface Positions {
   list: number
   editor: number
@@ -61,7 +67,11 @@ interface Positions {
 }
 
 async function positions(page: Page): Promise<Positions> {
-  return page.evaluate(() => {
+  const editor = await editorHeading(page).evaluate((element) => {
+    const viewport = element.closest("[data-slot='scroll-area-viewport']")
+    return viewport instanceof HTMLElement ? viewport.scrollTop : -1
+  })
+  const others = await page.evaluate(() => {
     const top = (element: Element | null) => {
       const viewport = element?.closest("[data-slot='scroll-area-viewport']")
       return viewport instanceof HTMLElement ? viewport.scrollTop : -1
@@ -71,26 +81,30 @@ async function positions(page: Page): Promise<Positions> {
     )
     return {
       list: listViewport instanceof HTMLElement ? listViewport.scrollTop : -1,
-      editor: top(document.querySelector("[data-batch-detail]")),
       panel: top(document.querySelector("[data-testid='fixture-batch-panel']")),
       page: top(document.querySelector("[data-testid='fixture-screen']")),
     }
   })
+  return { ...others, editor }
 }
 
 async function overflows(
   page: Page
 ): Promise<{ list: boolean; editor: boolean; panel: boolean; page: boolean }> {
-  return page.evaluate(() => {
+  const editor = await editorHeading(page).evaluate((element) => {
+    const viewport = element.closest("[data-slot='scroll-area-viewport']")
+    return (
+      viewport instanceof HTMLElement &&
+      viewport.scrollHeight > viewport.clientHeight
+    )
+  })
+  const others = await page.evaluate(() => {
     const tall = (viewport: Element | null) =>
       viewport instanceof HTMLElement &&
       viewport.scrollHeight > viewport.clientHeight
     const listViewport = document.querySelector(
       "[data-batch-list] [data-slot='scroll-area-viewport']"
     )
-    const editorViewport = document
-      .querySelector("[data-batch-detail]")
-      ?.closest("[data-slot='scroll-area-viewport']")
     const panelViewport = document
       .querySelector("[data-testid='fixture-batch-panel']")
       ?.closest("[data-slot='scroll-area-viewport']")
@@ -99,24 +113,30 @@ async function overflows(
       ?.closest("[data-slot='scroll-area-viewport']")
     return {
       list: tall(listViewport),
-      editor: tall(editorViewport ?? null),
       panel: tall(panelViewport ?? null),
       page: tall(pageViewport ?? null),
     }
   })
+  return { ...others, editor }
 }
 
-const areaSpots: Record<"list" | "editor" | "panel", string> = {
-  list: "[data-batch-list]",
-  editor: "[data-batch-detail]",
-  panel: "[data-testid='fixture-batch-panel']",
+const areaSpots: Record<"list" | "editor" | "panel", (page: Page) => Locator> = {
+  list: (page) => page.locator("[data-batch-list]").first(),
+  // The seeded draft focuses the note, so the heading itself can sit above the fold of its scroller;
+  // the scroller around it is always on screen, and the wheel goes to it.
+  editor: (page) =>
+    editorHeading(page).locator(
+      "xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]"
+    ),
+  panel: (page) => page.locator("[data-testid='fixture-batch-panel']").first(),
 }
 
 async function scrollPart(
   page: Page,
   part: keyof typeof areaSpots
 ): Promise<void> {
-  await page.locator(areaSpots[part]).first().hover()
+  // The hover must not scroll: the case measures the scroller that a scroll would move.
+  await areaSpots[part](page).hover({ scroll: "none" })
   await page.mouse.wheel(0, 240)
 }
 
@@ -250,18 +270,16 @@ test("keeps the three scrollers at 900 and stacks the parts under one page scrol
 
     for (const part of ["editor", "list", "panel"] as const) {
       await scrollPageToTop(page)
-      const locator = page.locator(areaSpots[part]).first()
-      await page.evaluate((selector) => {
-        const target = document.querySelector(selector)
+      const locator = areaSpots[part](page)
+      await locator.evaluate((target) => {
         const viewport = document
           .querySelector("[data-testid='fixture-screen']")
           ?.closest("[data-slot='scroll-area-viewport']")
-        if (!(target instanceof HTMLElement) || !(viewport instanceof HTMLElement))
-          return
+        if (!(viewport instanceof HTMLElement)) return
         const targetRect = target.getBoundingClientRect()
         const viewportRect = viewport.getBoundingClientRect()
         viewport.scrollTop += targetRect.top - viewportRect.top
-      }, areaSpots[part])
+      })
       const before = await positions(page)
       const box = await locator.boundingBox()
       expect(box).toBeTruthy()
