@@ -80,7 +80,7 @@ export function fixtureAssets(suite: string, snapshotText?: string): string[] {
   if (suite === "image-pair") {
     // Include the initial width and the widths exercised by the fit, warning and mark tests.
     const cases = [
-      { id: "r-price", widths: [768, 1440] },
+      { id: "r-price", widths: [390, 768, 1440] },
       { id: "r-checkout1", widths: [390, 1440] },
       { id: "r-cart", widths: [] },
       { id: "r-menu", widths: [] },
