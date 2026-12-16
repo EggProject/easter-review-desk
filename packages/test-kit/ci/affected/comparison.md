@@ -18,7 +18,7 @@ the test that proves each case.
 | Part | Harness reference | Artifacts reference | This implementation |
 | --- | --- | --- | --- |
 | Checkout history | `fetch-depth: 0` | `fetch-depth: 0` and `filter: blob:none` | `fetch-depth: 0` and `filter: blob:none` (`ci.yml`) |
-| Comparison range | Base from `git merge-base origin/main HEAD`, then `HEAD~1` | Implicit branch range of `--affected` | Explicit `github.event.pull_request.base.sha` and `head.sha`, passed as `TURBO_SCM_BASE` and `TURBO_SCM_HEAD` |
+| Comparison range | Base from `git merge-base origin/main HEAD`, then `HEAD~1` | Implicit branch range of `--affected` | The merge base of fetched `origin/main` and the checked-out head, passed as `TURBO_SCM_BASE` with that head as `TURBO_SCM_HEAD` |
 | Shallow history | Assumed complete | Assumed complete | Refused with a non zero exit before the selection (`git-range.ts`) |
 | Selection | `turbo run lint typecheck test build --affected` | `turbo run typecheck lint format test build --affected` | `turbo run <task> --affected` for `build`, `test`, `typecheck` and `lint` one after the other, after a printed dry run: run together on the CI runner they pushed a server test past its timeout |
 | Task level inputs | Not configured | `futureFlags.affectedUsingTaskInputs: true` with task `inputs` | `futureFlags.affectedUsingTaskInputs: true`; `typecheck`, `lint` and the server test declare the root files they read |
@@ -31,9 +31,7 @@ the test that proves each case.
 
 Harness reference:
 
-- The base is taken from `git merge-base origin/main HEAD` rather than the pull
-  request's base commit, and it falls back to `HEAD~1`, so the compared range can
-  differ from the pull request.
+- The comparison falls back to `HEAD~1`, which can omit affected inputs from earlier commits.
 - The lock check runs a second Bun install (`bun install --lockfile-only`) in the
   same job.
 - `knip`, prettier and the CI scripts' own tests run on every change.

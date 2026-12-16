@@ -44,7 +44,7 @@ export function validateRange(root: string, range: CommitRange): void {
     { label: "head", sha: range.head },
   ] as const
   for (const commit of commits) {
-    const resolved = git(root, ["rev-parse", "--verify", "--quiet", `${commit.sha}^{commit}`])
+    const resolved = git(root, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${commit.sha}^{commit}`])
     if (resolved.status !== 0 || resolved.stdout.trim() === "") {
       throw new AffectedRangeError(`the ${commit.label} commit ${commit.sha} is not present in the checkout`)
     }
@@ -52,9 +52,9 @@ export function validateRange(root: string, range: CommitRange): void {
 }
 
 export function changedFiles(root: string, range: CommitRange): string[] {
-  const diff = git(root, ["diff", "--name-only", "--no-renames", `${range.base}...${range.head}`])
+  const diff = git(root, ["diff", "--name-only", "--no-renames", "-z", `${range.base}...${range.head}`, "--"])
   if (diff.status !== 0) {
     throw new AffectedRangeError(`could not compare the commits: ${diff.stderr.trim()}`)
   }
-  return diff.stdout.split("\n").filter((line) => line !== "")
+  return diff.stdout.split("\0").filter((line) => line !== "")
 }

@@ -1,6 +1,6 @@
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { run, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
+import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
 
 const planner = join(workspaceRoot, ".github/scripts/affected/browser-plan.ts")
@@ -15,20 +15,78 @@ const cases = [
   { path: "docs/independent.md", expected: [] },
   { path: "docs/evidence/fixture/cart.png", expected: [] },
   { path: "docs/evidence/issue-18/driver.png", expected: ["chrome-driver"] },
+  { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
-  { path: "apps/mcp/src/index.ts", present: ["desk-open"], absent: ["image-pair", "chrome-driver"] },
+  { path: "apps/mcp/src/index.ts", expected: [] },
   { path: "scripts/quality/empty.ts", expected: [] },
   { path: `${suiteRoot}/image-pair/image-pair.spec.ts`, expected: ["image-pair"] },
   { path: "packages/test-kit/goldens/image-pair/prototype.json", expected: ["image-pair"] },
-  { path: "apps/server/test/reviews/intake/serve.ts", present: ["intake-observation"], absent: ["chrome-driver"] },
-  { path: "docs/prototype/src/lib/sample-html.ts", expected: ["chrome-driver", "ci-browser-smoke", "html-variants"] },
+  { path: "apps/server/test/reviews/intake/serve.ts", expected: ["decision-panel", "intake-observation"] },
+  { path: "docs/prototype/src/lib/sample-html.ts", expected: [
+    "chrome-driver", "ci-browser-smoke", "html-capture-errors", "html-mark-capture", "html-variants",
+  ] },
   { path: "docs/prototype/src/components/app-sidebar.tsx", expected: ["app-shell"] },
-  { path: "apps/web/src/nézet.tsx", present: ["app-shell", "image-pair", "batch-marking"], absent: ["chrome-driver"] },
-  { path: "packages/test-kit/src/browser/extension-loader.ts", present: ["ci-browser-smoke", "chrome-driver", "extension-capture"], absent: ["image-pair"] },
-  { path: "packages/test-kit/fixtures/prototype/snapshot.json", present: ["image-pair", "batch-results"], absent: ["chrome-driver"] },
-  { path: "packages/contract/src/domain/mark.ts", present: ["app-shell", "extension-capture", "image-crops", "intake-observation", "lifecycle-observation", "media-http"], absent: ["chrome-driver"] },
-  { path: "packages/mark-engine/src/index.ts", present: ["app-shell", "extension-capture"], absent: ["chrome-driver"] },
-  { path: "docs/extension/product/entrypoints/background.ts", present: ["extension-capture"], absent: ["image-pair"] },
+  { path: "apps/web/src/screens/review-image.tsx", expected: [
+    "app-routes", "app-shell", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
+    "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture",
+    "image-pair", "inbox", "live-page-submit", "redirect-confirmation", "review-changes",
+    "server-mark-reload", "session-announcement", "submission-tools", "submissions", "text-diff",
+    "window-open",
+  ] },
+  { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
+    "chrome-driver", "ci-browser-smoke", "extension-capture", "html-anchor", "html-capture-errors",
+    "html-mark-capture", "live-page-marks", "live-page-submit",
+  ] },
+  { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
+    "app-shell", "batch-editor", "batch-results", "chrome-app-launch", "html-capture-errors",
+    "html-mark-capture", "html-variants", "html-viewer", "image-pair", "image-variants", "review-frame",
+    "text-diff", "video-marks",
+  ] },
+  { path: "packages/contract/src/domain/mark.ts", expected: [
+    "app-routes", "app-shell", "arrival-notification", "arrival-report", "batch-editor", "batch-marking",
+    "batch-results", "batch-storage", "chrome-app-launch", "command-palette", "decision-history",
+    "decision-panel", "desk-open", "extension-capture", "frame-messages", "html-anchor",
+    "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
+    "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
+    "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
+    "query-observation", "redirect-confirmation", "review-changes", "review-frame", "server-mark-reload",
+    "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
+    "text-diff", "video-marks", "window-open",
+  ] },
+  { path: "packages/mark-engine/src/index.ts", expected: [] },
+  { path: "docs/extension/product/entrypoints/background.ts", expected: [
+    "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
+    "live-page-marks", "live-page-submit", "window-open",
+  ] },
+  { path: "apps/mcp/src/session/register.ts", expected: ["session-announcement"] },
+  { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
+  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["desk-open", "review-changes", "session-announcement", "submission-tools"] },
+  { path: "apps/server/test/reviews/batch/store.ts", expected: [
+    "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
+    "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture",
+    "live-state", "query-observation", "redirect-confirmation", "review-changes", "server-mark-reload",
+    "sse-reconnect", "text-diff", "window-open",
+  ] },
+  { path: "apps/server/test/reviews/intake/assets.ts", expected: [
+    "app-routes", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
+    "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
+    "redirect-confirmation", "review-changes", "server-mark-reload", "text-diff", "window-open",
+  ] },
+  { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
+  { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
+  { path: "apps/server/test/app-routes/serve.ts", expected: [
+    "app-routes", "desk-open", "redirect-confirmation", "server-mark-reload", "text-diff", "window-open",
+  ] },
+  { path: "apps/server/test/submissions/cart.ts", expected: [
+    "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
+  ] },
+  { path: "packages/test-kit/fixtures/prototype/media/picture-55.png", expected: [
+    "batch-editor", "batch-results", "chrome-app-launch", "image-pair", "image-variants", "inbox",
+    "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
+  ] },
+  { path: "apps/server/test/events/arrival.test.ts", expected: [] },
+  { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
+  { path: "docs/extension/product/test/live/submit/desk-url.test.ts", expected: [] },
   { path: "packages/test-kit/playwright.config.ts", expected: all },
   { path: "scripts/browser/index.ts", expected: all },
   { path: ".github/workflows/ci.yml", expected: all },
@@ -38,16 +96,14 @@ function suites(output: string): string[] {
   return Array.from(output.matchAll(/"suites":"([^"]+)"/g)).flatMap((match) => match[1]?.split(" ") ?? []).sort()
 }
 
-it.effect.each(cases)("selects the browser consumers of $path", ({ path, expected, present, absent }) =>
+it.effect.each(cases)("selects the browser consumers of $path", ({ path, expected }) =>
   withFixtureEffect((fixture) => {
     fixture.write(path, "changed\n")
     const head = fixture.commit("fixture change")
     const result = plan(fixture.root, fixture.head, head)
     expect(result.status, result.stderr).toBe(0)
     const selected = suites(result.stdout)
-    if (expected !== undefined) expect(selected).toEqual(expected)
-    if (present !== undefined) expect(selected).toEqual(expect.arrayContaining(present))
-    for (const suite of absent ?? []) expect(selected).not.toContain(suite)
+    expect(selected).toEqual(expected)
     expect(new Set(selected).size).toBe(selected.length)
     expect(result.stdout.match(/"id":/g)?.length ?? 0).toBe(Math.min(16, selected.length))
     expect(plan(fixture.root, fixture.head, head).stdout).toBe(result.stdout)
@@ -69,13 +125,36 @@ it.effect("selects the five browser suites affected by the review query changes"
     ]) fixture.write(path, "changed\n")
     const result = plan(fixture.root, fixture.head, fixture.commit("review query changes"))
     expect(result.status, result.stderr).toBe(0)
-    expect(suites(result.stdout)).toEqual(expect.arrayContaining([
-      "batch-marking", "html-variants", "image-marks", "image-variants", "batch-results",
-    ]))
+    expect(suites(result.stdout)).toEqual([
+      "app-routes", "app-shell", "arrival-notification", "arrival-report", "batch-editor",
+      "batch-marking", "batch-results", "batch-storage", "chrome-app-launch", "command-palette",
+      "decision-history", "decision-panel", "desk-open", "frame-messages", "html-capture-errors",
+      "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
+      "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
+      "live-state", "mark-storage", "query-observation", "redirect-confirmation", "review-changes",
+      "review-frame", "server-mark-reload", "session-announcement", "sse-reconnect",
+      "submission-storage", "submission-tools", "submissions", "text-diff", "video-marks", "window-open",
+    ])
   }))
 
-it.effect("fails closed when the comparison base is absent", () =>
+it.effect("installs dependencies and plans browsers for an isolated non-ASCII path", () =>
   withFixtureEffect((fixture) => {
+    fixture.write(`${suiteRoot}/image-pair/nézet.spec.ts`, "change")
+    const head = fixture.commit("change a non-ASCII path")
+    const preplan = select(fixture.root, ["--plan", fixture.head, head])
+    expect(preplan.status, preplan.stderr).toBe(0)
+    expect(preplan.stdout).toBe("install true\n")
+    const result = plan(fixture.root, fixture.head, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(suites(result.stdout)).toEqual(["image-pair"])
+  }))
+
+it.effect("fails closed when the comparison base is invalid or absent", () =>
+  withFixtureEffect((fixture) => {
+    const invalid = plan(fixture.root, "--help", fixture.head)
+    expect(invalid.status).toBe(2)
+    expect(invalid.stderr).toBe("usage: browser-plan.ts <base> <head>\n")
+    expect(invalid.stdout).toBe("")
     const result = plan(fixture.root, "0".repeat(40), fixture.head)
     expect(result.status).toBe(1)
     expect(result.stderr).toContain("is not present")
@@ -86,14 +165,16 @@ it.effect("uses the merge base and keeps both paths of a rename", () =>
   withFixtureEffect((fixture) => {
     const source = `${suiteRoot}/image-pair/image-pair.spec.ts`
     fixture.write(source, "test\n")
+    fixture.write(`${suiteRoot}/video-marks/.keep`, "")
     const fork = fixture.commit("suite at fork")
     fixture.write("docs/prototype/src/lib/sample-html.ts", "base only\n")
     const base = fixture.commit("base advanced")
     fixture.git("checkout", "--detach", fork)
-    fixture.git("mv", source, "README.md")
+    const destination = `${suiteRoot}/video-marks/video-marks.spec.ts`
+    fixture.git("mv", source, destination)
     const result = plan(fixture.root, base, fixture.commit("moved source"))
     expect(result.status, result.stderr).toBe(0)
-    expect(suites(result.stdout)).toEqual(["image-pair"])
+    expect(suites(result.stdout)).toEqual(["image-pair", "video-marks"])
   }))
 
 it.effect("includes the build prerequisites from the selected Chrome app task", () =>

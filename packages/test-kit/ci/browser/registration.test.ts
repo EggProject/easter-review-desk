@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs"
+import { matchesGlob } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
+import { importedInputs } from "./inputs.ts"
 import { browserSuites } from "./suites.ts"
 
 const config = new URL("../../../../turbo.json", import.meta.url)
@@ -65,4 +67,23 @@ it.effect("detects missing, duplicate and orphan registrations and missing input
   expect(() => { verify(tasks.replace(first, `"browser:orphan": {}, ${first}`), scripts) }).toThrow()
   expect(() => { verify(tasks.replace(first, '"@easter-review-desk-mcp/test-kit#browser:orphan":'), scripts) }).toThrow()
   expect(() => { verify(tasks.replace('"browser/image-pair/**"', '"browser/orphan/**"'), scripts) }).toThrow()
+}))
+
+function inputsFor(definition: unknown): readonly string[] {
+  if (typeof definition !== "object" || definition === null || !("inputs" in definition)
+    || !Array.isArray(definition.inputs) || !definition.inputs.every((input) => typeof input === "string")) {
+    throw new Error("Missing task inputs")
+  }
+  return definition.inputs
+}
+
+it.effect("declares the transitive inputs of every suite", () => Effect.sync(() => {
+  const configText = readFileSync(config, "utf8")
+  const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  expect(registrations).toHaveLength(48)
+  for (const [suite, definition] of registrations) {
+    const inputs = inputsFor(JSON.parse(definition))
+    const missing = importedInputs(suite).filter((file) => !inputs.some((input) => matchesGlob(file, input)))
+    expect(missing, suite).toEqual([])
+  }
 }))

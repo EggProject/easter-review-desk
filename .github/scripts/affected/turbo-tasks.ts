@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
+import type { CommitRange } from "./git-range.ts"
 
 const taskNames = ["lint", "typecheck", "test", "build"] as const
 
@@ -39,16 +40,17 @@ function turboCommand(root: string): readonly string[] {
   return ["bunx", "turbo"]
 }
 
-export function affectedTasks(root: string, base: string, head: string, names: readonly string[]): readonly DryRunTask[] {
+function dryRunTasks(
+  root: string, names: readonly string[], flags: readonly string[], range: CommitRange | undefined,
+): readonly DryRunTask[] {
   const [command, ...prefix] = turboCommand(root)
-  const result = spawnSync(command ?? "turbo", [...prefix, "run", ...names, "--affected", "--dry=json"], {
+  const result = spawnSync(command ?? "turbo", [...prefix, "run", ...names, ...flags, "--dry=json"], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
     env: {
       ...process.env,
-      TURBO_SCM_BASE: base,
-      TURBO_SCM_HEAD: head,
+      ...(range === undefined ? {} : { TURBO_SCM_BASE: range.base, TURBO_SCM_HEAD: range.head }),
       TURBO_TELEMETRY_DISABLED: "1",
       DO_NOT_TRACK: "1",
     },
@@ -65,6 +67,16 @@ export function affectedTasks(root: string, base: string, head: string, names: r
     throw new Error("turbo did not return a task list")
   }
   return parsed.tasks
+}
+
+export function affectedTasks(
+  root: string, base: string, head: string, names: readonly string[], only = false,
+): readonly DryRunTask[] {
+  return dryRunTasks(root, names, only ? ["--affected", "--only"] : ["--affected"], { base, head })
+}
+
+export function taskGraph(root: string, names: readonly string[]): readonly DryRunTask[] {
+  return dryRunTasks(root, names, [], undefined)
 }
 
 export function selectedTasks(root: string, base: string, head: string): string[] {

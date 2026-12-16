@@ -54,7 +54,10 @@ flowchart TD
 
 ## Browser checks
 
-The CI planner uses the pull request base and head for the Turborepo affected dry run.
+The CI planner compares the checked-out head with its merge base on the fetched
+`origin/main` for preplanning, browser selection and package checks. Commit validation
+uses the pull request target SHA. Manual runs require a SHA from main history and
+use the same main merge base for affected selection.
 Each runnable suite has a `browser:<suite>` task in `turbo.json` and a matching test-kit
 script. Register new suites with their measured inputs and build prerequisites.
 

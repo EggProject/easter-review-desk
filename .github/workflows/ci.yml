@@ -3,9 +3,15 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Commit SHA on main history to validate before planning
+        required: true
+        type: string
 
 concurrency:
-  group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || format('ci-{0}', github.event.pull_request.number || github.run_id) }}
+  group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
   cancel-in-progress: true
 
 permissions:
@@ -40,11 +46,17 @@ jobs:
       - name: Resolve the comparison range
         id: range
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          DISPATCH_BASE: ${{ inputs.base }}
         run: |
-          base="$PR_BASE"
-          head="${PR_HEAD:-$GITHUB_SHA}"
+          main="$(git rev-parse --verify refs/remotes/origin/main^{commit})"
+          head="$(git rev-parse HEAD)"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if ! [[ "$DISPATCH_BASE" =~ ^[0-9a-fA-F]{40}$ ]] || ! git merge-base --is-ancestor "$DISPATCH_BASE" "$main"; then
+              echo "The manual base must be a commit SHA on main history." >&2
+              exit 1
+            fi
+          fi
+          base="$(git merge-base "$main" "$head")"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
           echo "Comparing $base...$head"
@@ -110,7 +122,7 @@ jobs:
       - name: Check pull request commits
         if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ needs.plan.outputs.base }}
+          BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ needs.plan.outputs.head }}
           INSTALL: ${{ needs.plan.outputs.install }}
         run: |
@@ -155,7 +167,10 @@ jobs:
 
 
       - name: Verify the browser integration
-        if: contains(format(' {0} ', needs.plan.outputs.checks), ' ci-affected ') && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk-mcp/test-kit#test ')
+        if: >-
+          (contains(format(' {0} ', needs.plan.outputs.checks), ' ci-affected ')
+          || (needs.plan.outputs.browser != '' && needs.plan.outputs.browser != '{"include":[]}'))
+          && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk-mcp/test-kit#test ')
         working-directory: packages/test-kit
         run: bun run test:ci-browser
 

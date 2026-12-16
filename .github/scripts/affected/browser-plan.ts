@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { validateRange } from "./git-range.ts"
-import { affectedTasks } from "./turbo-tasks.ts"
+import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
 const taskPrefix = "@easter-review-desk-mcp/test-kit#browser:"
 const maxGroups = 16
@@ -23,8 +23,12 @@ export function browserPlan(root: string, base: string, head: string): { include
   if (names.length === 0 || names.some((name) => !/^[a-z0-9][a-z0-9-]*$/.test(name.slice(taskPrefix.length)))) {
     throw new Error("turbo.json has invalid browser task names")
   }
-  const selected = affectedTasks(root, base, head, names)
-    .filter(({ taskId }) => taskId.startsWith(taskPrefix))
+  // Build prerequisites may have wider inputs than the browser tests that consume their output.
+  const affected = new Set(affectedTasks(root, base, head, names, true).map(({ taskId }) => taskId))
+  if (affected.size === 0) return { include: [] }
+
+  const selected = taskGraph(root, [...affected])
+    .filter(({ taskId }) => affected.has(taskId))
     .sort((left, right) => left.taskId.localeCompare(right.taskId))
   const count = Math.min(maxGroups, selected.length)
   return {
@@ -40,6 +44,12 @@ export function browserPlan(root: string, base: string, head: string): { include
 }
 
 if (import.meta.main) {
-  const [base, head] = process.argv.slice(2)
-  console.log(JSON.stringify(browserPlan(process.cwd(), base ?? "", head ?? "")))
+  const args = process.argv.slice(2)
+  const [base, head] = args
+  if (args.length !== 2 || base === undefined || head === undefined || args.some((arg) => arg.startsWith("-"))) {
+    console.error("usage: browser-plan.ts <base> <head>")
+    process.exitCode = 2
+  } else {
+    console.log(JSON.stringify(browserPlan(process.cwd(), base, head)))
+  }
 }
