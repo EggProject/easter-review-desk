@@ -3,6 +3,7 @@ import { once } from "node:events"
 import { resolve } from "node:path"
 import { Readable, Writable } from "node:stream"
 import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
+import { Schema } from "effect"
 import { debugPipe } from "./debug-pipe.ts"
 
 type StartChrome = (executable: string, args: string[], options: { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] }) => ChildProcess
@@ -16,11 +17,19 @@ interface ChromeLaunchOptions {
 
 interface AppWindow {
   readonly extensionId: string
+  readonly targetId: string
+  readonly sessionId: string
+  readonly send: ReturnType<typeof debugPipe>
+  readonly targetClosed: Promise<void>
   readonly closed: Promise<void>
   close(): Promise<void>
 }
 
 const bootstrap = new URL("blank.html", import.meta.url).href
+const isTargetDestroyed = Schema.is(Schema.Struct({
+  method: Schema.Literal("Target.targetDestroyed"),
+  params: Schema.Struct({ targetId: Schema.String }),
+}))
 
 function isAppTarget(value: unknown): value is { targetId: string } {
   return typeof value === "object" && value !== null && "type" in value && value.type === "page" &&
@@ -59,6 +68,8 @@ export async function launchChromeApp(options: ChromeLaunchOptions, start: Start
     const writer = chrome.stdio[3]
     const reader = chrome.stdio[4]
     if (!(writer instanceof Writable) || !(reader instanceof Readable)) throw new Error("Chrome debugging pipe is unavailable")
+    const destroyed = Promise.withResolvers<undefined>()
+    const target: { id?: string } = {}
     const documents = new Map<string, { promise: Promise<undefined>; resolve(value: undefined): void }>()
     function documentLoad(loaderId: string) {
       const observed = documents.get(loaderId) ?? Promise.withResolvers<undefined>()
@@ -66,6 +77,7 @@ export async function launchChromeApp(options: ChromeLaunchOptions, start: Start
       return observed
     }
     const send = debugPipe(writer, reader, (event) => {
+      if (isTargetDestroyed(event) && event.params.targetId === target.id) destroyed.resolve(undefined)
       if (typeof event !== "object" || event === null || !("method" in event) ||
           !("params" in event) || typeof event.params !== "object" || event.params === null) return
       const { method, params } = event
@@ -84,7 +96,10 @@ export async function launchChromeApp(options: ChromeLaunchOptions, start: Start
       ? listed.targetInfos.find(isAppTarget)
       : undefined
     if (!page) throw new Error(`Chrome did not open the blank app page: ${JSON.stringify(listed)}`)
-    const attached = await send("Target.attachToTarget", { targetId: page.targetId, flatten: true })
+    const { targetId } = page
+    target.id = targetId
+    await send("Target.setDiscoverTargets", { discover: true })
+    const attached = await send("Target.attachToTarget", { targetId, flatten: true })
     if (typeof attached !== "object" || attached === null || !("sessionId" in attached) || typeof attached.sessionId !== "string") {
       throw new Error("Chrome did not attach to the app page")
     }
@@ -97,6 +112,7 @@ export async function launchChromeApp(options: ChromeLaunchOptions, start: Start
       throw new Error(`Chrome could not open the extension options: ${JSON.stringify(options)}`)
     }
     await documentLoad(options.loaderId).promise
+    await send("Page.setLifecycleEventsEnabled", { enabled: false }, pageSession)
     const stored = await send("Runtime.evaluate", {
       expression: `chrome.storage.local.set(${JSON.stringify({ deskServerUrl: address })})`,
       awaitPromise: true,
@@ -108,8 +124,7 @@ export async function launchChromeApp(options: ChromeLaunchOptions, start: Start
     if (typeof navigation !== "object" || navigation === null || "errorText" in navigation) {
       throw new Error(`Chrome could not navigate to the Desk: ${JSON.stringify(navigation)}`)
     }
-    await send("Target.detachFromTarget", { sessionId: pageSession })
-    return { extensionId, closed, close }
+    return { extensionId, targetId, sessionId: pageSession, send, targetClosed: destroyed.promise, closed, close }
   }
 
   let deadline: ReturnType<typeof setTimeout> | undefined

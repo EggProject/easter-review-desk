@@ -19,7 +19,17 @@ it("opens the requested URL in app mode and loads and configures the extension b
       })
     })
     expect(app).toHaveProperty("extensionId", "desk-extension")
-    if ("close" in app) await app.close()
+    if ("isError" in app) throw new Error(app.content[0].text)
+    try {
+      expect(app.targetId).toBe("page")
+      expect(app.sessionId).toBe("app")
+      expect(await Promise.race([app.targetClosed, Promise.resolve("open")])).toBe("open")
+      await expect(app.send("Target.detachFromTarget", { sessionId: app.sessionId })).resolves.toEqual({})
+      await expect(app.send("Target.activateTarget", { targetId: app.targetId })).resolves.toEqual({})
+      await expect(app.targetClosed).resolves.toBeUndefined()
+    } finally {
+      await app.close()
+    }
   }
   const isolated = `--user-data-dir=${profile.replace(/\/$/, "")}`
   const start = [
