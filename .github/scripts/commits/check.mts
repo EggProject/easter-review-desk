@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { delimiter, resolve } from "node:path"
-import { validateRange } from "../affected/git-range.ts"
+import { validateRange } from "../affected/git-range.mts"
 
 const workspace = resolve(import.meta.dirname, "../../..")
 const tools = resolve(workspace, "packages/test-kit/node_modules")

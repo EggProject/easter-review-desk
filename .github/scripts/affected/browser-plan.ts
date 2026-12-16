@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { validateRange } from "./git-range.ts"
+import { validateRange } from "./git-range.mts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
 const taskPrefix = "@easter-review-desk-mcp/test-kit#browser:"

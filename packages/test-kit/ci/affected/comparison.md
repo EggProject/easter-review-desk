@@ -19,7 +19,7 @@ the test that proves each case.
 | --- | --- | --- | --- |
 | Checkout history | `fetch-depth: 0` | `fetch-depth: 0` and `filter: blob:none` | `fetch-depth: 0` and `filter: blob:none` (`ci.yml`) |
 | Comparison range | Base from `git merge-base origin/main HEAD`, then `HEAD~1` | Implicit branch range of `--affected` | The merge base of fetched `origin/main` and the checked-out head, passed as `TURBO_SCM_BASE` with that head as `TURBO_SCM_HEAD` |
-| Shallow history | Assumed complete | Assumed complete | Refused with a non zero exit before the selection (`git-range.ts`) |
+| Shallow history | Assumed complete | Assumed complete | Refused with a non zero exit before the selection (`git-range.mts`) |
 | Selection | `turbo run lint typecheck test build --affected` | `turbo run typecheck lint format test build --affected` | `turbo run <task> --affected` for `build`, `test`, `typecheck` and `lint` one after the other, after a printed dry run: run together on the CI runner they pushed a server test past its timeout |
 | Task level inputs | Not configured | `futureFlags.affectedUsingTaskInputs: true` with task `inputs` | `futureFlags.affectedUsingTaskInputs: true`; `typecheck`, `lint` and the server test declare the root files they read |
 | Dependency install | Once per job, plus `bun install --lockfile-only` for the lock check | Once, unconditionally | Once, and only when the plan says some work can be selected |

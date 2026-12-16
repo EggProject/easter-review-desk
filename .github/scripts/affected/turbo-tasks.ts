@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
-import type { CommitRange } from "./git-range.ts"
+import type { CommitRange } from "./git-range.mts"
 
 const taskNames = ["lint", "typecheck", "test", "build"] as const
 

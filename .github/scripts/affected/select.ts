@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { changedFiles, validateRange } from "./git-range.ts"
+import { changedFiles, validateRange } from "./git-range.mts"
 import { rootChecks } from "./root-checks.ts"
 import { isTurboRootInput, turboRootInputs } from "./turbo-inputs.ts"
 import { selectedTasks } from "./turbo-tasks.ts"
