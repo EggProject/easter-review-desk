@@ -3,7 +3,7 @@ import { existsSync, statSync } from "node:fs"
 import { resolve } from "node:path"
 
 const browserImage =
-  "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe"
+  "mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b"
 const bunImage =
   "oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18"
 
@@ -83,6 +83,8 @@ if (feature === undefined) {
             build.stdout.trim(),
             "xvfb-run",
             "-a",
+            "-e",
+            "/dev/stderr",
             "npx",
             "--no-install",
             "playwright",
