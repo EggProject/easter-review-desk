@@ -1,8 +1,9 @@
 import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/tools"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
+import type { ServerRequest } from "../../config/server.ts"
 import { readReviewGet } from "./read.ts"
-import { readServer } from "./server.ts"
+import { serverReader } from "./server.ts"
 
 const { input, result, error } = tools.review_get
 const inputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(input, { parseOptions: mcpParseOptions }))
@@ -11,11 +12,12 @@ const outputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(res
 }))
 const decodeError = Schema.decodeUnknownSync(error)
 
-export function registerReviewGet(server: McpServer) {
+export function registerReviewGet(server: McpServer, request: ServerRequest) {
+  const read = serverReader(request)
   server.registerTool("review_get", { inputSchema, outputSchema }, async (args) => {
     try {
       const sessionId = process.env.CLAUDE_CODE_SESSION_ID
-      const { content, structuredContent } = await readReviewGet(readServer, sessionId, args)
+      const { content, structuredContent } = await readReviewGet(read, sessionId, args)
       return { content: [...content], structuredContent }
     } catch (cause) {
       const text = cause instanceof Error ? cause.message : String(cause)

@@ -2,11 +2,11 @@ import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import { Effect, Option, Stream } from "effect"
 import { Sse } from "effect/encoding"
-import { readServer } from "../review-get/server.ts"
+import type { ReadServer } from "../review-get/server.ts"
 
-export async function readSubmissions() {
+export async function readSubmissions(read: ReadServer) {
   const path = EventsGroup.endpoints.stream.path
-  const response = await readServer(path)
+  const response = await read(path)
   const body = response.body
   if (!response.ok || body === null) {
     await body?.cancel()

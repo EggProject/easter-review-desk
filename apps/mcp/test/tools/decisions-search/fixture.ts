@@ -5,6 +5,7 @@ import { Effect } from "effect"
 import { fileURLToPath } from "node:url"
 import { openQueryHttp, type QueryRequest } from "../../../../server/test/queries/http.ts"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
+import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
 const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
 const feature = new URL("./feature.ts", import.meta.url).href
@@ -15,7 +16,14 @@ export const withQueryServer = <A, E, R>(use: (request: QueryRequest, address: s
   inBatchStore(() => Effect.gen(function* () {
     const web = yield* openQueryHttp
     const server = yield* Effect.acquireRelease(
-      Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => web.handler(request) })),
+      Effect.sync(() => Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch: (request) => {
+          expect(request.headers.get("x-stdio-project-address")).toBe(stdioProjectAddress)
+          return web.handler(request)
+        },
+      })),
       (running) => Effect.promise(() => running.stop(true)),
     )
     return yield* use(web.request, server.url.origin)
@@ -26,13 +34,13 @@ type Search = (args: Record<string, unknown>) => Promise<unknown>
 export async function withStdio(address: string, use: (search: Search) => Promise<void>) {
   const { stderr } = await runWireProcess({
     command: "bun",
-    args: [entry, "--server", address],
+    args: [entry, "--server", stdioProjectAddress],
     cwd,
     env: {
       PATH: process.env.PATH,
       CLAUDE_CODE_SESSION_ID: "session-one",
       STDIO_FEATURE_MODULE: feature,
-      STDIO_PROJECT_ADDRESS: address,
+      STDIO_PROJECT_ADDRESS: stdioProjectAddress,
       STDIO_FIXTURE_ADDRESS: address,
     },
   }, async (request) => {

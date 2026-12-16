@@ -7,6 +7,7 @@ import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelc
 import { Effect, Schema } from "effect"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
 import { openChangesHttp, type QueryRequest } from "./http.ts"
+import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
 const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
 const feature = new URL("./feature.ts", import.meta.url).href
@@ -29,7 +30,10 @@ export const withChangesServer = <A, E, R>(
     Effect.sync(() => Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
-      fetch: (request) => intercept === undefined ? web.handler(request) : intercept(request, web.handler),
+      fetch: (request) => {
+        expect(request.headers.get("x-stdio-project-address")).toBe(stdioProjectAddress)
+        return intercept === undefined ? web.handler(request) : intercept(request, web.handler)
+      },
     })),
     (running) => Effect.promise(() => running.stop(true)),
   )
@@ -41,13 +45,13 @@ export type Call = (name: string, args: Record<string, unknown>) => Promise<unkn
 export async function withStdio(address: string, use: (call: Call) => Promise<void>) {
   const { stderr } = await runWireProcess({
     command: "bun",
-    args: [entry, "--server", address],
+    args: [entry, "--server", stdioProjectAddress],
     cwd,
     env: {
       PATH: process.env.PATH,
       CLAUDE_CODE_SESSION_ID: "session-changes",
       STDIO_FEATURE_MODULE: feature,
-      STDIO_PROJECT_ADDRESS: address,
+      STDIO_PROJECT_ADDRESS: stdioProjectAddress,
       STDIO_FIXTURE_ADDRESS: address,
     },
   }, async (request) => {

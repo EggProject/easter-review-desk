@@ -7,6 +7,7 @@ import { SessionIdentity } from "@easter-review-desk-mcp/contract/http/sessions/
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
+import { stdioProjectAddress } from "../stdio/project-address.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
 const entry = fileURLToPath(new URL("../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
@@ -19,6 +20,7 @@ it("announces both exact process identities before serving MCP requests", async 
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
+      expect(request.headers.get("x-stdio-project-address")).toBe(stdioProjectAddress)
       expect(request.method).toBe("POST")
       expect(new URL(request.url).pathname).toBe("/api/sessions")
       const session = decode(await request.text())
@@ -32,13 +34,13 @@ it("announces both exact process identities before serving MCP requests", async 
     onTestFinished(() => rm(cwd, { recursive: true }))
     const { stderr } = await runWireProcess({
       command: "bun",
-      args: [entry, "--server", server.url.origin],
+      args: [entry, "--server", stdioProjectAddress],
       cwd,
       env: {
         PATH: process.env.PATH,
         CLAUDE_CODE_SESSION_ID: id,
         STDIO_FEATURE_MODULE: feature,
-        STDIO_PROJECT_ADDRESS: server.url.origin,
+        STDIO_PROJECT_ADDRESS: stdioProjectAddress,
         STDIO_FIXTURE_ADDRESS: server.url.href,
       },
     }, async (request) => {
@@ -61,7 +63,8 @@ for (const { sessionId, requests, error } of [
     const server = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
-      fetch: () => {
+      fetch: (request) => {
+        expect(request.headers.get("x-stdio-project-address")).toBe(stdioProjectAddress)
         received++
         return new Response("Session storage is unavailable.", { status: 503 })
       },
@@ -69,13 +72,13 @@ for (const { sessionId, requests, error } of [
     onTestFinished(() => server.stop(true))
     await runWireProcess({
       command: "bun",
-      args: [entry, "--server", server.url.origin],
+      args: [entry, "--server", stdioProjectAddress],
       cwd,
       env: {
         PATH: process.env.PATH,
         CLAUDE_CODE_SESSION_ID: sessionId,
         STDIO_FEATURE_MODULE: feature,
-        STDIO_PROJECT_ADDRESS: server.url.origin,
+        STDIO_PROJECT_ADDRESS: stdioProjectAddress,
         STDIO_FIXTURE_ADDRESS: server.url.href,
       },
     }, async (request) => {

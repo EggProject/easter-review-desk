@@ -1,20 +1,9 @@
 import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { Schema } from "effect"
-import { configureServer, type ServerRequest } from "../../config/server.ts"
 
 export type ReviewChangeRequest = (path: string, init: RequestInit & { method: "GET" | "POST" }) => Promise<Response>
 
 const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
-
-export function reviewChangeRequest(
-  args: readonly string[] = process.argv.slice(2), request?: ServerRequest,
-): ReviewChangeRequest {
-  return async (path, init) => {
-    const response = await (request ?? configureServer(args))(init, path)
-    if (!(response instanceof Response)) throw new Error(response.content[0].text)
-    return response
-  }
-}
 
 export async function failure(
   response: Response,

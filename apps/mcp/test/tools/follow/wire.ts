@@ -3,6 +3,7 @@ import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-proc
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Predicate } from "effect"
+import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
 const entry = new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url)
 export const serverMeta = { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } }
@@ -15,14 +16,14 @@ type Request = (method: string, params: { _meta: ReturnType<typeof meta>; [key: 
 export async function wire(address: string, folder: string, session: string, use: (rpc: Request) => Promise<void>) {
   const { stderr } = await runWireProcess({
     command: "bun",
-    args: ["run", fileURLToPath(entry), "--server", address],
+    args: ["run", fileURLToPath(entry), "--server", stdioProjectAddress],
     cwd: import.meta.dirname,
     env: {
       PATH: process.env.PATH,
       TMPDIR: folder,
       CLAUDE_CODE_SESSION_ID: session,
       STDIO_FEATURE_MODULE: new URL("./feature.ts", import.meta.url).href,
-      STDIO_PROJECT_ADDRESS: address,
+      STDIO_PROJECT_ADDRESS: stdioProjectAddress,
       STDIO_FIXTURE_ADDRESS: address,
     },
   }, async (request) => {

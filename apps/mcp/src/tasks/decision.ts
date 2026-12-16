@@ -2,19 +2,21 @@ import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/sh
 import { FollowAnswer } from "@easter-review-desk-mcp/contract/mcp/tasks"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/tools"
 import { Schema } from "effect"
+import type { ServerRequest } from "../config/server.ts"
 import { withMarkPictures } from "../media/download/mark-pictures.ts"
 import { decisionMark } from "../tools/review-get/markers.ts"
-import { readServer } from "../tools/review-get/server.ts"
+import { serverReader } from "../tools/review-get/server.ts"
 import { taskJson } from "./http.ts"
 
 const decodeDetail = Schema.decodeUnknownSync(DecisionDetail)
 const decodeAnswer = Schema.decodeUnknownSync(FollowAnswer, mcpParseOptions)
 
-export async function decisionAnswer(id: string) {
-  const response = await readServer(`/api/decisions/${encodeURIComponent(id)}`)
+export async function decisionAnswer(id: string, request: ServerRequest) {
+  const read = serverReader(request)
+  const response = await read(`/api/decisions/${encodeURIComponent(id)}`)
   const { decision, round } = decodeDetail(await taskJson(response, `${id}: ismeretlen döntés.`))
   const { kind } = round
-  return withMarkPictures(readServer, async (download) => {
+  return withMarkPictures(read, async (download) => {
     const content: FollowAnswer["content"][number][] = []
     const markers = []
     for (const mark of round.markers) {

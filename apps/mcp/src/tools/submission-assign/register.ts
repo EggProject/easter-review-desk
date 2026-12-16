@@ -3,7 +3,7 @@ import { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submiss
 import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/tools"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
-import { configureServer, type ServerRequest } from "../../config/server.ts"
+import type { ServerRequest } from "../../config/server.ts"
 import { reportInvalidInput } from "../input-errors.ts"
 
 const { input, result, error } = tools.submission_assign
@@ -18,16 +18,16 @@ function refusal(text: string) {
   return { ...decoded, content: [...decoded.content] }
 }
 
-export function registerSubmissionAssign(server: McpServer, request?: ServerRequest) {
+export function registerSubmissionAssign(server: McpServer, request: ServerRequest) {
   reportInvalidInput(server, "submission_assign", inputSchema)
   server.registerTool("submission_assign", { inputSchema }, (args) => assignSubmission(args, request))
 }
 
-export async function assignSubmission({ submission_id, session_id, issue }: typeof input.Type, request?: ServerRequest) {
+export async function assignSubmission({ submission_id, session_id, issue }: typeof input.Type, request: ServerRequest) {
   const assignment = { sessionId: session_id || undefined, issueKey: issue || undefined }
   if (!validAssignment(assignment)) return refusal(`${submission_id}: munkamenet vagy issue megadása kötelező.`)
   const path = endpoint.path.replace(":submissionId", encodeURIComponent(submission_id))
-  const response = await (request ?? configureServer(process.argv.slice(2)))({
+  const response = await request({
     method: endpoint.method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(assignment),

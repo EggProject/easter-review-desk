@@ -1,9 +1,10 @@
 import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/tools"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
+import type { ServerRequest } from "../../config/server.ts"
 import { withMarkPictures } from "../../media/download/mark-pictures.ts"
 import { reportInvalidInput } from "../input-errors.ts"
-import { readServer } from "../review-get/server.ts"
+import { serverReader } from "../review-get/server.ts"
 import { readSubmissions } from "./snapshot.ts"
 
 const { input, result, error } = tools.submissions_list
@@ -13,13 +14,14 @@ const outputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(pay
 const decodePayload = Schema.decodeUnknownSync(payload, mcpParseOptions)
 const decodeError = Schema.decodeUnknownSync(error)
 
-export function registerSubmissionsList(server: McpServer) {
+export function registerSubmissionsList(server: McpServer, request: ServerRequest) {
+  const read = serverReader(request)
   reportInvalidInput(server, "submissions_list", inputSchema)
   server.registerTool("submissions_list", { inputSchema, outputSchema }, async ({ session_id, issue }) => {
     try {
-      const rows = (await readSubmissions()).filter(({ sessionId, issueKey }) =>
+      const rows = (await readSubmissions(read)).filter(({ sessionId, issueKey }) =>
         (session_id === undefined || sessionId === session_id) && (issue === undefined || issueKey === issue))
-      const structuredContent = await withMarkPictures(readServer, async (download) => {
+      const structuredContent = await withMarkPictures(read, async (download) => {
         const submissions = []
         for (const { marks, ...row } of rows) {
           const localMarks = []

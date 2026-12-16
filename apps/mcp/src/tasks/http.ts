@@ -1,8 +1,8 @@
 import { ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server"
-import { configureServer, type ServerRequest } from "../config/server.ts"
+import type { ServerRequest } from "../config/server.ts"
 
-export async function taskRequest(path: string, init?: RequestInit, request: ServerRequest = configureServer(process.argv.slice(2))) {
-  const response = await request(init ?? { method: "GET" }, path)
+export async function taskRequest(request: ServerRequest, path: string, init: RequestInit = { method: "GET" }) {
+  const response = await request(init, path)
   if (!(response instanceof Response)) throw new ProtocolError(ProtocolErrorCode.InternalError, response.content[0].text)
   return response
 }

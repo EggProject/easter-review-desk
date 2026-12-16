@@ -1,14 +1,14 @@
 import { SessionIdentity, SessionsGroup } from "@easter-review-desk-mcp/contract/http/sessions/group"
 import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 import { Schema } from "effect"
-import { configureServer, type ServerRequest } from "../config/server.ts"
+import type { ServerRequest } from "../config/server.ts"
 
 const endpoint = SessionsGroup.endpoints.announce
 const encode = Schema.encodeSync(Schema.fromJsonString(SessionIdentity))
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
 
 export async function announceSession(
-  id: string, request: ServerRequest = configureServer(process.argv.slice(2)),
+  id: string, request: ServerRequest,
 ): Promise<typeof SessionIdentity.Type | ToolError> {
   const response = await request({
     method: endpoint.method,

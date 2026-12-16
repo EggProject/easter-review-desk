@@ -3,6 +3,7 @@ import { DecisionsSearchInput, DecisionsSearchResult } from "@easter-review-desk
 import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
 import { Schema } from "effect"
+import type { ServerRequest } from "../../config/server.ts"
 import { queryDecisions } from "./query.ts"
 
 const payload = DecisionsSearchResult.fields.structuredContent
@@ -12,9 +13,9 @@ const inputSchema = Schema.toStandardJSONSchemaV1(
 const outputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(payload))
 const decodePayload = Schema.decodeUnknownSync(Schema.fromJsonString(payload), mcpParseOptions)
 
-export function registerDecisionsSearch(server: McpServer, args: readonly string[]) {
+export function registerDecisionsSearch(server: McpServer, request: ServerRequest) {
   server.registerTool("decisions_search", { inputSchema, outputSchema }, async (input) => {
-    const response = await queryDecisions(args, input)
+    const response = await queryDecisions(input, request)
     if (!(response instanceof Response)) return { ...response, content: [...response.content] }
     if (!response.ok) {
       await response.body?.cancel()

@@ -7,7 +7,7 @@ import { announceSession } from "../src/session/client.ts"
 import { taskJson, taskRequest } from "../src/tasks/http.ts"
 import { queryDecisions } from "../src/tools/decisions-search/query.ts"
 import { annotateReview } from "../src/tools/review-annotate/annotate.ts"
-import { reviewChangeRequest } from "../src/tools/review-annotate/server.ts"
+import { serverReader } from "../src/tools/review-get/server.ts"
 import { assignSubmission } from "../src/tools/submission-assign/register.ts"
 
 const taskPath = "/api/tasks/task%2Fone?source=desk"
@@ -23,13 +23,13 @@ it("forwards the task route, defaults to GET and preserves explicitly supplied o
   const request = vi.fn<ServerRequest>().mockResolvedValueOnce(Response.json(task))
     .mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(unreachable)
   const init: RequestInit = { method: "POST", headers: jsonHeaders, body: "{}" }
-  expect(await taskJson(await taskRequest(taskPath, undefined, request), "Unknown task")).toEqual(task)
-  expect(await taskRequest("/api/tasks/task%2Fone/cancel", init, request)).toHaveProperty("status", 204)
+  expect(await taskJson(await taskRequest(request, taskPath), "Unknown task")).toEqual(task)
+  expect(await taskRequest(request, "/api/tasks/task%2Fone/cancel", init)).toHaveProperty("status", 204)
   expect(request.mock.calls.slice(0, 2)).toEqual([
     [{ method: "GET" }, taskPath],
     [init, "/api/tasks/task%2Fone/cancel"],
   ])
-  await expect(taskRequest(taskPath, undefined, request)).rejects.toMatchObject({
+  await expect(taskRequest(request, taskPath)).rejects.toMatchObject({
     code: ProtocolErrorCode.InternalError, message: offline,
   })
   await expect(taskJson(new Response(null, { status: 404 }), "Unknown task")).rejects.toMatchObject({
@@ -57,7 +57,7 @@ it("reads the encoded review route and posts the annotation with the latest roun
   const request = vi.fn<ServerRequest>().mockResolvedValueOnce(Response.json(snapshot))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(new Response(null, { status: 404 })).mockResolvedValueOnce(unreachable)
-  const annotate = () => annotateReview(reviewChangeRequest([], request), annotation)
+  const annotate = () => annotateReview(serverReader(request), annotation)
   expect(await annotate()).toEqual({ content: [{ type: "text", text: "Megjegyzés mentve." }] })
   expect(request.mock.calls.slice(0, 2)).toEqual([
     [{ method: "GET" }, "/api/reviews/review%2Fone"],
@@ -91,10 +91,10 @@ it("serializes the decision filters onto the route and forwards the response or 
     .mockResolvedValueOnce(failure).mockResolvedValueOnce(unreachable)
   const from = "2026-01-03T13:00:00+01:00"
   const to = "2026-01-03T12:00:00Z"
-  expect(await queryDecisions([], { text: "Ár + &", issue: "SHOP/1", outcome: "rejected", period: { from, to } }, request))
+  expect(await queryDecisions({ text: "Ár + &", issue: "SHOP/1", outcome: "rejected", period: { from, to } }, request))
     .toBe(ok)
-  expect(await queryDecisions([], {}, request)).toBe(failure)
-  expect(await queryDecisions([], { text: "", period: { to } }, request)).toEqual(unreachable)
+  expect(await queryDecisions({}, request)).toBe(failure)
+  expect(await queryDecisions({ text: "", period: { to } }, request)).toEqual(unreachable)
   expect(request.mock.calls).toEqual([
     [{ method: "GET" }, "/api/decisions?text=%C3%81r+%2B+%26&issue=SHOP%2F1&outcome=rejected&from=2026-01-03T13%3A00%3A00%2B01%3A00&to=2026-01-03T12%3A00%3A00Z"],
     [{ method: "GET" }, "/api/decisions"],
@@ -103,11 +103,11 @@ it("serializes the decision filters onto the route and forwards the response or 
 })
 
 const redirects = [
-  { caller: "tasks", path: taskPath, run: (request: ServerRequest) => taskRequest(taskPath, undefined, request) },
+  { caller: "tasks", path: taskPath, run: (request: ServerRequest) => taskRequest(request, taskPath) },
   { caller: "session", path: "/api/sessions", run: (request: ServerRequest) => announceSession("session", request) },
-  { caller: "annotation", path: "/api/reviews/review%2Fone", run: (request: ServerRequest) => annotateReview(reviewChangeRequest([], request), annotation) },
+  { caller: "annotation", path: "/api/reviews/review%2Fone", run: (request: ServerRequest) => annotateReview(serverReader(request), annotation) },
   { caller: "assignment", path: "/api/submissions/sub%2Fone%3F/assignment", run: (request: ServerRequest) => assignSubmission(assignment, request) },
-  { caller: "decisions", path: "/api/decisions?text=one", run: (request: ServerRequest) => queryDecisions([], { text: "one" }, request) },
+  { caller: "decisions", path: "/api/decisions?text=one", run: (request: ServerRequest) => queryDecisions({ text: "one" }, request) },
 ]
 
 it.each(redirects)("refuses an HTTP redirect for $caller before reaching its target", async ({ path, run }) => {

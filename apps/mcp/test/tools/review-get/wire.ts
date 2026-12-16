@@ -5,6 +5,7 @@ import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-proc
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Effect, Schema } from "effect"
+import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
 const entry = new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url)
 const _meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
@@ -27,14 +28,14 @@ export const withWire = (
 ) => Effect.promise(async () => {
   const { stderr } = await runWireProcess({
     command: "bun",
-    args: ["run", fileURLToPath(entry), "--server", address],
+    args: ["run", fileURLToPath(entry), "--server", stdioProjectAddress],
     cwd: import.meta.dirname,
     env: {
       PATH: process.env.PATH,
       TMPDIR: folder,
       CLAUDE_CODE_SESSION_ID: sessionId,
       STDIO_FEATURE_MODULE: new URL("./feature.ts", import.meta.url).href,
-      STDIO_PROJECT_ADDRESS: address,
+      STDIO_PROJECT_ADDRESS: stdioProjectAddress,
       STDIO_FIXTURE_ADDRESS: address,
     },
   }, async (request) => use(async (args = {}) => {
