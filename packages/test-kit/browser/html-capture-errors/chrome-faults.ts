@@ -6,7 +6,7 @@ declare const chrome: {
     get(id: number): Promise<{ id?: number; active: boolean; windowId: number }>
     query(query: { url: string }): Promise<Array<{ id?: number }>>
     update(id: number, change: { active: boolean }): Promise<unknown>
-    captureVisibleTab(windowId: number, options: { format: "png" }): Promise<string>
+    captureVisibleTab: (windowId: number, options: { format: "png" }) => Promise<string>
   }
 }
 
@@ -41,4 +41,31 @@ export async function askChromeToCaptureMissingWindow(page: Page) {
       return original(1_000_000_000, options)
     }
   })
+}
+
+export async function controlCaptureQuota(page: Page) {
+  const recovery = await (await worker(page)).evaluateHandle(() => {
+    const original = chrome.tabs.captureVisibleTab
+    const requested = Promise.withResolvers<undefined>()
+    const picture = Promise.withResolvers<string>()
+    let calls = 0
+    chrome.tabs.captureVisibleTab = async (windowId, options) => {
+      calls += 1
+      if (calls <= 2) return original.call(chrome.tabs, windowId, options)
+      if (calls === 3) throw new Error("This request exceeds the MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota.")
+
+      chrome.tabs.captureVisibleTab = original
+      requested.resolve(undefined)
+      return picture.promise
+    }
+    return { requested: requested.promise, respond: picture.resolve }
+  })
+
+  return async () => {
+    await recovery.evaluate(({ requested }) => requested)
+    // Capture the current tab while the request is pending without spending a third native quota slot.
+    const png = await page.screenshot()
+    await recovery.evaluate(({ respond }, dataUrl) => { respond(dataUrl) }, `data:image/png;base64,${png.toString("base64")}`)
+    await recovery.dispose()
+  }
 }

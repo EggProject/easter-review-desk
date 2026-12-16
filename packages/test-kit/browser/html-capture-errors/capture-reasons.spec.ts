@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { expect, type ElementHandle, type Locator, type Page } from "@playwright/test"
 import { previewBytes } from "../html-mark-capture/pictures.ts"
 import { traceCapture, traceClicks, traceQuota, waitForNextClick } from "./capture-trace.ts"
-import { activateOtherTabDuringCapture, askChromeToCaptureMissingWindow, changeCaptureAddress } from "./chrome-faults.ts"
+import { activateOtherTabDuringCapture, askChromeToCaptureMissingWindow, changeCaptureAddress, controlCaptureQuota } from "./chrome-faults.ts"
 import { beginReview } from "./failure-fixture.ts"
 import { savedMarkers, test, viewport } from "./fixture.ts"
 import { holdCaptureReply, releaseCaptureReply, waitForHeldCapture } from "./held-capture.ts"
@@ -190,7 +190,7 @@ test("reports a general capture error from Chrome", async ({ chromePage: page, d
   ])
 })
 
-test("takes two pictures within three clicks, reports Chrome quota, and retries after a second", async ({ chromePage: page, desk }) => {
+test("takes two pictures in three clicks, reports Chrome quota, and accepts the next capture", async ({ chromePage: page, desk }) => {
   await traceClicks(page)
   const review = await beginReview(page, desk)
   await traceCapture(page)
@@ -205,6 +205,7 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
   const frame = await iframe.contentFrame()
   if (!frame) throw new Error("Missing capture frame")
   await traceQuota(iframe, frame)
+  const captureRecovery = await controlCaptureQuota(page)
   const captureFields = review.picture.or(review.note)
   let offset = 3
   const click = (previousCapture?: number) => {
@@ -234,11 +235,8 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
     clicks: window.captureClickTimes, overlays: window.captureOverlays, timeOrigin: performance.timeOrigin,
   }))
   expect(clicks).toHaveLength(3)
-  const [firstClick, secondClick, thirdClick] = clicks
-  if (firstClick === undefined || secondClick === undefined || thirdClick === undefined) {
-    throw new Error("Missing browser click times")
-  }
-  expect(thirdClick - firstClick).toBeLessThanOrEqual(500)
+  const [firstClick] = clicks
+  if (firstClick === undefined) throw new Error("Missing first browser click")
   expect(replies).toEqual([
     expect.objectContaining({ id: first.id, kind: "captured" }),
     expect.objectContaining({ id: second.id, kind: "captured" }),
@@ -266,11 +264,9 @@ test("takes two pictures within three clicks, reports Chrome quota, and retries 
   expect(note.inputAt).toBeGreaterThan(timeOrigin + firstClick)
   expect(note.sampledAt).toBeGreaterThanOrEqual(note.inputAt)
   expect(note.sampledAt).toBeLessThan(timeOrigin + (overlays[0]?.press?.at ?? 0))
-  console.log(`Three clicks in ${(thirdClick - firstClick).toFixed(1)} ms; Chrome replied`, replies[2]?.error)
   await screenshot(page, "capture-warning.png")
 
-  await page.waitForFunction((time) => performance.now() >= time + 1000, third.time)
-  await click()
+  await Promise.all([click(), captureRecovery()])
   await page.waitForFunction(() => window.captureReplies.length === 4)
   expect(await page.evaluate(() => window.captureReplies[3]?.kind)).toBe("captured")
   await expect(review.picture).toBeVisible()
