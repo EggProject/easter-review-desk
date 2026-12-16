@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from "node:async_hooks"
+import type { EventEmitter, OnOptions } from "node:events"
 import { vi } from "vitest"
 import type { openDeskWindow } from "../../../src/window/control/open.ts"
 
@@ -7,7 +7,7 @@ export async function observeOwnerWait(test: (observation: {
   watching: Promise<undefined>
   retry: Promise<never>
 }) => Promise<void>) {
-  const opening = new AsyncLocalStorage<boolean>()
+  let opening = false
   const watching = Promise.withResolvers<undefined>()
   const retry = Promise.withResolvers<never>()
   const rejectTimer = (timer: string): never => {
@@ -15,14 +15,30 @@ export async function observeOwnerWait(test: (observation: {
     retry.reject(error)
     throw error
   }
-  const { setTimeout, setInterval } = globalThis
-  const timeout = vi.spyOn(globalThis, "setTimeout").mockImplementation((...args) =>
-    opening.getStore() ? rejectTimer("setTimeout") : setTimeout(...args))
-  const interval = vi.spyOn(globalThis, "setInterval").mockImplementation((...args) =>
-    opening.getStore() ? rejectTimer("setInterval") : setInterval(...args))
+  const { setTimeout, setInterval, setImmediate } = globalThis
+  const sleep = Bun.sleep
+  using timeout = vi.spyOn(globalThis, "setTimeout")
+  timeout.mockImplementation((...args) => opening ? rejectTimer("setTimeout") : setTimeout(...args))
+  using interval = vi.spyOn(globalThis, "setInterval")
+  interval.mockImplementation((...args) => opening ? rejectTimer("setInterval") : setInterval(...args))
+  using immediate = vi.spyOn(globalThis, "setImmediate")
+  immediate.mockImplementation((...args) => opening ? rejectTimer("setImmediate") : setImmediate(...args))
+  using bunSleep = vi.spyOn(Bun, "sleep")
+  bunSleep.mockImplementation((delay) => opening ? rejectTimer("Bun.sleep") : sleep(delay))
 
+  using mocks = new DisposableStack()
   // Bun's named built-in exports do not follow changes to the default export.
-  const timers = vi.doMock(import("node:timers/promises"), async (importOriginal) => {
+  mocks.use(vi.doMock("node:timers", async (importOriginal) => {
+    const observed = {
+      ...await importOriginal<typeof import("node:timers")>(),
+      setTimeout: () => rejectTimer("node:timers setTimeout"),
+      setInterval: () => rejectTimer("node:timers setInterval"),
+      setImmediate: () => rejectTimer("node:timers setImmediate"),
+    }
+    return { ...observed, default: observed }
+  }))
+
+  mocks.use(vi.doMock(import("node:timers/promises"), async (importOriginal) => {
     const original = await importOriginal()
     const observed = {
       ...original,
@@ -34,39 +50,37 @@ export async function observeOwnerWait(test: (observation: {
       },
     }
     return { ...observed, default: observed }
-  })
+  }))
 
-  const events = vi.doMock(import("node:events"), async (importOriginal) => {
-    const original = await importOriginal()
-    const on: typeof original.on = (emitter, event, options) => {
-      if (emitter instanceof original.EventEmitter) {
-        const changes = original.on(emitter, event, options)
-        if (event !== "change" || !opening.getStore()) return changes
-        const next = changes.next.bind(changes)
-        // The first pull follows consumption of the second knock's reply.
-        changes.next = () => {
-          const pending = next()
-          watching.resolve(undefined)
-          return pending
-        }
-        return changes
+  mocks.use(vi.doMock("node:events", async (importOriginal) => {
+    const original = await importOriginal<typeof import("node:events")>()
+    const on = (emitter: EventEmitter, event: string | symbol, options?: OnOptions) => {
+      const changes = original.on(emitter, event, options)
+      if (event !== "change" || !opening) return changes
+      const next = changes.next.bind(changes)
+      // The first pull follows consumption of the second knock's reply.
+      changes.next = () => {
+        const pending = next()
+        watching.resolve(undefined)
+        return pending
       }
-      return original.on(emitter, String(event), options)
+      return changes
     }
-    return { ...original, on }
-  })
+    return Object.assign({}, original, { on })
+  }))
 
-  try {
-    const window = await import("../../../src/window/control/open.ts")
-    await test({
-      open: (options) => opening.run(true, window.openDeskWindow, options),
-      watching: watching.promise,
-      retry: retry.promise,
-    })
-  } finally {
-    events[Symbol.dispose]()
-    timers[Symbol.dispose]()
-    interval.mockRestore()
-    timeout.mockRestore()
-  }
+  const window = await import("../../../src/window/control/open.ts")
+  await test({
+    open: async (options) => {
+      // Event emitters can call listeners outside the opening call's async context.
+      opening = true
+      try {
+        return await window.openDeskWindow(options)
+      } finally {
+        opening = false
+      }
+    },
+    watching: watching.promise,
+    retry: retry.promise,
+  })
 }
