@@ -29,7 +29,10 @@ export function run(
   cwd: string,
   env: NodeJS.ProcessEnv = process.env,
 ): CommandResult {
-  const result = spawnSync(command, args, { cwd, env, encoding: "utf8" })
+  const commandEnv = command === "bun" && args[0] === "install"
+    ? { ...env, BUN_INSTALL_CACHE_DIR: join(cwd, ".git", "bun-cache") }
+    : env
+  const result = spawnSync(command, args, { cwd, env: commandEnv, encoding: "utf8" })
   if (result.error !== undefined) {
     throw new Error(`could not run ${command}`, { cause: result.error })
   }

@@ -3,12 +3,6 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  workflow_dispatch:
-    inputs:
-      base:
-        description: Base commit SHA to compare the head against
-        required: true
-        type: string
 
 concurrency:
   group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || format('ci-{0}', github.event.pull_request.number || github.run_id) }}
@@ -18,10 +12,77 @@ permissions:
   contents: read
 
 jobs:
-  gates:
+  plan:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 2
+    env:
+      VERSION_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      base: ${{ steps.range.outputs.base }}
+      head: ${{ steps.range.outputs.head }}
+      install: ${{ steps.plan.outputs.install }}
+      checks: ${{ steps.plan.outputs.checks }}
+      browser: ${{ steps.browser.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: env.VERSION_PR != 'true'
+        with:
+          no-cache: true
+
+      - name: Resolve the comparison range
+        id: range
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base="$PR_BASE"
+          head="${PR_HEAD:-$GITHUB_SHA}"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "Comparing $base...$head"
+
+      - name: Plan the affected work
+        if: env.VERSION_PR != 'true'
+        id: plan
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          plan="$(bun run .github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
+          printf '%s\n' "$plan"
+          install="$(printf '%s\n' "$plan" | sed -n 's/^install //p')"
+          checks="$(printf '%s\n' "$plan" | sed -n 's/^check //p' | paste -sd' ' -)"
+          echo "install=$install" >> "$GITHUB_OUTPUT"
+          echo "checks=$checks" >> "$GITHUB_OUTPUT"
+
+      - name: Install the dependencies
+        if: steps.plan.outputs.install == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Plan browser groups
+        if: steps.plan.outputs.install == 'true'
+        id: browser
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          matrix="$(bun run .github/scripts/affected/browser-plan.ts "$BASE" "$HEAD")"
+          printf '%s\n' "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  gates:
+    needs: plan
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
     env:
       VERSION_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
@@ -42,57 +103,16 @@ jobs:
         with:
           node-version: '26.13.1'
 
-      - name: Resolve the comparison range
-        id: range
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          DISPATCH_BASE: ${{ inputs.base }}
-        run: |
-          base="${PR_BASE:-$DISPATCH_BASE}"
-          head="${PR_HEAD:-$GITHUB_SHA}"
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "head=$head" >> "$GITHUB_OUTPUT"
-          echo "Comparing $base...$head"
-
-      - name: Plan the affected work
-        if: env.VERSION_PR != 'true'
-        id: plan
-        env:
-          BASE: ${{ steps.range.outputs.base }}
-          HEAD: ${{ steps.range.outputs.head }}
-        run: |
-          plan="$(bun run .github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
-          printf '%s\n' "$plan"
-          install="$(printf '%s\n' "$plan" | sed -n 's/^install //p')"
-          checks="$(printf '%s\n' "$plan" | sed -n 's/^check //p' | paste -sd' ' -)"
-          echo "install=$install" >> "$GITHUB_OUTPUT"
-          echo "checks=$checks" >> "$GITHUB_OUTPUT"
-
-      - name: Select browser tasks
-        if: env.VERSION_PR != 'true'
-        id: browser
-        env:
-          BASE: ${{ steps.range.outputs.base }}
-          HEAD: ${{ steps.range.outputs.head }}
-        run: |
-          plan="$(bun run .github/scripts/browser/select.ts "$BASE" "$HEAD")"
-          printf '%s\n' "$plan"
-          tasks="$(printf '%s\n' "$plan" | sed -n 's/^task //p' | paste -sd' ' -)"
-          verify="$(printf '%s\n' "$plan" | sed -n 's/^verify //p')"
-          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
-          echo "verify=$verify" >> "$GITHUB_OUTPUT"
-
       - name: Install the dependencies
-        if: steps.plan.outputs.install == 'true' || steps.browser.outputs.tasks != '' || steps.browser.outputs.verify == 'true'
+        if: needs.plan.outputs.install == 'true'
         run: bun install --frozen-lockfile
 
       - name: Check pull request commits
         if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ steps.range.outputs.base }}
-          HEAD: ${{ steps.range.outputs.head }}
-          INSTALL: ${{ steps.plan.outputs.install }}
+          BASE: ${{ needs.plan.outputs.base }}
+          HEAD: ${{ needs.plan.outputs.head }}
+          INSTALL: ${{ needs.plan.outputs.install }}
         run: |
           if [ "$INSTALL" = true ]; then
             node .github/scripts/commits/check.mts "$BASE" "$HEAD"
@@ -106,10 +126,10 @@ jobs:
 
       - name: Select the affected tasks
         id: select
-        if: steps.plan.outputs.install == 'true'
+        if: needs.plan.outputs.install == 'true'
         env:
-          TURBO_SCM_BASE: ${{ steps.range.outputs.base }}
-          TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
+          TURBO_SCM_BASE: ${{ needs.plan.outputs.base }}
+          TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
         run: |
           bun run .github/scripts/affected/select.ts "$TURBO_SCM_BASE" "$TURBO_SCM_HEAD" > tasks.txt
           cat tasks.txt
@@ -118,8 +138,8 @@ jobs:
       - name: Run the affected tasks
         if: steps.select.outputs.tasks != ''
         env:
-          TURBO_SCM_BASE: ${{ steps.range.outputs.base }}
-          TURBO_SCM_HEAD: ${{ steps.range.outputs.head }}
+          TURBO_SCM_BASE: ${{ needs.plan.outputs.base }}
+          TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
         # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
         # One test package at a time too: next to the server and test-kit tests the archived image case of the stdio MCP tests took 3163 ms instead of 1149 ms (median of 5),
         # and the slowest case reached 4993 ms of the 5000 ms limit. One package at a time the case took 1224 ms (issue 328).
@@ -130,19 +150,50 @@ jobs:
           bunx turbo run lint --affected
 
       - name: Run the affected root checks
-        if: steps.plan.outputs.checks != ''
-        run: bun run .github/scripts/check/run.ts ${{ steps.plan.outputs.checks }}
+        if: needs.plan.outputs.checks != ''
+        run: bun run .github/scripts/check/run.ts ${{ needs.plan.outputs.checks }}
 
-      - name: Verify the browser selection
-        if: steps.browser.outputs.verify == 'true' && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk-mcp/test-kit#test ')
+
+      - name: Verify the browser integration
+        if: contains(format(' {0} ', needs.plan.outputs.checks), ' ci-affected ') && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk-mcp/test-kit#test ')
         working-directory: packages/test-kit
         run: bun run test:ci-browser
 
+  browser:
+    needs: plan
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.plan.outputs.browser != '' && needs.plan.outputs.browser != '{"include":[]}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.browser) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+
+      - name: Install the dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run browser prerequisites
+        if: matrix.prerequisites != ''
+        env:
+          BROWSER_PREREQUISITES: ${{ matrix.prerequisites }}
+        run: |
+          read -r -a prerequisites <<< "$BROWSER_PREREQUISITES"
+          bunx turbo run "${prerequisites[@]}"
+
       - name: Prepare pinned Chrome and run selected browser tasks
         id: run_browser
-        if: steps.browser.outputs.tasks != ''
         env:
-          BROWSER_TASKS: ${{ steps.browser.outputs.tasks }}
+          BROWSER_TASKS: ${{ matrix.suites }}
         run: |
           read -r -a tasks <<< "$BROWSER_TASKS"
           filters=()
@@ -152,14 +203,31 @@ jobs:
           # Chromium reported "image readback failed" once, and 275 CI capture probes did not reproduce it.
           # Before merging a PR whose browser selection includes ci-browser-smoke, run bun run browser ci-browser-smoke locally.
           # The reviewer checks the local output in the PR.
-          bun run browser "${tasks[0]}" "${filters[@]}" --update-snapshots=none --trace retain-on-failure --output /repo/browser-results \
+          bun run browser "${tasks[0]}" "${filters[@]}" --update-snapshots=none --trace retain-on-failure --output /repo/browser-results/raw \
             --grep-invert '(^| )ci-browser-smoke/extension\.SPEC\.ts the headed MV3 worker captures the reference colours and returns the request ID$'
+
+      - name: Collect browser outputs by suite
+        if: failure() && steps.run_browser.outcome == 'failure'
+        env:
+          BROWSER_TASKS: ${{ matrix.suites }}
+        run: |
+          if [ -d browser-results/raw ]; then
+            sudo chown -R "$(id -u):$(id -g)" browser-results
+            read -r -a tasks <<< "$BROWSER_TASKS"
+            shopt -s nullglob
+            for suite in "${tasks[@]}"; do
+              mkdir -p "browser-results/$suite"
+              for result in browser-results/raw/"$suite"-*; do
+                mv "$result" "browser-results/$suite/"
+              done
+            done
+          fi
 
       - name: Upload browser traces and picture differences
         if: failure() && steps.run_browser.outcome == 'failure'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ci-browser-failures
+          name: ci-browser-failures-${{ matrix.id }}
           path: |
             browser-results/**/trace.zip
             browser-results/**/*-diff.png

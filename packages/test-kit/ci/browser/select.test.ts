@@ -1,149 +1,106 @@
-import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { run, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
+import { browserSuites } from "./suites.ts"
 
-const selector = fileURLToPath(new URL("../../../../.github/scripts/browser/select.ts", import.meta.url))
-const evidence = "docs/evidence/fixture/cart.png"
+const planner = join(workspaceRoot, ".github/scripts/affected/browser-plan.ts")
+const suiteRoot = "packages/test-kit/browser"
+const all = browserSuites()
+
+function plan(root: string, base: string, head: string) {
+  return run("bun", [planner, base, head], root, { ...process.env, TURBO_BIN: turboBin })
+}
+
 const cases = [
-  { name: "evidence only skips Chrome", path: evidence, tasks: [] },
-  { name: "MCP only skips Chrome", path: "apps/mcp/src/index.ts", tasks: [] },
-  { name: "quality placeholder skips Chrome", path: "scripts/quality/empty.ts", tasks: [] },
-  {
-    name: "contract selects its app, server and extension consumers",
-    path: "packages/contract/src/domain/mark.ts",
-    tasks: ["app-shell", "extension-capture", "image-crops", "intake-observation", "lifecycle-observation", "media-http"],
-  },
-  {
-    name: "mark engine selects app and extension pictures",
-    path: "packages/mark-engine/src/index.ts",
-    tasks: ["app-shell", "extension-capture"],
-  },
-  {
-    name: "shared Chrome loader selects its consumers",
-    path: "packages/test-kit/src/browser/extension-loader.ts",
-    tasks: ["ci-browser-smoke", "chrome-driver", "extension-capture"],
-  },
-  { name: "web selects app shell", path: "apps/web/src/nézet.tsx", tasks: ["app-shell"] },
-  {
-    name: "extension selects extension capture",
-    path: "docs/extension/product/entrypoints/background.ts",
-    tasks: ["extension-capture"],
-  },
-  {
-    name: "server launch fixture selects the browser task that starts it",
-    path: "apps/server/test/reviews/intake/serve.ts",
-    tasks: ["intake-observation"],
-  },
-  {
-    name: "shared cart selects the smoke and cart golden consumers",
-    path: "docs/prototype/src/lib/sample-html.ts",
-    tasks: ["ci-browser-smoke", "chrome-driver"],
-  },
-  {
-    name: "prototype shell selects only the app shell",
-    path: "docs/prototype/src/components/app-sidebar.tsx",
-    tasks: ["app-shell"],
-  },
-  {
-    name: "Playwright configuration selects every suite",
-    path: "packages/test-kit/playwright.config.ts",
-    tasks: ["ci-browser-smoke", "chrome-driver", "app-shell", "extension-capture", "image-crops", "intake-observation", "lifecycle-observation", "media-http"],
-  },
+  { path: "docs/independent.md", expected: [] },
+  { path: "docs/evidence/fixture/cart.png", expected: [] },
+  { path: "docs/evidence/issue-18/driver.png", expected: ["chrome-driver"] },
+  { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
+  { path: "apps/mcp/src/index.ts", present: ["desk-open"], absent: ["image-pair", "chrome-driver"] },
+  { path: "scripts/quality/empty.ts", expected: [] },
+  { path: `${suiteRoot}/image-pair/image-pair.spec.ts`, expected: ["image-pair"] },
+  { path: "packages/test-kit/goldens/image-pair/prototype.json", expected: ["image-pair"] },
+  { path: "apps/server/test/reviews/intake/serve.ts", present: ["intake-observation"], absent: ["chrome-driver"] },
+  { path: "docs/prototype/src/lib/sample-html.ts", expected: ["chrome-driver", "ci-browser-smoke", "html-variants"] },
+  { path: "docs/prototype/src/components/app-sidebar.tsx", expected: ["app-shell"] },
+  { path: "apps/web/src/nézet.tsx", present: ["app-shell", "image-pair", "batch-marking"], absent: ["chrome-driver"] },
+  { path: "packages/test-kit/src/browser/extension-loader.ts", present: ["ci-browser-smoke", "chrome-driver", "extension-capture"], absent: ["image-pair"] },
+  { path: "packages/test-kit/fixtures/prototype/snapshot.json", present: ["image-pair", "batch-results"], absent: ["chrome-driver"] },
+  { path: "packages/contract/src/domain/mark.ts", present: ["app-shell", "extension-capture", "image-crops", "intake-observation", "lifecycle-observation", "media-http"], absent: ["chrome-driver"] },
+  { path: "packages/mark-engine/src/index.ts", present: ["app-shell", "extension-capture"], absent: ["chrome-driver"] },
+  { path: "docs/extension/product/entrypoints/background.ts", present: ["extension-capture"], absent: ["image-pair"] },
+  { path: "packages/test-kit/playwright.config.ts", expected: all },
+  { path: "scripts/browser/index.ts", expected: all },
+  { path: ".github/workflows/ci.yml", expected: all },
 ]
 
-function withHistory(use: (root: string, commit: () => string, write: (path: string) => void) => void) {
-  return Effect.sync(() => {
-    const root = mkdtempSync(join(tmpdir(), "browser-selection-"))
-    const git = (...args: string[]) => execFileSync(
-      "git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", ...args],
-      { cwd: root, encoding: "utf8" },
-    ).trim()
-    try {
-      git("init", "-q")
-      const commit = () => {
-        git("add", "-A")
-        git("commit", "-qm", "fixture")
-        return git("rev-parse", "HEAD")
-      }
-      use(root, commit, (path) => {
-        const file = join(root, path)
-        mkdirSync(dirname(file), { recursive: true })
-        writeFileSync(file, "fixture\n")
-      })
-    } finally {
-      rmSync(root, { force: true, recursive: true })
-    }
-  })
+function suites(output: string): string[] {
+  return Array.from(output.matchAll(/"suites":"([^"]+)"/g)).flatMap((match) => match[1]?.split(" ") ?? []).sort()
 }
 
-function select(root: string, base: string, head: string) {
-  return spawnSync("bun", [selector, base, head], { cwd: root, encoding: "utf8" })
-}
-
-function selected(stdout: string): string[] {
-  return stdout.split("\n").filter((line) => line.startsWith("task ")).map((line) => line.slice(5))
-}
-
-it.effect.each(cases)("$name", ({ path, tasks }) =>
-  withHistory((root, commit, write) => {
-    write("README.md")
-    const base = commit()
-    write(path)
-    const result = select(root, base, commit())
-
+it.effect.each(cases)("selects the browser consumers of $path", ({ path, expected, present, absent }) =>
+  withFixtureEffect((fixture) => {
+    fixture.write(path, "changed\n")
+    const head = fixture.commit("fixture change")
+    const result = plan(fixture.root, fixture.head, head)
     expect(result.status, result.stderr).toBe(0)
-    expect(selected(result.stdout)).toEqual(tasks)
-    expect(result.stdout).toContain(`changed paths [${JSON.stringify(path)}]`)
-    for (const task of tasks) {
-      expect(result.stdout).toContain(`select ${task} for [${JSON.stringify(path)}]`)
-    }
-    if (tasks.length === 0) expect(result.stdout).toContain("skip ci-browser-smoke (no changed inputs)")
+    const selected = suites(result.stdout)
+    if (expected !== undefined) expect(selected).toEqual(expected)
+    if (present !== undefined) expect(selected).toEqual(expect.arrayContaining(present))
+    for (const suite of absent ?? []) expect(selected).not.toContain(suite)
+    expect(new Set(selected).size).toBe(selected.length)
+    expect(result.stdout.match(/"id":/g)?.length ?? 0).toBe(Math.min(16, selected.length))
+    expect(plan(fixture.root, fixture.head, head).stdout).toBe(result.stdout)
+  }))
+
+it.effect("selects the five browser suites affected by the review query changes", () =>
+  withFixtureEffect((fixture) => {
+    for (const path of [
+      "apps/server/src/queries/decision-detail.ts",
+      "apps/server/src/queries/review-content.ts",
+      "apps/server/src/reviews/marks/rounds.ts",
+      "apps/server/src/reviews/marks/rows.ts",
+      "packages/contract/openapi.json",
+      "packages/contract/src/http/reviews/requests.ts",
+      ...["batch-marking/fixture.ts", "batch-results/fixture.ts", "batch-storage/app.js", "frame-messages/serve.ts",
+        "html-mark-capture/bundles.ts", "html-variants/serve.ts", "image-marks/fixture-source.ts",
+        "image-pair/fixture-source.ts", "image-variants/fixture-source.ts", "mark-storage/app.js",
+        "video-marks/fixture-source.ts"].map((file) => `${suiteRoot}/${file}`),
+    ]) fixture.write(path, "changed\n")
+    const result = plan(fixture.root, fixture.head, fixture.commit("review query changes"))
+    expect(result.status, result.stderr).toBe(0)
+    expect(suites(result.stdout)).toEqual(expect.arrayContaining([
+      "batch-marking", "html-variants", "image-marks", "image-variants", "batch-results",
+    ]))
+  }))
+
+it.effect("fails closed when the comparison base is absent", () =>
+  withFixtureEffect((fixture) => {
+    const result = plan(fixture.root, "0".repeat(40), fixture.head)
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain("is not present")
+    expect(result.stdout).toBe("")
   }))
 
 it.effect("uses the merge base and keeps both paths of a rename", () =>
-  withHistory((root, commit, write) => {
-    const webFile = "apps/web/src/index.ts"
-    write(webFile)
-    const fork = commit()
-    write("packages/mark-engine/src/index.ts")
-    const base = commit()
-    execFileSync("git", ["checkout", "--detach", fork], { cwd: root, stdio: "ignore" })
-    write(evidence)
-    renameSync(join(root, webFile), join(root, evidence))
-    const result = select(root, base, commit())
-
+  withFixtureEffect((fixture) => {
+    const source = `${suiteRoot}/image-pair/image-pair.spec.ts`
+    fixture.write(source, "test\n")
+    const fork = fixture.commit("suite at fork")
+    fixture.write("docs/prototype/src/lib/sample-html.ts", "base only\n")
+    const base = fixture.commit("base advanced")
+    fixture.git("checkout", "--detach", fork)
+    fixture.git("mv", source, "README.md")
+    const result = plan(fixture.root, base, fixture.commit("moved source"))
     expect(result.status, result.stderr).toBe(0)
-    expect(selected(result.stdout)).toEqual(["app-shell"])
-    expect(result.stdout).toContain(`select app-shell for [${JSON.stringify(webFile)}]`)
-    expect(result.stdout).toContain(JSON.stringify(evidence))
+    expect(suites(result.stdout)).toEqual(["image-pair"])
   }))
 
-it.effect("keeps Chrome off while verifying selector tests alone", () =>
-  withHistory((root, commit, write) => {
-    write("README.md")
-    const base = commit()
-    write("packages/test-kit/ci/browser/select.test.ts")
-    const result = select(root, base, commit())
-
+it.effect("includes the build prerequisites from the selected Chrome app task", () =>
+  withFixtureEffect((fixture) => {
+    fixture.write(`${suiteRoot}/chrome-app-launch/launch.spec.ts`, "change\n")
+    const result = plan(fixture.root, fixture.head, fixture.commit("app launch change"))
     expect(result.status, result.stderr).toBe(0)
-    expect(selected(result.stdout)).toEqual([])
-    expect(result.stdout).toContain("verify true")
-  }))
-
-it.effect("fails closed when the range is invalid or missing", () =>
-  withHistory((root, commit, write) => {
-    write("README.md")
-    const head = commit()
-    const invalid = select(root, "--help", head)
-    const missing = select(root, "0".repeat(40), head)
-
-    expect(invalid.status).toBe(2)
-    expect(invalid.stderr).toContain("usage:")
-    expect(missing.status).toBe(2)
-    expect(missing.stderr).toContain("is not present")
-    expect(selected(invalid.stdout + missing.stdout)).toEqual([])
+    expect(suites(result.stdout)).toEqual(["chrome-app-launch"])
+    expect(result.stdout).toContain('"prerequisites":"@easter-review-desk-mcp/extension#build @easter-review-desk-mcp/web#build"')
   }))

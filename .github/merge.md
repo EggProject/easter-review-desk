@@ -51,3 +51,14 @@ flowchart TD
 4. On the resulting main commit, check the Release workflow and verify that
    the private repository has one `v<version>` tag and one matching release.
    Rerunning Release should leave the same tag and release in place.
+
+## Browser checks
+
+The CI planner uses the pull request base and head for the Turborepo affected dry run.
+Each runnable suite has a `browser:<suite>` task in `turbo.json` and a matching test-kit
+script. Register new suites with their measured inputs and build prerequisites.
+
+The browser matrix starts alongside the package checks after planning. Each group uses
+one pinned container and one Playwright invocation. Failed groups upload traces and
+picture differences under `ci-browser-failures-<group>`. The archive groups files by suite.
+An empty browser selection starts no browser jobs.
