@@ -1,4 +1,4 @@
-import { access, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -37,16 +37,24 @@ it.live("opens once for simultaneous calls, leaves a live window alone, and reop
       },
     })
     let reopen: ReturnType<typeof openDeskWindowIfAbsent> | undefined
+    let reopenedExitFile: string | undefined
     try {
       async function optionsFor(route: string, name: string) {
         const executable = join(profile, name)
-        const command = [process.execPath, fake, profile, route, bootstrap, "owner", server.url.href]
+        const launcher = `${executable}.ts`
+        const exitFile = `${executable}.exit`
+        await writeFile(launcher, [
+          'import { writeFileSync } from "node:fs"',
+          `process.once("exit", (code) => writeFileSync(${JSON.stringify(exitFile)}, String(code)))`,
+          `await import(${JSON.stringify(fake)})`,
+        ].join("\n"))
+        const command = [process.execPath, launcher, profile, route, bootstrap, "owner", server.url.href]
           .map((arg) => `'${arg.replaceAll("'", "'\\''")}'`).join(" ")
         await writeFile(executable, `#!/bin/sh\nexec ${command}\n`, { mode: 0o700 })
-        return { address: route, profile, extensionPath: profile, executable }
+        return { options: { address: route, profile, extensionPath: profile, executable }, exitFile }
       }
-      const options = await optionsFor(address, "chrome")
-      const later = await optionsFor(other, "chrome-later")
+      const { options, exitFile: firstExitFile } = await optionsFor(address, "chrome")
+      const { options: later, exitFile: laterExitFile } = await optionsFor(other, "chrome-later")
       const replies = await Promise.all([openDeskWindowIfAbsent(options), openDeskWindowIfAbsent(options)])
       expect(replies.map((reply) => typeof reply === "string" ? reply : reply.content[0].text).toSorted())
         .toEqual(["already-open", "opened"])
@@ -67,8 +75,11 @@ it.live("opens once for simultaneous calls, leaves a live window alone, and reop
       expect(routes).toEqual([address])
 
       releaseChrome.resolve(undefined)
-      expect(await reopen).toBe("opened")
+      const reopened = await reopen
+      expect(await readFile(firstExitFile, "utf8"), "First fake Chrome exit code").toBe("0")
+      expect(reopened).toBe("opened")
       await expect.poll(() => routes).toEqual([address, other])
+      reopenedExitFile = laterExitFile
     } finally {
       destroyTarget.resolve("")
       releaseChrome.resolve(undefined)
@@ -80,6 +91,9 @@ it.live("opens once for simultaneous calls, leaves a live window alone, and reop
           release?.()
           return Boolean(release)
         }).toBe(true)
+        if (reopenedExitFile) {
+          expect(await readFile(reopenedExitFile, "utf8"), "Reopened fake Chrome exit code").toBe("0")
+        }
       } finally {
         try {
           await server.stop(true)
