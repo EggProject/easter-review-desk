@@ -9,6 +9,7 @@ export const QueriesGroup = HttpApiGroup.make("queries").add(
   }),
   HttpApiEndpoint.get("searchDecisions", "/decisions", {
     query: DecisionFilters,
+    error: HttpApiError.BadRequestNoContent,
     success: DecisionResults,
   }),
   HttpApiEndpoint.get("decisionDetail", "/decisions/:decisionId", {

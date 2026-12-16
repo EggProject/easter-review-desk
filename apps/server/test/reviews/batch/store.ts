@@ -3,7 +3,6 @@ import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { ImageService } from "../../../src/media/images/service.ts"
 import { batchMigration } from "../../../src/reviews/batch/migrations/batch.ts"
-import { IntakeDelivery } from "../../../src/reviews/intake/delivery.ts"
 import { intakeMigration } from "../../../src/reviews/intake/migrations/intake.ts"
 import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
 import { lifecycleMigration } from "../../../src/reviews/lifecycle/migrations/lifecycle.ts"
@@ -25,7 +24,6 @@ export const openBatchStore = <A, E, R>(folder: string, use: Effect.Effect<A, E,
   prepare.pipe(Effect.andThen(use), Effect.provide(Layer.mergeAll(
     storeLayer(folder), MediaFinalizer.layer, ImageService.layer,
     Layer.succeed(IntakeFolder, folder),
-    Layer.succeed(IntakeDelivery, { deliver: () => Effect.succeed("window") }),
   ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
 
 export const inBatchStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>

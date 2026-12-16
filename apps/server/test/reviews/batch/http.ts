@@ -17,7 +17,6 @@ import { saveAnnotationHandler } from "../../../src/http/marks/annotation.ts"
 import { saveMarkHandler } from "../../../src/http/marks/save.ts"
 import { MediaApi, mediaHandlers } from "../../../src/http/media/handler.ts"
 import { ImageService } from "../../../src/media/images/service.ts"
-import { IntakeDelivery } from "../../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { readFixtureState } from "./state.ts"
@@ -52,7 +51,7 @@ const routes = (folder: string) => Layer.mergeAll(
 
 export const webBatch = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const requestContext = Context.make(Clock.Clock, yield* Clock.Clock)
   const application = routes(folder).pipe(

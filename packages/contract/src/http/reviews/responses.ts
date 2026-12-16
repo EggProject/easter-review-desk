@@ -23,7 +23,6 @@ export const UploadResponse = Schema.Struct({
   summary: Schema.optional(Schema.String),
   warnings: Schema.Array(Schema.String),
   earlierDecisions: Schema.Array(Decision),
-  delivery: Schema.Literals(["window", "notification"]),
 })
 export type UploadResponse = typeof UploadResponse.Type
 

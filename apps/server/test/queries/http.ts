@@ -27,7 +27,6 @@ import { deskSnapshotHandler } from "../../src/http/queries/desk-snapshot.ts"
 import { reviewSnapshotHandler } from "../../src/http/queries/review.ts"
 import { queryHandlers } from "../../src/http/queries/search-and-list.ts"
 import { ImageService } from "../../src/media/images/service.ts"
-import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
 import { migrate } from "../../src/storage/migrator.ts"
@@ -61,7 +60,7 @@ export const openQueryHttp = Effect.gen(function* () {
   yield* migrate([tasksMigration, submissionsMigration])
   const folder = yield* IntakeFolder
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const clock = yield* TestClock.make()
   const application = routes(folder).pipe(

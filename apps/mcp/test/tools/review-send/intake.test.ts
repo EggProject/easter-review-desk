@@ -6,8 +6,7 @@ import { Clock, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { arrivalDeadlineMs } from "../../../../server/src/events/arrival.ts"
-import { IntakeDelivery } from "../../../../server/src/reviews/intake/delivery.ts"
-import { openEventHttp } from "../../../../server/test/events/http.ts"
+import { makeEventHttp, openEventHttp } from "../../../../server/test/events/http.ts"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
 import { hash, member, picture, readMedia } from "../../../../server/test/reviews/intake/assets.ts"
 import { form, json, textItem, upload } from "../../../../server/test/reviews/intake/requests.ts"
@@ -27,13 +26,10 @@ const decodeTools = Schema.decodeUnknownSync(Schema.Struct({
 }))
 const openSendHttp = Effect.gen(function* () {
   const clock = yield* TestClock.make()
-  return yield* openEventHttp.pipe(
-    Effect.provideService(Clock.Clock, clock),
-    Effect.provideService(IntakeDelivery, {
-      // These stdio tests have no browser to report an outcome after commit.
-      deliver: () => clock.adjust(arrivalDeadlineMs).pipe(Effect.as("window")),
-    }),
-  )
+  return yield* makeEventHttp((request, _arrival, forward) => {
+    if (!new URL(request.url).pathname.startsWith("/api/events/arrival/")) return undefined
+    return Effect.runPromise(clock.adjust(arrivalDeadlineMs)).then(() => forward(request))
+  }).pipe(Effect.provideService(Clock.Clock, clock))
 })
 const send = (address: string, folder: string, input: Readonly<Record<string, unknown>>) => Effect.promise(async () => {
   let result: unknown

@@ -2,7 +2,6 @@ import { expect, it } from "@effect/vitest"
 import { Deferred, Effect, Fiber } from "effect"
 import { TestClock } from "effect/testing"
 import { arrivalDeadlineMs } from "../../src/events/arrival.ts"
-import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import { inBatchStore } from "../reviews/batch/store.ts"
 import { form, json, textItem, upload } from "../reviews/intake/requests.ts"
 import { openFrames } from "./frames.ts"
@@ -79,13 +78,12 @@ it.effect("ignores unmatched and duplicate reports and gives a new arrival its o
 
 it.effect("keeps an immediate browser report past the deadline and another upload before the first lookup", () =>
   inBatchStore(() => Effect.gen(function* () {
-    const reported = yield* Deferred.make<"window">()
-    const { outcome, report, request } = yield* openReportHttp.pipe(Effect.provideService(IntakeDelivery, {
-      deliver: () => Deferred.await(reported),
-    }))
+    const reported = yield* Deferred.make<undefined>()
+    const { outcome, report, request } = yield* openReportHttp
     const next = yield* openFrames(request)
     expect((yield* next).kind).toBe("snapshot")
-    const uploading = yield* upload(request, form(textItem), "arrival").pipe(Effect.forkChild)
+    const uploading = yield* upload((path, init) => request(path, init).pipe(Effect.tap(() => Deferred.await(reported))),
+      form(textItem), "arrival").pipe(Effect.forkChild)
     const event = yield* next
     if (event.kind !== "review") throw new Error("Expected the saved review event")
     const reviewId = event.review.id
@@ -96,7 +94,7 @@ it.effect("keeps an immediate browser report past the deadline and another uploa
     const anotherEvent = yield* next
     if (anotherEvent.kind !== "review") throw new Error("Expected the second saved review event")
     expect(anotherEvent.review.id).not.toBe(reviewId)
-    yield* Deferred.succeed(reported, "window")
+    yield* Deferred.succeed(reported, undefined)
     expect((yield* Fiber.join(uploading)).reviewId).toBe(reviewId)
     expect((yield* Fiber.join(anotherUpload)).reviewId).toBe(anotherEvent.review.id)
     const response = yield* outcome(reviewId)

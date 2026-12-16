@@ -68,7 +68,7 @@ it.effect("retains all ten side, width, path, commit and hash mappings in round 
     yield* TestClock.setTime(Date.UTC(2026, 0, 4))
     const answer = yield* upload(request, form(correction, ["corrected.zip", correctedZip]), "corrected image pair")
     expect(answer).toStrictEqual({
-      reviewId: first.reviewId, round: 2, summary, warnings: [], earlierDecisions: [decision], delivery: "window",
+      reviewId: first.reviewId, round: 2, summary, warnings: [], earlierDecisions: [decision],
     })
     const after = yield* readState(first.reviewId)
     expect(after.status).toBe("waiting-user")

@@ -39,12 +39,15 @@ build, and sends live updates to the open window.
 - `src/tasks` (the follow tasks and their migrations)
 - `test/` with the same sub-folders, and `test/decision-history` for the decision log suite
 
-`src/runtime` and `src/main.ts` do not exist yet.
+`src/runtime` wires the persistent store, handlers and listener.
 
 ## Entry points
 
-- The service has no start entry yet. Each feature that a browser suite needs has a fixture entry,
-  `test/<feature>/serve.ts`, which starts the real routes of that feature on a real store.
+- From the repository root, build with `bun run build` and start with
+  `bun apps/server/src/main.ts --data-dir <directory>`. The host defaults to `127.0.0.1` and the
+  port defaults to `3000`. Set `--host` and `--port` to override them. Port `0` chooses an available
+  port. The process prints its bound URL after initialization and serves `/openapi.json`.
+- Browser suites can use their feature fixture entry at `test/<feature>/serve.ts`.
 - The tests are entered per folder under `test/`.
 
 ## Commands

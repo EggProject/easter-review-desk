@@ -19,7 +19,6 @@ import { mediaHandlers } from "../../../../server/src/http/media/handler.ts"
 import { reviewSnapshotHandler } from "../../../../server/src/http/queries/review.ts"
 import { queryHandlers } from "../../../../server/src/http/queries/search-and-list.ts"
 import { ImageService } from "../../../../server/src/media/images/service.ts"
-import { IntakeDelivery } from "../../../../server/src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../../../server/src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../../../server/src/storage/media.ts"
 import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
@@ -40,7 +39,7 @@ const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
 
 const openServer = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const routes = deskRoutes(api).pipe(
     Layer.provide([reviews, queryHandlers, mediaHandlers(folder)]),

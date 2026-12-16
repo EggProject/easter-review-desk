@@ -15,7 +15,6 @@ import { eventHandlers } from "../../../../server/src/http/events/stream.ts"
 import { mediaHandlers } from "../../../../server/src/http/media/handler.ts"
 import { queryHandlers } from "../../../../server/src/http/queries/search-and-list.ts"
 import type { ImageService } from "../../../../server/src/media/images/service.ts"
-import type { IntakeDelivery } from "../../../../server/src/reviews/intake/delivery.ts"
 import type { IntakeFolder } from "../../../../server/src/reviews/intake/save.ts"
 import type { MediaFinalizer } from "../../../../server/src/storage/media.ts"
 import { migrate } from "../../../../server/src/storage/migrator.ts"
@@ -27,7 +26,7 @@ const api = HttpApi.make("review-desk").add(EventsGroup, MediaGroup, QueriesGrou
 export const openChangesHttp = Effect.fnUntraced(function* (folder: string) {
   yield* migrate([tasksMigration, submissionsMigration])
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const clock = yield* TestClock.make()
   const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))

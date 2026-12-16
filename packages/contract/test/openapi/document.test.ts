@@ -107,6 +107,12 @@ it("describes multipart uploads, binary media and the event stream", () => {
     },
     required: ["meta"],
   })
+  const success = paths["/api/reviews"]?.post?.responses[200]?.content?.["application/json"]?.schema
+  expect(success).toMatchObject({
+    required: ["reviewId", "round", "warnings", "earlierDecisions"],
+    properties: { reviewId: {}, round: {}, warnings: {}, earlierDecisions: {}, summary: {} },
+  })
+  expect(success).not.toHaveProperty("properties.delivery")
   const media = paths["/api/media/{key}"]?.get?.responses
   for (const status of [200, 206]) {
     expect(media?.[status]?.content?.["application/octet-stream"]?.schema)
@@ -192,4 +198,12 @@ it("describes ID-only session announcement and reading with their typed refusals
   expect(read?.responses[404]?.content).toStrictEqual({
     "application/json": { schema: { $ref: "#/components/schemas/SessionNotFoundEncoded" } },
   })
+})
+
+it("declares only the reachable request decoding errors for event and query operations", () => {
+  const { paths } = OpenApi.fromApi(ReviewDeskApi)
+  expect(paths["/api/events/arrival"]?.post?.responses[400]).toStrictEqual({ description: "BadRequest" })
+  expect(paths["/api/decisions"]?.get?.responses[400]).toStrictEqual({ description: "BadRequest" })
+  expect(Object.keys(paths["/api/events"]?.get?.responses ?? {})).toStrictEqual(["200"])
+  expect(Object.keys(paths["/api/sessions/{sessionId}/reviews"]?.get?.responses ?? {})).toStrictEqual(["200"])
 })

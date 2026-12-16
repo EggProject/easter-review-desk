@@ -390,6 +390,9 @@
               }
             },
             "description": "Success"
+          },
+          "400": {
+            "description": "BadRequest"
           }
         },
         "security": [],
@@ -1621,6 +1624,9 @@
         "responses": {
           "204": {
             "description": "<No Content>"
+          },
+          "400": {
+            "description": "BadRequest"
           }
         },
         "security": [],
@@ -2805,13 +2811,6 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "delivery": {
-                      "enum": [
-                        "window",
-                        "notification"
-                      ],
-                      "type": "string"
-                    },
                     "earlierDecisions": {
                       "items": {
                         "additionalProperties": false,
@@ -2913,8 +2912,7 @@
                     "reviewId",
                     "round",
                     "warnings",
-                    "earlierDecisions",
-                    "delivery"
+                    "earlierDecisions"
                   ],
                   "type": "object"
                 }

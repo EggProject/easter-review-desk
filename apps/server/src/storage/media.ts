@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { join, resolve } from "node:path"
 import { Context, Effect, FileSystem, Layer } from "effect"
+import type { PlatformError } from "effect/PlatformError"
 import { SqlClient } from "effect/sql"
 
 export class MediaFinalizer extends Context.Service<MediaFinalizer, {
-  readonly finalize: (staged: string, final: string) => Effect.Effect<void, unknown>
+  readonly finalize: (staged: string, final: string) => Effect.Effect<void, PlatformError>
 }>()("server/storage/MediaFinalizer") {
   static readonly layer = Layer.effect(MediaFinalizer, Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem

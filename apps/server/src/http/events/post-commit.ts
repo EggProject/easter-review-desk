@@ -5,7 +5,6 @@ import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { Arrival } from "../../events/arrival.ts"
 import { type CommittedEvent, LiveEvents } from "../../events/live.ts"
 import { readReview } from "../../queries/review.ts"
-import { IntakeDelivery } from "../../reviews/intake/delivery.ts"
 import { finishBatchHandler, setFrameResultHandler } from "../batch/handlers.ts"
 import { uploadHandler } from "../intake/upload.ts"
 import { commentHandler } from "../lifecycle/comment.ts"
@@ -40,15 +39,9 @@ const api = HttpApi.make("review-desk").add(ReviewsGroup)
 export const postCommitHandlers = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("snapshot", reviewSnapshotHandler)
   .handle("upload", (input) => Effect.gen(function* () {
-    const delivery = yield* IntakeDelivery
     const arrival = yield* Arrival
-    // Delivery can wait for the window to see the new review, so publish before invoking it.
-    const save = uploadHandler(input).pipe(Effect.provideService(IntakeDelivery, {
-      deliver: () => Effect.succeed("window"),
-    }))
-    const saved = yield* publishAfterCommit(savedRecord(save), ({ reviewId }) =>
+    return yield* publishAfterCommit(savedRecord(uploadHandler(input)), ({ reviewId }) =>
       reviewEvent(reviewId).pipe(Effect.tap(() => arrival.start(reviewId))))
-    return { ...saved, delivery: yield* delivery.deliver(saved.reviewId) }
   }))
   .handle("decide", (input) => publishAfterCommit(savedRecord(decideHandler(input)), publishDecision))
   .handle("comment", (input) => publishAfterCommit(savedRecord(commentHandler(input)), (comment) =>

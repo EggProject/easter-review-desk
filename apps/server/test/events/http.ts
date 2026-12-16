@@ -12,7 +12,6 @@ import { postCommitHandlers } from "../../src/http/events/post-commit.ts"
 import { eventHandlers } from "../../src/http/events/stream.ts"
 import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
 import { ImageService } from "../../src/media/images/service.ts"
-import { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
 import { migrate } from "../../src/storage/migrator.ts"
@@ -21,7 +20,7 @@ import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup, SubmissionsGroup)
 
-type EventProbe = (request: Request, arrival: Arrival["Service"]) => Promise<Response> | undefined
+type EventProbe = (request: Request, arrival: Arrival["Service"], forward: (request: Request) => Promise<Response>) => Promise<Response> | undefined
 
 export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
   yield* migrate([tasksMigration, submissionsMigration])
@@ -29,7 +28,7 @@ export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
     eventHandlers, postCommitHandlers, submissionHandlers(yield* IntakeFolder),
   ]))
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
   const arrival = Context.get(live, Arrival)
@@ -47,7 +46,7 @@ export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
       hostname: "127.0.0.1", port: 0, idleTimeout: 0,
-      fetch: (request) => probe?.(request, arrival) ?? web.handler(request),
+      fetch: (request) => probe?.(request, arrival, web.handler) ?? web.handler(request),
     })),
     (running) => Effect.promise(() => running.stop(true)),
   )

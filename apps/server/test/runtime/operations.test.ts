@@ -1,0 +1,103 @@
+import { BunFileSystem } from "@effect/platform-bun"
+import { DecisionDetail, DecisionResults, SessionReviews } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
+import { ClosedTask, Task, WorkingTask } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { expect, it } from "@effect/vitest"
+import { Effect, Schema } from "effect"
+import { openFrames } from "../events/frames.ts"
+import { batchUpload } from "../reviews/batch/samples.ts"
+import { base, form, json } from "../reviews/intake/requests.ts"
+import { textItem } from "../reviews/marks/samples.ts"
+import { cartSubmission, cartTargets } from "../submissions/cart.ts"
+import { rows } from "../tasks/database.ts"
+import { start } from "./process.ts"
+import { openResponses } from "./responses.ts"
+import { reviewResponses } from "./review-responses.ts"
+
+it.live("exercises every operation and checks ordered post-commit events on the production listener", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const request = yield* start(folder)
+    const { check, proveCoverage } = yield* openResponses(request)
+    const next = yield* openFrames(() => check("GET", "/api/events", 200))
+    expect(yield* next).toStrictEqual({
+      kind: "snapshot", state: { reviews: [], decisions: [], submissions: [], sessions: [], issues: [] },
+    })
+    const { decision, commentId, saveReview } = yield* reviewResponses(check, next, yield* batchUpload(folder, 1))
+    const sample = yield* Effect.promise(cartSubmission)
+    const submitted = Schema.decodeUnknownSync(Submission)(yield* json(yield* check("POST", "/api/submissions", 200, "/api/submissions", sample)))
+    expect(yield* next).toStrictEqual({ kind: "submission", submission: submitted })
+    expect(rows(folder, "SELECT id FROM submission")).toStrictEqual([{ id: submitted.id }])
+    const assignment = "/api/submissions/{submissionId}/assignment"
+    yield* check("POST", "/api/submissions", 400, "/api/submissions", { ...sample, issueKey: "" })
+    yield* check("PATCH", assignment, 404, "/api/submissions/missing/assignment", cartTargets)
+    const assigned = Schema.decodeUnknownSync(Submission)(yield* json(yield* check(
+      "PATCH", assignment, 200, `/api/submissions/${submitted.id}/assignment`, cartTargets,
+    )))
+    expect(assigned).toStrictEqual({ ...submitted, ...cartTargets })
+    expect(yield* next).toStrictEqual({ kind: "submission", submission: assigned })
+    expect(rows(folder, "SELECT id, issue_key, session_id FROM submission")).toStrictEqual([
+      { id: assigned.id, issue_key: cartTargets.issueKey, session_id: cartTargets.sessionId },
+    ])
+
+    const reviewId = yield* saveReview(form({ ...base, kind: "video", src: "clip.mp4" }, ["clip.mp4", new Blob(["clip"])]))
+    const video = Schema.decodeUnknownSync(SnapshotResponse)(yield* json(yield* check(
+      "GET", "/api/reviews/{reviewId}", 200, `/api/reviews/${reviewId}`,
+    )))
+    if (video.kind !== "video") throw new Error("Expected video in the persisted snapshot")
+    const media = yield* check("GET", "/api/media/{key}", 200, video.src)
+    expect(yield* Effect.promise(() => media.text())).toBe("clip")
+    const range = yield* check("GET", "/api/media/{key}", 206, video.src, undefined, { range: "bytes=1-2" })
+    expect(range.headers.get("content-range")).toBe("bytes 1-2/4")
+    expect(yield* Effect.promise(() => range.text())).toBe("li")
+    yield* check("GET", "/api/media/{key}", 404, "/api/media/missing")
+    yield* check("GET", "/api/media/{key}", 416, video.src, undefined, { range: "bytes=5-6" })
+
+    yield* check("POST", "/api/events/arrival", 400, "/api/events/arrival", "{")
+    yield* check("POST", "/api/events/arrival", 204, "/api/events/arrival", { reviewId, notified: true })
+    const outcome = Schema.decodeUnknownSync(ArrivalOutcome)(yield* json(yield* check(
+      "GET", "/api/events/arrival/{reviewId}", 200, `/api/events/arrival/${reviewId}`,
+    )))
+    expect(outcome).toStrictEqual({ reviewId, notified: true, status: "granted" })
+    yield* check("GET", "/api/events/arrival/{reviewId}", 404, "/api/events/arrival/missing")
+    yield* check("POST", "/api/events/redirect", 404, "/api/events/redirect", { review_id: "missing" })
+    yield* check("POST", "/api/events/redirect", 204, "/api/events/redirect", { screen: "inbox" })
+    expect(yield* next).toStrictEqual({ kind: "redirect", target: { screen: "inbox" } })
+
+    const details = Schema.decodeUnknownSync(DecisionDetail)(yield* json(yield* check(
+      "GET", "/api/decisions/{decisionId}", 200, `/api/decisions/${decision.id}`,
+    )))
+    expect(details.decision).toStrictEqual(decision)
+    yield* check("GET", "/api/decisions/{decisionId}", 404, "/api/decisions/missing")
+    const search = Schema.decodeUnknownSync(DecisionResults)(yield* json(yield* check("GET", "/api/decisions", 200)))
+    expect(search.decisions).toContainEqual(expect.objectContaining({ id: decision.id }))
+    yield* check("GET", "/api/decisions", 400, "/api/decisions?outcome=approved")
+
+    const sessionId = "isolated-session"
+    const isolatedReview = yield* saveReview(form({ ...textItem, sessionId }))
+    yield* check("POST", "/api/sessions", 400, "/api/sessions", { id: "" })
+    expect(yield* json(yield* check("POST", "/api/sessions", 200, "/api/sessions", { id: sessionId }))).toStrictEqual({ id: sessionId })
+    expect(yield* json(yield* check("GET", "/api/sessions/{sessionId}", 200, `/api/sessions/${sessionId}`))).toStrictEqual({ id: sessionId })
+    yield* check("GET", "/api/sessions/{sessionId}", 404, "/api/sessions/missing")
+    const list = (id: string) => check("GET", "/api/sessions/{sessionId}/reviews", 200, `/api/sessions/${id}/reviews`).pipe(
+      Effect.flatMap(json), Effect.map(Schema.decodeUnknownSync(SessionReviews)),
+    )
+    expect(yield* list(sessionId)).toStrictEqual({ reviews: [{ id: isolatedReview, status: "waiting-user" }] })
+    expect((yield* list(textItem.sessionId)).reviews.map(({ id }) => id)).toContain(commentId)
+    expect(yield* list("missing")).toStrictEqual({ reviews: [] })
+
+    const task = Schema.decodeUnknownSync(WorkingTask)(yield* json(yield* check("POST", "/api/tasks", 200, "/api/tasks", { reviewId })))
+    yield* check("POST", "/api/tasks", 404, "/api/tasks", { reviewId: "missing" })
+    const readTask = "/api/tasks/{taskId}"
+    expect(Schema.decodeUnknownSync(Task)(yield* json(yield* check("GET", readTask, 200, `/api/tasks/${task.taskId}`)))).toStrictEqual(task)
+    yield* check("GET", readTask, 404, "/api/tasks/missing")
+    const cancel = `${readTask}/cancel`
+    const cancelPath = `/api/tasks/${task.taskId}/cancel`
+    expect(Schema.decodeUnknownSync(ClosedTask)(yield* json(yield* check("POST", cancel, 200, cancelPath))).status).toBe("cancelled")
+    yield* check("POST", cancel, 409, cancelPath)
+    yield* check("POST", cancel, 404, "/api/tasks/missing/cancel")
+    proveCoverage()
+  })).pipe(Effect.provide(BunFileSystem.layer)))

@@ -195,8 +195,7 @@
     "reviewId": "R-1",
     "round": 1,
     "warnings": ["320-nak jelölve, 400 képpontnak mérve"],
-    "earlierDecisions": [],
-    "delivery": "window"
+    "earlierDecisions": []
   },
   "roundResult": {
     "reviewId": "R-1",
@@ -216,8 +215,7 @@
         "note": "Widen the gap, then it is ready.",
         "at": "2026-01-03T09:00:00.000Z"
       }
-    ],
-    "delivery": "notification"
+    ]
   },
   "variantsUpload": {
     "sessionId": "s-w27",

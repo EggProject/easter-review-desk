@@ -18,7 +18,6 @@ import { saveMarkHandler } from "../../src/http/marks/save.ts"
 import { reviewSnapshotHandler } from "../../src/http/queries/review.ts"
 import { tasksRoutes } from "../../src/http/tasks/handlers.ts"
 import type { ImageService } from "../../src/media/images/service.ts"
-import type { IntakeDelivery } from "../../src/reviews/intake/delivery.ts"
 import type { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import type { MediaFinalizer } from "../../src/storage/media.ts"
 import { migrate } from "../../src/storage/migrator.ts"
@@ -53,7 +52,7 @@ const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
   if (fixtureId !== undefined) yield* sql`INSERT OR IGNORE INTO review_identity (id) VALUES (${fixtureId})`
 
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const clock = yield* TestClock.make()
   const web = yield* Effect.acquireRelease(

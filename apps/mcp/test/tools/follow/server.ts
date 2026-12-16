@@ -21,7 +21,6 @@ import { reviewSnapshotHandler } from "../../../../server/src/http/queries/revie
 import { queryHandlers } from "../../../../server/src/http/queries/search-and-list.ts"
 import { tasksRoutes } from "../../../../server/src/http/tasks/handlers.ts"
 import type { ImageService } from "../../../../server/src/media/images/service.ts"
-import type { IntakeDelivery } from "../../../../server/src/reviews/intake/delivery.ts"
 import type { IntakeFolder } from "../../../../server/src/reviews/intake/save.ts"
 import type { MediaFinalizer } from "../../../../server/src/storage/media.ts"
 import { migrate } from "../../../../server/src/storage/migrator.ts"
@@ -50,7 +49,7 @@ const serve = Effect.fnUntraced(function* (folder: string, ids: readonly string[
   for (const id of ids) yield* sql`INSERT INTO review_identity (id) VALUES (${id})`
 
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | IntakeDelivery | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const clock = yield* TestClock.make()
   const routes = Layer.mergeAll(tasksRoutes, deskRoutes(api).pipe(

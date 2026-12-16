@@ -57,7 +57,7 @@ it.effect("stores distinct multipart items for the same issue and page and reads
       const meta = { ...item, markers: [marker] } satisfies UploadMeta
       const { reviewId, ...answer } = yield* upload(uploadAt, file === undefined ? form(meta) : form(meta, file), meta.kind)
       expect(reviewId, meta.kind).not.toBe("")
-      expect(answer, meta.kind).toStrictEqual({ round: 1, warnings: [], earlierDecisions: [], delivery: "window" })
+      expect(answer, meta.kind).toStrictEqual({ round: 1, warnings: [], earlierDecisions: [] })
       const state = yield* readState(reviewId)
       expect(state, meta.kind).toMatchObject(meta)
       expect(state.rounds, meta.kind).toHaveLength(1)
