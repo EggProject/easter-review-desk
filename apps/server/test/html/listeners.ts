@@ -17,4 +17,4 @@ export const withHtmlListeners = <A, E, R>(
     ),
   ).pipe(Effect.provide(intakeServer)))
 
-const htmlListener = BunHttpServer.layer({ hostname: "127.0.0.1", port: 0 })
+const htmlListener = BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })

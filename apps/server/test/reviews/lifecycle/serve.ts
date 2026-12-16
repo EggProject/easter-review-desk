@@ -18,7 +18,7 @@ const waiting = HttpRouter.add("GET", "/fixture/waiting", readWaiting.pipe(Effec
 const server = HttpRouter.serve(Layer.mergeAll(lifecycleRoutes, state, waiting), {
   disableListenLog: true,
   disableLogger: true,
-}).pipe(Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0 })))
+}).pipe(Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })))
 
 BunRuntime.runMain(Effect.scoped(Effect.gen(function* () {
   const folder = yield* tempFolder

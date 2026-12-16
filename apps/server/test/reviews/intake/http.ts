@@ -74,4 +74,5 @@ export const intakeServer = HttpRouter.serve(routes, {
   hostname: "127.0.0.1",
   port: 0,
   maxRequestBodySize: raisedBodyLimit,
+  gracefulShutdownTimeout: 0,
 })))

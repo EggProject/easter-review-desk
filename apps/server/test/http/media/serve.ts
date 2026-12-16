@@ -11,7 +11,7 @@ const program = Effect.scoped(Effect.gen(function* () {
   const fixture = yield* makeFixtures(folder)
   const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(mediaHandlers(folder)))
   const server = HttpRouter.serve(routes, { disableLogger: true, disableListenLog: true }).pipe(
-    Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0 })),
+    Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })),
     Layer.provideMerge(BunFileSystem.layer),
   )
   const context = yield* Layer.build(server)

@@ -58,7 +58,7 @@ const server = Bun.serve({
 })
 
 const stop = async () => {
-  await server.stop()
+  await server.stop(true)
   await runtime.dispose()
   await rm(folder, { recursive: true, force: true })
   process.exit(0)

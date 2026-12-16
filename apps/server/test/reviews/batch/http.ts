@@ -70,4 +70,4 @@ export const webBatch = Effect.fnUntraced(function* (folder: string) {
 export const batchServer = (folder: string) => HttpRouter.serve(routes(folder), {
   disableListenLog: true,
   disableLogger: true,
-}).pipe(Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0 })))
+}).pipe(Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })))

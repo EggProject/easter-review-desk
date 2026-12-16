@@ -75,14 +75,17 @@ it.live("opens once for simultaneous calls, leaves a live window alone, and reop
       finish.resolve(undefined)
       try {
         await reopen
-        await server.stop()
         await expect.poll(() => {
           const release = claimProfile(profile)
           release?.()
           return Boolean(release)
         }).toBe(true)
       } finally {
-        await rm(profile, { recursive: true, force: true })
+        try {
+          await server.stop(true)
+        } finally {
+          await rm(profile, { recursive: true, force: true })
+        }
       }
     }
   }))
