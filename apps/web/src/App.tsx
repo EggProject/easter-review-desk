@@ -1,4 +1,4 @@
-import { lazy, startTransition, Suspense, useState } from "react"
+import { useState } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppProviders } from "@/components/app-providers"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -12,9 +12,8 @@ import { DeskProvider, useDesk } from "@/lib/desk-context"
 import type { Screen } from "@/lib/types"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
+import { ReviewScreen } from "@/screens/review"
 import { SubmissionsScreen } from "@/screens/submissions"
-
-const ReviewScreen = lazy(() => import("@/screens/review").then(({ ReviewScreen }) => ({ default: ReviewScreen })))
 
 function AppShell() {
   const { state } = useDesk()
@@ -24,9 +23,7 @@ function AppShell() {
 
   function openArchivedReview(reviewId: string, decisionId: string) {
     const target: Screen = { name: "review", reviewId }
-    openScreen(target, () => {
-      startTransition(() => { setArchived({ screen: target, decisionId }) })
-    })
+    openScreen(target, () => { setArchived({ screen: target, decisionId }) })
   }
 
   // The archive applies to this opening, even when the same item is later opened as current.
@@ -42,7 +39,6 @@ function AppShell() {
     )
   if (state.screen.name === "decisions") screen = <DecisionsScreen onOpenReview={openArchivedReview} />
   if (state.screen.name === "submissions") screen = <SubmissionsScreen />
-  screen = <Suspense fallback={null}>{screen}</Suspense>
   return (
     <SidebarProvider>
       <AppSidebar />

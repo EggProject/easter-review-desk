@@ -186,7 +186,7 @@ async function variantsItem(options: {
   }
 }
 
-export async function videoItem(options: {
+async function videoItem(options: {
   readonly title: string
   readonly question: string
 }): Promise<FixtureItem> {
@@ -231,7 +231,7 @@ export async function batchItem(options: {
   }
 }
 
-export function htmlItem(options: {
+function htmlItem(options: {
   readonly title: string
   readonly question: string
   readonly reviewId?: string

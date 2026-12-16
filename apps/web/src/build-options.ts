@@ -9,6 +9,9 @@ export const webBuild = {
           { name: "effect", test: /[\\/]node_modules[\\/]effect[\\/]/ },
           { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
           { name: "videojs", test: /[\\/]node_modules[\\/]@videojs[\\/]/, entriesAware: true },
+          { name: "base-ui", test: /[\\/]node_modules[\\/]@base-ui[\\/]/ },
+          // Base UI calls this shim before the application entry initializes.
+          { name: "use-sync-external-store", test: /[\\/]node_modules[\\/]use-sync-external-store[\\/]/ },
         ],
       },
     },

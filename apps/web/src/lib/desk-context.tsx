@@ -1,4 +1,4 @@
-import { createContext, startTransition, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { Comment } from "@easter-review-desk-mcp/contract/domain/review"
@@ -42,9 +42,7 @@ export function DeskProvider({ children, initialState }: { children: ReactNode; 
     })
   }, [])
   function openScreen(screen: Screen, onOpen?: () => void) {
-    const navigate = () => { setState((current) => current && { ...current, screen }) }
-    if (screen.name === "review") startTransition(navigate)
-    else navigate()
+    setState((current) => current && { ...current, screen })
     onOpen?.()
   }
   function answerRedirect() {

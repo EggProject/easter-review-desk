@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test"
 import { decodeSavedDecision, readDeskReviews, sha256, uploadReview } from "./api.ts"
 import { deskTest } from "./harness.ts"
-import { batchItem, htmlItem, nineKindFixtures, textItem, videoItem, type FixtureItem } from "./fixtures.ts"
+import { batchItem, nineKindFixtures, type FixtureItem } from "./fixtures.ts"
 import {
   expectCleanViewer,
   expectFrameReady,
@@ -119,89 +119,6 @@ async function expectFixtureViewer(page: Page, name: string, title: string, item
   }
 }
 
-async function holdChunk(page: Page, path: RegExp) {
-  const pending = Promise.withResolvers<string>()
-  const released = Promise.withResolvers<undefined>()
-  await page.route(path, async (route) => {
-    pending.resolve(route.request().url())
-    await released.promise
-    await route.continue()
-  }, { times: 1 })
-  return { pending: pending.promise, release: () => { released.resolve(undefined) } }
-}
-
-async function waitForRenderedFrame(page: Page) {
-  await page.evaluate(() => new Promise<void>((resolve) => {
-    requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
-  }))
-}
-
-test("keeps the inbox visible while the first review chunk loads", async ({ deskUrl, page }) => {
-  const item = htmlItem({ title: "Rendelések ellenőrzése", question: "Működik az új gomb?" })
-  const { reviewId } = await uploadReview(deskUrl, item.meta, item.files, "2026-12-11T19:00:00.000Z")
-  await openDeskPage(page, `${deskUrl}/`)
-  await waitForInboxRows(page, [reviewId])
-  const chunk = await holdChunk(page, /\/assets\/review-[\w-]+\.js$/u)
-  try {
-    await openReviewFromInbox(page, reviewId)
-    await chunk.pending
-    await waitForRenderedFrame(page)
-    await expect(page.locator(`#inbox-row-${reviewId}`)).toBeVisible()
-    await expectScreen(page, "Várakozók")
-  } finally {
-    chunk.release()
-  }
-  await expectScreen(page, item.meta.title)
-  await expectFixtureViewer(page, "html", item.meta.title, item)
-})
-
-test("keeps the previous review visible while the first video chunk loads", async ({ browser, deskUrl, page }) => {
-  const text = textItem({ title: "Szállítási tájékoztató", question: "Egyértelmű a szöveg?" })
-  const video = await videoItem({ title: "Betöltés felvétele", question: "Megfelelő a betöltés?" })
-  const { reviewId } = await uploadReview(deskUrl, text.meta, text.files, "2026-12-11T19:00:00.000Z")
-  await uploadReview(deskUrl, video.meta, video.files, "2026-12-11T19:01:00.000Z")
-
-  async function openWithVideoHeld(target: Page) {
-    await openDeskPage(target, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
-    await expect(target.getByTestId("text-columns")).toBeVisible()
-    return holdChunk(target, /\/assets\/review-video-[\w-]+\.js$/u)
-  }
-
-  const chunk = await openWithVideoHeld(page)
-  try {
-    await page.getByRole("button", { name: "Következő váró", exact: true }).click()
-    await chunk.pending
-    await waitForRenderedFrame(page)
-    await expect(page.getByTestId("text-columns")).toBeVisible()
-    await expectScreen(page, text.meta.title)
-  } finally {
-    chunk.release()
-  }
-  await expectScreen(page, video.meta.title)
-  await expectFixtureViewer(page, "video", video.meta.title, video)
-
-  const other = await browser.newPage()
-  try {
-    const abandoned = await openWithVideoHeld(other)
-    try {
-      await other.getByRole("button", { name: "Következő váró", exact: true }).click()
-      const url = await abandoned.pending
-      await clickMenuLabel(other, "Várakozók")
-      await expectScreen(other, "Várakozók")
-      abandoned.release()
-      await other.evaluate(async (moduleUrl) => { await import(moduleUrl) }, url)
-      await waitForRenderedFrame(other)
-      await expect(other.locator(`#inbox-row-${reviewId}`)).toBeVisible()
-      await expect(other.locator('[data-slot="media-player"]')).toHaveCount(0)
-      await expectScreen(other, "Várakozók")
-    } finally {
-      abandoned.release()
-    }
-  } finally {
-    await other.close()
-  }
-})
-
 test("opens all nine saved fixtures from the waiting queue and direct addresses with their own viewers", async ({
   deskUrl,
   page,
@@ -228,6 +145,7 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
   await openDeskPage(page, `${deskUrl}/`)
   await expectScreen(page, "Várakozók")
   await waitForInboxRows(page, ids)
+  expect(await page.pageErrors({ filter: "since-navigation" })).toEqual([])
 
   for (const entry of uploaded) {
     await openReviewFromInbox(page, entry.id)
@@ -241,6 +159,7 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
     await page.goto(`${deskUrl}/?review=${encodeURIComponent(entry.id)}`)
     await expectScreen(page, entry.title)
     await expectFixtureViewer(page, entry.name, entry.title, entry.item)
+    expect(await page.pageErrors({ filter: "since-navigation" }), entry.name).toEqual([])
     await clickMenuLabel(page, "Várakozók")
     await expectScreen(page, "Várakozók")
     await waitForInboxRows(page, ids)
