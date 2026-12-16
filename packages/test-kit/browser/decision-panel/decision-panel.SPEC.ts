@@ -714,6 +714,19 @@ test("shows the five fact rows from the controlled clock in separate label and v
     "kosár",
   ])
   await expect(facts.locator("dd").nth(4)).toHaveText("25 perce")
+
+  await page.route("**/api/events", async (route) => {
+    const response = await route.fetch()
+    await expect(response).toBeOK()
+    const event = await response.text()
+    const title = '"title":"Termékkártya és terméklista"'
+    expect(event).toContain(title)
+    await route.fulfill({ contentType: "text/event-stream", body: event.replace(title, '"title":""') })
+  })
+  await page.reload()
+  await page.getByRole("tab", { name: "Adatok" }).click()
+  await expect(facts.locator("dd").nth(0)).toBeVisible()
+  expect(await facts.locator("dd").nth(0).textContent()).toBe("SHOP-101")
 })
 
 test("hides the whole tags row for an item saved with an empty tag list and shows one row on the control item", async ({ page }) => {

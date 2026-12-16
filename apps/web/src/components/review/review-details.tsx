@@ -234,7 +234,7 @@ export function ReviewFacts({ review }: { review: Review }) {
     <dl className="flex flex-col gap-3">
       <Fact label="Issue">
         {review.issueKey}
-        {issue && ` · ${issue.title}`}
+        {issue?.title && ` · ${issue.title}`}
       </Fact>
       <Fact label="Session">{review.sessionId}</Fact>
       <Fact label="Oldal">{review.page}</Fact>

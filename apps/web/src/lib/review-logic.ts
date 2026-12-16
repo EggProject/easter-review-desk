@@ -112,7 +112,7 @@ function reviewGroup(
     case "issue": {
       const key = review.issueKey
       const issue = state.issues.find((issue) => issue.key === key)
-      return { key, label: issue ? `${issue.key} ${issue.title}` : key }
+      return { key, label: issue?.title ? `${key} ${issue.title}` : key }
     }
     case "session": {
       const key = review.sessionId

@@ -237,6 +237,21 @@ test("orders only the waiting-user rows by issue, oldest first, with matching si
   await expectPreview(page, "r-checkout1")
   await expectRow(page, "r-checkout1")
   await capture(page, "inbox-groups.png")
+
+  const label = sidebarIssueButton(page, "SHOP-101").locator("span")
+  expect(await label.textContent()).toBe("SHOP-101 Termékkártya és terméklista")
+  await page.route("**/api/events", async (route) => {
+    const response = await route.fetch()
+    await expect(response).toBeOK()
+    const event = await response.text()
+    const title = '"title": "Termékkártya és terméklista"'
+    expect(event).toContain(title)
+    await route.fulfill({ contentType: "text/event-stream", body: event.replace(title, '"title": ""') })
+  })
+  await page.reload()
+  await expect(label).toBeVisible()
+  expect(await label.textContent()).toBe("SHOP-101")
+  expect(await page.getByRole("heading", { name: "SHOP-101 (1)", exact: true }).textContent()).toBe("SHOP-101 (1)")
 })
 
 test("groups the same identifiers by issue, session and kind and orders by oldest or newest", async ({

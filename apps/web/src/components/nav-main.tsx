@@ -94,7 +94,7 @@ export function NavIssues() {
                 }}
               >
                 <span className="truncate">
-                  {issue.key} {issue.title}
+                  {issue.title ? `${issue.key} ${issue.title}` : issue.key}
                 </span>
               </SidebarMenuButton>
               <SidebarMenuBadge>
