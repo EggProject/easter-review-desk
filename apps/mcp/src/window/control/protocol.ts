@@ -9,8 +9,10 @@ export const WindowOptions = Schema.Struct({
 })
 export type WindowOptions = typeof WindowOptions.Type
 
+export const contactName = "desk-window.socket"
+
 export const WindowReply = Schema.Union([
-  Schema.Literals(["opened", "focused", "busy", "closed"]),
+  Schema.Literals(["opened", "focused", "busy", "reserved", "closed"]),
   ToolError,
 ])
 

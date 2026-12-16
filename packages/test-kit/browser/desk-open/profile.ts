@@ -1,7 +1,13 @@
+import { execFile } from "node:child_process"
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 import { chromium, expect, type Browser } from "@playwright/test"
+
+const probe = fileURLToPath(new URL("../../../../apps/mcp/test/tools/desk-open/probe-profile.ts", import.meta.url))
+const run = promisify(execFile)
 
 export async function chromeWrapper(profile: string) {
   const executable = join(profile, "chrome")
@@ -18,8 +24,11 @@ async function browserFromProfile(profile: string) {
   return chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 2000 })
 }
 
-export function ownerPresent(profile: string) {
-  return access(join(profile, "desk-window.socket")).then(() => true, () => false)
+export async function ownerPresent(profile: string) {
+  const { stdout } = await run("bun", [probe, profile])
+  if (stdout === "free\n") return false
+  if (stdout === "held\n") return true
+  throw new Error("Unexpected profile probe result")
 }
 
 export async function withProfile(run: (profile: string, connect: () => Promise<Browser>) => Promise<void>) {
@@ -33,13 +42,13 @@ export async function withProfile(run: (profile: string, connect: () => Promise<
   } finally {
     try {
       const portPublished = await access(join(profile, "DevToolsActivePort")).then(() => true, () => false)
-      if (await ownerPresent(profile) || portPublished) {
+      if (portPublished) {
         const remaining = browser?.isConnected() ? browser : await browserFromProfile(profile)
         const session = await remaining.newBrowserCDPSession()
         await session.send("Browser.close")
         await remaining.close()
-        await expect.poll(() => ownerPresent(profile)).toBe(false)
       }
+      await expect.poll(() => ownerPresent(profile)).toBe(false)
     } finally {
       await rm(profile, { recursive: true, force: true })
     }

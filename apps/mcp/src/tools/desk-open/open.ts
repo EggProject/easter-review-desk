@@ -10,6 +10,9 @@ export const redirectPath = endpoint.path
 export async function deskOpen(
   options: WindowOptions, input: DeskOpenInput, request: ServerRequest, open = openDeskWindow,
 ) {
+  if (!/^https?:\/\/[^/?#\\\s][^\\\s]*$/i.test(options.address) || !URL.canParse(options.address)) {
+    return windowError("ServerAddressInvalid: A szerver címe érvénytelen.")
+  }
   const address = new URL("/", options.address)
   if ("review_id" in input) address.searchParams.set("review", input.review_id)
   else address.searchParams.set("screen", input.screen)

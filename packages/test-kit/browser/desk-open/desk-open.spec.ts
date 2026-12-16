@@ -125,13 +125,15 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
   })
 })
 
-test("reports the exact missing-Chrome error over stdio and opens zero windows", async ({ deskUrl }) => {
+test("reports the exact missing-Chrome error to two simultaneous stdio clients and opens zero windows", async ({ deskUrl }) => {
   await withProfile(async (profile) => {
     const executable = join(profile, "missing-chrome")
     const input = { screen: "inbox" }
-    expect(await callDesk(deskUrl, profile, executable, "missing", input)).toEqual({
+    const missing = {
       isError: true, content: [{ type: "text", text: "Hiba: a Review Desk felülete Chrome-ot kíván" }],
-    })
+    }
+    expect(await Promise.all(["first", "second"].map((session) => callDesk(deskUrl, profile, executable, session, input))))
+      .toEqual([missing, missing])
     expect(await ownerPresent(profile)).toBe(false)
     await expect(access(join(profile, "DevToolsActivePort"))).rejects.toMatchObject({ code: "ENOENT" })
   })

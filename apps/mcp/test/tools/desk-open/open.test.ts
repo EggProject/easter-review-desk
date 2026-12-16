@@ -8,6 +8,15 @@ const options = { address: "https://desk.example/", profile: "/unused/profile", 
 const acknowledged = { content: [{ type: "text", text: "Megnyitva." }] }
 const noRedirect = () => Promise.reject(new Error("Unexpected redirect"))
 
+it.live.each(["not a URL", "https://[", "ftp://desk.example", "https:///desk.example"])(
+  "returns ServerAddressInvalid before opening or redirecting for %s", (address) =>
+    Effect.promise(async () => {
+      const result = await deskOpen({ ...options, address }, { screen: "inbox" }, noRedirect,
+        () => { throw new Error("Unexpected window launch") })
+      expect(result).toEqual(windowError("ServerAddressInvalid: A szerver címe érvénytelen."))
+    }),
+)
+
 it.live("opens an encoded review URL directly and acknowledges without publishing a redirect", () =>
   Effect.promise(async () => {
     const result = await deskOpen(options, { review_id: "r /?#&á" }, noRedirect, (launch) => {
