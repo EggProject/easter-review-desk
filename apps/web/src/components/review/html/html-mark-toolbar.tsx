@@ -33,21 +33,19 @@ export function HtmlMarkToolbar({
 
   return (
     <>
-      <div className="@container">
-        <div className="flex flex-wrap items-center gap-3 @2xl:flex-nowrap">
-          <HtmlWidthToggle widths={marks.widths} width={marks.width} onChange={marks.changeWidth}
-            disabled={marks.draft !== undefined} />
-          <Field orientation="horizontal" className="w-auto" data-disabled={!controls.canToggleVisible || undefined}>
-            <Switch id={switchId} checked={marks.visible} onCheckedChange={marks.setVisible}
-              disabled={!controls.canToggleVisible} />
-            <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
-          </Field>
-          <Toggle ref={toggleRef} variant="outline" pressed={picking} disabled={!controls.canDraw}
-            onPressedChange={onDrawingChange}>
-            Jelölés rajzolása
-          </Toggle>
-          {children}
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <HtmlWidthToggle widths={marks.widths} width={marks.width} onChange={marks.changeWidth}
+          disabled={marks.draft !== undefined} />
+        <Field orientation="horizontal" className="w-auto">
+          <Switch id={switchId} checked={marks.visible} onCheckedChange={marks.setVisible}
+            disabled={!controls.canToggleVisible} />
+          <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
+        </Field>
+        <Toggle ref={toggleRef} variant="outline" pressed={picking} disabled={!controls.canDraw}
+          onPressedChange={onDrawingChange}>
+          Jelölés rajzolása
+        </Toggle>
+        {children}
       </div>
       {bridge === "missing" && (
         <Alert>

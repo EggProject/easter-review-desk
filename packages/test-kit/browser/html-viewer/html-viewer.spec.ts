@@ -455,10 +455,13 @@ test("controls both old and new live HTML panes with one width selector and pres
   expect(sideBox.x + sideBox.width, "side-by-side button comes first").toBeLessThanOrEqual(stackBox.x)
   const widthBox = await requireBox(widthGroups, "width group")
   const layoutBox = await requireBox(layoutGroup, "layout group")
-  expect(
-    widthBox.x + widthBox.width,
-    "width selector appears before layout toggle"
-  ).toBeLessThanOrEqual(layoutBox.x)
+  const widthBottom = widthBox.y + widthBox.height
+  const sameRow = layoutBox.y < widthBottom && widthBox.y < layoutBox.y + layoutBox.height
+  if (sameRow) {
+    expect(widthBox.x + widthBox.width, "width selector is left of layout toggle").toBeLessThanOrEqual(layoutBox.x)
+  } else {
+    expect(widthBottom, "width selector is above layout toggle").toBeLessThanOrEqual(layoutBox.y)
+  }
   for (const [paneSelector, iframe] of [
     ['[data-html-pane="a"]', oldIframe],
     ['[data-html-pane="b"]', newIframe],
