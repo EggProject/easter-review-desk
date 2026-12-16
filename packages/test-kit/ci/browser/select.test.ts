@@ -5,6 +5,7 @@ import { browserSuites } from "./suites.ts"
 
 const planner = join(workspaceRoot, ".github/scripts/affected/browser-plan.ts")
 const suiteRoot = "packages/test-kit/browser"
+const media = "packages/test-kit/fixtures/prototype/media"
 const all = browserSuites()
 
 function plan(root: string, base: string, head: string) {
@@ -26,6 +27,9 @@ const cases = [
     "chrome-driver", "ci-browser-smoke", "html-capture-errors", "html-mark-capture", "html-variants",
   ] },
   { path: "docs/prototype/src/components/app-sidebar.tsx", expected: ["app-shell"] },
+  { path: "apps/web/components.json", expected: ["app-shell"] },
+  { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
+  { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
     "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture",
@@ -80,8 +84,16 @@ const cases = [
   { path: "apps/server/test/submissions/cart.ts", expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
-  { path: "packages/test-kit/fixtures/prototype/media/picture-55.png", expected: [
-    "batch-editor", "batch-results", "chrome-app-launch", "image-pair", "image-variants", "inbox",
+  ...[15, 16].map((number) => ({
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "chrome-app-launch", "image-pair"],
+  })),
+  ...[24, 25, 26].map((number) => ({
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "chrome-app-launch"],
+  })),
+  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "chrome-app-launch"] },
+  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results"] },
+  { path: `${media}/recording.mp4`, expected: ["app-routes", "server-mark-reload", "video-marks"] },
+  { path: `${media}/picture-55.png`, expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },

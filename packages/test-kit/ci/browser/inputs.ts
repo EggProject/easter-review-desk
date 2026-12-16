@@ -1,6 +1,8 @@
 import { globSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
+import { fixtureAssets } from "./fixture-assets.ts"
 
 const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 
@@ -29,6 +31,86 @@ function modulePath(file: string, name: string): string | undefined {
 
 const references = new Map<string, ReadonlySet<string>>()
 
+function runtimePaths(file: string, syntax: ts.SourceFile): string[] {
+  const bindings = new Map<string, ts.Expression>()
+  const reads: ts.Expression[] = []
+  const calls: ts.CallExpression[] = []
+  function visit(node: ts.Node): void {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer !== undefined) {
+      bindings.set(node.name.text, node.initializer)
+    }
+    if (ts.isCallExpression(node)) {
+      if (ts.isIdentifier(node.expression)) calls.push(node)
+      if (/^(readFile(?:Sync)?|Bun\.file)$/.test(node.expression.getText(syntax))) {
+        const path = node.arguments[0]
+        if (path !== undefined) reads.push(path)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(syntax)
+
+  function evaluate(
+    node: ts.Expression,
+    seen: ReadonlySet<ts.Node>,
+    locals: ReadonlyMap<string, string | URL> = new Map()
+  ): string | URL | undefined {
+    if (seen.has(node)) return undefined
+    const visited = new Set([...seen, node])
+    if (ts.isStringLiteralLike(node)) return node.text
+    if (node.getText(syntax) === "import.meta.url") return pathToFileURL(join(workspaceRoot, file))
+    if (node.getText(syntax) === "import.meta.dirname") return dirname(join(workspaceRoot, file))
+    if (ts.isIdentifier(node)) {
+      const local = locals.get(node.text)
+      if (local !== undefined) return local
+      const value = bindings.get(node.text)
+      return value === undefined ? undefined : evaluate(value, visited, locals)
+    }
+    if (ts.isTemplateExpression(node)) {
+      let value = node.head.text
+      for (const span of node.templateSpans) {
+        const part = evaluate(span.expression, visited, locals)
+        if (typeof part !== "string") return undefined
+        value += part + span.literal.text
+      }
+      return value
+    }
+    if (ts.isNewExpression(node) && node.expression.getText(syntax) === "URL") {
+      const [path, base] = (node.arguments ?? []).map((arg) => evaluate(arg, visited, locals))
+      return typeof path === "string" && base instanceof URL ? new URL(path, base) : undefined
+    }
+    if (!ts.isCallExpression(node)) return undefined
+    const args = node.arguments.map((arg) => evaluate(arg, visited, locals))
+    const name = node.expression.getText(syntax)
+    const [first] = args
+    if (name === "fileURLToPath" && first instanceof URL && first.protocol === "file:") return fileURLToPath(first)
+    if ((name === "join" || name === "resolve") && args.every((arg) => typeof arg === "string")) {
+      return (name === "join" ? join : resolve)(...args)
+    }
+    if (name === "Bun.file") return first
+    return undefined
+  }
+
+  const paths: string[] = []
+  for (const call of calls) {
+    const fn = bindings.get(call.expression.getText(syntax))
+    if (fn === undefined || !ts.isArrowFunction(fn) || !ts.isCallExpression(fn.body)
+      || fn.body.expression.getText(syntax) !== "Bun.file") continue
+    const [parameter] = fn.parameters
+    const [argument] = call.arguments
+    if (parameter === undefined || !ts.isIdentifier(parameter.name) || argument === undefined) continue
+    const value = evaluate(argument, new Set())
+    if (value === undefined) continue
+    const path = evaluate(fn.body, new Set(), new Map([[parameter.name.text, value]]))
+    if (path instanceof URL && path.protocol === "file:") paths.push(relative(workspaceRoot, fileURLToPath(path)))
+  }
+  return reads.flatMap((read) => {
+    const value = evaluate(read, new Set())
+    if (value instanceof URL) return value.protocol === "file:" ? [relative(workspaceRoot, fileURLToPath(value))] : []
+    return value === undefined ? [] : [relative(workspaceRoot, resolve(workspaceRoot, value))]
+  }).concat(paths)
+}
+
 function referencesOf(file: string): ReadonlySet<string> {
   const cached = references.get(file)
   if (cached !== undefined) return cached
@@ -54,12 +136,16 @@ function referencesOf(file: string): ReadonlySet<string> {
         paths.add(path)
       } else if (path.startsWith(".") || /\.(html|css|jsx|tsx?|js|json)$/.test(path)) {
         const target = relative(workspaceRoot, resolve(workspaceRoot, dirname(file), path))
-        paths.add(target === web && text.includes('"run", "build"') ? `${web}/dist` : target)
+        if (!target.startsWith("docs/evidence/")) {
+          paths.add(target === web && text.includes('"run", "build"') ? `${web}/dist` : target)
+        }
       }
     }
     ts.forEachChild(node, visit)
   }
-  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest))
+  const syntax = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
+  visit(syntax)
+  for (const path of runtimePaths(file, syntax)) paths.add(path)
   references.set(file, paths)
   return paths
 }
@@ -81,7 +167,7 @@ function dependencies(entries: readonly string[]): Set<string> {
       for (const file of globSync(`${extension}/{entrypoints,assets,public}/**/*`, { cwd: workspaceRoot })) pending.add(file)
       for (const entry of ["wxt.config.ts", "tsconfig.json", "package.json"]) pending.add(`${extension}/${entry}`)
     }
-    if (path.startsWith("../") || path.startsWith("docs/evidence/") || path.includes("/.output/") || path.includes("/dist/")) continue
+    if (path.startsWith("../") || path.includes("/.output/") || path.includes("/dist/")) continue
     if (!statSync(join(workspaceRoot, path), { throwIfNoEntry: false })?.isFile()) continue
     inputs.add(path)
     if (source.test(path)) for (const dependency of referencesOf(path)) pending.add(dependency)
@@ -93,6 +179,37 @@ export function importedInputs(suite: string): string[] {
   const own = `${kit}browser/${suite}/`
   const tests = globSync(`${own}**/*`, { cwd: workspaceRoot })
     .filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/i.test(file))
-  return [...dependencies(tests)].filter((path) => !path.startsWith(own)).map((path) =>
+  const inputs = dependencies(tests)
+  // The shared upload module also exposes text-only builders that never read the video.
+  if (inputs.has(`${kit}browser/app-routes/fixtures.ts`)
+    && !tests.some((file) => /\bnineKindFixtures\(/.test(readFileSync(join(workspaceRoot, file), "utf8")))) {
+    inputs.delete(`${kit}fixtures/prototype/media/recording.mp4`)
+  }
+  for (const asset of fixtureAssets(suite)) inputs.add(asset)
+  if (inputs.has(`${own}provenance.ts`)) {
+    // The provenance check compares copies of the components reachable from the web entry point.
+    for (const path of dependencies([`${web}/src/main.tsx`])) {
+      if (path.startsWith(`${web}/src/components/ui/`) || path === `${web}/src/hooks/use-mobile.ts`) {
+        inputs.add(path.replace(web, "docs/prototype"))
+      }
+    }
+    inputs.add("docs/prototype/src/App.tsx")
+    inputs.add("docs/prototype/src/components/app-sidebar.tsx")
+    for (const name of ["compare-slider", "media-player"]) {
+      inputs.add(`docs/prototype/src/components/ui/${name}.tsx`)
+    }
+  }
+  if (inputs.has(`${own}source.spec.ts`) && suite === "live-page-marks") {
+    for (const name of ["button", "field", "label", "scroll-area", "separator", "textarea", "toggle"]) {
+      inputs.add(`${web}/src/components/ui/${name}.tsx`)
+    }
+  }
+  for (const project of ["apps/server", "apps/mcp"]) {
+    if ([...inputs].some((file) => file.startsWith(`${project}/`))) inputs.add(`${project}/package.json`)
+  }
+  inputs.add("bun.lock")
+  inputs.add("package.json")
+  if (inputs.has(`${web}/package.json`) || inputs.has(`${extension}/package.json`)) inputs.add("tsconfig.base.json")
+  return [...inputs].filter((path) => !path.startsWith(own)).map((path) =>
     path.startsWith(kit) ? path.slice(kit.length) : `$TURBO_ROOT$/${path}`).sort()
 }

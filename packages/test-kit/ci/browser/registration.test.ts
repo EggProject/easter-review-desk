@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs"
-import { matchesGlob } from "node:path"
+import { globSync, readFileSync, statSync } from "node:fs"
+import { join, matchesGlob } from "node:path"
+import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
@@ -8,6 +9,19 @@ import { browserSuites } from "./suites.ts"
 
 const config = new URL("../../../../turbo.json", import.meta.url)
 const manifest = new URL("../../package.json", import.meta.url)
+const root = fileURLToPath(new URL("../../../../", import.meta.url))
+const kit = fileURLToPath(new URL("../../", import.meta.url))
+const rootPrefix = "$TURBO_ROOT$/"
+
+function sharedInputs(suite: string): string[] {
+  return [
+    `browser/${suite}/**`,
+    `goldens/${suite}/**`,
+    "playwright.config.ts",
+    "$TURBO_ROOT$/scripts/browser/**",
+    "$TURBO_ROOT$/.github/workflows/ci.yml",
+  ]
+}
 
 function browserEntries(text: string, key: string, prefix: string): readonly (readonly [string, string])[] {
   const source = ts.parseJsonText(key, text)
@@ -39,13 +53,7 @@ function verify(tasks: string, scripts: string): void {
     const task = registrations.find(([name]) => name === suite)?.[1]
     const script = commands.find(([name]) => name === suite)?.[1]
     const definition: unknown = JSON.parse(task ?? "null")
-    const inputs: unknown = expect.arrayContaining([
-      `browser/${suite}/**`,
-      `goldens/${suite}/**`,
-      "playwright.config.ts",
-      "$TURBO_ROOT$/scripts/browser/**",
-      "$TURBO_ROOT$/.github/workflows/ci.yml",
-    ])
+    const inputs: unknown = expect.arrayContaining(sharedInputs(suite))
     expect(definition).toMatchObject({ cache: false, inputs })
     expect(script).toBe(JSON.stringify(`bun --cwd ../.. run browser ${suite} --update-snapshots=none`))
   }
@@ -77,13 +85,47 @@ function inputsFor(definition: unknown): readonly string[] {
   return definition.inputs
 }
 
-it.effect("declares the transitive inputs of every suite", () => Effect.sync(() => {
+function verifyInputs(suite: string, inputs: readonly string[]): void {
+  const expected = new Set(importedInputs(suite))
+  const shared = sharedInputs(suite)
+  const missing = [...expected].filter((file) => !inputs.some((input) => matchesGlob(file, input)))
+  const extra = inputs.filter((input) => !shared.includes(input)).flatMap((input) => {
+    if (/[*?\[]/.test(input)) return [input]
+    const fromRoot = input.startsWith(rootPrefix)
+    const cwd = fromRoot ? root : kit
+    const files = globSync(fromRoot ? input.slice(rootPrefix.length) : input, { cwd })
+      .filter((file) => statSync(join(cwd, file)).isFile())
+      .map((file) => fromRoot ? rootPrefix + file : file)
+    return files.length === 0 ? [input] : files.filter((file) =>
+      !expected.has(file) && !shared.some((pattern) => matchesGlob(file, pattern)))
+  }).sort()
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(`${suite} inputs: missing [${missing.join(", ")}], extra [${extra.join(", ")}]`)
+  }
+}
+
+it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
   const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
   expect(registrations).toHaveLength(48)
   for (const [suite, definition] of registrations) {
-    const inputs = inputsFor(JSON.parse(definition))
-    const missing = importedInputs(suite).filter((file) => !inputs.some((input) => matchesGlob(file, input)))
-    expect(missing, suite).toEqual([])
+    verifyInputs(suite, inputsFor(JSON.parse(definition)))
+  }
+}))
+
+it.effect("rejects a missing runtime read and an extra fixture or component", () => Effect.sync(() => {
+  const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+    .find(([suite]) => suite === "app-shell")
+  const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
+  const manifestPath = "$TURBO_ROOT$/apps/web/components.json"
+  expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== manifestPath)) }).toThrow(manifestPath)
+  expect(() => {
+    verifyInputs("app-shell", inputs.map((input) => input.replace("picture-15.svg,", "")))
+  }).toThrow("missing [fixtures/prototype/media/picture-15.svg]")
+  for (const extra of [
+    "fixtures/prototype/media/picture-55.png",
+    "$TURBO_ROOT$/docs/prototype/src/components/ui/checkbox.tsx",
+  ]) {
+    expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }
 }))
