@@ -75,7 +75,7 @@ export function DecisionsScreen({
     return decision ? [decision] : []
   })
   const issues = new Map(state.decisions.map(({ issueKey }) => [issueKey, issueKey]))
-  for (const { key, title } of state.issues) issues.set(key, `${key} · ${title}`)
+  for (const { key, title } of state.issues) issues.set(key, title ? `${key} · ${title}` : key)
 
   return (
     <section aria-label="Döntések" className="flex min-w-0 flex-col gap-4 p-4">
