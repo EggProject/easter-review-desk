@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
 import { accentControl, accentDecision, accentQueries } from "../../fixtures/decision-accent-search.ts"
+import { capture } from "../app-routes/reads.ts"
 import { seed, test } from "./browser-fixture.ts"
 import { historyNotes, restartNotes, waitingIds } from "./cases.ts"
 import { history } from "./read-fixture.ts"
@@ -39,6 +40,7 @@ test("lists four saved decisions and two waiting reviews across both sessions in
 
 test("searches the four fields and filters by exact outcome and issue IDs", async ({ deskUrl, page, request }) => {
   await seed(request, deskUrl, "history")
+  await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto(`${deskUrl}/?screen=decisions`)
   for (const [term, id] of [
     ["D-0001", "D-0001"],
@@ -69,7 +71,12 @@ test("searches the four fields and filters by exact outcome and issue IDs", asyn
 
   const issue = page.getByRole("combobox", { name: "Issue" })
   await issue.click()
-  await page.getByRole("option", { name: "SHOP-101", exact: true }).click()
+  const option = page.getByRole("option", { name: "SHOP-101", exact: true })
+  await expect(option).toBeVisible()
+  await capture(page, "decision-filter.png", fileURLToPath(
+    new URL("../../../../docs/evidence/issue-314/", import.meta.url)
+  ))
+  await option.click()
   await expect(ids(page)).toHaveText(["D-0004", "D-0003", "D-0001"])
   await issue.click()
   await page.getByRole("option", { name: "Minden issue", exact: true }).click()

@@ -79,7 +79,6 @@ test.beforeAll(async () => {
   deskUrl = service.line.url
   instant = (await readFile(instantFile, "utf8")).trim()
   expect(instant).toBe(INSTANT)
-  await mkdir(evidenceFolder, { recursive: true })
 })
 
 test.afterAll(async () => {
@@ -204,16 +203,17 @@ function sidebarIssueButton(page: Page, key: string): Locator {
   return page.locator('[data-sidebar="menu-button"]').filter({ hasText: key }).first()
 }
 
-async function capture(page: Page, name: string): Promise<void> {
+async function capture(page: Page, name: string, folder = evidenceFolder): Promise<void> {
   expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(1400)
   expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(2)
+  await mkdir(folder, { recursive: true })
   await page.addStyleTag({
     content: "* { transition-duration: 0s !important; animation-duration: 0s !important; }",
   })
   await page.evaluate(async () => {
     await document.fonts.ready
   })
-  await page.screenshot({ path: join(evidenceFolder, name) })
+  await page.screenshot({ path: join(folder, name) })
 }
 
 test("orders only the waiting-user rows by issue, oldest first, with matching sidebar counts", async ({
@@ -252,6 +252,9 @@ test("orders only the waiting-user rows by issue, oldest first, with matching si
   await expect(label).toBeVisible()
   expect(await label.textContent()).toBe("SHOP-101")
   expect(await page.getByRole("heading", { name: "SHOP-101 (1)", exact: true }).textContent()).toBe("SHOP-101 (1)")
+  await capture(page, "inbox-group.png", fileURLToPath(
+    new URL("../../../../docs/evidence/issue-314/", import.meta.url)
+  ))
 })
 
 test("groups the same identifiers by issue, session and kind and orders by oldest or newest", async ({

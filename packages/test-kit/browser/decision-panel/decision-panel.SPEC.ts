@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
+import { capture } from "../app-routes/reads.ts"
 import {
   AGENT_COMMENT,
   ROUND_NOTE,
@@ -727,6 +728,9 @@ test("shows the five fact rows from the controlled clock in separate label and v
   await page.getByRole("tab", { name: "Adatok" }).click()
   await expect(facts.locator("dd").nth(0)).toBeVisible()
   expect(await facts.locator("dd").nth(0).textContent()).toBe("SHOP-101")
+  await capture(page, "item-facts.png", fileURLToPath(
+    new URL("../../../../docs/evidence/issue-314/", import.meta.url)
+  ))
 })
 
 test("hides the whole tags row for an item saved with an empty tag list and shows one row on the control item", async ({ page }) => {
