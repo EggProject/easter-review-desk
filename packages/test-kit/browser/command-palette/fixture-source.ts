@@ -15,7 +15,7 @@ const indexHtml = `<!doctype html>
 </html>
 `
 
-// The queue, the item frame and the decision log are the real screens. The palette sits in the shell,
+// The queue, the item frame, the decision log and the submissions list are the real screens. The palette sits in the shell,
 // and the item holds the one half-written mark that the leave guard asks about.
 const mainTsx = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
@@ -36,6 +36,7 @@ import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
+import { SubmissionsScreen } from "@/screens/submissions"
 import "./fixture.css"
 
 function MarkDraft() {
@@ -76,6 +77,7 @@ function Shell() {
             {screen.name === "decisions" && (
               <DecisionsScreen onOpenReview={(reviewId) => openScreen({ name: "review", reviewId })} />
             )}
+            {screen.name === "submissions" && <SubmissionsScreen />}
             {review && <ReviewFrame key={review.id} review={review}><MarkDraft /></ReviewFrame>}
           </div>
         </ScrollArea>

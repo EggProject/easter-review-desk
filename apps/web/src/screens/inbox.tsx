@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react"
+import { useLeaveGuard } from "@/components/review/leave-guard"
 import { InboxList } from "@/components/inbox/inbox-list"
 import { InboxPreview } from "@/components/inbox/inbox-preview"
 import { useInboxFilter } from "@/components/inbox-filter-context"
@@ -13,7 +14,8 @@ import { useDesk } from "@/lib/desk-context"
 import { inboxGroups } from "@/lib/review-logic"
 
 export function InboxScreen() {
-  const { state, openScreen } = useDesk()
+  const { state } = useDesk()
+  const { openScreen } = useLeaveGuard()
   const { filter } = useInboxFilter()
   const wide = useMinWidth(900)
   const [selectedId, setSelectedId] = useState<string>()

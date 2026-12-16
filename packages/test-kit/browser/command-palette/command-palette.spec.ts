@@ -36,6 +36,7 @@ const screen = (page: Page) => page.getByTestId("fixture-screen")
 const hit = (scope: Locator, value: string) => scope.locator(`[cmdk-item][data-value="${value}"]`)
 const menuItem = (page: Page, name: string) =>
   page.locator('[data-slot="sidebar"]').getByRole("button", { name, exact: true })
+const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true })
 const issueFilter = (page: Page) => page.locator('[data-sidebar="menu-button"]').filter({ hasText: "SHOP-101" }).first()
 const issueChip = (page: Page) => page.locator('[data-slot="badge"]').filter({
   has: page.getByRole("button", { name: "Issue-szűrő törlése", exact: true }),
@@ -171,6 +172,7 @@ for (const target of [
     await expect(question(page)).toBeHidden()
     await expect(palette(page)).toBeHidden()
     await expect(screen(page)).toHaveAttribute(target.expected.attribute, target.expected.value)
+    if (target.from === priceDecisionId) await expect(region(page, "Döntések")).toBeVisible()
   })
 }
 
@@ -233,6 +235,7 @@ for (const target of [
     await question(page).getByRole("button", { name: "Eldobom" }).click()
     await expect(question(page)).toBeHidden()
     await expect(screen(page)).toHaveAttribute("data-screen", target.screen)
+    await expect(region(page, target.label)).toBeVisible()
   })
 }
 
@@ -245,6 +248,7 @@ test("keeps the sidebar issue filter behind the question and changes it only on 
   const issue = issueFilter(page)
   await issue.click()
   await expectQuestion(page)
+  await expect(issue).not.toHaveAttribute("data-active")
 
   await question(page).getByRole("button", { name: "Maradok" }).click()
   await expect(question(page)).toBeHidden()
@@ -252,34 +256,31 @@ test("keeps the sidebar issue filter behind the question and changes it only on 
   await expect(screen(page)).toHaveAttribute("data-review-id", controlReviewId)
   await expect(note(page)).toHaveValue("Félkész jelölés")
   await expect(issue).toBeFocused()
+  await expect(issue).not.toHaveAttribute("data-active")
 
-  await menuItem(page, "Várakozók").click()
+  await issue.click()
   await expectQuestion(page)
-  await question(page).getByRole("button", { name: "Eldobom" }).click()
-  await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
-  await expect(issueChip(page)).toHaveCount(0)
-
-  await open(page, deskUrl, `?review=${controlReviewId}`)
-  await startDraft(page)
-  await issueFilter(page).click()
-  await expectQuestion(page)
+  await expect(issue).not.toHaveAttribute("data-active")
   await question(page).getByRole("button", { name: "Eldobom" }).click()
   await expect(question(page)).toBeHidden()
   await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
   await expect(issueChip(page)).toHaveText("SHOP-101")
+  await expect(issue).toHaveAttribute("data-active")
 })
 
 test("switches sidebar menu items and the issue filter without a question when no draft is open", async ({
   deskUrl, page,
 }) => {
-  await open(page, deskUrl)
+  await page.setViewportSize({ width: 1400, height: 900 })
   for (const [label, target] of [
     ["Döntések", "decisions"],
     ["Beküldések", "submissions"],
     ["Várakozók", "inbox"],
   ] as const) {
+    await open(page, deskUrl, `?review=${controlReviewId}`)
     await menuItem(page, label).click()
     await expect(screen(page)).toHaveAttribute("data-screen", target)
+    await expect(region(page, label)).toBeVisible()
     await expect(question(page)).toHaveCount(0)
   }
   await issueFilter(page).click()
@@ -288,7 +289,8 @@ test("switches sidebar menu items and the issue filter without a question when n
   await expect(question(page)).toHaveCount(0)
 
   await open(page, deskUrl, `?review=${controlReviewId}`)
-  await menuItem(page, "Döntések").click()
-  await expect(screen(page)).toHaveAttribute("data-screen", "decisions")
+  await issueFilter(page).click()
+  await expect(screen(page)).toHaveAttribute("data-screen", "inbox")
+  await expect(issueChip(page)).toHaveText("SHOP-101")
   await expect(question(page)).toHaveCount(0)
 })
