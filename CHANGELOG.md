@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.42.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.41.0...v0.42.0) (2026-12-16)
+
+
+### Features
+
+* **server:** return the real notification outcome of a review ([#335](https://github.com/EggProject/easter-review-desk-mcp/issues/335)) ([04797ea](https://github.com/EggProject/easter-review-desk-mcp/commit/04797ea410fb090055099d2a698416ff7f48470f))
+
+
+### Bug Fixes
+
+* **server:** finish the arrival outcome review points ([#335](https://github.com/EggProject/easter-review-desk-mcp/issues/335)) ([43ea4ae](https://github.com/EggProject/easter-review-desk-mcp/commit/43ea4ae733cfe22f96a9d42d03737f3e24b3fba4))
+* **server:** keep an unread arrival outcome until it is read ([#335](https://github.com/EggProject/easter-review-desk-mcp/issues/335)) ([c0e9d83](https://github.com/EggProject/easter-review-desk-mcp/commit/c0e9d837b465b96a49db4d91459cdb87ca8bfe99))
+* **test-kit:** keep every quota picture and note check exact ([#315](https://github.com/EggProject/easter-review-desk-mcp/issues/315)) ([6577e0c](https://github.com/EggProject/easter-review-desk-mcp/commit/6577e0c9083ccc04274765ffad839fdb47289521))
+* **test-kit:** keep the quota clicks inside 500 ms ([#315](https://github.com/EggProject/easter-review-desk-mcp/issues/315)) ([6dc3f1a](https://github.com/EggProject/easter-review-desk-mcp/commit/6dc3f1af7ab2cf6ef618269313b73d541e35bec2))
+* **test-kit:** keep the release fixture history identical ([#334](https://github.com/EggProject/easter-review-desk-mcp/issues/334)) ([1390b40](https://github.com/EggProject/easter-review-desk-mcp/commit/1390b40c73e79a670731cfbc4f471398c269a15e))
+* **test-kit:** speed up the release test cases ([#334](https://github.com/EggProject/easter-review-desk-mcp/issues/334)) ([5de6c31](https://github.com/EggProject/easter-review-desk-mcp/commit/5de6c31c8f472ac495a58446140425dfdb96d89a))
+
 ## [0.41.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.40.3...v0.41.0) (2026-12-16)
 
 
