@@ -52,9 +52,14 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
   const golden = await loadReferenceGolden()
   await withProfile(async (profile, connect) => {
     const title = "Fizetési űrlap"
-    const item = textItem({ title, question: "Megfelel az űrlap?" })
+    const requestedText = "Az űrlap bankkártyás fizetést fogad el."
+    const otherText = "A fizetés után nyugtát küldünk."
+    const item = textItem({ title, question: "Megfelel az űrlap?", after: { label: "Utána", text: requestedText } })
+    const sameTitleItem = textItem({ title, question: "Megfelel az űrlap?", after: { label: "Utána", text: otherText } })
     const decided = textItem({ title: "Szállítási űrlap", question: "Megfelel a szállítási űrlap?" })
     const { reviewId } = await uploadReview(deskUrl, item.meta, item.files)
+    const { reviewId: sameTitleId } = await uploadReview(deskUrl, sameTitleItem.meta, sameTitleItem.files)
+    expect(sameTitleId).not.toBe(reviewId)
     const { reviewId: decidedId } = await uploadReview(deskUrl, decided.meta, decided.files)
     await postDecision(deskUrl, decidedId, { outcome: "accepted", note: "Jóváhagyva." })
 
@@ -77,6 +82,7 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await prompt.getByRole("button", { name: "Maradok" }).click()
     await selectedScreen(page, golden, "inbox")
     await expect(page.locator(`#inbox-row-${reviewId}`)).toBeVisible()
+    await expect(page.locator(`#inbox-row-${sameTitleId}`)).toBeVisible()
     await expect(prompt).toBeHidden()
     await picture(page, "desk-open-inbox.png")
 
@@ -101,6 +107,10 @@ test("opens one headed window for simultaneous clients, confirms redirects in or
     await requestRedirect({ review_id: reviewId }, `${title} (${reviewId})`)
     await prompt.getByRole("button", { name: "Megnyitom" }).click()
     await expectCleanViewer(page, title)
+    const columns = page.getByTestId("text-columns")
+    await expect(columns).toBeVisible()
+    await expect(columns).toContainText(requestedText, { useInnerText: true })
+    await expect(columns).not.toContainText(otherText)
     await expect(back).toBeVisible()
     await expect(prompt).toBeHidden()
     await picture(page, "desk-open-review.png")
