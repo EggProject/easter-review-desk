@@ -2154,6 +2154,8 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
+        "$TURBO_ROOT$/apps/web/src/build-options.ts",
+        "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/inbox/{inbox-badges.tsx,inbox-list.tsx,inbox-preview.tsx,inbox-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/notifications/{arrival-notifier.tsx,enable-notifications.tsx}",

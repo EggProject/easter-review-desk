@@ -31,11 +31,9 @@ const cases = [
   { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
-    "app-routes", "app-shell", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
-    "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture",
-    "image-pair", "inbox", "live-page-submit", "redirect-confirmation", "review-changes", "review-send",
-    "server-mark-reload", "session-announcement", "submission-tools", "submissions", "text-diff",
-    "window-open",
+    "app-routes", "app-shell", "chrome-app-launch", "desk-open", "image-pair", "inbox",
+    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "session-announcement",
+    "text-diff", "window-open",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
     "chrome-driver", "ci-browser-smoke", "extension-capture", "html-anchor", "html-capture-errors",
