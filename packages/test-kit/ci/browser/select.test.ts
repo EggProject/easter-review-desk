@@ -33,7 +33,7 @@ const cases = [
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
     "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture",
-    "image-pair", "inbox", "live-page-submit", "redirect-confirmation", "review-changes",
+    "image-pair", "inbox", "live-page-submit", "redirect-confirmation", "review-changes", "review-send",
     "server-mark-reload", "session-announcement", "submission-tools", "submissions", "text-diff",
     "window-open",
   ] },
@@ -53,33 +53,33 @@ const cases = [
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
     "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
-    "query-observation", "redirect-confirmation", "review-changes", "review-frame", "server-mark-reload",
+    "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
     "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
     "text-diff", "video-marks", "window-open",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "docs/extension/product/entrypoints/background.ts", expected: [
     "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
-    "live-page-marks", "live-page-submit", "window-open",
+    "live-page-marks", "live-page-submit", "review-send", "window-open",
   ] },
   { path: "apps/mcp/src/session/register.ts", expected: ["session-announcement"] },
   { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
-  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["desk-open", "review-changes", "session-announcement", "submission-tools"] },
+  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["desk-open", "review-changes", "review-send", "session-announcement", "submission-tools"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture",
-    "live-state", "query-observation", "redirect-confirmation", "review-changes", "server-mark-reload",
+    "live-state", "query-observation", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload",
     "sse-reconnect", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
     "app-routes", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
-    "redirect-confirmation", "review-changes", "server-mark-reload", "text-diff", "window-open",
+    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
   { path: "apps/server/test/app-routes/serve.ts", expected: [
-    "app-routes", "desk-open", "redirect-confirmation", "server-mark-reload", "text-diff", "window-open",
+    "app-routes", "desk-open", "redirect-confirmation", "review-send", "server-mark-reload", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
@@ -144,7 +144,7 @@ it.effect("selects the five browser suites affected by the review query changes"
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
       "live-state", "mark-storage", "query-observation", "redirect-confirmation", "review-changes",
-      "review-frame", "server-mark-reload", "session-announcement", "sse-reconnect",
+      "review-frame", "review-send", "server-mark-reload", "session-announcement", "sse-reconnect",
       "submission-storage", "submission-tools", "submissions", "text-diff", "video-marks", "window-open",
     ])
   }))

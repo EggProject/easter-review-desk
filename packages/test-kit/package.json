@@ -55,6 +55,7 @@
     "browser:redirect-confirmation": "bun --cwd ../.. run browser redirect-confirmation --update-snapshots=none",
     "browser:review-changes": "bun --cwd ../.. run browser review-changes --update-snapshots=none",
     "browser:review-frame": "bun --cwd ../.. run browser review-frame --update-snapshots=none",
+    "browser:review-send": "bun --cwd ../.. run browser review-send --update-snapshots=none",
     "browser:server-mark-reload": "bun --cwd ../.. run browser server-mark-reload --update-snapshots=none",
     "browser:session-announcement": "bun --cwd ../.. run browser session-announcement --update-snapshots=none",
     "browser:sse-reconnect": "bun --cwd ../.. run browser sse-reconnect --update-snapshots=none",
