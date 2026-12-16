@@ -67,11 +67,8 @@ interface Positions {
 }
 
 async function positions(page: Page): Promise<Positions> {
-  const editor = await editorHeading(page).evaluate((element) => {
-    const viewport = element.closest("[data-slot='scroll-area-viewport']")
-    return viewport instanceof HTMLElement ? viewport.scrollTop : -1
-  })
-  const others = await page.evaluate(() => {
+  // One callback reads all four scrollers, so a reading never mixes two moments of a scroll.
+  return editorHeading(page).evaluate((heading) => {
     const top = (element: Element | null) => {
       const viewport = element?.closest("[data-slot='scroll-area-viewport']")
       return viewport instanceof HTMLElement ? viewport.scrollTop : -1
@@ -81,25 +78,19 @@ async function positions(page: Page): Promise<Positions> {
     )
     return {
       list: listViewport instanceof HTMLElement ? listViewport.scrollTop : -1,
+      editor: top(heading),
       panel: top(document.querySelector("[data-testid='fixture-batch-panel']")),
       page: top(document.querySelector("[data-testid='fixture-screen']")),
     }
   })
-  return { ...others, editor }
 }
 
 async function overflows(
   page: Page
 ): Promise<{ list: boolean; editor: boolean; panel: boolean; page: boolean }> {
-  const editor = await editorHeading(page).evaluate((element) => {
-    const viewport = element.closest("[data-slot='scroll-area-viewport']")
-    return (
-      viewport instanceof HTMLElement &&
-      viewport.scrollHeight > viewport.clientHeight
-    )
-  })
-  const others = await page.evaluate(() => {
-    const tall = (viewport: Element | null) =>
+  // One callback reads all four scrollers, so a reading never mixes the two sides of a resize.
+  return editorHeading(page).evaluate((heading) => {
+    const tall = (viewport: Element | null | undefined) =>
       viewport instanceof HTMLElement &&
       viewport.scrollHeight > viewport.clientHeight
     const listViewport = document.querySelector(
@@ -113,11 +104,11 @@ async function overflows(
       ?.closest("[data-slot='scroll-area-viewport']")
     return {
       list: tall(listViewport),
-      panel: tall(panelViewport ?? null),
-      page: tall(pageViewport ?? null),
+      editor: tall(heading.closest("[data-slot='scroll-area-viewport']")),
+      panel: tall(panelViewport),
+      page: tall(pageViewport),
     }
   })
-  return { ...others, editor }
 }
 
 const areaSpots: Record<"list" | "editor" | "panel", (page: Page) => Locator> = {
