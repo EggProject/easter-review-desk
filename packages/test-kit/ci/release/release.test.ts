@@ -71,22 +71,24 @@ it.effect.each(cases)("$name", (example) =>
     const folder = yield* tempFolder
     const history = releaseHistory(folder, example.from, example.messages, example.pullRequestTitle !== undefined)
     const originalShas = history.originals
-    const context = history.git(["log", "--date-order", "--format=%h %aI %cI %P %B", "main"])
+    const context = history.git(["log", "--date-order", "--format=%H %aI %cI %P %B", "main"])
     const diagnostic = `Expected ${example.from} to become ${example.to}. Git history:\n${context}`
-    const sha = history.head
+    const sha = context.slice(0, context.indexOf(" "))
     if (example.pullRequestTitle !== undefined) {
       const [original] = originalShas
       if (original === undefined) throw new Error(diagnostic)
-      const release = `v${example.from}`
-      const releaseSha = history.git(["rev-parse", release]).trim()
-      const releaseDate = Number(history.git(["show", "-s", "--format=%ct", release]))
       expect(sha, diagnostic).not.toBe(original)
-      expect(history.git(["rev-list", "--parents", "-1", sha]).trim(), diagnostic).toBe(`${sha} ${releaseSha}`)
-      expect(history.git(["show", "-s", "--format=%B", sha]).trimEnd(), diagnostic).toBe(example.messages[0])
-      expect(history.git(["show", "-s", "--format=%at", sha]), diagnostic)
-        .toBe(history.git(["show", "-s", "--format=%at", original]))
-      expect(Number(history.git(["show", "-s", "--format=%ct", original])), diagnostic).toBeLessThan(releaseDate)
-      expect(Number(history.git(["show", "-s", "--format=%ct", sha])), diagnostic).toBeGreaterThan(releaseDate)
+      const [release = "", before = "", replayed = ""] = history.git([
+        "log", "--no-walk=unsorted", "-z", "--format=%H%n%P%n%at%n%ct%n%B", `refs/tags/v${example.from}`, original, sha,
+      ]).split("\0")
+      const [releaseSha, , , releaseDate] = release.split("\n")
+      const [, , originalAuthor, originalDate] = before.split("\n")
+      const [replayedSha, parents, replayedAuthor, replayedDate, ...message] = replayed.split("\n")
+      expect([replayedSha, parents], diagnostic).toEqual([sha, releaseSha])
+      expect(message.join("\n").trimEnd(), diagnostic).toBe(example.messages[0])
+      expect(replayedAuthor, diagnostic).toBe(originalAuthor)
+      expect(Number(originalDate), diagnostic).toBeLessThan(Number(releaseDate))
+      expect(Number(replayedDate), diagnostic).toBeGreaterThan(Number(releaseDate))
     }
 
     const github = yield* Effect.promise(() =>

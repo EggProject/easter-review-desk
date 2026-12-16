@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { readFileSync } from "node:fs"
 
 const workspace = new URL("../../../../", import.meta.url)
 const identity = "Release fixture <release@example.invalid>"
@@ -38,10 +37,6 @@ export function releaseHistory(folder: string, version: string, messages: string
     ".release-please-manifest.json": JSON.stringify({ ".": version }, null, 2) + "\n",
   }
   git(["init", "--quiet", "--initial-branch=main"])
-  for (const [file, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(folder, file)), { recursive: true })
-    writeFileSync(join(folder, file), content)
-  }
 
   const stream: Buffer[] = []
   const line = (text: string) => stream.push(Buffer.from(text + "\n"))
@@ -58,7 +53,7 @@ export function releaseHistory(folder: string, version: string, messages: string
     line(`mark :${String(mark)}`)
     line(`author ${identity} ${stamp(authorDate)}`)
     line(`committer ${identity} ${stamp(committerDate)}`)
-    data(message)
+    data(message + "\n")
     if (parent !== undefined) line(`from :${String(parent)}`)
     for (const [file, content] of Object.entries(changes)) {
       line(`M 100644 inline ${file}`)
@@ -68,7 +63,7 @@ export function releaseHistory(folder: string, version: string, messages: string
   }
 
   let tip = commit("refs/heads/main", "chore: seed repository", dates.beforeRelease, dates.beforeRelease, undefined, files)
-  const seed = tip
+  let older = tip
   if (version !== "0.0.0") {
     tip = commit("refs/heads/main", `chore: release ${version}`, dates.release, dates.release, tip)
     line(`reset refs/tags/v${version}`)
@@ -80,13 +75,16 @@ export function releaseHistory(folder: string, version: string, messages: string
       tip = commit("refs/heads/main", message, dates.afterRelease, dates.afterRelease, tip)
       continue
     }
-    // A rebase merge keeps the original on the pull request branch and replays it onto main.
-    originals.push(commit("refs/heads/older-work", message, dates.beforeRelease, dates.beforeRelease, seed))
-    tip = commit("refs/heads/main", message, dates.beforeRelease, dates.afterRelease, tip)
+    // Keep the original object available so the test can compare it with the replay.
+    originals.push(commit("refs/heads/older-work", message, dates.beforeRelease, dates.beforeRelease, older))
+    tip = commit("refs/heads/main", message, dates.beforeRelease, older === tip ? dates.beforeRelease : dates.afterRelease, tip)
+    older = tip
   }
-  for (const mark of [tip, ...originals]) line(`get-mark :${String(mark)}`)
+  line("reset refs/heads/older-work")
+  line(`from :${String(older)}`)
+  for (const mark of originals) line(`get-mark :${String(mark)}`)
 
-  const [head = "", ...originalShas] = git(["fast-import", "--quiet"], Buffer.concat(stream)).trim().split("\n")
-  git(["reset", "--quiet"])
-  return { git, head, originals: originalShas }
+  const originalShas = git(["fast-import", "--quiet"], Buffer.concat(stream)).trim().split("\n").filter(Boolean)
+  git(["reset", "--hard", "--quiet"])
+  return { git, originals: originalShas }
 }

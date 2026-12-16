@@ -13,7 +13,7 @@ export async function localScm(folder: string, pullRequest?: PullRequest): Promi
   }
 
   async function* tags() {
-    for (const line of (await git(["for-each-ref", "--format=%(objectname) %(refname:short)", "refs/tags"])).split("\n").filter(Boolean)) {
+    for (const line of (await git(["for-each-ref", "--format=%(objectname) %(refname:lstrip=2)", "refs/tags"])).split("\n").filter(Boolean)) {
       const separator = line.indexOf(" ")
       yield { sha: line.slice(0, separator), name: line.slice(separator + 1) }
     }
@@ -31,7 +31,10 @@ export async function localScm(folder: string, pullRequest?: PullRequest): Promi
     async getFileContentsOnBranch(path, branch) {
       const answer = await git(["cat-file", "--batch"], `${branch}:${path}\n`)
       const header = answer.slice(0, answer.indexOf("\n"))
-      if (header.endsWith(" missing")) throw new Errors.FileNotFoundError(path)
+      if (header.endsWith(" missing")) {
+        await git(["rev-parse", "--verify", `${branch}^{tree}`])
+        throw new Errors.FileNotFoundError(path)
+      }
       const parsedContent = answer.slice(header.length + 1, -1)
       return {
         sha: header.slice(0, header.indexOf(" ")),
