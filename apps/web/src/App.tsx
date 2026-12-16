@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ComponentProps } from "react"
+import { lazy, startTransition, Suspense, useState } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppProviders } from "@/components/app-providers"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -14,15 +14,7 @@ import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
 import { SubmissionsScreen } from "@/screens/submissions"
 
-const LazyReviewScreen = lazy(() => import("@/screens/review").then(({ ReviewScreen }) => ({ default: ReviewScreen })))
-
-function ReviewScreen(props: ComponentProps<typeof LazyReviewScreen>) {
-  return (
-    <Suspense fallback={null}>
-      <LazyReviewScreen {...props} />
-    </Suspense>
-  )
-}
+const ReviewScreen = lazy(() => import("@/screens/review").then(({ ReviewScreen }) => ({ default: ReviewScreen })))
 
 function AppShell() {
   const { state } = useDesk()
@@ -32,7 +24,9 @@ function AppShell() {
 
   function openArchivedReview(reviewId: string, decisionId: string) {
     const target: Screen = { name: "review", reviewId }
-    openScreen(target, () => { setArchived({ screen: target, decisionId }) })
+    openScreen(target, () => {
+      startTransition(() => { setArchived({ screen: target, decisionId }) })
+    })
   }
 
   // The archive applies to this opening, even when the same item is later opened as current.
@@ -48,6 +42,7 @@ function AppShell() {
     )
   if (state.screen.name === "decisions") screen = <DecisionsScreen onOpenReview={openArchivedReview} />
   if (state.screen.name === "submissions") screen = <SubmissionsScreen />
+  screen = <Suspense fallback={null}>{screen}</Suspense>
   return (
     <SidebarProvider>
       <AppSidebar />

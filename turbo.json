@@ -1709,7 +1709,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/leave-guard.tsx",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,badge.tsx,breadcrumb.tsx,button.tsx,card.tsx,dialog.tsx,empty.tsx,field.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/ui/{button.tsx,field.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,toggle.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-sidebar.tsx,inbox-filter-context.tsx,nav-main.tsx,theme-provider.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
         "$TURBO_ROOT$/apps/web/src/lib/remote/{desk-events.ts,desk-writes.ts}",
