@@ -30,9 +30,9 @@ export async function archive(path: string, files: readonly { readonly name: str
 
 const serverFolder = fileURLToPath(new URL("../../../../server/", import.meta.url))
 const decodePictures = Schema.decodeUnknownSync(Schema.Array(Schema.String))
-const renderPictures = `
+const renderPictures = (pictures: readonly { width: number; color: number; mismatched: boolean }[]) => `
 import sharp from "sharp"
-const specs = JSON.parse(process.argv[1])
+const specs = ${JSON.stringify(pictures)}
 const output = []
 for (const { width, color, mismatched } of specs) {
   const measured = mismatched ? 400 : width
@@ -59,7 +59,7 @@ export function pairSample(folder: string, mismatch = false) {
   const pictures = sides.flatMap(({ id, shots }) => shots.map(({ src, width }, index) => ({
     src, width, color: (id === "a" ? 65 : 165) + index, mismatched: mismatch && id === "a" && width === 320,
   })))
-  const encoded = decodePictures(JSON.parse(execFileSync("bun", ["-e", renderPictures, JSON.stringify(pictures)], {
+  const encoded = decodePictures(JSON.parse(execFileSync("bun", ["-e", renderPictures(pictures)], {
     cwd: serverFolder, encoding: "utf8",
   })))
   const files = pictures.map(({ src }, index) => {
