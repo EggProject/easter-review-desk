@@ -24,10 +24,13 @@ export async function openChromeWindow(options: WindowOptions, start?: Parameter
     }, sessionId)
     if (!ready(rendered)) throw new Error("Review Desk did not receive its initial snapshot")
     await send("Target.detachFromTarget", { sessionId })
-    const closed = Promise.race([app.closed, app.targetClosed]).then(() => app.close())
+    const closing = Promise.race([app.closed, app.targetClosed])
+    let stopping: Promise<void> | undefined
+    const close = () => stopping ??= app.close()
     return {
-      closed,
-      close: () => app.close(),
+      closing,
+      closed: closing.then(close),
+      close,
       focus: async () => { await send("Target.activateTarget", { targetId }) },
     }
   } catch (error) {

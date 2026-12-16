@@ -2,7 +2,7 @@ import { deepStrictEqual, ok } from "node:assert"
 import { createReadStream, writeSync } from "node:fs"
 import { resolve } from "node:path"
 
-const [, , extensionPath, address, bootstrap, mode] = process.argv
+const [, , extensionPath, address, bootstrap, mode, lifetime] = process.argv
 if (!extensionPath || !address || !bootstrap) throw new Error("Missing fake Chrome inputs")
 
 const readiness = {
@@ -52,6 +52,16 @@ const exchanges = [
 let buffer = ""
 let index = 0
 const input = createReadStream("", { fd: 3, encoding: "utf8" })
+
+async function holdWindow(url: string) {
+  const response = await fetch(url, { method: "POST", body: address })
+  if (await response.text() !== "destroy") process.exit(0)
+  process.once("SIGTERM", () => {
+    void fetch(new URL("/shutdown", url), { method: "POST" }).then(() => process.exit(0), () => process.exit(1))
+  })
+  writeSync(4, `${JSON.stringify({ method: "Target.targetDestroyed", params: { targetId: "page" } })}\0`)
+}
+
 for await (const chunk of input) {
   buffer += String(chunk)
   let end = buffer.indexOf("\0")
@@ -72,7 +82,9 @@ for await (const chunk of input) {
     // The owner can terminate Chrome as soon as it receives the destruction event.
     writeSync(4, event ? `${JSON.stringify(event)}\0${reply}` : reply)
     // The owner needs a live process to distinguish target destruction from process exit.
-    if (mode !== "owner" && index === exchanges.length) input.destroy()
+    if (lifetime && exchange.method === "Target.detachFromTarget") {
+      void holdWindow(lifetime).catch(() => process.exit(1))
+    } else if (mode !== "owner" && index === exchanges.length) input.destroy()
     buffer = buffer.slice(end + 1)
     end = buffer.indexOf("\0")
   }

@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process"
-import { on, once } from "node:events"
-import { watch } from "node:fs"
+import { EventEmitter, on, once } from "node:events"
+import { unwatchFile, watchFile, type Stats } from "node:fs"
 import { mkdir, readFile } from "node:fs/promises"
+import { createConnection } from "node:net"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
@@ -10,8 +11,9 @@ import { contactName, WindowReply, windowError, type WindowOptions } from "./pro
 
 const owner = fileURLToPath(new URL("owner.ts", import.meta.url))
 const decodeReply = Schema.decodeUnknownSync(Schema.fromJsonString(WindowReply))
+type ExistingWindow = "focused" | "already-open"
 
-async function startOrFocusOwner(options: WindowOptions) {
+async function startOrContactOwner(options: WindowOptions, existing: ExistingWindow) {
   const child = spawn(process.execPath, [owner, JSON.stringify(options)], {
     detached: true,
     stdio: ["pipe", "pipe", "ignore"],
@@ -33,7 +35,7 @@ async function startOrFocusOwner(options: WindowOptions) {
     const first = await readReply()
     if (first !== "busy") return first
     waiting = true
-    const next = await Promise.race([readReply(), waitForFocus(options.profile, abort.signal)])
+    const next = await Promise.race([readReply(), waitForOwner(options.profile, existing, abort.signal)])
     if (next !== "reserved") return next
     abort.abort()
     await new Promise<void>((resolve, reject) => {
@@ -53,39 +55,64 @@ async function startOrFocusOwner(options: WindowOptions) {
   }
 }
 
-async function focusOwner(profile: string, signal = new AbortController().signal) {
+async function contactOwner(profile: string, existing: ExistingWindow, signal = new AbortController().signal) {
   const unix = await readFile(join(profile, contactName), "utf8").catch(() => undefined)
   if (!unix || !/^\/tmp\/review-desk-window-[\w]+\/focus$/.test(unix)) return undefined
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(2000)])
+  if (existing === "already-open") {
+    // Older owners focus the app for every HTTP request.
+    const socket = createConnection(unix)
+    try {
+      await once(socket, "connect", { signal: deadline })
+      return existing
+    } catch {
+      return undefined
+    } finally {
+      socket.destroy()
+    }
+  }
   const response = await fetch("http://localhost", {
-    unix, method: "POST", signal: AbortSignal.any([signal, AbortSignal.timeout(2000)]),
+    unix, method: "POST", signal: deadline,
   }).catch(() => undefined)
   if (response?.ok) return decodeReply(await response.text())
 }
 
-async function waitForFocus(profile: string, signal: AbortSignal) {
-  const watcher = watch(profile)
-  const changes = on(watcher, "change", { signal })
+async function waitForOwner(profile: string, existing: ExistingWindow, signal: AbortSignal) {
+  const events = new EventEmitter()
+  const changes = on(events, "change", { signal })
+  const contact = join(profile, contactName)
+  const changed = (current: Stats) => { events.emit("change", current.nlink > 0) }
+  // The contact is published by an atomic rename, which the directory watcher can miss.
+  watchFile(contact, { interval: 50 }, changed)
   try {
-    if (await focusOwner(profile, signal) === "focused") return "focused"
-    for await (const change of changes) {
-      const filename: unknown = change[1]
-      if ((filename === contactName || filename === null) && await focusOwner(profile, signal) === "focused") return "focused"
+    if (await contactOwner(profile, existing, signal) === existing) return existing
+    for await (const [present] of changes) {
+      if (present === true && await contactOwner(profile, existing, signal) === existing) return existing
     }
     throw new Error("Window contact watcher stopped")
   } finally {
-    watcher.close()
+    unwatchFile(contact, changed)
     await changes.return?.()
   }
 }
 
-export async function openDeskWindow(options: WindowOptions) {
+async function openWindow<Existing extends ExistingWindow>(options: WindowOptions, existing: Existing) {
   try {
     await mkdir(options.profile, { mode: 0o700, recursive: true })
-    if (await focusOwner(options.profile) === "focused") return "focused"
-    const reply = await startOrFocusOwner(options)
-    if (reply === "opened" || reply === "focused" || typeof reply === "object") return reply
+    if (await contactOwner(options.profile, existing) === existing) return existing
+    const reply = await startOrContactOwner(options, existing)
+    if (reply === existing) return existing
+    if (reply === "opened" || typeof reply === "object") return reply
   } catch (error) {
     return windowError(`Hiba: a Review Desk ablaka nem érhető el. ${error instanceof Error ? error.message : String(error)}`)
   }
   return windowError("Hiba: a Review Desk ablaka nem érhető el.")
+}
+
+export function openDeskWindow(options: WindowOptions) {
+  return openWindow(options, "focused")
+}
+
+export function openDeskWindowIfAbsent(options: WindowOptions) {
+  return openWindow(options, "already-open")
 }

@@ -25,7 +25,7 @@ async function ownWindow() {
   try {
     if (waited) {
       publish("reserved")
-      // The caller might have focused the previous window while this claim completed.
+      // The caller might have reached the previous owner while this claim completed.
       if (await text(process.stdin) !== "start") return
     }
     const contact = join(options.profile, contactName)
@@ -47,13 +47,17 @@ async function ownWindow() {
             }
           },
         })
+        let stopping: Promise<void> | undefined
+        const stop = () => stopping ??= server.stop(true)
+        // A passive probe treats the listening socket as proof of a live Desk target.
+        const stopped = app.closing.then(stop)
         try {
           await writeFile(pendingContact, unix, { mode: 0o600 })
           await rename(pendingContact, contact)
           publish("opened")
-          await app.closed
+          await stopped
         } finally {
-          await server.stop()
+          await stop()
           await rm(contact, { force: true })
           await rm(pendingContact, { force: true })
         }
