@@ -108,7 +108,7 @@ async function overflows(
 
 const areaSpots: Record<"list" | "editor" | "panel", string> = {
   list: "[data-batch-list]",
-  editor: "[data-batch-editor]",
+  editor: "[data-batch-detail]",
   panel: "[data-testid='fixture-batch-panel']",
 }
 
