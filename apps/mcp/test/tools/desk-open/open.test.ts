@@ -56,8 +56,9 @@ it.live("opens an encoded review URL directly and acknowledges without publishin
 it.live("uses the redirect endpoint after focus and preserves the acknowledgment", () =>
   Effect.promise(async () => {
     const order: string[] = []
-    const result = await deskOpen(options, { screen: "decisions" }, (request) => {
+    const result = await deskOpen(options, { screen: "decisions" }, (request, path) => {
       order.push("redirect")
+      expect(path).toBe("/api/events/redirect")
       expect(request).toEqual({
         method: "POST",
         headers: { "content-type": "application/json" },

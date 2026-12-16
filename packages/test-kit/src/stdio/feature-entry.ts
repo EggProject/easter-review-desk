@@ -14,9 +14,11 @@ if (!STDIO_FEATURE_MODULE || !STDIO_PROJECT_ADDRESS || fixture?.protocol !== "ht
 const module: unknown = await import(STDIO_FEATURE_MODULE)
 if (!hasRegistration(module)) throw new Error("Expected the feature module to export register")
 
-startStdio(module.register, (address, init) => {
+startStdio(module.register, (address, init, path) => {
   if (address !== STDIO_PROJECT_ADDRESS) throw new Error(`No HTTP fixture for ${address}`)
+  const target = path === undefined ? fixture : new URL(path, fixture)
+  if (target.origin !== fixture.origin) throw new Error(`No HTTP fixture for ${target.href}`)
   const headers = new Headers(init.headers)
   headers.set("x-stdio-project-address", address)
-  return fetch(fixture, { ...init, headers, redirect: "error" })
+  return fetch(target, { ...init, headers, redirect: "error" })
 })

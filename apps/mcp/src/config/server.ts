@@ -1,12 +1,16 @@
 import { inspect } from "node:util"
 import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 
-export type ServerFetch = (address: string, init: RequestInit) => Promise<Response>
-export type ServerRequest = (init: RequestInit) => Promise<Response | ToolError>
+export type ServerFetch = (address: string, init: RequestInit, path?: string) => Promise<Response>
+export type ServerRequest = (init: RequestInit, path?: string) => Promise<Response | ToolError>
 
 function toolError(text: string): ToolError {
   return { isError: true, content: [{ type: "text", text }] }
 }
+
+const sendServer: ServerFetch = (address, init, path) => path === undefined
+  ? fetch(address, init)
+  : fetch(new URL(path, address), { ...init, redirect: "error" })
 
 export function checkServerAddress(address: string): ToolError | undefined {
   if (!/^https?:\/\/[^/?#\\\s][^\\\s]*$/i.test(address) || !URL.canParse(address)) {
@@ -14,7 +18,7 @@ export function checkServerAddress(address: string): ToolError | undefined {
   }
 }
 
-export function configureServer(args: readonly string[], send: ServerFetch = fetch): ServerRequest {
+export function configureServer(args: readonly string[], send: ServerFetch = sendServer): ServerRequest {
   const flag = args.indexOf("--server")
   const address = flag < 0 ? undefined : args[flag + 1]
   if (address === undefined || address.startsWith("--")) {
@@ -22,9 +26,9 @@ export function configureServer(args: readonly string[], send: ServerFetch = fet
   }
   const invalidAddress = checkServerAddress(address)
   if (invalidAddress) return () => Promise.resolve(invalidAddress)
-  return async (init) => {
+  return async (init, path) => {
     try {
-      return await send(address, init)
+      return await send(address, init, path)
     } catch (cause) {
       const detail = cause instanceof Error ? cause.message : inspect(cause)
       return toolError(`ServerUnreachable: A szerver nem érhető el. Ok: ${detail}`)

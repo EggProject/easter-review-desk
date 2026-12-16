@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { requestServer } from "../../../src/tools/review-get/server.ts"
+import { configureServer } from "../../../src/config/server.ts"
+import { readServer } from "../../../src/tools/review-get/server.ts"
 
 it.live("resolves the route and forwards the method, headers and body over HTTP", () =>
   Effect.promise(async () => {
@@ -19,11 +20,12 @@ it.live("resolves the route and forwards the method, headers and body over HTTP"
     })
     try {
       const body = '{"screen":"inbox"}'
-      const response = await requestServer("/api/events/redirect?source=desk", {
+      const request = configureServer(["--server", new URL("/base", server.url).href])
+      const response = await readServer("/api/events/redirect?source=desk", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body,
-      }, ["--server", new URL("/base", server.url).href])
+      }, request)
       if (!(response instanceof Response)) throw new Error(response.content[0].text)
       expect(await response.json()).toStrictEqual({
         path: "/api/events/redirect?source=desk",
