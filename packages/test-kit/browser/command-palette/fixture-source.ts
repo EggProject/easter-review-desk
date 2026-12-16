@@ -1,6 +1,6 @@
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
 
 const indexHtml = `<!doctype html>
 <html lang="hu">

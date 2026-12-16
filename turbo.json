@@ -423,6 +423,7 @@
         "fixtures/prototype/media/{picture-24.svg,picture-25.svg,picture-26.svg}",
         "goldens/batch-marking/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -494,6 +495,7 @@
         "goldens/batch-results/**",
         "goldens/batch-results/prototype.json",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -678,6 +680,7 @@
         "browser/command-palette/**",
         "goldens/command-palette/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts"
       ]
     },
@@ -762,6 +765,7 @@
         "fixtures/prototype/media/{picture-2.svg,picture-7.svg}",
         "goldens/decision-history/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -830,6 +834,7 @@
         "browser/inbox/read.ts",
         "goldens/decision-panel/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1030,6 +1035,7 @@
         "browser/html-viewer/fixture-source.ts",
         "goldens/frame-messages/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1148,6 +1154,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/html-capture-errors/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts}",
         "src/effect/temp-folder.ts"
       ]
@@ -1250,6 +1257,7 @@
         "goldens/html-mark-capture/**",
         "goldens/html-mark-capture/row-twenty.json",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts}",
         "src/effect/temp-folder.ts"
       ]
@@ -1353,6 +1361,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/html-variants/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1412,6 +1421,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/html-viewer/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1811,6 +1821,7 @@
         "goldens/live-page-submit/**",
         "goldens/live-page-submit/prototype.json",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts,static-server.ts}",
         "src/effect/temp-folder.ts"
       ]
@@ -2140,6 +2151,7 @@
         "browser/review-changes/**",
         "goldens/review-changes/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
         "src/stdio/{feature-entry.ts,wire-process.ts}"
@@ -2345,6 +2357,7 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/session-announcement/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
         "src/stdio/{bundle-feature.ts,feature-entry.ts,wire-process.ts}"
@@ -2540,6 +2553,7 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/submission-tools/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
         "src/stdio/{feature-entry.ts,wire-process.ts}"
@@ -2619,6 +2633,7 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/submissions/**",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -2758,6 +2773,7 @@
         "goldens/video-marks/**",
         "goldens/video-marks/prototype.json",
         "playwright.config.ts",
+        "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]

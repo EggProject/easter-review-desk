@@ -3,7 +3,7 @@ import { copyFile, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
 
 export async function buildConnectedScreen(folder: string): Promise<string> {
   const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))

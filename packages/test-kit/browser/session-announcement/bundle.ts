@@ -3,7 +3,7 @@ import { copyFile, mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { buildInboxBundle } from "../inbox/bundle.ts"
-import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
 
 export async function buildScreens(folder: string) {
   const inbox = join(folder, "inbox")

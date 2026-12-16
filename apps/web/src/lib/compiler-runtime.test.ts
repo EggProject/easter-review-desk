@@ -2,10 +2,11 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { expect, it, vi } from "@effect/vitest"
+import { Effect } from "effect"
 import { build, createLogger } from "vite"
-import { expect, test, vi } from "vitest"
 
-test("resolves the bare Video.js runtime import and preserves subpaths and directive diagnostics", async () => {
+it.live("resolves the bare Video.js runtime import and preserves subpaths and directive diagnostics", () => Effect.promise(async () => {
   const root = await mkdtemp(join(tmpdir(), "compiler-runtime-"))
   try {
     const entry = join(root, "entry.js")
@@ -41,4 +42,4 @@ test("resolves the bare Video.js runtime import and preserves subpaths and direc
   } finally {
     await rm(root, { recursive: true, force: true })
   }
-})
+}))

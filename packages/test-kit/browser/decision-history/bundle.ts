@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { compilerRuntimeAliasSource } from "../../src/browser/service.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
 
 const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))
 const src = join(web, "src")

@@ -2,9 +2,6 @@ import { spawn } from "node:child_process"
 import type { ChildProcess } from "node:child_process"
 import { resolve } from "node:path"
 
-export const compilerRuntimeAliasSource =
-  '{ find: /^react-compiler-runtime$/, replacement: "react/compiler-runtime" }'
-
 export interface StartedService {
   readonly line: unknown
   stop(): Promise<void>

@@ -7,7 +7,8 @@ import { expect, test as base, type APIRequestContext, type Page } from "@playwr
 import { Schema } from "effect"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
-import { compilerRuntimeAliasSource, startService } from "../../src/browser/service.ts"
+import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
+import { startService } from "../../src/browser/service.ts"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const decodeInput = Schema.decodeUnknownSync(SubmitRequest)
