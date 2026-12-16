@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.39.0...v0.40.0) (2026-12-16)
+
+
+### Features
+
+* **web:** name the exact reason when an html mark picture fails ([#287](https://github.com/EggProject/easter-review-desk-mcp/issues/287)) ([0ed86de](https://github.com/EggProject/easter-review-desk-mcp/commit/0ed86de97954bbddf6386563da7fd0fba984200f))
+
 ## [0.39.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.38.0...v0.39.0) (2026-12-16)
 
 
