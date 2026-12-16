@@ -263,6 +263,7 @@ test("shows the oldest-first waiting order and newest-first saved decisions acro
       { id: imageDecision.id, note: imageNote },
       { id: textDecision.id, note: textNote },
     ]
+    console.log(JSON.stringify(expectedPairs))
     await waitForDecisionRows(second.page, [imageDecision.id, textDecision.id])
     expect(pairs(await readDecisionRows(second.page))).toEqual(expectedPairs)
 
