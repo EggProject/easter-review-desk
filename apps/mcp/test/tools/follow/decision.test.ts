@@ -24,6 +24,7 @@ function cropPath(body: unknown) {
   return mark.cropPath
 }
 
+// Starting a Bun server and two stdio sessions took up to 5.2 s under CPU load (issue 324).
 it.effect.each(["image", "batch"] as const)("returns the archived %s decision and original crop bytes across stdio processes", (kind) =>
   Effect.scoped(Effect.gen(function* () {
     const id = `r-${kind}`
@@ -94,4 +95,4 @@ it.effect.each(["image", "batch"] as const)("returns the archived %s decision an
         await checkPoll(await poll(rpc, task.taskId))
       })
     })
-  })))
+  })), 11_000)

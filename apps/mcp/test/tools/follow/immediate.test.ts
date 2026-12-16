@@ -7,6 +7,7 @@ import { startServer } from "./process.ts"
 import { answer, correction, note, question, reply, stimuli, waiting } from "./stimuli.ts"
 import { call, expectResult, meta, poll, result, wire } from "./wire.ts"
 
+// Starting a Bun server and two fresh stdio sessions took up to 5.3 s under CPU load (issue 324).
 it.effect("repeats an undelivered owner comment from a fresh stdio connection without recording delivery", () =>
   Effect.scoped(Effect.gen(function* () {
     const id = "r-waiting-comment"
@@ -32,7 +33,7 @@ it.effect("repeats an undelivered owner comment from a fresh stdio connection wi
       expect(await fixture.snapshot(3)).toStrictEqual(before)
       expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
     })
-  })))
+  })), 11_000)
 
 it.effect.each(["comment", "mark", "round"] as const)("renews following after the agent %s route", (action) =>
   Effect.scoped(Effect.gen(function* () {
