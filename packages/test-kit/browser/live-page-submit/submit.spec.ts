@@ -411,6 +411,10 @@ test("submits two marked notes unassigned and with both targets while the connec
   }
   try {
     await rm(join(folder, "chrome"), { recursive: true, force: true, maxRetries: 3 })
+  } catch (error) {
+    errors.push(error)
+  }
+  try {
     await rm(folder, { recursive: true, force: true })
   } catch (error) {
     errors.push(error)
