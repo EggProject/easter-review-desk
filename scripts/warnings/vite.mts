@@ -1,41 +1,55 @@
+import { inspect } from "node:util"
+
 interface WarningSource {
+  message: string
+  plugin?: string
   id?: string
   loc?: { file?: string; line: number; column: number }
   frame?: string
 }
 
-export function viteWarningPolicy() {
-  let source: WarningSource | undefined
+interface PluginWarnings {
+  onwarn?: (log: WarningSource, forward: () => void) => void
+}
+
+export function viteWarningPolicy<Options>(report: (message: string, options?: Options) => void) {
+  let plugins: PluginWarnings = {}
+
+  function fail(message: string, options?: Options): never {
+    report(message, options)
+    throw new Error(message)
+  }
 
   function onLog<Level, Log extends WarningSource>(
     level: Level,
     log: Log,
     forward: (level: Level, log: Log) => void,
   ): void {
-    const previous = source
-    source = level === "warn" ? log : undefined
-    try {
+    if (level !== "warn") {
       forward(level, log)
-    } finally {
-      source = previous
+      return
     }
+
+    function rejectWarning(): never {
+      const { message, loc, frame, ...metadata } = log
+      const details = [log.plugin ? `[plugin ${log.plugin}] ${message}` : message]
+      if (loc) details.push([loc.file ?? log.id, loc.line, loc.column].join(":"))
+      if (frame) details.push(frame)
+      details.push(inspect(metadata, { depth: null, maxArrayLength: null, maxStringLength: null }))
+      return fail(details.join("\n"))
+    }
+
+    // React handles directives before Vite's default logger drops some other warning codes.
+    if (plugins.onwarn) plugins.onwarn(log, rejectWarning)
+    else rejectWarning()
   }
 
   return {
     onLog,
-    logger<Logger extends object, Options>(logger: Logger, report: (message: string, options?: Options) => void) {
-      function fail(message: string, options?: Options): never {
-        const file = source?.loc?.file ?? source?.id
-        const location = source?.loc
-        const details = [
-          message,
-          file && location ? [file, location.line, location.column].join(":") : file,
-          source?.frame,
-        ].filter(Boolean).join("\n")
-        report(details, options)
-        throw new Error(details)
-      }
-
+    usePluginWarnings(options: PluginWarnings) {
+      plugins = options
+    },
+    logger<Logger extends object>(logger: Logger) {
       return Object.assign(logger, { warn: fail, warnOnce: fail })
     },
   }

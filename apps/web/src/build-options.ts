@@ -22,17 +22,19 @@ const webBuild = {
 export function webBuildConfig(command: ConfigEnv["command"], ...plugins: PluginOption[]): UserConfig {
   if (command !== "build") return { build: webBuild, plugins }
 
-  const policy = viteWarningPolicy()
   const warningLogger = createLogger("warn")
-  const report = warningLogger.warn.bind(warningLogger)
+  const policy = viteWarningPolicy(warningLogger.warn.bind(warningLogger))
   return {
     build: { rolldownOptions: { ...webBuild.rolldownOptions, onLog: policy.onLog } },
-    customLogger: policy.logger(createLogger("warn"), report),
+    customLogger: policy.logger(createLogger("warn")),
     plugins: [{
       name: "build-warning-logger",
       enforce: "pre",
+      configResolved({ build }) {
+        policy.usePluginWarnings(build.rolldownOptions)
+      },
       config({ logLevel, clearScreen }) {
-        return { customLogger: policy.logger(createLogger(logLevel, { allowClearScreen: clearScreen }), report) }
+        return { customLogger: policy.logger(createLogger(logLevel, { allowClearScreen: clearScreen })) }
       },
     }, ...plugins],
   }
