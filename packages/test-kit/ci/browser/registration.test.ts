@@ -176,6 +176,32 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   }
 }))
 
+it.effect.each(["html-capture-errors", "html-mark-capture"])("keeps %s on its capture app, not on the viewer shell", (suite) =>
+  Effect.sync(() => {
+    const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+      .find(([name]) => name === suite)
+    const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
+    const components = "$TURBO_ROOT$/apps/web/src/components/"
+    const providers = `${components}{inbox-filter-context.tsx,theme-provider.tsx}`
+    const viewer = "browser/html-viewer/{assets.ts,project.ts,samples.ts}"
+    expect(inputs).toEqual(expect.arrayContaining([providers, viewer]))
+    const without = (entry: string, replacement: string) =>
+      inputs.map((input) => input === entry ? replacement : input)
+    expect(() => { verifyInputs(suite, without(providers, `${components}inbox-filter-context.tsx`)) }).toThrow(new Error(
+      `${suite} inputs: missing [${components}theme-provider.tsx], extra []`
+    ))
+    for (const helper of ["assets.ts", "project.ts"]) {
+      expect(() => { verifyInputs(suite, without(viewer, viewer.replace(`${helper},`, ""))) }).toThrow(new Error(
+        `${suite} inputs: missing [browser/html-viewer/${helper}], extra []`
+      ))
+    }
+    for (const extra of [
+      `${components}app-header.tsx`, "browser/html-viewer/fixture-source.ts", "browser/html-viewer/serve.ts",
+    ]) {
+      expect(() => { verifyInputs(suite, [...inputs, extra]) }).toThrow(new Error(`${suite} inputs: missing [], extra [${extra}]`))
+    }
+  }))
+
 it.effect("restricts parity to one branch and forwards Playwright flags", () => Effect.sync(() => {
   const flags = ["--grep", "queue", "--update-snapshots=none"]
   const suite = "prototype-parity"

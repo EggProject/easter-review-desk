@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { delimiter, join, resolve } from "node:path"
+import { afterAll } from "@effect/vitest"
 import { Effect } from "effect"
 
 export const scripts = resolve(import.meta.dirname, "../../../../_github/scripts/commits")
@@ -29,6 +30,32 @@ export function run(command: string, args: readonly string[], cwd: string, env =
 
 type CandidateLayout = "_github" | ".github" | "both" | "neither"
 
+let bunExecutable: string | undefined
+function bun(): string {
+  bunExecutable ??= run("bun", ["--print", "process.execPath"], process.cwd()).stdout.trim()
+  return bunExecutable
+}
+
+let commandFolder: string | undefined
+function commands(): { readonly tools: string; readonly docker: string } {
+  if (commandFolder === undefined) {
+    const folder = mkdtempSync(join(realpathSync(tmpdir()), "review-desk-commands-"))
+    try {
+      mkdirSync(join(folder, "tools"))
+      mkdirSync(join(folder, "docker"))
+      commandFolder = folder
+    } finally {
+      if (commandFolder === undefined) rmSync(folder, { force: true, recursive: true })
+    }
+  }
+  return { tools: join(commandFolder, "tools"), docker: join(commandFolder, "docker") }
+}
+
+afterAll(() => {
+  if (commandFolder !== undefined) rmSync(commandFolder, { force: true, recursive: true })
+  commandFolder = undefined
+})
+
 interface PullRequestView {
   readonly headRefOid?: string
   readonly baseRefOid?: string
@@ -45,6 +72,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   const merged = "e".repeat(40)
   const state = join(root, ".local/state/review-desk/local-ci")
   const calls = join(root, "calls")
+  const { tools, docker } = commands()
   const workflow = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url), "utf8")
   const credentials = {
     GH_TOKEN: "fake-merge-token",
@@ -80,7 +108,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
       head, target, main, comparison, pr: "17", runId: "run-previous", verdict: "success",
     }))
   }
-  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+  const data = { root, tools, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
     trustedRoot, cli, authCall, views }
   writeFileSync(calls, "")
   const launcher = `
@@ -88,7 +116,7 @@ import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cpSync, appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, sep } from "node:path"
-let { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+let { root, tools, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
   trustedRoot, cli, authCall, views } = ${JSON.stringify(data)}
 const releaseToken = createHash("sha256").update(root).digest("hex")
 const args = process.argv.slice(2)
@@ -99,7 +127,8 @@ const selector = scripts + "/affected/select.ts"
 const browserPlanner = scripts + "/affected/browser-plan.ts"
 const checker = scripts + "/commits/check.mts"
 const rootCheck = scripts + "/check/run.ts"
-const noInstall = scenario.startsWith("auto") || ["bootstrap", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
+const noInstall = scenario.startsWith("auto") || ["bootstrap", "override", "retargeted", "bad-title", "empty-title",
+  "title-target-changed", "title-head-changed", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
   "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable",
   "github-release-failure"].includes(scenario) || scenario.startsWith("release-")
 const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
@@ -370,7 +399,7 @@ if (command === "gh") {
   if (action === "bundle") writeFileSync(destination, "")
   if (action === "clone") {
     if (!validating || !relative(root, argv.at(-2)).startsWith(runFolder + sep) || !argv.at(-2).endsWith(".bundle")) process.exit(79)
-    const probe = spawnSync(join(root, "probe"), [], { stdio: "inherit" })
+    const probe = spawnSync(join(tools, "probe"), [], { stdio: "inherit" })
     if (probe.status !== 0) process.exit(79)
     mkdirSync(join(argv.at(-1), "packages/test-kit"), { recursive: true })
   }
@@ -435,11 +464,6 @@ if (command === "gh") {
   }
 }
 `
-  const bun = run("bun", ["--print", "process.execPath"], root).stdout.trim()
-  for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find", "probe",
-    ...(scenario === "docker-unavailable" ? [] : ["docker"])]) {
-    writeFileSync(join(root, command), `#!${bun}\nconst command = ${JSON.stringify(command)}\n${launcher}`, { mode: 0o755 })
-  }
   function evidence(file: string): string {
     return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-") && name !== "run-previous") ?? "", file), "utf8")
   }
@@ -460,10 +484,18 @@ if (command === "gh") {
         ? source.replace('["build", "test", "typecheck", "lint"]', '["build", "test", "lint"]') : source)
     }
   }
-  const invoke = (file: string, ...args: string[]) => run(bun, [join(controller, file), ...args], root, {
-    ...process.env, ...credentials, GIT_CONFIG_COUNT: "1", PATH: root, HOME: root, TMPDIR: root,
-    GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
-  })
+  const invoke = (file: string, ...args: string[]) => {
+    const executable = bun()
+    for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find", "probe", "docker"]) {
+      writeFileSync(join(command === "docker" ? docker : tools, command),
+        `#!${executable}\nconst command = ${JSON.stringify(command)}\n${launcher}`, { mode: 0o755 })
+    }
+    return run(executable, [join(controller, file), ...args], root, {
+      ...process.env, ...credentials, GIT_CONFIG_COUNT: "1",
+      PATH: scenario === "docker-unavailable" ? tools : [tools, docker].join(delimiter), HOME: root, TMPDIR: root,
+      GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
+    })
+  }
   return {
     head, target, main, comparison, merged, credentials, releaseToken, authCall,
     calls: () => readFileSync(calls, "utf8"),

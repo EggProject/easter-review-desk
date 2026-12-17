@@ -1,35 +1,21 @@
 import { Effect, Predicate, Schema } from "effect"
 import { execFileSync } from "node:child_process"
 import { rmSync } from "node:fs"
-import { mkdtemp, readdir } from "node:fs/promises"
+import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
 import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
-import { fixtureAppTsx, writeFixtureProject } from "./fixture-source.ts"
+import { fileRoutes, webFolder } from "./assets.ts"
+import { fixtureAppTsx } from "./fixture-source.ts"
+import { writeHtmlProject } from "./project.ts"
 import { SAMPLE_SPECS, type SampleBundleSpec } from "./samples.ts"
-
-export const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 
 interface DeskFixture {
   readonly events: (request: Request) => Response | Promise<Response>
   readonly config: () => Response
   readonly log: (viewerOrigin: string) => Record<string, unknown>
-}
-
-export async function fileRoutes(folder: string, prefix: string) {
-  const files = await readdir(folder, { withFileTypes: true })
-  return Object.fromEntries(
-    files
-      .filter((entry) => entry.isFile())
-      .map(({ name }) => {
-        const path = encodeURIComponent(name)
-        const file = Bun.file(join(folder, name))
-        return [`${prefix}/${path}`, { GET: () => new Response(file) }]
-      })
-  )
 }
 
 function isHtmlServiceLine(value: unknown): value is { desk: string; entry: string } {
@@ -229,7 +215,7 @@ export async function startFixture(
   process.on("SIGINT", exit)
 
   try {
-    const outDir = await writeFixtureProject(tmpRoot, webFolder, fixtureApp, title)
+    const outDir = await writeHtmlProject(tmpRoot, webFolder, fixtureApp, title)
     execFileSync(
       process.execPath,
       [

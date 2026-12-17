@@ -7,8 +7,8 @@ import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/
 import { htmlRoutes } from "../../../../apps/server/src/http/html/routes.ts"
 import { openQueryHttp } from "../../../../apps/server/test/queries/http.ts"
 import { inBatchStore } from "../../../../apps/server/test/reviews/batch/store.ts"
-import { fileRoutes, webFolder } from "../html-viewer/serve.ts"
-import { writeFixtureProject } from "../html-viewer/fixture-source.ts"
+import { fileRoutes, webFolder } from "../html-viewer/assets.ts"
+import { writeHtmlProject } from "../html-viewer/project.ts"
 import { fixtureApp } from "./fixture-app.ts"
 import { uploadBundles } from "./bundles.ts"
 
@@ -38,7 +38,7 @@ const program = inBatchStore((folder) => Effect.gen(function* () {
   const htmlOrigin = html.url.origin
   const ids = yield* Effect.promise(() => uploadBundles(desk.url.origin))
   const project = join(folder, "browser")
-  const output = yield* Effect.promise(() => writeFixtureProject(project, webFolder, fixtureApp(htmlOrigin), "Review Desk", { includeVideo: true }))
+  const output = yield* Effect.promise(() => writeHtmlProject(project, webFolder, fixtureApp(htmlOrigin), "Review Desk", { includeVideo: true }))
   execFileSync(process.execPath, [
     join(webFolder, "node_modules/vite/bin/vite.js"), "build", "--config",
     join(project, "vite.config.mts"), "--outDir", output, "--emptyOutDir", "--logLevel", "warn",
