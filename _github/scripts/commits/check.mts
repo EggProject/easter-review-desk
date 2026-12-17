@@ -9,7 +9,7 @@ const fullSha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u
 function checkCommits(args: readonly string[]): number {
   const [base, head] = args
   if (args.length !== 2 || base === undefined || head === undefined || !fullSha.test(base) || !fullSha.test(head)) {
-    throw new Error("usage: node .github/scripts/commits/check.mts <base-sha> <head-sha>")
+    throw new Error("usage: node _github/scripts/commits/check.mts <base-sha> <head-sha>")
   }
 
   validateRange(process.cwd(), { base, head })

@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { isTurboRootInput, turboRootInputs } from "../../../../.github/scripts/affected/turbo-inputs.ts"
+import { isTurboRootInput, turboRootInputs } from "../../../../_github/scripts/affected/turbo-inputs.ts"
 import { withFixtureEffect } from "./fixture.ts"
 
 it.effect("reads the root inputs of the task graph and matches changed paths against them", () =>

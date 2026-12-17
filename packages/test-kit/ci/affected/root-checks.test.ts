@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { needsDependencies } from "../../../../.github/scripts/affected/select.ts"
-import { rootChecks } from "../../../../.github/scripts/affected/root-checks.ts"
+import { needsDependencies } from "../../../../_github/scripts/affected/select.ts"
+import { rootChecks } from "../../../../_github/scripts/affected/root-checks.ts"
 
 const workspaces = [
   "apps/web",
@@ -31,8 +31,8 @@ it.effect("maps changed root files to the checks that read them", () =>
     expect(rootChecks(["eslint.config.mjs"])).toEqual(["quality"])
     expect(rootChecks(["package.json"])).toEqual(["quality"])
     expect(rootChecks(["turbo.json"])).toEqual(["ci-affected"])
-    expect(rootChecks([".github/workflows/ci.yml"])).toEqual(["ci-affected"])
-    expect(rootChecks([".github/scripts/affected/select.ts"])).toEqual(["ci-affected"])
+    expect(rootChecks(["_github/workflows/ci.yml"])).toEqual(["ci-affected"])
+    expect(rootChecks(["_github/scripts/affected/select.ts"])).toEqual(["ci-affected"])
     expect(rootChecks(["docs/prototype/src/index.html"])).toEqual(["prototype"])
     expect(rootChecks(["scripts/quality/run.ts", "docs/prototype/src/index.html", "tsconfig.base.json"])).toEqual([
       "root-typecheck",

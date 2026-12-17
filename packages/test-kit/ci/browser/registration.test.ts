@@ -21,7 +21,7 @@ function sharedInputs(suite: string): string[] {
     `goldens/${suite}/**`,
     "playwright.config.ts",
     "$TURBO_ROOT$/scripts/browser/**",
-    "$TURBO_ROOT$/.github/workflows/ci.yml",
+    "$TURBO_ROOT$/_github/workflows/ci.yml",
   ]
 }
 
@@ -123,7 +123,7 @@ it.effect("selects the warning policy consumers for an isolated policy edit", ()
   const base = fixture.head
   fixture.write(policy, "export {}\n")
   const head = fixture.commit("change shared build policy")
-  const plan = run("bun", [join(root, ".github/scripts/affected/browser-plan.ts"), base, head], fixture.root, {
+  const plan = run("bun", [join(root, "_github/scripts/affected/browser-plan.ts"), base, head], fixture.root, {
     ...process.env, TURBO_BIN: turboBin,
   })
   expect(plan.status, plan.stderr).toBe(0)

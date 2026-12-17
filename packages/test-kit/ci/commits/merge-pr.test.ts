@@ -1,11 +1,9 @@
 import { expect, it } from "@effect/vitest"
-import { candidateRoots, localCiFixture, withProcessFixture } from "./process-fixture.ts"
+import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
-it.effect.each([
-  { layout: ".github", digest: "3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4" },
-  { layout: "_github", digest: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278" },
-] as const)("runs local CI under $layout before rebase merging the inspected head", ({ layout, digest }) => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "", layout)
+it.effect("runs local CI before rebase merging the inspected head", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root)
+  const digest = "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278"
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toContain(`merged as ${fixture.merged}`)
@@ -13,8 +11,8 @@ it.effect.each([
   expect(fixture.calls()).not.toContain('["gh","run"')
   expect(fixture.calls()).toContain("state=pending")
   expect(fixture.calls()).toContain("state=success")
-  const path = `${layout}/workflows/ci.yml`
-  const scripts = `${layout}/scripts`
+  const path = "_github/workflows/ci.yml"
+  const scripts = "_github/scripts"
   const calls = fixture.calls().split("\n")
   const inspect = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "ls-tree", "-z", fixture.head,
     "--", ".github/workflows/ci.yml", "_github/workflows/ci.yml"])
@@ -58,33 +56,27 @@ it.effect.each([
   }
   expect(fixture.calls()).toContain("trusted publisher authenticated")
   const release = fixture.releaseLog()
-  if (layout === "_github") {
-    const success = calls.findIndex((line) => line.includes("state=success"))
-    const finalCheck = calls.findIndex((line, index) => index > success && line.includes('"ls-remote"'))
-    const merge = calls.findIndex((line) => line.startsWith('["gh","pr","merge"'))
-    const readback = calls.findIndex((line) => line.includes("state,mergeCommit"))
-    expect(success).toBeGreaterThanOrEqual(0)
-    expect(finalCheck).toBeGreaterThan(success)
-    expect(merge).toBeGreaterThan(finalCheck)
-    expect(readback).toBeGreaterThan(merge)
-    expect(calls.indexOf(fixture.authCall)).toBeGreaterThan(readback)
-    expect(fixture.releaseProcesses()).toHaveLength(2)
-    const [publish = "", create = ""] = fixture.releaseProcesses()
-    expect(publish).toContain('"github-release"')
-    expect(create).toContain('"release-pr"')
-    expect(calls.indexOf(publish)).toBeGreaterThan(calls.indexOf(fixture.authCall))
-    expect(calls.indexOf(create)).toBeGreaterThan(calls.indexOf(publish))
-    expect(release).toContain("github-release exit 0")
-    expect(release).toContain("release-pr exit 0")
-    expect(release).toContain("No release changes")
-    expect(release).toContain("release stdout [redacted]")
-    expect(release).toContain("release stderr [redacted]")
-    expect(release).toContain(fixture.merged)
-  } else {
-    expect(fixture.calls()).not.toContain(fixture.authCall)
-    expect(fixture.releaseProcesses()).toEqual([])
-    expect(release).toContain("Skipped local release: landed main uses the hosted .github release workflow")
-  }
+  const success = calls.findIndex((line) => line.includes("state=success"))
+  const finalCheck = calls.findIndex((line, index) => index > success && line.includes('"ls-remote"'))
+  const merge = calls.findIndex((line) => line.startsWith('["gh","pr","merge"'))
+  const readback = calls.findIndex((line) => line.includes("state,mergeCommit"))
+  expect(success).toBeGreaterThanOrEqual(0)
+  expect(finalCheck).toBeGreaterThan(success)
+  expect(merge).toBeGreaterThan(finalCheck)
+  expect(readback).toBeGreaterThan(merge)
+  expect(calls.indexOf(fixture.authCall)).toBeGreaterThan(readback)
+  expect(fixture.releaseProcesses()).toHaveLength(2)
+  const [publish = "", create = ""] = fixture.releaseProcesses()
+  expect(publish).toContain('"github-release"')
+  expect(create).toContain('"release-pr"')
+  expect(calls.indexOf(publish)).toBeGreaterThan(calls.indexOf(fixture.authCall))
+  expect(calls.indexOf(create)).toBeGreaterThan(calls.indexOf(publish))
+  expect(release).toContain("github-release exit 0")
+  expect(release).toContain("release-pr exit 0")
+  expect(release).toContain("No release changes")
+  expect(release).toContain("release stdout [redacted]")
+  expect(release).toContain("release stderr [redacted]")
+  expect(release).toContain(fixture.merged)
   const evidence = fixture.log() + fixture.report() + fixture.calls() + release + result.stdout + result.stderr
   for (const credential of [...Object.values(fixture.credentials), fixture.releaseToken,
     "fake-authenticated-gh-session", "fake-owner-helper"]) {
@@ -93,6 +85,16 @@ it.effect.each([
   expect(fixture.workspaces()).toEqual([])
   expect(fixture.releaseWorkspaces()).toEqual([])
   expect(fixture.locked()).toBe(false)
+}), 25_000)
+
+it.effect("skips local release after merge when both revisions use the hosted release workflow", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "release-hosted")
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toContain(`merged as ${fixture.merged}`)
+  expect(fixture.releaseLog()).toContain("Skipped local release: landed main uses the hosted .github release workflow")
+  expect(fixture.calls()).not.toContain(fixture.authCall)
+  expect(fixture.releaseProcesses()).toEqual([])
 }), 25_000)
 
 const invalidPr = "must be open, non-draft, mergeable"
@@ -114,17 +116,15 @@ const rejected = {
 }
 
 it.effect.each([
-  { layout: "both", scenario: "", diagnostic: "multiple workflow entries" },
-  { layout: "both", scenario: "workflow-both-one-wrong", diagnostic: "multiple workflow entries" },
-  { layout: "neither", scenario: "", diagnostic: "neither reviewed workflow path" },
+  { layout: "both", scenario: "", diagnostic: "forbidden hosted CI workflow" },
+  { layout: ".github", scenario: "", diagnostic: "forbidden hosted CI workflow" },
+  { layout: "neither", scenario: "", diagnostic: "candidate is missing _github/workflows/ci.yml" },
   { layout: "_github", scenario: "workflow-tree-error", diagnostic: "cannot inspect tree" },
   { layout: "_github", scenario: "workflow-symlink", diagnostic: "tracked regular file" },
   { layout: "_github", scenario: "workflow-malformed", diagnostic: "malformed candidate workflow tree entry" },
-  ...candidateRoots.flatMap((layout) => [
-    { layout, scenario: "workflow-read-error", diagnostic: "cannot read workflow blob" },
-    ...["workflow-crossed", "workflow-byte", "workflow-command", "workflow-condition", "workflow-browser"]
-      .map((scenario) => ({ layout, scenario, diagnostic: drift })),
-  ]),
+  { layout: "_github", scenario: "workflow-read-error", diagnostic: "cannot read workflow blob" },
+  ...["workflow-crossed", "workflow-byte", "workflow-command", "workflow-condition", "workflow-browser"]
+    .map((scenario) => ({ layout: "_github" as const, scenario, diagnostic: drift })),
 ] as const)("rejects an invalid workflow under $layout ($scenario) before candidate execution", ({ layout, scenario, diagnostic }) =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, scenario, layout)
@@ -194,7 +194,7 @@ it.effect("rejects an invalid PR number before calling GitHub", () => withProces
   const fixture = localCiFixture(root)
   const result = fixture.merge("--auto")
   expect(result.status).not.toBe(0)
-  expect(result.stderr).toContain("usage: bun .github/scripts/commits/merge-pr.ts")
+  expect(result.stderr).toContain("usage: bun _github/scripts/commits/merge-pr.ts")
   expect(fixture.calls()).toBe("")
 }), 25_000)
 

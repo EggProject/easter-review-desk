@@ -206,7 +206,7 @@ it.effect("selects the package gates that read a changed global toolchain file",
 it.effect("selects the root check and no package task for a ci workflow change", () =>
   withFixtureEffect((fixture) => {
     const base = fixture.head
-    fixture.append(".github/workflows/ci.yml", "# changed\n")
+    fixture.append("_github/workflows/ci.yml", "# changed\n")
     const head = fixture.commit("ci workflow change")
 
     const result = select(fixture.root, [base, head])

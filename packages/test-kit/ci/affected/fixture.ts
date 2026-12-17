@@ -6,7 +6,7 @@ import { Effect } from "effect"
 
 export const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 export const turboBin = join(workspaceRoot, "node_modules", ".bin", "turbo")
-const selectScript = join(workspaceRoot, ".github", "scripts", "affected", "select.ts")
+const selectScript = join(workspaceRoot, "_github", "scripts", "affected", "select.ts")
 
 const gitIdentity = [
   "-c",
@@ -169,7 +169,7 @@ function createFixture(): Fixture {
   writeFile(root, "scripts/quality/empty.ts", "export {}\n")
   writeFile(root, "scripts/quality/run.ts", "export {}\n")
   writeFile(root, "scripts/browser/index.ts", "export {}\n")
-  writeFile(root, ".github/workflows/ci.yml", "name: CI\n")
+  writeFile(root, "_github/workflows/ci.yml", "name: CI\n")
 
   gitIn(root, ["init", "-q"])
   gitIn(root, [...gitIdentity, "add", "-A"])

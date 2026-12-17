@@ -7,7 +7,7 @@ import { Effect } from "effect"
 import { run, select, turboBin, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
 
-const workflow = new URL("../../../../.github/workflows/ci.yml", import.meta.url)
+const workflow = new URL("../../../../_github/workflows/ci.yml", import.meta.url)
 const testKit = new URL("../../", import.meta.url)
 const playwright = createRequire(import.meta.url).resolve("@playwright/test/cli")
 const capture = /^  ci-browser-smoke\/extension\.SPEC\.ts:\d+:\d+ › the headed MV3 worker captures the reference colours and returns the request ID$/
@@ -100,7 +100,7 @@ it.effect("uses the same main merge base for preplanning, browsers and packages 
     const packages = select(fixture.root, args)
     expect(packages.status, packages.stderr).toBe(0)
     expect(packages.tasks).toContain("@easter-review-desk-mcp/test-kit#test")
-    const browsers = run("bun", [join(workspaceRoot, ".github/scripts/affected/browser-plan.ts"), ...args], fixture.root, {
+    const browsers = run("bun", [join(workspaceRoot, "_github/scripts/affected/browser-plan.ts"), ...args], fixture.root, {
       ...process.env, TURBO_BIN: turboBin,
     })
     expect(browsers.status, browsers.stderr).toBe(0)

@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readBrowserMatrix, readPlan, readTasks } from "../../../../.github/scripts/commits/local-ci-plan.ts"
+import { readBrowserMatrix, readPlan, readTasks } from "../../../../_github/scripts/commits/local-ci-plan.ts"
 
 it.effect("decodes the existing planner outputs including empty selections", () => Effect.sync(() => {
   expect(readPlan("install false\n")).toEqual({ install: false, checks: [] })

@@ -1,11 +1,11 @@
 import { statSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
-import { candidateRoots, localCiFixture, withProcessFixture } from "./process-fixture.ts"
+import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
-it.effect.each(candidateRoots.flatMap((layout) => ["no-install", "version"].map((scenario) => ({ layout, scenario }))))(
-  "validates commits for a $scenario plan under $layout without installing", ({ layout, scenario }) =>
+it.effect.each(["no-install", "version"])(
+  "validates commits for a %s plan without installing", (scenario) =>
   withProcessFixture((root) => {
-    const fixture = localCiFixture(root, scenario, layout)
+    const fixture = localCiFixture(root, scenario)
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(0)
     const checkout = fixture.calls().match(/"([^"]+\/gates)"\]/u)?.[1]
@@ -16,31 +16,27 @@ it.effect.each(candidateRoots.flatMap((layout) => ["no-install", "version"].map(
       "--user", [uid, gid].join(":"), "-v", `${checkout}:/repo:ro`, "-w", "/repo",
       "-e", "CI=true", "-e", "COMMITLINT_BIN=commitlint", "--entrypoint", "node",
       "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a",
-      "--experimental-strip-types", `${layout}/scripts/commits/check.mts`, fixture.target, fixture.head]))
+      "--experimental-strip-types", "_github/scripts/commits/check.mts", fixture.target, fixture.head]))
     expect(fixture.calls()).not.toContain('["bun","install"')
     if (scenario === "version") {
       expect(fixture.calls()).not.toContain('["bun"')
-      if (layout === "_github") {
-        expect(fixture.releaseProcesses().map((line) => line.includes('"github-release"') ? "github-release" : "release-pr"))
-          .toEqual(["github-release", "release-pr"])
-      } else {
-        expect(fixture.releaseLog()).toContain("Skipped local release")
-      }
+      expect(fixture.releaseProcesses().map((line) => line.includes('"github-release"') ? "github-release" : "release-pr"))
+        .toEqual(["github-release", "release-pr"])
     }
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls().includes('"--plan"')).toBe(scenario === "no-install")
   }), 25_000)
 
-it.effect.each(candidateRoots)("runs root-only checks and browser integration under %s without affected Turbo tasks", (layout) =>
+it.effect("runs root-only checks and browser integration without affected Turbo tasks", () =>
   withProcessFixture((root) => {
-    const fixture = localCiFixture(root, "root-only", layout)
+    const fixture = localCiFixture(root, "root-only")
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(0)
     expect(fixture.calls()).not.toContain('["bunx","turbo"')
     expect(fixture.calls()).not.toContain('["bun","run","browser"')
     expect(fixture.calls()).not.toContain('["docker"')
     expect(fixture.calls().split("\n").filter((line) => line.includes("check/run.ts"))).toEqual([
-      JSON.stringify(["bun", "run", `${layout}/scripts/check/run.ts`, "ci-affected"]),
+      JSON.stringify(["bun", "run", "_github/scripts/check/run.ts", "ci-affected"]),
     ])
     expect(fixture.calls().match(/test:ci-browser/gu)).toHaveLength(1)
   }), 25_000)
@@ -58,7 +54,7 @@ it.effect("runs every group and a full headed smoke invocation with the workflow
     expect(calls).toContain('["bun","run","browser","ci-browser-smoke","--update-snapshots=none","--trace","retain-on-failure","--output","/repo/browser-results/raw"]')
   }), 25_000)
 
-it.effect("fails a missing renamed script without attempting the current root", () =>
+it.effect("rejects a missing local script without trying the retired root", () =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, "missing-candidate-script", "_github")
     const result = fixture.merge()

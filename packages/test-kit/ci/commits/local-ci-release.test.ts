@@ -25,12 +25,12 @@ it.effect("recovers a partial release under the exclusive lock without repeating
 }), 25_000)
 
 it.effect.each([
-  { scenario: "", layout: ".github", exit: 0, message: "Skipped local release" },
-  { scenario: "release-both", layout: "_github", exit: 2, message: "ambiguous release workflow layout" },
-  { scenario: "release-neither", layout: "_github", exit: 2, message: "ambiguous release workflow layout" },
-] as const)("applies the same workflow guard during standalone recovery %#", ({ scenario, layout, exit, message }) =>
+  { scenario: "release-hosted", exit: 0, message: "Skipped local release" },
+  { scenario: "release-both", exit: 2, message: "ambiguous release workflow layout" },
+  { scenario: "release-neither", exit: 2, message: "ambiguous release workflow layout" },
+] as const)("applies the same workflow guard during standalone recovery %#", ({ scenario, exit, message }) =>
   withProcessFixture((root) => {
-    const fixture = localCiFixture(root, scenario, layout)
+    const fixture = localCiFixture(root, scenario)
     const result = fixture.recover()
     expect(result.status, result.stderr).toBe(exit)
     expect(fixture.recoveryLog()).toContain(message)

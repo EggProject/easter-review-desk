@@ -1,6 +1,6 @@
 # Merge a pull request
 
-Use `bun .github/scripts/commits/merge-pr.ts <pr-number>` from a clean checkout
+Use `bun _github/scripts/commits/merge-pr.ts <pr-number>` from a clean checkout
 of freshly fetched main. Complete independent review before running it.
 Every merge goes through this command. The GitHub UI, direct pushes to main,
 manual CLI merges and direct merge API calls are prohibited. GitHub Free
@@ -30,7 +30,7 @@ Hosted job deadlines apply only on Actions. Local runs preserve command
 timeouts and stop on interruption.
 
 Before independent review, run
-`bun .github/scripts/commits/local-ci.ts <pr-number>` on the final head.
+`bun _github/scripts/commits/local-ci.ts <pr-number>` on the final head.
 Record its run ID, head, target, fetched main, merge base and controller SHA.
 When smoke is selected, put the complete passing output from that diagnostic
 in the PR, including the passing headed MV3 capture line. Obtain independent
@@ -74,33 +74,26 @@ stop and repeat the diagnostic and review with the new inputs.
    with a release failure. Read `release.log` beside `report.json` for the
    failed phase and exit status or signal.
 
-The standalone `bun .github/scripts/commits/local-ci.ts <pr-number>` command
+The standalone `bun _github/scripts/commits/local-ci.ts <pr-number>` command
 is for diagnostics. A prior local run, hosted run or commit status supplies
 no merge authorization.
 
-## Workflow changes and adoption
+## Reviewed CI workflow
 
-The controller recognizes two reviewed candidate layouts during the migration.
+The trusted controller inspects the exact fetched PR head in bare Git
+history. It requires `_github/workflows/ci.yml` as a tracked regular file
+with SHA-256 `cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278`.
+A candidate that contains the hosted CI path `.github/workflows/ci.yml`
+fails, including when both workflow files exist. The controller verifies
+the workflow before executing candidate scripts under `_github/scripts`.
 
-| Candidate workflow path | Candidate script directory | Reviewed SHA-256 |
-| --- | --- | --- |
-| `.github/workflows/ci.yml` | `.github/scripts` | `3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4` |
-| `_github/workflows/ci.yml` | `_github/scripts` | `cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278` |
+Workflow changes require two independently reviewed pull requests through
+the trusted merge route. First authorize the new path and digest while
+keeping the current workflow and scripts in place. Then apply the reviewed
+workflow change and retire the superseded acceptance. Use the controller
+on freshly fetched trusted main for each merge.
 
-The controller inspects the exact fetched PR head in bare Git history. Exactly
-one of the two paths must exist as a tracked regular file. Its bytes must match
-the digest for its own path before candidate commands start. All candidate
-script invocations use the selected script directory.
-
-The first PR adds support for both pairs and keeps the existing workflow bytes
-and directory name. For the second PR, produce the renamed workflow by
-replacing the six occurrences of `.github/scripts/` with `_github/scripts/`.
-Preserve every other byte, including the final newline. The second PR lands
-the rename and retires the old pair. Review and validate each PR independently.
-Run both merge commands from freshly fetched trusted main using
-`bun .github/scripts/commits/merge-pr.ts <pr-number>`. The controller lives under
-`.github` in trusted main for both invocations, including when the candidate
-uses `_github`.
+## Historical controller bootstrap
 
 For issue 421 only, freeze all other merges. Under the owner's standing
 delegation the orchestrator records the actual bootstrap PR number and full
@@ -119,8 +112,9 @@ Local release runs only when the landed tree contains
 `_github/workflows/release.yml` and lacks `.github/workflows/release.yml`.
 The log records a skip in the hosted layout. Both paths, neither path, or a
 layout change between the candidate and landed commits stops local release.
-The directory rename activates local release for the repository. The merge
-that introduces this controller runs through the preceding trusted controller.
+The merge that moved the workflows activated local release for the repository
+through the preceding trusted controller. Subsequent merges run local CI and
+release from the controller under `_github`.
 
 The runner uses the owner's existing authenticated GitHub CLI identity and
 passes its token through a short-lived private file. The owner needs
@@ -141,12 +135,12 @@ lands, verify that the version PR opens or updates.
 After a release failure, reconcile the tag, GitHub release, version PR and
 release labels before recovery. From a clean checkout of freshly fetched
 trusted main with the frozen dependencies installed, run
-`bun <root>/scripts/commits/local-ci-release.ts`, where `<root>` is the
-controller directory, `.github` or `_github`. Recovery uses the same layout
+`bun _github/scripts/commits/local-ci-release.ts`. Recovery uses the same layout
 guard and exclusive lock, targets current main and retains a new release log.
 It exits 2 on failure. If the controller is forcibly terminated, inspect
 the release state and remove its leftover private temporary directory
-before recovering.
+before recovering. Use the recovery command after a confirmed merge with exit
+code 2.
 
 ## Browser checks
 

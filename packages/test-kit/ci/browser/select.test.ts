@@ -3,7 +3,7 @@ import { expect, it } from "@effect/vitest"
 import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
 
-const planner = join(workspaceRoot, ".github/scripts/affected/browser-plan.ts")
+const planner = join(workspaceRoot, "_github/scripts/affected/browser-plan.ts")
 const suiteRoot = "packages/test-kit/browser"
 const media = "packages/test-kit/fixtures/prototype/media"
 const all = browserSuites()
@@ -99,7 +99,7 @@ const cases = [
   { path: "docs/extension/product/test/live/submit/desk-url.test.ts", expected: [] },
   { path: "packages/test-kit/playwright.config.ts", expected: all },
   { path: "scripts/browser/index.ts", expected: all },
-  { path: ".github/workflows/ci.yml", expected: all },
+  { path: "_github/workflows/ci.yml", expected: all },
 ]
 
 function suites(output: string): string[] {

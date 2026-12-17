@@ -10,8 +10,8 @@ the test that proves each case.
   `harness-remote-control` repository.
 - Artifacts reference: `.github/workflows/ci.yml` and `turbo.json` of the
   `mi-artifacts` repository.
-- This implementation: `.github/workflows/ci.yml`, `turbo.json`,
-  `.github/scripts/affected/` and `.github/scripts/check/`.
+- This implementation: `_github/workflows/ci.yml`, `turbo.json`,
+  `_github/scripts/affected/` and `_github/scripts/check/`.
 
 ## Pairing
 

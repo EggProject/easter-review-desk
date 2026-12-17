@@ -4,45 +4,39 @@ import { dirname, join, sep } from "node:path"
 import { CheckFailed, type Execution, type Worker } from "./local-ci-execution.ts"
 import { readBrowserMatrix, readPlan, readTasks } from "./local-ci-plan.ts"
 
-export const reviewedWorkflows = [
-  {
-    root: ".github",
-    path: ".github/workflows/ci.yml",
-    scripts: ".github/scripts",
-    sha256: "3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4",
-  },
-  {
-    root: "_github",
-    path: "_github/workflows/ci.yml",
-    scripts: "_github/scripts",
-    sha256: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278",
-  },
-] as const
+export const reviewedWorkflow = {
+  path: "_github/workflows/ci.yml",
+  scripts: "_github/scripts",
+  sha256: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278",
+} as const
 
-type ReviewedWorkflow = typeof reviewedWorkflows[number]
+const forbiddenWorkflowPath = ".github/workflows/ci.yml"
+type ReviewedWorkflow = typeof reviewedWorkflow
 
 export async function discoverWorkflow(
   git: (step: string, ...args: string[]) => Promise<string>, head: string,
 ): Promise<ReviewedWorkflow> {
   const tree = await git("inspect candidate workflows", "ls-tree", "-z", head, "--",
-    ...reviewedWorkflows.map(({ path }) => path))
+    forbiddenWorkflowPath, reviewedWorkflow.path)
   return selectWorkflow(tree)
 }
 
 export function selectWorkflow(tree: string): ReviewedWorkflow {
-  if (tree === "") throw new Error("candidate has neither reviewed workflow path")
+  if (tree === "") throw new Error(`candidate is missing ${reviewedWorkflow.path}`)
   const entries = tree.split("\0")
   if (entries.pop() !== "") throw new Error("malformed candidate workflow tree output")
+  if (entries.some((entry) => entry.endsWith(`\t${forbiddenWorkflowPath}`))) {
+    throw new Error(`candidate contains forbidden hosted CI workflow ${forbiddenWorkflowPath}`)
+  }
   const [entry, ...others] = entries
   if (others.length) throw new Error("candidate has multiple workflow entries; expected exactly one reviewed workflow path")
 
   const [, mode, kind, path] = /^(\d{6}) (blob|tree|commit) [0-9a-f]{40}\t([^\n]+)$/u.exec(entry ?? "") ?? []
-  const workflow = reviewedWorkflows.find((version) => version.path === path)
-  if (!workflow) throw new Error("malformed candidate workflow tree entry")
+  if (path !== reviewedWorkflow.path) throw new Error("malformed candidate workflow tree entry")
   if (kind !== "blob" || (mode !== "100644" && mode !== "100755")) {
-    throw new Error(`${workflow.path} must be a tracked regular file`)
+    throw new Error(`${reviewedWorkflow.path} must be a tracked regular file`)
   }
-  return workflow
+  return reviewedWorkflow
 }
 
 export function verifyWorkflow(workflow: ReviewedWorkflow, contents: string): ReviewedWorkflow {

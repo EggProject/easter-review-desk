@@ -68,7 +68,7 @@ jobs:
           BASE: ${{ steps.range.outputs.base }}
           HEAD: ${{ steps.range.outputs.head }}
         run: |
-          plan="$(bun run .github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
+          plan="$(bun run _github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
           printf '%s\n' "$plan"
           install="$(printf '%s\n' "$plan" | sed -n 's/^install //p')"
           checks="$(printf '%s\n' "$plan" | sed -n 's/^check //p' | paste -sd' ' -)"
@@ -86,7 +86,7 @@ jobs:
           BASE: ${{ steps.range.outputs.base }}
           HEAD: ${{ steps.range.outputs.head }}
         run: |
-          matrix="$(bun run .github/scripts/affected/browser-plan.ts "$BASE" "$HEAD")"
+          matrix="$(bun run _github/scripts/affected/browser-plan.ts "$BASE" "$HEAD")"
           printf '%s\n' "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -127,13 +127,13 @@ jobs:
           INSTALL: ${{ needs.plan.outputs.install }}
         run: |
           if [ "$INSTALL" = true ]; then
-            node .github/scripts/commits/check.mts "$BASE" "$HEAD"
+            node _github/scripts/commits/check.mts "$BASE" "$HEAD"
           else
             # The published image carries the same CLI and preset for plans that skip the workspace install.
             docker run --rm --network none --user "$(id -u):$(id -g)" \
               -v "$PWD:/repo:ro" -w /repo -e COMMITLINT_BIN=commitlint \
               --entrypoint node commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a \
-              --experimental-strip-types .github/scripts/commits/check.mts "$BASE" "$HEAD"
+              --experimental-strip-types _github/scripts/commits/check.mts "$BASE" "$HEAD"
           fi
 
       - name: Select the affected tasks
@@ -143,7 +143,7 @@ jobs:
           TURBO_SCM_BASE: ${{ needs.plan.outputs.base }}
           TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
         run: |
-          bun run .github/scripts/affected/select.ts "$TURBO_SCM_BASE" "$TURBO_SCM_HEAD" > tasks.txt
+          bun run _github/scripts/affected/select.ts "$TURBO_SCM_BASE" "$TURBO_SCM_HEAD" > tasks.txt
           cat tasks.txt
           echo "tasks=$(sed -n 's/^task //p' tasks.txt | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
 
@@ -163,7 +163,7 @@ jobs:
 
       - name: Run the affected root checks
         if: needs.plan.outputs.checks != ''
-        run: bun run .github/scripts/check/run.ts ${{ needs.plan.outputs.checks }}
+        run: bun run _github/scripts/check/run.ts ${{ needs.plan.outputs.checks }}
 
 
       - name: Verify the browser integration

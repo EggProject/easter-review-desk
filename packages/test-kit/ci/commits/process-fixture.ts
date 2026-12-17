@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { Effect } from "effect"
 
-export const scripts = resolve(import.meta.dirname, "../../../../.github/scripts/commits")
+export const scripts = resolve(import.meta.dirname, "../../../../_github/scripts/commits")
 
 export function withProcessFixture(use: (root: string) => void | Promise<void>): Effect.Effect<void> {
   return Effect.promise(async () => {
@@ -27,8 +27,7 @@ export function run(command: string, args: readonly string[], cwd: string, env =
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-export const candidateRoots = [".github", "_github"] as const
-type CandidateLayout = typeof candidateRoots[number] | "both" | "neither"
+type CandidateLayout = "_github" | ".github" | "both" | "neither"
 
 interface PullRequestView {
   readonly headRefOid?: string
@@ -36,7 +35,7 @@ interface PullRequestView {
   readonly headRefName?: string
 }
 
-export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = ".github",
+export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = "_github",
   views: readonly PullRequestView[] = []) {
   const head = "a".repeat(40)
   const target = "b".repeat(40)
@@ -46,7 +45,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   const merged = "e".repeat(40)
   const state = join(root, ".local/state/review-desk/local-ci")
   const calls = join(root, "calls")
-  const workflow = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf8")
+  const workflow = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url), "utf8")
   const launcher = join(root, "mock.mjs")
   const credentials = {
     GH_TOKEN: "fake-merge-token",
@@ -96,7 +95,7 @@ const releaseToken = createHash("sha256").update(root).digest("hex")
 const [command, ...args] = process.argv.slice(2)
 const workflowPaths = [".github/workflows/ci.yml", "_github/workflows/ci.yml"]
 const present = workflowPaths.filter((path) => layout === "both" || path.startsWith(layout + "/"))
-const scripts = layout + "/scripts"
+const scripts = "_github/scripts"
 const selector = scripts + "/affected/select.ts"
 const browserPlanner = scripts + "/affected/browser-plan.ts"
 const checker = scripts + "/commits/check.mts"
@@ -228,7 +227,7 @@ if (command === "gh") {
         JSON.stringify(argv) !== JSON.stringify(["ls-tree", "-z", revision, "--", ...releasePaths])) fail("invalid release tree query")
     const releaseLayout = scenario === "release-landed-both" && revision === merged ? "both"
       : scenario === "release-both" ? "both" : scenario === "release-neither" ? "neither"
-      : scenario === "release-drift" && revision === merged ? ".github" : layout
+      : scenario === "release-hosted" || (scenario === "release-drift" && revision === merged) ? ".github" : "_github"
     out(releasePaths.filter((path) => releaseLayout === "both" || path.startsWith(releaseLayout + "/"))
       .map((path) => "100644 blob " + head + "\\t" + path + "\\0").join(""))
   } else if (action === "ls-tree" || action === "show") {
@@ -242,19 +241,18 @@ if (command === "gh") {
       if (scenario === "workflow-malformed") out("malformed tree entry\\0")
       else {
         const mode = scenario === "workflow-symlink" ? "120000 blob" : "100644 blob"
-        out(present.map((path) => mode + " " + head + "\\t" + path + "\\0").join(""))
+        out(present.filter((path) => argv.slice(4).includes(path)).map((path) => mode + " " + head + "\\t" + path + "\\0").join(""))
       }
     } else {
       const path = present.find((item) => ref === head + ":" + item)
       if (!path || argv.length !== 2) fail("unexpected workflow blob query")
       if (scenario === "workflow-read-error") fail("cannot read workflow blob")
-      const renamed = path === workflowPaths[1]
-      const contents = renamed !== (scenario === "workflow-crossed")
-        ? workflow.replaceAll(".github/scripts/", "_github/scripts/") : workflow
+      const contents = scenario === "workflow-crossed"
+        ? workflow.replaceAll("_github/scripts/", ".github/scripts/") : workflow
       out(scenario === "workflow-command" ? contents.replace("bunx turbo run build", "bunx turbo run lint")
         : scenario === "workflow-condition" ? contents.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''")
         : scenario === "workflow-browser" ? contents.replace("retain-on-failure", "off")
-        : scenario === "workflow-byte" || (scenario === "workflow-both-one-wrong" && renamed)
+        : scenario === "workflow-byte"
           ? contents.slice(0, -1) + " " : contents)
     }
   }
@@ -348,7 +346,7 @@ if (command === "gh") {
   }
   let controller = scripts
   if (scenario === "omitted" || scenario === "release-missing-cli") {
-    controller = join(root, "controller/.github/scripts/commits")
+    controller = join(root, "controller/_github/scripts/commits")
     mkdirSync(controller, { recursive: true })
     symlinkSync(resolve(scripts, "../../../node_modules"), join(root, "controller/node_modules"))
     symlinkSync(resolve(scripts, "../affected"), join(controller, "../affected"))

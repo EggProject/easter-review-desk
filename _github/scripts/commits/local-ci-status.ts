@@ -15,7 +15,7 @@ export { record }
 export function prNumber(args: readonly string[], entrypoint: string): string {
   const [pr] = args
   if (args.length !== 1 || pr === undefined || !/^[1-9][0-9]*$/u.test(pr) || !Number.isSafeInteger(Number(pr))) {
-    throw new Error(`usage: bun .github/scripts/commits/${entrypoint}.ts <pr-number>`)
+    throw new Error(`usage: bun _github/scripts/commits/${entrypoint}.ts <pr-number>`)
   }
   return pr
 }

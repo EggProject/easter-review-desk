@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readPullRequest } from "../../../../.github/scripts/commits/local-ci-status.ts"
+import { readPullRequest } from "../../../../_github/scripts/commits/local-ci-status.ts"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
 it.effect.each([
