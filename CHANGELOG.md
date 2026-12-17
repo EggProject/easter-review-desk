@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.48.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.47.0...v0.48.0) (2026-12-17)
+
+
+### Features
+
+* **web:** match the queue screen with the prototype ([#83](https://github.com/EggProject/easter-review-desk-mcp/issues/83)) ([13b44a2](https://github.com/EggProject/easter-review-desk-mcp/commit/13b44a237cfe507f19bd21289d1bb2196b054845))
+
 ## [0.47.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.46.0...v0.47.0) (2026-12-17)
 
 
