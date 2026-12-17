@@ -1,13 +1,14 @@
 import { spawnSync } from "node:child_process"
+import { appendFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { reportRelease, runRelease } from "./local-ci-release.ts"
-import { localCi } from "./local-ci.ts"
+import { localCi, type Followup } from "./local-ci.ts"
+import { checkVersion, releaseVersion, versionPrefix } from "./version-pr.ts"
 import { gh, ghJson, prNumber, record, repository, sha } from "./local-ci-status.ts"
 
 let confirmed = false
-try {
-  const pr = prNumber(process.argv.slice(2), "merge-pr")
-  process.exitCode = await localCi(pr, async ({ head, target, runId, evidence, origin, workflowRoot }, signal) => {
+export async function mergePr(pr: string, followup?: Followup): Promise<number> {
+  return localCi(pr, async ({ version, recheck, head, target, runId, evidence, origin, workflowRoot }, signal) => {
     console.log(`PR #${pr} is MERGEABLE at ${head}; local CI ${runId} passed. Evidence: ${evidence}`)
     const request = ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,baseRefName,baseRefOid"])
     if (!record(request) || request.baseRefName !== "main" || request.headRefOid !== head || request.baseRefOid !== target) {
@@ -26,6 +27,13 @@ try {
       cwd: root, env: { NODE_PATH: tools }, input: `${title}\n\n${body}\n`, stdio: ["pipe", "inherit", "inherit"],
     })
     if (lint.status !== 0) throw new Error(`commitlint failed for PR #${pr} squash message`, { cause: lint.error })
+    if (version) {
+      if (releaseVersion(title) !== version.version) throw new Error("version title changed")
+      await recheck("verify version before squash")
+      checkVersion(pr, head, target, version.version)
+    } else if (title.startsWith(versionPrefix)) {
+      throw new Error("release title requires the version branch")
+    }
     signal.throwIfAborted()
     gh(["pr", "merge", pr, "--squash", "--match-head-commit", head, "--repo", repository,
       "--subject", title, "--body", body])
@@ -36,8 +44,13 @@ try {
     const landed = sha(merged.mergeCommit.oid, "resulting commit")
     confirmed = true
     console.log(`PR #${pr} merged as ${landed}`)
-    return reportRelease(await runRelease(evidence, signal, { landed, head, origin }), { landed, workflowRoot })
-  })
+    appendFileSync(resolve(evidence, "run.log"), `PR #${pr} merged as ${landed}\n`)
+    return reportRelease(await runRelease(evidence, signal, { landed, head, origin, version: version?.version }), { landed, workflowRoot })
+  }, followup)
+}
+
+if (import.meta.main) try {
+  process.exitCode = await mergePr(prNumber(process.argv.slice(2), "merge-pr"))
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error))
   process.exitCode = confirmed ? 2 : 1

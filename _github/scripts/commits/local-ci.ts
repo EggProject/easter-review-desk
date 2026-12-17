@@ -1,11 +1,20 @@
 import { mkdirSync, mkdtempSync, rmSync, readFileSync, statSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
-import { join, resolve, sep } from "node:path"
+import { dirname, join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
 import { discoverWorkflow, executeWorkflow, verifyWorkflow } from "./local-ci-workflow.ts"
 import { prNumber, publishStatus, readPullRequest, repository, sha, type Status } from "./local-ci-status.ts"
+import { checkVersion, inspectVersion, versionBranch, type VersionRequest } from "./version-pr.ts"
+
+export interface Followup {
+  state: string
+  signal: AbortSignal
+  expected: VersionRequest
+}
 
 interface LocalResult {
+  readonly recheck: (label: string) => Promise<void>
+  readonly version: VersionRequest | undefined
   readonly head: string
   readonly target: string
   readonly main: string
@@ -49,10 +58,12 @@ export async function withLocalCiLock<T>(
   }
 }
 
-export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
+export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Followup): Promise<T> {
   const root = resolve(import.meta.dirname, "../../..")
-  const request = await readPullRequest(pr)
-  return withLocalCiLock(root, async (state, signal) => {
+  const request = await readPullRequest(pr, followup)
+  async function gate(state: string, signal: AbortSignal) {
+    const version = request.branch === versionBranch
+      ? checkVersion(pr, request.head, request.target, followup?.expected.version) : undefined
     const evidence = mkdtempSync(join(state, "run-"))
     const runId = evidence.slice(state.length + 1)
     const execution = new Execution(evidence, signal)
@@ -74,7 +85,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
 
     function persist(verdict: Status): void {
       saveReport(execution, { repository, pr, runId, startedAt, finishedAt: new Date().toISOString(),
-        ...request, main, comparison, controller, platform, ci: true,
+        ...request, version, main, comparison, controller, platform, ci: true,
         workflowPath: selectedWorkflow?.path, workflowSha256: verifiedWorkflow?.sha256,
         plan, commands: execution.results, omissions: execution.omissions,
         commitCheck: execution.results.find(({ step }) => step === "commit check")?.exitCode,
@@ -110,7 +121,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       main = sha((await git("fetched main", staging, "rev-parse", mainRef)).trim(), "origin/main")
       if (controller !== main) {
         const authorization = join(state, "approved-controller")
-        if (main !== "249aa1a7b073b249cd8f3177f568111eea1daddb" || controller !== request.head ||
+        if (version || main !== "249aa1a7b073b249cd8f3177f568111eea1daddb" || controller !== request.head ||
             readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {
           throw new Error("use fetched main or the approved bootstrap controller for this exact PR and head")
         }
@@ -121,6 +132,11 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       await git("verify target commit", staging, "cat-file", "-e", `${request.target}^{commit}`)
       comparison = sha((await git("comparison base", staging, "merge-base", main, request.head)).trim(), "merge base")
       execution.log(`M=${main}, C=${comparison}, controller=${controller}, platform=${platform}\n`)
+      if (version) {
+        if (request.target !== main) throw new Error("version PR target differs from main")
+        await inspectVersion(version, comparison, (step, ...args) => git(step, staging, ...args))
+        execution.log("Verified version PR " + version.version + "\n")
+      }
       selectedWorkflow = await discoverWorkflow((step, ...args) => git(step, staging, ...args), request.head)
       const { path: workflowPath } = selectedWorkflow
       execution.log(`Selected candidate workflow ${workflowPath}\n`)
@@ -132,7 +148,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       await git("export credential-free history", staging, "bundle", "create", bundle, "--all")
       const worker = new Worker(join(temporary, "worker"))
       plan = await executeWorkflow(execution, worker, bundle, {
-        ...request, main, comparison, workflow: verifiedWorkflow, versionPr: request.branch === "release-please--branches--main",
+        ...request, main, comparison, workflow: verifiedWorkflow, versionPr: version !== undefined,
       })
       await recheck("verify run revisions")
       passed = true
@@ -180,8 +196,9 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       throw new Error(execution.sanitize(String(error)), { cause: error })
     }
 
-    return await finish({ ...request, main, runId, evidence, origin, workflowRoot: verifiedWorkflow.root }, signal)
-  })
+    return await finish({ ...request, version, recheck, main, runId, evidence, origin, workflowRoot: dirname(verifiedWorkflow.scripts) }, signal)
+  }
+  return followup ? gate(followup.state, followup.signal) : withLocalCiLock(root, gate)
 }
 
 if (import.meta.main) {

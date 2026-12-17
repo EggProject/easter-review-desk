@@ -21,7 +21,7 @@ it.effect.each(["no-install", "version"])(
     if (scenario === "version") {
       expect(fixture.calls()).not.toContain('["bun"')
       expect(fixture.releaseProcesses().map((line) => line.includes('"github-release"') ? "github-release" : "release-pr"))
-        .toEqual(["github-release", "release-pr"])
+        .toEqual(["github-release"])
     }
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls().includes('"--plan"')).toBe(scenario === "no-install")

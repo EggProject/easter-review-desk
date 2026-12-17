@@ -302,3 +302,55 @@ it.effect("rejects a branch change on the final PR read after publishing success
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
   expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)
+
+it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
+  "merges and publishes one discovered version PR for %s", scenario => withProcessFixture(root => {
+    const fixture = localCiFixture(root, scenario)
+    const result = fixture.merge()
+    expect(result.status, result.stderr).toBe(0)
+    const calls = fixture.calls()
+    expect(calls.match(/"pr","merge"/gu)).toHaveLength(2)
+    expect(calls).toContain('"pr","merge","18","--squash","--match-head-commit","' + "1".repeat(40) +
+      '","--repo","EggProject/easter-review-desk-mcp","--subject","chore(main): release 1.2.3"')
+    expect(calls.match(/state=success/gu)).toHaveLength(2)
+    expect(calls.match(/verified private release token file for [\w-]+/gu)?.map(line => line.split(" ").at(-1)))
+      .toEqual(["github-release", "release-pr", "github-release"])
+    expect(calls).toContain('"install","--frozen-lockfile","--ignore-scripts"')
+    const runs = fixture.runs()
+    expect(runs).toHaveLength(2)
+    for (const run of runs) {
+      expect(run.report).toContain(run.name)
+      expect(run.report).toContain('"verdict": "success"')
+      expect(run.log).toContain("merged as")
+      expect(result.stdout).toContain(run.name)
+    }
+    const version = runs.find(run => run.report.includes('"pr": "18"'))
+    expect(version?.report).toContain('"controller": "' + fixture.merged + '"')
+    expect(version?.log).toContain("Verified version PR 1.2.3")
+    expect(version?.log).toContain("merged as " + "f".repeat(40))
+    expect(fixture.locked()).toBe(false)
+    expect(fixture.releaseWorkspaces()).toEqual([])
+  }), 25_000)
+
+it.effect.each(["auto-ambiguous", "auto-error", "auto-fork", "auto-draft", "auto-branch",
+  "auto-main", "auto-stale", "auto-head", "auto-target", "auto-title", "auto-label", "auto-gate", "auto-unconfirmed"])(
+  "retains ordinary merge on %s", scenario => withProcessFixture(root => {
+    const fixture = localCiFixture(root, scenario)
+    const result = fixture.merge()
+    expect(result.status, result.stderr).toBe(2)
+    expect(fixture.calls().match(/"pr","merge"/gu)).toHaveLength(scenario === "auto-unconfirmed" ? 2 : 1)
+    expect(fixture.runs().some(run => run.log.includes("merged as " + fixture.merged))).toBe(true)
+    expect(fixture.calls().match(/verified private release token file for github-release/gu)).toHaveLength(1)
+  }), 25_000)
+
+it.effect.each(["auto-author", "auto-committer", "auto-unlinked", "auto-ref"])(
+  "rejects %s before starting the version gate", scenario => withProcessFixture(root => {
+    const fixture = localCiFixture(root, scenario)
+    const result = fixture.merge()
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain("release-please identity")
+    expect(fixture.calls()).not.toContain('"pr","view","18"')
+    expect(fixture.calls().match(/state=pending/gu)).toHaveLength(1)
+    expect(fixture.calls().match(/"pr","merge"/gu)).toHaveLength(1)
+    expect(fixture.runs()).toHaveLength(1)
+  }), 25_000)

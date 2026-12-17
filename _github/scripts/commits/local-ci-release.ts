@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process"
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { Execution } from "./local-ci-execution.ts"
-import { record, repository, sha } from "./local-ci-status.ts"
+import { discoverVersion, releaseVersion, versionPrefix } from "./version-pr.ts"
+import { ghJson, record, repository, sha } from "./local-ci-status.ts"
 import { mainRef, safeOrigin, withLocalCiLock } from "./local-ci.ts"
 
 const root = resolve(import.meta.dirname, "../../..")
@@ -20,7 +21,7 @@ interface ProcessResult {
   signal: NodeJS.Signals | null
 }
 
-type Phase = "prepare" | "workflow layout" | "resolve CLI" | "authenticate" | typeof phases[number] | "cleanup" | "release log"
+type Phase = "version PR" | "verify release" | "prepare" | "workflow layout" | "resolve CLI" | "authenticate" | typeof phases[number] | "cleanup" | "release log"
 type ReleaseOutcome =
   | { kind: "completed" | "hosted"; log: string }
   | { kind: "failed"; phase: Phase; detail: string; log: string; exitCode: number | null; signal: NodeJS.Signals | null }
@@ -56,6 +57,7 @@ function releaseLayout(tree: string): "hosted" | "local" {
 }
 
 interface MergeSource {
+  readonly version?: string
   readonly landed: string
   readonly head: string
   readonly origin: string
@@ -127,6 +129,38 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
       if (landed === "hosted") return "hosted"
     } else if (await layout(root, revision) === "hosted") return "hosted"
 
+    phase = "verify release"
+    const subject = source ? "" : (await git(root, "log", "-1", "--format=%s", revision)).trim()
+    const terminal = source?.version ?? (subject.startsWith(versionPrefix) ? releaseVersion(subject) : undefined)
+    async function published(tag: string) {
+      const ref = "refs/tags/" + tag
+      const refs = (await git(root, "ls-remote", "origin", ref, ref + "^{}")).trim()
+      const lines = refs.split("\n")
+      const resolved = lines.find(line => line.endsWith("\t" + ref + "^{}")) ?? lines[0]
+      if (refs && resolved !== revision + "\t" + ref && resolved !== revision + "\t" + ref + "^{}") {
+        throw new Error("wrong tag target for " + tag)
+      }
+      const [owner, name] = repository.split("/")
+      const query = `query($tag: String!) {
+        repository(owner: "${owner}", name: "${name}") {
+          release(tagName: $tag) { tagName isDraft tagCommit { oid } }
+        }
+      }`
+      const response = ghJson(["api", "graphql", "-f", "query=" + query, "-f", "tag=" + tag])
+      if (!record(response) || response.errors || !record(response.data) || !record(response.data.repository)) {
+        throw new Error("invalid release response")
+      }
+      const { release } = response.data.repository
+      if (release === null) return false
+      if (!record(release) || release.tagName !== tag || release.isDraft !== false || !refs ||
+          !record(release.tagCommit) || release.tagCommit.oid !== revision) {
+        throw new Error("cannot confirm published " + tag)
+      }
+      write("Verified https://github.com/" + repository + "/releases/tag/" + tag + " at " + revision)
+      return true
+    }
+    if (terminal && await published("v" + terminal)) return "completed"
+
     phase = "resolve CLI"
     const installed = join(root, "packages/test-kit/node_modules/release-please")
     const pkg: unknown = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"))
@@ -145,7 +179,7 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
     const tokenFile = join(scratch, "token")
     writeFileSync(tokenFile, token, { mode: 0o600, flag: "wx" })
 
-    for (const command of phases) {
+    for (const command of terminal ? phases.slice(0, 1) : phases) {
       phase = command
       exitCode = null
       childSignal = null
@@ -157,6 +191,34 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
       if (result.exitCode !== 0) throw new Error(command + " did not complete successfully")
       signal.throwIfAborted()
     }
+    if (terminal) {
+      phase = "verify release"
+      if (!await published("v" + terminal)) throw new Error("missing release v" + terminal)
+      return "completed"
+    }
+
+    phase = "version PR"
+    exitCode = null
+    const expected = discoverVersion(revision)
+    if (!expected) {
+      write("No open version PR")
+      return "completed"
+    }
+    write("Version PR #" + expected.pr + " " + expected.head + " on " + revision)
+    const checkout = join(scratch, "controller")
+    await git(root, "init", checkout)
+    await git(checkout, "remote", "add", "origin", origin)
+    await git(checkout, "fetch", "--no-tags", "origin", mainRef)
+    if ((await git(checkout, "rev-parse", "FETCH_HEAD")).trim() !== revision) throw new Error("fresh main changed")
+    await git(checkout, "checkout", "--detach", revision)
+    const install = await capture("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], checkout,
+      { PATH: process.env.PATH, HOME: scratch, TMPDIR: scratch }, signal)
+    if (install.exitCode !== 0) throw new Error("fresh controller installation failed: " + remember(install))
+    signal.throwIfAborted()
+    const controller: typeof import("./merge-pr.ts") = await import(join(checkout, "_github/scripts/commits/merge-pr.ts"))
+    const result = await controller.mergePr(expected.pr, { state: dirname(evidence), signal, expected })
+    if (result !== 0) throw new Error("version PR release failed")
+    write("Version PR #" + expected.pr + " completed")
     return "completed"
   }
 

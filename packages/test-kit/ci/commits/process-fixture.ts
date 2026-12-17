@@ -38,15 +38,14 @@ interface PullRequestView {
 export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = "_github",
   views: readonly PullRequestView[] = []) {
   const head = "a".repeat(40)
-  const target = "b".repeat(40)
+  const target = scenario.startsWith("version") ? "c".repeat(40) : "b".repeat(40)
   const main = scenario === "bootstrap" || scenario === "wrong-approval"
     ? "249aa1a7b073b249cd8f3177f568111eea1daddb" : "c".repeat(40)
-  const comparison = "d".repeat(40)
+  const comparison = scenario.startsWith("version") ? main : "d".repeat(40)
   const merged = "e".repeat(40)
   const state = join(root, ".local/state/review-desk/local-ci")
   const calls = join(root, "calls")
   const workflow = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url), "utf8")
-  const launcher = join(root, "mock.mjs")
   const credentials = {
     GH_TOKEN: "fake-merge-token",
     GH_ENTERPRISE_TOKEN: "fake-enterprise-token",
@@ -84,15 +83,15 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
     trustedRoot, cli, authCall, views }
   writeFileSync(calls, "")
-  writeFileSync(launcher, `
+  const launcher = `
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, sep } from "node:path"
-const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+let { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
   trustedRoot, cli, authCall, views } = ${JSON.stringify(data)}
 const releaseToken = createHash("sha256").update(root).digest("hex")
-const [command, ...args] = process.argv.slice(2)
+const args = process.argv.slice(2)
 const workflowPaths = [".github/workflows/ci.yml", "_github/workflows/ci.yml"]
 const present = workflowPaths.filter((path) => layout === "both" || path.startsWith(layout + "/"))
 const scripts = "_github/scripts"
@@ -100,7 +99,7 @@ const selector = scripts + "/affected/select.ts"
 const browserPlanner = scripts + "/affected/browser-plan.ts"
 const checker = scripts + "/commits/check.mts"
 const rootCheck = scripts + "/check/run.ts"
-const noInstall = ["bootstrap", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
+const noInstall = scenario.startsWith("auto") || ["bootstrap", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
   "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable",
   "github-release-failure"].includes(scenario) || scenario.startsWith("release-")
 const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
@@ -115,12 +114,39 @@ const is = (...prefix) => prefix.every((value, index) => args[index] === value)
 const [runFolder, workerFolder] = relative(root, process.cwd()).split(sep)
 const validating = runFolder.startsWith("review-desk-ci-") && workerFolder === "worker"
 const recovery = existsSync(join(root, "recovering"))
-if (command === "node" && args[0] === cli) {
+const marker = (name) => join(root, name)
+const seen = (name) => existsSync(marker(name))
+const mark = (name) => writeFileSync(marker(name), "")
+const automatic = scenario.startsWith("auto")
+const direct = scenario.startsWith("version")
+const second = seen("discovered")
+const terminal = seen("terminal")
+const fresh = process.cwd().endsWith("/controller") && runFolder.startsWith("review-desk-release-")
+if (second) {
+  main = target = merged
+  if (!["auto-unchanged", "auto-stale"].includes(scenario)) comparison = merged
+  merged = "f".repeat(40)
+  head = "1".repeat(40)
+}
+const version = second || direct
+const next = scenario === "version-invalid" ? "1.02.3" : scenario === "version-down" ? "1.0.0" : "1.2.3"
+const title = "chore(main): release " + next
+if (command === "bun" && fresh) {
+  if (!seen("checked-out-main") || !is("install", "--frozen-lockfile", "--ignore-scripts") || process.env.GH_TOKEN || !seen(".local/state/review-desk/local-ci/merge.lock")) fail("unsafe install")
+  symlinkSync(join(trustedRoot,"node_modules"), "node_modules")
+  mkdirSync("packages/test-kit", {recursive:true})
+  symlinkSync(join(trustedRoot,"packages/test-kit/node_modules"), "packages/test-kit/node_modules")
+  symlinkSync(join(trustedRoot,"commitlint.config.mjs"), "commitlint.config.mjs")
+  cpSync(join(trustedRoot,"_github/scripts"), "_github/scripts", {recursive:true})
+  process.exit(0)
+}
+if (command === "node" && (args[0] === cli || fresh && args[0] === join(process.cwd(),relative(trustedRoot,cli)))) {
+
   const [, phase, ...options] = args
   const tokenFile = options.at(-1)
   const expected = ["--repo-url", "EggProject/easter-review-desk-mcp", "--target-branch", "main",
     "--config-file", "release-please-config.json", "--manifest-file", ".release-please-manifest.json", "--token", tokenFile]
-  if (validating || !["github-release", "release-pr"].includes(phase) || process.cwd() !== trustedRoot ||
+  if (validating || !["github-release", "release-pr"].includes(phase) || (!fresh && process.cwd() !== trustedRoot) ||
     JSON.stringify(options) !== JSON.stringify(expected) || !tokenFile.startsWith(join(root, "review-desk-release-")) ||
     Object.keys(credentials).some((name) => process.env[name] !== undefined) ||
     (statSync(tokenFile).mode & 0o777) !== 0o600 || (statSync(dirname(tokenFile)).mode & 0o777) !== 0o700 ||
@@ -128,8 +154,15 @@ if (command === "node" && args[0] === cli) {
     fail("invalid release process boundary")
   }
   log("verified private release token file for " + phase)
-  out("No release changes\\nrelease stdout " + releaseToken)
+  if (phase === "release-pr" && ["auto-created","auto-updated"].includes(scenario)) out(scenario)
+  else out("No release changes\\nrelease stdout " + releaseToken)
   process.stderr.write("release stderr " + releaseToken)
+  if (terminal && phase === "github-release") {
+    if (seen("published")) fail("duplicate release")
+    if (scenario === "auto-interrupt" && !recovery) process.exit(23)
+    if (scenario !== "version-missing") mark("published")
+    if (scenario === "auto-lost" && !recovery) process.exit(23)
+  }
   if (scenario === "release-signal") process.kill(process.pid, "SIGTERM")
   if (scenario === "release-interrupted" || scenario === "release-hangup") {
     process.kill(process.ppid, scenario === "release-hangup" ? "SIGHUP" : "SIGTERM")
@@ -165,7 +198,7 @@ if (validating || !["gh", "git", "uname"].includes(command)) {
   log(command === "probe" ? "credential-free descendant" : "credential-free " + command)
 }
 if (command === "gh") {
-  const publishing = is("api")
+  const publishing = is("api", "--method", "POST")
   if (process.env.GH_TOKEN !== (publishing ? credentials.REVIEW_DESK_CI_STATUS_TOKEN : credentials.GH_TOKEN) ||
       process.env.GH_CONFIG_DIR !== ownerGh || readFileSync(join(ownerGh, "hosts.yml"), "utf8") !== "fake-authenticated-gh-session") {
     process.exit(78)
@@ -174,15 +207,44 @@ if (command === "gh") {
   if (JSON.stringify([command, ...args]) === authCall) {
     if (scenario === "release-auth-error") fail("auth stderr " + releaseToken)
     if (scenario !== "release-empty-token") out(releaseToken + "\\n")
+  } else if (is("api", "graphql")) {
+    if (args.some(arg => arg.includes("refs/heads/release-please--branches--main"))) {
+      if (!is("api","graphql","--hostname","github.com","-f") || !args[5].includes("viewer { login }") ||
+          !args[5].includes("committer { user { login } }") || !args[5].includes('repository(owner: "EggProject", name: "easter-review-desk-mcp")')) fail("wrong branch query")
+      const user = scenario === "auto-unlinked" ? null : {login: scenario.endsWith("-committer") ? "other" : "owner"}
+      const target = {oid:scenario === "auto-ref" ? main : head, committer:{user}}
+      out({data:{viewer:{login:"owner"},repository:{ref:{target}}}})
+      process.exit(0)
+    }
+    if (!args.includes("tag=v1.2.3")) fail("wrong release query")
+    const release = seen("published") ? {tagName:"v1.2.3",isDraft:false,
+      tagCommit:{oid:scenario === "version-wrong-release" ? head : merged}} : null
+    out({data:{repository:{release}}})
+  } else if (is("pr","list")) {
+    if (!is("pr","list","--repo","EggProject/easter-review-desk-mcp","--state","open","--head",
+      "release-please--branches--main","--limit","2","--json") || !args[11].includes("author")) fail("wrong PR discovery")
+    if (scenario === "auto-error" || scenario === "auto-resume" && !recovery) fail("discovery unavailable")
+    if (!automatic && !direct) { out([]); process.exit(0) }
+    if (!second && automatic) mark("discovered")
+    const drift = seen("title-read")
+    const item = {author:{login:scenario === "auto-author" ? "other" : "owner"}, number: automatic ? 18 : 17, headRefOid: drift && scenario === "auto-head" ? main : automatic ? "1".repeat(40) : head,
+      baseRefOid: drift && scenario === "auto-target" ? head : automatic ? "e".repeat(40) : main,
+      headRefName: scenario === "auto-branch" ? "other" : "release-please--branches--main",
+      baseRefName:"main", isCrossRepository: scenario === "auto-fork", isDraft: scenario === "auto-draft",
+      labels: drift && scenario === "auto-label" ? [] : [{name:"autorelease: pending"}],
+      title: drift && scenario === "auto-title" ? "chore(main): release 1.2.4" : title}
+    out(scenario === "auto-ambiguous" ? [item,item] : [item])
   } else if (is("pr", "view") && args.includes("state,mergeCommit")) {
+    if (version) mark("terminal")
     if (scenario === "release-log-error") {
       const folder = readdirSync(state).find((name) => name.startsWith("run-"))
       mkdirSync(join(state, folder, "release.log"))
     }
-    out({ state: scenario === "merged-state" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
-  } else if (is("pr", "view", "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,body,headRefOid,baseRefName,baseRefOid")) {
-    const title = scenario === "version" ? "chore(main): release 1.2.3" : "fix(ci): preserve the user's resolution (#427)"
-    out({ title: scenario === "bad-title" ? "missing type" : scenario === "empty-title" ? "" : title,
+    out({ state: scenario === "merged-state" || second && scenario === "auto-unconfirmed" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
+  } else if (is("pr", "view", second ? "18" : "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,body,headRefOid,baseRefName,baseRefOid")) {
+    if (version) mark("title-read")
+    const subject = version ? title : "fix(ci): preserve the user's resolution (#427)"
+    out({ title: scenario === "bad-title" ? "missing type" : scenario === "empty-title" ? "" : subject,
       body: scenario === "override" ? "BEGIN_COMMIT_OVERRIDE\\nfeat: change type\\nEND_COMMIT_OVERRIDE" : "",
       baseRefName: scenario === "retargeted" ? "other" : "main",
       headRefOid: scenario === "title-head-changed" ? merged : head,
@@ -196,7 +258,7 @@ if (command === "gh") {
       isDraft: scenario === "draft", isCrossRepository: scenario === "fork",
       baseRefName: current && scenario === "target-branch-changed" ? "other" : "main",
       baseRefOid: current && scenario === "target-changed" ? merged : target,
-      headRefName: scenario === "version" ? "release-please--branches--main" : "feature",
+      headRefName: version ? "release-please--branches--main" : "feature",
       headRefOid: scenario === "invalid-sha" ? "bad" : current && scenario === "head-changed" ? merged : head,
       ...views[read - 1] })
   } else if (is("pr", "merge") && scenario === "merge-race") {
@@ -223,8 +285,32 @@ if (command === "gh") {
 } else if (command === "git") {
   const argv = args[0] === "-c" ? args.slice(2) : args
   const [action, ref, destination] = argv
+  if (fresh && action === "checkout") {
+    if (!second || ref !== "--detach" || destination !== main || argv.length !== 3) fail("expected landed main checkout")
+    mark("checked-out-main")
+  }
+  if (action === "log") out(terminal ? title : "fix: ordinary")
+  if (action === "diff" && ref === "--name-only") {
+    if (scenario === "auto-stale") out("package.json")
+    process.exit(0)
+  }
+  if (action === "diff") {
+    const paths = [".release-please-manifest.json","CHANGELOG.md","package.json"]
+    if (scenario === "version-lock") paths.push("bun.lock")
+    if (scenario === "version-workspace") paths.push("apps/web/package.json")
+    out(paths.map(path => ":100644 100644 aaaa bbbb M\\0" + path + "\\0").join(""))
+  }
+  if (action === "show" && !ref.endsWith("ci.yml")) {
+    const updated = ref.startsWith(head)
+    const value = updated ? next : "1.2.2"
+    if (ref.endsWith("package.json")) out({version:value, name:updated && scenario === "version-edit" ? "changed" : "desk"})
+    else if (ref.endsWith(".json")) out({".":updated && scenario === "version-mismatch" ? "2.0.0" : value})
+    else out("# Changelog\\n\\n" + (updated ? "## [" + (scenario === "version-section" ? "1.2.4" : next) + "](https://github.com/EggProject/easter-review-desk-mcp/compare/v1.2.2...v" + next + ") (2026-12-17)\\n\\n* feature\\n\\n" : "") +
+      (updated && scenario === "version-setext" ? "extra\\n---\\n\\n" : updated && scenario === "version-extra" ? "## extra\\n\\n" : "") + (updated && scenario === "version-history" ? "edited" : "## [1.2.2]"))
+    process.exit(0)
+  }
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
-  if (action === "rev-parse") out((recovery ? merged : ref === "refs/heads/candidate" ||
+  if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
     (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
   if (action === "ls-tree" && argv.includes(".github/workflows/release.yml")) {
@@ -271,14 +357,18 @@ if (command === "gh") {
       rmSync(path)
       mkdirSync(path)
     }
-    const afterMerge = readFileSync(calls, "utf8").includes("state,mergeCommit")
-    out((recovery || afterMerge || (complete && scenario === "main-changed") ? merged : main) + "\\trefs/heads/main\\n")
+    if (argv.at(-1).startsWith("refs/tags/")) {
+      if (seen("published") || ["auto-tag","version-wrong-tag"].includes(scenario)) out((scenario === "version-wrong-tag" ? head : merged) + "\\trefs/tags/v1.2.3\\n")
+      process.exit(0)
+    }
+    const afterMerge = second ? terminal : readFileSync(calls, "utf8").includes("state,mergeCommit")
+    out((second && scenario === "auto-main" && seen("title-read") || recovery && !second || afterMerge || (complete && scenario === "main-changed") ? merged : main) + "\\trefs/heads/main\\n")
   }
-  if (action === "init") mkdirSync(destination)
+  if (action === "init") mkdirSync(destination ?? ref)
   if (action === "bundle") writeFileSync(destination, "")
   if (action === "clone") {
     if (!validating || !relative(root, argv.at(-2)).startsWith(runFolder + sep) || !argv.at(-2).endsWith(".bundle")) process.exit(79)
-    const probe = spawnSync(process.execPath, [process.argv[1], "probe"], { stdio: "inherit" })
+    const probe = spawnSync(join(root, "probe"), [], { stdio: "inherit" })
     if (probe.status !== 0) process.exit(79)
     mkdirSync(join(argv.at(-1), "packages/test-kit"), { recursive: true })
   }
@@ -305,6 +395,7 @@ if (command === "gh") {
     process.exit(127)
   }
   if (command === "mkdir") mkdirSync(args.at(-1), { recursive: true })
+  if (command === "docker" && is("run") && second && scenario === "auto-gate") process.exit(1)
   if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")
   if (command === "node" && is("--version")) out("v26.13.1\\n")
@@ -342,11 +433,11 @@ if (command === "gh") {
     }
   }
 }
-`)
+`
   const bun = run("bun", ["--print", "process.execPath"], root).stdout.trim()
-  for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find",
+  for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find", "probe",
     ...(scenario === "docker-unavailable" ? [] : ["docker"])]) {
-    writeFileSync(join(root, command), `#!/bin/sh\nexec "${bun}" "${launcher}" ${command} "$@"\n`, { mode: 0o755 })
+    writeFileSync(join(root, command), `#!${bun}\nconst command = ${JSON.stringify(command)}\n${launcher}`, { mode: 0o755 })
   }
   function evidence(file: string): string {
     return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-") && name !== "run-previous") ?? "", file), "utf8")
@@ -362,7 +453,7 @@ if (command === "gh") {
       symlinkSync(join(trustedRoot, path), join(root, "controller", path))
     }
     symlinkSync(resolve(scripts, "../affected"), join(controller, "../affected"))
-    for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts")) {
+    for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts" || name === "version-pr.ts")) {
       const source = readFileSync(join(scripts, file), "utf8")
       writeFileSync(join(controller, file), file === "local-ci-workflow.ts" && scenario === "omitted"
         ? source.replace('["build", "test", "typecheck", "lint"]', '["build", "test", "lint"]') : source)
@@ -375,6 +466,10 @@ if (command === "gh") {
   return {
     head, target, main, comparison, merged, credentials, releaseToken, authCall,
     calls: () => readFileSync(calls, "utf8"),
+    runs: () => readdirSync(state).filter(name => name.startsWith("run-")).map(name => ({
+      name, report: readFileSync(join(state, name, "report.json"), "utf8"),
+      log: readFileSync(join(state, name, "run.log"), "utf8"),
+    })),
     report: () => evidence("report.json"),
     log: () => evidence("run.log"),
     releaseLog: () => evidence("release.log"),

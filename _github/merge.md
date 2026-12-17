@@ -1,7 +1,7 @@
 # Merge a pull request
 
 Use `bun _github/scripts/commits/merge-pr.ts <pr-number>` from a clean checkout
-of freshly fetched main. Complete independent review before running it.
+of freshly fetched main. Complete independent review of ordinary PRs before running it.
 Every merge goes through this command. The GitHub UI, direct pushes to main,
 manual CLI merges and direct merge API calls are prohibited. GitHub Free
 provides no server-side branch protection or rulesets for this private
@@ -56,7 +56,8 @@ stop and repeat the diagnostic and review with the new inputs.
 1. The script accepts an open, mergeable, non-draft, same-repository PR to main.
    Each read of an otherwise eligible PR retries `UNKNOWN` up to 12 times
    at five-second intervals. The initial read and two rechecks can wait up
-   to 180 seconds in total, plus GitHub response time. Every response is
+   to 180 seconds in total, plus GitHub response time. A version PR has one
+   additional pre-squash read with the same retry limit. Every response is
    revalidated. A change to the head SHA, target SHA or head branch requires
    a fresh run. The script records
    the head and target SHAs, fetches main and computes the merge base.
@@ -88,9 +89,8 @@ stop and repeat the diagnostic and review with the new inputs.
    verification fails, freeze merges while investigating the actual state.
 6. After confirming the merge, the script checks the candidate and landed
    release workflow paths. A release failure preserves the merge and the
-   successful CI report and status. Exit code 1 indicates a CI, merge or
-   merge confirmation failure. Exit code 2 indicates a confirmed merge
-   with a release failure. Read `release.log` beside `report.json` for the
+   successful CI report and status. Exit code 1 indicates failure before the first confirmed merge.
+   Any subsequent failure exits 2, including a failed version PR gate. Read `release.log` beside `report.json` for the
    failed phase and exit status or signal.
 
 The standalone `bun _github/scripts/commits/local-ci.ts <pr-number>` command
@@ -138,24 +138,56 @@ release from the controller under `_github`.
 The runner uses the owner's existing authenticated GitHub CLI identity and
 passes its token through a short-lived private file. The owner needs
 permission to create or update the release branch, pull request, labels,
-tags and GitHub releases. The pinned CLI targets main with the existing
-release configuration and manifest. It runs `github-release` followed by
-`release-pr`. A successful no-op is allowed.
+tags and GitHub releases. For an ordinary merge the
+[pinned CLI](https://github.com/googleapis/release-please/blob/v17.12.0/docs/cli.md)
+runs `github-release` then `release-pr` against main with the repository config
+and manifest. The same lock covers the entire [release lifecycle](https://github.com/googleapis/release-please#whats-a-release-pr).
 
-Inspect the version pull request from `release-please--branches--main` to
-`main`. Check agreement among the root manifest, release manifest and
-new changelog section. Confirm that the lockfile and workspace manifests
-have no changes. Run the same merge command. The local gate uses the version
-PR's commit-only plan with the workflow-pinned commitlint image and the
-checkout owner's UID and GID. After a version PR lands, verify the matching
-tag, GitHub release and landed version. After an ordinary releasable commit
-lands, verify that the version PR opens or updates.
+The controller queries [open PRs by head branch](https://cli.github.com/manual/gh_pr_list)
+after `release-pr`, including an unchanged PR. An empty result succeeds.
+Ambiguous results and query failures stop the run. Only a mergeable, non-draft
+PR from this repository's `release-please--branches--main` to main with
+`autorelease: pending` and title `chore(main): release <version>` qualifies.
 
-After a release failure, reconcile the tag, GitHub release, version PR and
-release labels before recovery. From a clean checkout of freshly fetched
-trusted main with the frozen dependencies installed, run
-`bun _github/scripts/commits/local-ci-release.ts`. Recovery uses the same layout
-guard and exclusive lock, targets current main and retains a new release log.
+The [pinned CLI implementation](https://github.com/googleapis/release-please/blob/v17.12.0/src/bin/release-please.ts)
+prints [created or updated PRs](https://github.com/googleapis/release-please/blob/v17.12.0/src/manifest.ts).
+An unchanged PR can yield an empty array, and the
+[returned objects](https://github.com/googleapis/release-please/blob/v17.12.0/src/github-api.ts)
+omit the head SHA. Before the gate and again before squash, the controller
+checks the live branch SHA against the PR head through [GraphQL](https://cli.github.com/manual/gh_api).
+Both the PR author and the head commit's GitHub-linked committer must match
+the authenticated release account. Use that same account for recovery and
+direct version merges. Commit attribution alone cannot prove who pushed a ref.
+
+For generated version PRs the independently reviewed inspector replaces manual
+inspection. It permits only a matching SemVer increase in root `package.json`
+and `.release-please-manifest.json` and one new matching section above intact
+`CHANGELOG.md` history. Changes to `bun.lock`, workspace manifests or any other
+path fail. Main must still have the release files used as the candidate's base.
+
+A fresh checkout of the confirmed main SHA with frozen dependencies runs the
+same commit-only gate under the original lock. It uses the pinned commitlint
+image and the checkout owner's UID and GID. Each PR has its own status, run ID,
+report and logs. The controller rechecks identity, metadata, revisions and
+main before [squashing the exact head](https://cli.github.com/manual/gh_pr_merge)
+with the PR title. The lock cannot exclude another machine and main can still
+move between the check and squash. Serialize operators across machines.
+
+A directly supplied version PR follows the same inspection and gate. After
+one confirmed version squash the controller runs only `github-release`.
+It verifies the [published release and tag commit](https://github.com/octokit/graphql-schema/blob/master/schema.graphql)
+through [GitHub GraphQL](https://cli.github.com/manual/gh_api)
+and [remote tag](https://git-scm.com/docs/git-ls-remote) against the expected
+version and landed SHA. Record both sets of tested revisions, run IDs, evidence
+paths, merge SHAs and the verified release URL in the issue.
+
+On exit 2 preserve both runs and reconcile GitHub state including release labels.
+From clean, freshly fetched trusted main with frozen dependencies run
+`bun _github/scripts/commits/local-ci-release.ts`. Recovery takes the same lock
+and layout checks and retains a new release log. A version squash at the tip
+resumes publication only. An already published matching release needs no write.
+A wrong tag target stops recovery. For an ordinary tip the controller repeats
+the release phases and discovers the current open PR again.
 It exits 2 on failure. If the controller is forcibly terminated, inspect
 the release state and remove its leftover private temporary directory
 before recovering. Use the recovery command after a confirmed merge with exit
