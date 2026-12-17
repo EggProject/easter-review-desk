@@ -32,7 +32,7 @@ const cases = [
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "chrome-app-launch", "desk-open", "image-pair", "inbox",
-    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "session-announcement",
+    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff", "window-open",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
@@ -42,7 +42,7 @@ const cases = [
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
     "app-shell", "batch-editor", "batch-results", "chrome-app-launch", "html-capture-errors",
     "html-mark-capture", "html-variants", "html-viewer", "image-pair", "image-variants", "review-frame",
-    "text-diff", "video-marks",
+    "server-restart", "text-diff", "video-marks",
   ] },
   { path: "packages/contract/src/domain/mark.ts", expected: [
     "app-routes", "app-shell", "arrival-notification", "arrival-report", "batch-editor", "batch-marking",
@@ -52,17 +52,17 @@ const cases = [
     "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
     "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
-    "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
+    "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
     "text-diff", "video-marks", "window-open",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "docs/extension/product/entrypoints/background.ts", expected: [
     "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
-    "live-page-marks", "live-page-submit", "review-send", "window-open",
+    "live-page-marks", "live-page-submit", "review-send", "server-restart", "window-open",
   ] },
   { path: "apps/mcp/src/session/register.ts", expected: ["session-announcement"] },
   { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
-  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["desk-open", "review-changes", "review-send", "session-announcement", "submission-tools"] },
+  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["desk-open", "review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture",
@@ -72,7 +72,7 @@ const cases = [
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
     "app-routes", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
-    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "text-diff", "window-open",
+    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
@@ -83,14 +83,14 @@ const cases = [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   ...[15, 16].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "chrome-app-launch", "image-pair"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "chrome-app-launch", "image-pair", "server-restart"],
   })),
   ...[24, 25, 26].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "chrome-app-launch"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "chrome-app-launch", "server-restart"],
   })),
-  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "chrome-app-launch"] },
-  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results"] },
-  { path: `${media}/recording.mp4`, expected: ["app-routes", "server-mark-reload", "video-marks"] },
+  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "chrome-app-launch", "server-restart"] },
+  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "server-restart"] },
+  { path: `${media}/recording.mp4`, expected: ["app-routes", "server-mark-reload", "server-restart", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
@@ -142,7 +142,7 @@ it.effect("selects the five browser suites affected by the review query changes"
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
       "live-state", "mark-storage", "query-observation", "redirect-confirmation", "review-changes",
-      "review-frame", "review-send", "server-mark-reload", "session-announcement", "sse-reconnect",
+      "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
       "submission-storage", "submission-tools", "submissions", "text-diff", "video-marks", "window-open",
     ])
   }))

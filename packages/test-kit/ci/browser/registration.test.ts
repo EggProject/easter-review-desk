@@ -108,7 +108,7 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
 it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
   const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
-  expect(registrations).toHaveLength(49)
+  expect(registrations).toHaveLength(50)
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
   }

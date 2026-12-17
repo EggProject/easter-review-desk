@@ -16,6 +16,12 @@ export const observeOutput = (
 ) => {
   const ready = Promise.withResolvers<URL>()
   let announced = false
+  let shutdownRequested = false
+  let exitObserved = false
+  const termination = exited.then((code) => {
+    exitObserved = true
+    return shutdownRequested ? undefined : new ProcessOutputFailed({ reason: "premature-exit", cause: code })
+  })
   const completed = (async () => {
     const decoder = new TextDecoder("utf-8", { fatal: true })
     let line = ""
@@ -36,15 +42,25 @@ export const observeOutput = (
     }
     const tail = decoder.decode()
     if (announced && tail !== "") forward(tail)
-    return announced ? undefined : new ProcessOutputFailed({ reason: "premature-exit", cause: await exited })
+    return undefined
   })().catch((cause: unknown) => new ProcessOutputFailed({ reason: "stdout", cause }))
+  const drained = completed.then((failure) => failure ?? termination)
+  const finished = Promise.race([drained, ready.promise.then(() => termination).then((failure) => failure ?? drained)])
+  const checkFailure = (failure: ProcessOutputFailed | undefined) =>
+    failure === undefined ? Effect.void : Effect.fail(failure)
   return {
-    ready: Effect.promise(() => Promise.race([ready.promise, completed.then<URL | ProcessOutputFailed>((failure) => failure ?? ready.promise)])).pipe(
+    ready: Effect.promise(() => Promise.race([ready.promise, drained.then<URL | ProcessOutputFailed>((failure) => failure ?? ready.promise)])).pipe(
       Effect.flatMap((result) => result instanceof ProcessOutputFailed ? Effect.fail(result) : Effect.succeed(result)),
     ),
-    finished: Effect.promise(() => completed).pipe(
-      Effect.flatMap((failure) => failure === undefined ? Effect.void : Effect.fail(failure)),
-    ),
+    finished: Effect.promise(() => finished).pipe(Effect.flatMap(checkFailure)),
+    shutdown: (isRunning: () => boolean, kill: () => void) => Effect.promise(async () => {
+      if (!exitObserved && isRunning()) {
+        shutdownRequested = true
+        kill()
+      }
+      const [readerFailure, exitFailure] = await Promise.all([completed, termination])
+      return readerFailure ?? exitFailure
+    }).pipe(Effect.flatMap(checkFailure)),
     announced: () => announced,
   }
 }
@@ -63,11 +79,10 @@ export const openProcess = Effect.fnUntraced(function* (
       const output = observeOutput(child.stdout, child.exited, (chunk) => { process.stdout.write(chunk) })
       return { child, output }
     }),
-    ({ child, output }) => Effect.promise(async () => {
-      child.kill()
-      await child.exited
-    }).pipe(Effect.andThen(output.finished.pipe(Effect.catch((failure) =>
-      output.announced() ? Effect.die(failure) : Effect.void)))),
+    ({ child, output }) => output.shutdown(
+      () => child.exitCode === null && child.signalCode === null,
+      () => { child.kill() },
+    ).pipe(Effect.catch((failure) => output.announced() ? Effect.die(failure) : Effect.void)),
   )
   const url = yield* output.ready
   const request = (path: string, init?: RequestInit) =>
@@ -80,4 +95,3 @@ export const openProcess = Effect.fnUntraced(function* (
 
 export const start = (folder: string, entry?: URL, args?: string[]) =>
   openProcess(folder, entry, args).pipe(Effect.map(({ request }) => request))
-

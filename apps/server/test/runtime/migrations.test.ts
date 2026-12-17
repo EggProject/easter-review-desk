@@ -1,6 +1,6 @@
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations } from "../../src/runtime/migrations.ts"
 import { services } from "../../src/runtime/services.ts"
@@ -13,16 +13,35 @@ const history = (folder: string) => rows(folder, "SELECT * FROM effect_sql_migra
 const createdAt = "2026-01-03T10:00:00.000Z"
 const updatedAt = "2026-01-04T10:00:00.000Z"
 const taskColumns = "task_id, review_id, n, title, created_at, status, result"
-const decodeRows = Schema.decodeUnknownSync(Schema.Array(Schema.Record(Schema.String, Schema.Unknown)))
+const retainedTask = {
+  task_id: "retained-task",
+  review_id: "retained-review",
+  n: 1,
+  title: "Follow the retained review",
+  created_at: createdAt,
+  status: "working",
+  result: null,
+}
+const seededTask = (folder: string, prefix: number) => {
+  expect(rows(folder, `SELECT ${taskColumns} FROM follow_task`), "Expected exactly the retained follow task").toStrictEqual([retainedTask])
+  return [{ ...retainedTask, last_updated_at: prefix === 7 ? createdAt : updatedAt }]
+}
 
-const prepare = Effect.fnUntraced(function* (_folder: string, prefix: number) {
+const prepare = Effect.fnUntraced(function* (_folder: string, prefix: number, insertTask = true) {
   yield* migrate(migrations.slice(0, prefix))
   const sql = yield* SqlClient.SqlClient
   yield* sql`INSERT INTO review_identity VALUES ('retained-review')`
-  yield* sql`INSERT INTO follow_task (task_id, review_id, n, title, created_at)
-    VALUES ('retained-task', 'retained-review', 1, 'Follow the retained review', ${createdAt})`
+  if (insertTask) yield* sql`INSERT INTO follow_task (task_id, review_id, n, title, created_at)
+    VALUES (${retainedTask.task_id}, ${retainedTask.review_id}, ${retainedTask.n}, ${retainedTask.title}, ${createdAt})`
   if (prefix === 8) yield* sql`UPDATE follow_task SET last_updated_at = ${updatedAt}`
 }, (effect, folder) => Effect.provide(effect, services(folder)))
+
+it.live.each([7, 8])("rejects a migration-%i seed with no retained follow task", (prefix) =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    yield* prepare(folder, prefix, false)
+    expect(() => seededTask(folder, prefix)).toThrow("Expected exactly the retained follow task")
+  })))
 
 it.live("upgrades both previous production schemas and reopens without replay or data loss", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -40,8 +59,7 @@ it.live("upgrades both previous production schemas and reopens without replay or
       const folder = yield* tempFolder
       yield* prepare(folder, prefix)
       const before = history(folder)
-      const task = decodeRows(rows(folder, `SELECT ${taskColumns} FROM follow_task`))
-        .map((row) => ({ ...row, last_updated_at: prefix === 7 ? createdAt : updatedAt }))
+      const task = seededTask(folder, prefix)
       const readTask = () => rows(folder, `SELECT ${taskColumns}, last_updated_at FROM follow_task`)
       yield* Effect.scoped(start(folder))
       expect(schema(folder)).toStrictEqual(expected)

@@ -57,6 +57,7 @@
     "browser:review-frame": "bun --cwd ../.. run browser review-frame --update-snapshots=none",
     "browser:review-send": "bun --cwd ../.. run browser review-send --update-snapshots=none",
     "browser:server-mark-reload": "bun --cwd ../.. run browser server-mark-reload --update-snapshots=none",
+    "browser:server-restart": "bun --cwd ../.. run browser server-restart --update-snapshots=none",
     "browser:session-announcement": "bun --cwd ../.. run browser session-announcement --update-snapshots=none",
     "browser:sse-reconnect": "bun --cwd ../.. run browser sse-reconnect --update-snapshots=none",
     "browser:submission-storage": "bun --cwd ../.. run browser submission-storage --update-snapshots=none",
