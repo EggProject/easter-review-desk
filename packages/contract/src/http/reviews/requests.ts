@@ -227,7 +227,7 @@ export const UploadRequest = Schema.Struct({
   meta: Schema.fromJsonString(UploadMeta),
 }).check(
   Schema.makeFilter(({ meta, file }) =>
-    meta.kind === "text" || meta.kind === "video" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
+    meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
   ),
   Schema.makeFilter(({ meta }) => {
     if (meta.kind !== "variants") return undefined

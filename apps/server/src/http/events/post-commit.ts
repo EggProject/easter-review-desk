@@ -6,7 +6,7 @@ import { Arrival } from "../../events/arrival.ts"
 import { type CommittedEvent, LiveEvents } from "../../events/live.ts"
 import { readReview } from "../../queries/review.ts"
 import { finishBatchHandler, setFrameResultHandler } from "../batch/handlers.ts"
-import { uploadHandler } from "../intake/upload.ts"
+import { prepareUpload } from "../intake/upload.ts"
 import { commentHandler } from "../lifecycle/comment.ts"
 import { decideHandler } from "../lifecycle/decide.ts"
 import { withdrawHandler } from "../lifecycle/withdraw.ts"
@@ -40,7 +40,8 @@ export const postCommitHandlers = HttpApiBuilder.group(api, "reviews", (group) =
   .handle("snapshot", reviewSnapshotHandler)
   .handleRaw("upload", (input) => Effect.gen(function* () {
     const arrival = yield* Arrival
-    return yield* publishAfterCommit(uploadHandler(input), ({ reviewId }) =>
+    const write = yield* prepareUpload(input)
+    return yield* publishAfterCommit(write, ({ reviewId }) =>
       reviewEvent(reviewId).pipe(Effect.tap(() => arrival.start(reviewId))))
   }))
   .handle("decide", (input) => publishAfterCommit(savedRecord(decideHandler(input)), publishDecision))

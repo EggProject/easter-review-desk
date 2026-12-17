@@ -117,14 +117,19 @@ it.live("keeps decisions and live snapshots readable after refusal, correction a
       expect(initial).toMatchObject({ kind: "snapshot", state: { decisions: [decision] } })
       const intake = rows(folder, "SELECT * FROM review_intake ORDER BY review_id, n")
       for (const id of [undefined, reviewId]) {
-        const response = yield* request("/api/reviews/", {
-          method: "POST", headers: uploadHeaders,
-          body: form({ ...meta, reviewId: id, src: "wrong.mp4" }, ["actual.mp4", new Blob([revised])]),
-        })
-        expect(response.status).toBe(422)
-        expect(Schema.decodeUnknownSync(UploadRefused)(yield* json(response))).toMatchObject({
-          reason: "missing", message: "Missing uploaded file: wrong.mp4",
-        })
+        const input = { ...meta, reviewId: id }
+        const raw = ["actual.mp4", new Blob([revised])] as const
+        for (const [body, missing] of [
+          [form({ ...input, src: "wrong.mp4" }, raw), "wrong.mp4"],
+          [form({ ...input, src: null }, raw), undefined],
+          [form(input), undefined],
+        ] as const) {
+          const response = yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body })
+          expect(response.status).toBe(422)
+          const refusal = Schema.decodeUnknownSync(UploadRefused)(yield* json(response))
+          expect(refusal.reason).toBe("missing")
+          if (missing !== undefined) expect(refusal.message).toBe(`Missing uploaded file: ${missing}`)
+        }
         expect(rows(folder, "SELECT * FROM review_intake ORDER BY review_id, n")).toStrictEqual(intake)
         expect(yield* checkDesk(request, reviewId, ids, bytes)).toStrictEqual(before)
       }

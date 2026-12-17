@@ -94,6 +94,8 @@ it.effect("refuses invalid multipart video sources and preserves the entire deci
       }
       for (const [body, missing] of [
         [form(meta), undefined],
+        [form(meta, ["clip.mp4", raw[1], "extra"]), undefined],
+        [form({ ...meta, src: "needed.mp4" }, ["needed.mp4", raw[1], "extra"]), "needed.mp4"],
         [form({ ...meta, src: "needed.mp4" }), "needed.mp4"],
         [form(meta, ["one.zip", one]), undefined],
         [form(meta, ["multiple.zip", multiple]), undefined],

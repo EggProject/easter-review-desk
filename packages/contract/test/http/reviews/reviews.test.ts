@@ -152,9 +152,8 @@ it.effect("accepts text upload metadata without a file", () => Effect.sync(() =>
   expect(Schema.decodeUnknownSync(UploadRequest)({ meta: JSON.stringify(meta) }).meta).toStrictEqual(meta)
 }))
 
-it.effect("lets intake refuse a missing video file and still requires the file for a picture upload", () => Effect.sync(() => {
-  expect(Schema.decodeUnknownSync(UploadRequest)({ meta: JSON.stringify(samples.rawVideoUpload) }).meta)
-    .toStrictEqual(samples.rawVideoUpload)
+it.effect("rejects video and picture uploads without a file", () => Effect.sync(() => {
+  expect(failure(Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(samples.rawVideoUpload) }))).toContain('["file"]')
   expect(failure(Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(samples.upload) }))).toContain('["file"]')
 }))
 
