@@ -1,13 +1,26 @@
 import { expect, it } from "@effect/vitest"
+import { parseConventionalCommits } from "release-please/build/src/commit.js"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
-it.effect("runs local CI before rebase merging the inspected head", () => withProcessFixture((root) => {
+const title = "fix(ci): preserve the user's resolution (#427)"
+const body = "Pull request #17"
+
+function expectSquash(fixture: ReturnType<typeof localCiFixture>, subject = title): void {
+  expect(fixture.calls().split("\n").filter((line) => line.startsWith('["gh","pr","merge"'))).toEqual([
+    JSON.stringify(["gh", "pr", "merge", "17", "--squash", "--match-head-commit", fixture.head,
+      "--repo", "EggProject/easter-review-desk-mcp", "--subject", subject, "--body", body]),
+  ])
+}
+
+it.effect("runs local CI before squash merging the inspected head", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root)
   const digest = "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278"
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toContain(`merged as ${fixture.merged}`)
-  expect(fixture.calls()).toContain(`["gh","pr","merge","17","--rebase","--match-head-commit","${fixture.head}"`)
+  expectSquash(fixture)
+  expect(parseConventionalCommits([{ sha: fixture.merged, message: `${title}\n\n${body}` }])
+    .map(({ type }) => type)).toEqual(["fix"])
   expect(fixture.calls()).not.toContain('["gh","run"')
   expect(fixture.calls()).toContain("state=pending")
   expect(fixture.calls()).toContain("state=success")
@@ -95,6 +108,27 @@ it.effect("skips local release after merge when both revisions use the hosted re
   expect(fixture.releaseLog()).toContain("Skipped local release: landed main uses the hosted .github release workflow")
   expect(fixture.calls()).not.toContain(fixture.authCall)
   expect(fixture.releaseProcesses()).toEqual([])
+}), 25_000)
+
+it.effect("squashes a version PR with its release title", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "version")
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expectSquash(fixture, "chore(main): release 1.2.3")
+}), 25_000)
+
+it.effect.each([
+  { scenario: "bad-title", diagnostic: "commitlint failed" },
+  { scenario: "empty-title", diagnostic: "invalid PR title" },
+  { scenario: "title-target-changed", diagnostic: "changed while reading the title" },
+  { scenario: "title-head-changed", diagnostic: "changed while reading the title" },
+])("rejects $scenario before merging", ({ scenario, diagnostic }) => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, scenario)
+  const result = fixture.merge()
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain(diagnostic)
+  expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+  expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)
 
 const invalidPr = "must be open, non-draft, mergeable"
@@ -213,7 +247,7 @@ it.effect("uses the tested SHA when GitHub rejects a push racing the final readb
   const result = fixture.merge()
   expect(result.status).not.toBe(0)
   expect(result.stderr).toContain("head SHA did not match")
-  expect(fixture.calls()).toContain(`["gh","pr","merge","17","--rebase","--match-head-commit","${fixture.head}"`)
+  expectSquash(fixture)
   expect(fixture.calls()).not.toContain("state,mergeCommit")
   expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)

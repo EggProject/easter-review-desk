@@ -7,6 +7,21 @@ manual CLI merges and direct merge API calls are prohibited. GitHub Free
 provides no server-side branch protection or rulesets for this private
 repository, so restrict merge credentials to the authorized operator.
 
+The controller squash-merges every PR, including version PRs. This keeps
+main linear without replaying individual commits. GitHub can mark a PR
+mergeable yet decline to rebase it, as happened on #434 after a merge from
+main resolved conflicts. Update pushed branches by merging main into them.
+Never force-push.
+
+Before review, make the PR title a Conventional Commit subject that describes
+the whole change. Include `!` for a breaking change. The controller passes
+the title unchanged as `--subject`, keeping the issue number without appending
+a PR number. It sets `--body` to `Pull request #<number>` so GitHub's default
+message cannot add branch commits or release directives. Review the title's
+type and check the PR description for `BEGIN_COMMIT_OVERRIDE` blocks.
+[Release-please](https://github.com/googleapis/release-please#readme) can
+use such a block in place of the landed message.
+
 ## Local runner
 
 Run from the owner's trusted Mac shell with Git and full history, Bun, Node
@@ -61,8 +76,12 @@ stop and repeat the diagnostic and review with the new inputs.
    execution.
 4. After confirming the successful status, the script rereads the PR and
    main. Rerun the whole command when an input revision changes. The final
-   base check is client-side. GitHub enforces the head match in the rebase
-   request. Serialize merges across operators to avoid a concurrent main update.
+   title read must match the tested head and target. The controller checks
+   the complete squash message with strict commitlint from trusted main.
+   GitHub enforces the tested head with `--squash --match-head-commit <full-sha>`.
+   The base check is client-side. Serialize merges across operators to avoid
+   a concurrent main update. A failed merge stops the command without trying
+   another method.
 5. The script requires `MERGED` and reads back the resulting commit SHA.
    Record that SHA and the tested head in the issue. Verify the landed tree
    and applicable checks on main before closing. If merge readback or landed
@@ -150,6 +169,3 @@ prerequisites. The workflow groups checks from the affected task graph.
 The local runner executes every selected group in order, preserving failed
 traces and picture differences by group and suite beside the run report.
 An empty browser selection starts no browser jobs.
-
-Rebase merging keeps main linear and gives the landed commits fresh
-committer dates for release-please's changelog.

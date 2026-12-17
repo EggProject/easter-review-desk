@@ -31,7 +31,8 @@ if (group === "pr" && action === "view") {
 } else if (group === "pr" && action === "merge") {
   const head = readFileSync("head-at-merge", "utf8")
   // The fake keeps a target SHA so the test can observe whether the guard allowed a merge.
-  const expected = ["pr", "merge", "17", "--rebase", "--match-head-commit", head]
+  const expected = ["pr", "merge", "17", "--squash", "--match-head-commit", head, "--repo",
+    "EggProject/easter-review-desk-mcp", "--subject", "fix(ci): preserve the user's resolution (#427)", "--body", "Pull request #17"]
   if (JSON.stringify(args) !== JSON.stringify(expected)) {
     refuse("head SHA did not match or merge flags were incorrect")
   }

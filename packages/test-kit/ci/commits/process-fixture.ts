@@ -180,6 +180,11 @@ if (command === "gh") {
       mkdirSync(join(state, folder, "release.log"))
     }
     out({ state: scenario === "merged-state" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
+  } else if (is("pr", "view", "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,headRefOid,baseRefOid")) {
+    const title = scenario === "version" ? "chore(main): release 1.2.3" : "fix(ci): preserve the user's resolution (#427)"
+    out({ title: scenario === "bad-title" ? "missing type" : scenario === "empty-title" ? "" : title,
+      headRefOid: scenario === "title-head-changed" ? merged : head,
+      baseRefOid: scenario === "title-target-changed" ? merged : target })
   } else if (is("pr", "view")) {
     if (scenario === "api-error") fail("request failed " + credentials.GH_TOKEN)
     if (scenario === "invalid-json") { out(credentials.GH_TOKEN); process.exit(0) }
@@ -349,6 +354,11 @@ if (command === "gh") {
     controller = join(root, "controller/_github/scripts/commits")
     mkdirSync(controller, { recursive: true })
     symlinkSync(resolve(scripts, "../../../node_modules"), join(root, "controller/node_modules"))
+    const tools = "packages/test-kit/node_modules"
+    mkdirSync(join(root, "controller", tools), { recursive: true })
+    for (const path of ["commitlint.config.mjs", `${tools}/@commitlint`]) {
+      symlinkSync(join(trustedRoot, path), join(root, "controller", path))
+    }
     symlinkSync(resolve(scripts, "../affected"), join(controller, "../affected"))
     for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts")) {
       const source = readFileSync(join(scripts, file), "utf8")
