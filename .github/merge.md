@@ -48,8 +48,10 @@ stop and repeat the diagnostic and review with the new inputs.
    `~/.local/state/review-desk/local-ci`. When the smoke suite is selected,
    include the full passing local output with the headed MV3 check in the PR.
    Record the run ID, head, target, fetched main and merge-base SHAs, results
-   and evidence location in the issue. The status shows the outcome for the
-   tested SHA. The merge command requires its own current execution.
+   and evidence location in the issue. The report and log identify the
+   selected candidate workflow path and its verified SHA-256. The status shows
+   the outcome for the tested SHA. The merge command requires its own current
+   execution.
 4. After confirming the successful status, the script rereads the PR and
    main. Rerun the whole command when an input revision changes. The final
    base check is client-side. GitHub enforces the head match in the rebase
@@ -65,12 +67,27 @@ no merge authorization.
 
 ## Workflow changes and adoption
 
-The controller pins the reviewed SHA-256 of `.github/workflows/ci.yml`.
-For future changes use two independently reviewed PRs. First land a controller
-that supports the current and proposed exact digests and their corresponding
-commands, conditions and browser steps. Test both under the current gate.
-Then land the workflow change and retire the old digest in the second PR.
-Run both merge commands from freshly fetched main.
+The controller recognizes two reviewed candidate layouts during the migration.
+
+| Candidate workflow path | Candidate script directory | Reviewed SHA-256 |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | `.github/scripts` | `3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4` |
+| `_github/workflows/ci.yml` | `_github/scripts` | `cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278` |
+
+The controller inspects the exact fetched PR head in bare Git history. Exactly
+one of the two paths must exist as a tracked regular file. Its bytes must match
+the digest for its own path before candidate commands start. All candidate
+script invocations use the selected script directory.
+
+The first PR adds support for both pairs and keeps the existing workflow bytes
+and directory name. For the second PR, produce the renamed workflow by
+replacing the six occurrences of `.github/scripts/` with `_github/scripts/`.
+Preserve every other byte, including the final newline. The second PR lands
+the rename and retires the old pair. Review and validate each PR independently.
+Run both merge commands from freshly fetched trusted main using
+`bun .github/scripts/commits/merge-pr.ts <pr-number>`. The controller lives under
+`.github` in trusted main for both invocations, including when the candidate
+uses `_github`.
 
 For issue 421 only, freeze all other merges. Under the owner's standing
 delegation the orchestrator records the actual bootstrap PR number and full

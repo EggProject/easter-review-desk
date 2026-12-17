@@ -1,8 +1,11 @@
 import { expect, it } from "@effect/vitest"
-import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
+import { candidateRoots, localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
-it.effect("runs local CI on Darwin before rebase merging the inspected head", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root)
+it.effect.each([
+  { layout: ".github", digest: "3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4" },
+  { layout: "_github", digest: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278" },
+] as const)("runs local CI under $layout before rebase merging the inspected head", ({ layout, digest }) => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "", layout)
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toContain(`merged as ${fixture.merged}`)
@@ -10,8 +13,32 @@ it.effect("runs local CI on Darwin before rebase merging the inspected head", ()
   expect(fixture.calls()).not.toContain('["gh","run"')
   expect(fixture.calls()).toContain("state=pending")
   expect(fixture.calls()).toContain("state=success")
-  expect(fixture.calls()).toContain(`["node",".github/scripts/commits/check.mts","${fixture.target}","${fixture.head}"]`)
-  expect(fixture.calls()).toContain(`["bun","run",".github/scripts/affected/select.ts","--plan","${fixture.comparison}","${fixture.head}"]`)
+  const path = `${layout}/workflows/ci.yml`
+  const scripts = `${layout}/scripts`
+  const calls = fixture.calls().split("\n")
+  const inspect = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "ls-tree", "-z", fixture.head,
+    "--", ".github/workflows/ci.yml", "_github/workflows/ci.yml"])
+  const read = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "show", `${fixture.head}:${path}`])
+  const bundle = calls.findIndex((line) => line.startsWith('["git","-c","core.hooksPath=/dev/null","bundle","create"'))
+  expect(calls).toContain(inspect)
+  expect(calls).toContain(read)
+  expect(calls.indexOf(inspect)).toBeLessThan(calls.indexOf(read))
+  expect(calls.indexOf(read)).toBeLessThan(bundle)
+  expect(calls.filter((line) => /"(?:\.github|_github)\/scripts\//u.test(line))).toEqual([
+    ["bun", "run", `${scripts}/affected/select.ts`, "--plan", fixture.comparison, fixture.head],
+    ["bun", "run", `${scripts}/affected/browser-plan.ts`, fixture.comparison, fixture.head],
+    ["node", `${scripts}/commits/check.mts`, fixture.target, fixture.head],
+    ["bun", "run", `${scripts}/affected/select.ts`, fixture.comparison, fixture.head],
+    ["bun", "run", `${scripts}/check/run.ts`, "ci-affected"],
+  ].map((args) => JSON.stringify(args)))
+  expect(fixture.report()).toContain(`"workflowPath": "${path}"`)
+  expect(fixture.report()).toContain(`"workflowSha256": "${digest}"`)
+  expect(fixture.log()).toContain(`Verified candidate workflow ${path} SHA-256 ${digest}`)
+  expect(fixture.report()).toContain(`"head": "${fixture.head}"`)
+  expect(fixture.report()).toContain(`"target": "${fixture.target}"`)
+  expect(fixture.report()).toContain(`"main": "${fixture.main}"`)
+  expect(fixture.report()).toContain(`"comparison": "${fixture.comparison}"`)
+  expect(fixture.report()).toContain(`"controller": "${fixture.main}"`)
   expect(fixture.calls().split("\n").filter((line) => line.includes('"--affected"'))).toEqual([
     '["bunx","turbo","run","build","--affected"]',
     '["bunx","turbo","run","test","--affected","--concurrency=1"]',
@@ -49,12 +76,46 @@ const rejected = {
   interrupted: "SIGTERM", "docker-unavailable": "inspect validation Docker could not run",
   "status-failed": "could not confirm success", foreign: "could not confirm success",
   "evidence-failed": evidenceError, "log-failed": evidenceError, "late-log": evidenceError,
-  "workflow-command": drift, "workflow-condition": drift, "workflow-browser": drift,
   "browser-failed": "browser-1 tests exited 1", symlink: "symlink in browser artifact path",
   skipped: "missing passing headed MV3", absent: "missing passing headed MV3",
   omitted: "required local CI steps are incomplete", expired: "approved bootstrap", "wrong-approval": "approved bootstrap",
   older: "commit check exited 1", hosted: "commit check exited 1",
 }
+
+it.effect.each([
+  { layout: "both", scenario: "", diagnostic: "multiple workflow entries" },
+  { layout: "both", scenario: "workflow-both-one-wrong", diagnostic: "multiple workflow entries" },
+  { layout: "neither", scenario: "", diagnostic: "neither reviewed workflow path" },
+  { layout: "_github", scenario: "workflow-tree-error", diagnostic: "cannot inspect tree" },
+  { layout: "_github", scenario: "workflow-symlink", diagnostic: "tracked regular file" },
+  { layout: "_github", scenario: "workflow-malformed", diagnostic: "malformed candidate workflow tree entry" },
+  ...candidateRoots.flatMap((layout) => [
+    { layout, scenario: "workflow-read-error", diagnostic: "cannot read workflow blob" },
+    ...["workflow-crossed", "workflow-byte", "workflow-command", "workflow-condition", "workflow-browser"]
+      .map((scenario) => ({ layout, scenario, diagnostic: drift })),
+  ]),
+] as const)("rejects an invalid workflow under $layout ($scenario) before candidate execution", ({ layout, scenario, diagnostic }) =>
+  withProcessFixture((root) => {
+    const fixture = localCiFixture(root, scenario, layout)
+    const result = fixture.merge()
+    const calls = fixture.calls()
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain(diagnostic)
+    expect(calls).not.toMatch(/"(?:bundle|clone|checkout)"|\["(?:bun|node|docker|bunx)"|\["gh","pr","merge"/u)
+    expect(calls).not.toContain("state=success")
+    expect(calls).toContain("state=error")
+    expect(fixture.report()).toContain('"verdict": "error"')
+    expect(fixture.report()).not.toContain('"workflowSha256"')
+    expect(fixture.log()).not.toContain("Verified candidate workflow")
+    if (diagnostic === drift || scenario === "workflow-read-error") {
+      expect(fixture.report()).toContain(`"workflowPath": "${layout}/workflows/ci.yml"`)
+    } else {
+      expect(fixture.report()).not.toContain('"workflowPath"')
+      expect(calls).not.toContain('"show"')
+    }
+    expect(fixture.log()).toContain(diagnostic)
+    expect(fixture.workspaces()).toEqual([])
+  }), 25_000)
 
 it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scenario, diagnostic })))("refuses to merge on $scenario", ({ scenario, diagnostic }) => withProcessFixture((root) => {
   const fixture = localCiFixture(root, scenario)

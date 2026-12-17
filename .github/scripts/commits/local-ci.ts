@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, readFileSync, statSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
-import { executeWorkflow, verifyWorkflow, workflowDigest, workflowPath } from "./local-ci-workflow.ts"
+import { discoverWorkflow, executeWorkflow, verifyWorkflow } from "./local-ci-workflow.ts"
 import { prNumber, publishStatus, readPullRequest, repository, sha, type PullRequest, type Status } from "./local-ci-status.ts"
 
 interface LocalResult {
@@ -51,6 +51,8 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
     let main: string | undefined
     let comparison: string | undefined
     let controller: string | undefined
+    let selectedWorkflow: Awaited<ReturnType<typeof discoverWorkflow>> | undefined
+    let verifiedWorkflow: typeof selectedWorkflow
     let platform: string | undefined
     let plan: Awaited<ReturnType<typeof executeWorkflow>> | undefined
     let passed = false
@@ -58,7 +60,8 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
 
     function persist(verdict: Status): void {
       saveReport(execution, { repository, pr, runId, startedAt, finishedAt: new Date().toISOString(),
-        ...request, main, comparison, controller, workflowSha256: workflowDigest, platform, ci: true,
+        ...request, main, comparison, controller, platform, ci: true,
+        workflowPath: selectedWorkflow?.path, workflowSha256: verifiedWorkflow?.sha256,
         plan, commands: execution.results, omissions: execution.omissions,
         commitCheck: execution.results.find(({ step }) => step === "commit check")?.exitCode,
         headedSmoke: execution.results.find(({ step }) => step === "headed-smoke tests")?.exitCode,
@@ -104,14 +107,19 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       }
       await git("verify target commit", staging, "cat-file", "-e", `${request.target}^{commit}`)
       comparison = sha((await git("comparison base", staging, "merge-base", main, request.head)).trim(), "merge base")
-      execution.log(`M=${main}, C=${comparison}, controller=${controller}, workflow=${workflowDigest}, platform=${platform}\n`)
-      verifyWorkflow(await git("read candidate workflow", staging, "show", `${request.head}:${workflowPath}`))
+      execution.log(`M=${main}, C=${comparison}, controller=${controller}, platform=${platform}\n`)
+      selectedWorkflow = await discoverWorkflow((step, ...args) => git(step, staging, ...args), request.head)
+      const { path: workflowPath } = selectedWorkflow
+      execution.log(`Selected candidate workflow ${workflowPath}\n`)
+      verifiedWorkflow = verifyWorkflow(selectedWorkflow,
+        await git("read candidate workflow", staging, "show", `${request.head}:${workflowPath}`))
+      execution.log(`Verified candidate workflow ${workflowPath} SHA-256 ${verifiedWorkflow.sha256}\n`)
 
       const bundle = join(temporary, "history.bundle")
       await git("export credential-free history", staging, "bundle", "create", bundle, "--all")
       const worker = new Worker(join(temporary, "worker"))
       plan = await executeWorkflow(execution, worker, bundle, {
-        ...request, main, comparison, versionPr: request.branch === "release-please--branches--main",
+        ...request, main, comparison, workflow: verifiedWorkflow, versionPr: request.branch === "release-please--branches--main",
       })
       await recheck("verify run revisions")
       passed = true

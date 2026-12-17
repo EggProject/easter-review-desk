@@ -4,18 +4,56 @@ import { dirname, join, sep } from "node:path"
 import { CheckFailed, type Execution, type Worker } from "./local-ci-execution.ts"
 import { readBrowserMatrix, readPlan, readTasks } from "./local-ci-plan.ts"
 
-export const workflowPath = ".github/workflows/ci.yml"
-export const workflowDigest = "3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4"
+export const reviewedWorkflows = [
+  {
+    root: ".github",
+    path: ".github/workflows/ci.yml",
+    scripts: ".github/scripts",
+    sha256: "3b80e2af9e4fd3b50aced1afc5a470d21a229624d47846afe6707a9a78a369b4",
+  },
+  {
+    root: "_github",
+    path: "_github/workflows/ci.yml",
+    scripts: "_github/scripts",
+    sha256: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278",
+  },
+] as const
 
-export function verifyWorkflow(contents: string): void {
-  if (createHash("sha256").update(contents).digest("hex") !== workflowDigest) {
-    throw new Error("ci.yml differs from the reviewed workflow; review local CI parity before merging")
+type ReviewedWorkflow = typeof reviewedWorkflows[number]
+
+export async function discoverWorkflow(
+  git: (step: string, ...args: string[]) => Promise<string>, head: string,
+): Promise<ReviewedWorkflow> {
+  const tree = await git("inspect candidate workflows", "ls-tree", "-z", head, "--",
+    ...reviewedWorkflows.map(({ path }) => path))
+  return selectWorkflow(tree)
+}
+
+export function selectWorkflow(tree: string): ReviewedWorkflow {
+  if (tree === "") throw new Error("candidate has neither reviewed workflow path")
+  const entries = tree.split("\0")
+  if (entries.pop() !== "") throw new Error("malformed candidate workflow tree output")
+  const [entry, ...others] = entries
+  if (others.length) throw new Error("candidate has multiple workflow entries; expected exactly one reviewed workflow path")
+
+  const [, mode, kind, path] = /^(\d{6}) (blob|tree|commit) [0-9a-f]{40}\t([^\n]+)$/u.exec(entry ?? "") ?? []
+  const workflow = reviewedWorkflows.find((version) => version.path === path)
+  if (!workflow) throw new Error("malformed candidate workflow tree entry")
+  if (kind !== "blob" || (mode !== "100644" && mode !== "100755")) {
+    throw new Error(`${workflow.path} must be a tracked regular file`)
   }
+  return workflow
+}
+
+export function verifyWorkflow(workflow: ReviewedWorkflow, contents: string): ReviewedWorkflow {
+  if (createHash("sha256").update(contents).digest("hex") !== workflow.sha256) {
+    throw new Error(`${workflow.path} differs from the reviewed workflow; review local CI parity before merging`)
+  }
+  return workflow
 }
 
 const nodeVersion = "26.13.1"
 const commitlintImage = "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a"
-const check = ".github/scripts/commits/check.mts"
 const install = ["bun", "install", "--frozen-lockfile"] as const
 const browserOutput = ["--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"] as const
 const excludedCapture = "(^| )ci-browser-smoke/extension\\.SPEC\\.ts the headed MV3 worker captures the reference colours and returns the request ID$"
@@ -26,10 +64,13 @@ export interface WorkflowInputs {
   readonly main: string
   readonly comparison: string
   readonly versionPr: boolean
+  readonly workflow: ReviewedWorkflow
 }
 
 export async function executeWorkflow(execution: Execution, worker: Worker, staging: string, inputs: WorkflowInputs) {
-  const { head, target, main, comparison, versionPr } = inputs
+  const { head, target, main, comparison, versionPr, workflow: { scripts } } = inputs
+  const select = `${scripts}/affected/select.ts`
+  const check = `${scripts}/commits/check.mts`
   const run = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
     execution.run(step, cwd, argv, { worker, env })
   const validate = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
@@ -51,13 +92,13 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   const planDir = await checkout("plan")
   const bunVersion = versionPr ? undefined : (await run("Bun version", planDir, ["bun", "--version"])).trim()
   const plan = versionPr ? { install: false, checks: [] } : readPlan(
-    await run("affected plan", planDir, ["bun", "run", ".github/scripts/affected/select.ts", "--plan", comparison, head]),
+    await run("affected plan", planDir, ["bun", "run", select, "--plan", comparison, head]),
   )
   if (versionPr) execution.skip("affected plan", "same-repository release-please version pull request")
   if (plan.install) await run("plan install", planDir, install)
   else execution.skip("plan install and browser planner", "the plan does not require dependencies")
   const groups = plan.install ? readBrowserMatrix(
-    await run("browser matrix", planDir, ["bun", "run", ".github/scripts/affected/browser-plan.ts", comparison, head]),
+    await run("browser matrix", planDir, ["bun", "run", `${scripts}/affected/browser-plan.ts`, comparison, head]),
   ) : []
   execution.log(`Validated plan: ${JSON.stringify({ ...plan, groups })}\n`)
 
@@ -86,7 +127,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
 
     const scm = { TURBO_SCM_BASE: comparison, TURBO_SCM_HEAD: head }
     tasks = plan.install ? readTasks(
-      await run("affected tasks", gates, ["bun", "run", ".github/scripts/affected/select.ts", comparison, head], scm),
+      await run("affected tasks", gates, ["bun", "run", select, comparison, head], scm),
       plan.checks,
     ) : []
     if (tasks.length === 0) execution.skip("affected Turbo gates", "the affected task list is empty")
@@ -95,7 +136,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
         ...(task === "test" ? ["--concurrency=1"] : [])], scm)
     }
     if (plan.checks.length) {
-      await validate("root checks", gates, ["bun", "run", ".github/scripts/check/run.ts", ...plan.checks])
+      await validate("root checks", gates, ["bun", "run", `${scripts}/check/run.ts`, ...plan.checks])
     } else execution.skip("root checks", "the affected root-check list is empty")
     if (browserIntegration()) {
       await validate("browser integration", join(gates, "packages/test-kit"), ["bun", "run", "test:ci-browser"])

@@ -26,7 +26,10 @@ export function run(command: string, args: readonly string[], cwd: string, env =
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-export function localCiFixture(root: string, scenario = "") {
+export const candidateRoots = [".github", "_github"] as const
+type CandidateLayout = typeof candidateRoots[number] | "both" | "neither"
+
+export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = ".github") {
   const head = "a".repeat(40)
   const target = "b".repeat(40)
   const main = scenario === "bootstrap" || scenario === "wrong-approval"
@@ -67,18 +70,26 @@ export function localCiFixture(root: string, scenario = "") {
       head, target, main, comparison, pr: "17", runId: "run-previous", verdict: "success",
     }))
   }
-  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, credentials, ownerGh }
+  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh }
   writeFileSync(calls, "")
   writeFileSync(launcher, `
 import { spawnSync } from "node:child_process"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, sep } from "node:path"
-const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, credentials, ownerGh } = ${JSON.stringify(data)}
+const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh } = ${JSON.stringify(data)}
 const [command, ...args] = process.argv.slice(2)
+const workflowPaths = [".github/workflows/ci.yml", "_github/workflows/ci.yml"]
+const present = workflowPaths.filter((path) => layout === "both" || path.startsWith(layout + "/"))
+const scripts = layout + "/scripts"
+const selector = scripts + "/affected/select.ts"
+const browserPlanner = scripts + "/affected/browser-plan.ts"
+const checker = scripts + "/commits/check.mts"
+const rootCheck = scripts + "/check/run.ts"
 const noInstall = ["bootstrap", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
   "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable"].includes(scenario)
 const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
+const fail = (message) => { process.stderr.write(message); process.exit(1) }
 const log = (entry) => appendFileSync(calls, entry + "\\n")
 log(JSON.stringify([command, ...args]))
 const is = (...prefix) => prefix.every((value, index) => args[index] === value)
@@ -91,7 +102,7 @@ if (validating || !["gh", "git", "uname"].includes(command)) {
   const ghConfig = join(worker, "gh")
   const needsDocker = command === "docker" || (command === "bun" && is("run", "browser"))
   if ((env.DOCKER_HOST !== undefined) !== (process.platform === "darwin" && needsDocker)) process.exit(77)
-  if (command === "bunx" && args.includes("--affected") || is("run", ".github/scripts/affected/select.ts") && args[2] !== "--plan") {
+  if (command === "bunx" && args.includes("--affected") || is("run", selector) && args[2] !== "--plan") {
     log(JSON.stringify(["scm", env.TURBO_SCM_BASE, env.TURBO_SCM_HEAD]))
   }
   if (!validating || (statSync(join(root, runFolder)).mode & 0o077) !== 0 ||
@@ -150,9 +161,33 @@ if (command === "gh") {
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
   if (action === "rev-parse") out((ref === "refs/heads/candidate" || (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
-  if (action === "show") out(scenario === "workflow-command" ? workflow.replace("bunx turbo run build", "bunx turbo run lint")
-    : scenario === "workflow-condition" ? workflow.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''")
-    : scenario === "workflow-browser" ? workflow.replace("retain-on-failure", "off") : workflow)
+  if (action === "ls-tree" || action === "show") {
+    if (validating || relative(root, process.cwd()) !== join(runFolder, "history.git") ||
+        !runFolder.startsWith("review-desk-ci-") || args[0] !== "-c" || args[1] !== "core.hooksPath=/dev/null") {
+      fail("expected trusted candidate history")
+    }
+    if (action === "ls-tree") {
+      if (JSON.stringify(argv) !== JSON.stringify(["ls-tree", "-z", head, "--", ...workflowPaths])) fail("unexpected tree query")
+      if (scenario === "workflow-tree-error") fail("cannot inspect tree")
+      if (scenario === "workflow-malformed") out("malformed tree entry\\0")
+      else {
+        const mode = scenario === "workflow-symlink" ? "120000 blob" : "100644 blob"
+        out(present.map((path) => mode + " " + head + "\\t" + path + "\\0").join(""))
+      }
+    } else {
+      const path = present.find((item) => ref === head + ":" + item)
+      if (!path || argv.length !== 2) fail("unexpected workflow blob query")
+      if (scenario === "workflow-read-error") fail("cannot read workflow blob")
+      const renamed = path === workflowPaths[1]
+      const contents = renamed !== (scenario === "workflow-crossed")
+        ? workflow.replaceAll(".github/scripts/", "_github/scripts/") : workflow
+      out(scenario === "workflow-command" ? contents.replace("bunx turbo run build", "bunx turbo run lint")
+        : scenario === "workflow-condition" ? contents.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''")
+        : scenario === "workflow-browser" ? contents.replace("retain-on-failure", "off")
+        : scenario === "workflow-byte" || (scenario === "workflow-both-one-wrong" && renamed)
+          ? contents.slice(0, -1) + " " : contents)
+    }
+  }
   if (action === "ls-remote") {
     const complete = (existsSync(state) ? readdirSync(state, { recursive: true }) : []).some((name) => String(name).endsWith("report.json"))
     if (complete && scenario === "late-log") {
@@ -180,6 +215,15 @@ if (command === "gh") {
 } else if (command === "uname") {
   out("Darwin test arm64\\n")
 } else {
+  if (command === "bun" && is("run") &&
+      ![selector, browserPlanner, rootCheck, "browser", "test:ci-browser"].includes(args[1])) fail("unexpected candidate Bun script")
+  if (command === "node" && !is("--version") && !is(checker, target, head)) fail("unexpected candidate Node script")
+  if (command === "docker" && is("run") &&
+      JSON.stringify(args.slice(-3)) !== JSON.stringify([checker, target, head])) fail("unexpected candidate Docker script")
+  if (command === "bun" && is("run", selector) && scenario === "missing-candidate-script") {
+    process.stderr.write("missing candidate script " + selector)
+    process.exit(127)
+  }
   if (command === "mkdir") mkdirSync(args.at(-1), { recursive: true })
   if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")
@@ -187,12 +231,12 @@ if (command === "gh") {
   if (command === "node" && !is("--version") && ["commit-failed", "older", "hosted"].includes(scenario)) process.exit(1)
   if (command === "node" && !is("--version") && scenario === "missing-tool") process.exit(127)
   if (command === "node" && !is("--version") && scenario === "interrupted") process.kill(process.pid, "SIGTERM")
-  if (command === "bun" && is("run", ".github/scripts/affected/select.ts", "--plan")) {
+  if (command === "bun" && is("run", selector, "--plan")) {
     out(scenario === "bad-plan" ? "install maybe\\n" : noInstall ? "install false\\n" : "install true\\ncheck ci-affected\\n")
-  } else if (command === "bun" && is("run", ".github/scripts/affected/select.ts")) {
+  } else if (command === "bun" && is("run", selector)) {
     out(scenario === "test-kit" ? "task @easter-review-desk-mcp/test-kit#test\\ncheck ci-affected\\n" : scenario === "root-only" ? "check ci-affected\\n" : "task @scope/web#test\\ncheck ci-affected\\n")
   }
-  if (command === "bun" && is("run", ".github/scripts/affected/browser-plan.ts")) {
+  if (command === "bun" && is("run", browserPlanner)) {
     out(scenario === "invalid-matrix" ? { include: [{ id: 1, suites: "" }] }
       : emptyGroups ? { include: [] } : { include: [
         { id: 1, suites: "ci-browser-smoke image-pair", prerequisites: "@scope/web#build" },
@@ -240,7 +284,7 @@ if (command === "gh") {
     }
   }
   return {
-    head, target, comparison, merged, credentials,
+    head, target, main, comparison, merged, credentials,
     calls: () => readFileSync(calls, "utf8"),
     report: () => evidence("report.json"),
     log: () => evidence("run.log"),
