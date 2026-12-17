@@ -31,7 +31,7 @@ test-kit workspace's pinned release-please 17.12.0. The controller needs read ac
 to the configured Git origin. Start the existing Docker Desktop installation
 for plans that require the pinned commitlint image or browser suites.
 
-Supply `REVIEW_DESK_CI_STATUS_TOKEN` from the owner's secret store with
+For ordinary PRs supply `REVIEW_DESK_CI_STATUS_TOKEN` from the owner's secret store with
 repository-scoped Commit statuses write permission. The controller uses the
 owner's GitHub CLI session for PR reads and merging. Validation gets a
 local Git bundle and a private disposable workspace with a fresh home, caches
@@ -44,7 +44,7 @@ containerized commitlint and browser runs receive the Docker Desktop endpoint.
 Hosted job deadlines apply only on Actions. Local runs preserve command
 timeouts and stop on interruption.
 
-Before independent review, run
+For ordinary PRs, before independent review, run
 `bun _github/scripts/commits/local-ci.ts <pr-number>` on the final head.
 Record its run ID, head, target, fetched main, merge base and controller SHA.
 When smoke is selected, put the complete passing output from that diagnostic
@@ -53,10 +53,18 @@ review of that evidence. The orchestrator then runs the merge command, which
 executes the entire gate again including selected smoke. If any input changes,
 stop and repeat the diagnostic and review with the new inputs.
 
+The controller retries read-only GitHub CLI queries and Git remote ref reads
+after 5, 15 and 30 seconds for the GraphQL server error
+`Something went wrong while executing your query`, HTTP 5xx or connection
+failures. Other errors stop the read immediately. The controller never
+retries a merge, status write or release publication.
+
+For ordinary PRs the merge proceeds as follows.
+
 1. The script accepts an open, mergeable, non-draft, same-repository PR to main.
    Each read of an otherwise eligible PR retries `UNKNOWN` up to 12 times
    at five-second intervals. The initial read and two rechecks can wait up
-   to 180 seconds in total, plus GitHub response time. A version PR has one
+   to 180 seconds in total, plus GitHub response time and transient read delays. A version PR has one
    additional pre-squash read with the same retry limit. Every response is
    revalidated. A change to the head SHA, target SHA or head branch requires
    a fresh run. The script records
@@ -90,7 +98,7 @@ stop and repeat the diagnostic and review with the new inputs.
 6. After confirming the merge, the script checks the candidate and landed
    release workflow paths. A release failure preserves the merge and the
    successful CI report and status. Exit code 1 indicates failure before the first confirmed merge.
-   Any subsequent failure exits 2, including a failed version PR gate. Read `release.log` beside `report.json` for the
+   Any subsequent failure exits 2, including a failed version inspection. Read `release.log` beside `report.json` for the
    failed phase and exit status or signal.
 
 The standalone `bun _github/scripts/commits/local-ci.ts <pr-number>` command
@@ -153,7 +161,7 @@ The [pinned CLI implementation](https://github.com/googleapis/release-please/blo
 prints [created or updated PRs](https://github.com/googleapis/release-please/blob/v17.12.0/src/manifest.ts).
 An unchanged PR can yield an empty array, and the
 [returned objects](https://github.com/googleapis/release-please/blob/v17.12.0/src/github-api.ts)
-omit the head SHA. Before the gate and again before squash, the controller
+omit the head SHA. Before inspection and again before squash, the controller
 checks the live branch SHA against the PR head through [GraphQL](https://cli.github.com/manual/gh_api).
 Both the PR author and the head commit's GitHub-linked committer must match
 the authenticated release account. Use that same account for recovery and
@@ -165,23 +173,29 @@ and `.release-please-manifest.json` and one new matching section above intact
 `CHANGELOG.md` history. Changes to `bun.lock`, workspace manifests or any other
 path fail. Main must still have the release files used as the candidate's base.
 
-A fresh checkout of the confirmed main SHA with frozen dependencies runs the
-same commit-only gate under the original lock. It uses the pinned commitlint
-image and the checkout owner's UID and GID. Each PR has its own status, run ID,
-report and logs. The controller rechecks identity, metadata, revisions and
-main before [squashing the exact head](https://cli.github.com/manual/gh_pr_merge)
+The trusted controller keeps the original lock and fetches the version head
+and main into bare history. Main must match the confirmed squash SHA.
+The controller reuses the clean, pinned main checkout by default.
+If the ordinary squash changed `_github/scripts`, `commitlint.config.mjs`,
+`bun.lock`, or the root or test-kit manifest, the controller loads the
+confirmed squash in a private checkout with frozen dependencies and install
+scripts disabled. It never loads code from the version branch.
+The inspection has its own run ID, log and report with `ci: false`. There is
+no CI worker, commit check job, container or CI status.
+The controller checks the squash message with strict commitlint and rechecks
+identity, metadata, revisions and main before [squashing the exact head](https://cli.github.com/manual/gh_pr_merge)
 with the PR title. The lock cannot exclude another machine and main can still
 move between the check and squash. Serialize operators across machines.
 
-A directly supplied version PR follows the same inspection and gate. After
+A directly supplied version PR follows the same path against trusted main. After
 one confirmed version squash the controller runs only `github-release`.
 It verifies the [published release and tag commit](https://github.com/octokit/graphql-schema/blob/master/schema.graphql)
 through [GitHub GraphQL](https://cli.github.com/manual/gh_api)
 and [remote tag](https://git-scm.com/docs/git-ls-remote) against the expected
-version and landed SHA. Record both sets of tested revisions, run IDs, evidence
-paths, merge SHAs and the verified release URL in the issue.
+version and landed SHA. Record the ordinary CI evidence when applicable,
+the inspected revisions, inspection run ID and evidence path, merge SHAs and the verified release URL in the issue.
 
-On exit 2 preserve both runs and reconcile GitHub state including release labels.
+On exit 2 preserve all available evidence and reconcile GitHub state including release labels.
 From clean, freshly fetched trusted main with frozen dependencies run
 `bun _github/scripts/commits/local-ci-release.ts`. Recovery takes the same lock
 and layout checks and retains a new release log. A version squash at the tip

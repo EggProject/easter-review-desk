@@ -291,7 +291,9 @@ if (command === "gh") {
   }
   if (action === "log") out(terminal ? title : "fix: ordinary")
   if (action === "diff" && ref === "--name-only") {
-    if (scenario === "auto-stale") out("package.json")
+    if (argv.includes("_github/scripts")) {
+      if (scenario === "auto-policy") out("_github/scripts/commits/version-pr.ts")
+    } else if (scenario === "auto-stale") out("package.json")
     process.exit(0)
   }
   if (action === "diff") {
@@ -310,7 +312,7 @@ if (command === "gh") {
     process.exit(0)
   }
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
-  if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
+  if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : ref === "HEAD" && second && !recovery && !fresh ? (scenario === "auto-controller" ? head : "c".repeat(40)) : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
     (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
   if (action === "ls-tree" && argv.includes(".github/workflows/release.yml")) {
@@ -395,7 +397,6 @@ if (command === "gh") {
     process.exit(127)
   }
   if (command === "mkdir") mkdirSync(args.at(-1), { recursive: true })
-  if (command === "docker" && is("run") && second && scenario === "auto-gate") process.exit(1)
   if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")
   if (command === "node" && is("--version")) out("v26.13.1\\n")

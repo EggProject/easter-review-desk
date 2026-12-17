@@ -19,7 +19,7 @@ export function releaseVersion(title: unknown): string {
   return semver(title.slice(versionPrefix.length))
 }
 
-function verifyReleaseHead(head: string, author: unknown): void {
+async function verifyReleaseHead(head: string, author: unknown, signal: AbortSignal): Promise<void> {
   const [owner, name] = repository.split("/")
   const query = `query {
     viewer { login }
@@ -29,7 +29,7 @@ function verifyReleaseHead(head: string, author: unknown): void {
       }
     }
   }`
-  const response = ghJson(["api", "graphql", "--hostname", "github.com", "-f", "query=" + query])
+  const response = await ghJson(["api", "graphql", "--hostname", "github.com", "-f", "query=" + query], process.env, signal)
   if (!record(response) || response.errors || !record(response.data) || !record(response.data.viewer) ||
       !record(response.data.repository) || !record(response.data.repository.ref)) {
     throw new Error("cannot verify release branch identity")
@@ -43,9 +43,9 @@ function verifyReleaseHead(head: string, author: unknown): void {
   }
 }
 
-export function discoverVersion(main: string) {
-  const list = ghJson(["pr", "list", "--repo", repository, "--state", "open", "--head", versionBranch,
-    "--limit", "2", "--json", "number,headRefName,headRefOid,baseRefName,baseRefOid,isCrossRepository,isDraft,title,labels,author"])
+export async function discoverVersion(main: string, signal: AbortSignal) {
+  const list = await ghJson(["pr", "list", "--repo", repository, "--state", "open", "--head", versionBranch,
+    "--limit", "2", "--json", "number,headRefName,headRefOid,baseRefName,baseRefOid,isCrossRepository,isDraft,title,labels,author"], process.env, signal)
   if (!Array.isArray(list) || list.length > 1) throw new Error("ambiguous version PR discovery")
   if (!list.length) return undefined
   const item: unknown = list[0]
@@ -56,15 +56,15 @@ export function discoverVersion(main: string) {
     throw new Error("ineligible version PR")
   }
   const head = sha(item.headRefOid, "version head")
-  verifyReleaseHead(head, item.author)
+  await verifyReleaseHead(head, item.author, signal)
   return { pr: String(item.number), head, target: main,
     branch: versionBranch, version: releaseVersion(item.title) }
 }
 
-export type VersionRequest = NonNullable<ReturnType<typeof discoverVersion>>
+export type VersionRequest = NonNullable<Awaited<ReturnType<typeof discoverVersion>>>
 
-export function checkVersion(pr: string, head: string, main: string, version?: string): VersionRequest {
-  const current = discoverVersion(main)
+export async function checkVersion(pr: string, head: string, main: string, version: string | undefined, signal: AbortSignal): Promise<VersionRequest> {
+  const current = await discoverVersion(main, signal)
   if (!current || current.pr !== pr || current.head !== head || (version !== undefined && current.version !== version)) {
     throw new Error("version PR changed")
   }

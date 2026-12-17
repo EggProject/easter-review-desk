@@ -20,10 +20,67 @@ export function prNumber(args: readonly string[], entrypoint: string): string {
   return pr
 }
 
-export function gh(args: readonly string[], env = process.env): string {
+function readOnly([command, action, ...args]: readonly string[]): boolean {
+  if (command === "pr") return action === "view" || action === "list"
+  if (command === "release") return action === "view"
+  if (command !== "api" || !action) return false
+  if (action === "graphql") {
+    const fields = args[0] === "--hostname" ? args.slice(2) : args
+    return fields[0] === "-f" && /^query=query\b/u.test(fields[1] ?? "") &&
+      !/\bmutation\b/u.test(fields[1] ?? "") &&
+      (fields.length === 2 || (fields.length === 4 && fields[2] === "-f" && fields[3]?.startsWith("tag=") === true))
+  }
+  const options = [action, ...args]
+  let get = false
+  let fields = false
+  for (let index = 0; index < options.length; index++) {
+    const arg = options[index]
+    if (!arg?.startsWith("-")) continue
+    if (arg === "-XGET" || arg === "--method=GET") get = true
+    else if (arg === "--method" || arg === "-X") {
+      if (options[++index] !== "GET") return false
+      get = true
+    } else if (arg === "--hostname" || arg === "-f" || arg === "-F" || arg === "--field" || arg === "--raw-field") {
+      if (arg !== "--hostname") fields = true
+      if (!options[++index] || options[index]?.startsWith("-")) return false
+    } else return false
+  }
+  return get || !fields
+}
+
+const transport = [
+  /\b(?:connection (?:reset|refused|timed out|closed|aborted)|could not (?:resolve host|connect to)|failed to connect|error connecting to)\b/iu,
+  /\b(?:i\/o timeout|TLS handshake timeout|unexpected EOF|network is unreachable|no such host|ECONNRESET|ECONNREFUSED|ETIMEDOUT|context deadline exceeded)\b/iu,
+]
+
+function transient(message: string): boolean {
+  const status = /\b(?:HTTP(?:\/\d(?:\.\d)?)?|The requested URL returned error:)\s+(\d{3})\b/iu.exec(message)
+  if (status) return status[1]?.startsWith("5") === true
+  if (message.includes("GraphQL:") || message.includes("Something went wrong while executing your query")) {
+    return /^GitHub CLI failed: (?:GraphQL|gh): Something went wrong while executing your query(?:\. Please include `[A-F0-9:]+` when reporting this issue\.|\.)?$/u.test(message)
+  }
+  return transport.some(pattern => pattern.test(message))
+}
+
+export async function retryRead<T>(read: (attempt: number) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const delays = [5000, 15000, 30000]
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted()
+    try {
+      return await read(attempt)
+    } catch (error) {
+      const delay = delays[attempt]
+      if (delay === undefined || !(error instanceof Error) || !transient(error.message)) throw error
+      await setTimeout(delay, undefined, { signal })
+    }
+  }
+}
+
+export async function gh(args: readonly string[], env = process.env, signal?: AbortSignal): Promise<string> {
   const { REVIEW_DESK_CI_STATUS_TOKEN: statusToken, ...childEnv } = env
-  const result = spawnSync("gh", args, { env: childEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
-  if (result.status !== 0) {
+  const run = async () => {
+    const result = spawnSync("gh", args, { env: childEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+    if (result.status === 0) return result.stdout
     let detail = result.error?.message ?? (result.stderr.trim() || result.signal || String(result.status))
     for (const token of [env.GH_TOKEN, env.GITHUB_TOKEN, env.GH_ENTERPRISE_TOKEN, env.GITHUB_ENTERPRISE_TOKEN, statusToken]) {
       if (token) detail = detail.replaceAll(token, "[redacted]")
@@ -31,11 +88,11 @@ export function gh(args: readonly string[], env = process.env): string {
     detail = detail.replace(/\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/gu, "[redacted]")
     throw new Error(`GitHub CLI failed: ${detail}`)
   }
-  return result.stdout
+  return readOnly(args) ? retryRead(run, signal) : run()
 }
 
-export function ghJson(args: readonly string[], env = process.env): unknown {
-  const response = gh(args, env)
+export async function ghJson(args: readonly string[], env = process.env, signal?: AbortSignal): Promise<unknown> {
+  const response = await gh(args, env, signal)
   try {
     return JSON.parse(response)
   } catch {
@@ -70,14 +127,14 @@ function validatePullRequest(pr: string, data: unknown) {
 
 export async function readPullRequest(pr: string, {
   read = () => ghJson(["pr", "view", pr, "--repo", repository, "--json",
-    "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"]),
+    "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"], process.env, signal),
   sleep = (milliseconds, signal) => setTimeout(milliseconds, undefined, { signal }),
   expected, signal,
 }: ReadOptions = {}): Promise<PullRequest> {
   let pinned = expected
   for (let retries = 0; ; retries++) {
     signal?.throwIfAborted()
-    const { request, mergeable } = validatePullRequest(pr, read())
+    const { request, mergeable } = validatePullRequest(pr, await read())
     pinned ??= request
     if (request.head !== pinned.head || request.target !== pinned.target || request.branch !== pinned.branch) {
       throw new Error("PR head, target or origin/main changed; rerun local CI")
@@ -93,7 +150,7 @@ export async function readPullRequest(pr: string, {
 
 export type Status = "pending" | "success" | "failure" | "error"
 
-export function publishStatus(head: string, runId: string, state: Status): void {
+export async function publishStatus(head: string, runId: string, state: Status): Promise<void> {
   const token = process.env.REVIEW_DESK_CI_STATUS_TOKEN
   if (!token) throw new Error("set REVIEW_DESK_CI_STATUS_TOKEN to the repository commit-status credential")
   const env = { ...process.env, GH_TOKEN: token, GH_HOST: "github.com" }
@@ -103,7 +160,7 @@ export function publishStatus(head: string, runId: string, state: Status): void 
   const matches = (entry: unknown): boolean => record(entry) && entry.context === context &&
     entry.description === description && entry.state === state && typeof entry.id === "number"
   try {
-    const status = ghJson(["api", "--method", "POST", endpoint, "-f", `state=${state}`,
+    const status = await ghJson(["api", "--method", "POST", endpoint, "-f", `state=${state}`,
       "-f", `context=${context}`, "-f", `description=${description}`], env)
     if (matches(status)) return
     throw new Error("unexpected status response")

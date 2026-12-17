@@ -12,6 +12,6 @@ it.effect.each([
   const result = fixture.merge()
   expect(result.status).toBe(1)
   expect(result.stderr).toContain(message)
-  expect(fixture.calls()).not.toContain("state=success")
+  expect(fixture.calls()).not.toContain("statuses/")
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
 }), 25_000)

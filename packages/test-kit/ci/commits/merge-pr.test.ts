@@ -110,11 +110,17 @@ it.effect("skips local release after merge when both revisions use the hosted re
   expect(fixture.releaseProcesses()).toEqual([])
 }), 25_000)
 
-it.effect("squashes a version PR with its release title", () => withProcessFixture((root) => {
+it.effect("inspects and squashes a direct version PR without CI", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "version")
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
   expectSquash(fixture, "chore(main): release 1.2.3")
+  expect(fixture.calls()).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|check\.mts/u)
+  expect(fixture.log()).toContain("Verified version PR 1.2.3")
+  expect(fixture.report()).toContain('"ci": false')
+  expect(result.stdout).not.toContain("local CI")
+  expect(fixture.releaseProcesses()).toHaveLength(1)
+  expect(fixture.releaseProcesses()[0]).toContain('"github-release"')
 }), 25_000)
 
 it.effect.each([
@@ -312,10 +318,10 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
     expect(calls.match(/"pr","merge"/gu)).toHaveLength(2)
     expect(calls).toContain('"pr","merge","18","--squash","--match-head-commit","' + "1".repeat(40) +
       '","--repo","EggProject/easter-review-desk-mcp","--subject","chore(main): release 1.2.3"')
-    expect(calls.match(/state=success/gu)).toHaveLength(2)
+    expect(calls.match(/state=success/gu)).toHaveLength(1)
+    expect(calls.slice(calls.indexOf('["gh","pr","list"'))).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"checkout"/u)
     expect(calls.match(/verified private release token file for [\w-]+/gu)?.map(line => line.split(" ").at(-1)))
       .toEqual(["github-release", "release-pr", "github-release"])
-    expect(calls).toContain('"install","--frozen-lockfile","--ignore-scripts"')
     const runs = fixture.runs()
     expect(runs).toHaveLength(2)
     for (const run of runs) {
@@ -325,7 +331,9 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
       expect(result.stdout).toContain(run.name)
     }
     const version = runs.find(run => run.report.includes('"pr": "18"'))
-    expect(version?.report).toContain('"controller": "' + fixture.merged + '"')
+    expect(version?.report).toContain('"ci": false')
+    expect(version?.report).toContain('"controller": "' + fixture.main + '"')
+    expect(version?.report).toContain('"main": "' + fixture.merged + '"')
     expect(version?.log).toContain("Verified version PR 1.2.3")
     expect(version?.log).toContain("merged as " + "f".repeat(40))
     expect(fixture.locked()).toBe(false)
@@ -333,18 +341,19 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
   }), 25_000)
 
 it.effect.each(["auto-ambiguous", "auto-error", "auto-fork", "auto-draft", "auto-branch",
-  "auto-main", "auto-stale", "auto-head", "auto-target", "auto-title", "auto-label", "auto-gate", "auto-unconfirmed"])(
+  "auto-controller", "auto-main", "auto-stale", "auto-head", "auto-target", "auto-title", "auto-label", "auto-unconfirmed"])(
   "retains ordinary merge on %s", scenario => withProcessFixture(root => {
     const fixture = localCiFixture(root, scenario)
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(2)
+    if (scenario === "auto-controller") expect(result.stderr).toContain("trusted controller revision changed")
     expect(fixture.calls().match(/"pr","merge"/gu)).toHaveLength(scenario === "auto-unconfirmed" ? 2 : 1)
     expect(fixture.runs().some(run => run.log.includes("merged as " + fixture.merged))).toBe(true)
     expect(fixture.calls().match(/verified private release token file for github-release/gu)).toHaveLength(1)
   }), 25_000)
 
 it.effect.each(["auto-author", "auto-committer", "auto-unlinked", "auto-ref"])(
-  "rejects %s before starting the version gate", scenario => withProcessFixture(root => {
+  "rejects %s before version inspection", scenario => withProcessFixture(root => {
     const fixture = localCiFixture(root, scenario)
     const result = fixture.merge()
     expect(result.status).toBe(2)
@@ -354,3 +363,18 @@ it.effect.each(["auto-author", "auto-committer", "auto-unlinked", "auto-ref"])(
     expect(fixture.calls().match(/"pr","merge"/gu)).toHaveLength(1)
     expect(fixture.runs()).toHaveLength(1)
   }), 25_000)
+
+it.effect("uses landed controller changes without running version CI", () => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "auto-policy")
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  const calls = fixture.calls()
+  const followup = calls.slice(calls.indexOf('["gh","pr","list"'))
+  expect(followup).toContain('"checkout","--detach","' + fixture.merged + '"')
+  expect(followup).toContain('"install","--frozen-lockfile","--ignore-scripts"')
+  expect(followup).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|check\.mts/u)
+  expect(followup).toContain('"pr","merge","18","--squash","--match-head-commit","' + "1".repeat(40) + '"')
+  const version = fixture.runs().find(run => run.report.includes('"pr": "18"'))
+  expect(version?.report).toContain('"controller": "' + fixture.merged + '"')
+  expect(version?.report).toContain('"ci": false')
+}), 25_000)

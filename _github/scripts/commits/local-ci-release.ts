@@ -2,9 +2,10 @@ import { spawn } from "node:child_process"
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, dirname, join, relative, resolve, sep } from "node:path"
+import { mergePr } from "./merge-pr.ts"
 import { Execution } from "./local-ci-execution.ts"
 import { discoverVersion, releaseVersion, versionPrefix } from "./version-pr.ts"
-import { ghJson, record, repository, sha } from "./local-ci-status.ts"
+import { ghJson, record, repository, retryRead, sha } from "./local-ci-status.ts"
 import { mainRef, safeOrigin, withLocalCiLock } from "./local-ci.ts"
 
 const root = resolve(import.meta.dirname, "../../..")
@@ -57,6 +58,7 @@ function releaseLayout(tree: string): "hosted" | "local" {
 }
 
 interface MergeSource {
+  readonly controller: string
   readonly version?: string
   readonly landed: string
   readonly head: string
@@ -91,9 +93,12 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
   }
   const { REVIEW_DESK_CI_STATUS_TOKEN: _statusToken, ...controllerEnv } = process.env
   const git = async (cwd: string, ...args: string[]) => {
-    const result = await capture("git", ["-c", "core.hooksPath=/dev/null", ...args], cwd, controllerEnv, signal)
-    if (result.exitCode !== 0) throw new Error("git " + args[0] + " failed: " + remember(result))
-    return result.stdout
+    const run = async () => {
+      const result = await capture("git", ["-c", "core.hooksPath=/dev/null", ...args], cwd, controllerEnv, signal)
+      if (result.exitCode !== 0) throw new Error("git " + args[0] + " failed: " + remember(result) + " " + sanitize(result.stderr))
+      return result.stdout
+    }
+    return args[0] === "ls-remote" ? retryRead(run, signal) : run()
   }
   const layout = async (cwd: string, revision: string) =>
     releaseLayout(await git(cwd, "ls-tree", "-z", revision, "--", ...releasePaths))
@@ -122,7 +127,7 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
       scratch = privateTemporaryDirectory()
       const history = join(scratch, "history.git")
       await git(root, "init", "--bare", history)
-      await git(history, "fetch", "--depth=1", "--no-tags", origin, revision, source.head)
+      await git(history, "fetch", "--depth=1", "--no-tags", origin, revision, source.head, source.controller)
       const candidate = await layout(history, source.head)
       const landed = await layout(history, revision)
       if (candidate !== landed) throw new Error("candidate and landed release workflow layouts differ")
@@ -146,7 +151,7 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
           release(tagName: $tag) { tagName isDraft tagCommit { oid } }
         }
       }`
-      const response = ghJson(["api", "graphql", "-f", "query=" + query, "-f", "tag=" + tag])
+      const response = await ghJson(["api", "graphql", "--hostname", "github.com", "-f", "query=" + query, "-f", "tag=" + tag], process.env, signal)
       if (!record(response) || response.errors || !record(response.data) || !record(response.data.repository)) {
         throw new Error("invalid release response")
       }
@@ -199,24 +204,31 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
 
     phase = "version PR"
     exitCode = null
-    const expected = discoverVersion(revision)
+    const expected = await discoverVersion(revision, signal)
     if (!expected) {
       write("No open version PR")
       return "completed"
     }
     write("Version PR #" + expected.pr + " " + expected.head + " on " + revision)
-    const checkout = join(scratch, "controller")
-    await git(root, "init", checkout)
-    await git(checkout, "remote", "add", "origin", origin)
-    await git(checkout, "fetch", "--no-tags", "origin", mainRef)
-    if ((await git(checkout, "rev-parse", "FETCH_HEAD")).trim() !== revision) throw new Error("fresh main changed")
-    await git(checkout, "checkout", "--detach", revision)
-    const install = await capture("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], checkout,
-      { PATH: process.env.PATH, HOME: scratch, TMPDIR: scratch }, signal)
-    if (install.exitCode !== 0) throw new Error("fresh controller installation failed: " + remember(install))
-    signal.throwIfAborted()
-    const controller: typeof import("./merge-pr.ts") = await import(join(checkout, "_github/scripts/commits/merge-pr.ts"))
-    const result = await controller.mergePr(expected.pr, { state: dirname(evidence), signal, expected })
+    let controller = source?.controller ?? revision
+    let merge = mergePr
+    if (controller !== revision && await git(join(scratch, "history.git"), "diff", "--name-only",
+      controller, revision, "--", "_github/scripts", "commitlint.config.mjs", "bun.lock", "package.json", "packages/test-kit/package.json")) {
+      const checkout = join(scratch, "controller")
+      await git(root, "init", checkout)
+      await git(checkout, "remote", "add", "origin", origin)
+      await git(checkout, "fetch", "--no-tags", "origin", mainRef)
+      if ((await git(checkout, "rev-parse", "FETCH_HEAD")).trim() !== revision) throw new Error("fresh main changed")
+      await git(checkout, "checkout", "--detach", revision)
+      const install = await capture("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], checkout,
+        { PATH: process.env.PATH, HOME: scratch, TMPDIR: scratch }, signal)
+      if (install.exitCode !== 0) throw new Error("fresh controller installation failed: " + remember(install))
+      signal.throwIfAborted()
+      const fresh: typeof import("./merge-pr.ts") = await import(join(checkout, "_github/scripts/commits/merge-pr.ts"))
+      merge = fresh.mergePr
+      controller = revision
+    }
+    const result = await merge(expected.pr, { controller, state: dirname(evidence), signal, expected })
     if (result !== 0) throw new Error("version PR release failed")
     write("Version PR #" + expected.pr + " completed")
     return "completed"

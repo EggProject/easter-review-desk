@@ -8,9 +8,10 @@ import { gh, ghJson, prNumber, record, repository, sha } from "./local-ci-status
 
 let confirmed = false
 export async function mergePr(pr: string, followup?: Followup): Promise<number> {
-  return localCi(pr, async ({ version, recheck, head, target, runId, evidence, origin, workflowRoot }, signal) => {
-    console.log(`PR #${pr} is MERGEABLE at ${head}; local CI ${runId} passed. Evidence: ${evidence}`)
-    const request = ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,baseRefName,baseRefOid"])
+  return localCi(pr, async ({ controller, version, recheck, head, target, runId, evidence, origin, workflowRoot }, signal) => {
+    const check = version ? "version inspection" : "local CI"
+    console.log(`PR #${pr} is MERGEABLE at ${head}; ${check} ${runId} passed. Evidence: ${evidence}`)
+    const request = await ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,baseRefName,baseRefOid"], process.env, signal)
     if (!record(request) || request.baseRefName !== "main" || request.headRefOid !== head || request.baseRefOid !== target) {
       throw new Error("PR head or target changed while reading the title; rerun local CI")
     }
@@ -30,14 +31,14 @@ export async function mergePr(pr: string, followup?: Followup): Promise<number> 
     if (version) {
       if (releaseVersion(title) !== version.version) throw new Error("version title changed")
       await recheck("verify version before squash")
-      checkVersion(pr, head, target, version.version)
+      await checkVersion(pr, head, target, version.version, signal)
     } else if (title.startsWith(versionPrefix)) {
       throw new Error("release title requires the version branch")
     }
     signal.throwIfAborted()
-    gh(["pr", "merge", pr, "--squash", "--match-head-commit", head, "--repo", repository,
+    await gh(["pr", "merge", pr, "--squash", "--match-head-commit", head, "--repo", repository,
       "--subject", title, "--body", body])
-    const merged = ghJson(["pr", "view", pr, "--repo", repository, "--json", "state,mergeCommit"])
+    const merged = await ghJson(["pr", "view", pr, "--repo", repository, "--json", "state,mergeCommit"], process.env, signal)
     if (!record(merged) || merged.state !== "MERGED" || !record(merged.mergeCommit)) {
       throw new Error(`could not confirm PR #${pr} is MERGED with a resulting commit`)
     }
@@ -45,7 +46,7 @@ export async function mergePr(pr: string, followup?: Followup): Promise<number> 
     confirmed = true
     console.log(`PR #${pr} merged as ${landed}`)
     appendFileSync(resolve(evidence, "run.log"), `PR #${pr} merged as ${landed}\n`)
-    return reportRelease(await runRelease(evidence, signal, { landed, head, origin, version: version?.version }), { landed, workflowRoot })
+    return reportRelease(await runRelease(evidence, signal, { controller, landed, head, origin, version: version?.version }), { landed, workflowRoot })
   }, followup)
 }
 

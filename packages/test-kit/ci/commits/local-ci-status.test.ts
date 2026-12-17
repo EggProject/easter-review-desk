@@ -1,6 +1,10 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readPullRequest } from "../../../../_github/scripts/commits/local-ci-status.ts"
+import { writeFileSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { setTimeout } from "node:timers/promises"
+import { vi } from "vitest"
+import { ghJson, readPullRequest } from "../../../../_github/scripts/commits/local-ci-status.ts"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
 it.effect.each([
@@ -110,3 +114,66 @@ it.effect.each(["api-error", "invalid-json"])("protects GitHub credentials on %s
     expect(result.stderr + result.stdout + fixture.calls()).not.toContain(fixture.credentials.GH_TOKEN)
     expect(fixture.calls().trim().split("\n")).toHaveLength(1)
   }), 25_000)
+
+vi.mock("node:timers/promises", async importOriginal => ({
+  ...await importOriginal<typeof import("node:timers/promises")>(),
+  setTimeout: vi.fn().mockResolvedValue(undefined),
+}))
+
+const graphql = "GraphQL: Something went wrong while executing your query"
+
+it.effect.each([
+  { args: ["pr", "view", "447"], error: graphql, attempts: 2 },
+  { args: ["api", "repos/a/b"], error: "HTTP 503", attempts: 2 },
+  { args: ["api", "issues", "-f", "state=open", "--method", "GET"], error: "HTTP 503", attempts: 2 },
+  { args: ["api", "issues", "-XGET", "--method", "PATCH"], error: "HTTP 503", attempts: 1 },
+  { args: ["api", "-X", "GET", "user"], error: "gh: bad gateway (HTTP 502)", attempts: 2 },
+  { args: ["api", "graphql", "-f", "query=query { viewer { login } }"], error: graphql, attempts: 2 },
+  { args: ["release", "view"], error: "connection reset by peer", attempts: 2 },
+  { args: ["pr", "list"], error: "HTTP 500", attempts: 4 },
+  { args: ["pr", "view"], error: graphql + " due to bad input", attempts: 1 },
+  { args: ["pr", "view"], error: graphql + ". Please include `AB:12` when reporting this issue.", attempts: 2 },
+  { args: ["api", "user"], error: "gh: connection refused (HTTP 403)", attempts: 1 },
+  { args: ["pr", "view"], error: "GraphQL: unexpected EOF", attempts: 1 },
+  { args: ["api", "graphql", "-f", "query=query { viewer { login } }"], error: "gh: Something went wrong while executing your query", attempts: 2 },
+  { args: ["pr", "view"], error: "GraphQL: Forbidden", attempts: 1 },
+  { args: ["pr", "merge", "447"], error: graphql, attempts: 1 },
+  { args: ["release", "create"], error: "HTTP 503", attempts: 1 },
+  { args: ["api", "--method", "POST", "statuses"], error: "HTTP 503", attempts: 1 },
+  { args: ["api", "issues", "-f", "title=test"], error: "HTTP 502", attempts: 1 },
+  { args: ["api", "graphql", "-f", "query=mutation { createIssue }"], error: graphql, attempts: 1 },
+])("limits retries for $args on $error", ({ args, error, attempts }) => withProcessFixture(async root => {
+  const calls = join(root, "calls")
+  writeFileSync(join(root, "gh"), `#!/bin/sh
+if [ -f "$CALLS" ] && [ "$ALWAYS" = no ]; then
+  echo call >> "$CALLS"
+  echo '{"ok":true}'
+else
+  echo call >> "$CALLS"
+  echo "$ERROR" >&2
+  exit 1
+fi
+`, { mode: 0o755 })
+  vi.mocked(setTimeout).mockClear()
+  const response = ghJson(args, { PATH: root, CALLS: calls, ERROR: error, ALWAYS: attempts === 4 ? "yes" : "no" })
+  if (attempts === 2) await expect(response).resolves.toEqual({ ok: true })
+  else await expect(response).rejects.toThrow(error)
+  expect(readFileSync(calls, "utf8")).toBe("call\n".repeat(attempts))
+  expect(vi.mocked(setTimeout).mock.calls.map(([delay]) => delay)).toEqual([5000, 15000, 30000].slice(0, attempts - 1))
+}))
+
+it.effect("interrupts a transient PR read before another attempt", () => withProcessFixture(async root => {
+  const controller = new AbortController()
+  const calls = join(root, "calls")
+  writeFileSync(join(root, "gh"), `#!/bin/sh
+echo call >> "$CALLS"
+echo "${graphql}" >&2
+exit 1
+`, { mode: 0o755 })
+  vi.mocked(setTimeout).mockImplementationOnce(() => {
+    controller.abort(new Error("interrupted"))
+    return Promise.resolve()
+  })
+  await expect(ghJson(["pr", "view", "447"], { PATH: root, CALLS: calls }, controller.signal)).rejects.toThrow("interrupted")
+  expect(readFileSync(calls, "utf8")).toBe("call\n")
+}))

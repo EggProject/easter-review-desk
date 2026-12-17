@@ -57,12 +57,11 @@ export interface WorkflowInputs {
   readonly target: string
   readonly main: string
   readonly comparison: string
-  readonly versionPr: boolean
   readonly workflow: ReviewedWorkflow
 }
 
 export async function executeWorkflow(execution: Execution, worker: Worker, staging: string, inputs: WorkflowInputs) {
-  const { head, target, main, comparison, versionPr, workflow: { scripts } } = inputs
+  const { head, target, main, comparison, workflow: { scripts } } = inputs
   const select = `${scripts}/affected/select.ts`
   const check = `${scripts}/commits/check.mts`
   const run = (step: string, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
@@ -84,11 +83,10 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
 
   const planDir = await checkout("plan")
-  const bunVersion = versionPr ? undefined : (await run("Bun version", planDir, ["bun", "--version"])).trim()
-  const plan = versionPr ? { install: false, checks: [] } : readPlan(
+  const bunVersion = (await run("Bun version", planDir, ["bun", "--version"])).trim()
+  const plan = readPlan(
     await run("affected plan", planDir, ["bun", "run", select, "--plan", comparison, head]),
   )
-  if (versionPr) execution.skip("affected plan", "same-repository release-please version pull request")
   if (plan.install) await run("plan install", planDir, install)
   else execution.skip("plan install and browser planner", "the plan does not require dependencies")
   const groups = plan.install ? readBrowserMatrix(
@@ -200,7 +198,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
   execution.confirm([
     "commit check",
-    ...(versionPr ? [] : ["affected plan"]),
+    "affected plan",
     ...(plan.install ? ["plan install", "browser matrix", "gates install", "affected tasks"] : []),
     ...(tasks.length ? ["affected build", "affected test", "affected typecheck", "affected lint"] : []),
     ...(plan.checks.length ? ["root checks"] : []),

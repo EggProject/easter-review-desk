@@ -3,16 +3,18 @@ import { homedir, tmpdir } from "node:os"
 import { dirname, join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
 import { discoverWorkflow, executeWorkflow, verifyWorkflow } from "./local-ci-workflow.ts"
-import { prNumber, publishStatus, readPullRequest, repository, sha, type Status } from "./local-ci-status.ts"
+import { prNumber, publishStatus, readPullRequest, repository, retryRead, sha, type Status } from "./local-ci-status.ts"
 import { checkVersion, inspectVersion, versionBranch, type VersionRequest } from "./version-pr.ts"
 
 export interface Followup {
+  readonly controller: string
   state: string
   signal: AbortSignal
   expected: VersionRequest
 }
 
 interface LocalResult {
+  readonly controller: string
   readonly recheck: (label: string) => Promise<void>
   readonly version: VersionRequest | undefined
   readonly head: string
@@ -63,7 +65,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
   const request = await readPullRequest(pr, followup)
   async function gate(state: string, signal: AbortSignal) {
     const version = request.branch === versionBranch
-      ? checkVersion(pr, request.head, request.target, followup?.expected.version) : undefined
+      ? await checkVersion(pr, request.head, request.target, followup?.expected.version, signal) : undefined
     const evidence = mkdtempSync(join(state, "run-"))
     const runId = evidence.slice(state.length + 1)
     const execution = new Execution(evidence, signal)
@@ -85,7 +87,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
 
     function persist(verdict: Status): void {
       saveReport(execution, { repository, pr, runId, startedAt, finishedAt: new Date().toISOString(),
-        ...request, version, main, comparison, controller, platform, ci: true,
+        ...request, version, main, comparison, controller, platform, ci: !version,
         workflowPath: selectedWorkflow?.path, workflowSha256: verifiedWorkflow?.sha256,
         plan, commands: execution.results, omissions: execution.omissions,
         commitCheck: execution.results.find(({ step }) => step === "commit check")?.exitCode,
@@ -96,30 +98,35 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
 
     async function recheck(label: string): Promise<void> {
       await readPullRequest(pr, { expected: request, signal })
-      const remote = (await git(label, root, "ls-remote", "--exit-code", "origin", mainRef)).trim()
+      const remote = (await retryRead(attempt =>
+        git(attempt ? `${label} retry ${attempt}` : label, root, "ls-remote", "--exit-code", "origin", mainRef), signal)).trim()
       if (remote !== `${main}\t${mainRef}`) {
         throw new Error("PR head, target or origin/main changed; rerun local CI")
       }
     }
 
     try {
-      publishStatus(request.head, runId, "pending")
-      pending = true
-      execution.log(`Run ${runId} for PR ${pr}, CI=true, H=${request.head}, B=${request.target}\n`)
+      if (!version) {
+        await publishStatus(request.head, runId, "pending")
+        pending = true
+      }
+      execution.log(`Run ${runId} for PR ${pr}, CI=${!version}, H=${request.head}, B=${request.target}\n`)
       origin = (await git("origin", root, "remote", "get-url", "origin")).trim()
       if (!safeOrigin(origin)) throw new Error("origin must refer to the Review Desk repository on GitHub")
       controller = sha((await git("controller revision", root, "rev-parse", "HEAD")).trim(), "controller")
       if (await git("controller cleanliness", root, "status", "--porcelain", "--untracked-files=all") !== "") {
         throw new Error("local CI requires a clean controller checkout")
       }
-      platform = (await execution.run("platform", root, ["uname", "-srm"])).trim()
+      if (!version) platform = (await execution.run("platform", root, ["uname", "-srm"])).trim()
       temporary = mkdtempSync(join(tmpdir(), "review-desk-ci-"))
       const staging = join(temporary, "history.git")
       await git("initialize history", root, "init", "--bare", staging)
       await git("fetch main and pull request", staging, "fetch", "--no-tags", origin,
         `+${mainRef}:${mainRef}`, `+refs/pull/${pr}/head:refs/heads/candidate`)
       main = sha((await git("fetched main", staging, "rev-parse", mainRef)).trim(), "origin/main")
-      if (controller !== main) {
+      if (followup) {
+        if (controller !== followup.controller) throw new Error("trusted controller revision changed")
+      } else if (controller !== main) {
         const authorization = join(state, "approved-controller")
         if (version || main !== "249aa1a7b073b249cd8f3177f568111eea1daddb" || controller !== request.head ||
             readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {
@@ -144,12 +151,14 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
         await git("read candidate workflow", staging, "show", `${request.head}:${workflowPath}`))
       execution.log(`Verified candidate workflow ${workflowPath} SHA-256 ${verifiedWorkflow.sha256}\n`)
 
-      const bundle = join(temporary, "history.bundle")
-      await git("export credential-free history", staging, "bundle", "create", bundle, "--all")
-      const worker = new Worker(join(temporary, "worker"))
-      plan = await executeWorkflow(execution, worker, bundle, {
-        ...request, main, comparison, workflow: verifiedWorkflow, versionPr: version !== undefined,
-      })
+      if (!version) {
+        const bundle = join(temporary, "history.bundle")
+        await git("export credential-free history", staging, "bundle", "create", bundle, "--all")
+        const worker = new Worker(join(temporary, "worker"))
+        plan = await executeWorkflow(execution, worker, bundle, {
+          ...request, main, comparison, workflow: verifiedWorkflow,
+        })
+      }
       await recheck("verify run revisions")
       passed = true
     } catch (error) {
@@ -176,10 +185,10 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
         passed = false
       }
       if (!passed) throw problem
-      if (main === undefined || origin === undefined || verifiedWorkflow === undefined) {
+      if (controller === undefined || main === undefined || origin === undefined || verifiedWorkflow === undefined) {
         throw new Error("origin/main or the candidate workflow was not resolved")
       }
-      publishStatus(request.head, runId, "success")
+      if (pending) await publishStatus(request.head, runId, "success")
       await recheck("verify before merge")
       signal.throwIfAborted()
       persist("success")
@@ -189,14 +198,14 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
         persist(verdict)
         execution.log(`Run failed: ${String(error)}\n`)
       } catch {
-        if (pending) publishStatus(request.head, runId, "error")
+        if (pending) await publishStatus(request.head, runId, "error")
         throw new Error(`could not retain local CI evidence at ${evidence}: ${execution.sanitize(String(error))}`, { cause: error })
       }
-      if (pending) publishStatus(request.head, runId, verdict)
+      if (pending) await publishStatus(request.head, runId, verdict)
       throw new Error(execution.sanitize(String(error)), { cause: error })
     }
 
-    return await finish({ ...request, version, recheck, main, runId, evidence, origin, workflowRoot: dirname(verifiedWorkflow.scripts) }, signal)
+    return await finish({ ...request, controller, version, recheck, main, runId, evidence, origin, workflowRoot: dirname(verifiedWorkflow.scripts) }, signal)
   }
   return followup ? gate(followup.state, followup.signal) : withLocalCiLock(root, gate)
 }
@@ -204,7 +213,8 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
 if (import.meta.main) {
   try {
     const pr = prNumber(process.argv.slice(2), "local-ci")
-    await localCi(pr, ({ head, runId, evidence }) => console.log(`Local CI ${runId} passed for ${head}. Evidence: ${evidence}`))
+    await localCi(pr, ({ head, runId, evidence, version }) =>
+      console.log(`${version ? "Version inspection" : "Local CI"} ${runId} passed for ${head}. Evidence: ${evidence}`))
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exitCode = 1

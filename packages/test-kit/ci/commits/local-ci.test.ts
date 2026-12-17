@@ -2,10 +2,9 @@ import { statSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
-it.effect.each(["no-install", "version"])(
-  "validates commits for a %s plan without installing", (scenario) =>
+it.effect("validates ordinary commits without installing when the plan needs no dependencies", () =>
   withProcessFixture((root) => {
-    const fixture = localCiFixture(root, scenario)
+    const fixture = localCiFixture(root, "no-install")
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(0)
     const checkout = fixture.calls().match(/"([^"]+\/gates)"\]/u)?.[1]
@@ -18,13 +17,8 @@ it.effect.each(["no-install", "version"])(
       "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a",
       "--experimental-strip-types", "_github/scripts/commits/check.mts", fixture.target, fixture.head]))
     expect(fixture.calls()).not.toContain('["bun","install"')
-    if (scenario === "version") {
-      expect(fixture.calls()).not.toContain('["bun"')
-      expect(fixture.releaseProcesses().map((line) => line.includes('"github-release"') ? "github-release" : "release-pr"))
-        .toEqual(["github-release"])
-    }
     expect(fixture.calls()).not.toContain("browser-plan.ts")
-    expect(fixture.calls().includes('"--plan"')).toBe(scenario === "no-install")
+    expect(fixture.calls()).toContain('"--plan"')
   }), 25_000)
 
 it.effect("runs root-only checks and browser integration without affected Turbo tasks", () =>
