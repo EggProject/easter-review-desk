@@ -27,14 +27,35 @@ RUN set -eu; \\
     rm -rf "$tmp"
 `
 
-const feature = process.argv[2]
-if (feature === undefined) {
-  console.error("usage: bun run browser <feature>")
-  process.exitCode = 1
-} else if (!/^[a-z0-9][a-z0-9-]*$/.test(feature)) {
-  console.error(`no browser suite folder: packages/test-kit/browser/${feature}`)
-  process.exitCode = 1
-} else {
+const branches = new Set(["shell-navigation", "ordinary-viewers", "batch", "html-extension"])
+
+export function playwrightArgs(feature: string, args: readonly string[]): string[] {
+  if (feature !== "prototype-parity") return [`browser/${feature}`, ...args]
+  const [branch, ...flags] = args
+  const suite = `browser/${feature}/`
+  if (branch === undefined || branch.startsWith("-")) return [suite, ...args]
+  if (!branches.has(branch) || (flags[0] !== undefined && !flags[0].startsWith("-"))) {
+    throw new Error("Expected one prototype-parity branch")
+  }
+  return [suite + branch + "/", ...flags]
+}
+
+if (import.meta.main) runBrowser()
+
+function runBrowser(): void {
+  const feature = process.argv[2]
+  if (feature === undefined) {
+    console.error("usage: bun run browser <feature>")
+    process.exitCode = 1
+  } else if (!/^[a-z0-9][a-z0-9-]*$/.test(feature)) {
+    console.error(`no browser suite folder: packages/test-kit/browser/${feature}`)
+    process.exitCode = 1
+  } else {
+    launch(feature, playwrightArgs(feature, process.argv.slice(3)))
+  }
+}
+
+function launch(feature: string, filters: readonly string[]): void {
   const repositoryRoot = resolve(import.meta.dirname, "../..")
   const featureFolder = resolve(repositoryRoot, "packages/test-kit/browser", feature)
   if (!existsSync(featureFolder) || !statSync(featureFolder).isDirectory()) {
@@ -95,8 +116,7 @@ if (feature === undefined) {
             "test",
             "-c",
             "playwright.config.ts",
-            `browser/${feature}`,
-            ...process.argv.slice(3),
+            ...filters,
           ],
           { stdio: "inherit" },
         )

@@ -5,6 +5,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
 import { run, select, turboBin, withFixtureEffect } from "../affected/fixture.ts"
+import { playwrightArgs } from "../../../../scripts/browser/index.ts"
 import { importedInputs } from "./inputs.ts"
 import { browserSuites } from "./suites.ts"
 
@@ -63,6 +64,7 @@ function verify(tasks: string, scripts: string): void {
 
 it.effect("registers exactly one uncached task and script for each Playwright suite", () => Effect.sync(() => {
   verify(readFileSync(config, "utf8"), readFileSync(manifest, "utf8"))
+  expect(browserSuites()).toContain("prototype-parity")
   expect(browserSuites()).toContain("ci-browser-smoke")
   expect(browserSuites()).not.toContain("extension-install")
 }))
@@ -109,7 +111,7 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
 it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
   const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
-  expect(registrations).toHaveLength(51)
+  expect(registrations).toHaveLength(52)
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
   }
@@ -172,4 +174,26 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   ]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }
+}))
+
+it.effect("restricts parity to one branch and forwards Playwright flags", () => Effect.sync(() => {
+  const flags = ["--grep", "queue", "--update-snapshots=none"]
+  const suite = "prototype-parity"
+  expect(playwrightArgs("inbox", flags)).toEqual(["browser/inbox", ...flags])
+  expect(playwrightArgs(suite, [])).toEqual(["browser/prototype-parity/"])
+  expect(playwrightArgs(suite, flags)).toEqual(["browser/prototype-parity/", ...flags])
+  for (const branch of ["shell-navigation", "ordinary-viewers", "batch", "html-extension"]) {
+    expect(playwrightArgs(suite, [branch, ...flags])).toEqual([`browser/prototype-parity/${branch}/`, ...flags])
+  }
+  for (const args of [["other"], ["../batch"], ["batch", "html-extension"]]) {
+    expect(() => playwrightArgs(suite, args)).toThrow("Expected one prototype-parity branch")
+  }
+}))
+
+it.effect("requires the executable prototype for parity", () => Effect.sync(() => {
+  const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+    .find(([suite]) => suite === "prototype-parity")
+  const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
+  const prototype = "$TURBO_ROOT$/docs/artifact/site/proto/index.html"
+  expect(() => { verifyInputs("prototype-parity", inputs.filter((path) => path !== prototype)) }).toThrow(prototype)
 }))

@@ -27,6 +27,12 @@ function plan(paths: readonly string[]) {
 }
 
 const cases = [
+  { path: `${suiteRoot}/prototype-parity/shell-navigation/queue.spec.ts`, expected: ["prototype-parity"] },
+  { path: "docs/evidence/issue-83/shell-navigation/result/varakozok.png", expected: [] },
+  { path: "docs/artifact/site/proto/index.html", expected: ["prototype-parity"] },
+  { path: "packages/test-kit/fixtures/prototype-parity/shell-navigation/queue.ts", expected: ["prototype-parity"] },
+  { path: "packages/test-kit/goldens/prototype-parity/shell-navigation/queue.ts", expected: ["prototype-parity"] },
+  { path: `${suiteRoot}/prototype-parity/shared/compare.ts`, expected: ["prototype-parity"] },
   { path: "docs/independent.md", expected: [] },
   { path: "docs/evidence/fixture/cart.png", expected: [] },
   { path: "docs/evidence/issue-18/driver.png", expected: ["chrome-driver"] },
@@ -52,7 +58,7 @@ const cases = [
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "image-pair", "inbox", "live-page-submit",
-    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
+    "prototype-parity", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff", "window-open",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
@@ -61,7 +67,7 @@ const cases = [
   ] },
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
     "app-shell", "batch-editor", "batch-results", "chrome-app-launch", "html-capture-errors",
-    "html-mark-capture", "html-variants", "html-viewer", "image-pair", "image-variants", "review-frame",
+    "html-mark-capture", "html-variants", "html-viewer", "image-pair", "image-variants", "prototype-parity", "review-frame",
     "server-restart", "text-diff", "video-marks",
   ] },
   { path: "packages/contract/src/domain/mark.ts", expected: [
@@ -71,7 +77,7 @@ const cases = [
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
     "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
-    "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
+    "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
     "text-diff", "video-marks", "window-open",
   ] },
@@ -86,31 +92,31 @@ const cases = [
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture",
-    "live-state", "query-observation", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload",
+    "live-state", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload",
     "sse-reconnect", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
     "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
-    "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "text-diff", "window-open",
+    "prototype-parity", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
   { path: "apps/server/test/app-routes/serve.ts", expected: [
-    "app-routes", "desk-open", "redirect-confirmation", "review-send", "server-mark-reload", "text-diff", "window-open",
+    "app-routes", "desk-open", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   ...[15, 16].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "chrome-app-launch", "image-pair", "server-restart"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "chrome-app-launch", "image-pair", "prototype-parity", "server-restart"],
   })),
   ...[24, 25, 26].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "chrome-app-launch", "server-restart"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "chrome-app-launch", "prototype-parity", "server-restart"],
   })),
-  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "chrome-app-launch", "server-restart"] },
-  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "server-restart"] },
-  { path: `${media}/recording.mp4`, expected: ["app-routes", "server-mark-reload", "server-restart", "video-marks"] },
+  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "chrome-app-launch", "prototype-parity", "server-restart"] },
+  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "prototype-parity", "server-restart"] },
+  { path: `${media}/recording.mp4`, expected: ["app-routes", "prototype-parity", "server-mark-reload", "server-restart", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
@@ -158,7 +164,7 @@ it.effect("selects the browser suites affected by the review query changes", () 
       "decision-history", "decision-panel", "desk-open", "frame-messages", "html-capture-errors",
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
-      "live-state", "mark-storage", "query-observation", "redirect-confirmation", "review-changes",
+      "live-state", "mark-storage", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes",
       "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
       "submission-storage", "submission-tools", "submissions", "text-diff", "video-marks", "window-open",
     ])

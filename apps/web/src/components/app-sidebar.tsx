@@ -10,8 +10,14 @@ import {
   SidebarFooter,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-export function AppSidebar() {
+
+interface SidebarProps {
+  readonly onHelp: () => void
+}
+
+export function AppSidebar({ onHelp }: SidebarProps) {
   const { state } = useDesk()
   return (
     <Sidebar collapsible="icon">
@@ -30,7 +36,7 @@ export function AppSidebar() {
         <NavMain />
         <NavIssues />
       </SidebarContent>
-      <AppSidebarFooter />
+      <AppSidebarFooter onHelp={onHelp} />
       <SidebarRail
         aria-label="Oldalsáv nyitása és zárása"
         title="Oldalsáv nyitása és zárása"
@@ -39,7 +45,7 @@ export function AppSidebar() {
   )
 }
 
-function AppSidebarFooter() {
+function AppSidebarFooter({ onHelp }: SidebarProps) {
   const { theme, setTheme } = useTheme()
   return (
     <SidebarFooter className="group-data-[collapsible=icon]:hidden">
@@ -56,6 +62,9 @@ function AppSidebarFooter() {
         <ToggleGroupItem value="dark">Sötét</ToggleGroupItem>
         <ToggleGroupItem value="system">Rendszer</ToggleGroupItem>
       </ToggleGroup>
+      <Button variant="ghost" onClick={onHelp}>
+        Billentyűk
+      </Button>
       <EnableNotifications />
     </SidebarFooter>
   )

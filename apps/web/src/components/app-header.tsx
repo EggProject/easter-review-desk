@@ -10,6 +10,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import type { ReactNode } from "react"
 import type { Screen } from "@/lib/types"
 
 const screenTitles: Record<Exclude<Screen["name"], "review">, string> = {
@@ -18,7 +19,7 @@ const screenTitles: Record<Exclude<Screen["name"], "review">, string> = {
   submissions: "Beküldések",
 }
 
-export function AppHeader() {
+export function AppHeader({ children }: { children?: ReactNode }) {
   const { state, openScreen: deskOpenScreen } = useDesk()
   const leaveGuard = useOptionalLeaveGuard()
   const openScreen = leaveGuard
@@ -69,6 +70,7 @@ export function AppHeader() {
           )}
         </BreadcrumbList>
       </Breadcrumb>
+      {children}
     </header>
   )
 }

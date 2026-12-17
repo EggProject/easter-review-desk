@@ -3,9 +3,12 @@ import { AppHeader } from "@/components/app-header"
 import { AppProviders } from "@/components/app-providers"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
+import { KeyboardHelp } from "@/components/keyboard-help"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
 import { RedirectDialog } from "@/components/redirect-dialog"
 import { LeaveGuardProvider, useLeaveGuard } from "@/components/review/leave-guard"
+import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
@@ -19,6 +22,7 @@ function AppShell() {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const [searchOpen, setSearchOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [archived, setArchived] = useState<{ screen: Screen; decisionId: string }>()
 
   function openArchivedReview(reviewId: string, decisionId: string) {
@@ -41,17 +45,25 @@ function AppShell() {
   if (state.screen.name === "submissions") screen = <SubmissionsScreen />
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar onHelp={() => { setHelpOpen(true) }} />
       <SidebarInset className="h-dvh min-w-0">
         <ScrollArea className="h-full">
           {/* Relative positioning keeps visually hidden text within the scrollable content. */}
           <div className="relative flex min-h-full flex-col">
-            <AppHeader />
+            <AppHeader>
+              <Button variant="outline" className="ml-auto" onClick={() => { setSearchOpen(true) }}>
+                Keresés{" "}
+                <Kbd data-icon="inline-end" className="translate-x-0.5">
+                  ⌘K
+                </Kbd>
+              </Button>
+            </AppHeader>
             {screen}
           </div>
         </ScrollArea>
       </SidebarInset>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      <KeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </SidebarProvider>
   )
 }

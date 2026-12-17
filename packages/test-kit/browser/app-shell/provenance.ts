@@ -75,21 +75,29 @@ async function compareShell(): Promise<void> {
       return printer.printNode(ts.EmitHint.Unspecified, node, file)
     }).sort()
   }
+  const headerText = await readFile(new URL("src/components/app-header.tsx", prototypeFolder), "utf8")
+  const headerButton = /^ {6}<Button variant="outline"[\s\S]+?^ {6}<\/Button>$/m.exec(headerText)?.[0]
+  const headerImports = headerText.match(/^import \{ (?:Button|Kbd) \} from "@\/components\/ui\/(?:button|kbd)"$/gm)
+  if (headerButton === undefined || headerImports?.length !== 2) throw new Error("the prototype app-header has no search button")
+  const headerSearch = {
+    button: headerButton.replace(/^/gm, " ".repeat(8)).replace("onClick={onSearch}", "onClick={() => { setSearchOpen(true) }}"),
+    imports: headerImports.join("\n"),
+  }
   for (const { path, names, omitted } of [
     { path: "src/App.tsx", names: ["AppShell"], omitted: [] },
-    { path: "src/components/app-sidebar.tsx", names: ["AppSidebar", "AppSidebarFooter"], omitted: ["@/components/ui/button", "@/components/ui/toast"] },
+    { path: "src/components/app-sidebar.tsx", names: ["AppSidebar", "AppSidebarFooter"], omitted: ["@/components/ui/toast"] },
   ]) {
     const prototypeText = await readFile(new URL(path, prototypeFolder), "utf8")
     const appText = await readFile(new URL(path, webFolder), "utf8")
-    // Account for product routing data and the sidebar's notification control.
+    // Account for product routing data, the header search placed by the shell, the callback syntax and the sidebar's notification control.
     const reference = prototypeText
-      .replace(/ onHelp=\{(?:\(\) => setHelpOpen\(true\)|onHelp)\}/g, "")
-      .replace(" onSearch={() => setSearchOpen(true)}", "")
+      .replace(" onHelp={() => setHelpOpen(true)}", " onHelp={() => { setHelpOpen(true) }}")
+      .replace(" onSearch={() => setSearchOpen(true)} />", `>\n${headerSearch.button}\n            </AppHeader>`)
       .replace("reviewId={state.screen.reviewId}", "reviewId={state.screen.reviewId} {...(decisionId === undefined ? {} : { decisionId })}")
       .replace("<DecisionsScreen />", "<DecisionsScreen onOpenReview={openArchivedReview} />")
-      .replace(/\n      <KeyboardHelp [^\n]+ \/>/g, "")
-      .replace(/\n      <Button variant="ghost"[\s\S]+?(?=\n    <\/SidebarFooter>)/, "")
+      .replace(/\n      <Button\n        variant="outline"[\s\S]+?\n      <\/Button>/, "")
       .replace("\n    </SidebarFooter>", "\n      <EnableNotifications />\n    </SidebarFooter>")
+      .replace(/^/, path === "src/App.tsx" ? `${headerSearch.imports}\n` : "")
     const referenceFile = ts.createSourceFile(path, reference, ts.ScriptTarget.Latest)
     const appFile = ts.createSourceFile(path, appText, ts.ScriptTarget.Latest)
     const appRegistryImports = registryImports(appFile, [])

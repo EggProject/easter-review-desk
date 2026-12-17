@@ -1,4 +1,5 @@
 import { useRef, type RefObject } from "react"
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppWindow, FileText, Image, Video } from "lucide-react"
 import { useInboxFilter } from "@/components/inbox-filter-context"
 import { Button } from "@/components/ui/button"
@@ -163,7 +164,10 @@ export function InboxList({
     >
       <InboxToolbar searchRef={searchRef} />
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-3">
+        <ScrollAreaPrimitive.Content
+          className="flex flex-col gap-3"
+          style={{ minWidth: "auto" }}
+        >
           {!groups.length && <InboxEmpty searchRef={searchRef} />}
           {groups.map((group) => (
             <section key={group.key} className="flex flex-col gap-1">
@@ -184,7 +188,7 @@ export function InboxList({
               </ItemGroup>
             </section>
           ))}
-        </div>
+        </ScrollAreaPrimitive.Content>
       </ScrollArea>
       <div className="flex flex-wrap items-center gap-1">
         <Kbd>J</Kbd>
