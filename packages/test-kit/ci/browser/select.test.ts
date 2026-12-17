@@ -1,5 +1,11 @@
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { vi } from "vitest"
+import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
+import { changedFiles } from "../../../../_github/scripts/affected/git-range.mts"
+import { affectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { affected, graph } from "./mock-tasks.ts"
 import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
 
@@ -8,8 +14,16 @@ const suiteRoot = "packages/test-kit/browser"
 const media = "packages/test-kit/fixtures/prototype/media"
 const all = browserSuites()
 
-function plan(root: string, base: string, head: string) {
-  return run("bun", [planner, base, head], root, { ...process.env, TURBO_BIN: turboBin })
+vi.mock(import("../../../../_github/scripts/affected/turbo-tasks.ts"))
+vi.mock(import("../../../../_github/scripts/affected/git-range.mts"), async (original) => ({
+  ...await original(),
+  validateRange: vi.fn(),
+}))
+
+function plan(paths: readonly string[]) {
+  vi.mocked(affectedTasks).mockImplementation((_root, _base, _head, names, only) => affected(names, paths, only))
+  vi.mocked(taskGraph).mockImplementation((_root, names) => graph(names))
+  return browserPlan(workspaceRoot, "base", "head")
 }
 
 const cases = [
@@ -19,6 +33,12 @@ const cases = [
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
   { path: "apps/mcp/src/index.ts", expected: [] },
+  { path: "apps/mcp/src/main.ts", expected: ["assembled-mcp"] },
+  { path: "apps/mcp/src/registration/register.ts", expected: ["assembled-mcp"] },
+  { path: "apps/mcp/src/tasks/receiver.ts", expected: ["assembled-mcp"] },
+  { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
+  { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
+  { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
   { path: "scripts/quality/empty.ts", expected: [] },
   { path: `${suiteRoot}/image-pair/image-pair.spec.ts`, expected: ["image-pair"] },
   { path: "packages/test-kit/goldens/image-pair/prototype.json", expected: ["image-pair"] },
@@ -103,26 +123,24 @@ const cases = [
   { path: "_github/workflows/ci.yml", expected: all },
 ]
 
-function suites(output: string): string[] {
-  return Array.from(output.matchAll(/"suites":"([^"]+)"/g)).flatMap((match) => match[1]?.split(" ") ?? []).sort()
+function suites(plan: ReturnType<typeof browserPlan>): string[] {
+  return plan.include.flatMap((group) => group.suites.split(" ")).sort()
 }
 
 it.effect.each(cases)("selects the browser consumers of $path", ({ path, expected }) =>
-  withFixtureEffect((fixture) => {
-    fixture.write(path, "changed\n")
-    const head = fixture.commit("fixture change")
-    const result = plan(fixture.root, fixture.head, head)
-    expect(result.status, result.stderr).toBe(0)
-    const selected = suites(result.stdout)
+  Effect.sync(() => {
+    const result = plan([path])
+    const selected = suites(result)
     expect(selected).toEqual(expected)
     expect(new Set(selected).size).toBe(selected.length)
-    expect(result.stdout.match(/"id":/g)?.length ?? 0).toBe(Math.min(16, selected.length))
-    expect(plan(fixture.root, fixture.head, head).stdout).toBe(result.stdout)
+    const ids = Array.from({ length: Math.min(16, selected.length) }, (_, index) => index + 1)
+    expect(result.include.map((group) => group.id)).toEqual(ids)
+    expect(JSON.stringify(plan([path]))).toBe(JSON.stringify(result))
   }))
 
-it.effect("selects the five browser suites affected by the review query changes", () =>
-  withFixtureEffect((fixture) => {
-    for (const path of [
+it.effect("selects the browser suites affected by the review query changes", () =>
+  Effect.sync(() => {
+    const result = plan([
       "apps/server/src/queries/decision-detail.ts",
       "apps/server/src/queries/review-content.ts",
       "apps/server/src/reviews/marks/rounds.ts",
@@ -133,10 +151,8 @@ it.effect("selects the five browser suites affected by the review query changes"
         "html-mark-capture/bundles.ts", "html-variants/serve.ts", "image-marks/fixture-source.ts",
         "image-pair/fixture-source.ts", "image-variants/fixture-source.ts", "mark-storage/app.js",
         "video-marks/fixture-source.ts"].map((file) => `${suiteRoot}/${file}`),
-    ]) fixture.write(path, "changed\n")
-    const result = plan(fixture.root, fixture.head, fixture.commit("review query changes"))
-    expect(result.status, result.stderr).toBe(0)
-    expect(suites(result.stdout)).toEqual([
+    ])
+    expect(suites(result)).toEqual([
       "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor",
       "batch-marking", "batch-results", "batch-storage", "chrome-app-launch", "command-palette",
       "decision-history", "decision-panel", "desk-open", "frame-messages", "html-capture-errors",
@@ -150,23 +166,24 @@ it.effect("selects the five browser suites affected by the review query changes"
 
 it.effect("installs dependencies and plans browsers for an isolated non-ASCII path", () =>
   withFixtureEffect((fixture) => {
-    fixture.write(`${suiteRoot}/image-pair/nézet.spec.ts`, "change")
+    const path = `${suiteRoot}/image-pair/nézet.spec.ts`
+    fixture.write(path, "change")
     const head = fixture.commit("change a non-ASCII path")
     const preplan = select(fixture.root, ["--plan", fixture.head, head])
     expect(preplan.status, preplan.stderr).toBe(0)
     expect(preplan.stdout).toBe("install true\n")
-    const result = plan(fixture.root, fixture.head, head)
-    expect(result.status, result.stderr).toBe(0)
-    expect(suites(result.stdout)).toEqual(["image-pair"])
+    const paths = changedFiles(fixture.root, { base: fixture.head, head })
+    expect(paths).toEqual([path])
+    expect(suites(plan(paths))).toEqual(["image-pair"])
   }))
 
 it.effect("fails closed when the comparison base is invalid or absent", () =>
   withFixtureEffect((fixture) => {
-    const invalid = plan(fixture.root, "--help", fixture.head)
+    const invalid = run("bun", [planner, "--help", fixture.head], fixture.root)
     expect(invalid.status).toBe(2)
     expect(invalid.stderr).toBe("usage: browser-plan.ts <base> <head>\n")
     expect(invalid.stdout).toBe("")
-    const result = plan(fixture.root, "0".repeat(40), fixture.head)
+    const result = run("bun", [planner, "0".repeat(40), fixture.head], fixture.root)
     expect(result.status).toBe(1)
     expect(result.stderr).toContain("is not present")
     expect(result.stdout).toBe("")
@@ -183,16 +200,17 @@ it.effect("uses the merge base and keeps both paths of a rename", () =>
     fixture.git("checkout", "--detach", fork)
     const destination = `${suiteRoot}/video-marks/video-marks.spec.ts`
     fixture.git("mv", source, destination)
-    const result = plan(fixture.root, base, fixture.commit("moved source"))
+    const head = fixture.commit("moved source")
+    const result = run("bun", [planner, base, head], fixture.root, { ...process.env, TURBO_BIN: turboBin })
     expect(result.status, result.stderr).toBe(0)
-    expect(suites(result.stdout)).toEqual(["image-pair", "video-marks"])
+    const mocked = plan([source, destination])
+    expect(suites(mocked)).toEqual(["image-pair", "video-marks"])
+    expect(result.stdout).toBe(`${JSON.stringify(mocked)}\n`)
   }))
 
 it.effect("includes the build prerequisites from the selected Chrome app task", () =>
-  withFixtureEffect((fixture) => {
-    fixture.write(`${suiteRoot}/chrome-app-launch/launch.spec.ts`, "change\n")
-    const result = plan(fixture.root, fixture.head, fixture.commit("app launch change"))
-    expect(result.status, result.stderr).toBe(0)
-    expect(suites(result.stdout)).toEqual(["chrome-app-launch"])
-    expect(result.stdout).toContain('"prerequisites":"@easter-review-desk-mcp/extension#build @easter-review-desk-mcp/web#build"')
+  Effect.sync(() => {
+    const result = plan([`${suiteRoot}/chrome-app-launch/launch.spec.ts`])
+    expect(suites(result)).toEqual(["chrome-app-launch"])
+    expect(result.include[0]?.prerequisites).toBe("@easter-review-desk-mcp/extension#build @easter-review-desk-mcp/web#build")
   }))

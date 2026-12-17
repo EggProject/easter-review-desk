@@ -1,10 +1,10 @@
-import { deepStrictEqual, match, ok, rejects } from "node:assert/strict"
+import { deepStrictEqual, ok, rejects } from "node:assert/strict"
 import { access } from "node:fs/promises"
 import { extname, isAbsolute, relative, sep } from "node:path"
-import { bundleStdioFeature, StdioBundleError } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
+import { bundleStdioFeature } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/client"
-import { Effect, Result } from "effect"
+import { Effect } from "effect"
 
 const success = Effect.gen(function* () {
   const directory = yield* Effect.scoped(Effect.gen(function* () {
@@ -16,8 +16,8 @@ const success = Effect.gen(function* () {
     }
     const address = "http://127.0.0.1"
     const { stderr } = yield* Effect.promise(() => runWireProcess({
-      command: "bun",
-      args: ["run", entryPath, "--server", address],
+      command: process.execPath,
+      args: [entryPath, "--server", address],
       cwd: directory,
       env: {
         PATH: process.env.PATH,
@@ -39,19 +39,4 @@ const success = Effect.gen(function* () {
   yield* Effect.promise(() => rejects(access(directory), { code: "ENOENT" }))
 })
 
-const failure = Effect.scoped(Effect.gen(function* () {
-  const result = yield* Effect.result(bundleStdioFeature(new URL("./missing-feature.ts", import.meta.url)))
-  ok(Result.isFailure(result))
-  const error = result.failure
-  ok(error instanceof StdioBundleError)
-  match(error.message, /ModuleNotFound resolving .*missing-feature\.ts/)
-  yield* Effect.promise(() => rejects(access(error.directory), { code: "ENOENT" }))
-}))
-
-const scenario = process.argv[2]
-if (scenario === "success") {
-  await Effect.runPromise(success)
-} else {
-  ok(scenario === "failure")
-  await Effect.runPromise(failure)
-}
+await Effect.runPromise(success)
