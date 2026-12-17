@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.47.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.46.0...v0.47.0) (2026-12-17)
+
+
+### Features
+
+* **ci:** merge the version pull request in the same merge run ([#427](https://github.com/EggProject/easter-review-desk-mcp/issues/427)) ([80a248b](https://github.com/EggProject/easter-review-desk-mcp/commit/80a248bae50c5c2777e23df0f79f364b9374fddc))
+
+
+### Bug Fixes
+
+* **server:** serve only a trusted Host and Origin ([#419](https://github.com/EggProject/easter-review-desk-mcp/issues/419)) ([72b2bd4](https://github.com/EggProject/easter-review-desk-mcp/commit/72b2bd4c4a492415a3602b1ee15f0d355e7a6f06))
+
 ## [0.46.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.45.0...v0.46.0) (2026-12-17)
 
 
