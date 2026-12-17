@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
+import { run, select, turboBin, withFixtureEffect } from "../affected/fixture.ts"
 import { importedInputs } from "./inputs.ts"
 import { browserSuites } from "./suites.ts"
 
@@ -112,6 +113,34 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
   }
+}))
+
+it.effect("selects the warning policy consumers for an isolated policy edit", () => withFixtureEffect((fixture) => {
+  const policy = "scripts/warnings/vite.mts"
+  const buildOptions = "$TURBO_ROOT$/apps/web/src/build-options.ts"
+  const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const consumers = registrations.map(([suite]) => suite).filter((suite) => importedInputs(suite).includes(buildOptions))
+  const base = fixture.head
+  fixture.write(policy, "export {}\n")
+  const head = fixture.commit("change shared build policy")
+  const plan = run("bun", [join(root, ".github/scripts/affected/browser-plan.ts"), base, head], fixture.root, {
+    ...process.env, TURBO_BIN: turboBin,
+  })
+  expect(plan.status, plan.stderr).toBe(0)
+  const suites = Array.from(plan.stdout.matchAll(/"suites":"([^"]+)"/g)).flatMap((match) => match[1]?.split(" ") ?? [])
+  expect(suites.sort()).toEqual(consumers.sort())
+  expect(suites).toEqual(expect.arrayContaining([
+    "app-shell", "arrival-notification", "batch-marking", "batch-results", "html-mark-capture",
+  ]))
+  expect(suites).not.toContain("ci-browser-smoke")
+
+  const selection = select(fixture.root, [base, head])
+  expect(selection.status, selection.stderr).toBe(0)
+  expect(selection.tasks).toEqual(expect.arrayContaining([
+    ...["build", "test", "typecheck", "lint"].map((task) => `@easter-review-desk-mcp/web#${task}`),
+    "@easter-review-desk-mcp/test-kit#test",
+  ]))
+  expect(selection.tasks).not.toContain("@easter-review-desk-mcp/extension#build")
 }))
 
 it.effect("reports the missing and obsolete paths when a served fixture shot changes", () => Effect.sync(() => {

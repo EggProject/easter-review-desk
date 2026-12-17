@@ -25,6 +25,7 @@ it.effect("maps changed root files to the checks that read them", () =>
     expect(rootChecks(["apps/mcp/src/index.ts"])).toEqual([])
     expect(rootChecks(["docs/evidence/issue-1/shot.png"])).toEqual([])
     expect(rootChecks(["scripts/browser/index.ts"])).toEqual(["root-typecheck", "root-lint"])
+    expect(rootChecks(["scripts/warnings/vite.mts"])).toEqual(["root-typecheck", "root-lint", "ci-affected"])
     expect(rootChecks(["scripts/quality/run.ts"])).toEqual(["root-typecheck", "root-lint", "quality"])
     expect(rootChecks(["tsconfig.base.json"])).toEqual(["quality"])
     expect(rootChecks(["eslint.config.mjs"])).toEqual(["quality"])

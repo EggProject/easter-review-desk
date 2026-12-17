@@ -15,6 +15,10 @@
       ],
       "outputs": [
         "dist/**"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
     "@easter-review-desk-mcp/extension#build": {
@@ -28,6 +32,15 @@
     "test": {
       "dependsOn": [
         "^build"
+      ]
+    },
+    "@easter-review-desk-mcp/web#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
     "@easter-review-desk-mcp/server#test": {
@@ -55,6 +68,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/release-please-config.json",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
+        "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/turbo.json",
         "$TURBO_ROOT$/.github/scripts/affected/**",
         "$TURBO_ROOT$/bun.lock"
@@ -69,10 +84,29 @@
         "$TURBO_ROOT$/scripts/quality/empty.ts"
       ]
     },
+    "@easter-review-desk-mcp/web#typecheck": {
+      "dependsOn": ["^typecheck"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts"
+      ]
+    },
     "lint": {
       "dependsOn": ["^lint"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs"
+      ]
+    },
+    "@easter-review-desk-mcp/web#lint": {
+      "dependsOn": ["^lint"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs"
@@ -154,6 +188,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/**",
         "browser/inbox/{bundle.ts,read.ts}",
@@ -211,6 +246,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-shell/**",
         "fixtures/prototype/media/{picture-5.svg,picture-10.svg,picture-12.svg,picture-14.svg,picture-15.svg,picture-16.svg,picture-17.svg,picture-18.svg,picture-19.svg,picture-20.svg,picture-21.svg,picture-22.svg,picture-23.svg,picture-24.svg,picture-25.svg,picture-26.svg,picture-27.svg,picture-50.svg}",
@@ -274,6 +310,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/arrival-notification/**",
         "goldens/arrival-notification/**",
@@ -353,6 +390,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/batch-editor/**",
         "fixtures/prototype/media/{picture-28.svg,picture-29.svg,picture-30.svg,picture-31.svg,picture-32.svg,picture-33.svg,picture-34.svg,picture-35.svg,picture-36.svg,picture-37.svg,picture-38.svg,picture-39.svg,picture-40.svg,picture-41.svg,picture-42.svg,picture-43.svg,picture-44.svg,picture-45.svg,picture-46.svg,picture-47.svg,picture-48.svg,picture-49.svg}",
@@ -409,6 +447,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/batch-marking/**",
         "fixtures/prototype/media/{picture-24.svg,picture-25.svg,picture-26.svg}",
@@ -466,6 +505,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/batch-results/**",
         "fixtures/prototype/media/{picture-24.svg,picture-25.svg,picture-26.svg,picture-27.svg,picture-28.svg,picture-29.svg,picture-30.svg,picture-31.svg,picture-32.svg,picture-33.svg,picture-34.svg,picture-35.svg,picture-36.svg,picture-37.svg,picture-38.svg,picture-39.svg,picture-40.svg,picture-41.svg,picture-42.svg,picture-43.svg,picture-44.svg,picture-45.svg,picture-46.svg,picture-47.svg,picture-48.svg,picture-49.svg}",
@@ -570,6 +610,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,errors.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-shell/{bundle.ts,golden.ts,measure.ts}",
         "browser/chrome-app-launch/**",
@@ -645,6 +686,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/command-palette/**",
         "goldens/command-palette/**",
@@ -714,6 +756,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,reads.ts,zip.ts}",
         "browser/decision-history/**",
@@ -769,6 +812,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,reads.ts,zip.ts}",
         "browser/decision-panel/**",
@@ -877,6 +921,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,errors.ts,markers.ts,review-annotate.ts,review-follow.ts,review-get.ts,review-send.ts,review-withdraw.ts,send-media.ts,submission-assign.ts,submissions-list.ts,tasks.ts,tool-result.ts,tools.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,bundle.ts,fixtures.ts,harness.ts,reads.ts,reference-golden.ts,server.ts,zip.ts}",
         "browser/chrome-app-launch/browser.ts",
@@ -974,6 +1019,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/frame-messages/**",
         "browser/html-viewer/fixture-source.ts",
@@ -1081,6 +1127,7 @@
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/packages/mark-engine/test/html-anchor/page.html",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/extension-capture/{app.js,index.html,style.css}",
         "browser/frame-messages/instrumentation.ts",
@@ -1177,6 +1224,7 @@
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/packages/mark-engine/test/html-anchor/page.html",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/ci-browser-smoke/picture.ts",
         "browser/extension-capture/{app.js,index.html,style.css}",
@@ -1285,6 +1333,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/frame-messages/{capture-handshake.ts,instrumentation.ts}",
         "browser/html-variants/**",
@@ -1348,6 +1397,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/html-viewer/**",
         "fixtures/prototype/snapshot.json",
@@ -1413,6 +1463,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/image-marks/**",
         "goldens/image-marks/**",
@@ -1462,6 +1513,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/image-pair/**",
         "fixtures/prototype/media/{picture-2.svg,picture-3.svg,picture-5.svg,picture-7.svg,picture-8.svg,picture-10.svg,picture-11.svg,picture-12.svg,picture-13.svg,picture-14.svg,picture-15.svg,picture-16.svg,picture-50.svg}",
@@ -1519,6 +1571,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/image-variants/**",
         "fixtures/prototype/media/{picture-17.svg,picture-18.svg,picture-19.svg,picture-20.svg}",
@@ -1570,6 +1623,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/inbox/**",
         "fixtures/prototype/instant.txt",
@@ -1738,6 +1792,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/live-page-marks/{harness.ts,panel.ts}",
         "browser/live-page-submit/**",
@@ -1798,6 +1853,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/live-state/**",
         "goldens/live-state/**",
@@ -1989,6 +2045,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,bundle.ts,fixtures.ts,harness.ts,reads.ts,server.ts,zip.ts}",
         "browser/inbox/{bundle.ts,read.ts}",
@@ -2065,6 +2122,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,errors.ts,markers.ts,review-annotate.ts,review-follow.ts,review-get.ts,review-send.ts,review-withdraw.ts,send-media.ts,submission-assign.ts,submissions-list.ts,tasks.ts,tool-result.ts,tools.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/review-changes/**",
         "goldens/review-changes/**",
@@ -2095,6 +2153,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/reference-golden.ts",
         "browser/review-frame/**",
@@ -2203,6 +2262,7 @@
         "$TURBO_ROOT$/packages/contract/test/mcp/tools.json",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,bundle.ts,fixtures.ts,harness.ts,server.ts,zip.ts}",
         "browser/arrival-notification/{desk.ts,intake.ts,observer.ts}",
@@ -2292,6 +2352,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,bundle.ts,fixtures.ts,harness.ts,reads.ts,server.ts,zip.ts}",
         "browser/batch-marking/editor.ts",
@@ -2416,6 +2477,7 @@
         "$TURBO_ROOT$/packages/contract/test/mcp/tools.json",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,reads.ts,zip.ts}",
         "browser/desk-open/profile.ts",
@@ -2510,6 +2572,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,errors.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/inbox/bundle.ts",
         "browser/session-announcement/**",
@@ -2620,6 +2683,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/submission-storage/**",
         "fixtures/prototype/media/picture-55.png",
@@ -2695,6 +2759,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,errors.ts,markers.ts,review-annotate.ts,review-follow.ts,review-get.ts,review-send.ts,review-withdraw.ts,send-media.ts,submission-assign.ts,submissions-list.ts,tasks.ts,tool-result.ts,tools.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/submission-tools/**",
         "browser/submissions/{fixture-entry.jsx,fixture.ts}",
@@ -2763,6 +2828,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/submissions/**",
         "fixtures/prototype/media/picture-55.png",
@@ -2850,6 +2916,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,bundle.ts,fixtures.ts,harness.ts,reads.ts,server.ts,zip.ts}",
         "browser/inbox/{bundle.ts,read.ts}",
@@ -2904,6 +2971,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{desk-open.ts,tool-result.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/video-marks/**",
         "fixtures/prototype/media/recording.mp4",
@@ -3009,6 +3077,7 @@
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,desk-open.ts,errors.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,bundle.ts,fixtures.ts,harness.ts,reads.ts,server.ts,zip.ts}",
         "browser/chrome-app-launch/browser.ts",

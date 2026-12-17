@@ -41,7 +41,7 @@ const program = inBatchStore((folder) => Effect.gen(function* () {
   const output = yield* Effect.promise(() => writeFixtureProject(project, webFolder, fixtureApp(htmlOrigin), "Review Desk", { includeVideo: true }))
   execFileSync(process.execPath, [
     join(webFolder, "node_modules/vite/bin/vite.js"), "build", "--config",
-    join(project, "vite.config.mts"), "--outDir", output, "--emptyOutDir", "--logLevel", "error",
+    join(project, "vite.config.mts"), "--outDir", output, "--emptyOutDir", "--logLevel", "warn",
   ], { cwd: webFolder, stdio: ["ignore", "ignore", 2] })
   Object.assign(routes, yield* Effect.promise(() => fileRoutes(join(output, "assets"), "/assets")))
   routes["/"] = { GET: () => new Response(Bun.file(join(output, "index.html"))) }

@@ -37,17 +37,16 @@ await Promise.all([
     `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
-import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
-export default defineConfig({
-  build: webBuild,
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+export default defineConfig(({ command }) => ({
+  ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
-  plugins: [react(), tailwindcss()],
   resolve: { alias: [
     { find: "@", replacement: ${JSON.stringify(src)} },
     ${compilerRuntimeAliasSource},
     { find: /^effect$/, replacement: ${JSON.stringify(effect)} },
   ] },
-})`
+}))`
   ),
 ])
 execFileSync(
@@ -60,7 +59,7 @@ execFileSync(
     "--outDir",
     dist,
     "--logLevel",
-    "error",
+    "warn",
   ],
   { cwd: web, stdio: ["ignore", 2, 2] }
 )

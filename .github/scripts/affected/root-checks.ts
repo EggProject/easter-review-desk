@@ -36,7 +36,7 @@ export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
       selected.add("quality")
     }
     // The selection tests read the real task graph, so a graph change must rerun them.
-    if (under(file, ".github/workflows") || under(file, ".github/scripts") || isFile(file, ["turbo.json"])) {
+    if (under(file, ".github/workflows") || under(file, ".github/scripts") || isFile(file, ["turbo.json", "scripts/warnings/vite.mts"])) {
       selected.add("ci-affected")
     }
     if (under(file, "docs/prototype")) {

@@ -1,6 +1,7 @@
-import type { BuildOptions } from "vite"
+import { createLogger, type BuildOptions, type ConfigEnv, type PluginOption, type UserConfig } from "vite"
+import { viteWarningPolicy } from "../../../scripts/warnings/vite.mts"
 
-export const webBuild = {
+const webBuild = {
   rolldownOptions: {
     output: {
       codeSplitting: {
@@ -17,3 +18,22 @@ export const webBuild = {
     },
   },
 } satisfies BuildOptions
+
+export function webBuildConfig(command: ConfigEnv["command"], ...plugins: PluginOption[]): UserConfig {
+  if (command !== "build") return { build: webBuild, plugins }
+
+  const policy = viteWarningPolicy()
+  const warningLogger = createLogger("warn")
+  const report = warningLogger.warn.bind(warningLogger)
+  return {
+    build: { rolldownOptions: { ...webBuild.rolldownOptions, onLog: policy.onLog } },
+    customLogger: policy.logger(createLogger("warn"), report),
+    plugins: [{
+      name: "build-warning-logger",
+      enforce: "pre",
+      config({ logLevel, clearScreen }) {
+        return { customLogger: policy.logger(createLogger(logLevel, { allowClearScreen: clearScreen }), report) }
+      },
+    }, ...plugins],
+  }
+}

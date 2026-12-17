@@ -31,11 +31,10 @@ function viteConfig(root: string, webSrc: string, includeVideo: boolean): string
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
-import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
-export default defineConfig({
-  build: webBuild,
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+export default defineConfig(({ command }) => ({
+  ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
-  plugins: [react(), tailwindcss()],
   resolve: {
     alias: [
       { find: "@", replacement: ${JSON.stringify(webSrc)} },
@@ -43,7 +42,7 @@ export default defineConfig({
       ${includeVideo ? compilerRuntimeAliasSource + "," : ""}
     ],
   },
-})
+}))
 `
 }
 

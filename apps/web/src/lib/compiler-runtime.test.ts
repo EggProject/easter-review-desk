@@ -2,9 +2,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, it, vi } from "@effect/vitest"
+import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { build, createLogger } from "vite"
+import { build } from "vite"
 
 it.live("resolves the bare Video.js runtime import and preserves subpaths and directive diagnostics", () => Effect.promise(async () => {
   const root = await mkdtemp(join(tmpdir(), "compiler-runtime-"))
@@ -12,14 +12,11 @@ it.live("resolves the bare Video.js runtime import and preserves subpaths and di
     const entry = join(root, "entry.js")
     await writeFile(entry, 'import "./directive.js";\n')
     await writeFile(join(root, "directive.js"), '"use memo";\nconsole.log("directive probe");\n')
-    const logger = createLogger()
-    const warn = vi.spyOn(logger, "warn")
     const importer = fileURLToPath(import.meta.resolve("@videojs/react/video"))
 
-    await build({
+    await expect(build({
       root,
       configFile: fileURLToPath(new URL("../../vite.config.ts", import.meta.url)),
-      customLogger: logger,
       build: { write: false, rolldownOptions: { input: entry } },
       plugins: [{
         name: "check-compiler-runtime-resolution",
@@ -33,12 +30,7 @@ it.live("resolves the bare Video.js runtime import and preserves subpaths and di
           expect(subpath?.id).toMatch(/\/react-compiler-runtime\/dist\/index\.js$/)
         },
       }],
-    })
-
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/\[MODULE_LEVEL_DIRECTIVE\].*"use memo".*directive\.js/),
-      expect.anything(),
-    )
+    })).rejects.toThrow(/\[MODULE_LEVEL_DIRECTIVE\].*"use memo".*directive\.js/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

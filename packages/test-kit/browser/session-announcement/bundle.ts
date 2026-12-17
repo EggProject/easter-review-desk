@@ -25,16 +25,15 @@ export async function buildScreens(folder: string) {
     writeFile(join(assignment, "vite.config.mts"), `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwind from "@tailwindcss/vite"
-import { webBuild } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
-export default defineConfig({
-  build: webBuild,
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+export default defineConfig(({ command }) => ({
+  ...webBuildConfig(command, react(), tailwind()),
   base: "/assignment/",
-  plugins: [react(), tailwind()],
   resolve: { alias: [
     { find: "@", replacement: ${JSON.stringify(source)} },
     ${compilerRuntimeAliasSource},
   ] },
-})
+}))
 `),
   ])
   execFileSync(process.execPath, [
