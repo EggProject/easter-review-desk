@@ -19,6 +19,8 @@ function tasks(...entries: readonly string[]): string[] {
 }
 
 const mcpTasks = tasks(
+  `${web}#build`,
+  `${markEngine}#build`,
   `${contract}#build`,
   `${contract}#lint`,
   `${contract}#typecheck`,
@@ -111,7 +113,7 @@ it.effect("selects only the mcp tasks and their prerequisites for an mcp change"
     expect(result.status, result.stderr).toBe(0)
     expect(result.tasks).toEqual(mcpTasks)
     expect(result.checks).toEqual([])
-    expect(result.tasks.some((task) => task.startsWith(`${web}#`) || task.startsWith(`${extension}#`))).toBe(false)
+    expect(result.tasks.filter((task) => task.startsWith(`${web}#`) || task.startsWith(`${extension}#`))).toEqual([`${web}#build`])
   }), 20_000)
 
 it.effect("selects the contract tasks and its declared consumers for a contract change", () =>

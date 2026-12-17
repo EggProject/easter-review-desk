@@ -33,6 +33,7 @@ local Chrome app window on the address the server serves the application at.
 
 ## Layout
 
+- `src/main.ts` and `src/registration` start the product stdio server with its public tools, skill and Tasks
 - `src/stdio/entry.ts`: the stdio server and its feature registration
 - `src/config/server.ts`: the server address from the launch parameter
 - `src/session`: the ID-only announcement during stdio registration
@@ -42,16 +43,15 @@ local Chrome app window on the address the server serves the application at.
 - `src/tools/desk-open`: opens the requested view or asks the server to redirect the focused window
 - `src/media/download`: the download of the mark pictures that `review_get` returns
 - `src/skill`: the served skill (`SKILL.md`) and its registration
-- `test/` with `stdio`, `session`, `tools/<tool>`, `window` and `skill`
-
-`src/tasks`, `src/registration` and `src/main.ts` do not exist yet. The test
-scripts `test:review-send`, `test:tool-changes`, `test:mcp-tasks` and `test:submission-tools`
-name test folders that do not exist yet.
+- `src/tasks` adapts MCP Tasks requests and results to the server's durable follow tasks
+- `test/` with `integration`, `stdio`, `session`, `tools/<tool>`, `window` and `skill`
 
 ## Entry points
 
-- The package has no `src/main.ts` yet. `startStdio` in `src/stdio/entry.ts` starts the stdio
-  server with the features a caller registers. A stdio test names its feature module
+- From the repository root, run `bun apps/mcp/src/main.ts --server <address>` with
+  `CLAUDE_CODE_SESSION_ID` set. Build the unpacked Chrome extension before opening a Desk window.
+- `startStdio` in `src/stdio/entry.ts` starts the stdio server with the features a caller registers.
+  A focused stdio test names its feature module
   (`test/tools/<tool>/feature.ts`), and `packages/test-kit/src/stdio/feature-entry.ts` starts the
   server with it.
 - The tests are entered per folder under `test/`.

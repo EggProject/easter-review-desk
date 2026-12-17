@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import { cancelled, completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
 import { answer, correction, note, question, reply, stimuli, waiting } from "./stimuli.ts"
-import { bundledWire, call, cancel, expectResult, poll } from "./wire.ts"
+import { bundledWire, call, cancel, expectCancel, expectResult, poll } from "./wire.ts"
 
 it.effect.each(["r-comment", "r-stop", "r-round"] as const)("%s preserves both task IDs and closure results across Bun and stdio restarts", (id) =>
   Effect.scoped(Effect.gen(function* () {
@@ -29,7 +29,7 @@ it.effect.each(["r-comment", "r-stop", "r-round"] as const)("%s preserves both t
             expect(await fixture.comment(2, "agent", reply)).toMatchObject({ author: "agent", text: reply })
           } else if (id === "r-stop") {
             await wire(address, folder, "canceller", async (other) => {
-              expectResult(await cancel(other, oldId), { resultType: "complete", status: "cancelled" })
+              expectCancel(await cancel(other, oldId))
             })
             expect(await fixture.snapshot(2)).toStrictEqual(before)
             expectResult(await call(rpc, "review_get", id), { resultType: "complete", ...answer(waiting()) })

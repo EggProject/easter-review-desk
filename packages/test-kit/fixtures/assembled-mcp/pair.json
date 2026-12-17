@@ -1,0 +1,13 @@
+{
+  "title": "Termékkártya",
+  "question": "Megfelel az új gomb?",
+  "kind": "before-after",
+  "sides": [
+    {"id":"a","label":"Előtte","shots":[{"src":"a.png","commit":"before","width":1280}]},
+    {"id":"b","label":"Utána","shots":[{"src":"b.png","commit":"after","width":1280}]}
+  ],
+  "options": [
+    {"id":"a","label":"Régi gomb","description":"Bal oldalon","recommended":false},
+    {"id":"b","label":"Új gomb","description":"Középen","recommended":true}
+  ]
+}

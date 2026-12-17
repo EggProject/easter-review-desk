@@ -5,7 +5,7 @@ import { rows } from "../../../../server/test/tasks/database.ts"
 import { cancelled, completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
 import { answer, question, stimuli, waiting } from "./stimuli.ts"
-import { bundledWire, call, cancel, expectResult, extensions, meta, poll, result } from "./wire.ts"
+import { bundledWire, call, cancel, expectCancel, expectResult, extensions, meta, poll, result } from "./wire.ts"
 
 it.effect("discovers Tasks, switches capability per request and polls a durable task immediately", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -73,12 +73,12 @@ it.effect("acknowledges cancelling a completed and an already cancelled task wit
         await done.comment(1, "user", question)
         const finishedGolden = completed(finished, 1, answer(waiting([question])))
         expectResult(await poll(rpc, finished.taskId), finishedGolden)
-        expectResult(await cancel(rpc, finished.taskId), { resultType: "complete", status: "completed" })
+        expectCancel(await cancel(rpc, finished.taskId))
         expectResult(await poll(rpc, finished.taskId), finishedGolden)
-        expectResult(await cancel(rpc, stoppedTask.taskId), { resultType: "complete", status: "cancelled" })
+        expectCancel(await cancel(rpc, stoppedTask.taskId))
         const stoppedGolden = cancelled(stoppedTask, 1)
         expectResult(await poll(rpc, stoppedTask.taskId), stoppedGolden)
-        expectResult(await cancel(rpc, stoppedTask.taskId), { resultType: "complete", status: "cancelled" })
+        expectCancel(await cancel(rpc, stoppedTask.taskId))
         expectResult(await poll(rpc, stoppedTask.taskId), stoppedGolden)
       })
     })

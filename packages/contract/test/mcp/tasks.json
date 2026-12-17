@@ -114,8 +114,7 @@
     "id": "cancel-request",
     "result": {
       "_meta": {"io.modelcontextprotocol/serverInfo":{"name":"review-desk","version":"0.0.0"}},
-      "resultType": "complete",
-      "status": "cancelled"
+      "resultType": "complete"
     }
   },
   "roundFirst": {

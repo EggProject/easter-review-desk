@@ -18,15 +18,13 @@ function requireTasks(ctx: ServerContext) {
   if (!acceptsTasks(ctx)) throw new MissingRequiredClientCapabilityError({ requiredCapabilities: taskCapabilities })
 }
 
-async function cancelStatus(taskId: string, request: ServerRequest) {
+async function cancelTask(taskId: string, request: ServerRequest) {
   const response = await taskRequest(request, `${taskPath(taskId)}/cancel`, {
     method: "POST",
     headers: { "content-type": "application/json" },
   })
-  if (response.status === 409) {
-    return decodeClosed(await taskJson(await taskRequest(request, taskPath(taskId)), unknownTask(taskId))).status
-  }
-  return decodeClosed(await taskJson(response, unknownTask(taskId))).status
+  const closed = response.status === 409 ? await taskRequest(request, taskPath(taskId)) : response
+  decodeClosed(await taskJson(closed, unknownTask(taskId)))
 }
 
 export function registerTasks({ server }: McpServer, request: ServerRequest) {
@@ -44,6 +42,7 @@ export function registerTasks({ server }: McpServer, request: ServerRequest) {
   })
   server.setRequestHandler("tasks/cancel", { params }, async ({ taskId }, ctx) => {
     requireTasks(ctx)
-    return { resultType: "complete", status: await cancelStatus(taskId, request) }
+    await cancelTask(taskId, request)
+    return { resultType: "complete" }
   })
 }

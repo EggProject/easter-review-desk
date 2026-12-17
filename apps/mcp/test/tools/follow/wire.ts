@@ -3,6 +3,7 @@ import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-proc
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Effect, Predicate } from "effect"
+import tasks from "../../../../../packages/contract/test/mcp/tasks.json" with { type: "json" }
 import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
 export const serverMeta = { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } }
@@ -53,4 +54,8 @@ export function result(response: Response) {
 
 export function expectResult(response: Response, body: object) {
   expect(response).toStrictEqual({ jsonrpc: "2.0", id: response.id, result: { ...body, _meta: serverMeta } })
+}
+
+export function expectCancel(response: Response) {
+  expect(response).toStrictEqual({ ...tasks.cancelAck, id: response.id })
 }

@@ -17,6 +17,7 @@
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern",
     "browser:app-routes": "bun --cwd ../.. run browser app-routes --update-snapshots=none",
+    "browser:assembled-mcp": "bun --cwd ../.. run browser assembled-mcp --update-snapshots=none",
     "browser:app-shell": "bun --cwd ../.. run browser app-shell --update-snapshots=none",
     "browser:arrival-notification": "bun --cwd ../.. run browser arrival-notification --update-snapshots=none",
     "browser:arrival-report": "bun --cwd ../.. run browser arrival-report --update-snapshots=none",

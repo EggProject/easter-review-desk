@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-14T10:00:00.000Z",
+  "title": "Termékkártya",
+  "option": "Új gomb",
+  "decision": {"decisionId":"D-0001","outcome":"accepted-with-changes","optionId":"b","note":"mehet, de a gombot javítsd 1280-on"},
+  "marker": {"n":1,"note":"A gomb helye","sideId":"b","width":1280,"x":0.25,"y":0.25,"w":0.5,"h":0.5,"color":"blue"},
+  "crop": {"width":640,"height":384,"channels":3,"background":"#2365bc"}
+}

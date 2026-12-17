@@ -60,13 +60,12 @@ it.effect("pins the raw cancelled poll and separate cancel acknowledgment", () =
   const ack = roundTrip(TasksCancelResponse, tasks.cancelAck, "cancel acknowledgment")
   expect(ack.result).toStrictEqual({
     resultType: "complete",
-    status: "cancelled",
     _meta: { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } },
   })
-  const completedAck = { ...tasks.cancelAck, result: { ...tasks.cancelAck.result, status: "completed" } }
-  expect(roundTrip(TasksCancelResponse, completedAck, "completed cancel acknowledgment").result.status).toBe("completed")
-  rejectsAt(TasksCancelResponse, { ...tasks.cancelAck, result: { ...tasks.cancelAck.result, status: "working" } },
-    ["result", "status"], "working cancel acknowledgment")
+  for (const status of ["completed", "cancelled", "working"]) {
+    rejectsAt(TasksCancelResponse, { ...tasks.cancelAck, result: { ...tasks.cancelAck.result, status } },
+      ["result", "status"], `cancel acknowledgment carrying ${status}`)
+  }
   expect(ordinary("waiting with no owner reply")).toStrictEqual(
     roundTrip(ReviewGetResult, records.cancellationReadback, "cancelled review readback"),
   )

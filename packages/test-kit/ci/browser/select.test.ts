@@ -31,7 +31,7 @@ const cases = [
   { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
-    "app-routes", "app-shell", "chrome-app-launch", "desk-open", "image-pair", "inbox",
+    "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "image-pair", "inbox",
     "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff", "window-open",
   ] },
@@ -45,7 +45,7 @@ const cases = [
     "server-restart", "text-diff", "video-marks",
   ] },
   { path: "packages/contract/src/domain/mark.ts", expected: [
-    "app-routes", "app-shell", "arrival-notification", "arrival-report", "batch-editor", "batch-marking",
+    "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor", "batch-marking",
     "batch-results", "batch-storage", "chrome-app-launch", "command-palette", "decision-history",
     "decision-panel", "desk-open", "extension-capture", "frame-messages", "html-anchor",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
@@ -57,12 +57,12 @@ const cases = [
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "docs/extension/product/entrypoints/background.ts", expected: [
-    "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
+    "assembled-mcp", "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
     "live-page-marks", "live-page-submit", "review-send", "server-restart", "window-open",
   ] },
-  { path: "apps/mcp/src/session/register.ts", expected: ["session-announcement"] },
+  { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement"] },
   { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
-  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["desk-open", "review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
+  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["assembled-mcp", "desk-open", "review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture",
@@ -70,7 +70,7 @@ const cases = [
     "sse-reconnect", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
-    "app-routes", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
+    "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
     "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "text-diff", "window-open",
   ] },
@@ -136,7 +136,7 @@ it.effect("selects the five browser suites affected by the review query changes"
     const result = plan(fixture.root, fixture.head, fixture.commit("review query changes"))
     expect(result.status, result.stderr).toBe(0)
     expect(suites(result.stdout)).toEqual([
-      "app-routes", "app-shell", "arrival-notification", "arrival-report", "batch-editor",
+      "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor",
       "batch-marking", "batch-results", "batch-storage", "chrome-app-launch", "command-palette",
       "decision-history", "decision-panel", "desk-open", "frame-messages", "html-capture-errors",
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",

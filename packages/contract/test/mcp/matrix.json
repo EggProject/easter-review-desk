@@ -14,7 +14,6 @@
   "definitions": {
     "outcome": ["=accepted","=accepted-with-changes","=rejected"],
     "status": ["=waiting-user","=waiting-agent","=decided","=superseded"],
-    "cancelStatus": ["=cancelled","=completed"],
     "undecided": ["=waiting-user","=waiting-agent","=superseded"],
     "color": ["=red","=blue","=green","=yellow","=purple"],
     "side": ["=a","=b"],
@@ -578,8 +577,7 @@
     },
     "cancelAck": {
       "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"},
-      "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"},
-      "status": {"shape": "cancelStatus", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"}
+      "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"}
     },
     "serverMetadata": {
       "io.modelcontextprotocol/serverInfo": {"shape": "serverInfo", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}

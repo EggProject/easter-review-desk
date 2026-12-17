@@ -45,7 +45,6 @@ export const TasksCancelResponse = Schema.Struct({
   ...jsonRpc,
   result: Schema.Struct({
     resultType: Schema.Literal("complete"),
-    status: Schema.Literals(["cancelled", "completed"]),
     _meta: poll._meta,
   }),
 })
