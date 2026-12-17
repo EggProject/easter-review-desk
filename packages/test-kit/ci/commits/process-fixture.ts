@@ -108,6 +108,9 @@ const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "com
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
 const fail = (message) => { process.stderr.write(message); process.exit(1) }
 const log = (entry) => appendFileSync(calls, entry + "\\n")
+if (args.some((arg) => [releaseToken, ...Object.values(credentials)].some((value) => arg.includes(value)))) {
+  fail("credential in command arguments")
+}
 log(JSON.stringify([command, ...args]))
 const is = (...prefix) => prefix.every((value, index) => args[index] === value)
 const [runFolder, workerFolder] = relative(root, process.cwd()).split(sep)
@@ -121,7 +124,6 @@ if (command === "node" && args[0] === cli) {
   if (validating || !["github-release", "release-pr"].includes(phase) || process.cwd() !== trustedRoot ||
     JSON.stringify(options) !== JSON.stringify(expected) || !tokenFile.startsWith(join(root, "review-desk-release-")) ||
     Object.keys(credentials).some((name) => process.env[name] !== undefined) ||
-    args.some((arg) => arg.includes(releaseToken) || arg.includes(credentials.REVIEW_DESK_CI_STATUS_TOKEN)) ||
     (statSync(tokenFile).mode & 0o777) !== 0o600 || (statSync(dirname(tokenFile)).mode & 0o777) !== 0o700 ||
     !existsSync(join(state, "merge.lock")) || readFileSync(tokenFile, "utf8") !== releaseToken) {
     fail("invalid release process boundary")
@@ -130,9 +132,13 @@ if (command === "node" && args[0] === cli) {
   out("No release changes\\nrelease stdout " + releaseToken)
   process.stderr.write("release stderr " + releaseToken)
   if (scenario === "release-signal") process.kill(process.pid, "SIGTERM")
-  if (scenario === "release-interrupted") {
-    process.kill(process.ppid, "SIGTERM")
+  if (scenario === "release-interrupted" || scenario === "release-hangup") {
+    process.kill(process.ppid, scenario === "release-hangup" ? "SIGHUP" : "SIGTERM")
     await new Promise(() => setTimeout(() => process.exit(24), 5_000))
+  }
+  if (scenario === "release-lock-lost") {
+    rmSync(join(state, "merge.lock"), { recursive: true })
+    process.exit(23)
   }
   if ((!recovery && scenario === phase + "-failure") || scenario === "recovery-failure") process.exit(23)
   process.exit(0)
@@ -176,6 +182,8 @@ if (command === "gh") {
     }
     out({ state: scenario === "merged-state" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
   } else if (is("pr", "view")) {
+    if (scenario === "api-error") fail("request failed " + credentials.GH_TOKEN)
+    if (scenario === "invalid-json") { out(credentials.GH_TOKEN); process.exit(0) }
     const current = (existsSync(state) ? readdirSync(state, { recursive: true }) : []).some((name) => String(name).endsWith("report.json"))
     const read = readFileSync(calls, "utf8").split("\\n").filter((line) => line.startsWith('["gh","pr","view"')).length
     out({ state: scenario === "closed" ? "CLOSED" : "OPEN", mergeable: scenario === "conflict" ? "CONFLICTING" : "MERGEABLE",
@@ -218,7 +226,8 @@ if (command === "gh") {
     const revision = argv[2]
     if (validating || (revision !== merged && revision !== head) ||
         JSON.stringify(argv) !== JSON.stringify(["ls-tree", "-z", revision, "--", ...releasePaths])) fail("invalid release tree query")
-    const releaseLayout = scenario === "release-both" ? "both" : scenario === "release-neither" ? "neither"
+    const releaseLayout = scenario === "release-landed-both" && revision === merged ? "both"
+      : scenario === "release-both" ? "both" : scenario === "release-neither" ? "neither"
       : scenario === "release-drift" && revision === merged ? ".github" : layout
     out(releasePaths.filter((path) => releaseLayout === "both" || path.startsWith(releaseLayout + "/"))
       .map((path) => "100644 blob " + head + "\\t" + path + "\\0").join(""))

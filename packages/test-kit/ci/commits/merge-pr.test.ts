@@ -220,8 +220,11 @@ it.effect("uses the tested SHA when GitHub rejects a push racing the final readb
 
 it.effect.each([
   { scenario: "github-release-failure", phase: "github-release", diagnostic: "github-release exit 23", calls: 1 },
+  { scenario: "release-lock-lost", phase: "github-release", diagnostic: "github-release exit 23", calls: 1 },
   { scenario: "release-pr-failure", phase: "release-pr", diagnostic: "release-pr exit 23", calls: 2 },
   { scenario: "release-signal", phase: "github-release", diagnostic: "github-release exit SIGTERM", calls: 1 },
+  { scenario: "release-hangup", phase: "github-release", diagnostic: "github-release exit SIGTERM", calls: 1 },
+  { scenario: "release-landed-both", phase: "workflow layout", diagnostic: "ambiguous release workflow layout", calls: 0 },
   { scenario: "release-interrupted", phase: "github-release", diagnostic: "github-release exit SIGTERM", calls: 1 },
   { scenario: "release-missing-cli", phase: "resolve CLI", diagnostic: "ENOENT", calls: 0 },
   { scenario: "release-empty-token", phase: "authenticate", diagnostic: "token is empty", calls: 0 },

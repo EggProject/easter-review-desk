@@ -21,16 +21,26 @@ export function prNumber(args: readonly string[], entrypoint: string): string {
 }
 
 export function gh(args: readonly string[], env = process.env): string {
-  const { REVIEW_DESK_CI_STATUS_TOKEN: _statusToken, ...childEnv } = env
+  const { REVIEW_DESK_CI_STATUS_TOKEN: statusToken, ...childEnv } = env
   const result = spawnSync("gh", args, { env: childEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
   if (result.status !== 0) {
-    throw new Error(`GitHub CLI failed: ${result.error?.message ?? (result.stderr.trim() || result.signal || result.status)}`)
+    let detail = result.error?.message ?? (result.stderr.trim() || result.signal || String(result.status))
+    for (const token of [env.GH_TOKEN, env.GITHUB_TOKEN, env.GH_ENTERPRISE_TOKEN, env.GITHUB_ENTERPRISE_TOKEN, statusToken]) {
+      if (token) detail = detail.replaceAll(token, "[redacted]")
+    }
+    detail = detail.replace(/\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/gu, "[redacted]")
+    throw new Error(`GitHub CLI failed: ${detail}`)
   }
   return result.stdout
 }
 
 export function ghJson(args: readonly string[], env = process.env): unknown {
-  return JSON.parse(gh(args, env))
+  const response = gh(args, env)
+  try {
+    return JSON.parse(response)
+  } catch {
+    throw new Error("GitHub CLI returned invalid JSON")
+  }
 }
 
 export interface PullRequest {

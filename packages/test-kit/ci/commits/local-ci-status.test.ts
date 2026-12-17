@@ -100,3 +100,13 @@ it.effect("stops a retry on conflict or interruption", () => Effect.promise(asyn
   expect(source.reads()).toBe(1)
   expect(source.sleeps).toEqual([5000])
 }))
+
+it.effect.each(["api-error", "invalid-json"])("protects GitHub credentials on %s", (scenario) =>
+  withProcessFixture((root) => {
+    const fixture = localCiFixture(root, scenario)
+    const result = fixture.merge()
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(scenario === "api-error" ? "request failed" : "invalid JSON")
+    expect(result.stderr + result.stdout + fixture.calls()).not.toContain(fixture.credentials.GH_TOKEN)
+    expect(fixture.calls().trim().split("\n")).toHaveLength(1)
+  }), 25_000)

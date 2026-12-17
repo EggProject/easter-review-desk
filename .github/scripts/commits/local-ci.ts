@@ -3,7 +3,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
 import { discoverWorkflow, executeWorkflow, verifyWorkflow } from "./local-ci-workflow.ts"
-import { prNumber, publishStatus, readPullRequest, repository, sha, type PullRequest, type Status } from "./local-ci-status.ts"
+import { prNumber, publishStatus, readPullRequest, repository, sha, type Status } from "./local-ci-status.ts"
 
 interface LocalResult {
   readonly head: string
@@ -39,13 +39,12 @@ export async function withLocalCiLock<T>(
 
   const interruption = new AbortController()
   const interrupt = () => interruption.abort(new Error("local CI interrupted"))
-  process.on("SIGINT", interrupt)
-  process.on("SIGTERM", interrupt)
+  const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const
+  for (const signal of signals) process.on(signal, interrupt)
   try {
     return await use(state, interruption.signal)
   } finally {
-    process.off("SIGINT", interrupt)
-    process.off("SIGTERM", interrupt)
+    for (const signal of signals) process.off(signal, interrupt)
     rmSync(lock, { recursive: true })
   }
 }

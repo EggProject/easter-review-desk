@@ -71,7 +71,7 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
   let exitCode: number | null = null
   let childSignal: NodeJS.Signals | null = null
   const sanitize = (text: string) => {
-    const output = sanitizer.sanitize(text)
+    const output = sanitizer.sanitize(token ? text.replaceAll(token, "[redacted]") : text)
     return token ? output.replaceAll(token, "[redacted]") : output
   }
   const write = (text: string) => {
