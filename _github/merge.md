@@ -18,7 +18,7 @@ the whole change. Include `!` for a breaking change. The controller passes
 the title unchanged as `--subject`, keeping the issue number without appending
 a PR number. It sets `--body` to `Pull request #<number>` so GitHub's default
 message cannot add branch commits or release directives. Review the title's
-type and check the PR description for `BEGIN_COMMIT_OVERRIDE` blocks.
+type. The controller rejects PR descriptions containing `BEGIN_COMMIT_OVERRIDE`.
 [Release-please](https://github.com/googleapis/release-please#readme) can
 use such a block in place of the landed message.
 
@@ -76,7 +76,7 @@ stop and repeat the diagnostic and review with the new inputs.
    execution.
 4. After confirming the successful status, the script rereads the PR and
    main. Rerun the whole command when an input revision changes. The final
-   title read must match the tested head and target. The controller checks
+   title read must still target main and match both tested SHAs. The controller checks
    the complete squash message with strict commitlint from trusted main.
    GitHub enforces the tested head with `--squash --match-head-commit <full-sha>`.
    The base check is client-side. Serialize merges across operators to avoid

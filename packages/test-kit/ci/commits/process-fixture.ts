@@ -180,9 +180,11 @@ if (command === "gh") {
       mkdirSync(join(state, folder, "release.log"))
     }
     out({ state: scenario === "merged-state" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
-  } else if (is("pr", "view", "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,headRefOid,baseRefOid")) {
+  } else if (is("pr", "view", "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,body,headRefOid,baseRefName,baseRefOid")) {
     const title = scenario === "version" ? "chore(main): release 1.2.3" : "fix(ci): preserve the user's resolution (#427)"
     out({ title: scenario === "bad-title" ? "missing type" : scenario === "empty-title" ? "" : title,
+      body: scenario === "override" ? "BEGIN_COMMIT_OVERRIDE\\nfeat: change type\\nEND_COMMIT_OVERRIDE" : "",
+      baseRefName: scenario === "retargeted" ? "other" : "main",
       headRefOid: scenario === "title-head-changed" ? merged : head,
       baseRefOid: scenario === "title-target-changed" ? merged : target })
   } else if (is("pr", "view")) {

@@ -9,12 +9,15 @@ try {
   const pr = prNumber(process.argv.slice(2), "merge-pr")
   process.exitCode = await localCi(pr, async ({ head, target, runId, evidence, origin, workflowRoot }, signal) => {
     console.log(`PR #${pr} is MERGEABLE at ${head}; local CI ${runId} passed. Evidence: ${evidence}`)
-    const request = ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,headRefOid,baseRefOid"])
-    if (!record(request) || request.headRefOid !== head || request.baseRefOid !== target) {
+    const request = ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,baseRefName,baseRefOid"])
+    if (!record(request) || request.baseRefName !== "main" || request.headRefOid !== head || request.baseRefOid !== target) {
       throw new Error("PR head or target changed while reading the title; rerun local CI")
     }
     const { title } = request
     if (typeof title !== "string" || !title.trim() || /[\r\n]/u.test(title)) throw new Error("invalid PR title")
+    if (typeof request.body !== "string" || request.body.includes("BEGIN_COMMIT_OVERRIDE")) {
+      throw new Error("expected a PR description without a release-please commit override")
+    }
     const body = `Pull request #${pr}`
     const root = resolve(import.meta.dirname, "../../..")
     const tools = resolve(root, "packages/test-kit/node_modules")

@@ -118,6 +118,8 @@ it.effect("squashes a version PR with its release title", () => withProcessFixtu
 }), 25_000)
 
 it.effect.each([
+  { scenario: "override", diagnostic: "without a release-please commit override" },
+  { scenario: "retargeted", diagnostic: "changed while reading the title" },
   { scenario: "bad-title", diagnostic: "commitlint failed" },
   { scenario: "empty-title", diagnostic: "invalid PR title" },
   { scenario: "title-target-changed", diagnostic: "changed while reading the title" },
@@ -221,7 +223,7 @@ it.effect("allows the exact approved bootstrap while main is pinned", () => with
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.report()).toContain(`"controller": "${fixture.head}"`)
-  expect(fixture.calls()).toContain('["gh","pr","merge"')
+  expectSquash(fixture)
 }), 25_000)
 
 it.effect("rejects an invalid PR number before calling GitHub", () => withProcessFixture((root) => {
@@ -238,7 +240,7 @@ it.effect.each(["merged-state", "merged-sha"])("fails merge readback on %s", (sc
   expect(result.status).not.toBe(0)
   expect(result.stderr).toContain(scenario === "merged-state" ? "could not confirm PR #17 is MERGED" : "invalid resulting commit SHA")
   expect(result.stdout).not.toContain("merged as")
-  expect(fixture.calls()).toContain('["gh","pr","merge"')
+  expectSquash(fixture)
   expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)
 
