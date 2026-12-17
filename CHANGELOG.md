@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.48.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.48.0...v0.48.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ci:** merge the version PR without further CI and retry transient reads ([#427](https://github.com/EggProject/easter-review-desk-mcp/issues/427)) ([db36ef7](https://github.com/EggProject/easter-review-desk-mcp/commit/db36ef7f07e7a0d95585927524940d0b185e7d25))
+
 ## [0.48.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.47.0...v0.48.0) (2026-12-17)
 
 
