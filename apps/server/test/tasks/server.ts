@@ -32,7 +32,7 @@ const routes = Layer.mergeAll(
   tasksRoutes,
   deskRoutes(reviewsApi).pipe(Layer.provide(HttpApiBuilder.group(reviewsApi, "reviews", (group) => group
     .handle("snapshot", reviewSnapshotHandler)
-    .handle("upload", uploadHandler)
+    .handleRaw("upload", uploadHandler)
     .handle("decide", decideHandler)
     .handle("comment", commentHandler)
     .handle("withdraw", withdrawHandler)

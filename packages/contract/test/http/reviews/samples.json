@@ -237,6 +237,25 @@
     "tags": [],
     "src": "recordings/card.mp4"
   },
+  "rawVideoUpload": {
+    "sessionId": "s-w27",
+    "title": "Product card recording",
+    "question": "Does the transition look right?",
+    "kind": "video",
+    "issueKey": "SHOP-101",
+    "page": "Product card",
+    "tags": []
+  },
+  "namedRawVideoUpload": {
+    "sessionId": "s-w27",
+    "title": "Product card recording",
+    "question": "Does the transition look right?",
+    "kind": "video",
+    "issueKey": "SHOP-101",
+    "page": "Product card",
+    "tags": [],
+    "src": "card.mp4"
+  },
   "comment": {
     "id": "C-1",
     "author": "user",

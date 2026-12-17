@@ -26,7 +26,7 @@ import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
 const api = HttpApi.make("review-desk").add(QueriesGroup, ReviewsGroup, MediaGroup)
 const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("snapshot", reviewSnapshotHandler)
-  .handle("upload", uploadHandler)
+  .handleRaw("upload", uploadHandler)
   .handle("decide", decideHandler)
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)

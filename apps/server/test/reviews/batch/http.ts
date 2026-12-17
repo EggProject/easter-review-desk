@@ -23,7 +23,7 @@ import { readFixtureState } from "./state.ts"
 
 const api = HttpApi.make("review-desk").add(ReviewsGroup)
 const handlers = HttpApiBuilder.group(api, "reviews", (group) => group
-  .handle("upload", uploadHandler)
+  .handleRaw("upload", uploadHandler)
   .handle("decide", decideHandler)
   .handle("comment", commentHandler)
   .handle("withdraw", withdrawHandler)

@@ -17,11 +17,11 @@ const encodeContent = Schema.encodeSync(Schema.fromJsonString(UploadMeta))
 const encodeMedia = Schema.encodeSync(RoundMedia)
 const decodeRound = Schema.decodeUnknownSync(Schema.Struct({ n: Schema.Int }))
 
-export const saveUpload = Effect.fnUntraced(function* (meta: UploadMeta, files: readonly Multipart.PersistedFile[]) {
+export const saveUpload = Effect.fnUntraced(function* (input: UploadMeta, files: readonly Multipart.PersistedFile[]) {
   const folder = yield* IntakeFolder
   const sql = yield* SqlClient.SqlClient
   const finalizer = yield* MediaFinalizer
-  const staged = yield* stageUpload(folder, meta, files)
+  const { meta, media: staged } = yield* stageUpload(folder, input, files)
   const { reviewId: existingId, summary, issueKey, page } = meta
   if (existingId !== undefined) {
     const rows = yield* sql`SELECT id FROM review_identity WHERE id = ${existingId}`

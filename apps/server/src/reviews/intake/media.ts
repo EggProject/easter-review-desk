@@ -14,7 +14,7 @@ export const RoundMedia = Schema.fromJsonString(Schema.Struct({
 
 export const measureUpload = Effect.fnUntraced(function* (
   meta: UploadMeta,
-  staged: Effect.Success<ReturnType<typeof stageUpload>>,
+  staged: Effect.Success<ReturnType<typeof stageUpload>>["media"],
 ) {
   const fs = yield* FileSystem.FileSystem
   const images = yield* ImageService

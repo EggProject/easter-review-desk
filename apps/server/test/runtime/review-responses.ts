@@ -85,6 +85,7 @@ export const reviewResponses = Effect.fnUntraced(function* <E, R>(
 
   yield* check("GET", item, 404, "/api/reviews/missing")
   yield* check("POST", "/api/reviews", 404, "/api/reviews", form({ ...textItem, reviewId: "missing" }))
+  yield* check("POST", "/api/reviews", 400, "/api/reviews", form({ ...textItem, question: 42 }))
   yield* check("POST", "/api/reviews", 422, "/api/reviews", form(
     { ...textItem, kind: "video", src: "missing.mp4" }, ["bad.zip", new Blob(["invalid ZIP"])],
   ))

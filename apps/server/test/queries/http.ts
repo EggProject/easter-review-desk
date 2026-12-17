@@ -44,7 +44,7 @@ const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
     .handle("requestRedirect", requestRedirectHandler)),
   HttpApiBuilder.group(api, "reviews", (group) => group
     .handle("snapshot", reviewSnapshotHandler)
-    .handle("upload", uploadHandler)
+    .handleRaw("upload", uploadHandler)
     .handle("decide", decideHandler)
     .handle("comment", commentHandler)
     .handle("withdraw", withdrawHandler)

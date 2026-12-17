@@ -189,7 +189,9 @@ const UploadMetaBase = Schema.Struct({
   frames: Schema.optional(Schema.Array(UploadFrame)),
   html: Schema.optional(UploadBundle),
   current: Schema.optional(UploadImage),
-  src: Schema.optional(Schema.String),
+  src: Schema.optionalKey(Schema.String.annotate({
+    description: "For video, omit only for one raw file of at most 2,000,000 bytes to use its filename. When present, supply a non-blank exact filename, or the exact member path for a ZIP.",
+  })),
   reviewId: Schema.optional(Schema.NonEmptyString),
   summary: Schema.optional(Schema.String),
 })
@@ -205,7 +207,10 @@ const uploadMarkerIssues = (meta: typeof UploadMetaBase.Type): ReadonlyArray<Sch
   return issues
 }
 
-export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(uploadMarkerIssues), Schema.makeFilter(({ markers }) => {
+export const UploadMeta = UploadMetaBase.check(Schema.makeFilter(({ kind, src }) =>
+  kind !== "video" || src === undefined || src.trim().length > 0 ||
+    { path: ["src"], issue: "Expected a non-blank video source" },
+), Schema.makeFilter(uploadMarkerIssues), Schema.makeFilter(({ markers }) => {
   const numbers = new Set<number>()
   for (const [index, { n }] of (markers ?? []).entries()) {
     if (numbers.has(n)) return { path: ["markers", index, "n"], issue: "A marker number must be unique within its round" }
@@ -222,7 +227,7 @@ export const UploadRequest = Schema.Struct({
   meta: Schema.fromJsonString(UploadMeta),
 }).check(
   Schema.makeFilter(({ meta, file }) =>
-    meta.kind === "text" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
+    meta.kind === "text" || meta.kind === "video" || uploadNeedsZip(meta) || file !== undefined || { path: ["file"], issue: "A file is required" },
   ),
   Schema.makeFilter(({ meta }) => {
     if (meta.kind !== "variants") return undefined

@@ -11,6 +11,23 @@ interface StagedMedia {
   readonly files: ReadonlyMap<string, string>
 }
 
+type ResolvedMeta = Omit<UploadMeta, "kind"> & (
+  | { readonly kind: Exclude<UploadMeta["kind"], "video"> }
+  | { readonly kind: "video"; readonly src: string }
+)
+
+const resolveVideo = (meta: UploadMeta, file: Multipart.PersistedFile | undefined, zip: boolean):
+ResolvedMeta | UploadRefused => {
+  const { kind } = meta
+  if (kind !== "video") return { ...meta, kind }
+
+  const src = meta.src === undefined && !zip ? file?.name : meta.src
+  if (typeof src !== "string" || src.trim().length === 0) {
+    return new UploadRefused({ reason: "missing", message: zip ? "A ZIP video requires a member path." : "A video requires a source file." })
+  }
+  return { ...meta, kind, src }
+}
+
 const zipRequired = () => new UploadRefused({ reason: "zip", message: "The upload must be a ZIP." })
 
 const isZip = Effect.fnUntraced(function* ({ name, contentType, path }: Multipart.PersistedFile) {
@@ -66,10 +83,12 @@ export const stageUpload = Effect.fnUntraced(function* (
     }
   }
 
-  for (const name of namesIn(meta)) {
+  const resolved = resolveVideo(meta, file, zip)
+  if (resolved instanceof UploadRefused) return yield* resolved
+  for (const name of namesIn(resolved)) {
     if (!staged?.files.has(name)) {
       return yield* new UploadRefused({ reason: "missing", message: `Missing uploaded file: ${name}` })
     }
   }
-  return staged
+  return { meta: resolved, media: staged }
 })

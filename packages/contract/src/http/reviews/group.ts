@@ -36,7 +36,7 @@ export const ReviewsGroup = HttpApiGroup.make("reviews")
     HttpApiEndpoint.post("upload", "/", {
       payload: UploadRequest,
       success: UploadResponse,
-      error: [HttpApiError.NotFound, UploadRefusedResponse],
+      error: [HttpApiError.BadRequestProblem, HttpApiError.NotFound, UploadRefusedResponse],
     }),
     HttpApiEndpoint.post("decide", "/:reviewId/decisions", {
       params: ReviewParams,

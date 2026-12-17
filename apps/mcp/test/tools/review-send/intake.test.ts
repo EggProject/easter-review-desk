@@ -270,3 +270,49 @@ it.live("reads the exact video bytes from the declared src archive member", () =
     const savedMedia = yield* readMedia(folder, state.media.files, src)
     expect(Buffer.from(bytes).equals(savedMedia.bytes)).toBe(true)
   })))
+
+it.live("keeps local and archived video bytes across valid and refused stdio corrections", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const web = yield* openSendHttp
+    const sql = yield* SqlClient.SqlClient
+    const local = sample("local video")
+    const zipped = sample("video archive member")
+    const source = "recordings/clip.mp4"
+    const rawPath = join(folder, "local.mp4")
+    const zipPath = join(folder, "recording.zip")
+    const original = Buffer.from("local video bytes")
+    const archived = Buffer.from("archive video bytes")
+    yield* Effect.promise(() => Bun.write(rawPath, original))
+    yield* archive(zipPath, [{ name: source, bytes: archived }])
+    const raw = { ...local, upload: rawPath }
+    const zip = { ...zipped, upload: zipPath, src: source }
+    const failures = [
+      { input: { ...raw, upload: join(folder, "missing.mp4") }, message: "missing.mp4" },
+      { input: { ...zip, src: "recordings/missing.mp4" }, message: "recordings/missing.mp4" },
+    ]
+    const verify = Effect.fnUntraced(function* (id: string, name: string, bytes: Buffer) {
+      const state = yield* readState(id)
+      expect(state.src).toBe(name)
+      expect((yield* readMedia(folder, state.media.files, name)).bytes).toStrictEqual(bytes)
+      return state
+    })
+    for (const [first, second] of [[raw, zip], [zip, raw]] as const) {
+      const created = yield* send(web.url, folder, first)
+      expect(created.round).toBe(1)
+      const isRaw = first.upload === rawPath
+      const previous = yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)
+      const rows = yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`
+      const correction = { review_id: created.id, summary: "Replace the recording." }
+      yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+        for (const { input, message } of failures) {
+          expect(decodeError(await callSend(wire, input)).content[0].text).toContain(message)
+          expect(decodeError(await callSend(wire, { ...input, ...correction })).content[0].text).toContain(message)
+        }
+      }))
+      expect(yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`).toStrictEqual(rows)
+      expect(yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)).toStrictEqual(previous)
+      const corrected = yield* send(web.url, folder, { ...second, ...correction })
+      expect(corrected).toMatchObject({ id: created.id, round: 2 })
+      yield* verify(created.id, isRaw ? source : "local.mp4", isRaw ? archived : original)
+    }
+  })))

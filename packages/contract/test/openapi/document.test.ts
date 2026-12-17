@@ -89,9 +89,24 @@ it("lists every declared method and route once with its request and response med
 it("describes multipart uploads, binary media and the event stream", () => {
   const { paths } = OpenApi.fromApi(ReviewDeskApi)
   const upload = paths["/api/reviews"]?.post?.requestBody?.content["multipart/form-data"]
+  const responses = paths["/api/reviews"]?.post?.responses
+  expect(responses?.[400]?.content?.["application/problem+json"]).toBeDefined()
+  expect(responses?.[422]?.content?.["application/json"]?.schema)
+    .toStrictEqual({ $ref: "#/components/schemas/UploadRefusedEncoded" })
   expect(upload?.schema).toMatchObject({
     type: "object",
     properties: {
+      meta: {
+        contentSchema: {
+          properties: {
+            src: {
+              type: "string",
+              description: "For video, omit only for one raw file of at most 2,000,000 bytes to use its filename. When present, supply a non-blank exact filename, or the exact member path for a ZIP.",
+            },
+          },
+          required: ["sessionId", "title", "question", "kind", "issueKey", "page", "tags"],
+        },
+      },
       file: {
         anyOf: [
           { type: "string", format: "binary" },

@@ -40,6 +40,8 @@ const Samples = Schema.Struct({
   round: Schema.Unknown,
   variantsUpload: Schema.Unknown,
   videoUpload: Schema.Unknown,
+  rawVideoUpload: Schema.Unknown,
+  namedRawVideoUpload: Schema.Unknown,
   decisions: Schema.Array(Schema.Unknown),
   decisionRequests: Schema.Array(Schema.Unknown),
   uploadResult: Schema.Unknown,
@@ -79,13 +81,15 @@ it.effect("declares the upload as a multipart request", () => Effect.sync(() => 
 }))
 
 it.effect("round trips the current screenshot and recording paths and rejects wrong field types", () => Effect.sync(() => {
-  for (const sample of [samples.variantsUpload, samples.videoUpload]) {
+  for (const sample of [samples.variantsUpload, samples.videoUpload, samples.rawVideoUpload, samples.namedRawVideoUpload]) {
     roundTrip(Schema.decodeUnknownSync(UploadMeta), Schema.encodeSync(UploadMeta), sample)
   }
   const variants = Schema.decodeUnknownSync(UploadMeta)(samples.variantsUpload)
   const video = Schema.decodeUnknownSync(UploadMeta)(samples.videoUpload)
   expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...variants, current: "card.png" }))).toContain('["current"]')
-  expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...video, src: 390 }))).toContain('["src"]')
+  for (const src of [null, 390, false, [], {}, "", " \t"]) {
+    expect(failure(Schema.decodeUnknownResult(UploadMeta)({ ...video, src }))).toContain('["src"]')
+  }
 }))
 
 it.effect("round trips the upload answers with the item id, the round, the warning and the earlier decision", () => Effect.sync(() => {
@@ -148,7 +152,9 @@ it.effect("accepts text upload metadata without a file", () => Effect.sync(() =>
   expect(Schema.decodeUnknownSync(UploadRequest)({ meta: JSON.stringify(meta) }).meta).toStrictEqual(meta)
 }))
 
-it.effect("rejects a non-text upload without a file", () => Effect.sync(() => {
+it.effect("lets intake refuse a missing video file and still requires the file for a picture upload", () => Effect.sync(() => {
+  expect(Schema.decodeUnknownSync(UploadRequest)({ meta: JSON.stringify(samples.rawVideoUpload) }).meta)
+    .toStrictEqual(samples.rawVideoUpload)
   expect(failure(Schema.decodeUnknownResult(UploadRequest)({ meta: JSON.stringify(samples.upload) }))).toContain('["file"]')
 }))
 
