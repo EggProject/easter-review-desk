@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.45.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.44.0...v0.45.0) (2026-12-17)
+
+
+### Features
+
+* **server:** run the desk as one persistent server process ([#35](https://github.com/EggProject/easter-review-desk-mcp/issues/35)) ([b293ba2](https://github.com/EggProject/easter-review-desk-mcp/commit/b293ba2cb831a5bccc24e5e4ce2d19bd80fa8c8d))
+
+
+### Bug Fixes
+
+* **commits:** keep the token out of errors and the release exit code ([#427](https://github.com/EggProject/easter-review-desk-mcp/issues/427)) ([0461c26](https://github.com/EggProject/easter-review-desk-mcp/commit/0461c26dcd2ab5d8f2b289e15b79ab329c59a24f))
+* **server:** derive the missing video src from the uploaded file ([#418](https://github.com/EggProject/easter-review-desk-mcp/issues/418)) ([d11b7d9](https://github.com/EggProject/easter-review-desk-mcp/commit/d11b7d9be8fec4ddca31cbddefc3888078575834))
+* **server:** keep the upload contract strict and read it outside the lock ([#418](https://github.com/EggProject/easter-review-desk-mcp/issues/418)) ([b3d58e2](https://github.com/EggProject/easter-review-desk-mcp/commit/b3d58e2d31d31c8df1693a8fcff4be3e8c6a8170))
+* **server:** type startup failures and batch archive writes ([#35](https://github.com/EggProject/easter-review-desk-mcp/issues/35)) ([ce57eb6](https://github.com/EggProject/easter-review-desk-mcp/commit/ce57eb68b4608b066904c2f312dbd8b130b79b37))
+* **server:** validate host labels and keep the large upload streamed ([#35](https://github.com/EggProject/easter-review-desk-mcp/issues/35)) ([090228a](https://github.com/EggProject/easter-review-desk-mcp/commit/090228af8481a0eddec2b950d6cec75cd15c5bd3))
+* **test-kit:** take the pinned bun release into the browser image ([#414](https://github.com/EggProject/easter-review-desk-mcp/issues/414)) ([a60481e](https://github.com/EggProject/easter-review-desk-mcp/commit/a60481edc64714417520f65d61c3c89125dc39f8))
+* **test:** stop the test HTTP listeners without a graceful drain ([#417](https://github.com/EggProject/easter-review-desk-mcp/issues/417)) ([36222b3](https://github.com/EggProject/easter-review-desk-mcp/commit/36222b3e461ab5f4f54fb1158a98607f2f77f8a3))
+* **web:** keep the current screen while a lazy screen loads ([#397](https://github.com/EggProject/easter-review-desk-mcp/issues/397)) ([1d147dc](https://github.com/EggProject/easter-review-desk-mcp/commit/1d147dc4d2f98256b67d45bdea81c108605a7360))
+* **web:** load the screens statically with a base-ui chunk ([#397](https://github.com/EggProject/easter-review-desk-mcp/issues/397)) ([2c0d55c](https://github.com/EggProject/easter-review-desk-mcp/commit/2c0d55c0ed81024ebcc62f00b4d407704cd7f30d))
+* **web:** split the web bundle at natural loading boundaries ([#397](https://github.com/EggProject/easter-review-desk-mcp/issues/397)) ([9723358](https://github.com/EggProject/easter-review-desk-mcp/commit/97233583cedf046d864c133f8e77217bcd2388c0))
+
 ## [0.44.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.43.3...v0.44.0) (2026-12-16)
 
 
