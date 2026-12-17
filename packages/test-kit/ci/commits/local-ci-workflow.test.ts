@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto"
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { cpSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { reviewedWorkflows, selectWorkflow, verifyWorkflow } from "../../../../.github/scripts/commits/local-ci-workflow.ts"
+import { discoverWorkflow, reviewedWorkflows, selectWorkflow, verifyWorkflow } from "../../../../.github/scripts/commits/local-ci-workflow.ts"
 import { run, scripts, withProcessFixture } from "./process-fixture.ts"
 
 const [current, future] = reviewedWorkflows
@@ -42,7 +42,7 @@ it.effect("rejects ambiguous, missing, non-regular and malformed tree results", 
   }
 }))
 
-it.effect("discovers and verifies the renamed layout from a real bare Git repository", () => withProcessFixture((root) => {
+it.effect("discovers and verifies the renamed layout from a real bare Git repository", () => withProcessFixture(async (root) => {
   const history = join(root, "history.git")
   const env = { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" }
   function git(...args: string[]): string {
@@ -57,7 +57,9 @@ it.effect("discovers and verifies the renamed layout from a real bare Git reposi
   const tree = git("--git-dir=" + history, "write-tree").trim()
   const head = git("--git-dir=" + history, "-c", "user.name=CI fixture", "-c", "user.email=ci@example.invalid",
     "commit-tree", tree, "-m", "Renamed workflow fixture").trim()
-  const selected = selectWorkflow(git("--git-dir=" + history, "ls-tree", "-z", head, "--", current.path, future.path))
+  renameSync(join(root, future.root), join(root, current.root))
+  writeFileSync(join(root, current.path), contents)
+  const selected = await discoverWorkflow((_step, ...args) => Promise.resolve(git("--git-dir=" + history, ...args)), head)
   const blob = git("--git-dir=" + history, "show", head + ":" + selected.path)
   expect(selected).toEqual(future)
   const verified = verifyWorkflow(selected, blob)

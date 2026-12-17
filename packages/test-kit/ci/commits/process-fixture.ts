@@ -6,11 +6,11 @@ import { Effect } from "effect"
 
 export const scripts = resolve(import.meta.dirname, "../../../../.github/scripts/commits")
 
-export function withProcessFixture(use: (root: string) => void): Effect.Effect<void> {
-  return Effect.sync(() => {
+export function withProcessFixture(use: (root: string) => void | Promise<void>): Effect.Effect<void> {
+  return Effect.promise(async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "review-desk-commits-")))
     try {
-      use(root)
+      await use(root)
     } finally {
       rmSync(root, { force: true, recursive: true })
     }
@@ -215,11 +215,15 @@ if (command === "gh") {
 } else if (command === "uname") {
   out("Darwin test arm64\\n")
 } else {
-  if (command === "bun" && is("run") &&
-      ![selector, browserPlanner, rootCheck, "browser", "test:ci-browser"].includes(args[1])) fail("unexpected candidate Bun script")
+  if (command === "bun" && !is("--version") && !is("install", "--frozen-lockfile") &&
+      !(is("run") && [selector, browserPlanner, rootCheck, "browser", "test:ci-browser"].includes(args[1]))) {
+    fail("unexpected candidate Bun script")
+  }
   if (command === "node" && !is("--version") && !is(checker, target, head)) fail("unexpected candidate Node script")
-  if (command === "docker" && is("run") &&
-      JSON.stringify(args.slice(-3)) !== JSON.stringify([checker, target, head])) fail("unexpected candidate Docker script")
+  if (command === "docker" && !is("info") &&
+      (!is("run") || JSON.stringify(args.slice(-4)) !== JSON.stringify(["--experimental-strip-types", checker, target, head]))) {
+    fail("unexpected candidate Docker script")
+  }
   if (command === "bun" && is("run", selector) && scenario === "missing-candidate-script") {
     process.stderr.write("missing candidate script " + selector)
     process.exit(127)
