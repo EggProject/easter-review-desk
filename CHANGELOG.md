@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.45.0...v0.46.0) (2026-12-17)
+
+
+### Features
+
+* **mcp:** serve the nine tools from the product stdio entry ([#78](https://github.com/EggProject/easter-review-desk-mcp/issues/78)) ([20d8c73](https://github.com/EggProject/easter-review-desk-mcp/commit/20d8c7342268bab7fdfe34cc6d196cdd680bb274))
+
 ## [0.45.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.44.0...v0.45.0) (2026-12-17)
 
 
