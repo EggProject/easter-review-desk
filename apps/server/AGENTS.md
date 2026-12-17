@@ -88,3 +88,20 @@ real Chrome browser.
   second definition of it.
 - The window, the views and the marks drawing are not implemented here. The owning package is named
   above.
+
+## Server addresses
+
+For local use run `bun src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000` from this package.
+The concrete listener name or IP, localhost, 127.0.0.1 and [::1] use the actual bound port
+(including when requesting port 0). Wildcard binds 0.0.0.0 and :: grant no destination.
+
+For example, behind a Tailscale proxy preserving Host, run
+`bun src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000 --desk-origin https://desk.example.ts.net --html-origin https://html.example.ts.net`.
+Each published address is a canonical HTTP(S) origin without a trailing slash. Use distinct authorities.
+Startup fails if a Host value would identify both Desk and HTML or two different origins.
+This includes local aliases and explicit default ports such as :443 for HTTPS.
+The HTML address serves only bundles and frame binding. The Desk address supplies the frame parent.
+Forwarding headers grant no access. These options configure trust on the existing listener.
+
+Supply `--extension-id` once with the 32 lowercase letters (a–p) shown for the installed
+extension at `chrome://extensions` to allow its origin on `POST /api/submissions/` only.

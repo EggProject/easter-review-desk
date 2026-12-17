@@ -29,7 +29,7 @@ import {
 import { readServiceInventory, readServiceSnapshot } from "./inventory.ts"
 import { openPanel, type OpenedPanel } from "./panel.ts"
 import { seedAssignedSubmission } from "./seed.ts"
-import { startDeskService, type DeskService } from "./service.ts"
+import { startProductionDesk, type DeskService } from "./service.ts"
 import { expectTheme } from "./theme.ts"
 
 const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
@@ -124,10 +124,11 @@ test("submits two marked notes unassigned and with both targets while the connec
   const errors: unknown[] = []
   try {
     pageServer = await startCountedServer(fixtures)
-    service = await startDeskService()
     const dist = await buildConnectedScreen(folder)
     const docked = await launchDockedWindow(folder, extension, golden.viewport.width, golden.viewport.height, golden.viewport.deviceScaleFactor)
     loaded = docked
+    const production = await startProductionDesk(loaded.extensionId)
+    service = production
     await configureDesk(loaded.context, loaded.extensionId, service.url)
 
     await deskPage.setViewportSize({ width: 1400, height: 1300 })
@@ -153,7 +154,7 @@ test("submits two marked notes unassigned and with both targets while the connec
     }))).toEqual({ width: 1440, height: 900, dpr: 2 })
     await expect.poll(() => panel.evaluate("devicePixelRatio")).toBe(2)
     await chooseTarget(panel, golden.panel.sessionLabel, "s-w27")
-    const seeded = await seedAssignedSubmission(loaded.context, service.url)
+    const seeded = await seedAssignedSubmission(loaded.context, service.url, undefined, production.sample)
     await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
     await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
     await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(1)
@@ -267,6 +268,10 @@ test("submits two marked notes unassigned and with both targets while the connec
     expect(first.marks).toHaveLength(2)
     const storedFirst = (await readServiceSnapshot(service.url)).submissions.find(({ id }) => id === first.id)
     expect(storedFirst).toStrictEqual(first)
+    const origins = await production.origins()
+    expect(origins).toHaveLength(2)
+    expect(["absent", `chrome-extension://${loaded.extensionId}`]).toContain(origins[1])
+    console.log(JSON.stringify({ extensionId: loaded.extensionId, server: service.url, origin: origins[1], stored: first.id }))
 
     await expect.poll(async () => desk.unassignedCount()).toBe(1)
     const unassignedCard = desk.unassigned.locator('[data-slot="card"]')

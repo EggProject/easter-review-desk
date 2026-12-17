@@ -31,7 +31,7 @@ const cases = [
   { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "image-pair", "inbox",
+    "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "image-pair", "inbox", "live-page-submit",
     "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff", "window-open",
   ] },
@@ -94,6 +94,7 @@ const cases = [
   { path: `${media}/picture-55.png`, expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "live-page-submit", "server-restart"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "docs/extension/product/test/live/submit/desk-url.test.ts", expected: [] },

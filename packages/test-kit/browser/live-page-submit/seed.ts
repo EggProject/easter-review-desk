@@ -10,10 +10,14 @@ export async function seedAssignedSubmission(
   context: BrowserContext,
   serviceUrl: string,
   targets = { sessionId: "s-coord", issueKey: "SHOP-101" },
+  input?: unknown,
 ): Promise<Submission> {
-  const sample = await context.request.get(`${serviceUrl}/probe/cart`)
-  expect(sample.status()).toBe(200)
-  const payload = decodeInput(await sample.json())
+  if (input === undefined) {
+    const sample = await context.request.get(`${serviceUrl}/probe/cart`)
+    expect(sample.status()).toBe(200)
+    input = await sample.json()
+  }
+  const payload = decodeInput(input)
   const creation = await context.request.post(`${serviceUrl}/api/submissions/`, {
     data: { ...payload, ...targets },
   })

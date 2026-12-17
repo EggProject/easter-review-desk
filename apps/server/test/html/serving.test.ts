@@ -130,6 +130,7 @@ it.live("verifies the frame signal for its resolved review, round and decoded pa
     const read = Effect.gen(function* () {
       const response = yield* get(url, "iframe")
       const content = yield* Effect.promise(() => response.text())
+      expect(content).toContain(`data-desk-address="${encodeURIComponent(new URL(desk).origin)}"`)
       const receipt = /data-frame-binding="([^"]+)"/.exec(content)?.[1]
       if (!receipt) throw new Error("Missing frame receipt")
       return Schema.decodeUnknownSync(Schema.fromJsonString(FrameBinding))(decodeURIComponent(receipt))
@@ -148,7 +149,13 @@ it.live("verifies the frame signal for its resolved review, round and decoded pa
     const verified = yield* verify(binding)
     expect(verified.status).toBe(204)
     expect(verified.headers.get("access-control-allow-origin")).toBe(new URL(desk).origin)
-    expect((yield* verify(binding, "null")).status).toBe(403)
+    for (const origin of ["null", html, "https://foreign.example"]) {
+      expect((yield* verify(binding, origin)).status).toBe(403)
+    }
+    const missing = yield* Effect.promise(() => fetch(new URL(frameBindingPath, html), {
+      method: "POST", body: JSON.stringify(binding),
+    }))
+    expect(missing.status).toBe(403)
     for (const claim of [
       { ...binding, path: "index.html" },
       { ...binding, reviewId: "other-review" },
