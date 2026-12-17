@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun -e \"import './package.json'\"",
-    "test": "bun run --bun vitest run --isolate --pool=forks --passWithNoTests",
+    "test": "bun run --bun vitest run --isolate --pool=forks --maxWorkers=8 --passWithNoTests",
     "test:storage": "bun run --bun vitest run --isolate --pool=forks test/storage",
     "test:zip": "bun run --bun vitest run --isolate --pool=forks test/uploads/archive",
     "test:images": "bun run --bun vitest run --isolate --pool=forks test/media/images",
@@ -15,7 +15,7 @@
     "test:queries": "bun run --bun vitest run --isolate --pool=forks test/queries",
     "test:media-http": "bun run --bun vitest run --isolate --pool=forks test/http/media",
     "test:events": "bun run --bun vitest run --isolate --pool=forks test/events",
-    "test:server-smoke": "bun run --bun vitest run --isolate --pool=forks test/runtime",
+    "test:server-smoke": "bun run --bun vitest run --isolate --pool=forks --maxWorkers=8 test/runtime",
     "test:html-serving": "bun run --bun vitest run --isolate --pool=forks test/html",
     "test:submissions": "bun run --bun vitest run --isolate --pool=forks test/submissions",
     "test:sessions": "bun run --bun vitest run --isolate --pool=forks test/sessions",

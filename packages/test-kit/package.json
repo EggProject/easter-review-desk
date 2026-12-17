@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun -e \"import './package.json'\"",
-    "test": "vitest run --isolate --passWithNoTests test ci integration",
+    "test": "vitest run --isolate --maxWorkers=8 --passWithNoTests test ci integration",
     "test:harness": "vitest run --isolate test/harness",
     "test:ci-affected": "vitest run --isolate ci/affected",
     "test:commits": "vitest run --isolate ci/commits",
