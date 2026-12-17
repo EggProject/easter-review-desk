@@ -18,7 +18,15 @@ it.effect.each(candidateRoots.flatMap((layout) => ["no-install", "version"].map(
       "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a",
       "--experimental-strip-types", `${layout}/scripts/commits/check.mts`, fixture.target, fixture.head]))
     expect(fixture.calls()).not.toContain('["bun","install"')
-    if (scenario === "version") expect(fixture.calls()).not.toContain('["bun"')
+    if (scenario === "version") {
+      expect(fixture.calls()).not.toContain('["bun"')
+      if (layout === "_github") {
+        expect(fixture.releaseProcesses().map((line) => line.includes('"github-release"') ? "github-release" : "release-pr"))
+          .toEqual(["github-release", "release-pr"])
+      } else {
+        expect(fixture.releaseLog()).toContain("Skipped local release")
+      }
+    }
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls().includes('"--plan"')).toBe(scenario === "no-install")
   }), 25_000)
@@ -67,4 +75,14 @@ it.effect("leaves integration to the selected test-kit test", () => withProcessF
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.calls()).toContain('["bunx","turbo","run","test","--affected","--concurrency=1"]')
   expect(fixture.calls()).not.toContain("test:ci-browser")
+}), 25_000)
+
+it.effect("runs standalone diagnostics without authenticating for release", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "no-install", "_github")
+  const result = fixture.diagnostic()
+  expect(result.status, result.stderr).toBe(0)
+  expect(fixture.report()).toContain('"verdict": "success"')
+  expect(fixture.calls()).not.toContain(fixture.authCall)
+  expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+  expect(fixture.releaseProcesses()).toEqual([])
 }), 25_000)

@@ -11,21 +11,23 @@ interface LocalResult {
   readonly main: string
   readonly runId: string
   readonly evidence: string
+  readonly origin: string
+  readonly workflowRoot: string
 }
 
-type Finish<T> = (result: LocalResult) => Promise<T> | T
-const mainRef = "refs/heads/main"
+type Finish<T> = (result: LocalResult, signal: AbortSignal) => Promise<T> | T
+export const mainRef = "refs/heads/main"
 
-function safeOrigin(url: string): boolean {
+export function safeOrigin(url: string): boolean {
   const [, name] = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^/]+\/[^/]+)$/u.exec(url) ?? []
   return name?.replace(/\.git$/u, "").toLowerCase() === repository.toLowerCase()
 }
 
-export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
-  const root = resolve(import.meta.dirname, "../../..")
+export async function withLocalCiLock<T>(
+  root: string, use: (state: string, signal: AbortSignal) => Promise<T>,
+): Promise<T> {
   const state = resolve(homedir(), ".local/state/review-desk/local-ci")
   if (state === root || state.startsWith(root + sep)) throw new Error("local CI evidence must be outside the repository")
-  const request = readPullRequest(pr)
   mkdirSync(state, { recursive: true, mode: 0o700 })
   if ((statSync(state).mode & 0o077) !== 0) throw new Error("local CI evidence directory must be private")
   const lock = join(state, "merge.lock")
@@ -40,14 +42,27 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
   process.on("SIGINT", interrupt)
   process.on("SIGTERM", interrupt)
   try {
+    return await use(state, interruption.signal)
+  } finally {
+    process.off("SIGINT", interrupt)
+    process.off("SIGTERM", interrupt)
+    rmSync(lock, { recursive: true })
+  }
+}
+
+export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
+  const root = resolve(import.meta.dirname, "../../..")
+  const request = await readPullRequest(pr)
+  return withLocalCiLock(root, async (state, signal) => {
     const evidence = mkdtempSync(join(state, "run-"))
     const runId = evidence.slice(state.length + 1)
-    const execution = new Execution(evidence, interruption.signal)
+    const execution = new Execution(evidence, signal)
     const startedAt = new Date().toISOString()
     const git = (step: string, cwd: string, ...args: string[]) =>
       execution.run(step, cwd, ["git", "-c", "core.hooksPath=/dev/null", ...args])
     let pending = false
     let temporary: string | undefined
+    let origin: string | undefined
     let main: string | undefined
     let comparison: string | undefined
     let controller: string | undefined
@@ -70,10 +85,9 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
     }
 
     async function recheck(label: string): Promise<void> {
-      const current: PullRequest = readPullRequest(pr)
+      await readPullRequest(pr, { expected: request, signal })
       const remote = (await git(label, root, "ls-remote", "--exit-code", "origin", mainRef)).trim()
-      if (current.head !== request.head || current.target !== request.target || current.branch !== request.branch ||
-          remote !== `${main}\t${mainRef}`) {
+      if (remote !== `${main}\t${mainRef}`) {
         throw new Error("PR head, target or origin/main changed; rerun local CI")
       }
     }
@@ -82,7 +96,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       publishStatus(request.head, runId, "pending")
       pending = true
       execution.log(`Run ${runId} for PR ${pr}, CI=true, H=${request.head}, B=${request.target}\n`)
-      const origin = (await git("origin", root, "remote", "get-url", "origin")).trim()
+      origin = (await git("origin", root, "remote", "get-url", "origin")).trim()
       if (!safeOrigin(origin)) throw new Error("origin must refer to the Review Desk repository on GitHub")
       controller = sha((await git("controller revision", root, "rev-parse", "HEAD")).trim(), "controller")
       if (await git("controller cleanliness", root, "status", "--porcelain", "--untracked-files=all") !== "") {
@@ -142,15 +156,17 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
     }
 
     try {
-      if (interruption.signal.aborted) {
-        problem ??= interruption.signal.reason
+      if (signal.aborted) {
+        problem ??= signal.reason
         passed = false
       }
       if (!passed) throw problem
-      if (main === undefined) throw new Error("origin/main was not resolved")
+      if (main === undefined || origin === undefined || verifiedWorkflow === undefined) {
+        throw new Error("origin/main or the candidate workflow was not resolved")
+      }
       publishStatus(request.head, runId, "success")
       await recheck("verify before merge")
-      interruption.signal.throwIfAborted()
+      signal.throwIfAborted()
       persist("success")
     } catch (error) {
       const verdict: Status = error instanceof CheckFailed ? "failure" : "error"
@@ -165,12 +181,8 @@ export async function localCi<T>(pr: string, finish: Finish<T>): Promise<T> {
       throw new Error(execution.sanitize(String(error)), { cause: error })
     }
 
-    return await finish({ ...request, main, runId, evidence })
-  } finally {
-    process.off("SIGINT", interrupt)
-    process.off("SIGTERM", interrupt)
-    rmSync(lock, { recursive: true })
-  }
+    return await finish({ ...request, main, runId, evidence, origin, workflowRoot: verifiedWorkflow.root }, signal)
+  })
 }
 
 if (import.meta.main) {

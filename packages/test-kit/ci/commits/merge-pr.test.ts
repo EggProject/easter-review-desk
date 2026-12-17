@@ -57,11 +57,42 @@ it.effect.each([
     expect(fixture.calls()).toContain(`credential-free ${command}\n`)
   }
   expect(fixture.calls()).toContain("trusted publisher authenticated")
-  const evidence = fixture.log() + fixture.report()
-  for (const credential of [...Object.values(fixture.credentials), "fake-authenticated-gh-session", "fake-owner-helper"]) {
+  const release = fixture.releaseLog()
+  if (layout === "_github") {
+    const success = calls.findIndex((line) => line.includes("state=success"))
+    const finalCheck = calls.findIndex((line, index) => index > success && line.includes('"ls-remote"'))
+    const merge = calls.findIndex((line) => line.startsWith('["gh","pr","merge"'))
+    const readback = calls.findIndex((line) => line.includes("state,mergeCommit"))
+    expect(success).toBeGreaterThanOrEqual(0)
+    expect(finalCheck).toBeGreaterThan(success)
+    expect(merge).toBeGreaterThan(finalCheck)
+    expect(readback).toBeGreaterThan(merge)
+    expect(calls.indexOf(fixture.authCall)).toBeGreaterThan(readback)
+    expect(fixture.releaseProcesses()).toHaveLength(2)
+    const [publish = "", create = ""] = fixture.releaseProcesses()
+    expect(publish).toContain('"github-release"')
+    expect(create).toContain('"release-pr"')
+    expect(calls.indexOf(publish)).toBeGreaterThan(calls.indexOf(fixture.authCall))
+    expect(calls.indexOf(create)).toBeGreaterThan(calls.indexOf(publish))
+    expect(release).toContain("github-release exit 0")
+    expect(release).toContain("release-pr exit 0")
+    expect(release).toContain("No release changes")
+    expect(release).toContain("release stdout [redacted]")
+    expect(release).toContain("release stderr [redacted]")
+    expect(release).toContain(fixture.merged)
+  } else {
+    expect(fixture.calls()).not.toContain(fixture.authCall)
+    expect(fixture.releaseProcesses()).toEqual([])
+    expect(release).toContain("Skipped local release: landed main uses the hosted .github release workflow")
+  }
+  const evidence = fixture.log() + fixture.report() + fixture.calls() + release + result.stdout + result.stderr
+  for (const credential of [...Object.values(fixture.credentials), fixture.releaseToken,
+    "fake-authenticated-gh-session", "fake-owner-helper"]) {
     expect(evidence.includes(credential)).toBe(false)
   }
   expect(fixture.workspaces()).toEqual([])
+  expect(fixture.releaseWorkspaces()).toEqual([])
+  expect(fixture.locked()).toBe(false)
 }), 25_000)
 
 const invalidPr = "must be open, non-draft, mergeable"
@@ -103,6 +134,7 @@ it.effect.each([
     expect(result.stderr).toContain(diagnostic)
     expect(calls).not.toMatch(/"(?:bundle|clone|checkout)"|\["(?:bun|node|docker|bunx)"|\["gh","pr","merge"/u)
     expect(calls).not.toContain("state=success")
+    expect(calls).not.toContain(fixture.authCall)
     expect(calls).toContain("state=error")
     expect(fixture.report()).toContain('"verdict": "error"')
     expect(fixture.report()).not.toContain('"workflowSha256"')
@@ -124,6 +156,7 @@ it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scena
   expect(result.stderr).toContain(diagnostic)
   const calls = fixture.calls()
   expect(calls).not.toContain('["gh","pr","merge"')
+  expect(calls).not.toContain(fixture.authCall)
   expect(fixture.workspaces()).toEqual([])
   if (["closed", "draft", "conflict", "fork", "invalid-sha"].includes(scenario)) {
     expect(calls).not.toContain("state=pending")
@@ -172,6 +205,7 @@ it.effect.each(["merged-state", "merged-sha"])("fails merge readback on %s", (sc
   expect(result.stderr).toContain(scenario === "merged-state" ? "could not confirm PR #17 is MERGED" : "invalid resulting commit SHA")
   expect(result.stdout).not.toContain("merged as")
   expect(fixture.calls()).toContain('["gh","pr","merge"')
+  expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)
 
 it.effect("uses the tested SHA when GitHub rejects a push racing the final readback", () => withProcessFixture((root) => {
@@ -181,4 +215,51 @@ it.effect("uses the tested SHA when GitHub rejects a push racing the final readb
   expect(result.stderr).toContain("head SHA did not match")
   expect(fixture.calls()).toContain(`["gh","pr","merge","17","--rebase","--match-head-commit","${fixture.head}"`)
   expect(fixture.calls()).not.toContain("state,mergeCommit")
+  expect(fixture.calls()).not.toContain(fixture.authCall)
+}), 25_000)
+
+it.effect.each([
+  { scenario: "github-release-failure", phase: "github-release", diagnostic: "github-release exit 23", calls: 1 },
+  { scenario: "release-pr-failure", phase: "release-pr", diagnostic: "release-pr exit 23", calls: 2 },
+  { scenario: "release-signal", phase: "github-release", diagnostic: "github-release exit SIGTERM", calls: 1 },
+  { scenario: "release-interrupted", phase: "github-release", diagnostic: "github-release exit SIGTERM", calls: 1 },
+  { scenario: "release-missing-cli", phase: "resolve CLI", diagnostic: "ENOENT", calls: 0 },
+  { scenario: "release-empty-token", phase: "authenticate", diagnostic: "token is empty", calls: 0 },
+  { scenario: "release-auth-error", phase: "authenticate", diagnostic: "could not obtain the owner GitHub token", calls: 0 },
+  { scenario: "release-log-error", phase: "release log", diagnostic: "", calls: 0 },
+  { scenario: "release-both", phase: "workflow layout", diagnostic: "ambiguous release workflow layout", calls: 0 },
+  { scenario: "release-neither", phase: "workflow layout", diagnostic: "ambiguous release workflow layout", calls: 0 },
+  { scenario: "release-drift", phase: "workflow layout", diagnostic: "candidate and landed release workflow layouts differ", calls: 0 },
+])("preserves the merge after $scenario fails release", ({ scenario, phase, diagnostic, calls }) =>
+  withProcessFixture((root) => {
+    const fixture = localCiFixture(root, scenario, "_github")
+    const result = fixture.merge()
+    expect(result.status, result.stderr).toBe(2)
+    expect(result.stdout).toContain(`merged as ${fixture.merged}`)
+    expect(result.stderr).toContain(`Release failed in ${phase}`)
+    expect(result.stderr).toContain("bun _github/scripts/commits/local-ci-release.ts")
+    expect(fixture.report()).toContain('"verdict": "success"')
+    expect(fixture.calls().match(/state=(?:pending|success|error|failure)/gu)?.at(-1)).toBe("state=success")
+    expect(fixture.releaseProcesses()).toHaveLength(calls)
+    const releaseLog = scenario === "release-log-error" ? "" : fixture.releaseLog()
+    if (diagnostic) expect(releaseLog).toContain(diagnostic)
+    if (scenario === "release-pr-failure") expect(releaseLog).toContain("github-release exit 0")
+    if (phase === "workflow layout" || phase === "release log" || phase === "resolve CLI") {
+      expect(fixture.calls()).not.toContain(fixture.authCall)
+    }
+    expect(result.stdout + result.stderr + releaseLog + fixture.report() + fixture.log() + fixture.calls())
+      .not.toContain(fixture.releaseToken)
+    expect(fixture.releaseWorkspaces()).toEqual([])
+    expect(fixture.locked()).toBe(false)
+  }), 25_000)
+
+it.effect("rejects a branch change on the final PR read after publishing success", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "no-install", "_github", [{}, {}, { headRefName: "replacement" }])
+  const result = fixture.merge()
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain("changed; rerun local CI")
+  expect(fixture.calls()).toContain("state=success")
+  expect(fixture.report()).toContain('"verdict": "error"')
+  expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+  expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)

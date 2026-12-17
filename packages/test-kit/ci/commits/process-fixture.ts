@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { Effect } from "effect"
@@ -29,7 +30,14 @@ export function run(command: string, args: readonly string[], cwd: string, env =
 export const candidateRoots = [".github", "_github"] as const
 type CandidateLayout = typeof candidateRoots[number] | "both" | "neither"
 
-export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = ".github") {
+interface PullRequestView {
+  readonly headRefOid?: string
+  readonly baseRefOid?: string
+  readonly headRefName?: string
+}
+
+export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = ".github",
+  views: readonly PullRequestView[] = []) {
   const head = "a".repeat(40)
   const target = "b".repeat(40)
   const main = scenario === "bootstrap" || scenario === "wrong-approval"
@@ -53,6 +61,10 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
     NPM_TOKEN: "fake-npm-token",
   }
   const ownerGh = join(root, "owner-gh")
+  const releaseToken = createHash("sha256").update(root).digest("hex")
+  const trustedRoot = resolve(scripts, "../../..")
+  const cli = join(trustedRoot, "packages/test-kit/node_modules/release-please/build/src/bin/release-please.js")
+  const authCall = '["gh","auth","token","--hostname","github.com"]'
   const ownerDocker = join(root, ".docker")
   mkdirSync(ownerGh)
   mkdirSync(join(ownerDocker, "run"), { recursive: true })
@@ -70,13 +82,17 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
       head, target, main, comparison, pr: "17", runId: "run-previous", verdict: "success",
     }))
   }
-  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh }
+  const data = { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+    trustedRoot, cli, authCall, views }
   writeFileSync(calls, "")
   writeFileSync(launcher, `
 import { spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, sep } from "node:path"
-const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh } = ${JSON.stringify(data)}
+const { root, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+  trustedRoot, cli, authCall, views } = ${JSON.stringify(data)}
+const releaseToken = createHash("sha256").update(root).digest("hex")
 const [command, ...args] = process.argv.slice(2)
 const workflowPaths = [".github/workflows/ci.yml", "_github/workflows/ci.yml"]
 const present = workflowPaths.filter((path) => layout === "both" || path.startsWith(layout + "/"))
@@ -86,7 +102,8 @@ const browserPlanner = scripts + "/affected/browser-plan.ts"
 const checker = scripts + "/commits/check.mts"
 const rootCheck = scripts + "/check/run.ts"
 const noInstall = ["bootstrap", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
-  "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable"].includes(scenario)
+  "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable",
+  "github-release-failure"].includes(scenario) || scenario.startsWith("release-")
 const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
 const fail = (message) => { process.stderr.write(message); process.exit(1) }
@@ -95,6 +112,31 @@ log(JSON.stringify([command, ...args]))
 const is = (...prefix) => prefix.every((value, index) => args[index] === value)
 const [runFolder, workerFolder] = relative(root, process.cwd()).split(sep)
 const validating = runFolder.startsWith("review-desk-ci-") && workerFolder === "worker"
+const recovery = existsSync(join(root, "recovering"))
+if (command === "node" && args[0] === cli) {
+  const [, phase, ...options] = args
+  const tokenFile = options.at(-1)
+  const expected = ["--repo-url", "EggProject/easter-review-desk-mcp", "--target-branch", "main",
+    "--config-file", "release-please-config.json", "--manifest-file", ".release-please-manifest.json", "--token", tokenFile]
+  if (validating || !["github-release", "release-pr"].includes(phase) || process.cwd() !== trustedRoot ||
+    JSON.stringify(options) !== JSON.stringify(expected) || !tokenFile.startsWith(join(root, "review-desk-release-")) ||
+    Object.keys(credentials).some((name) => process.env[name] !== undefined) ||
+    args.some((arg) => arg.includes(releaseToken) || arg.includes(credentials.REVIEW_DESK_CI_STATUS_TOKEN)) ||
+    (statSync(tokenFile).mode & 0o777) !== 0o600 || (statSync(dirname(tokenFile)).mode & 0o777) !== 0o700 ||
+    !existsSync(join(state, "merge.lock")) || readFileSync(tokenFile, "utf8") !== releaseToken) {
+    fail("invalid release process boundary")
+  }
+  log("verified private release token file for " + phase)
+  out("No release changes\\nrelease stdout " + releaseToken)
+  process.stderr.write("release stderr " + releaseToken)
+  if (scenario === "release-signal") process.kill(process.pid, "SIGTERM")
+  if (scenario === "release-interrupted") {
+    process.kill(process.ppid, "SIGTERM")
+    await new Promise(() => setTimeout(() => process.exit(24), 5_000))
+  }
+  if ((!recovery && scenario === phase + "-failure") || scenario === "recovery-failure") process.exit(23)
+  process.exit(0)
+}
 if (validating || !["gh", "git", "uname"].includes(command)) {
   const worker = join(root, runFolder, "worker")
   const env = process.env
@@ -124,16 +166,25 @@ if (command === "gh") {
     process.exit(78)
   }
   if (publishing) log("trusted publisher authenticated")
-  if (is("pr", "view") && args.includes("state,mergeCommit")) {
+  if (JSON.stringify([command, ...args]) === authCall) {
+    if (scenario === "release-auth-error") fail("auth stderr " + releaseToken)
+    if (scenario !== "release-empty-token") out(releaseToken + "\\n")
+  } else if (is("pr", "view") && args.includes("state,mergeCommit")) {
+    if (scenario === "release-log-error") {
+      const folder = readdirSync(state).find((name) => name.startsWith("run-"))
+      mkdirSync(join(state, folder, "release.log"))
+    }
     out({ state: scenario === "merged-state" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
   } else if (is("pr", "view")) {
     const current = (existsSync(state) ? readdirSync(state, { recursive: true }) : []).some((name) => String(name).endsWith("report.json"))
+    const read = readFileSync(calls, "utf8").split("\\n").filter((line) => line.startsWith('["gh","pr","view"')).length
     out({ state: scenario === "closed" ? "CLOSED" : "OPEN", mergeable: scenario === "conflict" ? "CONFLICTING" : "MERGEABLE",
       isDraft: scenario === "draft", isCrossRepository: scenario === "fork",
       baseRefName: current && scenario === "target-branch-changed" ? "other" : "main",
       baseRefOid: current && scenario === "target-changed" ? merged : target,
       headRefName: scenario === "version" ? "release-please--branches--main" : "feature",
-      headRefOid: scenario === "invalid-sha" ? "bad" : current && scenario === "head-changed" ? merged : head })
+      headRefOid: scenario === "invalid-sha" ? "bad" : current && scenario === "head-changed" ? merged : head,
+      ...views[read - 1] })
   } else if (is("pr", "merge") && scenario === "merge-race") {
     process.stderr.write("head SHA did not match")
     process.exit(1)
@@ -159,9 +210,19 @@ if (command === "gh") {
   const argv = args[0] === "-c" ? args.slice(2) : args
   const [action, ref, destination] = argv
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
-  if (action === "rev-parse") out((ref === "refs/heads/candidate" || (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
+  if (action === "rev-parse") out((recovery ? merged : ref === "refs/heads/candidate" ||
+    (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
-  if (action === "ls-tree" || action === "show") {
+  if (action === "ls-tree" && argv.includes(".github/workflows/release.yml")) {
+    const releasePaths = [".github/workflows/release.yml", "_github/workflows/release.yml"]
+    const revision = argv[2]
+    if (validating || (revision !== merged && revision !== head) ||
+        JSON.stringify(argv) !== JSON.stringify(["ls-tree", "-z", revision, "--", ...releasePaths])) fail("invalid release tree query")
+    const releaseLayout = scenario === "release-both" ? "both" : scenario === "release-neither" ? "neither"
+      : scenario === "release-drift" && revision === merged ? ".github" : layout
+    out(releasePaths.filter((path) => releaseLayout === "both" || path.startsWith(releaseLayout + "/"))
+      .map((path) => "100644 blob " + head + "\\t" + path + "\\0").join(""))
+  } else if (action === "ls-tree" || action === "show") {
     if (validating || relative(root, process.cwd()) !== join(runFolder, "history.git") ||
         !runFolder.startsWith("review-desk-ci-") || args[0] !== "-c" || args[1] !== "core.hooksPath=/dev/null") {
       fail("expected trusted candidate history")
@@ -196,7 +257,8 @@ if (command === "gh") {
       rmSync(path)
       mkdirSync(path)
     }
-    out((complete && scenario === "main-changed" ? merged : main) + "\\trefs/heads/main\\n")
+    const afterMerge = readFileSync(calls, "utf8").includes("state,mergeCommit")
+    out((recovery || afterMerge || (complete && scenario === "main-changed") ? merged : main) + "\\trefs/heads/main\\n")
   }
   if (action === "init") mkdirSync(destination)
   if (action === "bundle") writeFileSync(destination, "")
@@ -276,27 +338,39 @@ if (command === "gh") {
     return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-") && name !== "run-previous") ?? "", file), "utf8")
   }
   let controller = scripts
-  if (scenario === "omitted") {
+  if (scenario === "omitted" || scenario === "release-missing-cli") {
     controller = join(root, "controller/.github/scripts/commits")
     mkdirSync(controller, { recursive: true })
     symlinkSync(resolve(scripts, "../../../node_modules"), join(root, "controller/node_modules"))
     symlinkSync(resolve(scripts, "../affected"), join(controller, "../affected"))
     for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts")) {
       const source = readFileSync(join(scripts, file), "utf8")
-      writeFileSync(join(controller, file), file === "local-ci-workflow.ts"
+      writeFileSync(join(controller, file), file === "local-ci-workflow.ts" && scenario === "omitted"
         ? source.replace('["build", "test", "typecheck", "lint"]', '["build", "test", "lint"]') : source)
     }
   }
+  const invoke = (file: string, ...args: string[]) => run(bun, [join(controller, file), ...args], root, {
+    ...process.env, ...credentials, GIT_CONFIG_COUNT: "1", PATH: root, HOME: root, TMPDIR: root,
+    GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
+  })
   return {
-    head, target, main, comparison, merged, credentials,
+    head, target, main, comparison, merged, credentials, releaseToken, authCall,
     calls: () => readFileSync(calls, "utf8"),
     report: () => evidence("report.json"),
     log: () => evidence("run.log"),
+    releaseLog: () => evidence("release.log"),
+    recoveryLog: () => readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("release-")) ?? "", "release.log"), "utf8"),
+    releaseProcesses: () => readFileSync(calls, "utf8").split("\n").filter((line) => line.startsWith(JSON.stringify(["node", cli]).slice(0, -1))),
+    releaseWorkspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-release-")),
+    locked: () => existsSync(join(state, "merge.lock")),
+    holdLock: () => mkdirSync(join(state, "merge.lock"), { recursive: true, mode: 0o700 }),
     artifact: (name: string) => evidence(`browser-1/image-pair/image-pair-example/${name}`),
     workspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-ci-")),
-    merge: (pr = "17") => run(bun, [join(controller, "merge-pr.ts"), pr], root, {
-      ...process.env, ...credentials, GIT_CONFIG_COUNT: "1", PATH: root, HOME: root, TMPDIR: root,
-      GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
-    }),
+    merge: (pr = "17") => invoke("merge-pr.ts", pr),
+    diagnostic: () => invoke("local-ci.ts", "17"),
+    recover: () => {
+      writeFileSync(join(root, "recovering"), "")
+      return invoke("local-ci-release.ts")
+    },
   }
 }

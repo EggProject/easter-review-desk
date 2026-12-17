@@ -11,7 +11,8 @@ repository, so restrict merge credentials to the authorized operator.
 
 Run from the owner's trusted Mac shell with Git and full history, Bun, Node
 26.13.1, npm and an authenticated GitHub CLI. Run
-`bun install --frozen-lockfile` in the trusted checkout for Effect. The controller needs read access
+`bun install --frozen-lockfile` in the trusted checkout for Effect and the
+test-kit workspace's pinned release-please 17.12.0. The controller needs read access
 to the configured Git origin. Start the existing Docker Desktop installation
 for plans that require the pinned commitlint image or browser suites.
 
@@ -38,8 +39,14 @@ executes the entire gate again including selected smoke. If any input changes,
 stop and repeat the diagnostic and review with the new inputs.
 
 1. The script accepts an open, mergeable, non-draft, same-repository PR to main.
-   It records the head and target SHAs, fetches main and computes the merge
-   base. A machine-local lock serializes runs under the owner's account.
+   Each read of an otherwise eligible PR retries `UNKNOWN` up to 12 times
+   at five-second intervals. The initial read and two rechecks can wait up
+   to 180 seconds in total, plus GitHub response time. Every response is
+   revalidated. A change to the head SHA, target SHA or head branch requires
+   a fresh run. The script records
+   the head and target SHAs, fetches main and computes the merge base.
+   A machine-local lock serializes merges and release recovery under the
+   owner's account.
 2. It posts a pending `local-ci` commit status and executes the workflow
    plan, commit check, affected gates and all selected browser groups with
    `CI=true`. Affected selection uses the merge base. Commit validation
@@ -60,6 +67,12 @@ stop and repeat the diagnostic and review with the new inputs.
    Record that SHA and the tested head in the issue. Verify the landed tree
    and applicable checks on main before closing. If merge readback or landed
    verification fails, freeze merges while investigating the actual state.
+6. After confirming the merge, the script checks the candidate and landed
+   release workflow paths. A release failure preserves the merge and the
+   successful CI report and status. Exit code 1 indicates a CI, merge or
+   merge confirmation failure. Exit code 2 indicates a confirmed merge
+   with a release failure. Read `release.log` beside `report.json` for the
+   failed phase and exit status or signal.
 
 The standalone `bun .github/scripts/commits/local-ci.ts <pr-number>` command
 is for diagnostics. A prior local run, hosted run or commit status supplies
@@ -102,14 +115,38 @@ main disables the exception even if the file is recreated.
 
 ## Automated version pull requests
 
-Inspect the release app's pull request from `release-please--branches--main`
-to `main`. Check agreement among the root manifest, release manifest and
+Local release runs only when the landed tree contains
+`_github/workflows/release.yml` and lacks `.github/workflows/release.yml`.
+The log records a skip in the hosted layout. Both paths, neither path, or a
+layout change between the candidate and landed commits stops local release.
+The directory rename activates local release for the repository. The merge
+that introduces this controller runs through the preceding trusted controller.
+
+The runner uses the owner's existing authenticated GitHub CLI identity and
+passes its token through a short-lived private file. The owner needs
+permission to create or update the release branch, pull request, labels,
+tags and GitHub releases. The pinned CLI targets main with the existing
+release configuration and manifest. It runs `github-release` followed by
+`release-pr`. A successful no-op is allowed.
+
+Inspect the version pull request from `release-please--branches--main` to
+`main`. Check agreement among the root manifest, release manifest and
 new changelog section. Confirm that the lockfile and workspace manifests
 have no changes. Run the same merge command. The local gate uses the version
 PR's commit-only plan with the workflow-pinned commitlint image and the
-checkout owner's UID and GID. After landing, verify the Release workflow,
-the matching version tag and release. Hosted
-release execution remains subject to Actions availability.
+checkout owner's UID and GID. After a version PR lands, verify the matching
+tag, GitHub release and landed version. After an ordinary releasable commit
+lands, verify that the version PR opens or updates.
+
+After a release failure, reconcile the tag, GitHub release, version PR and
+release labels before recovery. From a clean checkout of freshly fetched
+trusted main with the frozen dependencies installed, run
+`bun <root>/scripts/commits/local-ci-release.ts`, where `<root>` is the
+controller directory, `.github` or `_github`. Recovery uses the same layout
+guard and exclusive lock, targets current main and retains a new release log.
+It exits 2 on failure. If the controller is forcibly terminated, inspect
+the release state and remove its leftover private temporary directory
+before recovering.
 
 ## Browser checks
 

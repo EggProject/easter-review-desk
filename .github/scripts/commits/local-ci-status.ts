@@ -1,5 +1,6 @@
 import { isObject as record } from "effect/Predicate"
 import { spawnSync } from "node:child_process"
+import { setTimeout } from "node:timers/promises"
 
 export const repository = "EggProject/easter-review-desk-mcp"
 const shaPattern = /^[0-9a-f]{40}$/u
@@ -38,15 +39,46 @@ export interface PullRequest {
   readonly branch: string
 }
 
-export function readPullRequest(pr: string): PullRequest {
-  const data = ghJson(["pr", "view", pr, "--repo", repository, "--json",
-    "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"])
-  if (!record(data) || data.state !== "OPEN" || data.mergeable !== "MERGEABLE" ||
+interface ReadOptions {
+  readonly read?: () => unknown
+  readonly sleep?: (milliseconds: number, signal?: AbortSignal) => Promise<void>
+  readonly expected?: PullRequest
+  readonly signal?: AbortSignal
+}
+
+function validatePullRequest(pr: string, data: unknown) {
+  if (!record(data) || data.state !== "OPEN" ||
       data.isDraft !== false || data.isCrossRepository !== false ||
       data.baseRefName !== "main" || typeof data.headRefName !== "string" || data.headRefName === "") {
     throw new Error(`PR #${pr} must be open, non-draft, mergeable and target main in the same repository`)
   }
-  return { head: sha(data.headRefOid, "PR head"), target: sha(data.baseRefOid, "PR target"), branch: data.headRefName }
+  const request: PullRequest = {
+    head: sha(data.headRefOid, "PR head"), target: sha(data.baseRefOid, "PR target"), branch: data.headRefName,
+  }
+  return { request, mergeable: data.mergeable }
+}
+
+export async function readPullRequest(pr: string, {
+  read = () => ghJson(["pr", "view", pr, "--repo", repository, "--json",
+    "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"]),
+  sleep = (milliseconds, signal) => setTimeout(milliseconds, undefined, { signal }),
+  expected, signal,
+}: ReadOptions = {}): Promise<PullRequest> {
+  let pinned = expected
+  for (let retries = 0; ; retries++) {
+    signal?.throwIfAborted()
+    const { request, mergeable } = validatePullRequest(pr, read())
+    pinned ??= request
+    if (request.head !== pinned.head || request.target !== pinned.target || request.branch !== pinned.branch) {
+      throw new Error("PR head, target or origin/main changed; rerun local CI")
+    }
+    if (mergeable === "MERGEABLE") return request
+    if (mergeable !== "UNKNOWN") {
+      throw new Error(`PR #${pr} must be open, non-draft, mergeable and target main in the same repository`)
+    }
+    if (retries === 12) throw new Error(`PR #${pr} mergeable UNKNOWN timed out after 12 retries at 5-second intervals`)
+    await sleep(5000, signal)
+  }
 }
 
 export type Status = "pending" | "success" | "failure" | "error"
