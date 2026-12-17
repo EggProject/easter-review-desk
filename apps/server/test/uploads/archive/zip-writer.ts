@@ -10,7 +10,7 @@ export interface ZipMember {
   readonly packed: Iterable<Uint8Array>
 }
 
-function* zipChunks(members: readonly ZipMember[]) {
+export function* zipChunks(members: readonly ZipMember[]) {
   const directory: Buffer[] = []
   let offset = 0
   for (const member of members) {

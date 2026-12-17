@@ -28,19 +28,28 @@ it.live("exercises every operation and checks ordered post-commit events on the 
     })
     const { decision, commentId, saveReview } = yield* reviewResponses(check, next, yield* batchUpload(folder, 1))
     const sample = yield* Effect.promise(cartSubmission)
-    const submitted = Schema.decodeUnknownSync(Submission)(yield* json(yield* check("POST", "/api/submissions", 200, "/api/submissions", sample)))
-    expect(yield* next).toStrictEqual({ kind: "submission", submission: submitted })
-    expect(rows(folder, "SELECT id FROM submission")).toStrictEqual([{ id: submitted.id }])
+    const submit = Effect.fnUntraced(function* (pageTitle: string) {
+      const response = yield* check("POST", "/api/submissions", 200, "/api/submissions", { ...sample, pageTitle })
+      const saved = Schema.decodeUnknownSync(Submission)(yield* json(response))
+      expect(saved.pageTitle).toBe(pageTitle)
+      expect(yield* next).toStrictEqual({ kind: "submission", submission: saved })
+      return saved
+    })
+    const target = yield* submit("Assignment target")
+    const submitted = yield* submit(sample.pageTitle)
+    expect(submitted.id).not.toBe(target.id)
+    expect(rows(folder, "SELECT id FROM submission ORDER BY id = ? DESC", target.id)).toStrictEqual([{ id: target.id }, { id: submitted.id }])
     const assignment = "/api/submissions/{submissionId}/assignment"
     yield* check("POST", "/api/submissions", 400, "/api/submissions", { ...sample, issueKey: "" })
     yield* check("PATCH", assignment, 404, "/api/submissions/missing/assignment", cartTargets)
     const assigned = Schema.decodeUnknownSync(Submission)(yield* json(yield* check(
-      "PATCH", assignment, 200, `/api/submissions/${submitted.id}/assignment`, cartTargets,
+      "PATCH", assignment, 200, `/api/submissions/${target.id}/assignment`, cartTargets,
     )))
-    expect(assigned).toStrictEqual({ ...submitted, ...cartTargets })
+    expect(assigned).toStrictEqual({ ...target, ...cartTargets })
     expect(yield* next).toStrictEqual({ kind: "submission", submission: assigned })
-    expect(rows(folder, "SELECT id, issue_key, session_id FROM submission")).toStrictEqual([
+    expect(rows(folder, "SELECT id, issue_key, session_id FROM submission ORDER BY id = ? DESC", target.id)).toStrictEqual([
       { id: assigned.id, issue_key: cartTargets.issueKey, session_id: cartTargets.sessionId },
+      { id: submitted.id, issue_key: null, session_id: null },
     ])
 
     const reviewId = yield* saveReview(form({ ...base, kind: "video", src: "clip.mp4" }, ["clip.mp4", new Blob(["clip"])]))

@@ -7,6 +7,7 @@ it.live.each([
   { flags: [], host: "127.0.0.1", port: 3000 },
   { flags: ["--host=desk.example", "--port=0"], host: "desk.example", port: 0 },
   { flags: ["--host", "192.0.2.1", "--port", "1"], host: "192.0.2.1", port: 1 },
+  { flags: ["--host=desk--preview.example"], host: "desk--preview.example", port: 3000 },
   { flags: ["--host=::1", "--port", "65535"], host: "::1", port: 65535 },
 ])("loads $host on port $port and resolves the folder", ({ flags, host, port }) =>
   Effect.gen(function* () {
@@ -17,6 +18,7 @@ it.live.each([
 
 it.live.each([
   { flag: "--port=-1" }, { flag: "--port=65536" }, { flag: "--port=1.5" }, { flag: "--port=abc" },
+  { flag: `--host=${"a".repeat(64)}.example` },
   { flag: "--host=" }, { flag: "--host=bad/host" },
 ])("reports a schema failure for $flag", ({ flag }) =>
   Effect.gen(function* () {

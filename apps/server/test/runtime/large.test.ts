@@ -1,13 +1,12 @@
 import { BunFileSystem } from "@effect/platform-bun"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
-import { crc32 } from "node:zlib"
 import { SnapshotResponse, UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, FileSystem, Schema, Stream } from "effect"
 import { base, json } from "../reviews/intake/requests.ts"
-import { writeZip } from "../uploads/archive/zip-writer.ts"
+import { zipChunks } from "../uploads/archive/zip-writer.ts"
 import { start } from "./process.ts"
 
 it.live("commits an unrestricted multipart ZIP through the production listener and serves the exact recording", () =>
@@ -21,15 +20,8 @@ it.live("commits an unrestricted multipart ZIP through the production listener a
     const blocks = function* () {
       for (let offset = 0; offset < size; offset += block.length) yield block
     }
-    const hash = createHash("sha256")
-    let checksum = 0
-    for (const bytes of blocks()) {
-      checksum = crc32(bytes, checksum)
-      hash.update(bytes)
-    }
-    const expectedHash = hash.digest("hex")
-    const archive = join(folder, "large.zip")
-    yield* writeZip(archive, [{ name: src, size, packedSize: size, checksum, method: 0, mode: 0o100644, packed: blocks() }])
+    const expectedHash = "87801f19f4766c646a3341e707483e4f1c64437e786f05162e3bffccea8e8455"
+    const archive = zipChunks([{ name: src, size, packedSize: size, checksum: 0x52ce0a40, method: 0, mode: 0o100644, packed: blocks() }])
     const summary = "Recording for review"
     const boundary = "review-desk-large-upload"
     const meta = JSON.stringify({ ...base, kind: "video", src, summary })
@@ -40,12 +32,12 @@ it.live("commits an unrestricted multipart ZIP through the production listener a
     const trailer = Buffer.from(`\r\n--${boundary}--\r\n`)
     const multipart = join(folder, "multipart")
     yield* Stream.run(
-      Stream.make(preamble).pipe(Stream.concat(fs.stream(archive, { chunkSize: 4_194_304 })), Stream.concat(Stream.make(trailer))),
+      Stream.make(preamble).pipe(Stream.concat(Stream.fromIterable(archive, { chunkSize: 1 })), Stream.concat(Stream.make(trailer))),
       fs.sink(multipart),
     )
     const body = Bun.file(multipart)
     const contentLength = String(body.size)
-    expect(body.size).toBe(preamble.byteLength + Bun.file(archive).size + trailer.byteLength)
+    expect(body.size).toBe(135_266_903)
     expect(body.size).toBeGreaterThan(134_217_728)
     const request = yield* Fiber.join(server)
     const response = yield* request("/api/reviews", {
