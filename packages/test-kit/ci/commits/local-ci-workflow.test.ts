@@ -1,9 +1,15 @@
 import { createHash } from "node:crypto"
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { discoverWorkflow, reviewedWorkflow, selectWorkflow, verifyWorkflow } from "../../../../_github/scripts/commits/local-ci-workflow.ts"
+import {
+  bounded, CheckFailed, Execution, Registry, treeManifest, VerificationFailed, Worker, type Job,
+} from "../../../../_github/scripts/commits/local-ci-execution.ts"
+import {
+  discoverWorkflow, executeWorkflow, reviewedWorkflow, selectWorkflow, verifyWorkflow,
+} from "../../../../_github/scripts/commits/local-ci-workflow.ts"
+import { readBrowserResults } from "../../../../_github/scripts/commits/local-ci-plan.ts"
 import { run, scripts, withProcessFixture } from "./process-fixture.ts"
 
 const bytes = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url))
@@ -81,4 +87,309 @@ it.effect("verifies the local-only head and rejects a mixed head in real bare Gi
   })
   expect(plan.status, plan.stderr).toBe(0)
   expect(plan.stdout).toBe("install false\n")
+}))
+
+const head = "a".repeat(40)
+const main = "c".repeat(40)
+const comparison = "d".repeat(40)
+const browser = (suite: string) => `@easter-review-desk-mcp/test-kit#browser:${suite}`
+const builds: Record<string, readonly string[]> = {
+  "@scope/web#build": ["@scope/contract#build"], "@scope/extension#build": [], "@scope/contract#build": [],
+  [browser("alpha")]: ["@scope/extension#build", "@scope/web#build"], [browser("ci-browser-smoke")]: ["@scope/extension#build"],
+}
+const matrix = { include: [
+  { id: 1, suites: "alpha ci-browser-smoke", prerequisites: "@scope/extension#build @scope/web#build" },
+  { id: 2, suites: "beta", prerequisites: "" },
+  { id: 3, suites: "bravo", prerequisites: "" },
+  { id: 4, suites: "bz", prerequisites: "" },
+] }
+
+interface Call {
+  readonly step: string
+  readonly cwd: string
+  readonly argv: readonly string[]
+  readonly home: string | undefined
+  readonly env: Readonly<Record<string, string>>
+}
+
+function deferred(): { readonly promise: Promise<void>; readonly resolve: () => void } {
+  const settled: { resolve?: () => void } = {}
+  const promise = new Promise<void>((settle) => { settled.resolve = settle })
+  return { promise, resolve: () => settled.resolve?.() }
+}
+
+async function until(condition: () => boolean): Promise<void> {
+  for (let tick = 0; !condition(); tick++) {
+    if (tick > 2_000) throw new Error("condition not reached")
+    await new Promise((settle) => setTimeout(settle, 1))
+  }
+}
+
+const rootDir = "/repo/packages/test-kit/browser"
+function reportFor(names: string[]) {
+  const specs = names.map((id) => ({
+    id, ok: true, file: id === "headed" ? "ci-browser-smoke/extension.SPEC.ts" : id + "/nested/cart.SPEC.ts",
+    title: id === "headed" ? "the headed MV3 worker captures the reference colours and returns the request ID" : "cart",
+    tests: [{ status: "expected", expectedStatus: "passed", results: [{ status: "passed", retry: 0, errors: [] }] }],
+  }))
+  return { config: { rootDir, projects: [{ testDir: rootDir, repeatEach: 1, retries: 0 }] }, errors: [],
+    stats: { startTime: new Date().toISOString(), expected: specs.length, unexpected: 0, skipped: 0, flaky: 0 }, suites: [{ specs: [], suites: [{ specs }] }] }
+}
+
+// Every process the workflow starts is answered here, so no Git, Bun, Turbo or Docker process runs.
+class FakeExecution extends Execution {
+  readonly calls: Call[] = []
+  readonly gates = new Map<string, ReturnType<typeof deferred>>()
+  empty = false
+  invalidImage = false
+  active = 0
+  peak = 0
+  failing: string | undefined
+
+  override async run(step: string, cwd: string, argv: readonly [string, ...string[]],
+    options: { readonly job?: Job; readonly env?: Readonly<Record<string, string>>; readonly cleanup?: boolean; readonly validation?: boolean } = {}) {
+    if (!options.cleanup) this.signal.throwIfAborted()
+    this.calls.push({ step, cwd, argv, home: options.job?.environment().HOME, env: options.env ?? {} })
+    const stdout = await this.answer(step, cwd, argv)
+    if (step.endsWith(" tests")) {
+      const file = options.env?.PLAYWRIGHT_JSON_OUTPUT_FILE
+      if (!file || !argv.includes("--reporter=list,json")) throw new Error("missing reporter")
+      const names = step === "headed-smoke tests" ? ["ci-browser-smoke", "headed"]
+        : matrix.include.find(({ id }) => step === `browser-${String(id)} tests`)?.suites.split(" ") ?? []
+      writeFileSync(join(cwd, file.slice(6)), JSON.stringify(reportFor(names)))
+    }
+    this.results.push({ step, cwd, args: argv, exitCode: 0, signal: null })
+    return stdout
+  }
+
+  private async answer(step: string, cwd: string, argv: readonly string[]): Promise<string> {
+    const [command, ...args] = argv
+    const text = args.join(" ")
+    if (command === "git" && args[0] === "clone") {
+      const target = args.at(-1) ?? ""
+      mkdirSync(join(target, "packages/test-kit"), { recursive: true })
+      writeFileSync(join(target, "package.json"), JSON.stringify({ workspaces: ["packages/test-kit"] }))
+      writeFileSync(join(target, "bun.lock"), "lock")
+      mkdirSync(join(target, "scripts/browser"), { recursive: true })
+      writeFileSync(join(target, "scripts/browser/index.ts"), "image inputs")
+    }
+    if (command === "git" && args[0] === "rev-parse") return `${head}\n${main}\n${"9".repeat(40)}\n`
+    if (command === "git" && args[0] === "status") return "## HEAD (no branch)\n"
+    if (command === "bun" && args[0] === "--version") return "1.4.5\n"
+    if (command === "node" && args[0] === "--version") return "v26.13.1\n"
+    if (command === "bun" && args[0] === "install") {
+      mkdirSync(join(cwd, "node_modules/tool"), { recursive: true })
+      writeFileSync(join(cwd, "node_modules/tool/index.js"), "tool")
+    }
+    if (text.includes("--plan")) return "install true\ncheck ci-affected\n"
+    if (text.includes("browser-plan.ts")) return JSON.stringify(this.empty ? { include: [] } : matrix)
+    if (text.includes("affected/select.ts")) return "check ci-affected\n"
+    if (command === "docker" && args[0] === "info") return "linux\n"
+    if (command === "docker" && args[0] === "image") return `sha256:${"7".repeat(64)} linux/${this.invalidImage ? "386" : process.arch === "arm64" ? "arm64" : "amd64"}\n`
+    if (command === "bun" && args[0] === "-e") return `sha256:${"7".repeat(64)}\n`
+    if (command === "mkdir") mkdirSync(join(cwd, args.at(-1) ?? ""), { recursive: true })
+    if (command === "bunx") return this.turbo(cwd, args)
+    if (step.endsWith(" tests")) {
+      const gate = deferred()
+      this.gates.set(step, gate)
+      this.active++
+      this.peak = Math.max(this.peak, this.active)
+      try {
+        await gate.promise
+      } finally {
+        this.active--
+      }
+      if (step === this.failing) throw new CheckFailed(`${step} exited 1`)
+      return "  ✓  1 ci-browser-smoke/extension.SPEC.ts:13:1 › the headed MV3 worker captures the reference colours and returns the request ID (1s)\n"
+    }
+    return ""
+  }
+
+  private turbo(cwd: string, args: readonly string[]): string {
+    const ids = args.slice(2).filter((arg) => !arg.startsWith("--"))
+    const node = (taskId: string) => ({ taskId, hash: "0123456789abcdef", directory: `apps/${taskId.split("/")[1]?.split("#")[0] ?? ""}`,
+      outputs: taskId.endsWith("#build") ? ["dist/**"] : [], dependencies: builds[taskId] ?? [] })
+    const closed = new Set<string>()
+    const visit = (id: string): void => {
+      if (closed.has(id)) return
+      closed.add(id)
+      for (const dependency of builds[id] ?? []) visit(dependency)
+    }
+    ids.forEach(visit)
+    if (args.includes("--dry=json")) return JSON.stringify({ turboVersion: "2.11.10", tasks: [...closed].map(node) })
+    for (const id of ids) {
+      mkdirSync(join(cwd, node(id).directory, "dist"), { recursive: true })
+      writeFileSync(join(cwd, node(id).directory, "dist/index.js"), id)
+    }
+    mkdirSync(join(cwd, ".turbo/runs"), { recursive: true })
+    writeFileSync(join(cwd, ".turbo/runs", `${String(this.calls.length)}.json`), JSON.stringify({ turboVersion: "2.11.10",
+      tasks: ids.map((id) => ({ ...node(id), execution: { exitCode: 0 }, cache: { status: "MISS" } })) }))
+    return ""
+  }
+}
+
+function workflow(root: string, signal = new AbortController().signal) {
+  mkdirSync(join(root, "evidence"))
+  const execution = new FakeExecution(join(root, "evidence"), signal)
+  const inputs = { head, target: "b".repeat(40), main, comparison, workflow: reviewedWorkflow }
+  const promise = executeWorkflow(execution, new Worker(join(root, "worker")), join(root, "history.bundle"), inputs)
+  promise.catch(() => undefined)
+  return { execution, promise }
+}
+
+const tests = (execution: FakeExecution) => execution.calls.filter(({ step }) => step.endsWith(" tests")).map(({ step }) => step)
+
+it.effect("runs two browser groups at once, refills a freed slot and keeps the smoke for after the matrix", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  await until(() => execution.active === 2)
+  expect(tests(execution).toSorted()).toEqual(["browser-1 tests", "browser-2 tests"])
+  execution.gates.get("browser-2 tests")?.resolve()
+  await until(() => tests(execution).length === 3)
+  expect(tests(execution)[2]).toBe("browser-3 tests")
+  execution.gates.get("browser-1 tests")?.resolve()
+  await until(() => tests(execution).length === 4)
+  expect(execution.active).toBe(2)
+  execution.gates.get("browser-3 tests")?.resolve()
+  execution.gates.get("browser-4 tests")?.resolve()
+  await until(() => execution.gates.has("headed-smoke tests"))
+  expect(execution.active).toBe(1)
+  execution.gates.get("headed-smoke tests")?.resolve()
+  const result = await promise
+  expect(execution.peak).toBe(2)
+  expect(result.groups.map(({ id }) => id)).toEqual([1, 2, 3, 4])
+  const homes = new Set(execution.calls.filter(({ step }) => step.endsWith(" tests")).map(({ home }) => home))
+  expect(homes.size).toBe(5)
+  expect(result.artifacts.install).toEqual({ produced: 1, materialized: 6, rejected: 0, bypassed: 0 })
+  expect(result.artifacts.build).toEqual({ produced: 3, materialized: 1, rejected: 0, bypassed: 0 })
+  const builds = execution.calls.filter(({ step }) => step.endsWith(" prerequisites")).map(({ step, argv }) => [step, ...argv.slice(3)])
+  expect(builds).toEqual([["browser-1 prerequisites", "@scope/contract#build", "@scope/extension#build", "@scope/web#build",
+    "--only", "--cache=local:w", "--summarize"]])
+  expect(existsSync(join(root, "worker/headed-smoke/apps/extension/dist/index.js"))).toBe(true)
+  expect(existsSync(join(root, "worker/headed-smoke/apps/web/dist"))).toBe(false)
+  expect(execution.calls.find(({ step }) => step === "root checks")?.argv.at(-1)).toBe("ci-affected")
+}))
+
+it.effect("drains every group after a failure and keeps the failing verdict", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  execution.failing = "browser-1 tests"
+  await until(() => execution.active === 2)
+  for (const step of ["browser-1 tests", "browser-2 tests"]) execution.gates.get(step)?.resolve()
+  await until(() => execution.gates.has("browser-3 tests") && execution.gates.has("browser-4 tests"))
+  for (const step of ["browser-3 tests", "browser-4 tests"]) execution.gates.get(step)?.resolve()
+  await until(() => execution.gates.has("headed-smoke tests"))
+  execution.gates.get("headed-smoke tests")?.resolve()
+  await expect(promise).rejects.toThrow("browser-1 tests exited 1")
+  expect(execution.calls.map(({ step }) => step)).toContain("browser-1 list failure artifacts")
+  expect(tests(execution)).toHaveLength(5)
+}))
+
+it.effect("starts no queued group or smoke after cancellation", () => withProcessFixture(async (root) => {
+  const controller = new AbortController()
+  const { execution, promise } = workflow(root, controller.signal)
+  await until(() => execution.active === 2)
+  controller.abort(new Error("local CI interrupted"))
+  for (const gate of execution.gates.values()) gate.resolve()
+  await expect(promise).rejects.toThrow("local CI interrupted")
+  expect(tests(execution).toSorted()).toEqual(["browser-1 tests", "browser-2 tests"])
+}))
+
+it.effect("builds the browser image once and hands every browser job the verified ID", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  for (;;) {
+    await until(() => execution.active > 0 || execution.gates.has("headed-smoke tests"))
+    for (const gate of execution.gates.values()) gate.resolve()
+    if (execution.gates.has("headed-smoke tests")) break
+  }
+  const result = await promise
+  expect(result.artifacts.image.produced).toBe(1)
+  expect(result.observed).toEqual(["alpha", "beta", "bravo", "bz", "ci-browser-smoke"])
+  expect(execution.calls.filter(({ argv }) => argv[1] === "-e")).toHaveLength(1)
+  for (const call of execution.calls.filter(({ step }) => step.endsWith(" tests"))) {
+    expect(call.env.REVIEW_DESK_BROWSER_IMAGE_ID).toBe(`sha256:${"7".repeat(64)}`)
+  }
+}))
+
+it.effect("produces once per key, reuses a verified entry and reproduces a corrupt one with its dependents", () => Effect.promise(async () => {
+  const registry = new Registry()
+  let productions = 0
+  const produce = () => Promise.resolve(`value ${String(++productions)}`)
+  const [first, second] = await Promise.all([
+    registry.use("install", { lock: 1 }, produce, (value) => Promise.resolve(value)),
+    registry.use("install", { lock: 1 }, produce, (value) => Promise.resolve(value)),
+  ])
+  expect([first, second, productions]).toEqual(["value 1", "value 1", 1])
+  const parent = registry.key("install", { lock: 1 })
+  await registry.use("build", { task: "web" }, produce, (value) => Promise.resolve(value), [parent])
+  expect(await registry.use("install", { lock: 2 }, produce, (value) => Promise.resolve(value))).toBe("value 3")
+  let corrupt = true
+  const consumed = await registry.use("install", { lock: 1 }, produce, (value) => {
+    if (corrupt) {
+      corrupt = false
+      return Promise.reject(new VerificationFailed("copy differs"))
+    }
+    return Promise.resolve(value)
+  })
+  expect(consumed).toBe("value 4")
+  expect(registry.has("build", { task: "web" })).toBe(false)
+  expect(registry.counts.install).toEqual({ produced: 3, materialized: 0, rejected: 1, bypassed: 0 })
+  await expect(registry.use("install", { lock: 3 }, produce, () => Promise.reject(new VerificationFailed("fresh copy differs"))))
+    .rejects.toThrow("fresh copy differs")
+  expect(await registry.use("image", undefined, produce, (value) => Promise.resolve(value))).toBe("value 6")
+  expect(registry.counts.image.bypassed).toBe(1)
+}))
+
+it.effect("records content in the manifest and rejects a link that leaves the tree", () => withProcessFixture((root) => {
+  mkdirSync(join(root, "out/dist"), { recursive: true })
+  writeFileSync(join(root, "out/dist/a.js"), "a")
+  const before = treeManifest(root, ["out/dist"], true)
+  writeFileSync(join(root, "out/dist/a.js"), "b")
+  expect(treeManifest(root, ["out/dist"], true).digest).not.toBe(before.digest)
+  symlinkSync("../../../outside", join(root, "out/dist/escape"))
+  expect(() => treeManifest(join(root, "out"), ["dist"], true)).toThrow("unsafe link")
+}))
+
+it.effect("bounds the pool and reports cancellation of queued work", () => Effect.promise(async () => {
+  const controller = new AbortController()
+  const started: number[] = []
+  const failures = await bounded([1, 2, 3, 4], 2, controller.signal, async (item) => {
+    started.push(item)
+    if (item === 2) controller.abort(new Error("stop"))
+    await Promise.resolve()
+  })
+  expect(started).toEqual([1, 2])
+  expect(failures).toHaveLength(1)
+}))
+
+it.effect("rejects incomplete, extra, repeated and unsuccessful Playwright evidence", () => Effect.sync(() => {
+  const planned = ["alpha", "beta"]
+  const report = reportFor(planned)
+  expect(readBrowserResults(report, planned, false)).toEqual(planned)
+  expect(() => readBrowserResults(report, planned, false, Date.parse(report.stats.startTime) + 1)).toThrow()
+  for (const invalid of [null, {}, reportFor(["alpha"]), reportFor([...planned, "extra"]), reportFor([...planned, "alpha"]),
+    { ...report, errors: [{}] }, { ...report, suites: [null] }]) {
+    expect(() => readBrowserResults(invalid, planned, false)).toThrow()
+  }
+  expect(() => readBrowserResults(reportFor(["ci-browser-smoke"]), ["ci-browser-smoke"], true)).toThrow()
+  const results = report.suites[0]?.suites[0]?.specs[0]?.tests[0]?.results
+  if (!results) throw new Error("missing fixture")
+  for (const status of ["skipped", "failed", "timedOut", "interrupted"]) {
+    results.splice(0, 1, { status, retry: 0, errors: [] })
+    expect(() => readBrowserResults(report, planned, false)).toThrow()
+  }
+  results.length = 0
+  expect(() => readBrowserResults(report, planned, false)).toThrow()
+}))
+
+it.effect("does not prepare an image without browser groups", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  execution.empty = true
+  expect((await promise).artifacts.image.produced).toBe(0)
+  expect(tests(execution)).toEqual([])
+}))
+
+it.effect("rejects an incompatible image before launching any suite", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  execution.invalidImage = true
+  await expect(promise).rejects.toThrow("platform differs")
+  expect(tests(execution)).toEqual([])
 }))

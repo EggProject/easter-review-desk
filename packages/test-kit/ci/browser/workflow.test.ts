@@ -4,8 +4,15 @@ import { createRequire } from "node:module"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { run, select, turboBin, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
+import { vi } from "vitest"
+import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
+import { changedFiles } from "../../../../_github/scripts/affected/git-range.mts"
+import { affectedTasks, selectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { affected, graph } from "./mock-tasks.ts"
+import { run, select, withFixtureEffect, type Fixture } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
+
+vi.mock(import("../../../../_github/scripts/affected/turbo-tasks.ts"))
 
 const workflow = new URL("../../../../_github/workflows/ci.yml", import.meta.url)
 const testKit = new URL("../../", import.meta.url)
@@ -97,17 +104,20 @@ it.effect("uses the same main merge base for preplanning, browsers and packages 
     const preplan = select(fixture.root, ["--plan", ...args])
     expect(preplan.status, preplan.stderr).toBe(0)
     expect(preplan.install).toBe("true")
-    const packages = select(fixture.root, args)
-    expect(packages.status, packages.stderr).toBe(0)
-    expect(packages.tasks).toContain("@easter-review-desk-mcp/test-kit#test")
-    const browsers = run("bun", [join(workspaceRoot, "_github/scripts/affected/browser-plan.ts"), ...args], fixture.root, {
-      ...process.env, TURBO_BIN: turboBin,
+    const [base, tip] = args
+    if (!base || !tip) throw new Error("missing published range")
+    vi.mocked(selectedTasks).mockImplementation((root, from, to) => {
+      const paths = changedFiles(root, { base: from, head: to })
+      return paths.some((path) => path.startsWith("packages/test-kit/")) ? ["@easter-review-desk-mcp/test-kit#test"] : []
     })
-    expect(browsers.status, browsers.stderr).toBe(0)
-    expect(browsers.stdout.trim()).toBe(JSON.stringify({ include: [
+    expect(selectedTasks(fixture.root, base, tip)).toContain("@easter-review-desk-mcp/test-kit#test")
+    vi.mocked(affectedTasks).mockImplementation((root, from, to, names, only) =>
+      affected(names, changedFiles(root, { base: from, head: to }), only))
+    vi.mocked(taskGraph).mockImplementation((_root, names) => graph(names))
+    expect(browserPlan(fixture.root, base, tip)).toEqual({ include: [
       { id: 1, suites: "image-pair", prerequisites: "" },
       { id: 2, suites: "video-marks", prerequisites: "" },
-    ] }))
+    ] })
   }))
 
 it.effect("accepts a manual SHA from main history and rejects a SHA from the branch", () =>

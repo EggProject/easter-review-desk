@@ -4,7 +4,7 @@ import { validateRange } from "./git-range.mts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
 const taskPrefix = "@easter-review-desk-mcp/test-kit#browser:"
-const maxGroups = 16
+const maxGroups = 4
 
 interface BrowserGroup {
   readonly id: number
@@ -24,12 +24,36 @@ export function browserPlan(root: string, base: string, head: string): { include
     throw new Error("turbo.json has invalid browser task names")
   }
   // Build prerequisites may have wider inputs than the browser tests that consume their output.
-  const affected = new Set(affectedTasks(root, base, head, names, true).map(({ taskId }) => taskId))
-  if (affected.size === 0) return { include: [] }
+  const ids = affectedTasks(root, base, head, names, true).map(({ taskId }) => taskId).sort()
+  if (ids.length === 0) return { include: [] }
+  if (new Set(ids).size !== ids.length || ids.some((id) => !names.includes(id))) {
+    throw new Error("duplicate or foreign affected browser task")
+  }
 
-  const selected = taskGraph(root, [...affected])
-    .filter(({ taskId }) => affected.has(taskId))
-    .sort((left, right) => left.taskId.localeCompare(right.taskId))
+  const graph = taskGraph(root, ids)
+  const nodes = new Map(graph.map((task) => [task.taskId, task]))
+  if (nodes.size !== graph.length) throw new Error("duplicate browser graph node")
+  const visiting = new Set<string>()
+  const visited = new Set<string>()
+  function visit(id: string) {
+    const node = nodes.get(id)
+    if (!node) throw new Error(`missing browser graph node: ${id}`)
+    if (visiting.has(id)) throw new Error(`cyclic browser prerequisite: ${id}`)
+    if (!visited.has(id)) {
+      visiting.add(id)
+      for (const dependency of node.dependencies) {
+        if (!/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+#build$/.test(dependency)) {
+          throw new Error(`invalid browser prerequisite: ${dependency}`)
+        }
+        visit(dependency)
+      }
+      visiting.delete(id)
+      visited.add(id)
+    }
+    return node
+  }
+  const selected = ids.map(visit)
+  if (visited.size !== nodes.size) throw new Error("foreign browser graph node")
   const count = Math.min(maxGroups, selected.length)
   return {
     include: Array.from({ length: count }, (_, id) => {

@@ -78,6 +78,7 @@
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/turbo.json",
         "$TURBO_ROOT$/_github/scripts/affected/**",
+        "$TURBO_ROOT$/_github/scripts/commits/**",
         "$TURBO_ROOT$/bun.lock"
       ]
     },

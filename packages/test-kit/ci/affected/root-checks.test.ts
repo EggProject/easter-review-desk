@@ -56,5 +56,7 @@ it.effect("needs dependencies only when some work can be selected", () =>
       true,
     )
     expect(needsDependencies(["docs/prototype/src/index.html"], [], workspaces, rootInputs)).toBe(false)
+    expect(needsDependencies(["policy.txt"], [], workspaces, ["policy.txt"])).toBe(true)
+    expect(needsDependencies(["elsewhere.txt"], [], workspaces, ["policy.txt"])).toBe(false)
     expect(needsDependencies(["README.md"], ["quality"], workspaces, rootInputs)).toBe(true)
   }))

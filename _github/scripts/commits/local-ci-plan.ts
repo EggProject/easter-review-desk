@@ -1,8 +1,9 @@
 import { isObject } from "effect/Predicate"
 import { isRootCheckId, type RootCheckId } from "../affected/root-checks.ts"
 
-const taskId = /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
+const taskId = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
 const suiteName = /^[a-z0-9][a-z0-9-]*$/u
+export const maxBrowserGroups = 4
 
 export interface Plan {
   readonly install: boolean
@@ -15,12 +16,43 @@ export interface BrowserGroup {
   readonly prerequisites: readonly string[]
 }
 
+export interface TurboTask {
+  readonly taskId: string
+  readonly hash: string
+  readonly directory: string
+  readonly outputs: readonly string[]
+  readonly dependencies: readonly string[]
+}
+
+export interface ExecutedTask extends TurboTask {
+  readonly exitCode: number
+  readonly cache: string
+}
+
+export interface TurboGraph {
+  readonly turboVersion: string
+  readonly tasks: readonly TurboTask[]
+}
+
+export interface TurboSummary {
+  readonly turboVersion: string
+  readonly tasks: readonly ExecutedTask[]
+}
+
 function unique(values: readonly unknown[]): boolean {
   return new Set(values).size === values.length
 }
 
 function lines(output: string): string[] {
   return output.trimEnd() === "" ? [] : output.trimEnd().split("\n")
+}
+
+export function isTaskId(value: unknown): value is string {
+  return typeof value === "string" && taskId.test(value)
+}
+
+export function taskKind(id: string): string {
+  return id.slice(id.indexOf("#") + 1)
 }
 
 export function readPlan(output: string): Plan {
@@ -36,7 +68,7 @@ export function readPlan(output: string): Plan {
 export function readTasks(output: string, checks: readonly RootCheckId[]): readonly string[] {
   const entries = lines(output)
   const tasks = entries.filter((entry) => entry.startsWith("task ")).map((entry) => entry.slice(5))
-  if (!unique(tasks) || !tasks.every((id) => taskId.test(id)) ||
+  if (!unique(tasks) || !tasks.every(isTaskId) ||
       JSON.stringify(entries) !== JSON.stringify([
         ...tasks.map((id) => `task ${id}`), ...checks.map((id) => `check ${id}`),
       ])) {
@@ -47,8 +79,8 @@ export function readTasks(output: string, checks: readonly RootCheckId[]): reado
 
 export function readBrowserMatrix(output: string): readonly BrowserGroup[] {
   const matrix: unknown = JSON.parse(output)
-  if (!isObject(matrix) || !("include" in matrix) ||
-      Object.keys(matrix).length !== 1 || !Array.isArray(matrix.include) || matrix.include.length > 16) {
+  if (!isObject(matrix) || !("include" in matrix) || Object.keys(matrix).length !== 1 ||
+      !Array.isArray(matrix.include) || matrix.include.length > maxBrowserGroups) {
     throw new Error("invalid browser matrix")
   }
   const groups = matrix.include.map((entry: unknown, index: number): BrowserGroup => {
@@ -61,11 +93,150 @@ export function readBrowserMatrix(output: string): readonly BrowserGroup[] {
     const suites = entry.suites.split(" ")
     const prerequisites = entry.prerequisites === "" ? [] : entry.prerequisites.split(" ")
     if (!suites.every((suite) => suiteName.test(suite)) ||
-        !prerequisites.every((task) => taskId.test(task)) || !unique(prerequisites)) {
+        !prerequisites.every((id) => isTaskId(id) && taskKind(id) === "build") ||
+        JSON.stringify(prerequisites) !== JSON.stringify([...new Set(prerequisites)].sort())) {
       throw new Error("invalid browser suite or prerequisite")
     }
     return { id: index + 1, suites, prerequisites }
   })
-  if (!unique(groups.flatMap(({ suites }) => suites))) throw new Error("duplicate browser suite")
+  const all = groups.flatMap(({ suites }) => suites)
+  if (!unique(all)) throw new Error("duplicate browser suite")
+  // The planner deals sorted suites round robin, so reading the groups back the same way must give the sorted list.
+  const dealt = all.map((_, index) => groups[index % groups.length]?.suites[Math.floor(index / groups.length)])
+  if (groups.length !== Math.min(maxBrowserGroups, all.length) || JSON.stringify(dealt) !== JSON.stringify([...all].sort()) ||
+      groups.some(({ suites }, index) => suites.length !== Math.ceil((all.length - index) / groups.length))) {
+    throw new Error("unbalanced browser groups")
+  }
   return groups
+}
+
+function strings(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string")
+}
+
+function readTask(value: unknown): TurboTask {
+  if (!isObject(value) || !("taskId" in value) || !isTaskId(value.taskId) ||
+      !("hash" in value) || typeof value.hash !== "string" || !/^[0-9a-f]{16,}$/u.test(value.hash) ||
+      !("directory" in value) || typeof value.directory !== "string" ||
+      !("outputs" in value) || !(value.outputs === null || strings(value.outputs)) ||
+      !("dependencies" in value) || !strings(value.dependencies) || !value.dependencies.every(isTaskId)) {
+    throw new Error("invalid Turbo task entry")
+  }
+  return { taskId: value.taskId, hash: value.hash, directory: value.directory,
+    outputs: value.outputs ?? [], dependencies: value.dependencies }
+}
+
+function readTurbo(output: string): { readonly turboVersion: string; readonly entries: readonly unknown[] } {
+  const parsed: unknown = JSON.parse(output)
+  if (!isObject(parsed) || !("turboVersion" in parsed) || typeof parsed.turboVersion !== "string" ||
+      !("tasks" in parsed) || !Array.isArray(parsed.tasks)) {
+    throw new Error("invalid Turbo run output")
+  }
+  return { turboVersion: parsed.turboVersion, entries: parsed.tasks }
+}
+
+function exactly(tasks: readonly TurboTask[], expected: readonly string[], what: string): void {
+  const ids = tasks.map(({ taskId }) => taskId)
+  if (!unique(ids) || JSON.stringify([...ids].sort()) !== JSON.stringify([...expected].sort())) {
+    throw new Error(`${what} differs from the plan: expected ${[...expected].sort().join(" ") || "none"}, got ${[...ids].sort().join(" ") || "none"}`)
+  }
+}
+
+export function readGraph(output: string, requested: readonly string[]): TurboGraph {
+  const { turboVersion, entries } = readTurbo(output)
+  const tasks = entries.map(readTask)
+  const ids = new Set(tasks.map(({ taskId }) => taskId))
+  if (!unique(tasks.map(({ taskId }) => taskId)) || !requested.every((id) => ids.has(id)) ||
+      !tasks.every(({ dependencies }) => dependencies.every((id) => ids.has(id)))) {
+    throw new Error("Turbo task graph is not closed over the requested tasks")
+  }
+  const remaining = new Set(ids)
+  function visit(id: string) {
+    if (!remaining.has(id)) return
+    if (visiting.has(id)) throw new Error("cyclic Turbo task graph")
+    visiting.add(id)
+    for (const dep of tasks.find((task) => task.taskId === id)?.dependencies ?? []) {
+      if (taskKind(dep) !== "build") throw new Error("invalid Turbo prerequisite")
+      visit(dep)
+    }
+    remaining.delete(id)
+    visiting.delete(id)
+  }
+  const visiting = new Set<string>()
+  requested.forEach(visit)
+  if (remaining.size) throw new Error("foreign Turbo task")
+  return { turboVersion, tasks }
+}
+
+export function readSummary(output: string, expected: readonly string[]): TurboSummary {
+  const { turboVersion, entries } = readTurbo(output)
+  const tasks = entries.map((entry): ExecutedTask => {
+    const task = readTask(entry)
+    if (!isObject(entry) || !("execution" in entry) || !isObject(entry.execution) ||
+        !("exitCode" in entry.execution) || typeof entry.execution.exitCode !== "number" ||
+        !("cache" in entry) || !isObject(entry.cache) || !("status" in entry.cache) || typeof entry.cache.status !== "string") {
+      throw new Error(`Turbo summary has no execution result for ${task.taskId}`)
+    }
+    return { ...task, exitCode: entry.execution.exitCode, cache: entry.cache.status }
+  })
+  exactly(tasks, expected, "Turbo executed task set")
+  const unverified = tasks.find(({ exitCode, cache }) => exitCode !== 0 || cache !== "MISS")
+  if (unverified) {
+    throw new Error(`Turbo did not execute ${unverified.taskId} successfully (exit ${unverified.exitCode}, cache ${unverified.cache})`)
+  }
+  return { turboVersion, tasks }
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return isObject(value) && !Array.isArray(value)
+}
+
+export function readBrowserResults(report: unknown, planned: readonly string[], headed: boolean, started = 0): string[] {
+  const root = "/repo/packages/test-kit/browser"
+  if (!record(report) || !record(report.config) || report.config.rootDir !== root ||
+      !Array.isArray(report.config.projects) || report.config.projects.length !== 1 ||
+      !Array.isArray(report.errors) || report.errors.length || !record(report.stats) ||
+      typeof report.stats.startTime !== "string" || !(Date.parse(report.stats.startTime) >= started) ||
+      report.stats.skipped !== 0 || report.stats.flaky !== 0 || report.stats.unexpected !== 0) {
+    throw new Error("invalid Playwright report or unsuccessful run")
+  }
+  const project: unknown = report.config.projects[0]
+  if (!record(project) || project.testDir !== root || project.repeatEach !== 1 || project.retries !== 0) {
+    throw new Error("invalid Playwright project")
+  }
+  const ids = new Set<string>()
+  const observed = new Set<string>()
+  let capture = false
+  function visit(suites: unknown): void {
+    if (!Array.isArray(suites)) throw new Error("invalid Playwright suites")
+    for (const suite of suites) {
+      if (!record(suite) || !Array.isArray(suite.specs)) throw new Error("invalid Playwright suite")
+      if (suite.suites !== undefined) visit(suite.suites)
+      for (const spec of suite.specs) {
+        if (!record(spec) || typeof spec.id !== "string" || !spec.id || ids.has(spec.id) ||
+            typeof spec.file !== "string" || !spec.file.endsWith(".ts") || spec.file.includes("\\") ||
+            typeof spec.title !== "string" || !spec.title || spec.ok !== true ||
+            !Array.isArray(spec.tests) || spec.tests.length !== 1) throw new Error("invalid or duplicate Playwright spec")
+        const parts = spec.file.split("/")
+        const owner = parts[0]
+        if (!owner || parts.length < 2 || !planned.includes(owner) ||
+            parts.some((part) => !part || part === "." || part === "..")) throw new Error("foreign Playwright file")
+        const test: unknown = spec.tests[0]
+        if (!record(test) || test.expectedStatus !== "passed" || test.status !== "expected" ||
+            !Array.isArray(test.results) || test.results.length !== 1) throw new Error("invalid Playwright test")
+        const result: unknown = test.results[0]
+        if (!record(result) || result.status !== "passed" || result.retry !== 0 || result.error !== undefined ||
+            !Array.isArray(result.errors) || result.errors.length) throw new Error("missing passing Playwright result")
+        if (spec.file === "ci-browser-smoke/extension.SPEC.ts" &&
+            spec.title === "the headed MV3 worker captures the reference colours and returns the request ID") capture = true
+        ids.add(spec.id)
+        observed.add(owner)
+      }
+    }
+  }
+  visit(report.suites)
+  if (report.stats.expected !== ids.size || capture !== headed || observed.size !== planned.length) {
+    throw new Error("Playwright execution differs from the plan")
+  }
+  return [...observed].sort()
 }

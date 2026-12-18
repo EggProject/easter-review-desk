@@ -1,7 +1,11 @@
 import { spawn } from "node:child_process"
-import { appendFileSync, existsSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import {
+  appendFileSync, constants, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync,
+  renameSync, rmSync, symlinkSync, writeFileSync,
+} from "node:fs"
 import { homedir } from "node:os"
-import { join } from "node:path"
+import { dirname, isAbsolute, join, relative as relativePath, resolve, sep } from "node:path"
 import { stripVTControlCharacters } from "node:util"
 
 export interface StepResult {
@@ -24,7 +28,7 @@ export class Execution {
     .sort((left, right) => right.length - left.length)
 
   readonly folder: string
-  private readonly signal: AbortSignal
+  readonly signal: AbortSignal
 
   constructor(folder: string, signal: AbortSignal) {
     this.folder = folder
@@ -51,7 +55,7 @@ export class Execution {
 
   async run(
     step: string, cwd: string, argv: readonly [string, ...string[]],
-    options: { readonly worker?: Worker; readonly env?: Readonly<Record<string, string>>;
+    options: { readonly job?: Job; readonly env?: Readonly<Record<string, string>>;
       readonly cleanup?: boolean; readonly validation?: boolean } = {},
   ): Promise<string> {
     if (!options.cleanup) this.signal.throwIfAborted()
@@ -63,7 +67,7 @@ export class Execution {
       stdout: string; stderr: string; exitCode: number | null; signal: NodeJS.Signals | null; error?: Error
     }>((resolve) => {
       const child = spawn(command, args, {
-        cwd, env: options.worker?.environment(options.env) ?? { ...process.env, CI: "true" },
+        cwd, env: options.job?.environment(options.env) ?? { ...process.env, CI: "true" },
         stdio: ["ignore", "pipe", "pipe"],
         signal: options.cleanup ? undefined : this.signal,
       })
@@ -77,7 +81,7 @@ export class Execution {
     })
     this.results.push({ step, cwd, args: argv, exitCode: result.exitCode, signal: result.signal })
     this.log(`${result.stdout}${result.stderr}\n${step}: exit ${result.exitCode ?? result.signal ?? "unavailable"}\n`)
-    if (result.error || result.exitCode === null || (options.worker && [126, 127, 130, 143].includes(result.exitCode))) {
+    if (result.error || result.exitCode === null || (options.job && [126, 127, 130, 143].includes(result.exitCode))) {
       throw new Error(`${step} could not run: ${result.error?.message ?? result.signal ?? result.stderr.trim()}`)
     }
     if (result.exitCode !== 0) {
@@ -96,15 +100,21 @@ export class Execution {
   }
 }
 
-export class Worker {
-  private readonly docker: string
-  readonly folder: string
+export class VerificationFailed extends Error {}
 
-  constructor(folder: string) {
-    this.folder = folder
-    this.docker = join(folder, "docker")
+export class Job {
+  readonly name: string
+  readonly checkout: string
+  readonly state: string
+  readonly docker: string
+
+  constructor(name: string, checkout: string, state: string) {
+    this.name = name
+    this.checkout = checkout
+    this.state = state
+    this.docker = join(state, "docker")
     for (const directory of ["home", "home/.config", "gh", "docker", "tmp"]) {
-      mkdirSync(join(folder, directory), { recursive: true, mode: 0o700 })
+      mkdirSync(join(state, directory), { recursive: true, mode: 0o700 })
     }
     // An explicit anonymous entry prevents Docker from auto-selecting a native credential store.
     writeFileSync(join(this.docker, "config.json"), '{"auths":{"https://index.docker.io/v1/":{}}}\n', { mode: 0o600 })
@@ -114,29 +124,240 @@ export class Worker {
     return {
       ...extra,
       PATH: process.env.PATH, CI: "true",
-      HOME: join(this.folder, "home"), XDG_CONFIG_HOME: join(this.folder, "home/.config"),
-      GH_CONFIG_DIR: join(this.folder, "gh"), TMPDIR: join(this.folder, "tmp"),
+      HOME: join(this.state, "home"), XDG_CONFIG_HOME: join(this.state, "home/.config"),
+      GH_CONFIG_DIR: join(this.state, "gh"), TMPDIR: join(this.state, "tmp"),
       DOCKER_CONFIG: this.docker,
-      BUN_INSTALL_CACHE_DIR: join(this.folder, "bun"), TURBO_CACHE_DIR: join(this.folder, "turbo"),
-      npm_config_cache: join(this.folder, "npm"), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
+      BUN_INSTALL_CACHE_DIR: join(this.state, "bun"), TURBO_CACHE_DIR: join(this.state, "turbo"),
+      npm_config_cache: join(this.state, "npm"), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
+    }
+  }
+}
+
+export class Worker {
+  readonly folder: string
+  private readonly jobs = new Map<string, Job>()
+  private endpoint: Promise<Record<string, string>> | undefined
+
+  constructor(folder: string) {
+    this.folder = folder
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+  }
+
+  job(name: string): Job {
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(name) || this.jobs.has(name)) throw new Error(`invalid or repeated job: ${name}`)
+    const job = new Job(name, join(this.folder, name), join(this.folder, ".jobs", name))
+    this.jobs.set(name, job)
+    return job
+  }
+
+  async requireDocker(execution: Execution, job: Job): Promise<Record<string, string>> {
+    const buildx = join(homedir(), ".docker/cli-plugins/docker-buildx")
+    if (existsSync(buildx) && !existsSync(join(job.docker, "cli-plugins"))) {
+      mkdirSync(join(job.docker, "cli-plugins"), { mode: 0o700 })
+      symlinkSync(buildx, join(job.docker, "cli-plugins/docker-buildx"))
+    }
+    this.endpoint ??= (async () => {
+      const desktopSocket = join(homedir(), ".docker/run/docker.sock")
+      const env: Record<string, string> = {}
+      if (process.platform === "darwin" && existsSync(desktopSocket)) env.DOCKER_HOST = `unix://${desktopSocket}`
+      const platform = await execution.run("inspect validation Docker", this.folder,
+        ["docker", "info", "--format", "{{.OSType}}"], { job, env })
+      if (platform.trim() !== "linux") throw new Error("required Docker checks need a Linux Docker engine")
+      return env
+    })()
+    return this.endpoint
+  }
+}
+
+export type ArtifactKind = "checkout" | "install" | "image" | "build"
+
+export interface ArtifactCounts {
+  produced: number
+  materialized: number
+  rejected: number
+  bypassed: number
+}
+
+interface Entry {
+  readonly promise: Promise<unknown>
+  readonly parents: readonly string[]
+}
+
+export interface Claim<T> {
+  readonly key: string
+  readonly resolve: (value: T) => void
+  readonly reject: (error: unknown) => void
+}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical)
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left < right ? -1 : 1)
+      .map(([name, item]) => [name, canonical(item)]))
+  }
+  return value
+}
+
+export function digest(value: unknown): string {
+  return createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(canonical(value))).digest("hex")
+}
+
+// Run-scoped: entries live only as long as one controller run, so nothing outlives the inputs it was verified against.
+export class Registry {
+  readonly counts: Record<ArtifactKind, ArtifactCounts> = {
+    checkout: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
+    install: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
+    image: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
+    build: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
+  }
+  private readonly entries = new Map<string, Entry>()
+
+  key(kind: ArtifactKind, identity: unknown): string {
+    return `${kind}-${digest({ kind, identity })}`
+  }
+
+  has(kind: ArtifactKind, identity: unknown): boolean {
+    return this.entries.has(this.key(kind, identity))
+  }
+
+  claim<T>(kind: ArtifactKind, identity: unknown, parents: readonly string[] = []): Claim<T> {
+    const key = this.key(kind, identity)
+    if (this.entries.has(key)) throw new Error(`artifact ${key} already has a producer`)
+    let settle: Pick<Claim<T>, "resolve" | "reject"> | undefined
+    const promise = new Promise<T>((resolve, reject) => { settle = { resolve, reject } })
+    promise.catch(() => undefined)
+    const entry = { promise, parents }
+    this.entries.set(key, entry)
+    return {
+      key,
+      resolve: (value) => {
+        this.counts[kind].produced++
+        settle?.resolve(value)
+      },
+      reject: (error) => {
+        if (this.entries.get(key) === entry) this.entries.delete(key)
+        settle?.reject(error)
+      },
     }
   }
 
-  async requireDocker(execution: Execution): Promise<Record<string, string>> {
-    const desktopSocket = join(homedir(), ".docker/run/docker.sock")
-    const env: Record<string, string> = {}
-    if (process.platform === "darwin" && existsSync(desktopSocket)) env.DOCKER_HOST = `unix://${desktopSocket}`
-    const buildx = join(homedir(), ".docker/cli-plugins/docker-buildx")
-    if (existsSync(buildx)) {
-      const plugins = join(this.docker, "cli-plugins")
-      mkdirSync(plugins, { mode: 0o700 })
-      symlinkSync(buildx, join(plugins, "docker-buildx"))
-    }
-    const platform = await execution.run("inspect validation Docker", this.folder,
-      ["docker", "info", "--format", "{{.OSType}}"], { worker: this, env })
-    if (platform.trim() !== "linux") throw new Error("required Docker checks need a Linux Docker engine")
-    return env
+  async get<T>(kind: ArtifactKind, identity: unknown): Promise<T> {
+    const entry = this.entries.get(this.key(kind, identity))
+    if (entry === undefined) throw new Error(`no ${kind} artifact for the requested identity`)
+    return await (entry.promise as Promise<T>)
   }
+
+  reject(kind: ArtifactKind, key: string): void {
+    this.counts[kind].rejected++
+    const doomed = [key]
+    for (let index = 0; index < doomed.length; index++) {
+      const current = doomed[index]
+      this.entries.delete(current ?? "")
+      for (const [other, { parents }] of this.entries) {
+        if (current !== undefined && parents.includes(current) && !doomed.includes(other)) doomed.push(other)
+      }
+    }
+  }
+
+  materialized(kind: ArtifactKind): void {
+    this.counts[kind].materialized++
+  }
+
+  // identity undefined means the complete input identity is unknown, so the artifact is produced without reuse.
+  async use<T, R>(
+    kind: ArtifactKind, identity: unknown, produce: (key: string) => Promise<T>,
+    consume: (value: T, fresh: boolean) => Promise<R>, parents: readonly string[] = [],
+  ): Promise<R> {
+    if (identity === undefined) {
+      this.counts[kind].bypassed++
+      return await consume(await produce(`${kind}-unshared-${this.counts[kind].bypassed}`), true)
+    }
+    const key = this.key(kind, identity)
+    for (;;) {
+      const existing = this.entries.get(key)
+      let fresh = false
+      if (existing === undefined) {
+        const claim = this.claim<T>(kind, identity, parents)
+        fresh = true
+        try {
+          claim.resolve(await produce(key))
+        } catch (error) {
+          claim.reject(error)
+          throw error
+        }
+      }
+      const entry = this.entries.get(key)
+      const value = await (entry?.promise as Promise<T>)
+      try {
+        return await consume(value, fresh)
+      } catch (error) {
+        if (fresh || !(error instanceof VerificationFailed)) throw error
+        if (this.entries.get(key) === entry) this.reject(kind, key)
+      }
+    }
+  }
+}
+
+export interface Manifest {
+  readonly digest: string
+  readonly entries: number
+}
+
+// Records each path with its type, permissions, size or content digest and link target, and rejects links that leave the boundary.
+export function treeManifest(root: string, paths: readonly string[], contents: boolean, boundary = root): Manifest {
+  const lines: string[] = []
+  function visit(relative: string): void {
+    const absolute = join(root, relative)
+    const stat = lstatSync(absolute, { throwIfNoEntry: false })
+    if (stat === undefined) {
+      lines.push(`${relative}\tabsent`)
+      return
+    }
+    const mode = (stat.mode & 0o7777).toString(8)
+    if (stat.isSymbolicLink()) {
+      const target = readlinkSync(absolute)
+      const inside = relativePath(boundary, resolve(dirname(absolute), target))
+      if (isAbsolute(target) || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+        throw new VerificationFailed(`unsafe link ${relative} -> ${target}`)
+      }
+      lines.push(`${relative}\tlink\t${target}`)
+    } else if (stat.isDirectory()) {
+      lines.push(`${relative}\tdir\t${mode}`)
+      for (const name of readdirSync(absolute).sort()) visit(join(relative, name))
+    } else if (stat.isFile()) {
+      lines.push(`${relative}\tfile\t${mode}\t${contents ? digest(readFileSync(absolute).toString("base64")) : stat.size}`)
+    } else {
+      throw new VerificationFailed(`unsupported file type at ${relative}`)
+    }
+  }
+  for (const path of [...paths].sort()) visit(path)
+  return { digest: digest(lines.join("\n")), entries: lines.length }
+}
+
+export function materialize(source: string, destination: string): void {
+  rmSync(destination, { recursive: true, force: true })
+  mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
+  cpSync(source, destination, { recursive: true, mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true, errorOnExist: true, force: false })
+}
+
+// Starts at most `limit` items, starts the next queued item when one settles, and never starts an item after cancellation.
+export async function bounded<T>(items: readonly T[], limit: number, signal: AbortSignal,
+  work: (item: T) => Promise<void>): Promise<unknown[]> {
+  const failures: unknown[] = []
+  let next = 0
+  async function lane(): Promise<void> {
+    while (next < items.length && !signal.aborted) {
+      const item = items[next++] as T
+      try {
+        await work(item)
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane))
+  if (signal.aborted && next < items.length) failures.push(signal.reason)
+  return failures
 }
 
 export function saveReport(execution: Execution, report: object): void {

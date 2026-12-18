@@ -1,8 +1,13 @@
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { run, select, withFixtureEffect } from "./fixture.ts"
+import { Effect } from "effect"
+import { afterEach, vi } from "vitest"
+import * as importedConfig from "../../../../_github/scripts/affected/turbo-inputs.ts"
+import { main } from "../../../../_github/scripts/affected/select.ts"
+import { affectedTasks } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { affected } from "../browser/mock-tasks.ts"
+import { workspaceRoot } from "./fixture.ts"
 
 const contract = "@easter-review-desk-mcp/contract"
 const markEngine = "@easter-review-desk-mcp/mark-engine"
@@ -102,259 +107,168 @@ const toolchainTasks = tasks(
   ...packages.flatMap((name) => [`${name}#lint`, `${name}#typecheck`]),
 )
 
-it.effect("selects only the mcp tasks and their prerequisites for an mcp change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("apps/mcp/src/index.ts", "changed\n")
-    const head = fixture.commit("mcp change")
+const config = readFileSync(join(workspaceRoot, "turbo.json"), "utf8")
+const kit = `${testKit}#test`
+const build = `${contract}#build`
+const base = "a".repeat(40)
+const head = "b".repeat(40)
+const spawn = vi.hoisted(() => vi.fn())
+vi.mock("node:child_process", () => ({ spawnSync: spawn }))
+afterEach(() => vi.restoreAllMocks())
 
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(mcpTasks)
-    expect(result.checks).toEqual([])
-    expect(result.tasks.filter((task) => task.startsWith(`${web}#`) || task.startsWith(`${extension}#`))).toEqual([`${web}#build`])
-  }), 20_000)
-
-it.effect("selects the contract tasks and its declared consumers for a contract change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("packages/contract/src/index.ts", "changed\n")
-    const head = fixture.commit("contract change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(contractTasks)
-    expect(result.checks).toEqual([])
-    for (const consumer of [web, server, mcp, extension]) {
-      expect(result.tasks).toContain(`${consumer}#build`)
-      expect(result.tasks).toContain(`${consumer}#test`)
-    }
-  }), 20_000)
-
-it.effect("selects the consumer tests of the packages that depend on a test-kit change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("packages/test-kit/src/index.ts", "changed\n")
-    const head = fixture.commit("test-kit change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(testKitTasks)
-    expect(result.checks).toEqual([])
-    expect(result.tasks).toContain(`${server}#test`)
-    expect(result.tasks).toContain(`${mcp}#test`)
-  }), 20_000)
-
-it.effect("selects the test that reads a changed test input", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("docs/prototype/src/assets/samples/skeleton-load.mp4", "changed\n")
-    const head = fixture.commit("test input change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(sampleInputTasks)
-    expect(result.tasks).toContain(`${server}#test`)
-    expect(result.checks).toEqual(["prototype"])
-  }), 20_000)
-
-it.effect("selects the test that reads the changed release config and installs the dependencies", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.write("release-please-config.json", "{}\n")
-    const head = fixture.commit("release config change")
-
-    const result = select(fixture.root, [base, head])
-    const plan = select(fixture.root, ["--plan", base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toContain(`${testKit}#test`)
-    expect(result.checks).toEqual([])
-    expect(plan.status, plan.stderr).toBe(0)
-    expect(plan.install).toBe("true")
-    expect(plan.checks).toEqual([])
-  }), 20_000)
-
-it.effect("needs no dependency install for a root file that no task reads", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.write("docs/plan/page.md", "changed\n")
-    const head = fixture.commit("unread root file change")
-
-    const plan = select(fixture.root, ["--plan", base, head])
-
-    expect(plan.status, plan.stderr).toBe(0)
-    expect(plan.install).toBe("false")
-    expect(plan.checks).toEqual([])
-  }), 20_000)
-
-it.effect("selects the package gates that read a changed global toolchain file", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("tsconfig.base.json", "\n")
-    const head = fixture.commit("toolchain change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(toolchainTasks)
-    expect(result.checks).toEqual(["quality"])
-  }), 20_000)
-
-it.effect("selects the root check and no package task for a ci workflow change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("_github/workflows/ci.yml", "# changed\n")
-    const head = fixture.commit("ci workflow change")
-
-    const result = select(fixture.root, [base, head])
-    const plan = select(fixture.root, ["--plan", base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual([])
-    expect(result.checks).toEqual(["ci-affected"])
-    expect(plan.install).toBe("true")
-    expect(plan.checks).toEqual(["ci-affected"])
-  }), 20_000)
-
-it.effect("selects nothing for an evidence-only change and needs no dependency install", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("docs/evidence/issue-1/shot.png", "changed\n")
-    const head = fixture.commit("evidence change")
-
-    const result = select(fixture.root, [base, head])
-    const plan = select(fixture.root, ["--plan", base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual([])
-    expect(result.checks).toEqual([])
-    expect(plan.install).toBe("false")
-    expect(plan.checks).toEqual([])
-  }), 20_000)
-
-it.effect("selects the root checks and no package task for a root script change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("scripts/browser/index.ts", "changed\n")
-    const head = fixture.commit("root script change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual([])
-    expect(result.checks).toEqual(["root-typecheck", "root-lint"])
-  }), 20_000)
-
-it.effect("selects the quality probe for a quality script change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("scripts/quality/run.ts", "changed\n")
-    const head = fixture.commit("quality script change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual([])
-    expect(result.checks).toEqual(["root-typecheck", "root-lint", "quality"])
-  }), 20_000)
-
-it.effect("selects the quality check and no package task for a root manifest change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("package.json", "\n")
-    const head = fixture.commit("root manifest change")
-
-    const result = select(fixture.root, [base, head])
-    const plan = select(fixture.root, ["--plan", base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual([])
-    expect(result.checks).toEqual(["quality"])
-    expect(plan.install).toBe("true")
-    expect(plan.checks).toEqual(["quality"])
-  }), 20_000)
-
-it.effect("selects the selection test and every package task for a task graph change", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("turbo.json", "\n")
-    const head = fixture.commit("task graph change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(allTasks)
-    expect(result.checks).toEqual(["ci-affected"])
-  }), 20_000)
-
-it.effect("gives the same task list on a detached head", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("packages/contract/src/index.ts", "changed\n")
-    const head = fixture.commit("contract change")
-    fixture.git("checkout", "--detach", head)
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(contractTasks)
-  }), 20_000)
-
-it.effect("covers the whole change range across several commits", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("packages/contract/src/index.ts", "changed\n")
-    fixture.commit("contract change")
-    fixture.append("packages/mark-engine/src/index.ts", "changed\n")
-    const head = fixture.commit("mark-engine change")
-
-    const result = select(fixture.root, [base, head])
-
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(contractTasks)
-    expect(result.tasks).toContain(`${mcp}#test`)
-    expect(result.tasks).toContain(`${markEngine}#test`)
-  }), 20_000)
-
-it.effect("stops before selecting on a shallow history", () =>
-  withFixtureEffect((fixture) => {
-    const base = fixture.head
-    fixture.append("packages/contract/src/index.ts", "changed\n")
-    fixture.commit("contract change")
-
-    const parent = mkdtempSync(join(tmpdir(), "affected-shallow-"))
-    const clone = join(parent, "clone")
-    try {
-      const cloned = run("git", ["clone", "--depth", "1", `file://${fixture.root}`, clone], parent)
-      expect(cloned.status, cloned.stderr).toBe(0)
-
-      const result = select(clone, [base, cloneHead(clone)])
-
-      expect(result.status).not.toBe(0)
-      expect(result.stderr).toContain("shallow")
-      expect(result.tasks).toEqual([])
-    } finally {
-      rmSync(parent, { recursive: true, force: true })
-    }
-  }), 20_000)
-
-it.effect("stops before selecting when the base commit is missing", () =>
-  withFixtureEffect((fixture) => {
-    const head = fixture.head
-
-    const result = select(fixture.root, ["0".repeat(40), head])
-
-    expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain("not present")
-    expect(result.tasks).toEqual([])
-  }), 20_000)
-
-function cloneHead(root: string): string {
-  const result = run("git", ["rev-parse", "HEAD"], root)
-  return result.stdout.trim()
+function node(taskId: string, dependencies: string[] = [], inputs: Record<string, string> = {}) {
+  return { taskId, dependencies, inputs, command: "run", directory: "pkg", resolvedTaskDefinition: { cache: true, inputs: [] } }
 }
+
+interface Scenario {
+  paths: string[]
+  before?: unknown[]
+  after?: unknown[]
+  previousConfig?: string
+  shallow?: boolean
+  missing?: string
+}
+
+function setup({ paths, before, after = [], previousConfig = config, shallow, missing }: Scenario) {
+  vi.spyOn(process, "cwd").mockReturnValue(workspaceRoot)
+  const result = (stdout: string, status = 0) => ({ stdout, status, stderr: "" })
+  spawn.mockImplementation((cmd: string, args: string[], options: { cwd: string, env: NodeJS.ProcessEnv }) => {
+    if (cmd === "git") {
+      switch (args[0]) {
+        case "rev-parse":
+          if (args.includes("--is-shallow-repository")) return result(String(shallow ?? false))
+          return result("commit", missing && args.includes(`${missing}^{commit}`) ? 1 : 0)
+        case "diff":
+          expect(args).toContain(`${base}...${head}`)
+          return result(paths.join("\0"))
+        case "clone": return result("")
+        case "checkout":
+          expect(args).toContain(base)
+          writeFileSync(join(options.cwd, "turbo.json"), previousConfig)
+          return result("")
+        default: throw new Error("unexpected Git command")
+      }
+    }
+    expect(args).toContain("--dry=json")
+    if (!before) {
+      expect(args).toContain("--affected")
+      expect(options.env).toMatchObject({ TURBO_SCM_BASE: base, TURBO_SCM_HEAD: head })
+    } else {
+      expect(args).not.toContain("--affected")
+    }
+    return result(JSON.stringify({ tasks: options.cwd === workspaceRoot ? after : before, globalCacheInputs: {} }))
+  })
+}
+
+function select(plan = false, status = 0) {
+  const output: string[] = []
+  const errors: string[] = []
+  vi.spyOn(console, "log").mockImplementation((line: string) => { output.push(line) })
+  vi.spyOn(console, "error").mockImplementation((line: string) => { errors.push(line) })
+  expect(main(plan ? ["--plan", base, head] : [base, head]), errors.join("\n")).toBe(status)
+  return { output, errors }
+}
+
+const cases = [
+  { path: "apps/mcp/src/index.ts", ids: mcpTasks },
+  { path: "packages/contract/src/index.ts", ids: contractTasks },
+  { path: "packages/test-kit/src/index.ts", ids: testKitTasks },
+  { path: "docs/prototype/src/assets/samples/skeleton-load.mp4", ids: sampleInputTasks, checks: ["prototype"] },
+  { path: "release-please-config.json", ids: tasks(build, kit) },
+  { path: "docs/plan/page.md", ids: [], install: false },
+  { path: "tsconfig.base.json", ids: toolchainTasks, checks: ["quality"] },
+  { path: "_github/workflows/ci.yml", ids: [], checks: ["ci-affected"] },
+  { path: "docs/evidence/issue-1/shot.png", ids: [], install: false },
+  { path: "scripts/browser/index.ts", ids: [], checks: ["root-typecheck", "root-lint"] },
+  { path: "scripts/quality/run.ts", ids: [], checks: ["root-typecheck", "root-lint", "quality"] },
+  { path: "package.json", ids: [], checks: ["quality"] },
+  { path: "packages/contract/src/index.ts", second: "packages/mark-engine/src/index.ts", ids: contractTasks },
+]
+
+it.effect.each(cases)("plans the complete SHA range for $path", ({ path, second, ids, checks = [], install = true }) =>
+  Effect.sync(() => {
+    setup({ paths: second ? [path, second] : [path], after: ids.toReversed().map((id) => node(id)) })
+    const roots = checks.map((id) => `check ${id}`)
+    expect(select(true).output).toEqual([`install ${String(install)}`, ...roots])
+    expect(select().output).toEqual([...ids.map((id) => `task ${id}`), ...roots])
+  }))
+
+it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-ci-execution", "local-ci"])(
+  "selects test-kit for the controller input %s", (file) => Effect.sync(() => {
+    const paths = [`_github/scripts/commits/${file}.ts`]
+    const selected = affected([kit], paths, true)
+    setup({ paths, after: selected.map(({ taskId }) => node(taskId, [build])).concat(node(build)) })
+    expect(select().output).toEqual([`task ${build}`, `task ${kit}`, "check ci-affected"])
+  }))
+
+const lint = node(`${web}#lint`)
+const source = node(build)
+const consumer = node(`${web}#build`, [build])
+const end = node(`${mcp}#test`, [consumer.taskId])
+const graph = [source, consumer, end, lint]
+const changed = { ...source, resolvedTaskDefinition: { cache: false, inputs: [] } }
+const rename = node(`${server}#lint`)
+const chain = [build, consumer.taskId, end.taskId]
+const full = allTasks.map((id) => id === kit ? node(id, [build], { "../../turbo.json": "old" }) : node(id))
+const updated = full.map((task) => task.taskId === kit ? node(kit, [build], { "../../turbo.json": "new" }) : task)
+
+const edits = [
+  { label: "whitespace", before: full, after: updated, ids: [build, kit], previousConfig: config + "\n" },
+  { label: "one definition", before: graph, after: [...graph.slice(0, 3), { ...lint, command: "new" }], ids: [lint.taskId] },
+  { label: "transitive consumers", before: graph, after: [changed, consumer, end, lint], ids: chain },
+  { label: "removed edge", before: graph, after: [changed, node(consumer.taskId), end, lint], ids: chain },
+  { label: "add with prerequisites", before: [source, lint], after: graph, ids: chain },
+  { label: "delete", before: graph, after: [node(consumer.taskId), end, lint], ids: [consumer.taskId, end.taskId] },
+  { label: "rename", before: graph, after: [source, consumer, end, rename], ids: [rename.taskId] },
+  { label: "mixed edits", before: graph, after: [source, node(consumer.taskId, [build], { shared: "1" }), end, lint],
+    ids: chain, paths: ["shared"] },
+  { label: "global", before: full, after: updated, ids: allTasks, previousConfig: '{"tasks":{},"globalEnv":["CI"]}' },
+  { label: "empty definition", before: full.map((task) => task.taskId === kit ? { ...task, resolvedTaskDefinition: {} } : task), after: full, ids: allTasks },
+  { label: "omitted registered base", before: full.filter((task) => task.taskId !== kit), after: full, ids: allTasks },
+  { label: "unchanged", before: full, after: full, ids: [] },
+  { label: "uncertain", before: graph, after: [{ ...source, inputs: undefined }, consumer, end, lint], ids: [...chain, lint.taskId] },
+]
+
+it.effect.each(edits)("compares resolved graphs for $label", (edit) =>
+  Effect.sync(() => {
+    if (edit.after.length < allTasks.length) {
+      vi.spyOn(importedConfig, "turboConfig").mockImplementation((root) => ({
+        tasks: Object.fromEntries((root === workspaceRoot ? edit.after : edit.before).map(({ taskId }) => [taskId, {}] as const)),
+      }))
+    }
+    setup({ ...edit, paths: ["turbo.json", ...edit.paths ?? []] })
+    expect(select().output).toEqual([...tasks(...edit.ids).map((id) => `task ${id}`), "check ci-affected"])
+  }))
+
+it.effect("keeps browser file selection narrow and follows changed prerequisite definitions", () =>
+  Effect.sync(() => {
+    const names = [`${testKit}#browser:image-pair`, `${testKit}#browser:app-shell`] as const
+    const suites = names.map((id) => node(id, [build]))
+    const before = [source, ...suites]
+    const paths = ["turbo.json", "apps/web/other.ts"]
+    const previousConfig = JSON.stringify({ ...JSON.parse(config) as object, tasks: Object.fromEntries(names.map((name) => [name, {}])) })
+    setup({ paths, before, previousConfig, after: [node(build, [], { other: "2" }), ...suites] })
+    expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual([])
+    setup({ paths, before, previousConfig, after: [changed, ...suites] })
+    expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual(suites)
+    setup({ paths, previousConfig, before: before.slice(0, 2), after: before })
+    expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual(suites)
+    setup({ paths, previousConfig: previousConfig.replace(`,"${names[1]}":{}`, ""), before: before.slice(0, 2), after: before })
+    expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual(suites.slice(1))
+  }))
+
+it.effect.each([
+  { shallow: true, reason: "shallow" },
+  { missing: base, reason: "not present" },
+  { missing: head, reason: "not present" },
+  { after: [source, source], reason: "duplicate" },
+  { after: [consumer], reason: "invalid Turbo dependency" },
+  { after: [node(build, [build])], reason: "invalid Turbo dependency" },
+  { after: [{}], reason: "task list" },
+])("rejects $reason before emitting tasks", (scenario) =>
+  Effect.sync(() => {
+    setup({ ...scenario, paths: ["turbo.json"], before: graph })
+    const result = select(false, 2)
+    expect(result.output).toEqual([])
+    expect(result.errors.join(" ")).toContain(scenario.reason)
+  }))

@@ -56,7 +56,7 @@ export function needsDependencies(
   )
 }
 
-function main(argv: readonly string[]): number {
+export function main(argv: readonly string[]): number {
   const options = parseArguments(argv)
   if (options === undefined) {
     console.error("usage: select.ts [--plan] <base> <head>")

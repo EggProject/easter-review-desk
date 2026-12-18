@@ -4,10 +4,18 @@ import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
-import { run, select, turboBin, withFixtureEffect } from "../affected/fixture.ts"
-import { playwrightArgs } from "../../../../scripts/browser/index.ts"
+import { vi } from "vitest"
+import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
+import { affectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { affected, graph } from "./mock-tasks.ts"
+import { launch, playwrightArgs, prepareBrowserImage } from "../../../../scripts/browser/index.ts"
 import { importedInputs } from "./inputs.ts"
 import { browserSuites } from "./suites.ts"
+
+const spawn = vi.hoisted(() => vi.fn<(command: string, args: string[]) => { status: number, stdout: string }>())
+vi.mock("node:child_process", () => ({ spawnSync: spawn }))
+vi.mock(import("../../../../_github/scripts/affected/git-range.mts"))
+vi.mock(import("../../../../_github/scripts/affected/turbo-tasks.ts"))
 
 const config = new URL("../../../../turbo.json", import.meta.url)
 const manifest = new URL("../../package.json", import.meta.url)
@@ -117,32 +125,32 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
   }
 }))
 
-it.effect("selects the warning policy consumers for an isolated policy edit", () => withFixtureEffect((fixture) => {
+it.effect("selects the warning policy consumers for an isolated policy edit", () => Effect.sync(() => {
   const policy = "scripts/warnings/vite.mts"
   const buildOptions = "$TURBO_ROOT$/apps/web/src/build-options.ts"
   const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
   const consumers = registrations.map(([suite]) => suite).filter((suite) => importedInputs(suite).includes(buildOptions))
-  const base = fixture.head
-  fixture.write(policy, "export {}\n")
-  const head = fixture.commit("change shared build policy")
-  const plan = run("bun", [join(root, "_github/scripts/affected/browser-plan.ts"), base, head], fixture.root, {
-    ...process.env, TURBO_BIN: turboBin,
-  })
-  expect(plan.status, plan.stderr).toBe(0)
-  const suites = Array.from(plan.stdout.matchAll(/"suites":"([^"]+)"/g)).flatMap((match) => match[1]?.split(" ") ?? [])
+  vi.mocked(affectedTasks).mockImplementation((_root, _base, _head, names, only) => affected(names, [policy], only))
+  vi.mocked(taskGraph).mockImplementation((_root, names) =>
+    graph(names).map(({ taskId, dependencies }) => ({
+      taskId, dependencies: dependencies.filter((id) => id !== "^build"),
+    })))
+  const plan = browserPlan(root, "base", "head")
+  const suites = plan.include.flatMap((group) => group.suites.split(" "))
   expect(suites.sort()).toEqual(consumers.sort())
   expect(suites).toEqual(expect.arrayContaining([
     "app-shell", "arrival-notification", "batch-marking", "batch-results", "html-mark-capture",
   ]))
   expect(suites).not.toContain("ci-browser-smoke")
 
-  const selection = select(fixture.root, [base, head])
-  expect(selection.status, selection.stderr).toBe(0)
-  expect(selection.tasks).toEqual(expect.arrayContaining([
+  const candidates = ["web", "test-kit", "extension"].flatMap((pkg) =>
+    ["build", "test", "typecheck", "lint"].map((kind) => `@easter-review-desk-mcp/${pkg}#${kind}`))
+  const tasks = affected(candidates, [policy], true).map(({ taskId }) => taskId)
+  expect(tasks).toEqual(expect.arrayContaining([
     ...["build", "test", "typecheck", "lint"].map((task) => `@easter-review-desk-mcp/web#${task}`),
     "@easter-review-desk-mcp/test-kit#test",
   ]))
-  expect(selection.tasks).not.toContain("@easter-review-desk-mcp/extension#build")
+  expect(tasks).not.toContain("@easter-review-desk-mcp/extension#build")
 }))
 
 it.effect("reports the missing and obsolete paths when a served fixture shot changes", () => Effect.sync(() => {
@@ -205,7 +213,7 @@ it.effect.each(["html-capture-errors", "html-mark-capture"])("keeps %s on its ca
 it.effect("restricts parity to one branch and forwards Playwright flags", () => Effect.sync(() => {
   const flags = ["--grep", "queue", "--update-snapshots=none"]
   const suite = "prototype-parity"
-  expect(playwrightArgs("inbox", flags)).toEqual(["browser/inbox", ...flags])
+  expect(playwrightArgs("inbox", flags)).toEqual(["browser/inbox/", ...flags])
   expect(playwrightArgs(suite, [])).toEqual(["browser/prototype-parity/"])
   expect(playwrightArgs(suite, flags)).toEqual(["browser/prototype-parity/", ...flags])
   for (const branch of ["shell-navigation", "ordinary-viewers", "batch", "html-extension"]) {
@@ -222,4 +230,53 @@ it.effect("requires the executable prototype for parity", () => Effect.sync(() =
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
   const prototype = "$TURBO_ROOT$/docs/artifact/site/proto/index.html"
   expect(() => { verifyInputs("prototype-parity", inputs.filter((path) => path !== prototype)) }).toThrow(prototype)
+}))
+
+it.effect("validates every grouped folder and preserves flags in either parity position", () => Effect.sync(() => {
+  const flags = ["--grep", "queue", "--trace", "retain-on-failure"]
+  for (const [first, next] of [["prototype-parity", "review-frame"], ["review-frame", "prototype-parity"]] as const) {
+    expect(playwrightArgs(first, [`browser/${next}/`, ...flags])).toEqual([
+      `browser/${first}/`, `browser/${next}/`, ...flags,
+    ])
+  }
+  expect(() => playwrightArgs("missing-suite", [])).toThrow("no browser suite folder")
+  for (const path of ["browser/missing-suite/", "browser/../", "browser/inbox", "browser/prototype-parity/", "batch"]) {
+    expect(() => playwrightArgs("prototype-parity", ["browser/inbox/", path])).toThrow()
+  }
+}))
+
+it.effect("checks prepared and supplied image IDs and builds only for standalone launches", () => Effect.sync(() => {
+  const id = "sha256:" + "a".repeat(64)
+  const target = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
+  let inspected = id + " " + target
+  let installs = 0
+  const commands: string[][] = []
+  spawn.mockImplementation((command, args) => {
+    if (command === "bun") installs++
+    if (command === "docker") commands.push([...args])
+    return { status: 0, stdout: args[0] === "build" ? id : inspected }
+  })
+  const filters = ["browser/inbox/"]
+  expect(prepareBrowserImage()).toBe(id)
+  vi.stubEnv("REVIEW_DESK_VERIFIED_INSTALL", target)
+  try {
+    expect(launch(filters, id)).toBe(0)
+    expect(installs).toBe(0)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  expect(commands.map(([name]) => name)).toEqual(["build", "image", "image", "run"])
+  expect(commands.at(-1)).toContain(id)
+  expect(launch(filters)).toBe(0)
+  expect(commands.slice(-3).map(([name]) => name)).toEqual(["build", "image", "run"])
+  expect(installs).toBe(process.platform === "linux" ? 0 : 1)
+  for (const wrong of ["linux/386", "windows/amd64"]) {
+    inspected = id + " " + wrong
+    expect(() => launch(filters, id)).toThrow("mismatch")
+  }
+  inspected = "sha256:" + "b".repeat(64)
+  expect(() => prepareBrowserImage()).toThrow("mismatch")
+  expect(() => launch(filters, id)).toThrow("mismatch")
+  expect(() => launch(filters, "latest")).toThrow("invalid browser image ID")
+  expect(commands.filter(([name]) => name === "run")).toHaveLength(2)
 }))

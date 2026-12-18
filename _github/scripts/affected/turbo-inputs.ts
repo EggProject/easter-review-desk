@@ -8,7 +8,7 @@ interface TaskConfig {
 }
 
 function isTaskConfig(value: unknown): value is TaskConfig {
-  if (typeof value !== "object" || value === null) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false
   }
   if (!("inputs" in value) || value.inputs === undefined) {
@@ -18,6 +18,7 @@ function isTaskConfig(value: unknown): value is TaskConfig {
 }
 
 interface TurboConfig {
+  readonly globalDependencies?: readonly string[]
   readonly tasks: Readonly<Record<string, TaskConfig>>
 }
 
@@ -26,18 +27,26 @@ function isTurboConfig(value: unknown): value is TurboConfig {
     return false
   }
   const tasks = value.tasks
-  return typeof tasks === "object" && tasks !== null && Object.values(tasks).every(isTaskConfig)
+  return typeof tasks === "object" && tasks !== null && !Array.isArray(tasks) && Object.values(tasks).every(isTaskConfig)
+    && (!("globalDependencies" in value) || (Array.isArray(value.globalDependencies)
+      && value.globalDependencies.every((entry) => typeof entry === "string")))
 }
 
-export function turboRootInputs(root: string): string[] {
+export function turboConfig(root: string): TurboConfig {
   const parsed: unknown = JSON.parse(readFileSync(join(root, "turbo.json"), "utf8"))
   if (!isTurboConfig(parsed)) {
     throw new Error("turbo.json has no task list")
   }
-  return Object.values(parsed.tasks)
+  return parsed
+}
+
+export function turboRootInputs(root: string): string[] {
+  const parsed = turboConfig(root)
+  const inputs = Object.values(parsed.tasks)
     .flatMap((task) => task.inputs ?? [])
     .filter((input) => input.startsWith(rootPrefix))
     .map((input) => input.slice(rootPrefix.length))
+  return [...inputs, ...parsed.globalDependencies ?? []]
 }
 
 export function isTurboRootInput(path: string, rootInputs: readonly string[]): boolean {

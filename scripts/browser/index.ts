@@ -29,10 +29,31 @@ RUN set -eu; \\
 
 const branches = new Set(["shell-navigation", "ordinary-viewers", "batch", "html-extension"])
 
+const repositoryRoot = resolve(import.meta.dirname, "../..")
+
+function checkSuite(feature: string): void {
+  const folder = resolve(repositoryRoot, "packages/test-kit/browser", feature)
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(feature) || !existsSync(folder) || !statSync(folder).isDirectory()) {
+    throw new Error(`no browser suite folder: packages/test-kit/browser/${feature}`)
+  }
+}
+
 export function playwrightArgs(feature: string, args: readonly string[]): string[] {
-  if (feature !== "prototype-parity") return [`browser/${feature}`, ...args]
+  checkSuite(feature)
   const [branch, ...flags] = args
   const suite = `browser/${feature}/`
+  if (branch?.startsWith("browser/")) {
+    const seen = new Set([feature])
+    for (const path of args) {
+      if (path.startsWith("-")) break
+      const name = /^browser\/([a-z0-9-]+)\/$/.exec(path)?.[1]
+      if (!name || seen.has(name)) throw new Error(`invalid browser group path: ${path}`)
+      checkSuite(name)
+      seen.add(name)
+    }
+    return [suite, ...args]
+  }
+  if (feature !== "prototype-parity") return [suite, ...args]
   if (branch === undefined || branch.startsWith("-")) return [suite, ...args]
   if (!branches.has(branch) || (flags[0] !== undefined && !flags[0].startsWith("-"))) {
     throw new Error("Expected one prototype-parity branch")
@@ -40,88 +61,48 @@ export function playwrightArgs(feature: string, args: readonly string[]): string
   return [suite + branch + "/", ...flags]
 }
 
-if (import.meta.main) runBrowser()
+const platform = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
 
-function runBrowser(): void {
+function verifiedImage(id: string): string {
+  if (!/^sha256:[a-f0-9]{64}$/.test(id)) throw new Error("invalid browser image ID")
+  const inspect = spawnSync("docker", ["image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", id], { encoding: "utf8" })
+  if (inspect.status !== 0 || inspect.stdout.trim() !== `${id} ${platform}`) {
+    throw new Error("browser image ID mismatch", { cause: inspect.error ?? inspect.stderr })
+  }
+  return id
+}
+
+export function prepareBrowserImage(): string {
+  const build = spawnSync("docker", ["build", "--platform", platform, "-q", "-"], { input: dockerfile, encoding: "utf8" })
+  if (build.status !== 0) throw new Error("browser image build failed", { cause: build.error ?? build.stderr })
+  return verifiedImage(build.stdout.trim())
+}
+
+if (import.meta.main) {
   const feature = process.argv[2]
   if (feature === undefined) {
     console.error("usage: bun run browser <feature>")
     process.exitCode = 1
-  } else if (!/^[a-z0-9][a-z0-9-]*$/.test(feature)) {
-    console.error(`no browser suite folder: packages/test-kit/browser/${feature}`)
-    process.exitCode = 1
   } else {
-    launch(feature, playwrightArgs(feature, process.argv.slice(3)))
+    process.exitCode = launch(playwrightArgs(feature, process.argv.slice(3)), process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
   }
 }
 
-function launch(feature: string, filters: readonly string[]): void {
-  const repositoryRoot = resolve(import.meta.dirname, "../..")
-  const featureFolder = resolve(repositoryRoot, "packages/test-kit/browser", feature)
-  if (!existsSync(featureFolder) || !statSync(featureFolder).isDirectory()) {
-    console.error(`no browser suite folder: packages/test-kit/browser/${feature}`)
-    process.exitCode = 1
-  } else {
-    const install =
-      process.platform === "linux"
-        ? { status: 0 }
-        : spawnSync(
-          "bun",
-          [
-            "install",
-            "--frozen-lockfile",
-            "--os=linux",
-            `--os=${process.platform}`,
-            "--cpu=arm64",
-            "--cpu=x64",
-          ],
-          { cwd: repositoryRoot, stdio: "inherit" },
-        )
-    if ((install.status ?? 1) !== 0) {
-      process.exitCode = install.status ?? 1
-    } else {
-      // the native packages must load inside the container, so the image carries the linux bun next to the browser
-      const build = spawnSync(
-        "docker",
-        ["build", "-q", "-"],
-        { input: dockerfile, encoding: "utf8" },
-      )
-      if ((build.status ?? 1) !== 0) {
-        console.error(build.stderr)
-        console.error(build.stdout)
-        process.exitCode = build.status ?? 1
-      } else {
-        const result = spawnSync(
-          "docker",
-          [
-            "run",
-            "--rm",
-            "--init",
-            "-v",
-            `${repositoryRoot}:/repo`,
-            "-w",
-            "/repo/packages/test-kit",
-            "-e",
-            `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`,
-            "-e",
-            "NPM_CONFIG_UPDATE_NOTIFIER=false",
-            build.stdout.trim(),
-            "xvfb-run",
-            "-a",
-            "-e",
-            "/dev/stderr",
-            "npx",
-            "--no-install",
-            "playwright",
-            "test",
-            "-c",
-            "playwright.config.ts",
-            ...filters,
-          ],
-          { stdio: "inherit" },
-        )
-        process.exitCode = result.status ?? 1
-      }
-    }
+export function launch(filters: readonly string[], imageId?: string): number {
+  if (process.platform !== "linux" && process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) {
+    const install = spawnSync("bun", [
+      "install", "--frozen-lockfile", "--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64",
+    ], { cwd: repositoryRoot, stdio: "inherit" })
+    if (install.status !== 0) return install.status ?? 1
   }
+  const image = imageId === undefined ? prepareBrowserImage() : verifiedImage(imageId)
+  const report = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
+  const result = spawnSync("docker", [
+    "run", "--platform", platform, "--rm", "--init", "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
+    "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
+    ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
+    image, "xvfb-run", "-a", "-e", "/dev/stderr", "npx", "--no-install", "playwright",
+    "test", "-c", "playwright.config.ts", ...filters,
+  ], { stdio: "inherit" })
+  return result.status ?? 1
 }

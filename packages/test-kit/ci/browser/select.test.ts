@@ -22,7 +22,10 @@ vi.mock(import("../../../../_github/scripts/affected/git-range.mts"), async (ori
 
 function plan(paths: readonly string[]) {
   vi.mocked(affectedTasks).mockImplementation((_root, _base, _head, names, only) => affected(names, paths, only))
-  vi.mocked(taskGraph).mockImplementation((_root, names) => graph(names))
+  vi.mocked(taskGraph).mockImplementation((_root, names) =>
+    graph(names).map(({ taskId, dependencies }) => ({
+      taskId, dependencies: dependencies.filter((id) => id !== "^build"),
+    })))
   return browserPlan(workspaceRoot, "base", "head")
 }
 
@@ -183,7 +186,7 @@ it.effect.each(cases)("selects the browser consumers of $path", ({ path, expecte
     const selected = suites(result)
     expect(selected).toEqual(expected)
     expect(new Set(selected).size).toBe(selected.length)
-    const ids = Array.from({ length: Math.min(16, selected.length) }, (_, index) => index + 1)
+    const ids = Array.from({ length: Math.min(4, selected.length) }, (_, index) => index + 1)
     expect(result.include.map((group) => group.id)).toEqual(ids)
     expect(JSON.stringify(plan([path]))).toBe(JSON.stringify(result))
   }))
@@ -264,3 +267,57 @@ it.effect("includes the build prerequisites from the selected Chrome app task", 
     expect(suites(result)).toEqual(["chrome-app-launch"])
     expect(result.include[0]?.prerequisites).toBe("@easter-review-desk-mcp/extension#build @easter-review-desk-mcp/web#build")
   }))
+
+const prefix = "@easter-review-desk-mcp/test-kit#browser:"
+function task(taskId: string, ...dependencies: string[]) {
+  return { taskId, dependencies }
+}
+
+function matrix(ids: string[], nodes: ReturnType<typeof task>[]) {
+  vi.mocked(affectedTasks).mockReturnValueOnce(ids.map((id) => task(id)))
+  if (ids.length > 0) vi.mocked(taskGraph).mockReturnValue(nodes)
+  return browserPlan(workspaceRoot, "base", "head")
+}
+
+it.effect.each([0, 1, 4, 5, 52])("balances %i suites independently of input order", (size) =>
+  Effect.sync(() => {
+    const expected = all.slice(0, size)
+    expect(expected).toHaveLength(size)
+    const ids = expected.map((suite) => prefix + suite)
+    const nodes = ids.map((id) => task(id))
+    const result = matrix(ids, nodes)
+    expect(result).toEqual(matrix(ids.toReversed(), nodes.toReversed()))
+    expect(suites(result)).toEqual(expected)
+    expect(result.include).toHaveLength(Math.min(4, size))
+    const counts = result.include.map((group) => group.suites.split(" ").length)
+    if (size > 0) expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1)
+  }))
+
+const pair = prefix + "image-pair"
+const web = "@easter-review-desk-mcp/web#build"
+const extension = "@easter-review-desk-mcp/extension#build"
+
+it.effect.each([
+  { ids: [pair, pair], nodes: [task(pair)], error: "duplicate or foreign" },
+  { ids: [prefix + "unknown"], nodes: [], error: "duplicate or foreign" },
+  { ids: [pair], nodes: [], error: "missing" },
+  { ids: [pair], nodes: [task(pair), task(pair)], error: "duplicate" },
+  { ids: [pair], nodes: [task(pair), task(prefix + "inbox")], error: "foreign" },
+  { ids: [pair], nodes: [task(pair), task(web)], error: "foreign" },
+  { ids: [pair], nodes: [task(pair, web)], error: "missing" },
+  { ids: [pair], nodes: [task(pair, "--bad")], error: "invalid" },
+  { ids: [pair], nodes: [task(pair, web), task(web, web)], error: "cyclic" },
+])("rejects $error browser graph data %#", ({ ids, nodes, error }) => Effect.sync(() => {
+  expect(() => matrix(ids, nodes)).toThrow(error)
+}))
+
+it.effect("unites shared builds only within their group", () => Effect.sync(() => {
+  const ids = ["prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-frame"]
+    .map((suite) => prefix + suite)
+  const nodes = ids.map((id, index) => task(id, ...[ [web], [], [], [], [web, extension] ][index] ?? []))
+  const result = matrix(ids, [...nodes, task(web), task(extension)])
+  expect(result.include[0]).toEqual({
+    id: 1, suites: "prototype-parity review-frame", prerequisites: `${extension} ${web}`,
+  })
+  expect(result.include.slice(1).map((group) => group.prerequisites)).toEqual(["", "", ""])
+}))

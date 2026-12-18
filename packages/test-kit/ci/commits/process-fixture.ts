@@ -131,7 +131,7 @@ const noInstall = scenario.startsWith("auto") || ["bootstrap", "override", "reta
   "title-target-changed", "title-head-changed", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
   "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable",
   "github-release-failure"].includes(scenario) || scenario.startsWith("release-")
-const emptyGroups = ["test-kit", "omitted", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
+const emptyGroups = ["test-kit", "omitted", "turbo-missing", "turbo-extra", "turbo-hit", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
 const fail = (message) => { process.stderr.write(message); process.exit(1) }
 const log = (entry) => appendFileSync(calls, entry + "\\n")
@@ -207,17 +207,19 @@ if (command === "node" && (args[0] === cli || fresh && args[0] === join(process.
 if (validating || !["gh", "git", "uname"].includes(command)) {
   const worker = join(root, runFolder, "worker")
   const env = process.env
-  const dockerConfig = join(worker, "docker")
-  const ghConfig = join(worker, "gh")
-  const needsDocker = command === "docker" || (command === "bun" && is("run", "browser"))
+  const state = dirname(env.HOME ?? "")
+  const dockerConfig = join(state, "docker")
+  const ghConfig = join(state, "gh")
+  const needsDocker = command === "docker" || (command === "bun" && (is("run", "browser") || is("-e")))
   if ((env.DOCKER_HOST !== undefined) !== (process.platform === "darwin" && needsDocker)) process.exit(77)
   if (command === "bunx" && args.includes("--affected") || is("run", selector) && args[2] !== "--plan") {
     log(JSON.stringify(["scm", env.TURBO_SCM_BASE, env.TURBO_SCM_HEAD]))
   }
   if (!validating || (statSync(join(root, runFolder)).mode & 0o077) !== 0 ||
     Object.keys(credentials).some((name) => env[name] !== undefined) || env.GIT_CONFIG_COUNT !== undefined ||
-    env.CI !== "true" || env.HOME !== join(worker, "home") ||
-    env.XDG_CONFIG_HOME !== join(worker, "home/.config") || env.TMPDIR !== join(worker, "tmp") ||
+    env.CI !== "true" || dirname(state) !== join(worker, ".jobs") ||
+    env.XDG_CONFIG_HOME !== join(state, "home/.config") || env.TMPDIR !== join(state, "tmp") ||
+    env.BUN_INSTALL_CACHE_DIR !== join(state, "bun") || env.TURBO_CACHE_DIR !== join(state, "turbo") ||
     env.GH_CONFIG_DIR !== ghConfig || existsSync(join(ghConfig, "hosts.yml")) ||
     env.DOCKER_CONFIG !== dockerConfig || env.GIT_CONFIG_NOSYSTEM !== "1" || env.GIT_CONFIG_GLOBAL !== "/dev/null" ||
     readFileSync(join(dockerConfig, "config.json"), "utf8").includes("fake-owner-helper")) {
@@ -225,6 +227,7 @@ if (validating || !["gh", "git", "uname"].includes(command)) {
     process.exit(79)
   }
   log(command === "probe" ? "credential-free descendant" : "credential-free " + command)
+  if (command !== "probe") log("job state " + state)
 }
 if (command === "gh") {
   const publishing = is("api", "--method", "POST")
@@ -341,9 +344,11 @@ if (command === "gh") {
     process.exit(0)
   }
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
-  if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : ref === "HEAD" && second && !recovery && !fresh ? (scenario === "auto-controller" ? head : "c".repeat(40)) : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
+  if (action === "rev-parse" && argv.length === 4) out([head, main, "9".repeat(40)].join("\\n") + "\\n")
+  else if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : ref === "HEAD" && second && !recovery && !fresh ? (scenario === "auto-controller" ? head : "c".repeat(40)) : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
     (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
+  if (action === "status" && argv.includes("--branch")) out(scenario === "dirty-copy" && seen("cloned") ? "## HEAD (no branch)\\n?? stray\\n" : "## HEAD (no branch)\\n")
   if (action === "ls-tree" && argv.includes(".github/workflows/release.yml")) {
     const releasePaths = [".github/workflows/release.yml", "_github/workflows/release.yml"]
     const revision = argv[2]
@@ -402,6 +407,11 @@ if (command === "gh") {
     const probe = spawnSync(join(tools, "probe"), [], { stdio: "inherit" })
     if (probe.status !== 0) process.exit(79)
     mkdirSync(join(argv.at(-1), "packages/test-kit"), { recursive: true })
+    writeFileSync(join(argv.at(-1), "package.json"), JSON.stringify({ workspaces: ["packages/test-kit"] }))
+    writeFileSync(join(argv.at(-1), "bun.lock"), "lock")
+    mkdirSync(join(argv.at(-1), "scripts/browser"), { recursive: true })
+    writeFileSync(join(argv.at(-1), "scripts/browser/index.ts"), "image input")
+    mark("cloned")
   }
   if (action === "checkout" && scenario === "log-failed") {
     const folder = readdirSync(state).find((name) => name.startsWith("run-"))
@@ -412,12 +422,12 @@ if (command === "gh") {
 } else if (command === "uname") {
   out("Darwin test arm64\\n")
 } else {
-  if (command === "bun" && !is("--version") && !is("install", "--frozen-lockfile") &&
+  if (command === "bun" && !is("--version") && !is("install", "--frozen-lockfile") && !is("-e") &&
       !(is("run") && [selector, browserPlanner, rootCheck, "browser", "test:ci-browser"].includes(args[1]))) {
     fail("unexpected candidate Bun script")
   }
   if (command === "node" && !is("--version") && !is(checker, target, head)) fail("unexpected candidate Node script")
-  if (command === "docker" && !is("info") &&
+  if (command === "docker" && !is("info") && !is("image", "inspect") &&
       (!is("run") || JSON.stringify(args.slice(-4)) !== JSON.stringify(["--experimental-strip-types", checker, target, head]))) {
     fail("unexpected candidate Docker script")
   }
@@ -426,6 +436,37 @@ if (command === "gh") {
     process.exit(127)
   }
   if (command === "mkdir") mkdirSync(args.at(-1), { recursive: true })
+  if (command === "bun" && is("install", "--frozen-lockfile")) {
+    mkdirSync("node_modules/.bun/tool/node_modules/tool", { recursive: true })
+    writeFileSync("node_modules/.bun/tool/node_modules/tool/index.js", "tool")
+    symlinkSync(".bun/tool/node_modules/tool", "node_modules/tool")
+    mkdirSync("packages/test-kit/node_modules", { recursive: true })
+  }
+  if (command === "bunx" && is("turbo", "run")) {
+    const ids = args.slice(2).filter((arg) => !arg.startsWith("--"))
+    const node = (taskId) => ({ taskId, hash: createHash("sha256").update(taskId).digest("hex").slice(0, 16),
+      directory: taskId.includes("test-kit") ? "packages/test-kit" : "apps/" + taskId.split("/")[1].split("#")[0],
+      outputs: taskId.endsWith("#build") ? ["dist/**"] : [],
+      dependencies: taskId === "@easter-review-desk-mcp/test-kit#browser:ci-browser-smoke" ? ["@scope/web#build"] : [] })
+    if (args.includes("--dry=json")) {
+      const closed = [...new Set([...ids, ...ids.flatMap((id) => node(id).dependencies)])]
+      out({ turboVersion: "2.11.10", tasks: closed.map(node) })
+    } else {
+      if (!args.includes("--only") || !args.includes("--cache=local:w") || !args.includes("--summarize")) fail("unverified Turbo run")
+      const executed = scenario === "turbo-missing" ? ids.slice(1) : scenario === "turbo-extra" ? [...ids, "@scope/server#test"] : ids
+      for (const taskId of executed.filter((id) => id.endsWith("#build"))) {
+        mkdirSync(join(node(taskId).directory, "dist"), { recursive: true })
+        writeFileSync(join(node(taskId).directory, "dist/index.js"), taskId)
+      }
+      mkdirSync(".turbo/runs", { recursive: true })
+      writeFileSync(join(".turbo/runs", Date.now() + "-" + Math.random() + ".json"), JSON.stringify({ turboVersion: "2.11.10",
+        tasks: executed.map((taskId) => ({ ...node(taskId), execution: { exitCode: 0 },
+          cache: { status: scenario === "turbo-hit" ? "HIT" : "MISS" } })) }))
+    }
+  }
+  const imageId = "sha256:" + "7".repeat(64)
+  if (command === "bun" && is("-e")) out(imageId)
+  if (command === "docker" && is("image", "inspect")) out(imageId + (process.arch === "arm64" ? " linux/arm64" : " linux/amd64"))
   if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")
   if (command === "node" && is("--version")) out("v26.13.1\\n")
@@ -435,14 +476,31 @@ if (command === "gh") {
   if (command === "bun" && is("run", selector, "--plan")) {
     out(scenario === "bad-plan" ? "install maybe\\n" : noInstall ? "install false\\n" : "install true\\ncheck ci-affected\\n")
   } else if (command === "bun" && is("run", selector)) {
-    out(scenario === "test-kit" ? "task @easter-review-desk-mcp/test-kit#test\\ncheck ci-affected\\n" : scenario === "root-only" ? "check ci-affected\\n" : "task @scope/web#test\\ncheck ci-affected\\n")
+    out(scenario === "test-kit" ? "task @easter-review-desk-mcp/test-kit#test\\ncheck ci-affected\\n" : scenario === "root-only" ? "check ci-affected\\n"
+      : scenario === "omitted" ? "task @scope/web#lint\\ntask @scope/web#test\\ntask @scope/web#typecheck\\ncheck ci-affected\\n"
+      : ["turbo-missing", "turbo-extra", "turbo-hit", "exact"].includes(scenario) ? "task @scope/server#build\\ntask @scope/web#build\\ntask @scope/web#test\\ncheck ci-affected\\n"
+      : "task @scope/web#test\\ncheck ci-affected\\n")
   }
   if (command === "bun" && is("run", browserPlanner)) {
     out(scenario === "invalid-matrix" ? { include: [{ id: 1, suites: "" }] }
       : emptyGroups ? { include: [] } : { include: [
-        { id: 1, suites: "ci-browser-smoke image-pair", prerequisites: "@scope/web#build" },
-        { id: 2, suites: "video-marks", prerequisites: "" },
+        { id: 1, suites: "ci-browser-smoke video-marks", prerequisites: "@scope/web#build" },
+        { id: 2, suites: "html-anchor", prerequisites: "" },
+        { id: 3, suites: "image-pair", prerequisites: "" },
+        { id: 4, suites: "inbox", prerequisites: "" },
       ] })
+  }
+  if (command === "bun" && is("run", "browser")) {
+    const names = [args[2], ...args.slice(3).filter(arg => arg.startsWith("browser/")).map(arg => arg.split("/")[1])]
+    const rootDir = "/repo/packages/test-kit/browser"
+    const specs = names.map(id => ({ id, file: id + "/cart.SPEC.ts", ok: true, title: "cart",
+      tests: [{ status: "expected", expectedStatus: "passed", results: [{ status: "passed", retry: 0, errors: [] }] }] }))
+    if (!args.includes("--grep-invert")) specs.push({ ...specs[0], id: "headed", file: "ci-browser-smoke/extension.SPEC.ts",
+      title: "the headed MV3 worker captures the reference colours and returns the request ID" })
+    writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE.slice(6), JSON.stringify({
+      config: { rootDir, projects: [{ testDir: rootDir, repeatEach: 1, retries: 0 }] },
+      stats: { startTime: new Date().toISOString(), expected: specs.length, unexpected: 0, skipped: 0, flaky: 0 }, errors: [], suites: [{ specs }]
+    }))
   }
   if (command === "bun" && is("run", "browser", "ci-browser-smoke")) {
     if (args.includes("--grep-invert")) {
@@ -453,7 +511,7 @@ if (command === "gh") {
     }
   }
   if (command === "find" && ["browser-failed", "symlink"].includes(scenario)) {
-    const folder = "browser-results/raw/image-pair-example"
+    const folder = "browser-results/raw/ci-browser-smoke-example"
     mkdirSync(folder, { recursive: true })
     for (const [pattern, name, bytes] of [["trace.zip", "trace.zip", "trace"], ["*-diff.png", "cart-diff.png", "pixels"]]) {
       const path = join(folder, name)
@@ -481,7 +539,7 @@ if (command === "gh") {
     for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts" || name === "version-pr.ts")) {
       const source = readFileSync(join(scripts, file), "utf8")
       writeFileSync(join(controller, file), file === "local-ci-workflow.ts" && scenario === "omitted"
-        ? source.replace('["build", "test", "typecheck", "lint"]', '["build", "test", "lint"]') : source)
+        ? source.replace('const turboGates = ["build", "test", "typecheck", "lint"]', 'const turboGates = ["build", "test", "lint"]') : source)
     }
   }
   const invoke = (file: string, ...args: string[]) => {
@@ -511,7 +569,7 @@ if (command === "gh") {
     releaseWorkspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-release-")),
     locked: () => existsSync(join(state, "merge.lock")),
     holdLock: () => mkdirSync(join(state, "merge.lock"), { recursive: true, mode: 0o700 }),
-    artifact: (name: string) => evidence(`browser-1/image-pair/image-pair-example/${name}`),
+    artifact: (name: string) => evidence(`browser-1/ci-browser-smoke/ci-browser-smoke-example/${name}`),
     workspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-ci-")),
     merge: (pr = "17") => invoke("merge-pr.ts", pr),
     diagnostic: () => invoke("local-ci.ts", "17"),

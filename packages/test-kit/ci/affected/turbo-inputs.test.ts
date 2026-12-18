@@ -1,21 +1,45 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { Effect } from "effect"
+import { needsDependencies } from "../../../../_github/scripts/affected/select.ts"
 import { expect, it } from "@effect/vitest"
 import { isTurboRootInput, turboRootInputs } from "../../../../_github/scripts/affected/turbo-inputs.ts"
-import { withFixtureEffect } from "./fixture.ts"
+import { workspaceRoot } from "./fixture.ts"
 
 it.effect("reads the root inputs of the task graph and matches changed paths against them", () =>
-  withFixtureEffect((fixture) => {
-    const inputs = turboRootInputs(fixture.root)
+  Effect.sync(() => {
+    const inputs = turboRootInputs(workspaceRoot)
 
     expect(inputs).toContain("release-please-config.json")
     expect(inputs).toContain("docs/prototype/src/assets/samples/**")
     expect(isTurboRootInput("release-please-config.json", inputs)).toBe(true)
     expect(isTurboRootInput("docs/prototype/src/assets/samples/skeleton-load.mp4", inputs)).toBe(true)
     expect(isTurboRootInput("README.md", inputs)).toBe(false)
-  }), 20_000)
+  }))
 
-it.effect("rejects a task graph without a task list", () =>
-  withFixtureEffect((fixture) => {
-    fixture.write("turbo.json", "{}\n")
+function inputsFor(config: unknown) {
+  const folder = mkdtempSync(join(tmpdir(), "root-inputs-"))
+  try {
+    writeFileSync(join(folder, "turbo.json"), JSON.stringify(config))
+    return turboRootInputs(folder)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
 
-    expect(() => turboRootInputs(fixture.root)).toThrow("turbo.json has no task list")
-  }), 20_000)
+it.effect("installs for a global dependency alone", () =>
+  Effect.sync(() => {
+    const inputs = inputsFor({ tasks: {}, globalDependencies: ["policy.txt", "shared/**"] })
+    expect(needsDependencies(["policy.txt"], [], [], inputs)).toBe(true)
+    expect(needsDependencies(["shared/file"], [], [], inputs)).toBe(true)
+    expect(needsDependencies(["unmatched"], [], [], inputs)).toBe(false)
+  }))
+
+it.effect.each([
+  {}, { tasks: [] }, { tasks: { build: [] } }, { tasks: { build: { inputs: [1] } } },
+  { tasks: {}, globalDependencies: "file" }, { tasks: {}, globalDependencies: [null] },
+])("rejects malformed configuration %#", (config) =>
+  Effect.sync(() => {
+    expect(() => inputsFor(config)).toThrow("turbo.json has no task list")
+  }))

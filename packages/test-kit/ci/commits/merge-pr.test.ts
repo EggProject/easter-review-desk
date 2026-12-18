@@ -50,15 +50,14 @@ it.effect("runs local CI before squash merging the inspected head", () => withPr
   expect(fixture.report()).toContain(`"main": "${fixture.main}"`)
   expect(fixture.report()).toContain(`"comparison": "${fixture.comparison}"`)
   expect(fixture.report()).toContain(`"controller": "${fixture.main}"`)
-  expect(fixture.calls().split("\n").filter((line) => line.includes('"--affected"'))).toEqual([
-    '["bunx","turbo","run","build","--affected"]',
-    '["bunx","turbo","run","test","--affected","--concurrency=1"]',
-    '["bunx","turbo","run","typecheck","--affected"]',
-    '["bunx","turbo","run","lint","--affected"]',
+  expect(fixture.calls().split("\n").filter((line) => line.includes('"--summarize"'))).toEqual([
+    '["bunx","turbo","run","@scope/web#test","--only","--cache=local:w","--summarize","--concurrency=1"]',
+    '["bunx","turbo","run","@scope/web#build","--only","--cache=local:w","--summarize"]',
   ])
-  expect(fixture.calls().split("\n").filter((line) => line.startsWith('["scm"'))).toEqual(
-    Array.from({ length: 5 }, () => JSON.stringify(["scm", fixture.comparison, fixture.head])),
-  )
+  expect(fixture.calls()).not.toContain('"--affected"')
+  expect(fixture.calls().split("\n").filter((line) => line.startsWith('["scm"'))).toEqual([
+    JSON.stringify(["scm", fixture.comparison, fixture.head]),
+  ])
   expect(fixture.report()).toContain('"step": "verify before merge"')
   expect(fixture.log()).toContain("✓  1 ci-browser-smoke/extension.SPEC.ts")
   expect(fixture.calls()).toContain('["bun","run","test:ci-browser"]')
@@ -210,12 +209,12 @@ it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scena
   if (scenario !== "evidence-failed") expect(fixture.report()).toContain(`"verdict": "${state}"`)
   if (scenario === "log-failed") expect(calls).toContain('["git","checkout","--detach"')
   if (scenario === "omitted") {
-    expect(calls).toContain('["bunx","turbo","run","lint"')
-    expect(calls).not.toContain('["bunx","turbo","run","typecheck"')
+    expect(calls).toContain('["bunx","turbo","run","@scope/web#lint"')
+    expect(calls).not.toContain('["bunx","turbo","run","@scope/web#typecheck"')
   }
   if (scenario === "symlink") expect(() => fixture.artifact("trace.zip")).toThrow()
   if (scenario === "browser-failed") {
-    expect(calls).toContain('["bun","run","browser","video-marks"')
+    expect(calls).toContain('["bun","run","browser","image-pair"')
     expect(fixture.artifact("trace.zip")).toBe("trace")
     expect(fixture.artifact("cart-diff.png")).toBe("pixels")
   }
