@@ -7,22 +7,20 @@ import { Schema, Struct } from "effect"
 const repo = fileURLToPath(new URL("../../../../../", import.meta.url))
 const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
 const feature = new URL("./feature.ts", import.meta.url).href
-const extensionPath = fileURLToPath(new URL("../../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
 const metadata = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
 export const sessionId = "worker-send"
 
 export type Wire = Parameters<Parameters<typeof runWireProcess>[1]>[0]
 
 export async function withSendWire(
-  address: string, profile: string, executable: string, run: (wire: Wire) => Promise<void>, fixtureAddress = address,
+  address: string, run: (wire: Wire) => Promise<void>, fixtureAddress = address,
 ) {
   const { stderr } = await runWireProcess({
     command: "bun", cwd: repo, args: [entry, "--server", address],
     env: {
       PATH: process.env.PATH, DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY,
       CLAUDE_CODE_SESSION_ID: sessionId, STDIO_PROJECT_ADDRESS: address, STDIO_FIXTURE_ADDRESS: fixtureAddress,
-      STDIO_FEATURE_MODULE: feature, DESK_PROFILE: profile, DESK_EXTENSION_PATH: extensionPath,
-      CHROME_PATH: executable,
+      STDIO_FEATURE_MODULE: feature,
     },
   }, run)
   if (stderr !== "") throw new Error(stderr)

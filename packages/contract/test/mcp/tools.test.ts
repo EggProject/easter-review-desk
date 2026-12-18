@@ -9,7 +9,7 @@ import { assertDeclaration, shapeOf } from "./matrix.ts"
 import { alter, mutationsOf, rejectsAt, roundTrip } from "./payload.ts"
 import samples from "./tools.json" with { type: "json" }
 
-it.effect("declares exactly nine tools and every required and optional wire key", () => Effect.sync(() => {
+it.effect("declares exactly eight tools and every required and optional wire key", () => Effect.sync(() => {
   expect(Object.keys(tools)).toStrictEqual(Object.keys(matrix.tools))
   for (const name of toolNames) {
     const tool = tools[name]
@@ -122,5 +122,4 @@ it.effect("distinguishes protocol errors and tool errors from successful results
   const response = { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error", data: { detail: "Malformed JSON" } } }
   roundTrip(ProtocolError, response, "parse error")
   rejectsAt(ToolError, response, ["isError"], "parse error")
-  rejectsAt(tools.desk_open.result, { content: [], isError: true }, ["isError"], "acknowledgment")
 }))

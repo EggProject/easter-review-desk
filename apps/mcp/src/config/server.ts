@@ -18,9 +18,13 @@ export function checkServerAddress(address: string): ToolError | undefined {
   }
 }
 
-export function configureServer(args: readonly string[], send: ServerFetch = sendServer): ServerRequest {
+export function serverAddress(args: readonly string[]): string | undefined {
   const flag = args.indexOf("--server")
-  const address = flag < 0 ? undefined : args[flag + 1]
+  return flag < 0 ? undefined : args[flag + 1]
+}
+
+export function configureServer(args: readonly string[], send: ServerFetch = sendServer): ServerRequest {
+  const address = serverAddress(args)
   if (address === undefined || address.startsWith("--")) {
     return () => Promise.resolve(toolError("ServerAddressMissing: Hiányzik a szerver címe."))
   }

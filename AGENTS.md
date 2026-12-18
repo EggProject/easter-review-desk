@@ -31,6 +31,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 ## Work rules
 
 - After independent review, `merge-pr.ts` runs the single local CI gate. When `ci-browser-smoke` is selected, retain the complete passing `bun run browser ci-browser-smoke` output with the headed MV3 result and exact input revisions in the PR. The headed MV3 capture test runs locally because Chromium reported `Failed to capture tab: image readback failed` in CI and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. The local controller runs the cart tests when selected.
+- Every development, fix and change is backed by a web search before it is built: the official documentation of the tools involved and the established solution, cited with its sources in the issue or the pull request. For every error, the first step is a web search for the exact error text and the tool name. A solution of our own is written only when the search found none, and the report says so.
 - A leaf issue is one unit of work: one agent, one branch and one pull request, verifiable on its own.
 - Larger work is split into smaller issues that can each be done and verified on their own, with parent and child links set on the GitHub issues.
 - Every issue has real, detailed, task-specific acceptance criteria that are objectively checkable and state the behaviour and the result to prove.

@@ -26,7 +26,7 @@ const structuredOutputs = {
   submissions_list: tools.submissions_list.result.fields.structuredContent,
 }
 
-it.live("discovers the nine public tools, their schemas, Tasks and the English skill on the product entry", () =>
+it.live("discovers the eight public tools, their schemas, Tasks and the English skill on the product entry", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const { url } = yield* openProcess(folder)
@@ -37,9 +37,9 @@ it.live("discovers the nine public tools, their schemas, Tasks and the English s
       const { contents: [resource] } = readSkill(body(await rpc("resources/read", { uri })))
       expect(resource.uri).toBe(uri)
       expect(resource.mimeType).toBe("text/markdown")
-      expect(Buffer.byteLength(resource.text)).toBe(5164)
+      expect(Buffer.byteLength(resource.text)).toBe(5274)
       expect(createHash("sha256").update(resource.text).digest("hex")).toBe(
-        "4cc8ff19d60098eb5d2999e70722add45c293087a2b3f8cbb179509c6fe5e187",
+        "9cb52ccebb9e75424e1695428db11c82f7f289f6b7d4b4fb70c7564768cb8d55",
       )
 
       const listed = readTools(body(await rpc("tools/list"))).tools

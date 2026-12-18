@@ -1,10 +1,8 @@
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { chromium, expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { expectCleanViewer, expectScreen, imageHash, openReviewFromInbox, waitForInboxRows } from "../app-routes/reads.ts"
 import { PREVIEW_SELECTOR, readSelectedId, readSidebar } from "../inbox/read.ts"
-import { withProfile } from "../desk-open/profile.ts"
-import { buildExtension, deskPage } from "../review-send/desk.ts"
 import { readAfterRestart, send } from "./clients.ts"
 import { withServer } from "./server.ts"
 
@@ -32,14 +30,10 @@ async function selectPreview(page: Page, saved: Awaited<ReturnType<typeof send>>
   return observed
 }
 
-test.beforeAll(buildExtension)
 
-test("keeps the only waiting review and its preview after restarting the production server", async () => {
-  await withServer(async (origin, restart) => withProfile(async (profile, connect) => {
-    const saved = await send(origin, profile)
-    const browser = await connect()
-    console.log(`Headed browser: ${chromium.executablePath()} (${browser.version()})`)
-    const page = await deskPage(browser)
+test("keeps the only waiting review and its preview after restarting the production server", async ({ page }, info) => {
+  await withServer(async (origin, restart) => {
+    const saved = await send(origin, info.outputPath("."))
     expect((await page.goto(origin))?.ok()).toBe(true)
     const before = await selectPreview(page, saved)
     await restart()
@@ -55,5 +49,5 @@ test("keeps the only waiting review and its preview after restarting the product
     await openReviewFromInbox(page, saved.id)
     await expectCleanViewer(page, saved.title)
     await expect(page.getByTestId("image-viewer")).toBeVisible()
-  }))
+  })
 })

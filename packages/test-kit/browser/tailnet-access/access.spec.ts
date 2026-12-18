@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test"
 import { member, meta } from "../../test/docs/examples.ts"
 import { saveDecisionThroughPanel } from "../app-routes/reads.ts"
 import { bundle, decisionRow, digest, history, maskHost, readBack, shot } from "./evidence.ts"
-import { probes, regular, withApp } from "./profiles.ts"
+import { probes, regular } from "./profiles.ts"
 import { desk, deskPort, handoff, htmlPort, withDeployment, type Deployment } from "./service.ts"
 import { note, submit } from "./stdio.ts"
 
@@ -58,7 +58,7 @@ async function mark(page: Page, url: string, output: string) {
 
 async function exercise(folder: string, deployment: Deployment) {
   const { output, chromeFlag } = deployment
-  const { context, id, chrome } = await regular(folder, chromeFlag)
+  const context = await regular(folder, chromeFlag)
   try {
     if (chromeFlag) {
       const fixture = await context.newPage()
@@ -79,16 +79,18 @@ async function exercise(folder: string, deployment: Deployment) {
     await expect(inbox.locator('section[aria-label="Várakozók"]')).toBeVisible()
     await history(observer)
     const documents = await Promise.all([inbox, observer].map(page => page.evaluateHandle(() => document)))
-    const saved = await submit(folder, chrome, deployment, async review => {
+    const saved = await submit(folder, deployment, async (review, url) => {
       const row = inbox.locator("#inbox-row-" + review.id)
       await expect(row).toContainText(meta.title)
       await shot(inbox, output, "access")
-      return withApp(folder, id, review.id, async page => {
+      const page = await context.newPage()
+      try {
+        await page.goto(url)
         const checks = []
+        const independent = "http://independent.test/"
+        await context.route(independent, route => route.fulfill({ contentType: "text/html", body: "<p>Independent</p>" }))
         for (const active of [inbox, page]) {
-          const independent = "http://independent.test/"
-          await active.context().route(independent, route => route.fulfill({ contentType: "text/html", body: "<p>Independent</p>" }))
-          checks.push(...await probes(active, bundle(review), independent, active === inbox ? "regular" : "app"))
+          checks.push(...await probes(active, bundle(review), independent, active === inbox ? "inbox" : "review"))
         }
         expect(checks).toHaveLength(6)
         for (const finish of checks) await finish()
@@ -101,7 +103,9 @@ async function exercise(folder: string, deployment: Deployment) {
         for (const handle of documents) expect(await handle.evaluate(original => original === document)).toBe(true)
         await readBack(review, decision.id)
         return decision.id
-      })
+      } finally {
+        await page.close()
+      }
     })
     console.log("MCP exited, checking HTTPS endpoints")
     await readBack(saved, saved.decisionId)

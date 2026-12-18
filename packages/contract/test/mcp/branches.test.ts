@@ -109,9 +109,6 @@ it.effect("requires complete marker geometry and the media target", () => Effect
 }))
 
 it.effect("rejects extra keys, ambiguous screen targets and invalid filters", () => Effect.sync(() => {
-  rejectsAt(tools.desk_open.input, {}, ["review_id"], "no destination")
-  rejectsAt(tools.desk_open.input, { review_id: "r-round", screen: "inbox" }, ["screen"], "two destinations")
-  rejectsAt(tools.desk_open.input, { screen: "review" }, ["screen"], "unknown screen")
   rejectsAt(tools.review_get.input, { session_id: "another-session" }, ["session_id"], "caller session is implicit")
   rejectsAt(tools.review_withdraw.input, { review_id: "r-round", reason: "" }, ["reason"], "empty reason")
   rejectsAt(tools.decisions_search.input, { outcome: "approved" }, ["outcome"], "unknown decision outcome")

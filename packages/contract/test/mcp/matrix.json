@@ -6,7 +6,6 @@
     "review_annotate": ["annotateInput","ack","toolError"],
     "review_withdraw": ["withdrawInput","ack","toolError"],
     "decisions_search": ["searchInput","searchResult","toolError"],
-    "desk_open": ["openInput","ack","toolError"],
     "submissions_list": ["listInput","listResult","toolError"],
     "submission_assign": ["assignInput","ack","toolError"]
   },
@@ -20,8 +19,7 @@
     "flavor": ["=mockup","=prototype"],
     "passageSide": ["=before","=after"],
     "verdict": ["=ok","=change"],
-    "delivery": ["=opened","=notified","=neither"],
-    "screen": ["=inbox","=decisions","=submissions"],
+    "delivery": ["=notified","=neither"],
     "sendInput": ["beforeAfter","specResult","referenceOurs","singleLocal","singleArchive","variants","text","videoLocal","videoArchive","batch","htmlState"],
     "beforeAfter": {
       "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
@@ -374,6 +372,7 @@
     },
     "sendProduct": {
       "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
+      "url": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
       "round": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
       "warnings": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
       "previousDecisions": {"shape": "decisionRow[]", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
@@ -448,13 +447,6 @@
     },
     "searchProduct": {
       "decisions": {"shape": "decisionRow[]", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
-    },
-    "openInput": ["openReview","openScreen"],
-    "openReview": {
-      "review_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:13"}
-    },
-    "openScreen": {
-      "screen": {"shape": "screen", "source": "docs/prototype/src/lib/types.ts:261-265"}
     },
     "listInput": {
       "session_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
@@ -665,7 +657,6 @@
   },
   "sourceExcerpts": {
     "docs/artifact/site-src/pages/eszkozok.html:93": "A visszavont tételt a review_follow azonnal {status: withdrawn} eredménnyel adja vissza.",
-    "docs/artifact/site-src/pages/eszkozok.html:13": "Megnyitja neked az appot egy tételen vagy egy képernyőn.",
     "docs/artifact/site-src/pages/eszkozok.html:26": "Két vagy több fájl: képpár, több szélesség, változatok, sorozat",
     "docs/artifact/site-src/pages/eszkozok.html:27": "Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.",
     "docs/artifact/site-src/pages/eszkozok.html:34": "A hívás mezői nevezik meg a fájlokat a zipen belüli útvonalukkal, és a hívás mondja meg mindegyikről, melyik oldal, melyik szélesség, melyik javaslat.",
@@ -680,7 +671,7 @@
     "docs/artifact/site-src/pages/eszkozok.html:58": "Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.",
     "docs/artifact/site-src/pages/eszkozok.html:59": "HTML oldalnál: mockup vagy prototípus, egy vagy két állapot (mindegyik: név, a mappája a zipben, a belépő fájl neve), és a szélességek, amelyeken az app a keretet felkínálja.",
     "docs/artifact/site-src/pages/eszkozok.html:60": "Új körnél a meglévő tétel azonosítója és egy mondat arról, mi változott az előző kör óta.",
-    "docs/artifact/site-src/pages/eszkozok.html:64": "a tétel azonosítóját, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az ablak megnyitásának vagy az értesítésnek a tényleges eredményét.",
+    "docs/artifact/site-src/pages/eszkozok.html:64": "a tétel azonosítóját, a tétel Desk-címét, amelyet az agent mindig kiír neked, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az értesítés tényleges eredményét.",
     "docs/artifact/site-src/pages/eszkozok.html:71": "Egy zip változatonként egy mappával, a kind változatok, minden javaslat a saját csomagjával.",
     "docs/artifact/site-src/pages/eszkozok.html:86": "A 27-es munkás beküldi a termékkártyát, majd meghívja a review_follow eszközt a tétel azonosítójával.",
     "docs/artifact/site-src/pages/eszkozok.html:90": "Feladattal válaszol. A feladat állapota „dolgozik”, a szövege a tétel címe.",
@@ -713,7 +704,6 @@
     "docs/prototype/src/lib/types.ts:163-169": "verdict?: \"ok\" | \"change\"",
     "docs/prototype/src/lib/types.ts:199-200": "current?: Shot",
     "docs/prototype/src/lib/types.ts:203-206": "before: { label: string; text: string }",
-    "docs/prototype/src/lib/types.ts:261-265": "export type Screen =",
     "docs/prototype/src/lib/types.ts:53-62": "flavor: \"mockup\" | \"prototype\"",
     "docs/prototype/src/lib/types.ts:61-62": "widths: number[]",
     "docs/prototype/src/lib/types.ts:65-68": "id: \"a\" | \"b\"",

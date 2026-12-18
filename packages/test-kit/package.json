@@ -25,13 +25,11 @@
     "browser:batch-marking": "bun --cwd ../.. run browser batch-marking --update-snapshots=none",
     "browser:batch-results": "bun --cwd ../.. run browser batch-results --update-snapshots=none",
     "browser:batch-storage": "bun --cwd ../.. run browser batch-storage --update-snapshots=none",
-    "browser:chrome-app-launch": "bun --cwd ../.. run browser chrome-app-launch --update-snapshots=none",
     "browser:chrome-driver": "bun --cwd ../.. run browser chrome-driver --update-snapshots=none",
     "browser:ci-browser-smoke": "bun --cwd ../.. run browser ci-browser-smoke --update-snapshots=none",
     "browser:command-palette": "bun --cwd ../.. run browser command-palette --update-snapshots=none",
     "browser:decision-history": "bun --cwd ../.. run browser decision-history --update-snapshots=none",
     "browser:decision-panel": "bun --cwd ../.. run browser decision-panel --update-snapshots=none",
-    "browser:desk-open": "bun --cwd ../.. run browser desk-open --update-snapshots=none",
     "browser:extension-capture": "bun --cwd ../.. run browser extension-capture --update-snapshots=none",
     "browser:frame-messages": "bun --cwd ../.. run browser frame-messages --update-snapshots=none",
     "browser:html-anchor": "bun --cwd ../.. run browser html-anchor --update-snapshots=none",
@@ -67,8 +65,7 @@
     "browser:submissions": "bun --cwd ../.. run browser submissions --update-snapshots=none",
     "browser:tailnet-access": "bun --cwd ../.. run browser tailnet-access --update-snapshots=none",
     "browser:text-diff": "bun --cwd ../.. run browser text-diff --update-snapshots=none",
-    "browser:video-marks": "bun --cwd ../.. run browser video-marks --update-snapshots=none",
-    "browser:window-open": "bun --cwd ../.. run browser window-open --update-snapshots=none"
+    "browser:video-marks": "bun --cwd ../.. run browser video-marks --update-snapshots=none"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

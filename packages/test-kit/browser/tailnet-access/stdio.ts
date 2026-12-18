@@ -12,18 +12,19 @@ import { desk, type Deployment } from "./service.ts"
 
 const result = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.Number, result: Schema.Unknown }))
 const sent = Schema.decodeUnknownSync(Schema.Struct({ structuredContent: Schema.Struct({
-  id: Schema.NonEmptyString, round: Schema.Literal(1), delivery: Schema.Literal("opened"),
+  id: Schema.NonEmptyString, round: Schema.Literal(1), url: Schema.NonEmptyString, delivery: Schema.Literal("neither"),
 }) }))
-export type Review = ReturnType<typeof sent>["structuredContent"]
+type Sent = ReturnType<typeof sent>["structuredContent"]
+export type Review = Omit<Sent, "url">
 export const note = "A kosár rendben van."
 
-export async function submit(folder: string, chrome: string, deployment: Deployment,
-  decide: (review: Review) => Promise<string>) {
+export async function submit(folder: string, deployment: Deployment,
+  decide: (review: Review, url: string) => Promise<string>) {
   const upload = join(folder, "cart.zip")
   await writeFile(upload, await zipBytes([{ name: member, bytes: Buffer.from(html) }]))
   const child = spawn("bun", [resolve(import.meta.dirname, "../../../../apps/mcp/src/main.ts"), "--server", desk], {
     cwd: folder, stdio: ["pipe", "pipe", "ignore"],
-    env: { ...process.env, HOME: folder, TMPDIR: folder, CHROME_PATH: chrome,
+    env: { ...process.env, HOME: folder, TMPDIR: folder,
       CLAUDE_CODE_SESSION_ID: crypto.randomUUID(), NODE_EXTRA_CA_CERTS: deployment.certificate },
   })
   const closed = once(child, "close")
@@ -50,11 +51,12 @@ export async function submit(folder: string, chrome: string, deployment: Deploym
     }))(await rpc("tools/list"))
     expect(listed.tools.map(tool => tool.name)).toEqual(expect.arrayContaining(["review_send", "review_get"]))
     const { title, question, page, tags, kind, issueKey, html: { widths, flavor, states } } = meta
-    const { structuredContent: review } = sent(await rpc("tools/call", { name: "review_send", arguments: {
+    const { structuredContent: { url, ...review } } = sent(await rpc("tools/call", { name: "review_send", arguments: {
       title, question, page, tags, kind, issue: issueKey, upload, html: { widths, flavor, panes: [{ id: "a", ...states[0] }] },
     } }))
+    expect(url).toBe(desk + "/?review=" + review.id)
     console.log("Discovery and tool list verified, review_send", review)
-    const decisionId = await decide(review)
+    const decisionId = await decide(review, url)
     const read = await rpc("tools/call", { name: "review_get", arguments: { review_id: review.id } })
     expect(read).toMatchObject({ structuredContent: { decisionId, note, outcome: "accepted" } })
     console.log("review_get", { decisionId, note, outcome: "accepted" })

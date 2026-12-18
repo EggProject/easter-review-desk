@@ -7,10 +7,10 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { openSubmissionStore } from "../../../server/test/submissions/store.ts"
 import { rows } from "../../../server/test/tasks/database.ts"
-import { instant, reply, stimuli } from "../tools/follow/stimuli.ts"
+import { reply, stimuli } from "../tools/follow/stimuli.ts"
 import { savedTargets, seedSubmissions, targets } from "../tools/submissions/seed.ts"
-import { call, check, message, send } from "./calls.ts"
-import { start, windowCall } from "./runtime.ts"
+import { afterSend, call, check, message, send } from "./calls.ts"
+import { start, mcpCall } from "./runtime.ts"
 import { body, withMcp, type Rpc } from "./wire.ts"
 
 async function invalid(rpc: Rpc, folder: string, review_id: string) {
@@ -37,7 +37,7 @@ async function invalid(rpc: Rpc, folder: string, review_id: string) {
     }
     await error("review_withdraw", { review_id, reason: "" }, /reason[\s\S]*length of at least 1/)
     await error("decisions_search", { period: { from: "2026-02-31T12:00:00Z" } }, /period\.from:/)
-    for (const [name, field] of [["desk_open", "screen"], ["submissions_list", "session_id"]] as const) {
+    for (const [name, field] of [["submissions_list", "session_id"]] as const) {
       expect((await call(rpc, name, { [field]: 42 })).raw).toMatchObject({
         error: { code: -32602, message: `Invalid ${name} argument: ${field}` },
       })
@@ -53,9 +53,9 @@ async function invalid(rpc: Rpc, folder: string, review_id: string) {
 it.live.each([true, false])("saves the round-one passage and withdrawal reason (include comment: %s)", (includeComment) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { address } = yield* start(folder)
-    yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-      const review_id = await send(rpc)
+    const { address, settle } = yield* start(folder)
+    yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+      const review_id = await send(rpc, settle)
       const marker = { n: 1, note: "Röviden.", passage: { side: "before", quote: "Kosár" } }
       const args = { review_id, markers: [marker], ...(includeComment ? { comment: reply } : {}) }
       const { content } = message("Jelölés mentve.")
@@ -73,17 +73,14 @@ it.live.each([true, false])("saves the round-one passage and withdrawal reason (
     }))
   })))
 
-it.live("opens decisions, repeats and replaces assignment and rejects invalid calls without writes", () =>
+it.live("repeats and replaces assignment and rejects invalid calls without writes", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* openSubmissionStore(folder, seedSubmissions(folder, false))
-    const { address } = yield* start(folder)
-    yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-      check(await call(rpc, "desk_open", { screen: "decisions" }), message("Megnyitva."))
-    }, true))
+    const { address, settle } = yield* start(folder)
     let id = ""
-    yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-      id = await send(rpc)
+    yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+      id = await send(rpc, settle)
     }))
     yield* Effect.promise(() => withMcp(address, folder, "other", async (rpc) => {
       const list = async (args: object) => Schema.decodeUnknownSync(tools.submissions_list.result)(
@@ -114,16 +111,16 @@ it.live("opens decisions, repeats and replaces assignment and rejects invalid ca
 it.live("finds the saved decision from another session and excludes the other outcome", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { address } = yield* start(folder)
+    const { address, settle } = yield* start(folder)
     for (const outcome of ["accepted", "accepted-with-changes"] as const) {
-      yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-        const id = await send(rpc, { issue: outcome === "accepted" ? "SHOP-101" : "SHOP-102" })
+      yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+        const id = await send(rpc, settle, { issue: outcome === "accepted" ? "SHOP-101" : "SHOP-102" })
         expect(await stimuli(address, id).decide(0, outcome)).toMatchObject({ outcome })
       }))
     }
     yield* Effect.promise(() => withMcp(address, folder, "other", async (rpc) => {
       check(await call(rpc, "decisions_search", { outcome: "accepted" }), { content: [], structuredContent: { decisions: [{
-        id: "D-0001", outcome: "accepted", optionLabel: "B", note: "Most jó.", reviewTitle: "Kosár gomb", at: instant(0),
+        id: "D-0001", outcome: "accepted", optionLabel: "B", note: "Most jó.", reviewTitle: "Kosár gomb", at: afterSend(0),
       }] } })
       check(await call(rpc, "decisions_search", { outcome: "rejected" }), { content: [], structuredContent: { decisions: [] } })
     }))

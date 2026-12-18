@@ -5,17 +5,17 @@ import { expected, pictures } from "../../../../packages/test-kit/browser/assemb
 import pair from "../../../../packages/test-kit/fixtures/assembled-mcp/pair.json" with { type: "json" }
 import golden from "../../../../packages/test-kit/goldens/assembled-mcp/decision.json" with { type: "json" }
 import { instant, note, stimuli } from "../tools/follow/stimuli.ts"
-import { call, check, follow, send } from "./calls.ts"
-import { start, windowCall } from "./runtime.ts"
+import { afterSend, call, check, follow, send } from "./calls.ts"
+import { start, mcpCall } from "./runtime.ts"
 import { body } from "./wire.ts"
 
 it.live("compares the complete task and ordinary decision with independently rendered crop bytes", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { address, advance } = yield* start(folder)
-    yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-      const id = await send(rpc, { upload: await pictures(folder) }, 1, pair)
-      const task = await follow(rpc, id, 0, golden.title)
+    const { address, advance, settle } = yield* start(folder)
+    yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+      const id = await send(rpc, settle, { upload: await pictures(folder) }, 1, pair)
+      const task = await follow(rpc, id, afterSend(0), golden.title)
       const fixture = stimuli(address, id)
       await advance(1)
       const { n, ...marker } = golden.marker

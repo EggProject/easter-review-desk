@@ -4,8 +4,8 @@ import { Effect } from "effect"
 import { rows } from "../../../server/test/tasks/database.ts"
 import { answer, correction, instant, note, question, reply, stimuli, waiting } from "../tools/follow/stimuli.ts"
 import { bundleEntries } from "./bundle.ts"
-import { call, cancel, check, follow, message, poll, send } from "./calls.ts"
-import { start, windowCall } from "./runtime.ts"
+import { afterSend, call, cancel, check, follow, message, poll, send } from "./calls.ts"
+import { start, mcpCall } from "./runtime.ts"
 import { withMcp } from "./wire.ts"
 
 let entries: Effect.Success<ReturnType<typeof bundleEntries>>
@@ -18,17 +18,17 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const { id, old, next } = yield* Effect.scoped(Effect.gen(function* () {
-      const { address, advance } = yield* start(folder, 0, entries.server)
+      const { address, advance, settle } = yield* start(folder, 0, entries.server)
       let sent: { id: string; first: Awaited<ReturnType<typeof follow>> } | undefined
-      yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-        const id = await send(rpc)
+      yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+        const id = await send(rpc, settle)
         const fixture = stimuli(address, id)
         const ref = { review_id: id }
         expect(await fixture.snapshot(0)).toMatchObject({ id, rounds: [{ n: 1 }] })
         check(await call(rpc, "review_get", ref), answer(waiting()))
         check(await call(rpc, "review_follow", ref, false), answer(waiting()))
         expect(rows(folder, "SELECT review_id, n FROM review_intake")).toStrictEqual([{ review_id: id, n: 1 }])
-        const first = await follow(rpc, id, 0)
+        const first = await follow(rpc, id, afterSend(0))
         sent = { id, first }
         const { taskId } = first
         for (const method of ["tasks/get", "tasks/cancel"]) {
@@ -42,16 +42,16 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
           await cancel(rpc, taskId)
           expect(await fixture.snapshot(1)).toStrictEqual(before)
         }
-      }, false, entries.mcp))
+      }, entries.mcp))
       if (!sent) throw new Error("Missing first task")
       const { id, first } = sent
       const fixture = stimuli(address, id)
       const ref = { review_id: id }
       if (alias === "r-round") {
-        yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-          expect(await send(rpc, { ...ref, summary: correction }, 2)).toBe(id)
+        yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+          expect(await send(rpc, settle, { ...ref, summary: correction }, 2)).toBe(id)
           expect(await fixture.snapshot(1)).toMatchObject({ rounds: [{ n: 1 }, { n: 2, summary: correction }] })
-        }, false, entries.mcp))
+        }, entries.mcp))
       }
       const result = answer(waiting(alias === "r-comment" ? [question] : []))
       const old = { ...first, lastUpdatedAt: instant(1), ...(alias === "r-stop"
@@ -69,11 +69,11 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
             comments: [{ author: "user", text: question }, { author: "agent", text: reply }],
           })
         }
-        next = await follow(rpc, id, 2)
+        next = await follow(rpc, id, instant(2))
         expect(next.taskId).not.toBe(old.taskId)
         await poll(rpc, next)
         await poll(rpc, old)
-      }, undefined, entries.mcp))
+      }, entries.mcp))
       if (!next) throw new Error("Missing next task")
       return { id, old, next }
     }))
@@ -92,18 +92,18 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
       await poll(rpc, { ...next, lastUpdatedAt: instant(3), status: "completed", result })
       check(await call(rpc, "review_get", { review_id: id }), result)
       await poll(rpc, old)
-    }, undefined, entries.mcp))
+    }, entries.mcp))
   })))
 
 it.live("r-live shares one durable working task between simultaneous callers", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { address } = yield* start(folder)
-    yield* Effect.promise(() => windowCall(address, folder, async (rpc) => {
-      const id = await send(rpc)
+    const { address, settle } = yield* start(folder)
+    yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
+      const id = await send(rpc, settle)
       await withMcp(address, folder, "other", async (other) => {
         await other("server/discover")
-        const [first, second] = await Promise.all([follow(rpc, id, 0), follow(other, id, 0)])
+        const [first, second] = await Promise.all([follow(rpc, id, afterSend(0)), follow(other, id, afterSend(0))])
         expect(second).toStrictEqual(first)
         expect(rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: first.taskId }])
       })

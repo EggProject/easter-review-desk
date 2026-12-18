@@ -12,12 +12,12 @@ export const extensions = { "io.modelcontextprotocol/tasks": {} }
 
 export async function withMcp(
   address: string, folder: string, session: string,
-  run: (rpc: Rpc) => Promise<void>, chrome = process.env.CHROME_PATH, entry = main,
+  run: (rpc: Rpc) => Promise<void>, entry = main,
 ) {
   const home = join(folder, "home")
   await mkdir(home, { recursive: true })
   const child = spawn("bun", [entry, "--server", address], {
-    env: { ...process.env, HOME: home, TMPDIR: folder, CLAUDE_CODE_SESSION_ID: session, CHROME_PATH: chrome },
+    env: { ...process.env, HOME: home, TMPDIR: folder, CLAUDE_CODE_SESSION_ID: session },
     stdio: ["pipe", "pipe", "inherit"],
   })
   const closed = once(child, "close")

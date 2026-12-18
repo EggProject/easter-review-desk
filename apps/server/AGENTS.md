@@ -22,8 +22,7 @@ build, and sends live updates to the open window.
 - The API shape, the schemas and the tool shapes. They belong to
   `@easter-review-desk-mcp/contract`.
 - The views of the application. They belong to `@easter-review-desk-mcp/web`.
-- The stdio entry and the opening of the Chrome window. They belong to
-  `@easter-review-desk-mcp/mcp`.
+- The stdio entry belongs to `@easter-review-desk-mcp/mcp`.
 - The picture capture and the live-page submission of the browser. They belong to
   `@easter-review-desk-mcp/extension`.
 - The HTML anchoring and drawing code. It belongs to `@easter-review-desk-mcp/mark-engine`.
@@ -86,7 +85,7 @@ real Chrome browser.
   rules. Follow them first.
 - An API shape or another shared shape comes from the contract package. This package adds no
   second definition of it.
-- The window, the views and the marks drawing are not implemented here. The owning package is named
+- The views and the marks drawing are not implemented here. The owning package is named
   above.
 
 ## Server addresses

@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process"
-import { readdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { chromium, expect, type BrowserContext, type Page } from "@playwright/test"
 import { desk, deskPort, htmlPort } from "./service.ts"
@@ -10,20 +9,16 @@ declare const chrome: {
 
 export const viewport = { width: 1400, height: 1300 }
 
-async function options(context: BrowserContext, id: string, save: boolean) {
+async function options(context: BrowserContext, id: string) {
   const page = await context.newPage()
   await page.goto("chrome-extension://" + id + "/options.html")
   const input = page.getByLabel("A Desk szerver címe")
-  if (save) {
-    await input.fill(desk)
-    await page.getByRole("button", { name: "Mentés" }).click()
-    await expect.poll(() => page.evaluate(async () =>
-      (await chrome.storage.local.get("deskServerUrl")).deskServerUrl)).toBe(desk)
-    await page.reload()
-    await expect(input).toHaveValue(desk)
-  } else {
-    await expect.poll(async () => new URL(await input.inputValue()).origin).toBe(desk)
-  }
+  await input.fill(desk)
+  await page.getByRole("button", { name: "Mentés" }).click()
+  await expect.poll(() => page.evaluate(async () =>
+    (await chrome.storage.local.get("deskServerUrl")).deskServerUrl)).toBe(desk)
+  await page.reload()
+  await expect(input).toHaveValue(desk)
   await page.close()
 }
 
@@ -32,45 +27,18 @@ export async function regular(folder: string, flag: string) {
   const version = execFileSync(executablePath, ["--version"], { encoding: "utf8" }).trim()
   expect(version).toContain("Chrome for Testing")
   console.log(version)
-  const chrome = join(folder, "chrome")
-  await writeFile(chrome, '#!/bin/sh\nexec "' + executablePath +
-    '" --no-sandbox --remote-debugging-port=0 --disable-background-mode --force-device-scale-factor=1 ' + flag + ' "$@"\n',
-  { mode: 0o700 })
+  const path = resolve(import.meta.dirname, "../../../../docs/extension/product/.output/chrome-mv3")
   const context = await chromium.launchPersistentContext(join(folder, "regular"), {
     executablePath, headless: false, viewport, deviceScaleFactor: 1, ignoreDefaultArgs: ["--disable-extensions"],
-    args: ["--enable-unsafe-extension-debugging", ...flag ? [flag] : []],
+    args: ["--load-extension=" + path, ...flag ? [flag] : []],
   })
   try {
-    const browser = context.browser()
-    if (!browser) throw new Error("Missing browser")
-    const session = await browser.newBrowserCDPSession()
-    const path = resolve(import.meta.dirname, "../../../../docs/extension/product/.output/chrome-mv3")
-    const { id } = await session.send("Extensions.loadUnpacked", { path })
-    await options(context, id, true)
-    return { context, id, chrome }
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
+    await options(context, new URL(worker.url()).hostname)
+    return context
   } catch (error) {
     await context.close()
     throw error
-  }
-}
-
-export async function withApp(folder: string, extension: string, reviewId: string, run: (page: Page) => Promise<string>) {
-  const root = join(folder, ".cache", "review-desk")
-  const profiles = (await readdir(root)).filter(name => name.startsWith("desk-"))
-  expect(profiles).toHaveLength(1)
-  const [port] = (await readFile(join(root, profiles[0] ?? "", "DevToolsActivePort"), "utf8")).split("\n")
-  if (!port || !/^\d+$/.test(port)) throw new Error("Missing app port")
-  const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port)
-  try {
-    const page = browser.contexts().flatMap(context => context.pages())[0]
-    if (!page) throw new Error("Missing app page")
-    await page.waitForURL(url => url.origin === desk && url.searchParams.get("review") === reviewId)
-    await page.setViewportSize(viewport)
-    await options(page.context(), extension, false)
-    return await run(page)
-  } finally {
-    await (await browser.newBrowserCDPSession()).send("Browser.close")
-    await browser.close()
   }
 }
 

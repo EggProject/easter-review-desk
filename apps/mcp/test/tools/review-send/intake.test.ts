@@ -33,7 +33,7 @@ const openSendHttp = Effect.gen(function* () {
 })
 const send = (address: string, folder: string, input: Readonly<Record<string, unknown>>) => Effect.promise(async () => {
   let result: unknown
-  await withSendWire(address, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+  await withSendWire(address, async (wire) => {
     result = await callSend(wire, input)
   })
   return decodeSend(result).structuredContent
@@ -74,7 +74,7 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
     }])
     expect(result.delivery).toBe("neither")
     expect(result.warnings).toEqual([
-      "Hiba: a Review Desk felülete Chrome-ot kíván", "No browser reported the notification outcome.",
+      "No browser reported the notification outcome.",
     ])
     const state = yield* readState(result.id)
     expect(state).toMatchObject({ id: result.id, question, status: "waiting-user", tags: input.tags })
@@ -136,7 +136,7 @@ it.live("rejects duplicate HTML pane ids and a lone pane b without creating an i
       { name: "current/index.html", bytes: new TextEncoder().encode("<!doctype html><title>Current</title>") },
     ])
     const pane = { id: "b", label: "Current", folder: "current", entry: "index.html" }
-    yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+    yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
       for (const [panes, message] of [
         [[pane, pane], "Duplicate HTML pane id: b"],
         [[pane], "HTML pane b requires pane a."],
@@ -169,11 +169,11 @@ it.live("persists supplied options and marks and reports the separate 320 versus
   })))
 
 it.live("saves two text versions through stdio without an upload and lists the public upload rules", () =>
-  inBatchStore((folder) => Effect.gen(function* () {
+  inBatchStore(() => Effect.gen(function* () {
     const web = yield* openSendHttp
     const saved = yield* Effect.promise(async () => {
       let payload: unknown
-      await withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+      await withSendWire(web.url, async (wire) => {
         const { tools: [tool] } = decodeTools(await listTools(wire))
         expect(tool.name).toBe("review_send")
         expect(tool.description).toMatch(/readable local file path.*2 MB \(2,000,000 bytes\).*one ZIP.*multiple files.*HTML mockups and prototypes always use a ZIP.*archive-relative paths/)
@@ -209,7 +209,7 @@ it.live("returns the failed local read and real ZIP rejection without creating a
     const missing = join(folder, "missing.zip")
     const rejected = join(folder, "rejected.zip")
     yield* archive(rejected, [{ name: "../outside.png", bytes: new Uint8Array([0]) }])
-    yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+    yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
       const pairInput = sample("ZIP with multi-file media only")
       const error = decodeError(await callSend(wire, { ...pairInput, upload: missing })).content[0].text
       expect(error).toContain(missing)
@@ -303,7 +303,7 @@ it.live("keeps local and archived video bytes across valid and refused stdio cor
       const previous = yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)
       const rows = yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`
       const correction = { review_id: created.id, summary: "Replace the recording." }
-      yield* Effect.promise(() => withSendWire(web.url, join(folder, "profile"), join(folder, "missing-chrome"), async (wire) => {
+      yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
         for (const { input, message } of failures) {
           expect(decodeError(await callSend(wire, input)).content[0].text).toContain(message)
           expect(decodeError(await callSend(wire, { ...input, ...correction })).content[0].text).toContain(message)

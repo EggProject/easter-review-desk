@@ -197,34 +197,17 @@ flowchart TD
     D -->|nem| T(["Azonnal visszaadja: még rád vár, a döntés nélkül írt megjegyzéseiddel"])
 ```
 
-## tool-open
-
-```mermaid
-flowchart TD
-    A["desk_open hívás"] --> D{"Nyitva van már az önálló ablak?"}
-    D -->|igen| E["Az ablak előre jön, és megerősítést kér a cél megnevezésével"]
-    E -->|Maradok| I(["Az ablak az aktuális képernyőn marad"])
-    E -->|Megnyitom| K{"A váltás félkész szöveget hagyna hátra?"}
-    K -->|nem| J(["A kért tétel vagy képernyő nyílik meg"])
-    K -->|igen| L["Eldobod a félkész megjegyzést?"]
-    L -->|Maradok| I
-    L -->|Eldobom| J
-    D -->|nem| F{"Van Chrome a gépen?"}
-    F -->|igen| G(["Keret nélküli Chrome-ablak nyílik a szerver címén, a kért tételen, a bővítménnyel"])
-    F -->|nem| H(["Hiba: a Review Desk felülete Chrome-ot kíván"])
-```
-
 ## skill
 
 ```mermaid
 flowchart TD
     A{"Mit akarsz a usertől?"} -->|megmutatni és döntést kérni| B["decisions_search: volt már erről döntés?"]
     A -->|tudni, mit döntött korábban| S["decisions_search"]
-    A -->|megnyitni neki az appot| O["desk_open"]
     B --> C{"Van érvényes döntés?"}
     C -->|igen| D(["Aszerint dolgozol, nem kérdezel újra"])
     C -->|nem| E["review_send: egy kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések"]
-    E --> F{"Figyelmeztetést adott vissza?"}
+    E --> U["Minden alkalommal kiírod a felhasználónak a visszakapott címet"]
+    U --> F{"Figyelmeztetést adott vissza?"}
     F -->|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
     G --> F
     F -->|nem| H["review_follow: azonnal visszatér, mással haladsz"]

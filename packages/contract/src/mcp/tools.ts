@@ -1,5 +1,4 @@
 import { DecisionsSearchInput, DecisionsSearchResult } from "./decisions-search.ts"
-import { DeskOpenInput, DeskOpenResult } from "./desk-open.ts"
 import { ToolError } from "./errors.ts"
 import { ReviewAnnotateInput, ReviewAnnotateResult } from "./review-annotate.ts"
 import { ReviewFollowInput, ReviewFollowResult } from "./review-follow.ts"
@@ -18,7 +17,6 @@ export const tools = {
   review_annotate: { input: ReviewAnnotateInput, result: ReviewAnnotateResult, error: ToolError },
   review_withdraw: { input: ReviewWithdrawInput, result: ReviewWithdrawResult, error: ToolError },
   decisions_search: { input: DecisionsSearchInput, result: DecisionsSearchResult, error: ToolError },
-  desk_open: { input: DeskOpenInput, result: DeskOpenResult, error: ToolError },
   submissions_list: { input: SubmissionsListInput, result: SubmissionsListResult, error: ToolError },
   submission_assign: { input: SubmissionAssignInput, result: SubmissionAssignResult, error: ToolError },
 } as const

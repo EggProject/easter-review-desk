@@ -45,7 +45,7 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", () =>
     const page = context.pages()[0]
     if (!page) throw new Error("Missing browser page")
     const id = yield* Effect.promise(() => browser.install(page, profile))
-    const args = ["--data-dir", folder, "--extension-id", id]
+    const args = ["--data-dir", folder]
     const server = yield* Effect.acquireRelease(Effect.promise(() => startService("apps/server/src/main.ts", args)),
       service => Effect.promise(() => service.stop()))
     const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.Literal("http://127.0.0.1:3000") }))(server.line)
@@ -72,7 +72,7 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", () =>
         cursor = listed.nextCursor
       } while (cursor)
       console.log("tools/list", names)
-      expect(names.sort()).toStrictEqual(["decisions_search", "desk_open", "review_annotate", "review_follow",
+      expect(names.sort()).toStrictEqual(["decisions_search", "review_annotate", "review_follow",
         "review_get", "review_send", "review_withdraw", "submission_assign", "submissions_list"])
       const call = async (name: string) => body(await rpc("tools/call", { name, arguments: { review_id: reviewId } }))
       const item = Schema.decodeUnknownSync(ReviewGetResult)(await call("review_get"))

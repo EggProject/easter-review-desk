@@ -3,7 +3,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeEach, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
-import { withProfile } from "../browser/desk-open/profile.ts"
 import { launchChromeWithExtension } from "../src/browser/extension-loader.ts"
 
 const chrome = vi.hoisted(() => ({
@@ -54,26 +53,6 @@ beforeEach(() => {
   chrome.send.mockResolvedValue({ id: "extension" })
 })
 
-it("closes Chrome, checks its owner and removes a profile after transient ENOTEMPTY", async () => {
-  const remove = vi.fn<() => Promise<void>>().mockRejectedValueOnce(busy).mockResolvedValueOnce(undefined)
-  removeProfile.mockImplementation(async (_path, flags) => {
-    try {
-      await remove()
-    } catch (error) {
-      if (error !== busy || !flags?.recursive || !flags.maxRetries) throw error
-      await remove()
-    }
-  })
-
-  await expect(withProfile(() => Promise.resolve())).resolves.toBeUndefined()
-  expect(chrome.send).toHaveBeenCalledWith("Browser.close")
-  expect(chrome.send).toHaveBeenCalledBefore(chrome.close)
-  expect(chrome.close).toHaveBeenCalledBefore(chrome.probeOwner)
-  expect(chrome.probeOwner).toHaveBeenCalledBefore(removeProfile)
-  expect(removeProfile).toHaveBeenCalledExactlyOnceWith(join(tmpdir(), "desk-open-profile"), options)
-  expect(remove).toHaveBeenCalledTimes(2)
-})
-
 it("propagates a lasting profile removal failure", async () => {
   removeProfile.mockRejectedValue(busy)
   const loaded = await launchChromeWithExtension("/extension")
@@ -81,19 +60,6 @@ it("propagates a lasting profile removal failure", async () => {
   await expect(loaded.close()).rejects.toBe(busy)
   expect(chrome.close).toHaveBeenCalledBefore(removeProfile)
   expect(removeProfile).toHaveBeenCalledExactlyOnceWith(join(tmpdir(), "review-desk-chrome-profile"), options)
-})
-
-it("keeps the desk-open failure, Chrome close failure and removal failure", async () => {
-  const earlier = new Error("Desk assertion failed")
-  const closeError = new Error("Chrome did not close")
-  chrome.close.mockRejectedValue(closeError)
-  removeProfile.mockRejectedValue(busy)
-
-  await expect(withProfile(() => Promise.reject(earlier))).rejects.toMatchObject({
-    cause: earlier,
-    message: `Chrome profile cleanup failed: ${closeError.message}\n${busy.message}`,
-    errors: [earlier, closeError, busy],
-  })
 })
 
 it("keeps the extension load failure when removing its profile also fails", async () => {

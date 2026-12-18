@@ -27,7 +27,6 @@ server. It is required for marking an HTML item, and only Chrome is supported.
   `@easter-review-desk-mcp/contract`.
 - The HTML anchoring and drawing code. It belongs to `@easter-review-desk-mcp/mark-engine`.
 - Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
-- The opening of the Chrome window. It belongs to `@easter-review-desk-mcp/mcp`.
 
 ## Layout
 

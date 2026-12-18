@@ -15,18 +15,16 @@ A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](
 
 ## Chrome
 
-**Kézi betöltés a kiválasztott profilban.** Ha HTML-t jelölnél vagy élő oldalról küldenél be, a szerver indítása előtt végezd el az első két lépést.
+**Egyszeri telepítés a mindennap használt Chrome-ban.** Ha HTML-t jelölnél vagy élő oldalról küldenél be, a szerver indítása előtt végezd el az első két lépést.
 
-1. Az elkülönített Chrome-profilban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki a `docs/extension/product/.output/chrome-mv3` könyvtárat.
+1. A mindennap használt Chrome-ban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki a `docs/extension/product/.output/chrome-mv3` könyvtárat.
 2. A bővítmények menüjében rögzítsd az ikonját az eszköztárra.
 3. A bővítmény beállításaiban **A Desk szerver címe** mezőbe írd be a `http://127.0.0.1:3000` címet, majd kattints a **Mentés** gombra.
 4. Nyiss meg egy jelölhető HTTP- vagy HTTPS-oldalt. Kattints a rögzített ikonra. A megnyíló oldalpanelen keresd a **Jelölés rajzolása** gombot.
 
 A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) leírt betöltést a `docs/extension/product` könyvtár [`bun run extension:install-check`](../extension/product/package.json#L8) parancsa [ideiglenes profilban](../extension/product/scripts/install-in-chrome/check.ts#L61-L92) ellenőrzi. Az [alapbeállítás](../extension/product/scripts/install-in-chrome/config.ts#L17-L24) macOS-es Chrome for Testing útvonalat és cua-drivert használ. A kézi lépésekhez lásd a [beállításokat](../extension/product/entrypoints/options/main.tsx#L15-L31) és az [oldalpanel ellenőrzését](../extension/product/scripts/install-in-chrome/side-panel.ts#L9-L12).
 
-**Automatikus betöltés a Desk ablakában.** Az [MCP beállítása](#mcp) után hívd meg a `desk_open` eszközt a `{"screen":"inbox"}` bemenettel. Új ablak esetén az indító külön profillal nyitja meg a Chrome-ot, az `Extensions.loadUnpacked` hívással betölti ugyanazt a könyvtárat, majd elmenti a szerver címét és megnyitja a Desket. A Chrome futtatható fájlját a `CHROME_PATH` környezeti változóval adhatod meg.
-
-[Bemenet](../../packages/contract/src/mcp/desk-open.ts#L4-L7) · [Profil és könyvtár](../../apps/mcp/src/registration/window.ts#L8-L15) · [Chrome indítása](../../apps/mcp/src/window/launch/chrome.ts#L50-L120)
+**A Desk megnyitása.** Nyisd meg [a Desket](http://127.0.0.1:3000/) a böngésződben, vagy kattints az agenttől kapott hivatkozásra. Az MCP nem nyit böngészőt.
 
 ## A szerver indítása
 
@@ -93,6 +91,8 @@ A `sha256sum old/main.html` első mezője `4a3e6ba2081d0266c590f63794065e2f1e7e9
 
 ## MCP
 
+Az agent minden sikeres `review_send` hívás után kiírja neked a válasz `url` mezőjét. A cím a `--server` értékéből és a tétel azonosítójából áll össze, például `http://127.0.0.1:3000/?review=813e9ac1-9845-493c-bbd7-07e8485a3015`. A `delivery` értéke `notified`, ha egy megnyitott Desk-lap visszaigazolta az értesítést. Egyébként `neither`, de a hivatkozás ekkor is működik.
+
 A kliens projektjének gyökerében a [projektszintű `.mcp.json`](https://code.claude.com/docs/en/mcp#project-scope) fájlba tedd az alábbi beállítást. A `/checkout` helyére a tároló abszolút útvonalát írd a kliens környezetében. A kliens indítsa a folyamatot, és örökítse át a `CLAUDE_CODE_SESSION_ID` változót. A példában a munkamenet neve `webshop`.
 
 ```json
@@ -114,7 +114,7 @@ A [2026-07-28-as MCP](https://blog.modelcontextprotocol.io/posts/2026-07-28/) sz
 {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}},"io.modelcontextprotocol/clientInfo":{"name":"webshop","version":"1.0.0"}}}}
 ```
 
-A [nyilvános szerződés](../../packages/contract/src/mcp/tools.ts#L14-L24) alapján ezt a kilenc eszköznevet kell megkapnod, tetszőleges sorrendben.
+A [nyilvános szerződés](../../packages/contract/src/mcp/tools.ts#L14-L24) alapján ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
 
 ```text
 review_send
@@ -123,7 +123,6 @@ review_follow
 review_annotate
 review_withdraw
 decisions_search
-desk_open
 submissions_list
 submission_assign
 ```

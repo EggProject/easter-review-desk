@@ -55,11 +55,11 @@ description: &gt;-
 flowchart TD
     A{"What do you want from the user?"} --&gt;|to show something and get a decision| B["decisions_search: was this decided before?"]
     A --&gt;|to know what they decided before| S["decisions_search"]
-    A --&gt;|to open the app for them| O["desk_open"]
     B --&gt; C{"Is there a valid decision?"}
     C --&gt;|yes| D(["Work by it and do not ask again"])
     C --&gt;|no| E["review_send: one question, the path of the file or the zip, options, marks"]
-    E --&gt; F{"Did it return a warning?"}
+    E --&gt; U["Write the returned url to the user, every time"]
+    U --&gt; F{"Did it return a warning?"}
     F --&gt;|yes| G["Fix the picture and send it again to the same review"]
     G --&gt; F
     F --&gt;|no| H["review_follow: returns at once, go on with other work"]
@@ -75,6 +75,8 @@ flowchart TD
 1. Search first. Call decisions_search with the page or element name. If a
    decision already answers your question, follow it and do not ask again.
 2. One review, one question. If you have two questions, send two reviews.
+   After every review_send, write the returned url to the user. Nothing opens
+   the app for them.
 3. Hand over the media as one upload. One file of at most 2 MB goes by its
    path. More than one file, or a file over 2 MB, goes in one zip that you
    make, and the call names each file by its path inside the zip. Give the
@@ -157,11 +159,11 @@ description: &gt;-
 flowchart TD
     A{"Mit akarsz a usertől?"} --&gt;|megmutatni és döntést kérni| B["decisions_search: volt már erről döntés?"]
     A --&gt;|tudni, mit döntött korábban| S["decisions_search"]
-    A --&gt;|megnyitni neki az appot| O["desk_open"]
     B --&gt; C{"Van érvényes döntés?"}
     C --&gt;|igen| D(["Aszerint dolgozol, nem kérdezel újra"])
     C --&gt;|nem| E["review_send: egy kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések"]
-    E --&gt; F{"Figyelmeztetést adott vissza?"}
+    E --&gt; U["Minden alkalommal kiírod a felhasználónak a visszakapott címet"]
+    U --&gt; F{"Figyelmeztetést adott vissza?"}
     F --&gt;|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
     G --&gt; F
     F --&gt;|nem| H["review_follow: azonnal visszatér, mással haladsz"]
@@ -178,6 +180,8 @@ flowchart TD
    nevével. Ha egy döntés már megválaszolja a kérdésedet, kövesd, és ne
    kérdezz újra.
 2. Egy tétel, egy kérdés. Ha két kérdésed van, két tételt küldj.
+   Minden review_send után írd ki a felhasználónak a visszakapott címet. Semmi
+   nem nyitja meg neki az appot.
 3. A médiát egy feltöltésként add át. Egyetlen, legfeljebb 2 MB-os fájl az
    útvonalával megy. Egynél több fájl, vagy egy 2 MB-nál nagyobb fájl egy
    zipben megy, amelyet te készítesz, és a hívás minden fájlt a zipen

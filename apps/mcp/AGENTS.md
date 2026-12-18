@@ -5,15 +5,14 @@ The stdio entry of Review Desk. It lives in `apps/mcp`, and its manifest name is
 
 ## Purpose
 
-The package runs once per Claude Code session. It forwards typed calls to the server and opens the
-local Chrome app window on the address the server serves the application at.
+The package runs once per Claude Code session. It forwards typed calls to the server and returns a URL for each saved review.
+The agent always shares that URL with the user. The MCP never opens a browser.
 
 ## Owns
 
 - The stdio loop and its framing.
 - The configuration: the server address arrives as a launch parameter.
 - The session announcement carries only the identifier from `CLAUDE_CODE_SESSION_ID`.
-- The opening of the Chrome window.
 - The tool handlers under `src/tools/<tool>`.
 - The task answers that carry a decision back to the agent.
 - The media upload of a file to the server.
@@ -37,19 +36,17 @@ local Chrome app window on the address the server serves the application at.
 - `src/stdio/entry.ts`: the stdio server and its feature registration
 - `src/config/server.ts`: the server address from the launch parameter
 - `src/session`: the ID-only announcement during stdio registration
-- `src/window/launch`: the opening of the Chrome window
-- `src/window/control`: the shared Chrome window's profile reservation, lifetime and focus
 - `src/tools/<tool>`: one folder per tool
-- `src/tools/desk-open`: opens the requested view or asks the server to redirect the focused window
+- `src/tools/review-send` returns the review URL based on `--server` and the notification outcome
 - `src/media/download`: the download of the mark pictures that `review_get` returns
 - `src/skill`: the served skill (`SKILL.md`) and its registration
 - `src/tasks` adapts MCP Tasks requests and results to the server's durable follow tasks
-- `test/` with `integration`, `stdio`, `session`, `tools/<tool>`, `window` and `skill`
+- `test/` with `integration`, `stdio`, `session`, `tools/<tool>` and `skill`
 
 ## Entry points
 
 - From the repository root, run `bun apps/mcp/src/main.ts --server <address>` with
-  `CLAUDE_CODE_SESSION_ID` set. Build the unpacked Chrome extension before opening a Desk window.
+  `CLAUDE_CODE_SESSION_ID` set. The owner installs the extension once in their everyday Chrome for HTML marking and live submissions.
 - `startStdio` in `src/stdio/entry.ts` starts the stdio server with the features a caller registers.
   A focused stdio test names its feature module
   (`test/tools/<tool>/feature.ts`), and `packages/test-kit/src/stdio/feature-entry.ts` starts the
@@ -64,7 +61,6 @@ Run the package commands below from `apps/mcp`.
 - Single test scripts:
   - `bun run test:stdio`
   - `bun run test:sessions`
-  - `bun run test:chrome-launch`
   - `bun run test:review-send`
   - `bun run test:review-get`
   - `bun run test:tool-changes`
@@ -87,4 +83,4 @@ Chrome browser.
   rules. Follow them first.
 - The stdio entry forwards typed calls. It keeps no store and runs no API of its own.
 - The tool shapes come from the contract package. A handler here adds no second definition of one.
-- The window is opened here, and the application in it is served by the server package.
+- The server package serves the application at the configured address.

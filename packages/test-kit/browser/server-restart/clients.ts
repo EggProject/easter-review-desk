@@ -6,19 +6,18 @@ import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelc
 import { expect } from "@playwright/test"
 import { Schema, Struct } from "effect"
 import { pair } from "../../../../apps/mcp/test/tools/review-send/samples.ts"
-import { sessionId } from "../../../../apps/mcp/test/tools/review-send/wire.ts"
 import { sha256 } from "../app-routes/api.ts"
-import { sendChrome, sendReview } from "../review-send/desk.ts"
+import { sendReview, sessionId } from "../review-send/desk.ts"
 
 const entry = new URL("../../src/stdio/feature-entry.ts", import.meta.url)
 const feature = new URL("./get-feature.ts", import.meta.url)
 const decodeGet = Schema.decodeUnknownSync(ReviewGetResult, mcpParseOptions)
 const _meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
 
-export async function send(origin: string, profile: string) {
-  const { input, files } = await pair(profile)
-  const { id, round, delivery, warnings } = await sendReview(origin, profile, await sendChrome(profile), input)
-  expect({ round, delivery, warnings }).toEqual({ round: 1, delivery: "opened", warnings: [] })
+export async function send(origin: string, folder: string) {
+  const { input, files } = await pair(folder)
+  const { id, round, delivery, warnings } = await sendReview(origin, input)
+  expect({ round, delivery, warnings }).toEqual({ round: 1, delivery: "neither", warnings: ["No browser reported the notification outcome."] })
   expect(id).not.toBe("")
   const hashes = input.sides.map(({ shots }) => {
     const largest = [...shots].sort((a, b) => b.width - a.width)[0]

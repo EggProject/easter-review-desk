@@ -7,7 +7,6 @@
     "test": "bun run --bun vitest run --isolate --pool=forks --maxWorkers=8 --passWithNoTests",
     "test:stdio": "bun run --bun vitest run --isolate --pool=forks test/stdio",
     "test:sessions": "bun run --bun vitest run --isolate --pool=forks test/session",
-    "test:chrome-launch": "bun run --bun vitest run --isolate --pool=forks test/window/launch",
     "test:review-send": "bun run --bun vitest run --isolate --pool=forks test/tools/review-send",
     "test:review-get": "bun run --bun vitest run --isolate --pool=forks test/tools/review-get",
     "test:tool-changes": "bun run --bun vitest run --isolate --pool=forks test/tools/changes",

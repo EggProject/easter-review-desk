@@ -4,7 +4,6 @@ import { Schema } from "effect"
 import type { ServerRequest } from "../../config/server.ts"
 import { readUpload } from "../../media/upload/file.ts"
 import { sendUpload } from "../../media/upload/send.ts"
-import type { WindowOptions } from "../../window/control/protocol.ts"
 import { serverReader } from "../review-get/server.ts"
 import { deliverReview } from "./delivery.ts"
 import { uploadMetadata } from "./metadata.ts"
@@ -17,7 +16,7 @@ const outputSchema = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(res
 const decodeResult = Schema.decodeUnknownSync(result)
 const decodeError = Schema.decodeUnknownSync(error)
 
-export function registerReviewSend(server: McpServer, options: WindowOptions, request: ServerRequest) {
+export function registerReviewSend(server: McpServer, address: string | undefined, request: ServerRequest) {
   const read = serverReader(request)
   server.registerTool("review_send", { description, inputSchema, outputSchema }, async (args) => {
     try {
@@ -26,11 +25,13 @@ export function registerReviewSend(server: McpServer, options: WindowOptions, re
       const file = "upload" in args && args.upload !== undefined ? await readUpload(args.upload) : undefined
       const meta = await uploadMetadata(args, sessionId, file)
       const saved = await sendUpload(read, meta, file)
-      const { delivery, warnings } = await deliverReview(read, options, saved.reviewId)
+      const { delivery, warnings } = await deliverReview(read, saved.reviewId)
+      const url = new URL("/", address)
+      url.searchParams.set("review", saved.reviewId)
       const { content, structuredContent } = decodeResult({
         content: [],
         structuredContent: {
-          id: saved.reviewId, round: saved.round, delivery,
+          id: saved.reviewId, url: url.href, round: saved.round, delivery,
           warnings: [...saved.warnings, ...warnings], previousDecisions: saved.earlierDecisions,
         },
       })

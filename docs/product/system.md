@@ -33,13 +33,13 @@ flowchart LR
     M2 -->|"HTTP"| SV
     SV --> DB[("store.sqlite")]
     SV --> MEDIA[("media/")]
-    SV -->|"SSE: GET /api/events"| W["App ablak"]
-    M1 -.->|"új Chrome-ablak indítása"| W
-    M1 -.->|"meglévő ablak: POST /api/events/redirect"| SV
+    SV -->|"SSE: GET /api/events"| W["Desk a Chrome-ban"]
+    M1 -->|"review_send: url"| CC1
+    CC1 -->|"Az agent kiírja a címet"| U
     W <-->|"postMessage"| EX["Review Desk bővítmény"]
     SV -->|"SSE: GET /api/events, hozzárendelési lehetőségek"| EX
     EX -->|"POST /api/submissions/"| SV
-    W --> U(["Te"])
+    U(["Te"]) -->|"Megnyitod a hivatkozást"| W
     EX --> U
 ```
 
@@ -50,7 +50,7 @@ Kötés:
 | MCP bejelenti a session azonosítóját | `apps/mcp/src/session/register.ts:9-12`, `POST /api/sessions` (`contract/http/sessions/group.ts:17`), tárolás: `sessions/store.ts:7-13`, tábla: `sessions/migrations/sessions.ts:8` |
 | Az eseményfolyam | `GET /api/events` (`contract/http/events/group.ts:9,25`), kezelő: `apps/server/src/http/events/stream.ts:17-20`, a böngésző `EventSource("/api/events")` (`apps/web/src/lib/snapshot-stream.ts:8`) |
 | Az első esemény mindig `snapshot` | `events/live.ts:23-30`, a pillanatkép és a feliratkozás egy zár alatt készül |
-| Meglévő ablak | `desk_open` hívja a `POST /api/events/redirect` útvonalat (`contract/http/events/group.ts:20`, `apps/mcp/src/tools/desk-open/open.ts:18-30`), esemény: `redirect` |
+| A tétel címe | A `review_send` a `--server` címéből és a tétel azonosítójából állítja össze az `url` mezőt (`apps/mcp/src/tools/review-send/register.ts`). |
 | Bővítmény küldése | `POST /api/submissions/` (`docs/extension/product/lib/live/submit/send.ts:20-30`) |
 | Képkérés a bővítménytől | böngészőn belüli `postMessage`, nem szerverforgalom (`apps/web/src/lib/capture-requests.ts:4-24`) |
 | Tároló | `storage/store.ts:10-11` |
@@ -68,7 +68,7 @@ Bizonyíték: [issue-35/server-restart.png](https://github.com/EggProject/easter
 
 Végigfuttatás: a `http://127.0.0.1:3000` szerver `/api/events` adatfolyamában sorban `snapshot`, `review`, `mark`, `decision` és három `submission` érkezett. A napló az eseménytípusokat rögzítette (`packages/test-kit/test/docs/walkthrough.test.ts:101`).
 
-Az MCP új ablakban közvetlenül a kért címre navigál. Ha a meglévő ablakot hozza előtérbe, a szerver `redirect` eseménnyel közli a célt (`apps/mcp/src/tools/desk-open/open.ts:15-30`, `apps/mcp/src/window/launch/chrome.ts:107-123`, `events/live.ts:31`).
+Az MCP nem nyit böngészőt. Az agent minden sikeres `review_send` után kiírja neked a tétel címét (`/?review=<azonosító>`). A `delivery` értéke `notified`, ha egy nyitott Desk-lap visszaigazolta az értesítést, egyébként `neither`.
 
 ## D2. upload: a fájl útja a tárolóig
 
@@ -138,13 +138,16 @@ sequenceDiagram
     participant CC as Feladatokat támogató MCP-kliens
     participant MCP as Review Desk MCP
     participant RD as Review Desk szerver
-    participant AP as App ablak
+    participant AP as Desk a Chrome-ban
     participant TE as Te
     AG->>CC: review_send
     CC->>MCP: tools/call review_send
     MCP->>RD: POST /api/reviews
     RD-->>MCP: reviewId, round, warnings, earlierDecisions
-    MCP-->>CC: a beküldés eredménye
+    MCP-->>CC: id, url, round, delivery, warnings, previousDecisions
+    CC-->>AG: a beküldés eredménye
+    AG-->>TE: a tétel címe
+    TE->>AP: megnyitod a hivatkozást
     AG->>CC: review_follow (review_id)
     CC->>MCP: tools/call review_follow
     MCP->>RD: POST /api/tasks
@@ -175,6 +178,9 @@ sequenceDiagram
     CC-->>AG: a feladat eredménye
     AG->>CC: review_send ugyanarra a tételre (új kör)
     CC->>MCP: tools/call review_send
+    MCP-->>CC: az új kör eredménye és a cím
+    CC-->>AG: a beküldés eredménye
+    AG-->>TE: a tétel címe
 ```
 
 Kötés:
@@ -221,7 +227,7 @@ A terv ábrája: `docs/artifact/site-src/diagrams.md:282`.
 sequenceDiagram
     participant Te
     participant Oldal as Beágyazott oldal
-    participant Desk as App ablak
+    participant Desk as Desk a Chrome-ban
     participant Bov as Bővítmény
     participant Chrome
     participant RD as Review Desk szerver
@@ -337,10 +343,7 @@ A terv ábrája: `docs/artifact/site-src/diagrams.md:399`.
 
 ```mermaid
 flowchart TD
-    A{"Melyik Chrome-ban kell a bővítmény?"} -->|"az MCP által nyitott ablakban"| B["Az MCP saját profillal indítja a Chrome-ot"]
-    B --> C["Minden indításkor Extensions.loadUnpacked a hibakereső csatornán"]
-    C --> D(["A felület ablakában a jelölés működik"])
-    A -->|"a mindennapi Chrome-ban"| E["chrome://extensions: Fejlesztői mód be, Kicsomagolt bővítmény betöltése"]
+    A["Egyszeri telepítés a mindennap használt Google Chrome-ban"] --> E["chrome://extensions: Fejlesztői mód be, Kicsomagolt bővítmény betöltése"]
     E --> F["A mappa: docs/extension/product/.output/chrome-mv3"]
     F --> S["Kitűzés, a Desk címének mentése"]
     S --> G["Kattintás az ikonra, az oldalpanel megnyílik és lekéri a célokat: GET /api/events"]
@@ -351,8 +354,7 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
-| Az MCP profilja és a bővítmény mappája | `apps/mcp/src/registration/window.ts:8,15`, a mappa: `docs/extension/product/.output/chrome-mv3` |
-| Betöltés indításkor | `apps/mcp/src/window/launch/chrome.ts:89`, `Extensions.loadUnpacked` |
+| Kicsomagolt bővítmény | `docs/extension/product/.output/chrome-mv3` |
 | Az eszköztár művelete megnyitja az oldalpanelt | `docs/extension/product/entrypoints/background.ts:24`, `openPanelOnActionClick: true` |
 | A művelet neve | `docs/extension/product/wxt.config.ts:14`, `Review Desk` |
 | A bővítmény build parancsa | `docs/extension/product/package.json:6`, `wxt build` |

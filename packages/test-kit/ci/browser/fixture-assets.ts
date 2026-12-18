@@ -59,7 +59,7 @@ export function fixtureAssets(suite: string, snapshotText?: string): string[] {
     const { reviews } = decodeSnapshot(JSON.parse(readFileSync(inboxSnapshot, "utf8")))
     return reviews.flatMap((review) => reviewThumbs(review, 2).map(({ src }) => mediaPath(src)))
   }
-  if (!["app-shell", "chrome-app-launch", "image-pair", "image-variants", "batch-editor", "batch-results"].includes(suite)) {
+  if (!["app-shell", "image-pair", "image-variants", "batch-editor", "batch-results"].includes(suite)) {
     return []
   }
   const { reviews } = decodeSnapshot(JSON.parse(snapshotText ?? readFileSync(prototypeSnapshot, "utf8")))
@@ -69,12 +69,12 @@ export function fixtureAssets(suite: string, snapshotText?: string): string[] {
     return result
   }
 
-  if (suite === "app-shell" || suite === "chrome-app-launch") {
+  if (suite === "app-shell") {
     const waiting = reviews.filter(({ status }) => status === "waiting-user")
     const rows = waiting.flatMap((entry) => reviewThumbs(entry, 2))
     const initialPreview = sortReviews(waiting, "oldest").slice(0, 1)
     // App-shell also focuses rows while tabbing through the inbox after the J shortcut.
-    const previews = suite === "app-shell" ? [...initialPreview, ...["r-cart", "r-audio", "r-carousel"].map(review)] : initialPreview
+    const previews = [...initialPreview, ...["r-cart", "r-audio", "r-carousel"].map(review)]
     return [...rows, ...previews.flatMap((entry) => reviewThumbs(entry, 4))].map(({ src }) => mediaPath(src))
   }
   if (suite === "image-pair") {

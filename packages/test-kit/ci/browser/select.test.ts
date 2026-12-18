@@ -61,61 +61,61 @@ const cases = [
   { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "image-pair", "inbox", "live-page-submit",
+    "app-routes", "app-shell", "assembled-mcp", "image-pair", "inbox", "live-page-submit",
     "prototype-parity", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "tailnet-access", "text-diff", "window-open",
+    "tailnet-access", "text-diff",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
     "chrome-driver", "ci-browser-smoke", "extension-capture", "html-anchor", "html-capture-errors",
     "html-mark-capture", "live-page-marks", "live-page-submit", "prototype-parity",
   ] },
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
-    "app-shell", "batch-editor", "batch-results", "chrome-app-launch", "html-variants", "html-viewer", "image-pair",
+    "app-shell", "batch-editor", "batch-results", "html-variants", "html-viewer", "image-pair",
     "image-variants", "prototype-parity", "review-frame", "server-restart", "text-diff", "video-marks",
   ] },
   { path: "packages/contract/src/domain/mark.ts", expected: [
     "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor", "batch-marking",
-    "batch-results", "batch-storage", "chrome-app-launch", "command-palette", "decision-history",
-    "decision-panel", "desk-open", "extension-capture", "frame-messages", "html-anchor",
+    "batch-results", "batch-storage", "command-palette", "decision-history",
+    "decision-panel", "extension-capture", "frame-messages", "html-anchor",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
     "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
     "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
-    "tailnet-access", "text-diff", "video-marks", "window-open",
+    "tailnet-access", "text-diff", "video-marks",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "docs/extension/product/entrypoints/background.ts", expected: [
-    "assembled-mcp", "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
-    "live-page-marks", "live-page-submit", "prototype-parity", "review-send", "server-restart", "tailnet-access", "window-open",
+    "extension-capture", "html-capture-errors", "html-mark-capture",
+    "live-page-marks", "live-page-submit", "prototype-parity", "tailnet-access",
   ] },
   { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement", "tailnet-access"] },
   { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
-  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["assembled-mcp", "desk-open", "review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
+  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
-    "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture", "html-variants",
+    "batch-storage", "decision-history", "html-capture-errors", "html-mark-capture", "html-variants",
     "live-state", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload",
-    "sse-reconnect", "text-diff", "window-open",
+    "sse-reconnect", "text-diff",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
-    "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
+    "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "frame-messages",
     "html-serving", "html-variants", "html-viewer", "prototype-parity", "redirect-confirmation", "review-changes",
-    "review-send", "server-mark-reload", "server-restart", "tailnet-access", "text-diff", "window-open",
+    "review-send", "server-mark-reload", "server-restart", "tailnet-access", "text-diff",
   ] },
   { path: "apps/web/src/components/app-header.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
-    "chrome-app-launch", "command-palette", "decision-history", "decision-panel", "desk-open", "frame-messages",
+    "command-palette", "decision-history", "decision-panel", "frame-messages",
     "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "submission-tools", "submissions", "tailnet-access", "text-diff", "window-open",
+    "submission-tools", "submissions", "tailnet-access", "text-diff",
   ] },
   ...["app-sidebar", "nav-main"].map((name) => ({ path: `apps/web/src/components/${name}.tsx`, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-results",
-    "chrome-app-launch", "command-palette", "decision-history", "decision-panel", "desk-open", "frame-messages",
+    "command-palette", "decision-history", "decision-panel", "frame-messages",
     "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "submission-tools", "submissions", "tailnet-access", "text-diff", "window-open",
+    "submission-tools", "submissions", "tailnet-access", "text-diff",
   ] })),
   { path: `${suiteRoot}/html-viewer/fixture-source.ts`, expected: ["frame-messages", "html-variants", "html-viewer"] },
   { path: `${suiteRoot}/html-viewer/serve.ts`, expected: ["html-variants", "html-viewer"] },
@@ -128,40 +128,39 @@ const cases = [
   { path: `${suiteRoot}/html-mark-capture/fixture-app.ts`, expected: ["html-capture-errors", "html-mark-capture", "html-variants", "prototype-parity"] },
   { path: "apps/web/src/components/theme-provider.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
-    "chrome-app-launch", "command-palette", "decision-history", "decision-panel", "desk-open", "frame-messages",
+    "command-palette", "decision-history", "decision-panel", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
     "image-variants", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes",
     "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "submission-tools",
-    "submissions", "tailnet-access", "text-diff", "video-marks", "window-open",
+    "submissions", "tailnet-access", "text-diff", "video-marks",
   ] },
   { path: "apps/web/src/components/app-providers.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
-    "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
+    "app-routes", "app-shell", "assembled-mcp", "batch-marking", "batch-results", "command-palette",
+    "decision-history", "decision-panel", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
     "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes", "review-send",
     "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "tailnet-access", "text-diff",
-    "window-open",
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "frame-messages",
+    "app-routes", "app-shell", "assembled-mcp", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-variants", "inbox",
     "live-page-submit", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload",
-    "server-restart", "session-announcement", "tailnet-access", "text-diff", "window-open",
+    "server-restart", "session-announcement", "tailnet-access", "text-diff",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
   { path: "apps/server/test/app-routes/serve.ts", expected: [
-    "app-routes", "desk-open", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload", "text-diff", "window-open",
+    "app-routes", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload", "text-diff",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   ...[15, 16].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "chrome-app-launch", "image-pair", "prototype-parity", "server-restart"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "image-pair", "prototype-parity", "server-restart"],
   })),
   ...[24, 25, 26].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "chrome-app-launch", "prototype-parity", "server-restart"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "prototype-parity", "server-restart"],
   })),
-  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "chrome-app-launch", "prototype-parity", "server-restart"] },
+  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "prototype-parity", "server-restart"] },
   { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "prototype-parity", "server-restart"] },
   { path: `${media}/recording.mp4`, expected: ["app-routes", "prototype-parity", "server-mark-reload", "server-restart", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
@@ -207,13 +206,13 @@ it.effect("selects the browser suites affected by the review query changes", () 
     ])
     expect(suites(result)).toEqual([
       "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor",
-      "batch-marking", "batch-results", "batch-storage", "chrome-app-launch", "command-palette",
-      "decision-history", "decision-panel", "desk-open", "frame-messages", "html-capture-errors",
+      "batch-marking", "batch-results", "batch-storage", "command-palette",
+      "decision-history", "decision-panel", "frame-messages", "html-capture-errors",
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
       "live-state", "mark-storage", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes",
       "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
-      "submission-storage", "submission-tools", "submissions", "tailnet-access", "text-diff", "video-marks", "window-open",
+      "submission-storage", "submission-tools", "submissions", "tailnet-access", "text-diff", "video-marks",
     ])
   }))
 
@@ -261,11 +260,11 @@ it.effect("uses the merge base and keeps both paths of a rename", () =>
     expect(result.stdout).toBe(`${JSON.stringify(mocked)}\n`)
   }))
 
-it.effect("includes the build prerequisites from the selected Chrome app task", () =>
+it.effect("includes the build prerequisites from the selected assembled MCP task", () =>
   Effect.sync(() => {
-    const result = plan([`${suiteRoot}/chrome-app-launch/launch.spec.ts`])
-    expect(suites(result)).toEqual(["chrome-app-launch"])
-    expect(result.include[0]?.prerequisites).toBe("@easter-review-desk-mcp/extension#build @easter-review-desk-mcp/web#build")
+    const result = plan([`${suiteRoot}/assembled-mcp/assembled-mcp.spec.ts`])
+    expect(suites(result)).toEqual(["assembled-mcp"])
+    expect(result.include[0]?.prerequisites).toBe("@easter-review-desk-mcp/web#build")
   }))
 
 const prefix = "@easter-review-desk-mcp/test-kit#browser:"
@@ -279,7 +278,7 @@ function matrix(ids: string[], nodes: ReturnType<typeof task>[]) {
   return browserPlan(workspaceRoot, "base", "head")
 }
 
-it.effect.each([0, 1, 4, 5, 53])("balances %i suites independently of input order", (size) =>
+it.effect.each([0, 1, 4, 5, 50])("balances %i suites independently of input order", (size) =>
   Effect.sync(() => {
     const expected = all.slice(0, size)
     expect(expected).toHaveLength(size)

@@ -1,5 +1,4 @@
 import { Schema } from "effect"
-export { Acknowledgment as DeskOpenResult } from "./tool-result.ts"
 
 export const DeskOpenInput = Schema.Union([
   Schema.Struct({ review_id: Schema.String }),

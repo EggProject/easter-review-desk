@@ -119,7 +119,7 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
 it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
   const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
-  expect(registrations).toHaveLength(53)
+  expect(registrations).toHaveLength(50)
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
   }
@@ -158,7 +158,7 @@ it.effect("reports the missing and obsolete paths when a served fixture shot cha
   const original = readFileSync(prototypeSnapshot, "utf8")
   const changed = original.replace('"/api/media/picture-15.svg"', '"/api/media/picture-51.svg"')
   expect(changed).not.toBe(original)
-  for (const suite of ["app-shell", "chrome-app-launch", "image-pair"]) {
+  for (const suite of ["app-shell", "image-pair"]) {
     const task = registrations.find(([name]) => name === suite)
     const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
     expect(() => { verifyInputs(suite, inputs, changed) }).toThrow(new Error(

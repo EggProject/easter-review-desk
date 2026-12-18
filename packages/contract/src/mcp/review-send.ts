@@ -92,10 +92,11 @@ export type ReviewSendInput = typeof ReviewSendInput.Type
 
 export const ReviewSendResult = callToolResult(Schema.Struct({
   id: Schema.String,
+  url: Schema.String,
   round: Schema.Int,
   warnings: Schema.Array(Schema.String),
   previousDecisions: Schema.Array(DecisionRow),
-  delivery: Schema.Literals(["opened", "notified", "neither"]),
+  delivery: Schema.Literals(["notified", "neither"]),
 }).check(Schema.makeFilter((response) =>
   response.delivery !== "neither" || response.warnings.some((warning) => warning.trim().length > 0) ||
   { path: ["warnings"], issue: "A delivery warning must name the reason" },

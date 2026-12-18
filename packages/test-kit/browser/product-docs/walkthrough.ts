@@ -30,7 +30,7 @@ export async function install(page: Page, profile: string) {
   const mode = page.locator("#devMode")
   await expect(mode).toHaveAttribute("aria-checked", "false")
   await mode.click()
-  await page.locator("#loadUnpacked").click()
+  await page.getByRole("button", { name: "Load unpacked" }).click()
   chooseLinuxFolder(product)
   const card = page.locator("extensions-item").filter({ hasText: build.name })
   await card.locator("#detailsButton").click()
