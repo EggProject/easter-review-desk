@@ -5,6 +5,10 @@ import type { HtmlPaneEntries, HtmlReview } from "@/screens/review-html"
 
 const mediaPrefix = "/api/media/"
 
+export function htmlOrigin(page: Pick<ParentNode, "querySelector">, location: Pick<Location, "origin">): string {
+  return page.querySelector<HTMLMetaElement>('meta[name="review-desk-html-origin"]')?.content ?? location.origin
+}
+
 function storedPath(mediaUrl: string | undefined): string | undefined {
   if (mediaUrl === undefined || !mediaUrl.startsWith(mediaPrefix)) return undefined
   let name: string

@@ -6,6 +6,8 @@ export class ConflictingAuthority extends Schema.TaggedError<ConflictingAuthorit
   authority: Schema.String,
 }) {}
 
+export type ListenerRole = "shared" | "desk" | "html"
+
 const refuse = (reason: "UntrustedHost" | "UntrustedOrigin") =>
   Response.json({ _tag: "RequestRefused", reason }, { status: 403 })
 
@@ -33,10 +35,10 @@ export const requestTrust = (config: ServerConfig, port: number) => {
   }
   const extension = config.extensionId && `chrome-extension://${config.extensionId}`
 
-  const check = (request: Request): Response | string => {
+  const check = (request: Request, role: ListenerRole = "shared"): Response | string => {
     const authority = request.headers.get("host")?.toLowerCase()
     const target = authority && targets.get(authority)
-    if (!target) return refuse("UntrustedHost")
+    if (!target || (role !== "shared" && (target === html) !== (role === "html"))) return refuse("UntrustedHost")
     const { pathname } = new URL(request.url)
     const binding = pathname === frameBindingPath
     if (html && (target === html) !== (binding || pathname.startsWith("/html/"))) return refuse("UntrustedHost")

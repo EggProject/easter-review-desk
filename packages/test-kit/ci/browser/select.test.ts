@@ -43,9 +43,9 @@ const cases = [
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
   { path: "apps/mcp/src/index.ts", expected: [] },
-  { path: "apps/mcp/src/main.ts", expected: ["assembled-mcp"] },
-  { path: "apps/mcp/src/registration/register.ts", expected: ["assembled-mcp"] },
-  { path: "apps/mcp/src/tasks/receiver.ts", expected: ["assembled-mcp"] },
+  { path: "apps/mcp/src/main.ts", expected: ["assembled-mcp", "tailnet-access"] },
+  { path: "apps/mcp/src/registration/register.ts", expected: ["assembled-mcp", "tailnet-access"] },
+  { path: "apps/mcp/src/tasks/receiver.ts", expected: ["assembled-mcp", "tailnet-access"] },
   { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
   { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
   { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
@@ -63,7 +63,7 @@ const cases = [
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "image-pair", "inbox", "live-page-submit",
     "prototype-parity", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "text-diff", "window-open",
+    "tailnet-access", "text-diff", "window-open",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
     "chrome-driver", "ci-browser-smoke", "extension-capture", "html-anchor", "html-capture-errors",
@@ -82,14 +82,14 @@ const cases = [
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
     "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
-    "text-diff", "video-marks", "window-open",
+    "tailnet-access", "text-diff", "video-marks", "window-open",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "docs/extension/product/entrypoints/background.ts", expected: [
     "assembled-mcp", "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
-    "live-page-marks", "live-page-submit", "prototype-parity", "review-send", "server-restart", "window-open",
+    "live-page-marks", "live-page-submit", "prototype-parity", "review-send", "server-restart", "tailnet-access", "window-open",
   ] },
-  { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement"] },
+  { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement", "tailnet-access"] },
   { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
   { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["assembled-mcp", "desk-open", "review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
@@ -101,21 +101,21 @@ const cases = [
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
     "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-serving", "html-variants", "html-viewer", "prototype-parity", "redirect-confirmation", "review-changes",
-    "review-send", "server-mark-reload", "server-restart", "text-diff", "window-open",
+    "review-send", "server-mark-reload", "server-restart", "tailnet-access", "text-diff", "window-open",
   ] },
   { path: "apps/web/src/components/app-header.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
     "chrome-app-launch", "command-palette", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "submission-tools", "submissions", "text-diff", "window-open",
+    "submission-tools", "submissions", "tailnet-access", "text-diff", "window-open",
   ] },
   ...["app-sidebar", "nav-main"].map((name) => ({ path: `apps/web/src/components/${name}.tsx`, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-results",
     "chrome-app-launch", "command-palette", "decision-history", "decision-panel", "desk-open", "frame-messages",
     "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "submission-tools", "submissions", "text-diff", "window-open",
+    "submission-tools", "submissions", "tailnet-access", "text-diff", "window-open",
   ] })),
   { path: `${suiteRoot}/html-viewer/fixture-source.ts`, expected: ["frame-messages", "html-variants", "html-viewer"] },
   { path: `${suiteRoot}/html-viewer/serve.ts`, expected: ["html-variants", "html-viewer"] },
@@ -132,20 +132,20 @@ const cases = [
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
     "image-variants", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes",
     "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "submission-tools",
-    "submissions", "text-diff", "video-marks", "window-open",
+    "submissions", "tailnet-access", "text-diff", "video-marks", "window-open",
   ] },
   { path: "apps/web/src/components/app-providers.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
     "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
     "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes", "review-send",
-    "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "text-diff",
+    "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "tailnet-access", "text-diff",
     "window-open",
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-variants", "inbox",
     "live-page-submit", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload",
-    "server-restart", "session-announcement", "text-diff", "window-open",
+    "server-restart", "session-announcement", "tailnet-access", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
@@ -167,7 +167,7 @@ const cases = [
   { path: `${media}/picture-55.png`, expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
-  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "live-page-submit", "server-restart"] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "live-page-submit", "server-restart", "tailnet-access"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "docs/extension/product/test/live/submit/desk-url.test.ts", expected: [] },
@@ -213,7 +213,7 @@ it.effect("selects the browser suites affected by the review query changes", () 
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
       "live-state", "mark-storage", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes",
       "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
-      "submission-storage", "submission-tools", "submissions", "text-diff", "video-marks", "window-open",
+      "submission-storage", "submission-tools", "submissions", "tailnet-access", "text-diff", "video-marks", "window-open",
     ])
   }))
 
@@ -279,7 +279,7 @@ function matrix(ids: string[], nodes: ReturnType<typeof task>[]) {
   return browserPlan(workspaceRoot, "base", "head")
 }
 
-it.effect.each([0, 1, 4, 5, 52])("balances %i suites independently of input order", (size) =>
+it.effect.each([0, 1, 4, 5, 53])("balances %i suites independently of input order", (size) =>
   Effect.sync(() => {
     const expected = all.slice(0, size)
     expect(expected).toHaveLength(size)

@@ -8,7 +8,7 @@ const document = new URL("../../../../packages/contract/openapi.json", import.me
 
 class ArtifactLoadFailed extends Schema.TaggedError<ArtifactLoadFailed>()("ArtifactLoadFailed", {
   location: Schema.String,
-  reason: Schema.Literals(["missing-index", "missing-openapi", "filesystem"]),
+  reason: Schema.Literals(["missing-index", "missing-head", "missing-openapi", "filesystem"]),
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
@@ -23,8 +23,21 @@ const requiredFile = (location: URL, missing: "missing-index" | "missing-openapi
   ? Effect.succeed(Bun.file(location))
   : Effect.fail(new ArtifactLoadFailed({ location: fileURLToPath(location), reason: missing }))))
 
-export const loadStatic = Effect.fnUntraced(function* (webFolder: URL = bundle, openapiFile: URL = document) {
-  const index = yield* requiredFile(new URL("index.html", webFolder), "missing-index")
+const withHtmlOrigin = Effect.fnUntraced(function* (location: URL, file: Blob, htmlOrigin: string) {
+  const text = yield* Effect.tryPromise({
+    try: () => file.text(),
+    catch: (cause) => new ArtifactLoadFailed({ location: fileURLToPath(location), reason: "filesystem", cause }),
+  })
+  const head = text.indexOf("</head>")
+  if (head === -1) return yield* new ArtifactLoadFailed({ location: fileURLToPath(location), reason: "missing-head" })
+  const meta = `<meta name="review-desk-html-origin" content="${Bun.escapeHTML(htmlOrigin)}" />`
+  return new Blob([text.slice(0, head), meta, text.slice(head)], { type: file.type })
+})
+
+export const loadStatic = Effect.fnUntraced(function* (webFolder: URL = bundle, openapiFile: URL = document, htmlOrigin?: string) {
+  const location = new URL("index.html", webFolder)
+  const file = yield* requiredFile(location, "missing-index")
+  const index = htmlOrigin === undefined ? file : yield* withHtmlOrigin(location, file, htmlOrigin)
   const openapi = yield* requiredFile(openapiFile, "missing-openapi")
   const directory = fileURLToPath(webFolder)
   const assets = yield* Effect.tryPromise({

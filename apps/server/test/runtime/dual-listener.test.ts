@@ -1,0 +1,137 @@
+import { join } from "node:path"
+import { BunFileSystem } from "@effect/platform-bun"
+import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { vi } from "vitest"
+import { serve } from "../../src/runtime/serve.ts"
+import { uploadBundle } from "../html/bundle.ts"
+import { openProcess } from "./process.ts"
+
+const host = "127.0.0.1"
+const desk = "https://review.example:8443"
+const html = "https://review.example:10000"
+const split = [`--desk-origin=${desk}`, `--html-origin=${html}`]
+const meta = `<meta name="review-desk-html-origin" content="${html}" />`
+const index = new URL("../../../web/dist/index.html", import.meta.url)
+
+const listener = (port: number) => Effect.acquireRelease(
+  Effect.sync(() => Bun.serve({ hostname: host, port, fetch: () => new Response(null, { status: 204 }) })),
+  (server) => Effect.promise(() => server.stop(true)),
+)
+
+const freePort = Effect.scoped(Effect.map(listener(0), (server) => Number(server.url.port)))
+
+const refused = Effect.fnUntraced(function* (response: Response, reason: "UntrustedOrigin" | "UntrustedHost") {
+  expect(response.status).toBe(403)
+  expect(yield* Effect.promise(() => response.text())).toBe(JSON.stringify({ _tag: "RequestRefused", reason }))
+})
+
+const text = (response: Response) => Effect.promise(() => response.text())
+
+it.live("serves the Desk and the isolated HTML on their own listeners and refuses wrong-side requests", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const htmlPort = yield* freePort
+    const { request, url } = yield* openProcess(folder, undefined, ["--html-port", String(htmlPort), ...split])
+    const isolated = (path: string, init?: RequestInit) =>
+      Effect.promise(() => fetch(new URL(path, `http://${host}:${String(htmlPort)}`), { ...init, redirect: "manual" }))
+    const deskHost = new URL(desk).host
+    const htmlHost = new URL(html).host
+
+    const page = yield* Effect.promise(() => Bun.file(index).text())
+    for (const path of ["/", "/index.html"]) {
+      for (const authority of [url.host, deskHost]) {
+        const response = yield* request(path, { headers: { host: authority } })
+        expect(response.status).toBe(200)
+        expect(response.headers.get("content-type")).toMatch(/^text\/html\b/)
+        expect(yield* text(response)).toBe(page.replace("</head>", `${meta}</head>`))
+      }
+    }
+
+    const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
+    const bundlePath = `/html/${reviewId}/1/index.html`
+    const served = yield* isolated(bundlePath, { headers: { host: htmlHost, "sec-fetch-dest": "iframe" } })
+    expect(served.status).toBe(200)
+    const content = yield* text(served)
+    expect(content).toContain(`data-desk-address="${encodeURIComponent(desk)}"`)
+
+    for (const authority of [deskHost, htmlHost, url.host]) {
+      yield* refused(yield* request(bundlePath, { headers: { host: authority } }), "UntrustedHost")
+      yield* refused(yield* request(frameBindingPath, { method: "POST", headers: { host: authority, origin: desk }, body: "{}" }), "UntrustedHost")
+    }
+    for (const path of ["/", "/index.html", "/openapi.json", "/api/events", "/api/sessions/mcp", "/absent"]) {
+      for (const authority of [htmlHost, deskHost, `${host}:${String(htmlPort)}`, `localhost:${String(htmlPort)}`]) {
+        yield* refused(yield* isolated(path, { headers: { host: authority } }), "UntrustedHost")
+      }
+    }
+    const asset = /(?:src|href)="(\/assets\/[^"]+)"/.exec(page)?.[1]
+    if (asset === undefined) throw new Error("Missing asset path in the built index")
+    expect((yield* request(asset)).status).toBe(200)
+    yield* refused(yield* isolated(asset, { headers: { host: htmlHost } }), "UntrustedHost")
+    yield* refused(yield* isolated(bundlePath, { headers: { host: deskHost } }), "UntrustedHost")
+    yield* refused(yield* isolated(bundlePath, { headers: { host: `${host}:${String(htmlPort)}` } }), "UntrustedHost")
+    yield* refused(yield* isolated(bundlePath, { headers: { host: `review.example:${url.port}` } }), "UntrustedHost")
+
+    const receipt = /data-frame-binding="([^"]+)"/.exec(content)?.[1]
+    if (receipt === undefined) throw new Error("Missing frame receipt")
+    const bind = (origin?: string) => isolated(frameBindingPath, {
+      method: "POST", headers: { host: htmlHost, ...(origin && { origin }) }, body: decodeURIComponent(receipt),
+    })
+    for (const origin of [undefined, "null", html, url.origin, "https://foreign.example"]) {
+      yield* refused(yield* bind(origin), "UntrustedOrigin")
+    }
+    const verified = yield* bind(desk)
+    expect(verified.status).toBe(204)
+    expect(verified.headers.get("access-control-allow-origin")).toBe(desk)
+  })))
+
+it.live("releases both listeners when the process stops", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const htmlPort = yield* freePort
+    const deskPort = yield* Effect.scoped(Effect.gen(function* () {
+      const { url } = yield* openProcess(folder, undefined, ["--html-port", String(htmlPort), ...split])
+      return Number(url.port)
+    }))
+    expect(Number((yield* listener(deskPort)).url.port)).toBe(deskPort)
+    expect(Number((yield* listener(htmlPort)).url.port)).toBe(htmlPort)
+  })))
+
+it.live("fails startup on an occupied HTML port and releases the Desk listener", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const deskPort = yield* freePort
+    const log = vi.spyOn(console, "log")
+    try {
+      yield* Effect.scoped(Effect.gen(function* () {
+        const occupied = yield* listener(0)
+        const htmlPort = Number(occupied.url.port)
+        const error = yield* Effect.flip(serve({
+          host, port: deskPort, htmlPort, deskOrigin: desk, htmlOrigin: html, dataFolder: join(folder, "data"),
+        }))
+        expect(error).toMatchObject({ _tag: "ListenerBindingFailed", host, port: htmlPort })
+        expect(error).toHaveProperty("cause")
+        expect((yield* Effect.promise(() => fetch(occupied.url))).status).toBe(204)
+      }))
+      expect(log).not.toHaveBeenCalled()
+      expect(Number((yield* listener(deskPort)).url.port)).toBe(deskPort)
+    } finally {
+      log.mockRestore()
+    }
+  })))
+
+it.live("keeps the single shared listener without the HTML port", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { request, url } = yield* openProcess(folder, undefined, split)
+    const page = yield* Effect.promise(() => Bun.file(index).text())
+    expect(yield* text(yield* request("/"))).toBe(page.replace("</head>", `${meta}</head>`))
+    const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
+    const response = yield* request(`/html/${reviewId}/1/index.html`, { headers: { host: new URL(html).host } })
+    expect(response.status).toBe(200)
+    yield* refused(yield* request("/", { headers: { host: new URL(html).host } }), "UntrustedHost")
+    const plain = yield* openProcess(yield* tempFolder)
+    expect(yield* text(yield* plain.request("/index.html"))).toBe(page)
+  })))

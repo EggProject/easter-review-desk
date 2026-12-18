@@ -65,6 +65,7 @@
     "browser:submission-storage": "bun --cwd ../.. run browser submission-storage --update-snapshots=none",
     "browser:submission-tools": "bun --cwd ../.. run browser submission-tools --update-snapshots=none",
     "browser:submissions": "bun --cwd ../.. run browser submissions --update-snapshots=none",
+    "browser:tailnet-access": "bun --cwd ../.. run browser tailnet-access --update-snapshots=none",
     "browser:text-diff": "bun --cwd ../.. run browser text-diff --update-snapshots=none",
     "browser:video-marks": "bun --cwd ../.. run browser video-marks --update-snapshots=none",
     "browser:window-open": "bun --cwd ../.. run browser window-open --update-snapshots=none"

@@ -119,7 +119,7 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
 it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
   const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
-  expect(registrations).toHaveLength(52)
+  expect(registrations).toHaveLength(53)
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
   }
@@ -242,6 +242,52 @@ it.effect("validates every grouped folder and preserves flags in either parity p
   expect(() => playwrightArgs("missing-suite", [])).toThrow("no browser suite folder")
   for (const path of ["browser/missing-suite/", "browser/../", "browser/inbox", "browser/prototype-parity/", "batch"]) {
     expect(() => playwrightArgs("prototype-parity", ["browser/inbox/", path])).toThrow()
+  }
+}))
+
+it.effect("only forwards a complete remote selection to standalone tailnet-access", () => Effect.sync(() => {
+  const id = "sha256:" + "a".repeat(64)
+  const target = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
+  const suite = "browser/tailnet-access/"
+  let args: string[] = []
+  spawn.mockImplementation((_command, command) => {
+    if (command[0] === "run") args = command
+    return { status: command[0] === "run" ? 7 : 0, stdout: command[0] === "build" ? id : id + " " + target }
+  })
+  try {
+    vi.stubEnv("CI", undefined)
+    vi.stubEnv("RD_HOST", undefined)
+    vi.stubEnv("RD_RUN", undefined)
+    expect(launch([suite])).toBe(7)
+    expect(args).toContain("desk.test:127.0.0.1")
+    vi.stubEnv("RD_RUN", "cart-1")
+    expect(() => launch([suite])).toThrow("RD_HOST")
+    vi.stubEnv("RD_HOST", "desk.example")
+    vi.stubEnv("RD_RUN", undefined)
+    expect(() => launch([suite])).toThrow("RD_RUN")
+    vi.stubEnv("RD_RUN", "../cart")
+    expect(() => launch([suite])).toThrow("RD_RUN")
+    vi.stubEnv("RD_RUN", "cart-1")
+    vi.stubEnv("RD_HOST", "https://desk.example")
+    expect(() => launch([suite])).toThrow("RD_HOST")
+    vi.stubEnv("RD_HOST", "desk.example")
+    spawn.mockClear()
+    for (const flags of [["--retries=1"], ["--repeat-each=2"], ["--trace=on"], ["--grep", "cart"],
+      ["--workers", "2"], ["cart"], ["--", "browser/inbox/"]]) {
+      expect(() => launch([suite, ...flags])).toThrow("Unsupported remote")
+    }
+    expect(() => launch([suite], id)).toThrow("Unsupported remote")
+    expect(spawn).not.toHaveBeenCalled()
+    expect(launch([suite, "--update-snapshots=none"])).toBe(7)
+    expect(args).toEqual(expect.arrayContaining(["RD_HOST", "RD_RUN"]))
+    expect(args).not.toContain("desk.example")
+    for (const filters of [[suite, "browser/inbox/"], ["browser/inbox/", suite], ["browser/inbox/"], [suite]]) {
+      if (filters.length === 1 && filters[0] === suite) vi.stubEnv("CI", "true")
+      expect(launch(filters)).toBe(7)
+      expect(args.join(" ")).not.toMatch(/RD_HOST|RD_RUN/)
+    }
+  } finally {
+    vi.unstubAllEnvs()
   }
 }))
 

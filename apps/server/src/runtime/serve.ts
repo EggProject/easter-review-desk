@@ -4,7 +4,7 @@ import { HttpRouter } from "effect/http"
 import { migrate } from "../storage/migrator.ts"
 import type { ServerConfig } from "./config.ts"
 import { migrations } from "./migrations.ts"
-import { ConflictingAuthority, requestTrust } from "./request-trust.ts"
+import { ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
 import { routes } from "./routes.ts"
 import { services } from "./services.ts"
 import { loadStatic } from "./static.ts"
@@ -20,36 +20,40 @@ class RouterInitializationFailed extends Schema.TaggedError<RouterInitialization
 }) {}
 
 export const serve = (config: ServerConfig, observe?: (request: Request) => void) => Effect.scoped(Effect.gen(function* () {
-  const staticResponse = yield* loadStatic()
+  const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin)
   const context = yield* Layer.build(services(config.dataFolder))
   yield* migrate(migrations).pipe(Effect.provideContext(context))
   const clock = yield* Clock.Clock
 
-  const dispatch: { handle?: (request: Request, pathname: string) => Response | Promise<Response> } = {}
-  const { server, trust } = yield* Effect.acquireRelease(
+  const dispatch: {
+    trust?: ReturnType<typeof requestTrust>
+    handle?: (request: Request, pathname: string) => Response | Promise<Response>
+  } = {}
+  const listen = (port: number, role: ListenerRole) => Effect.acquireRelease(
     Effect.try({
-      try: () => {
-        const server = Bun.serve({
-          hostname: config.host,
-          port: config.port,
-          idleTimeout: 0,
-          // Bun otherwise rejects archives before the streaming multipart parser can read them.
-          maxRequestBodySize: Number.MAX_SAFE_INTEGER,
-          fetch: (request): Response | Promise<Response> => {
-            if (trust instanceof ConflictingAuthority) return new Response(null, { status: 503 })
-            const pathname = trust.check(request)
-            if (pathname instanceof Response) return pathname
-            return dispatch.handle?.(request, pathname) ?? new Response(null, { status: 503 })
-          },
-        })
-        const trust = requestTrust(config, Number(server.url.port || "80"))
-        return { server, trust }
-      },
-      catch: (cause) => new ListenerBindingFailed({ host: config.host, port: config.port, cause }),
+      try: () => Bun.serve({
+        hostname: config.host,
+        port,
+        idleTimeout: 0,
+        // Bun otherwise rejects archives before the streaming multipart parser can read them.
+        maxRequestBodySize: Number.MAX_SAFE_INTEGER,
+        fetch: (request): Response | Promise<Response> => {
+          const { trust } = dispatch
+          if (trust === undefined || trust instanceof ConflictingAuthority) return new Response(null, { status: 503 })
+          const pathname = trust.check(request, role)
+          if (pathname instanceof Response) return pathname
+          return dispatch.handle?.(request, pathname) ?? new Response(null, { status: 503 })
+        },
+      }),
+      catch: (cause) => new ListenerBindingFailed({ host: config.host, port, cause }),
     }),
-    ({ server }) => Effect.promise(() => server.stop(true)),
+    (bound) => Effect.promise(() => bound.stop(true)),
   )
+  const server = yield* listen(config.port, config.htmlPort === undefined ? "shared" : "desk")
+  const trust = requestTrust(config, Number(server.url.port || "80"))
+  dispatch.trust = trust
   if (trust instanceof ConflictingAuthority) return yield* trust
+  if (config.htmlPort !== undefined) yield* listen(config.htmlPort, "html")
 
   const routerFailure = (cause: unknown) => new RouterInitializationFailed({ cause })
   const web = yield* Effect.acquireRelease(

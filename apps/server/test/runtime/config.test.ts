@@ -64,3 +64,39 @@ it.live.each([
 ].map((flags) => ({ flags })))("rejects $flags before serving", ({ flags }) => Effect.gen(function* () {
   yield* Effect.flip(runServerCommand(["--data-dir=.", ...flags], () => Effect.void))
 }))
+
+const split = ["--desk-origin=https://review.example:8443", "--html-origin=https://review.example:10000"]
+
+it.live.each([
+  { flags: ["--port=7979", "--html-port=7980", ...split], port: 7979, htmlPort: 7980 },
+  { flags: ["--port=0", "--html-port", "65535", ...split], port: 0, htmlPort: 65535 },
+])("loads the isolated HTML listener port $htmlPort beside port $port", ({ flags, port, htmlPort }) =>
+  Effect.gen(function* () {
+    const calls: ServerConfig[] = []
+    yield* runServerCommand(["--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
+    expect(calls).toStrictEqual([{
+      host: "127.0.0.1", port, htmlPort, dataFolder: resolve("."),
+      deskOrigin: "https://review.example:8443", htmlOrigin: "https://review.example:10000",
+    }])
+  }))
+
+it.live.each([
+  { flags: ["--html-port=7980"] },
+  { flags: ["--html-port=7980", split[0] ?? ""] },
+  { flags: ["--html-port=7980", split[1] ?? ""] },
+  { flags: ["--port=7980", "--html-port=7980", ...split] },
+  { flags: ["--port=0", "--html-port=0", ...split] },
+  ...["-1", "65536", "1.5", "abc", ""].map((value) => ({ flags: [`--html-port=${value}`, ...split] })),
+])("rejects the HTML listener flags $flags before serving", ({ flags }) =>
+  Effect.gen(function* () {
+    const calls: ServerConfig[] = []
+    const error = yield* Effect.flip(runServerCommand(["--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) })))
+    expect(error).toMatchObject({ _tag: "SchemaError" })
+    expect(calls).toStrictEqual([])
+  }))
+
+it.live("reports a CLI parsing failure for a repeated HTML listener port", () =>
+  Effect.gen(function* () {
+    const error = yield* Effect.flip(runServerCommand(["--data-dir=.", "--html-port=7980", "--html-port=7981", ...split], () => Effect.void))
+    expect(error).toMatchObject({ _tag: "ShowHelp" })
+  }))

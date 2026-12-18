@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { useDesk } from "@/lib/desk-context"
 import type { ImageReview } from "@/lib/image-view"
-import { htmlPaneEntries } from "@/lib/navigation/html-entries"
+import { htmlOrigin, htmlPaneEntries } from "@/lib/navigation/html-entries"
 import { useArchivedReview } from "@/lib/navigation/use-archived-review"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { VideoReview } from "@/lib/video-view"
@@ -85,13 +85,15 @@ export function ReviewScreen({
       return <ReviewVideoScreen review={review satisfies VideoReview} />
     case "batch":
       return <BatchScreen review={review} />
-    case "html":
+    case "html": {
+      const origin = htmlOrigin(document, window.location)
       return (
         <ReviewHtmlScreen
           review={review}
-          htmlOrigin={window.location.origin}
-          entries={htmlPaneEntries(review, window.location.origin)}
+          htmlOrigin={origin}
+          entries={htmlPaneEntries(review, origin)}
         />
       )
+    }
   }
 }

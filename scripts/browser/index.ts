@@ -89,6 +89,18 @@ if (import.meta.main) {
 }
 
 export function launch(filters: readonly string[], imageId?: string): number {
+  const { RD_HOST: host, RD_RUN: run, CI } = process.env
+  const tailnet = "browser/tailnet-access/"
+  const grouped = filters[1]?.startsWith("browser/")
+  const remote = filters[0] === tailnet && !grouped && !CI && (host !== undefined || run !== undefined)
+  if (remote && (imageId !== undefined || filters.length > 2 ||
+    (filters.length === 2 && filters[1] !== "--update-snapshots=none"))) {
+    throw new Error("Unsupported remote tailnet-access invocation")
+  }
+  if (remote && (!host || host.length > 253 || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(host)
+    || !run || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(run))) {
+    throw new Error("Expected RD_HOST and RD_RUN together for tailnet-access")
+  }
   if (process.platform !== "linux" && process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) {
     const install = spawnSync("bun", [
       "install", "--frozen-lockfile", "--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64",
@@ -97,11 +109,19 @@ export function launch(filters: readonly string[], imageId?: string): number {
   }
   const image = imageId === undefined ? prepareBrowserImage() : verifiedImage(imageId)
   const report = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
+  const redact = [
+    "bash", "-o", "pipefail", "-c",
+    (remote ? 'hostname="$RD_HOST"' : "hostname=desk.test") + '\n"$@" 2>&1 | sed -u "s/${hostname//./[.]}/<a gép tailnet neve>/gi"',
+    "tailnet-access",
+  ]
   const result = spawnSync("docker", [
     "run", "--platform", platform, "--rm", "--init", "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
     "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
-    ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
-    image, "xvfb-run", "-a", "-e", "/dev/stderr", "npx", "--no-install", "playwright",
+    ...(remote ? ["-e", "RD_HOST", "-e", "RD_RUN"] : []),
+    ...(!remote && filters.includes(tailnet) ? ["--add-host", "desk.test:127.0.0.1"] : []),
+    ...(report && !remote ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
+    image, ...(filters[0] === tailnet && !grouped ? redact : []),
+    "xvfb-run", "-a", "-e", "/dev/stderr", "npx", "--no-install", "playwright",
     "test", "-c", "playwright.config.ts", ...filters,
   ], { stdio: "inherit" })
   return result.status ?? 1
