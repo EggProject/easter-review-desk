@@ -24,7 +24,6 @@ const configSchema = Schema.Struct({
   host: Schema.String.check(Schema.makeFilter(validHost)),
   deskOrigin: published,
   htmlOrigin: published,
-  extensionId: Schema.UndefinedOr(Schema.String.check(Schema.isPattern(/^[a-p]{32}$/))),
   port,
   htmlPort: Schema.UndefinedOr(port),
   "data-dir": Schema.String.check(Schema.isPattern(/\S/), Schema.makeFilter((folder: string) => !folder.includes("\0"))),
@@ -38,7 +37,6 @@ const configSchema = Schema.Struct({
 export interface ServerConfig {
   readonly deskOrigin?: string
   readonly htmlOrigin?: string
-  readonly extensionId?: string
   readonly host: string
   readonly port: number
   readonly htmlPort?: number
@@ -48,7 +46,6 @@ export interface ServerConfig {
 const command = Command.make("review-desk", {
   deskOrigin: Flag.String("desk-origin").pipe(Flag.withDefault(undefined)),
   htmlOrigin: Flag.String("html-origin").pipe(Flag.withDefault(undefined)),
-  extensionId: Flag.String("extension-id").pipe(Flag.withDefault(undefined)),
   host: Flag.String("host").pipe(Flag.withDefault("127.0.0.1")),
   port: Flag.String("port").pipe(Flag.withDefault("3000")),
   htmlPort: Flag.String("html-port").pipe(Flag.withDefault(undefined)),
@@ -60,12 +57,11 @@ export const runServerCommand = <A, E, R>(
   run: (config: ServerConfig) => Effect.Effect<A, E, R>,
 ) => Command.runWith(command.pipe(Command.withHandler((input) =>
   Schema.decodeUnknownEffect(configSchema)(input).pipe(
-    Effect.flatMap(({ host, port, htmlPort, "data-dir": folder, deskOrigin, htmlOrigin, extensionId }) => run({
+    Effect.flatMap(({ host, port, htmlPort, "data-dir": folder, deskOrigin, htmlOrigin }) => run({
       host, port, dataFolder: resolve(folder),
       ...(htmlPort !== undefined && { htmlPort }),
       ...(deskOrigin && { deskOrigin }),
       ...(htmlOrigin && { htmlOrigin }),
-      ...(extensionId && { extensionId }),
     })),
     Effect.asVoid,
   ),

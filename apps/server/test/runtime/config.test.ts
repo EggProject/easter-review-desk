@@ -43,12 +43,12 @@ it.live.each([
     expect(error).toMatchObject({ _tag: "ShowHelp" })
   }))
 
-const published = ["--desk-origin=https://desk.tail.ts.net", "--html-origin=http://html.example:8080", `--extension-id=${"a".repeat(32)}`]
+const published = ["--desk-origin=https://desk.tail.ts.net", "--html-origin=http://html.example:8080"]
 
 it.live("keeps the published origins independent of the listener port", () => Effect.gen(function* () {
   yield* runServerCommand(["--data-dir=.", "--port=0", ...published], (config) => Effect.sync(() => {
     expect(config).toStrictEqual({
-      host: "127.0.0.1", port: 0, dataFolder: resolve("."), extensionId: "a".repeat(32),
+      host: "127.0.0.1", port: 0, dataFolder: resolve("."),
       deskOrigin: "https://desk.tail.ts.net", htmlOrigin: "http://html.example:8080",
     })
   }))
@@ -56,7 +56,7 @@ it.live("keeps the published origins independent of the listener port", () => Ef
 
 it.live.each([
   ...published.map((flag) => [flag, flag]),
-  ["--extension-id=short"], [`--extension-id=${"q".repeat(32)}`],
+  ["--extension-id=" + "a".repeat(32)],
   ["--desk-origin=https://desk", "--html-origin=https://desk"],
   ...["null", "https://*.example", "http://0.0.0.0", "http://[::]", "https://desk:0", "https://desk:65536",
     "file:///desk", "https://user@desk", "https://desk/", "https://desk?x", "https://desk#x",

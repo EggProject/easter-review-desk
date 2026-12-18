@@ -33,8 +33,6 @@ export const requestTrust = (config: ServerConfig, port: number) => {
       targets.set(authority, url)
     }
   }
-  const extension = config.extensionId && `chrome-extension://${config.extensionId}`
-
   const check = (request: Request, role: ListenerRole = "shared"): Response | string => {
     const authority = request.headers.get("host")?.toLowerCase()
     const target = authority && targets.get(authority)
@@ -46,7 +44,7 @@ export const requestTrust = (config: ServerConfig, port: number) => {
     const origin = request.headers.get("origin")
     if (binding) return origin === desk.origin ? pathname : refuse("UntrustedOrigin")
     if (origin === null || origin === target.origin) return pathname
-    if (origin === extension && request.method === "POST" && pathname === "/api/submissions/") return pathname
+    if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && request.method === "POST" && pathname === "/api/submissions/") return pathname
     return refuse("UntrustedOrigin")
   }
   return { desk, check }

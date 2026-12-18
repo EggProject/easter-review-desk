@@ -12,7 +12,7 @@ mise exec node@24.21.0 -- bun run build
 bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
 ```
 
-Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0.1:3000/). A **Várakozók** listán keresd majd a feltöltött tételt. Ha élő oldalról is küldenél be jelölést, már az indításkor add meg a [bővítmény azonosítóját](docs/product/quickstart.md#chrome).
+Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0.1:3000/). A **Várakozók** listán keresd majd a feltöltött tételt.
 
 - A [fejlesztői útmutató](docs/product/quickstart.md) egy HTML-csomag feltöltésén és visszaolvasásán keresztül mutatja be a HTTP- és az MCP-hívásokat, a projekt beállítását és a Chrome-bővítmény két betöltési módját.
 - A [rendszerábrák](docs/product/system.md) a kérések, események és mentett adatok útját mutatják.

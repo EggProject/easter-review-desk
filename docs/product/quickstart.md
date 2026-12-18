@@ -18,7 +18,7 @@ A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](
 **Kézi betöltés a kiválasztott profilban.** Ha HTML-t jelölnél vagy élő oldalról küldenél be, a szerver indítása előtt végezd el az első két lépést.
 
 1. Az elkülönített Chrome-profilban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki a `docs/extension/product/.output/chrome-mv3` könyvtárat.
-2. Másold ki a bővítmény azonosítóját a kártyájáról. A bővítmények menüjében rögzítsd az ikonját az eszköztárra.
+2. A bővítmények menüjében rögzítsd az ikonját az eszköztárra.
 3. A bővítmény beállításaiban **A Desk szerver címe** mezőbe írd be a `http://127.0.0.1:3000` címet, majd kattints a **Mentés** gombra.
 4. Nyiss meg egy jelölhető HTTP- vagy HTTPS-oldalt. Kattints a rögzített ikonra. A megnyíló oldalpanelen keresd a **Jelölés rajzolása** gombot.
 
@@ -36,7 +36,7 @@ A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-sta
 bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
 ```
 
-Élő oldali beküldéshez egészítsd ki ezt a parancsot a `--extension-id <azonosító>` kapcsolóval. A helyőrző helyére a Chrome-ból kimásolt 32 karaktert (`a` és `p` közötti kisbetűk) írd. Ha a szerver már fut, állítsd le és ugyanazzal az adatkönyvtárral indítsd újra. A szerver a bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
+Élő oldali beküldéshez nem kell külön kapcsoló. A szerver egy Chrome-bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
 
 A `--data-dir` kötelező. A fenti cím és port az alapérték. A `--port 0` szabad portot választ. Induláskor a szerver kiírja a címét, a fenti példában `{"url":"http://127.0.0.1:3000"}`. Ha más portot kapsz, a bővítményben és az összes további példában is azt használd. A `--desk-origin` és a `--html-origin` külön közzétett HTTP(S)-címeket fogad, záró perjel nélkül. Ha mindkettőt megadod, a gépnév és a port együtt különbözzön.
 

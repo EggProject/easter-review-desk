@@ -14,7 +14,7 @@ const desk = "https://desk.tail.ts.net:8443"
 const html = "html.tail.ts.net"
 const extensionId = "a".repeat(32)
 const extension = `chrome-extension://${extensionId}`
-const flags = [`--desk-origin=${desk}`, `--html-origin=https://${html}`, `--extension-id=${extensionId}`]
+const flags = [`--desk-origin=${desk}`, `--html-origin=https://${html}`]
 
 const refused = Effect.fnUntraced(function* (response: Response, reason: "UntrustedOrigin" | "UntrustedHost") {
   expect(response.status).toBe(403)
@@ -44,7 +44,7 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
     const post = (origin: string, host = url.host, path = "/api/submissions/", method = "POST") =>
       request(path, { method, headers: { "content-type": "application/json", host, origin }, body })
     for (const origin of ["null", "invalid", desk, `${url.origin}/`, `${url.origin}, ${url.origin}`,
-      `http://localhost:${url.port}`, `chrome-extension://${"b".repeat(32)}`]) {
+      `http://localhost:${url.port}`, `chrome-extension://${"q".repeat(32)}`]) {
       yield* refused(yield* post(origin), "UntrustedOrigin")
     }
     for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {

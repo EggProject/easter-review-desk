@@ -342,7 +342,7 @@ flowchart TD
     C --> D(["A felület ablakában a jelölés működik"])
     A -->|"a mindennapi Chrome-ban"| E["chrome://extensions: Fejlesztői mód be, Kicsomagolt bővítmény betöltése"]
     E --> F["A mappa: docs/extension/product/.output/chrome-mv3"]
-    F --> S["Kitűzés, a szerver indítása a --extension-id kapcsolóval, a Desk címének mentése"]
+    F --> S["Kitűzés, a Desk címének mentése"]
     S --> G["Kattintás az ikonra, az oldalpanel megnyílik és lekéri a célokat: GET /api/events"]
     G --> I(["Élő oldalon jelölsz, a beküldés POST /api/submissions/"])
 ```

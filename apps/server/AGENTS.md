@@ -109,5 +109,5 @@ port for the web app and API. The second accepts only the published HTML Host fo
 and frame binding. Both listeners share one process and data folder. See the
 [tailnet deployment guide](../../docs/deployment/tailnet.md) for the complete command.
 
-Supply `--extension-id` once with the 32 lowercase letters (a–p) shown for the installed
-extension at `chrome://extensions` to allow its origin on `POST /api/submissions/` only.
+A `chrome-extension://` origin with a 32-letter (a–p) ID is allowed on `POST /api/submissions/`
+only. No flag names the extension.
