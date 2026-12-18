@@ -2,7 +2,7 @@
 
 Ez az útmutató megmutatja, hogyan fut tartósan a Review Desk a tulajdonos Mac gépén a Tailscale Serve mögött, és hogyan igazolja egy második tailnet csomópont, hogy a webapp, az API és az elkülönített HTML elérhető, a döntések pedig újraindítás után is megmaradnak. A Mac lépéseit mindig a tulajdonos futtatja. A Docker-próbát a második csomóponton a tulajdonos vagy egy általa megbízott üzemeltető futtatja.
 
-Az ábra és a hozzárendelések a **tervezett** állapotot mutatják, nem mért értékeket. A mért értékek a [Telepítési eredmény](#telepítési-eredmény) szakasz `{{deploy:...}}` helyőrzőinek helyére kerülnek, amint a tulajdonos futása elkészült.
+Az ábra és a hozzárendelések a **tervezett** állapotot mutatják, nem mért értékeket. A mért értékek a [Telepítési eredmény](#telepítési-eredmény) szakaszban vannak.
 
 ## Tervezett felépítés
 
@@ -218,73 +218,81 @@ Ha a nyugta 15 percen belül nem érkezik, a próba hibával áll le. Nem vált 
 
 ## Telepítési eredmény
 
-Az alábbi értékeket a tulajdonos futása adja. Amíg a helyőrzők nincsenek kitöltve, az útmutató elején látható ábra tervezett, nem mért állapotot mutat.
+Az alábbi értékek a 2026-12-18-i telepítés mért eredményei. A próba a tulajdonos döntése szerint a Macről futott Dockerben, a valódi tailnet-címen és a Tailscale Serve-en keresztül, második gép nélkül.
 
 | Mező | Érték |
 | --- | --- |
-| Jelölt SHA | `{{deploy:candidate_sha}}` |
-| Futásazonosító | `{{deploy:run_id}}` |
-| Ellenőrzött revízió a README-hivatkozás kézi próbájához | `{{deploy:checked_revision}}` |
-| Chrome for Testing verzió | `{{deploy:chrome_version}}` |
+| Jelölt SHA | `c27d050d75e520a3b8ffd758dc3e021cbc795fca` |
+| Futásazonosító | `r88-20261218T114959Z` |
+| Ellenőrzött revízió a README-hivatkozás kézi próbájához | `c27d050d75e520a3b8ffd758dc3e021cbc795fca` |
+| Chrome for Testing verzió | `Google Chrome for Testing 160.0.8195.19` |
 
 ### Serve-konfiguráció
 
 Telepítés előtt:
 
 ```text
-{{deploy:serve_status_before}}
+https://<a gép tailnet neve> (tailnet only)
+|-- / proxy http://127.0.0.1:7878
 ```
 
 Telepítés után:
 
 ```text
-{{deploy:serve_status_after}}
+https://<a gép tailnet neve>:43344 (tailnet only)
+|-- / proxy http://127.0.0.1:45873
+
+https://<a gép tailnet neve> (tailnet only)
+|-- / proxy http://127.0.0.1:7878
+
+https://<a gép tailnet neve>:54297 (tailnet only)
+|-- / proxy http://127.0.0.1:48051
 ```
 
-Összevetés: `{{deploy:serve_comparison}}`
+Összevetés: `a 443 → 127.0.0.1:7878 változatlan, új: 54297 → 48051 és 43344 → 45873`
 
 ### Folyamat és tároló
 
 | Mező | Érték |
 | --- | --- |
-| Eredeti Bun PID | `{{deploy:bun_pid_old}}` |
-| Új Bun PID az újraindítás után | `{{deploy:bun_pid_new}}` |
-| Figyelők a telepítés után | `{{deploy:listeners_after}}` |
-| Adatmappa | `{{deploy:data_dir}}` |
+| Eredeti Bun PID | `71348` |
+| Új Bun PID az újraindítás után | `73364` |
+| Figyelők a telepítés után | `73364 127.0.0.1:48051, 73364 127.0.0.1:45873` |
+| Adatmappa | `~/Library/Application Support/ReviewDesk` |
 
 ### Második csomópont
 
 | Mező | Érték |
 | --- | --- |
-| Felülvizsgálati azonosító | `{{deploy:review_id}}` |
-| Forduló | `{{deploy:round}}` |
-| Döntésazonosító | `{{deploy:decision_id}}` |
-| Kimenet és megjegyzés | `{{deploy:decision_outcome_note}}` |
-| MCP stdio válaszok | `{{deploy:mcp_stdio_replies}}` |
-| HTTP-olvasások az MCP kilépése után | `{{deploy:http_reads_after_mcp_exit}}` |
-| Feltöltött tagfájl SHA-256 | `{{deploy:hash_uploaded}}` |
-| HTTP-válasz SHA-256 | `{{deploy:hash_http}}` |
-| Tárolt SHA-256 (csak olvasó lekérdezés) | `{{deploy:hash_stored}}` |
+| Felülvizsgálati azonosító | `ec380458-ff42-4269-9681-ff7f47506a6d` |
+| Forduló | `1` |
+| Döntésazonosító | `D-0001` |
+| Kimenet és megjegyzés | `accepted, „A kosár rendben van.”` |
+| MCP stdio válaszok | `discovery és tool list rendben, review_send: id ec380458-ff42-4269-9681-ff7f47506a6d, round 1, delivery opened, review_get: D-0001 accepted` |
+| HTTP-olvasások az MCP kilépése után | `Desk, snapshot és tagfájl HTTP 200` |
+| Feltöltött tagfájl SHA-256 | `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe` |
+| HTTP-válasz SHA-256 | `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe` |
+| Tárolt SHA-256 (csak olvasó lekérdezés) | `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe` |
 
 ### Hat eredetpróba
 
 | Profil | 54297-as Desk eredet | 43344-es HTML eredet | Független eredet |
 | --- | --- | --- | --- |
-| Mindennapi | `{{deploy:origin_daily_desk}}` | `{{deploy:origin_daily_html}}` | `{{deploy:origin_daily_independent}}` |
-| MCP appablak | `{{deploy:origin_app_desk}}` | `{{deploy:origin_app_html}}` | `{{deploy:origin_app_independent}}` |
+| Mindennapi | `captured, 88689 bájt` | `refused, 0 bájt` | `refused, 0 bájt` |
+| MCP appablak | `captured, 114705 bájt` | `refused, 0 bájt` | `refused, 0 bájt` |
 
 ### Újraindítás utáni visszaolvasás
 
-`{{deploy:restart_readback}}`
+`az új PID (73364) után Desk, snapshot és tagfájl HTTP 200, D-0001, egyező SHA-256, a Döntések nézet: Elfogadva, „A kosár rendben van.”`
 
 ### Képernyőképek
 
-A képek a második csomópont Chrome-futásából származnak, 1400 CSS-képpont szélesek. A hivatkozások helyőrzők, a végleges értékük a képeket tartalmazó commitra rögzített URL.
+A képek a fenti futás Chrome-jából származnak, 1400 CSS-képpont szélesek, és a képeket tartalmazó commitra rögzített URL-ek.
 
-- [docs/evidence/issue-88/tailnet-access.png]({{deploy:screenshot_tailnet_access_url}}): a másik csomópont várólistája.
-- [docs/evidence/issue-88/tailnet-html.png]({{deploy:screenshot_tailnet_html_url}}): a külön címről betöltött HTML és a jelölés.
-- [docs/evidence/issue-88/tailnet-persisted.png]({{deploy:screenshot_tailnet_persisted_url}}): az újraindítás után visszaolvasott döntés.
+- [docs/evidence/issue-88/tailnet-access.png](https://github.com/EggProject/easter-review-desk-mcp/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-access.png): a másik csomópont várólistája.
+- [docs/evidence/issue-88/tailnet-html.png](https://github.com/EggProject/easter-review-desk-mcp/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-html.png): a külön címről betöltött HTML és a jelölés.
+- [docs/evidence/issue-88/tailnet-persisted.png](https://github.com/EggProject/easter-review-desk-mcp/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-persisted.png): az újraindítás után visszaolvasott döntés.
 
 ### README-hivatkozás kézi ellenőrzése
 
-A második csomóponton a README hivatkozása erre az útmutatóra mutat, az ábra egyezik a mért útvonalakkal, tárolóval és folyamathatárokkal, és mindhárom képhivatkozás megnyílik: `{{deploy:readme_link_confirmation}}`
+A második csomóponton a README hivatkozása erre az útmutatóra mutat, az ábra egyezik a mért útvonalakkal, tárolóval és folyamathatárokkal, és mindhárom képhivatkozás megnyílik: `a README „tailnet-telepítési útmutató” hivatkozása erre a fájlra mutat, a három kép megnyílik (c27d050)`
