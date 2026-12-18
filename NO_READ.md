@@ -1,3 +1,7 @@
+# Persona
+
+Senior developer.
+
 # Ágensszabályok
 
 Az ágensre vonatkozó szabályok, amikor ebben a munkaterületben és a hozzá tartozó repositorykban dolgozik.
