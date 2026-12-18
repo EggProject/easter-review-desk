@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { readdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { chromium, expect, type BrowserContext, type Page } from "@playwright/test"
-import { desk } from "./service.ts"
+import { desk, deskPort, htmlPort } from "./service.ts"
 
 declare const chrome: {
   storage: { local: { get(key: string): Promise<Record<string, unknown>> } }
@@ -107,7 +107,7 @@ async function probe(page: Page, url: string, profile: string, origin: string) {
       stop()
       return answers
     })
-    if (origin === "8443") {
+    if (origin === deskPort) {
       expect(replies).toHaveLength(1)
       expect(replies[0]).toMatchObject({ reviewDesk: "captured", id })
       expect(bytes).toBeGreaterThan(0)
@@ -122,11 +122,11 @@ async function probe(page: Page, url: string, profile: string, origin: string) {
 
 export async function probes(page: Page, bundle: string, independent: string, profile: string) {
   expect(new URL(page.url()).origin).toBe(desk)
-  const checks = [await probe(page, page.url(), profile, "8443")]
+  const checks = [await probe(page, page.url(), profile, deskPort)]
   for (const url of [bundle, independent]) {
     const tab = await page.context().newPage()
     await tab.goto(url)
-    checks.push(await probe(tab, url, profile, url === bundle ? "10000" : "independent"))
+    checks.push(await probe(tab, url, profile, url === bundle ? htmlPort : "independent"))
   }
   return checks
 }

@@ -6,7 +6,7 @@ import { member, meta } from "../../test/docs/examples.ts"
 import { saveDecisionThroughPanel } from "../app-routes/reads.ts"
 import { bundle, decisionRow, digest, history, maskHost, readBack, shot } from "./evidence.ts"
 import { probes, regular, withApp } from "./profiles.ts"
-import { desk, handoff, withDeployment, type Deployment } from "./service.ts"
+import { desk, deskPort, handoff, htmlPort, withDeployment, type Deployment } from "./service.ts"
 import { note, submit } from "./stdio.ts"
 
 async function mark(page: Page, url: string, output: string) {
@@ -122,13 +122,13 @@ async function exercise(folder: string, deployment: Deployment) {
 
 test("tailnet access preserves one HTML decision across a service restart", async () => {
   const remote = process.env.RD_HOST !== undefined
-  if (remote) console.log("https://<a gép tailnet neve>:8443 https://<a gép tailnet neve>:10000")
+  if (remote) console.log(`https://<a gép tailnet neve>:${deskPort} https://<a gép tailnet neve>:${htmlPort}`)
   test.setTimeout(120000 + (remote ? handoff : 0))
   const folder = await mkdtemp(join(tmpdir(), "tailnet-"))
   try {
     await withDeployment(folder, deployment => exercise(folder, deployment))
   } catch (error) {
-    if (remote) throw new Error("Remote check failed for <a gép tailnet neve> on 8443 or 10000")
+    if (remote) throw new Error(`Remote check failed for <a gép tailnet neve> on ${deskPort} or ${htmlPort}`)
     throw error
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 3 })

@@ -117,7 +117,7 @@ export function launch(filters: readonly string[], imageId?: string): number {
   const result = spawnSync("docker", [
     "run", "--platform", platform, "--rm", "--init", "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
     "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
-    ...(remote ? ["-e", "RD_HOST", "-e", "RD_RUN"] : []),
+    ...(remote ? ["-e", "RD_HOST", "-e", "RD_RUN", "-e", "RD_DESK_PORT", "-e", "RD_HTML_PORT"] : []),
     ...(!remote && filters.includes(tailnet) ? ["--add-host", "desk.test:127.0.0.1"] : []),
     ...(report && !remote ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
     image, ...(filters[0] === tailnet && !grouped ? redact : []),

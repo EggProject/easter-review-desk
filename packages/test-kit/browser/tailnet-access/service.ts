@@ -10,8 +10,15 @@ import { startService } from "@easter-review-desk-mcp/test-kit/browser/service"
 
 export const handoff = 15 * 60 * 1000
 export const host = process.env.RD_HOST ?? "desk.test"
-export const desk = "https://" + host + ":8443"
-export const isolated = "https://" + host + ":10000"
+const port = (name: string, fallback: string) => {
+  const value = process.env[name] ?? fallback
+  if (!/^[1-9][0-9]{0,4}$/.test(value) || Number(value) > 65535) throw new Error("Invalid " + name)
+  return value
+}
+export const deskPort = port("RD_DESK_PORT", "54297")
+export const htmlPort = port("RD_HTML_PORT", "43344")
+export const desk = "https://" + host + ":" + deskPort
+export const isolated = "https://" + host + ":" + htmlPort
 
 async function acknowledge(folder: string, receipt: object) {
   const file = join(folder, "restarted")
@@ -61,10 +68,10 @@ export async function withDeployment(folder: string, run: (deployment: Deploymen
   const tls = { cert: await readFile(certificate), key: await readFile(key) }
   const spki = new X509Certificate(tls.cert).publicKey.export({ type: "spki", format: "der" })
   const chromeFlag = "--ignore-certificate-errors-spki-list=" + createHash("sha256").update(spki).digest("base64")
-  const launch = () => startService("apps/server/src/main.ts", ["--host", "127.0.0.1", "--port", "7979",
-    "--html-port", "7980", "--desk-origin", desk, "--html-origin", isolated, "--data-dir", join(folder, "data")])
+  const launch = () => startService("apps/server/src/main.ts", ["--host", "127.0.0.1", "--port", "48051",
+    "--html-port", "45873", "--desk-origin", desk, "--html-origin", isolated, "--data-dir", join(folder, "data")])
   let service = await launch()
-  const proxies = [7979, 7980].map(port => createServer(tls, (incoming, outgoing) => {
+  const proxies = [48051, 45873].map(port => createServer(tls, (incoming, outgoing) => {
     const upstream = request({ host: "127.0.0.1", port, method: incoming.method, path: incoming.url,
       headers: incoming.headers }, response => {
       outgoing.writeHead(response.statusCode ?? 502, response.headers)
@@ -76,7 +83,7 @@ export async function withDeployment(folder: string, run: (deployment: Deploymen
   }))
   try {
     await Promise.all(proxies.map((proxy, index) => new Promise<void>((ready, reject) => {
-      proxy.once("error", reject).listen(index === 0 ? 8443 : 10000, "127.0.0.1", ready)
+      proxy.once("error", reject).listen(index === 0 ? Number(deskPort) : Number(htmlPort), "127.0.0.1", ready)
     })))
     const output = await mkdtemp(resolve("../../node_modules/tailnet-"))
     try {

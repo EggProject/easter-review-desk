@@ -103,7 +103,7 @@ This includes local aliases and explicit default ports such as :443 for HTTPS.
 The HTML address serves only bundles and frame binding. The Desk address supplies the frame parent.
 Forwarding headers grant no access. Without `--html-port`, both addresses share one listener.
 
-For two loopback listeners, use `--host 127.0.0.1 --port 7979 --html-port 7980` with
+For two loopback listeners, use `--host 127.0.0.1 --port 48051 --html-port 45873` with
 both published origins. The ports must differ. Desk and its local aliases use the first
 port for the web app and API. The second accepts only the published HTML Host for bundles
 and frame binding. Both listeners share one process and data folder. See the
