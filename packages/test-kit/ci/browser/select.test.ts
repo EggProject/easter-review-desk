@@ -62,7 +62,7 @@ const cases = [
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "image-pair", "inbox", "live-page-submit",
-    "prototype-parity", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
+    "prototype-parity", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "tailnet-access", "text-diff",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
@@ -80,7 +80,7 @@ const cases = [
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
     "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
-    "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-frame", "review-send", "server-mark-reload",
+    "prototype-parity", "query-observation", "review-changes", "review-frame", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
     "tailnet-access", "text-diff", "video-marks",
   ] },
@@ -95,25 +95,25 @@ const cases = [
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "html-capture-errors", "html-mark-capture", "html-variants",
-    "live-state", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload",
+    "live-state", "prototype-parity", "query-observation", "review-changes", "review-send", "server-mark-reload",
     "sse-reconnect", "text-diff",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
     "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "frame-messages",
-    "html-serving", "html-variants", "html-viewer", "prototype-parity", "redirect-confirmation", "review-changes",
+    "html-serving", "html-variants", "html-viewer", "prototype-parity", "review-changes",
     "review-send", "server-mark-reload", "server-restart", "tailnet-access", "text-diff",
   ] },
   { path: "apps/web/src/components/app-header.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
     "command-palette", "decision-history", "decision-panel", "frame-messages",
-    "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation",
+    "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-tools", "submissions", "tailnet-access", "text-diff",
   ] },
   ...["app-sidebar", "nav-main"].map((name) => ({ path: `apps/web/src/components/${name}.tsx`, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-results",
     "command-palette", "decision-history", "decision-panel", "frame-messages",
-    "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation",
+    "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-tools", "submissions", "tailnet-access", "text-diff",
   ] })),
@@ -130,26 +130,26 @@ const cases = [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
     "command-palette", "decision-history", "decision-panel", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
-    "image-variants", "inbox", "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes",
+    "image-variants", "inbox", "live-page-submit", "prototype-parity", "review-changes",
     "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "submission-tools",
     "submissions", "tailnet-access", "text-diff", "video-marks",
   ] },
   { path: "apps/web/src/components/app-providers.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "batch-marking", "batch-results", "command-palette",
     "decision-history", "decision-panel", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
-    "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes", "review-send",
+    "live-page-submit", "prototype-parity", "review-changes", "review-send",
     "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "tailnet-access", "text-diff",
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-variants", "inbox",
-    "live-page-submit", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload",
+    "live-page-submit", "prototype-parity", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "tailnet-access", "text-diff",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
   { path: "apps/server/test/app-routes/serve.ts", expected: [
-    "app-routes", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload", "text-diff",
+    "app-routes", "prototype-parity", "review-send", "server-mark-reload", "text-diff",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
@@ -210,7 +210,7 @@ it.effect("selects the browser suites affected by the review query changes", () 
       "decision-history", "decision-panel", "frame-messages", "html-capture-errors",
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
-      "live-state", "mark-storage", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes",
+      "live-state", "mark-storage", "prototype-parity", "query-observation", "review-changes",
       "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
       "submission-storage", "submission-tools", "submissions", "tailnet-access", "text-diff", "video-marks",
     ])
@@ -278,7 +278,7 @@ function matrix(ids: string[], nodes: ReturnType<typeof task>[]) {
   return browserPlan(workspaceRoot, "base", "head")
 }
 
-it.effect.each([0, 1, 4, 5, 50])("balances %i suites independently of input order", (size) =>
+it.effect.each([0, 1, 4, 5, 49])("balances %i suites independently of input order", (size) =>
   Effect.sync(() => {
     const expected = all.slice(0, size)
     expect(expected).toHaveLength(size)
@@ -311,12 +311,12 @@ it.effect.each([
 }))
 
 it.effect("unites shared builds only within their group", () => Effect.sync(() => {
-  const ids = ["prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-frame"]
+  const ids = ["prototype-parity", "query-observation", "review-changes", "review-frame", "review-send"]
     .map((suite) => prefix + suite)
   const nodes = ids.map((id, index) => task(id, ...[ [web], [], [], [], [web, extension] ][index] ?? []))
   const result = matrix(ids, [...nodes, task(web), task(extension)])
   expect(result.include[0]).toEqual({
-    id: 1, suites: "prototype-parity review-frame", prerequisites: `${extension} ${web}`,
+    id: 1, suites: "prototype-parity review-send", prerequisites: `${extension} ${web}`,
   })
   expect(result.include.slice(1).map((group) => group.prerequisites)).toEqual(["", "", ""])
 }))

@@ -52,7 +52,6 @@
     "browser:media-http": "bun --cwd ../.. run browser media-http --update-snapshots=none",
     "browser:prototype-parity": "bun --cwd ../.. run browser prototype-parity --update-snapshots=none",
     "browser:query-observation": "bun --cwd ../.. run browser query-observation --update-snapshots=none",
-    "browser:redirect-confirmation": "bun --cwd ../.. run browser redirect-confirmation --update-snapshots=none",
     "browser:review-changes": "bun --cwd ../.. run browser review-changes --update-snapshots=none",
     "browser:review-frame": "bun --cwd ../.. run browser review-frame --update-snapshots=none",
     "browser:review-send": "bun --cwd ../.. run browser review-send --update-snapshots=none",

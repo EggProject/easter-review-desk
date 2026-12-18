@@ -71,9 +71,6 @@ it.live("exercises every operation and checks ordered post-commit events on the 
       "GET", "/api/events/arrival/{reviewId}", 200, `/api/events/arrival/${reviewId}`,
     )))
     yield* check("GET", "/api/events/arrival/{reviewId}", 404, "/api/events/arrival/missing")
-    yield* check("POST", "/api/events/redirect", 404, "/api/events/redirect", { review_id: "missing" })
-    yield* check("POST", "/api/events/redirect", 204, "/api/events/redirect", { screen: "inbox" })
-    expect(yield* next).toStrictEqual({ kind: "redirect", target: { screen: "inbox" } })
 
     const details = Schema.decodeUnknownSync(DecisionDetail)(yield* json(yield* check(
       "GET", "/api/decisions/{decisionId}", 200, `/api/decisions/${decision.id}`,

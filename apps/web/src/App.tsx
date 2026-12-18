@@ -6,7 +6,6 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
 import { KeyboardHelp } from "@/components/keyboard-help"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
-import { RedirectDialog } from "@/components/redirect-dialog"
 import { LeaveGuardProvider, useLeaveGuard } from "@/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
@@ -76,7 +75,6 @@ export function App() {
         <AppProviders>
           <AppShell />
           <ArrivalNotifier />
-          <RedirectDialog />
         </AppProviders>
       </LeaveGuardProvider>
     </DeskProvider>

@@ -18,7 +18,7 @@ Kapcsolódó oldalak:
 - Az MCP egy stdio folyamat. Indítása: `bun apps/mcp/src/main.ts --server <cím>`, a `CLAUDE_CODE_SESSION_ID` környezeti változóval (`apps/mcp/AGENTS.md:51-52`). A stdio átvitel szabálya: a szerver a stdout-ra csak érvényes MCP-üzenetet írhat, a naplózás a stderr-re mehet ([MCP transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)).
 - A tároló egy SQLite fájl és egy médiamappa: `store.sqlite` és `media/` az adatmappában (`storage/store.ts:10-11`).
 - Minden íráshoz tartozik fejlécszabály. A feltöltés `multipart/form-data` és `x-review-desk: 1`, a többi írás `application/json`. Különben a válasz 415, illetve 403 (`http/desk-routes.ts:12-19`).
-- Az élő események típusai: `snapshot`, `review`, `decision`, `comment`, `mark`, `submission`, `redirect` (`contract/http/events/events.ts:20-26`). A mentéshez kötött eseményt a szerver csak a mentés véglegesítése után küldi (`events/live.ts:32-36`, `http/events/post-commit.ts:19-22`).
+- Az élő események típusai: `snapshot`, `review`, `decision`, `comment`, `mark`, `submission` (`contract/http/events/events.ts:9-16`). A mentéshez kötött eseményt a szerver csak a mentés véglegesítése után küldi (`events/live.ts:30-34`, `http/events/post-commit.ts:19-22`).
 - Az ábrák Mermaid blokkok. A szintaxis forrása: [Mermaid sequence diagrams](https://mermaid.js.org/syntax/sequenceDiagram.html) és [Mermaid flowcharts](https://mermaid.js.org/syntax/flowchart.html).
 
 ## D1. arch-server: a futó folyamatok és a közös tároló
@@ -48,8 +48,8 @@ Kötés:
 | Elem | Hely |
 |---|---|
 | MCP bejelenti a session azonosítóját | `apps/mcp/src/session/register.ts:9-12`, `POST /api/sessions` (`contract/http/sessions/group.ts:17`), tárolás: `sessions/store.ts:7-13`, tábla: `sessions/migrations/sessions.ts:8` |
-| Az eseményfolyam | `GET /api/events` (`contract/http/events/group.ts:9,25`), kezelő: `apps/server/src/http/events/stream.ts:17-20`, a böngésző `EventSource("/api/events")` (`apps/web/src/lib/snapshot-stream.ts:8`) |
-| Az első esemény mindig `snapshot` | `events/live.ts:23-30`, a pillanatkép és a feliratkozás egy zár alatt készül |
+| Az eseményfolyam | `GET /api/events` (`contract/http/events/group.ts:9,20`), kezelő: `apps/server/src/http/events/stream.ts:15-18`, a böngésző `EventSource("/api/events")` (`apps/web/src/lib/snapshot-stream.ts:8`) |
+| Az első esemény mindig `snapshot` | `events/live.ts:22-29`, a pillanatkép és a feliratkozás egy zár alatt készül |
 | A tétel címe | A `review_send` a `--server` címéből és a tétel azonosítójából állítja össze az `url` mezőt (`apps/mcp/src/tools/review-send/register.ts`). |
 | Bővítmény küldése | `POST /api/submissions/` (`docs/extension/product/lib/live/submit/send.ts:20-30`) |
 | Képkérés a bővítménytől | böngészőn belüli `postMessage`, nem szerverforgalom (`apps/web/src/lib/capture-requests.ts:4-24`) |
