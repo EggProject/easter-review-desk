@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect"
 import { defineContentScript } from "wxt/utils/define-content-script"
-import { decodePanelMessage, type LiveMark, type PageMessage } from "../lib/live/capture/messages.ts"
+import { decodePanelMessage, livePanelPort, type LiveMark, type PageMessage } from "../lib/live/capture/messages.ts"
 import { createLiveOverlay } from "../lib/live/capture/overlay.ts"
 
 export default defineContentScript({
@@ -19,6 +19,11 @@ export default defineContentScript({
 
     const overlay = createLiveOverlay({ onMark: (mark) => { void send(mark) } })
 
+    chrome.runtime.onConnect.addListener((port) => {
+      if (port.name !== livePanelPort || port.sender?.id !== chrome.runtime.id) return
+      port.onDisconnect.addListener(() => { overlay.stop() })
+    })
+
     chrome.runtime.onMessage.addListener((value: unknown, sender, respond) => {
       if (sender.id !== chrome.runtime.id || sender.tab !== undefined) return
       const message = Option.getOrUndefined(Effect.runSync(Effect.option(decodePanelMessage(value))))
@@ -29,6 +34,9 @@ export default defineContentScript({
           break
         case "accepted":
           overlay.accept(message.id)
+          break
+        case "color":
+          overlay.setColor(message.id, message.color)
           break
         case "discarded":
           overlay.discard(message.id)

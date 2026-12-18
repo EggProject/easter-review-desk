@@ -19,8 +19,8 @@ it("sends the page address, title, pictures, positions and notes with both optio
     pageUrl: "https://zoldsegbolt.example/kosar",
     pageTitle: "Kosár | Zöldség Bolt",
     marks: [
-      { mark, dataUrl: png, width: 2160, height: 1800, note: "a számláló lelóg a fejlécről" },
-      { mark: { ...mark, id: "mark-2", kind: "area", x: 1 }, dataUrl: png, width: 2160, height: 1800, note: "" },
+      { mark, dataUrl: png, width: 2160, height: 1800, color: "green", note: "a számláló lelóg a fejlécről" },
+      { mark: { ...mark, id: "mark-2", kind: "area", x: 1 }, dataUrl: png, width: 2160, height: 1800, color: "blue", note: "" },
     ],
     sessionId: "s-coord",
     issueKey: "SHOP-101",
@@ -31,10 +31,12 @@ it("sends the page address, title, pictures, positions and notes with both optio
     marks: [
       {
         picture: { src: png, width: 2160, height: 1800, x: 0, y: 0.1, w: 0.25, h: 0.5 },
+        color: "green",
         note: "a számláló lelóg a fejlécről",
       },
       {
         picture: { src: png, width: 2160, height: 1800, x: 1, y: 0.1, w: 0.25, h: 0.5 },
+        color: "blue",
         note: "",
       },
     ],
@@ -47,7 +49,7 @@ it("omits absent and empty targets so the submit stays unassigned", () => {
   const draft = {
     pageUrl: "http://127.0.0.1:4100/index.html",
     pageTitle: "Kosár | Zöldség Bolt",
-    marks: [{ mark, dataUrl: png, width: 1, height: 1, note: "a számláló lelóg a fejlécről" }],
+    marks: [{ mark, dataUrl: png, width: 1, height: 1, color: "blue" as const, note: "a számláló lelóg a fejlécről" }],
   }
   expect(submissionRequest(draft)).not.toHaveProperty("sessionId")
   expect(submissionRequest(draft)).not.toHaveProperty("issueKey")

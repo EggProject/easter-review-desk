@@ -1,3 +1,4 @@
+import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import { anchorCore } from "@easter-review-desk-mcp/mark-engine/anchor"
 import {
@@ -5,11 +6,12 @@ import {
   type PageMark,
   type PickedDraft,
 } from "@easter-review-desk-mcp/mark-engine/page-marks"
-import type { LiveMark } from "./messages.ts"
+import { defaultMarkColor, type LiveMark } from "./messages.ts"
 
 export interface LiveOverlay {
   setPicking(picking: boolean): void
   accept(id: string): void
+  setColor(id: string, color: MarkColor): void
   discard(id: string): void
   stop(): void
 }
@@ -75,11 +77,17 @@ export function createLiveOverlay(options: OverlayOptions): LiveOverlay {
           n: accepted.length + 1,
           selector: resolved.selector,
           selected: false,
+          color: defaultMarkColor,
           ...resolved.fractions,
         },
       ]
       engine.clearHover()
       show(accepted)
+    },
+    setColor(id, color) {
+      accepted = accepted.map((mark) => mark.id === id ? { ...mark, color } : mark)
+      // setMarks releases the draft while its screenshot is still pending.
+      if (!pending) show(accepted)
     },
     discard(id: string) {
       if (!resolve(id)) return

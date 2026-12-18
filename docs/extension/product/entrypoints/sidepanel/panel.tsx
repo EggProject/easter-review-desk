@@ -1,3 +1,4 @@
+import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
 import { Effect, Option } from "effect"
 import { SquareDashedMousePointer } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -7,18 +8,29 @@ import { Separator } from "@/components/ui/separator"
 import { TargetSelect } from "./components/target-select"
 import { SubmitFeedback, type SubmitStatus } from "./components/submit-feedback"
 import { ScrollArea } from "./components/ui/scroll-area"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select"
 import { Textarea } from "./components/ui/textarea"
 import { Toggle } from "./components/ui/toggle"
 import { restrictedPage } from "../../lib/live/capture/page-access.ts"
 import {
   decodeCaptureReply,
   decodePageMessage,
+  defaultMarkColor,
+  livePanelPort,
   type LiveMark,
   type PanelMessage,
 } from "../../lib/live/capture/messages.ts"
 import { submissionRequest, type SubmissionMark } from "../../lib/live/submit/request.ts"
 import { submitToDesk } from "../../lib/live/submit/send.ts"
 import { watchDeskChoices, type DeskChoices } from "../../lib/live/submit/snapshot.ts"
+
+const markColors: { value: MarkColor; label: string; swatch: string }[] = [
+  { value: "red", label: "Piros", swatch: "bg-mark-red" },
+  { value: "blue", label: "Kék", swatch: "bg-mark-blue" },
+  { value: "green", label: "Zöld", swatch: "bg-mark-green" },
+  { value: "yellow", label: "Sárga", swatch: "bg-mark-yellow" },
+  { value: "purple", label: "Lila", swatch: "bg-mark-purple" },
+]
 
 interface ActiveTab {
   id: number
@@ -81,6 +93,7 @@ export function LivePanel() {
   const [sending, setSending] = useState(false)
   const [status, setStatus] = useState<SubmitStatus>()
   const [choicesError, setChoicesError] = useState<string>()
+  const port = useRef<chrome.runtime.Port | null>(null)
   const pending = useRef(new Set<string>())
   const draft = useRef<{ generation: number; tabId?: number; url?: string }>({ generation: 0 })
 
@@ -91,6 +104,8 @@ export function LivePanel() {
   }, [])
 
   const refresh = useCallback(async () => {
+    port.current?.disconnect()
+    port.current = null
     const generation = ++draft.current.generation
     draft.current.tabId = undefined
     const next = await readActiveTab()
@@ -163,7 +178,7 @@ export function LivePanel() {
         setMarks((shown) =>
           draft.current.generation !== generation || shown.some((item) => item.mark.id === mark.id)
             ? shown
-            : [...shown, { mark, dataUrl, note: "", ...size }],
+            : [...shown, { mark, dataUrl, color: defaultMarkColor, note: "", ...size }],
         )
         await sendToTab(tabId, { live: "accepted", id: mark.id })
       } finally {
@@ -189,7 +204,26 @@ export function LivePanel() {
     const generation = draft.current.generation
     const enabled = await chrome.tabs.sendMessage(tab.id, { live: "mode", picking: next })
       .then(() => next, () => false)
-    if (draft.current.generation === generation) setPicking(enabled)
+    if (draft.current.generation !== generation) {
+      if (enabled) await sendToTab(tab.id, { live: "mode", picking: false })
+      return
+    }
+    if (enabled && !port.current) {
+      const connection = chrome.tabs.connect(tab.id, { name: livePanelPort })
+      port.current = connection
+      connection.onDisconnect.addListener(() => {
+        if (port.current !== connection) return
+        port.current = null
+        setPicking(false)
+      })
+    }
+    setPicking(enabled)
+  }
+
+  function changeColor(id: string, color: MarkColor) {
+    if (!tab || draft.current.tabId !== tab.id) return
+    setMarks((shown) => shown.map((item) => (item.mark.id === id ? { ...item, color } : item)))
+    void sendToTab(tab.id, { live: "color", id, color })
   }
 
   function changeNote(id: string, note: string) {
@@ -262,8 +296,9 @@ export function LivePanel() {
                   {item.mark.w > 0 && item.mark.h > 0 && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute border-2 border-mark-blue"
+                      className="pointer-events-none absolute border-2"
                       style={{
+                        borderColor: `var(--mark-${item.color})`,
                         left: `${String(item.mark.x * 100)}%`,
                         top: `${String(item.mark.y * 100)}%`,
                         width: `${String(item.mark.w * 100)}%`,
@@ -273,6 +308,30 @@ export function LivePanel() {
                   )}
                 </div>
               </div>
+              <Field>
+                <FieldLabel htmlFor={`color-${item.mark.id}`}>Szín</FieldLabel>
+                <Select
+                  items={markColors}
+                  value={item.color}
+                  disabled={sending}
+                  onValueChange={(color) => { if (color) changeColor(item.mark.id, color) }}
+                >
+                  <SelectTrigger id={`color-${item.mark.id}`} className="w-full">
+                    <span className="size-3 rounded-full" style={{ backgroundColor: `var(--mark-${item.color})` }} />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {markColors.map(({ value, label, swatch }) => (
+                        <SelectItem key={value} value={value}>
+                          <span className={`size-3 rounded-full ${swatch}`} />
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
               <Field>
                 <FieldLabel htmlFor={`note-${item.mark.id}`}>Megjegyzés</FieldLabel>
                 <Textarea

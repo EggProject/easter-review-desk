@@ -25,8 +25,8 @@ export function registerSubmissionsList(server: McpServer, request: ServerReques
         const submissions = []
         for (const { marks, ...row } of rows) {
           const localMarks = []
-          for (const { note, picture } of marks) {
-            localMarks.push({ note, picture: { src: (await download(picture.src)).path } })
+          for (const { picture, ...mark } of marks) {
+            localMarks.push({ ...mark, picture: { src: (await download(picture.src)).path } })
           }
           submissions.push({ ...row, marks: localMarks })
         }

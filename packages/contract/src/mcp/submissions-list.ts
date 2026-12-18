@@ -11,7 +11,7 @@ export const SubmissionsListInput = Schema.Struct({
 export type SubmissionsListInput = typeof SubmissionsListInput.Type
 
 const mark = Schema.Struct({
-  note: Submission.fields.marks.value.fields.note,
+  ...Struct.pick(Submission.fields.marks.value.fields, ["note", "color"]),
   picture: Schema.Struct({ src: MarkPicture.fields.src }),
 })
 const row = Schema.Struct({

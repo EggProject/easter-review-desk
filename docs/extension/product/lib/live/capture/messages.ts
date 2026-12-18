@@ -1,4 +1,8 @@
+import { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
 import { Schema } from "effect"
+
+export const livePanelPort = "live-panel"
+export const defaultMarkColor: MarkColor = "blue"
 
 export const liveMessageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(100)))
 const fraction = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
@@ -25,6 +29,7 @@ export type PageMessage = typeof pageMessage.Type
 export const panelMessage = Schema.Union([
   Schema.Struct({ live: Schema.Literal("mode"), picking: Schema.Boolean }),
   Schema.Struct({ live: Schema.Literal("accepted"), id: liveMessageId }),
+  Schema.Struct({ live: Schema.Literal("color"), id: liveMessageId, color: MarkColor }),
   Schema.Struct({ live: Schema.Literal("discarded"), id: liveMessageId }),
 ])
 

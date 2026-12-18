@@ -13904,6 +13904,16 @@
                     "items": {
                       "additionalProperties": false,
                       "properties": {
+                        "color": {
+                          "enum": [
+                            "red",
+                            "blue",
+                            "green",
+                            "yellow",
+                            "purple"
+                          ],
+                          "type": "string"
+                        },
                         "note": {
                           "type": "string"
                         },
@@ -14036,6 +14046,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "color": {
+                            "enum": [
+                              "red",
+                              "blue",
+                              "green",
+                              "yellow",
+                              "purple"
+                            ],
+                            "type": "string"
+                          },
                           "note": {
                             "type": "string"
                           },
@@ -14239,6 +14259,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "color": {
+                            "enum": [
+                              "red",
+                              "blue",
+                              "green",
+                              "yellow",
+                              "purple"
+                            ],
+                            "type": "string"
+                          },
                           "note": {
                             "type": "string"
                           },

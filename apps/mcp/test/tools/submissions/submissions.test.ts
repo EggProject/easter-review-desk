@@ -26,14 +26,14 @@ it.live("lists exactly the three unassigned submissions with original metadata, 
         expect(ids(submissions)).toEqual(["sub-a", "sub-b", "sub-c"])
         expect(await Promise.all(submissions.map(async ({ marks, ...row }) => ({
           ...row,
-          marks: await Promise.all(marks.map(async ({ note, picture: { src } }) => {
+          marks: await Promise.all(marks.map(async ({ note, color, picture: { src } }) => {
             expect(isAbsolute(src)).toBe(true)
-            return { note, bytes: await readFile(src) }
+            return { note, color, bytes: await readFile(src) }
           })),
         })))).toStrictEqual(fixtures.map(({ marks, ...row }) => ({
           ...row,
-          marks: marks.map(({ note, picture: { src } }) => ({
-            note, bytes: Buffer.from(src.slice("data:image/png;base64,".length), "base64"),
+          marks: marks.map(({ note, color, picture: { src } }) => ({
+            note, color, bytes: Buffer.from(src.slice("data:image/png;base64,".length), "base64"),
           })),
         })))
       }))))))

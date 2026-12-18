@@ -12,6 +12,12 @@ import submissions from "./samples.json"
 
 const submitRequest = Struct.omit(samples.submission, ["id", "sentAt"])
 
+it("preserves marks with and without a color", () => {
+  const { marks } = samples.submission
+  const value = { ...samples.submission, marks: [...marks, ...marks.map((mark) => ({ ...mark, color: "red" }))] }
+  expect(Schema.decodeUnknownSync(Submission)(value)).toStrictEqual(value)
+})
+
 it.effect("preserves submissions with each assignment", () => Effect.sync(() => {
   for (const value of submissions) expect(Schema.encodeSync(Submission)(Schema.decodeUnknownSync(Submission)(value))).toStrictEqual(value)
   expect(Schema.encodeSync(SubmitRequest)(Schema.decodeUnknownSync(SubmitRequest)(submitRequest))).toStrictEqual(submitRequest)

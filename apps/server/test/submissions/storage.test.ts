@@ -22,7 +22,10 @@ it.effect("stores all four target combinations and intersects filters by persist
     const sample = yield* Effect.promise(cartSubmission)
     const save = (target: { sessionId?: string; issueKey?: string }) =>
       Effect.flatMap(write(request, "POST", "", { ...sample, ...target }), savedRecord)
-    const unassigned = yield* save({})
+    const unassigned = yield* savedRecord(yield* write(request, "POST", "", {
+      ...sample, marks: sample.marks.map((mark) => ({ ...mark, color: "purple" })),
+    }))
+    expect(unassigned.marks[0]?.color).toBe("purple")
     const issue = yield* save({ issueKey: cartTargets.issueKey })
     const session = yield* save({ sessionId: cartTargets.sessionId })
     const both = yield* save(cartTargets)

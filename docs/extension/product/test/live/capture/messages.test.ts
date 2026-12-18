@@ -49,12 +49,18 @@ it("accepts the two selection modes and rejects a missing mark", () => {
   expect(parse(decodePageMessage, { live: "capture", mark })).toBeUndefined()
 })
 
-it("decodes the panel mode, accept and discard messages and nothing else", () => {
+it("decodes the panel mode, accept and discard messages", () => {
   expect(parse(decodePanelMessage, { live: "mode", picking: true })).toEqual({ live: "mode", picking: true })
   expect(parse(decodePanelMessage, { live: "accepted", id: "m1" })).toEqual({ live: "accepted", id: "m1" })
   expect(parse(decodePanelMessage, { live: "discarded", id: "m1" })).toEqual({ live: "discarded", id: "m1" })
   expect(parse(decodePanelMessage, { live: "mode", picking: "yes" })).toBeUndefined()
   expect(parse(decodePanelMessage, { live: "accepted" })).toBeUndefined()
+})
+
+it("accepts only known mark colors", () => {
+  const message = { live: "color", id: "m1", color: "yellow" }
+  expect(parse(decodePanelMessage, message)).toEqual(message)
+  expect(parse(decodePanelMessage, { ...message, color: "orange" })).toBeUndefined()
 })
 
 it("decodes a capture request with a non-negative tab id", () => {

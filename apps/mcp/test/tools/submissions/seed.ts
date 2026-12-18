@@ -16,7 +16,7 @@ export const seedSubmissions = Effect.fnUntraced(function* (folder: string, cont
     id, pageTitle, pageUrl: `https://shop.example/${id}`, sentAt: "2026-03-02T10:00:00Z", marks,
   })
   const unassigned = [
-    sample("sub-a", "Kosár", [{ ...second, note: cartNote }]),
+    sample("sub-a", "Kosár", [{ ...second, note: cartNote, color: "green" }]),
     sample("sub-b", "Termék", [{ ...second, note: "A termék ára." }]),
     sample("sub-c", "Fizetés", [{ ...second, note: "A szállítási díj." }, { ...first, note: "" }]),
   ]
