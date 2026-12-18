@@ -63,10 +63,10 @@ export const referenceBands: readonly Band[] = [
   { role: "title", check: glyph, top: 42, gap: 42, height: 25, left: 34, width: 195, right: 537, ink: "0a0a0a", skip: ["right"] },
   { role: "url", check: glyph, top: 96, gap: 29, height: 27, left: 34, width: 442, right: 290, ink: "737373", skip: ["right"] },
   { role: "toggle", check: { kind: "box", anchor: null }, top: 160, gap: 37, height: 64, left: 32, width: 302, right: 432, ink: "0a0a0a", skip: ["right"] },
-  // The card holds the preview of the page: its height and its darkest pixel follow the page.
+  // The preview determines the darkest pixel. The layout control supplies its fractional height.
   {
     role: "card", check: { kind: "box", anchor: { role: "toggle", edge: "bottom" } },
-    top: 254, gap: 30, height: 642, left: 30, width: 706, right: 30, ink: "0a0a0a", skip: ["height", "ink", "width"],
+    top: 254, gap: 30, height: 642, left: 30, width: 706, right: 30, ink: "0a0a0a", skip: ["ink", "width"],
   },
   {
     role: "separator", check: { kind: "box", anchor: { role: "card", edge: "bottom" } },
@@ -98,7 +98,9 @@ export const referenceBands: readonly Band[] = [
 // glyph: the glyph ink of a declared text. The panel ink equals the control drawn by the pinned Docker Chrome.
 // glyph-gap: blank rows between bands whose edges are each glyph ink equal to its control or a box top equal to the
 //   mockup from its anchor, so the rows differ only by the glyph ink of the mockup.
-export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap">> = {
+// button: the pressed Button's padding-box ink and the gaps to the URL control and the pinned card.
+// color-select: the small trigger sets the header height in place of the snug title line.
+export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | "button" | "color-select">> = {
   "title gap": "glyph",
   "title height": "glyph",
   "title left": "glyph",
@@ -107,13 +109,20 @@ export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap">> 
   "url height": "glyph",
   "url left": "glyph",
   "url width": "glyph",
-  "toggle gap": "glyph-gap",
+  "toggle gap": "button",
+  "toggle height": "button",
+  "toggle left": "button",
+  "toggle width": "button",
+  "toggle ink": "button",
+  "card gap": "button",
+  "card height": "color-select",
   "heading height": "glyph",
   "description-1 gap": "glyph-gap",
   "description-1 height": "glyph",
   "description-1 left": "glyph",
   "description-2 gap": "glyph-gap",
   "description-2 height": "glyph",
+  "description-2 left": "glyph",
   "session-label gap": "glyph-gap",
   "session-label height": "glyph",
   "session-label left": "glyph",
@@ -154,7 +163,7 @@ export const declaredText: Readonly<Record<"title" | "url" | "toggle" | "label" 
   // The same fit for the URL (14px/400 score 268.51, runner-up 13px/700 score 1864.02): text-sm text-muted-foreground
   // as docs/prototype/src/components/ui/card.tsx CardDescription.
   url: { size: "14px", weight: "400", lineHeight: "20px" },
-  // docs/prototype/src/components/ui/toggle.tsx:6 text-sm font-medium
+  // docs/extension/product/entrypoints/options/components/ui/button.tsx:6 text-sm font-medium
   toggle: { size: "14px", weight: "500", lineHeight: "20px" },
   // docs/prototype/src/components/ui/field.tsx:107 leading-snug over label.tsx:11 text-sm font-medium
   label: { size: "14px", weight: "500", lineHeight: "19.25px" },
@@ -203,18 +212,26 @@ export const textInset = 16
 // The fill of the submit button, as the prototype declares it (--primary, tailwind blue-700).
 export const primary = "oklch(0.488 0.243 264.376)"
 
+export const drawLabel = "Jelölés rajzolása"
+export const colorHeight = 28
+
 // The pinned card starts at row 254 including its 1px ring. Its 12px padding and gaps,
-// 160px preview, two snug 14px lines and min-h-16 textarea precede the separator.
+// preview, h-7 colour trigger, snug 14px label and min-h-16 textarea precede the separator.
 // The legend margins cancel (field.tsx). FieldSet, FieldGroup and Field use gaps of
 // 16, 19.75 and 8px respectively. The default select is h-8 (select.tsx).
-const cardTop = 254 / panelScene.dpr + 1
-const cardHeight = 4 * 12 + 160 + 2 * 14 * 1.375 + 8 + 64
-const headingTop = cardTop + cardHeight + 16 + 1 + 16
-const descriptionTop = headingTop + 24
-const sessionTop = descriptionTop + 2 * 21 + 16
-// The identical fields repeat at the pitch of their two pinned triggers.
-const selectPitch = (1336 - 1178) / panelScene.dpr
-// The header is p-4 over a 24px title line and a gap of 4px: the title at 16, the URL at 44.
-const titleTop = 16
-const urlTop = titleTop + 24 + 4
-export const controlTops = [titleTop, urlTop, headingTop, descriptionTop, sessionTop, sessionTop + selectPitch] as const
+export const cardTop = 254 / panelScene.dpr + 1
+export function panelLayout(previewHeight: number) {
+  const cardHeight = 4 * 12 + previewHeight + colorHeight + 14 * 1.375 + 8 + 64
+  const cardBottom = cardTop + cardHeight
+  const separator = cardBottom + 16
+  const headingTop = separator + 1 + 16
+  const descriptionTop = headingTop + 24
+  const sessionTop = descriptionTop + 2 * 21 + 16
+  // The identical fields repeat at the pitch of their two pinned triggers.
+  const selectPitch = (1336 - 1178) / panelScene.dpr
+  // The header is p-4 over a 24px title line and a gap of 4px: the title at 16, the URL at 44.
+  const titleTop = 16
+  const urlTop = titleTop + 24 + 4
+  const controlTops = [titleTop, urlTop, headingTop, descriptionTop, sessionTop, sessionTop + selectPitch] as const
+  return { controlTops, cardBottom, separator, sessionSelect: sessionTop + 14 * 1.375 + 8 }
+}

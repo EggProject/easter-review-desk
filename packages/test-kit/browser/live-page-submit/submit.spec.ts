@@ -127,7 +127,7 @@ test("submits two marked notes unassigned and with both targets while the connec
     const dist = await buildConnectedScreen(folder)
     const docked = await launchDockedWindow(folder, extension, golden.viewport.width, golden.viewport.height, golden.viewport.deviceScaleFactor)
     loaded = docked
-    const production = await startProductionDesk(loaded.extensionId)
+    const production = await startProductionDesk()
     service = production
     await configureDesk(loaded.context, loaded.extensionId, service.url)
 

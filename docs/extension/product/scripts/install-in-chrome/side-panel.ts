@@ -1,6 +1,6 @@
 import type { ChromeWindow } from "./chrome-window.ts"
 
-// The panel lists the address of the tab it was opened on and enables its drawing toggle for that tab,
+// The panel lists the address of the tab it was opened on and enables its drawing button for that tab,
 // which only the extension's own side panel page does.
 export async function openSidePanel(chrome: ChromeWindow, extensionName: string, tabAddress: string): Promise<void> {
   await chrome.run([

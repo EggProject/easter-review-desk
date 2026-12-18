@@ -36,25 +36,16 @@ export async function checkDelayedCapture(page: Page, panel: Panel, selector: st
     .toBe("Jelölés rajzolása")
   await panel.evaluate(`(() => {
     const query = chrome.tabs.query
-    const send = chrome.tabs.sendMessage
     chrome.tabs.query = async function (...args) {
       chrome.tabs.query = query
       await new Promise((resolve) => { globalThis.finishDraftRefresh = resolve })
       return query.apply(this, args)
     }
-    chrome.tabs.sendMessage = async function (tabId, message) {
-      const result = await send.call(this, tabId, message)
-      if (message.live === "discarded") {
-        chrome.tabs.sendMessage = send
-        globalThis.discardedDuringRefresh = true
-      }
-      return result
-    }
   })()`)
   await page.evaluate((url) => { history.replaceState(null, "", url) }, originalUrl)
   await expect.poll(() => panel.evaluate("typeof globalThis.finishDraftRefresh")).toBe("function")
+  // A refresh closes the panel's port, so the page stops marking and the click leaves no mark.
   await page.locator(selector).click()
-  await expect.poll(() => panel.evaluate("globalThis.discardedDuringRefresh")).toBe(true)
   await expect(overlay).toHaveCSS("opacity", "1")
   await panel.evaluate("globalThis.finishDraftRefresh()")
   await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))

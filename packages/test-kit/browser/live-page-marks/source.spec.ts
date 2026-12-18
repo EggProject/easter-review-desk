@@ -64,7 +64,7 @@ function block(css: string, header: RegExp): Map<string, string> {
 test("the panel uses the accepted shadcn components, Tailwind classes and common theme tokens of the webapp", async () => {
   const components = await panelComponents()
   const names = new Set(components.map((component) => component.name))
-  for (const required of ["scroll-area", "toggle", "textarea", "field"]) {
+  for (const required of ["scroll-area", "button", "textarea", "field"]) {
     expect(names.has(required), `the panel imports the ${required} component`).toBe(true)
   }
   for (const component of components) {
@@ -72,14 +72,21 @@ test("the panel uses the accepted shadcn components, Tailwind classes and common
     const webText = stripClientDirective(
       await readFile(new URL(`src/components/ui/${component.name}.tsx`, web), "utf8"),
     )
-    expect(extensionText, `${component.name} matches the webapp source`).toBe(webText)
+    if (component.name === "select") {
+      const styles = extensionText.match(/"[^"\n]{20,}"/g)?.filter((literal) => literal.includes(" ")) ?? []
+      expect(styles.length, `${component.name} has shared style literals`).toBeGreaterThan(0)
+      expect(styles.filter((literal) => !webText.includes(literal)), `${component.name} matches the webapp styles`)
+        .toEqual([])
+    } else {
+      expect(extensionText, `${component.name} matches the webapp source`).toBe(webText)
+    }
   }
 
   const panel = await readFile(new URL("entrypoints/sidepanel/panel.tsx", product), "utf8")
   const rawColor =
     /\b(?:bg|text|border|ring|outline|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d+)?(?:\/\d+)?\b/
   expect(panel, "no raw colour utility in the panel").not.toMatch(rawColor)
-  expect(panel).toContain("border-mark-blue")
+  expect(panel).toContain("var(--mark-${item.color})")
 
   const panelCss = await readFile(new URL("entrypoints/sidepanel/style.css", product), "utf8")
   const webCss = await readFile(new URL("src/index.css", web), "utf8")

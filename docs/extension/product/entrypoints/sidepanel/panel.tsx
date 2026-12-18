@@ -10,7 +10,6 @@ import { SubmitFeedback, type SubmitStatus } from "./components/submit-feedback"
 import { ScrollArea } from "./components/ui/scroll-area"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select"
 import { Textarea } from "./components/ui/textarea"
-import { Toggle } from "./components/ui/toggle"
 import { restrictedPage } from "../../lib/live/capture/page-access.ts"
 import {
   decodeCaptureReply,
@@ -266,18 +265,18 @@ export function LivePanel() {
         {tab?.url !== undefined && <p className="truncate text-sm text-muted-foreground">{tab.url}</p>}
       </header>
       <div className="shrink-0 px-4">
-        <Toggle
+        <Button
           className="min-w-[151px]"
-          variant="outline"
-          pressed={picking}
+          variant={picking ? "default" : "outline"}
+          aria-pressed={picking}
           disabled={!tab || tab.restricted}
-          onPressedChange={(next) => {
-            void changePicking(next)
+          onClick={() => {
+            void changePicking(!picking)
           }}
         >
           <SquareDashedMousePointer data-icon="inline-start" />
           Jelölés rajzolása
-        </Toggle>
+        </Button>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-4 p-4">
@@ -289,7 +288,30 @@ export function LivePanel() {
               data-mark-id={item.mark.id}
               data-mark-kind={item.mark.kind}
             >
-              <h2 className="text-sm leading-snug font-medium">{index + 1}. jelölés</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm leading-snug font-medium">{index + 1}. jelölés</h2>
+                <Select
+                  items={markColors}
+                  value={item.color}
+                  disabled={sending}
+                  onValueChange={(color) => { if (color) changeColor(item.mark.id, color) }}
+                >
+                  <SelectTrigger id={`color-${item.mark.id}`} size="sm" aria-label="Szín">
+                    <span className="size-3 rounded-full" style={{ backgroundColor: `var(--mark-${item.color})` }} />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {markColors.map(({ value, label, swatch }) => (
+                        <SelectItem key={value} value={value}>
+                          <span className={`size-3 rounded-full ${swatch}`} />
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="flex justify-center overflow-hidden rounded-md border border-border" data-slot="mark-preview">
                 <div className="relative max-w-full">
                   <img src={item.dataUrl} alt="A megjelölt oldal képe" className="block h-auto max-h-[158px] w-auto max-w-full" />
@@ -308,30 +330,6 @@ export function LivePanel() {
                   )}
                 </div>
               </div>
-              <Field>
-                <FieldLabel htmlFor={`color-${item.mark.id}`}>Szín</FieldLabel>
-                <Select
-                  items={markColors}
-                  value={item.color}
-                  disabled={sending}
-                  onValueChange={(color) => { if (color) changeColor(item.mark.id, color) }}
-                >
-                  <SelectTrigger id={`color-${item.mark.id}`} className="w-full">
-                    <span className="size-3 rounded-full" style={{ backgroundColor: `var(--mark-${item.color})` }} />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {markColors.map(({ value, label, swatch }) => (
-                        <SelectItem key={value} value={value}>
-                          <span className={`size-3 rounded-full ${swatch}`} />
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
               <Field>
                 <FieldLabel htmlFor={`note-${item.mark.id}`}>Megjegyzés</FieldLabel>
                 <Textarea

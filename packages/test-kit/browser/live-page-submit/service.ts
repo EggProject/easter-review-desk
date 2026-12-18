@@ -44,7 +44,7 @@ export async function startDeskService(): Promise<DeskService> {
   }
 }
 
-export async function startProductionDesk(extensionId: string) {
+export async function startProductionDesk() {
   const parent = await mkdtemp(join(tmpdir(), "live-submit-"))
   const store = join(parent, "store")
   let service: StartedService | undefined
@@ -57,7 +57,7 @@ export async function startProductionDesk(extensionId: string) {
   }
   try {
     service = await startService("apps/server/test/runtime/live-submit.ts", [
-      "--port", "0", "--data-dir", store, "--extension-id", extensionId,
+      "--port", "0", "--data-dir", store,
     ])
     const { url } = decodeLine(service.line)
     const body = new FormData()

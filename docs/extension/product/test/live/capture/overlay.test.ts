@@ -1,0 +1,33 @@
+import { expect, it } from "@effect/vitest"
+import { vi } from "vitest"
+
+const engine = vi.hoisted(() => ({
+  options: undefined as undefined | { onDraft(draft: unknown): void },
+  setMarks: vi.fn<(state: { marks: readonly unknown[] }) => void>(),
+  setPicking: vi.fn(),
+  clearHover: vi.fn(),
+}))
+vi.mock("@easter-review-desk-mcp/mark-engine/anchor", () => ({ anchorCore: () => ({}) }))
+vi.mock("@easter-review-desk-mcp/mark-engine/page-marks", () => ({
+  pageMarks: (_core: unknown, options: { onDraft(draft: unknown): void }) => {
+    engine.options = options
+    return engine
+  },
+}))
+
+it("clears the accepted marks when the panel goes away", async () => {
+  const { createLiveOverlay } = await import("../../../lib/live/capture/overlay.ts")
+  const marks: string[] = []
+  const overlay = createLiveOverlay({ onMark: (mark) => { marks.push(mark.id) } })
+  engine.options?.onDraft({
+    kind: "box",
+    anchor: { selector: "#pay", text: "Pay" },
+    view: { x: 0, y: 0, w: 0.5, h: 0.5 },
+    fractions: { x: 0, y: 0, w: 1, h: 1 },
+  })
+  overlay.accept(marks[0] ?? "")
+  expect(engine.setMarks.mock.lastCall?.[0].marks).toHaveLength(1)
+  overlay.stop()
+  expect(engine.setMarks.mock.lastCall?.[0].marks).toEqual([])
+  expect(engine.setPicking).toHaveBeenLastCalledWith(false)
+})

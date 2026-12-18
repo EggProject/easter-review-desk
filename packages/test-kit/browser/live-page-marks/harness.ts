@@ -90,7 +90,7 @@ export interface MarksPanel {
 export async function readMarks(panel: Panel): Promise<MarksPanel[]> {
   return panel.evaluate<MarksPanel[]>(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
     const picture = card.querySelector("img")
-    const overlay = card.querySelector('[aria-hidden="true"]')
+    const overlay = card.querySelector('[data-slot="mark-preview"] [aria-hidden="true"]')
     const note = card.querySelector("textarea")
     return {
       id: card.dataset.markId ?? "",

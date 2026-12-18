@@ -94,8 +94,10 @@ export function createLiveOverlay(options: OverlayOptions): LiveOverlay {
       engine.clearHover()
       show(accepted)
     },
+    // The panel is gone, so its marks are gone too: the next panel starts clean.
     stop() {
       pending = null
+      accepted = []
       engine.setPicking(false)
       engine.clearHover()
       show(accepted)

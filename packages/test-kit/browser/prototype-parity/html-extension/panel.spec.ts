@@ -9,7 +9,7 @@ import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { Schema } from "effect"
 import type { ChromeWithExtension } from "../../../src/browser/extension-loader.ts"
 import {
-  controlTops, declaredText, description, geistFaces, glyphControls, mockupDifferences, panelScene, primary, referenceBands, referenceFile, textInset,
+  cardTop, colorHeight, declaredText, description, drawLabel, panelLayout, geistFaces, glyphControls, mockupDifferences, panelScene, primary, referenceBands, referenceFile, textInset,
   type Band, type Field, type GlyphRole, type TextStyle,
 } from "../../../goldens/prototype-parity/html-extension/panel.ts"
 import { submitSample } from "../../app-routes/api.ts"
@@ -176,6 +176,10 @@ export function causeHolds(key: string, cause: Cause, mockupProblems: readonly s
     return band?.check.kind === "box" && !mockupProblems.some((problem) => problem.startsWith(`${band.role} offset `))
   }
   switch (cause) {
+    case "button": return (role === "toggle" || key === "card gap") && decided(index)
+      && !mockupProblems.some((problem) => problem.startsWith("toggle "))
+      && (key !== "toggle gap" || !failedGlyphs.has("url"))
+    case "color-select": return key === "card height" && !mockupProblems.some((problem) => problem.startsWith("card "))
     case "glyph": return referenceBands[index]?.check.kind === "glyph" && !failedGlyphs.has(role)
     case "glyph-gap": return key.endsWith(" gap") && decided(index) && decided(index - 1)
       && [index, index - 1].some((at) => referenceBands[at]?.check.kind === "glyph")
@@ -192,6 +196,9 @@ const decodeState = Schema.decodeUnknownSync(Schema.Struct({
   width: Schema.Number,
   height: Schema.Number,
   marks: Schema.Number,
+  drawing: Schema.Struct({ text: Schema.String, fill: Schema.String, hovered: Schema.Boolean }),
+  header: Schema.Struct({ color: Schema.String, top: Schema.Number, height: Schema.Number, right: Schema.Number,
+    gap: Schema.Number, centered: Schema.Boolean }),
   preview: Schema.Number,
   note: Schema.String,
   targets: Schema.Array(Schema.String),
@@ -230,6 +237,17 @@ const loadedFamilies = (panel: OpenedPanel["panel"]) => panel.evaluate(
 
 const readState = (panel: OpenedPanel["panel"]) => panel.evaluate(`(() => ({
   dpr: devicePixelRatio, width: innerWidth, height: innerHeight,
+  drawing: (() => {
+    const button = document.querySelector('button[data-slot=button][aria-pressed="true"]')
+    return { text: button.textContent, fill: getComputedStyle(button).backgroundColor, hovered: button.matches(":hover") }
+  })(),
+  header: (() => {
+    const title = document.querySelector('[data-slot=mark] h2')
+    const color = title.parentElement.querySelector('[data-slot=select-trigger][data-size=sm][aria-label="Szín"]')
+    const t = title.getBoundingClientRect(), c = color.getBoundingClientRect()
+    return { color: color.textContent.trim(), top: c.top, height: c.height, right: innerWidth - c.right,
+      gap: c.left - t.right, centered: t.top + t.height / 2 === c.top + c.height / 2 }
+  })(),
   marks: document.querySelectorAll('[data-slot="mark"]').length,
   preview: document.querySelector('[data-slot="mark"] img')?.naturalWidth ?? 0,
   note: document.querySelector('[data-slot="mark"] textarea')?.value ?? "",
@@ -438,6 +456,10 @@ test("constructed faults are rejected by the panel comparison", async () => {
   expect(causeHolds("toggle gap", "glyph-gap", [], new Set())).toBe(true)
   expect(causeHolds("toggle gap", "glyph-gap", ["toggle offset 161, expected 160"], new Set())).toBe(false)
   expect(causeHolds("toggle gap", "glyph-gap", [], new Set(["url"]))).toBe(false)
+  expect(causeHolds("toggle gap", "button", [], new Set(["url"]))).toBe(false)
+  expect(causeHolds("toggle ink", "button", ["toggle ink 0a0a0a, expected 436ceb"], new Set())).toBe(false)
+  expect(causeHolds("card gap", "button", ["card offset 31, expected 32"], new Set())).toBe(false)
+  expect(causeHolds("card height", "color-select", ["card height 657, expected 658"], new Set())).toBe(false)
   expect(bandProblems(referenceBands, matched.slice(1))).not.toEqual([])
   expect(bandProblems(referenceBands, [...matched, matched[0] ?? { top: 0, gap: 0, height: 1, left: 0, width: 1, right: 0, ink: "000000" }])).not.toEqual([])
   // A row of rule between the URL and the toggle is an extra band.
@@ -451,7 +473,7 @@ interface ControlText {
   readonly style: TextStyle
   readonly color: string
   readonly text: string
-  readonly box: { readonly left: number; readonly top: number; readonly width: number }
+  readonly box: { readonly left: number; readonly top: number; readonly width: number; readonly scrolling?: boolean }
 }
 
 const Line = Schema.Struct({ text: Schema.String, left: Schema.Number, top: Schema.Number, width: Schema.Number, height: Schema.Number })
@@ -489,11 +511,13 @@ const linesOf = (selectors: readonly string[]) => `((selectors) => selectors.map
 const readLines = (target: { evaluate(script: string): Promise<unknown> }, selectors: readonly string[]) =>
   target.evaluate(linesOf(selectors)).then(decodeLines)
 
+const serveFonts = (page: Page) => page.route("https://fonts.test/**", (route) =>
+  route.fulfill({ path: join(geistPackage, new URL(route.request().url()).pathname) }))
+
 // Draws each text in its box on a blank white page, in the given family over the Geist 5.3.1 files of the prototype
 // release, and returns the lines Chrome laid out and the ink bands of the page clipped to the given size.
 async function drawControls(page: Page, size: { width: number; height: number }, texts: readonly ControlText[], family: string) {
-  await page.route("https://fonts.test/**", (route) =>
-    route.fulfill({ path: join(geistPackage, new URL(route.request().url()).pathname) }))
+  await serveFonts(page)
   await page.setContent('<!doctype html><link rel="stylesheet" href="https://fonts.test/wght.css"><body style="margin:0;background:#fff">')
   const fonts = texts.map(({ style }) => `${style.weight} ${style.size}/${style.lineHeight} ${family}`)
   await page.evaluate(`(async () => {
@@ -505,6 +529,8 @@ async function drawControls(page: Page, size: { width: number; height: number },
       element.textContent = text
       element.style.cssText = "position:absolute;margin:0;padding:0;left:" + box.left + "px;top:" + box.top + "px;width:" + box.width + "px;color:" + color
       element.style.font = fonts[index]
+      // The assignment scrolls on a separate layer. Chrome uses grayscale text there (see the LCD experiment).
+      if (box.scrolling) element.style.transform = "translateZ(0)"
       document.body.append(element)
     })
     for (const [index, font] of fonts.entries()) await document.fonts.load(font, texts[index].text)
@@ -567,6 +593,43 @@ test("the typography controls against the mockup ink", async ({ page }) => {
   }
 })
 
+// The pointer stays on the pressed button. Its transparent border leaves only the hovered padding box painted.
+// A blank image at the fixture aspect ratio retains Chrome's fractional layout at the preview height limit.
+async function drawPanelControls(page: Page, width: number) {
+  const { size, weight, lineHeight } = declaredText.toggle
+  await page.setContent(`<!doctype html><link rel="stylesheet" href="https://fonts.test/wght.css">
+    <button style='position:absolute;left:${String(textInset)}px;top:80px;display:flex;align-items:center;gap:6px;
+      box-sizing:border-box;min-width:151px;height:32px;padding:0 10px 0 8px;border:1px solid transparent;
+      background:color-mix(in oklab,${primary} 80%,transparent) padding-box;color:white;
+      font:${weight} ${size}/${lineHeight} ${family}'><span style="width:16px"></span>${drawLabel}</button>
+    <div style="visibility:hidden;display:flex;width:${String(width - 2 * (textInset + 12 + 1))}px">
+      <div style="max-width:100%"><img style="display:block;max-width:100%;max-height:158px"></div>
+    </div>`)
+  await page.locator("img").evaluate(async (img: HTMLImageElement) => {
+    const canvas = document.createElement("canvas")
+    canvas.width = 2880
+    canvas.height = 1626
+    img.src = canvas.toDataURL()
+    await Promise.all([img.decode(), document.fonts.ready])
+  })
+  const fill = await page.locator("button").evaluate((button) => getComputedStyle(button).backgroundColor)
+  const layout = panelLayout(await page.locator("img").evaluate((img) => img.getBoundingClientRect().height + 2))
+  const [button] = measureBands(pixels(await page.screenshot({ clip: { x: 0, y: 0, width, height: cardTop } })), 0, referenceFile.gutter)
+  if (!button) throw new Error("missing drawing control")
+  const expected = referenceBands.map((band) => {
+    switch (band.role) {
+      case "toggle": return { ...band, ...button }
+      case "card": return { ...band, height: physical(layout.cardBottom + 1) - band.top }
+      case "separator": return { ...band, top: physical(layout.separator) }
+      case "session-select": return { ...band, top: physical(layout.sessionSelect) }
+      case "issue-select":
+      case "submit": return { ...band, top: band.top + physical(layout.sessionSelect) - 1178 }
+      default: return band
+    }
+  })
+  return { expected, fill, controlTops: layout.controlTops }
+}
+
 test("the real docked panel matches the mockup of the live page", async ({ deskUrl }) => {
   const reference = await readReference()
   await copyFile(join(root, referenceFile.path), join(evidence, "reference", resultName))
@@ -581,7 +644,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     const panel = opened.panel
     await page.bringToFront()
     await expect.poll(() => panel.evaluate("document.body.innerText")).toContain(panelScene.pageUrl)
-    await panel.clickText("Jelölés rajzolása")
+    await panel.clickText(drawLabel)
     await markElement(page, panel, panelScene.markSelector, 1)
     await typeNote(panel, 0, panelScene.note)
     await expect.poll(() => readState(panel).then(({ submit }) => submit.disabled)).toBe(false)
@@ -667,7 +730,13 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     // Chrome supplies the viewport. Only the pinned layout and prototype supply text positions.
     const viewport = { width: state.width, height: state.height }
     const blank = await loaded.context.newPage()
-    const boxes = controlTops.map((top) => ({ left: textInset, top, width: viewport.width - 2 * textInset }))
+    await serveFonts(blank)
+    const { expected, fill, controlTops } = await drawPanelControls(blank, state.width)
+    expect.soft(state.drawing).toEqual({ text: drawLabel, fill, hovered: true })
+    expect.soft(state.header).toMatchObject({ color: "Kék", top: cardTop + 12, height: colorHeight, right: textInset + 12, centered: true })
+    expect.soft(state.header.gap).toBeGreaterThanOrEqual(8)
+    expect.soft(preview.box.top).toBe(cardTop + 12 + colorHeight + 12)
+    const boxes = controlTops.map((top) => ({ left: textInset, top, width: viewport.width - 2 * textInset, scrolling: top > cardTop }))
     const control = await drawControls(blank, viewport, declaredControls(boxes), family)
     const shifted = await drawControls(blank, viewport, declaredControls(boxes.map((box) => ({
       ...box, top: box.top + 1 / panelScene.dpr,
@@ -687,7 +756,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     expect.soft(glyphProblems(glyphRoles, panelGlyphs, fallback.bands), "panel glyph ink against fallback controls").not.toEqual([])
 
     // Every raw difference from the mockup is classified, and each class is proven by its own measurement.
-    const mockupProblems = bandProblems(referenceBands, measured.matched)
+    const mockupProblems = bandProblems(expected, measured.matched)
     expect.soft(mockupProblems, "panel bands against the mockup").toEqual([])
     const raw = rawDifferences(referenceBands, measured.matched)
     console.log("RAW DIFFERENCES", JSON.stringify(raw.map((item) => ({ ...item, cause: mockupDifferences[item.key] }))))
@@ -774,7 +843,7 @@ async function submitToNoneSession(extensionFolder: string, deskUrl: string) {
       await chooseTarget(panel, sessionLabel, option)
       shown.push(await shownSession(panel))
     }
-    await panel.clickText("Jelölés rajzolása")
+    await panel.clickText(drawLabel)
     await markElement(page, panel, panelScene.markSelector, 1)
     await typeNote(panel, 0, panelScene.note)
     await panel.enableNetwork()

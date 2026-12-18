@@ -38,7 +38,7 @@ export async function configureDesk(context: BrowserContext, extensionId: string
 export async function readMarks(panel: Panel): Promise<typeof panelMarks.Type> {
   return decodeMarks(await panel.evaluate(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
     const picture = card.querySelector("img")
-    const overlay = card.querySelector('[aria-hidden="true"]')
+    const overlay = card.querySelector('[data-slot="mark-preview"] [aria-hidden="true"]')
     const note = card.querySelector("textarea")
     return {
       id: card.dataset.markId ?? "",
