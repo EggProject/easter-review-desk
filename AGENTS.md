@@ -110,3 +110,32 @@ This repository uses the Effect TypeScript library. The project skill for Effect
 Before any Effect code is written or reviewed, read `node_modules/effect/AGENTS.md` completely, and follow the links in it where it says to. The guide ships with the pinned Effect release, so it describes the exact API of this checkout.
 
 When the guide does not answer a question about an API or a concept, read the source under `node_modules/effect/src`.
+
+## Munkaszabály
+
+- **Ha valami nem megy / hibát ad / nem úgy működik, ahogy várnánk: kötelező utánanézni a weben** (keresés + hivatalos dokumentáció, GitHub issue, fórum), mielőtt találgatnánk vagy tovább próbálkoznánk. A találgatás helyett dokumentált megoldás kell. Ezt a szabályt minden al-ágensnek is át kell adni a feladatkiírásban.
+
+## Segítség kérése — codex-delegate
+
+- Ha a koordinátornak segítségre van szüksége (tanácsadás / másodvélemény, vagy kódolási részfeladat), `codex-delegate`-tal indíthat OpenAI Codex agentet: model `gpt-6.3-astra`, effort `medium` (a `~/.codex/config.toml` alapértelmezése épp ez). Előtte a `codex-delegate` skillt el kell olvasni és az útmutatója szerint járni el.
+- Mindig internetes eléréssel indítsd: a `relay.mjs`-nek add meg a `--web-search live` és a `--network-access` kapcsolókat (`--model gpt-6.3-astra --effort medium`).
+- Advisor mellett kódolhat is: a write-capable (`workspace-write`) sandbox az alapértelmezés; a relay soha nem commitol — az eredményt (`result.json` + diff) a koordinátor ellenőrzi, futtatja a kapukat, és szükség esetén commitol.
+- **Kötelező, eltérés és kérdés nélkül:** minden `codex-delegate` futás így indul, és a koordinátor ezt soha nem kérdezi meg újra, nem javasol helyette mást, és nem tér el tőle:
+  - kódoló vagy fájlt író futás: `--model gpt-6.3-astra --effort medium --web-search live --sandbox workspace-write --network-access`;
+  - csak olvasó futás (review, advisor, leltár): `--model gpt-6.3-astra --effort medium --web-search live --read-only`;
+  - a `danger-full-access` mód tilos, és a `~/.codex/config.toml` nem módosítható a futás kedvéért;
+  - egy félbeszakadt futás a saját sessionjében folytatódik (`--session <threadId>` delta-brieffel), ugyanezekkel a kapcsolókkal.
+
+## Review Desk merge token
+
+- A `merge-pr.ts` és a `local-ci.ts` által kért `REVIEW_DESK_CI_STATUS_TOKEN` a `gh` saját tokenje: `REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/merge-pr.ts <pr>`. A `gh` fiók `repo` scope-ja fedi a commit statust. Ezt soha nem kérdezem meg a felhasználótól, és a tokent soha nem írom ki.
+
+## Nincs szabályszegés
+
+- A felhasználó parancsát pontosan úgy hajtom végre, ahogy kimondta. Nem írom felül, nem cserélem le mással, nem bővítem és nem szűkítem.
+- A leírt szabályokat mindig betartom: ezt a fájlt, a munkaterület `AGENTS.md`-jét és a repository szabályait. Advisor, subagent vagy saját mérlegelés nem ad felmentést alóluk.
+- Ha egy parancs nem világos, vagy ütközik egy leírt szabállyal, megállok és megkérdezem a felhasználót, nem döntök helyette.
+
+## Köztes lépések
+
+- A köztes lépéseket nem írom ki a felhasználónak.
