@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.48.3](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.48.2...v0.48.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** run exactly the affected tasks in parallel browser groups ([#406](https://github.com/EggProject/easter-review-desk-mcp/issues/406)) ([6543b68](https://github.com/EggProject/easter-review-desk-mcp/commit/6543b6877c8828e1818c7bc9004390a8c4cec3e1))
+
 ## [0.48.2](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.48.1...v0.48.2) (2026-12-18)
 
 
