@@ -1,6 +1,10 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./ui/select"
 
+const none = "none"
+const choicePrefix = "id:"
+const choiceValue = (target: string) => target === "" ? none : choicePrefix + target
+
 export function TargetSelect({
   id,
   label,
@@ -17,13 +21,18 @@ export function TargetSelect({
   disabled: boolean
 }) {
   const items = [
-    { value: "", label: "Nincs megadva" },
-    ...choices.map((choice) => ({ value: choice, label: choice })),
+    { value: none, label: "Nincs megadva" },
+    ...choices.map((choice) => ({ value: choiceValue(choice), label: choice })),
   ]
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select items={items} value={value} onValueChange={(next) => { onChange(next ?? "") }} disabled={disabled}>
+      <Select
+        items={items}
+        value={choiceValue(value)}
+        onValueChange={(next) => { if (next) onChange(next === none ? "" : next.slice(choicePrefix.length)) }}
+        disabled={disabled}
+      >
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>

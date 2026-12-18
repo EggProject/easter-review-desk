@@ -211,6 +211,7 @@ it.effect("returns the original ordered mixed frame results and notes when a lat
         ["frame-03", "ok", undefined], ["frame-02", "change", note], ["frame-01", "change", undefined],
       ])
       const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+      expect(decision.optionLabel, "batch summary").toBe("1 rendben, 2 változtatás kell")
       const next = yield* zipFile(folder, yield* Effect.forEach(selected, ({ image }, index) =>
         picture(image.width, index + 140).pipe(Effect.map((bytes) => member(image.path, bytes)))))
       expect(yield* upload(request, form({ ...base, reviewId, kind: "batch", frames: [...selected].reverse() },
@@ -224,9 +225,47 @@ it.effect("returns the original ordered mixed frame results and notes when a lat
 
     const { detail } = readInNewBun(folder, original.decision.id)
     expect(detail.decision).toStrictEqual(original.decision)
+    expect(detail.decision.optionLabel, "batch summary after restart").toBe("1 rendben, 2 változtatás kell")
     expect(detail.round.n).toBe(1)
     expect(detail.round.frames).toStrictEqual(original.frames)
     expect(detail.round.markers).toStrictEqual([original.marker])
+  })))
+
+const StoredLabel = Schema.Array(Schema.Struct({
+  outcome: Schema.String, optionId: Schema.NullOr(Schema.String), optionLabel: Schema.String,
+}))
+
+const readStoredLabel = Effect.fnUntraced(function* (decisionId: string) {
+  const sql = yield* SqlClient.SqlClient
+  return Schema.decodeUnknownSync(StoredLabel)(yield* sql`
+    SELECT outcome, option_id AS optionId, option_label AS optionLabel FROM review_decision WHERE id = ${decisionId}
+  `)
+})
+
+it.effect("returns Egyik sem for a legacy optionless rejection in the archived detail after a Bun restart", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const legacy = yield* openBatchStore(folder, Effect.gen(function* () {
+      const { request } = yield* openQueryHttp
+      const { reviewId } = yield* upload(request, form(textItem), "legacy rejection")
+      const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/decisions`, {
+        outcome: "rejected", note: "Old row without a label.",
+      }))
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`UPDATE review_decision SET option_label = '' WHERE id = ${decision.id}`
+      expect(yield* readStoredLabel(decision.id), "legacy row").toStrictEqual([
+        { outcome: "rejected", optionId: null, optionLabel: "" },
+      ])
+      return decision
+    }))
+
+    const { detail } = readInNewBun(folder, legacy.id)
+    expect(detail.decision).toStrictEqual({ ...legacy, optionLabel: "Egyik sem" })
+    expect(detail.decision).not.toHaveProperty("optionId")
+    expect(detail.round).toMatchObject({ n: 1, kind: "text", question: textItem.question })
+    expect(yield* openBatchStore(folder, readStoredLabel(legacy.id)), "stored row after the read").toStrictEqual([
+      { outcome: "rejected", optionId: null, optionLabel: "" },
+    ])
   })))
 
 for (const missing of ["frame result", "media file"] as const) {

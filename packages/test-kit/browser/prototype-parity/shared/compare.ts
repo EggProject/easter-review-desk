@@ -44,3 +44,72 @@ export function compareLabels<T extends { text: string; baseline: number }>(
     return isDeepStrictEqual(label, result) ? [] : [{ index, expected: label, actual: result }]
   })
 }
+
+export interface DifferenceSample {
+  readonly x: number
+  readonly y: number
+  readonly reference: readonly number[]
+  readonly result: readonly number[]
+}
+
+export interface DifferenceRegion {
+  readonly box: Rectangle
+  readonly count: number
+  readonly samples: readonly DifferenceSample[]
+}
+
+const rgba = (value: number) => [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, value >>> 24]
+
+export function differenceRegions(reference: Raster, result: Raster, masks: readonly Rectangle[]): DifferenceRegion[] {
+  const { width, height } = reference
+  if (width !== result.width || height !== result.height) throw new Error("Wrong PNG dimensions")
+  const changed = new Set<number>()
+  for (let i = 0; i < reference.data.length; i++) {
+    if (reference.data[i] === result.data[i]) continue
+    const x = i % width
+    const y = Math.floor(i / width)
+    if (!masks.some((r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)) changed.add(i)
+  }
+  const regions: DifferenceRegion[] = []
+  for (const start of changed) {
+    changed.delete(start)
+    const members = [start]
+    for (let next = 0; next < members.length; next++) {
+      const index = members[next] ?? 0
+      const x = index % width
+      const y = Math.floor(index / width)
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx
+          const ny = y + dy
+          const neighbour = ny * width + nx
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || !changed.has(neighbour)) continue
+          changed.delete(neighbour)
+          members.push(neighbour)
+        }
+      }
+    }
+    let [left, top, right, bottom] = [width, height, 0, 0]
+    for (const index of members) {
+      const x = index % width
+      const y = Math.floor(index / width)
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = Math.max(bottom, y)
+    }
+    const picks = [...new Set([0, Math.floor(members.length / 2), members.length - 1])]
+    regions.push({
+      box: { x: left, y: top, width: right - left + 1, height: bottom - top + 1 },
+      count: members.length,
+      samples: picks.map((pick) => {
+        const index = members[pick] ?? 0
+        return {
+          x: index % width, y: Math.floor(index / width),
+          reference: rgba(reference.data[index] ?? 0), result: rgba(result.data[index] ?? 0),
+        }
+      }),
+    })
+  }
+  return regions.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)
+}

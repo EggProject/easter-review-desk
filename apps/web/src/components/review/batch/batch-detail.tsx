@@ -13,6 +13,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { type BatchReview } from "@/lib/batch-view"
+import { upsert } from "@/lib/desk-reducer"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import { Verdict } from "./batch-parts"
 import { FrameComment } from "./frame-comment"
@@ -166,7 +167,6 @@ export function useBatchDetail(source: BatchReview) {
               void send(frame, async () => {
                 replaceFrame(await writeResult({ verdict: "change", note: text }, "comment"))
                 setNote(undefined)
-                access.focus()
               })
             }}
             onSaveMark={() => {
@@ -178,7 +178,7 @@ export function useBatchDetail(source: BatchReview) {
                 const saved = decodeMarker(await write(`${root}/markers`, "POST", "mark", request))
                 update((current) => ({
                   ...current,
-                  markers: [...current.markers, saved],
+                  markers: upsert(current.markers, saved),
                   frames: Arr.map(current.frames, (item): Frame => item.id === frame.id ? { ...item, verdict: "change" } : item),
                 }))
                 setMark(undefined)

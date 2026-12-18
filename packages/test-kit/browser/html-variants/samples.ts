@@ -38,6 +38,50 @@ export const CART_VARIANTS: readonly [
   },
 ]
 
+export const cartVariantsMeta = {
+  sessionId: "s-w22",
+  title: "Kosár oldal: hol legyen az összesítő",
+  question: "Hol legyen az összesítő a kosár oldalon?",
+  kind: "variants",
+  issueKey: "SHOP-102",
+  page: "Kosár",
+  tags: ["kosár", "elrendezés", "összesítő"],
+  options: CART_VARIANTS.map((variant) => ({
+    id: variant.id,
+    label: variant.label,
+    description: variant.description,
+    recommended: variant.recommended,
+    bundle: {
+      flavor: "mockup",
+      widths: [390, 768, 1280],
+      states: [
+        {
+          folder: variant.id,
+          entry: "index.html",
+          label: variant.label,
+        },
+      ],
+    },
+  })),
+  markers: [
+    {
+      n: 1,
+      author: "agent",
+      optionId: "a",
+      width: 1280,
+      anchor: {
+        selector: "#summary",
+        text: "Összesen 17 970 Ft Tovább a pénztárhoz",
+      },
+      note: "Nézd meg az összesítő helyét a terméklista jobb oldalán.",
+      x: 0,
+      y: 0,
+      w: 1,
+      h: 1,
+    },
+  ],
+}
+
 export function variantBundleFiles(
   variant: CartVariantSpec
 ): ReadonlyArray<{ path: string; content: Buffer }> {

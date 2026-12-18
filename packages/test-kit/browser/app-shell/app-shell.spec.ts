@@ -9,7 +9,8 @@ import { buildWeb, expectCleanBundle, readFixture } from "./bundle.ts"
 import { goldenFile, isPrototypeGolden } from "./golden.ts"
 import type { PrototypeGolden } from "./golden.ts"
 import type { ScrollGeometry } from "./measure.ts"
-import { verifyProvenance } from "./provenance.ts"
+import { compareShell, verifyProvenance } from "./provenance.ts"
+import type { SourceEdit } from "./provenance.ts"
 import {
   chooseTheme,
   collapseSidebar,
@@ -356,5 +357,39 @@ test("binds the ui sources to the shadcn registries with one token set for both 
     const description = `computed ${name} light: ${lightTokens[name]}, dark: ${darkTokens[name]}`
     test.info().annotations.push({ type: "token", description })
     console.log(`token: ${description}`)
+  }
+})
+
+test.describe("shell provenance guard", () => {
+  const content = "ScrollAreaPrimitive.Content"
+  type Rejection = { name: string, message: RegExp, edit: SourceEdit }
+  const rejects: readonly Rejection[] = [
+    ...["import type { ScrollArea", "import { type ScrollArea"].map((replacement): Rejection => ({
+      name: `a type-only primitive via ${replacement}`,
+      message: /imports ScrollArea as ScrollAreaPrimitive/,
+      edit: (source, path, text) => source === "app" && path === "src/App.tsx"
+        ? text.replace("import { ScrollArea as ScrollAreaPrimitive", replacement + " as ScrollAreaPrimitive")
+        : text,
+    })),
+    {
+      name: "a wrong wrapper element",
+      message: /src\/App\.tsx AppShell/,
+      edit: (source, path, text) => source === "app" && path === "src/App.tsx" ? text.replaceAll(content, "ScrollAreaPrimitive.Viewport") : text,
+    },
+    {
+      name: "a wrong wrapper style",
+      message: /src\/App\.tsx AppShell/,
+      edit: (source, path, text) => source === "app" && path === "src/App.tsx" ? text.replace('minWidth: "auto"', "minWidth: 0") : text,
+    },
+    {
+      name: "a prototype with two inner divs in the ScrollArea",
+      message: /expected exactly one match, found 2/,
+      edit: (source, path, text) => source === "prototype" && path === "src/App.tsx" ? text.replace("</ScrollArea>", "<div />\n</ScrollArea>") : text,
+    },
+  ]
+  for (const { name, message, edit } of rejects) {
+    test(`rejects ${name}`, async () => {
+      await expect(compareShell(edit)).rejects.toThrow(message)
+    })
   }
 })

@@ -1,3 +1,4 @@
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item"
@@ -25,7 +26,10 @@ export function InboxPreview({
       aria-label="Előnézet"
       className="h-full min-w-0"
     >
-      <div className="flex flex-col gap-4 p-4">
+      <ScrollAreaPrimitive.Content
+        className="flex flex-col gap-4 p-4"
+        style={{ minWidth: "auto" }}
+      >
         <header className="flex flex-col gap-2">
           <h2>{review.title}</h2>
           <InboxBadges review={review} interactive />
@@ -66,7 +70,7 @@ export function InboxPreview({
           </div>
         )}
         <OpenReviewButton onOpen={onOpen} />
-      </div>
+      </ScrollAreaPrimitive.Content>
     </ScrollArea>
   )
 }

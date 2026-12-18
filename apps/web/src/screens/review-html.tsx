@@ -12,8 +12,9 @@ import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
-import { saveReviewMark } from "@/components/review/image/review-mark-api"
+import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
+import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
 import { toast } from "@/components/ui/toast"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
@@ -23,6 +24,10 @@ import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { Review } from "@/lib/types"
 import { marksOnPage } from "@/lib/html-marks"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
+
+function reportMarkError(title: string, error: unknown) {
+  toast.add({ type: "error", title, description: error instanceof Error ? error.message : String(error) })
+}
 
 export type HtmlReview = Extract<Review, { kind: "html" }>
 export type HtmlPaneEntries = Readonly<Partial<Record<HtmlPane["id"], {
@@ -77,7 +82,7 @@ function HtmlViewer({
   const lowerPanel = useLowerPanel()
   const widths = mergedWidths(review.panes.flatMap(({ bundle }) => bundle.widths))
   const marks = useHtmlMarks(widths, onDraftChange)
-  const { markers: reviewMarkers, startSave, acknowledge } = useRefreshedMarkers(review.markers)
+  const { markers: reviewMarkers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.markers)
   const toggle = useRef<HTMLButtonElement>(null)
   const canDraw = review.status === "waiting-user"
   const picking = canDraw && marks.picking
@@ -106,8 +111,7 @@ function HtmlViewer({
         acknowledge(saved, started)
         return true
       } catch (error) {
-        toast.add({ type: "error", title: "A jelölés mentése nem sikerült",
-          description: error instanceof Error ? error.message : String(error) })
+        reportMarkError("A jelölés mentése nem sikerült", error)
         return false
       }
     }, cancelDrawing)
@@ -115,9 +119,24 @@ function HtmlViewer({
   const rows = panes.flatMap(({ pane, entry, status, markers }) => entry && status
     ? marksOnPage(markers, entry.path, status.page).map((marker) => ({ pane, marker, status: status.viewport }))
     : []).sort((a, b) => a.marker.n - b.marker.n)
+  const actions: MarkActions = {
+    updateMark(reviewId, markerId, change) {
+      void editReviewMark(reviewId, markerId, change).then(replace).catch((error: unknown) => {
+        reportMarkError("A jelölés mentése nem sikerült", error)
+      })
+    },
+    deleteMark(reviewId, markerId) {
+      void deleteReviewMark(reviewId, markerId).then(() => { remove(markerId) }).catch((error: unknown) => {
+        reportMarkError("A jelölés törlése nem sikerült", error)
+      })
+    },
+  }
   const lower = lowerContent ?? (
-    <HtmlMarkList rows={rows} paired={panes.length === 2} selectedId={marks.selectedId}
-      selectionDisabled={marks.selectionDisabled} pictureDisabled={marks.capture.pending} onSelect={marks.select} />
+    <MarkActionsProvider actions={actions}>
+      <HtmlMarkList rows={rows} paired={panes.length === 2} selectedId={marks.selectedId}
+        selectionDisabled={marks.selectionDisabled} pictureDisabled={marks.capture.pending} onSelect={marks.select}
+        editReviewId={canDraw ? review.id : undefined} />
+    </MarkActionsProvider>
   )
 
   return (

@@ -1,4 +1,6 @@
-import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
+import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
+import type { VariantHtmlEntries, VariantHtmlEntry } from "@/components/review/html/variant-html"
+import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { HtmlPaneEntries, HtmlReview } from "@/screens/review-html"
 
 const mediaPrefix = "/api/media/"
@@ -15,15 +17,21 @@ function storedPath(mediaUrl: string | undefined): string | undefined {
   return slash === -1 ? undefined : name.slice(slash + 1)
 }
 
-export function htmlPaneEntries(review: HtmlReview, origin: string): HtmlPaneEntries {
+function buildEntries<Id extends string>(
+  review: Pick<HtmlReview, "id" | "rounds">,
+  origin: string,
+  items: readonly { readonly id: Id; readonly bundle?: HtmlBundle | undefined }[]
+): Partial<Record<Id, VariantHtmlEntry>> {
   const round = review.rounds.at(-1)?.n
-  if (round === undefined) return {}
-  const entries: Partial<Record<HtmlPane["id"], { readonly path: string; readonly url: string }>> = {}
-  for (const pane of review.panes) {
-    const path = storedPath(pane.bundle.files[pane.bundle.entry])
+  const entries: Partial<Record<Id, VariantHtmlEntry>> = {}
+  Object.setPrototypeOf(entries, null)
+  if (round === undefined) return entries
+  for (const item of items) {
+    if (item.bundle === undefined || !Object.hasOwn(item.bundle.files, item.bundle.entry)) continue
+    const path = storedPath(item.bundle.files[item.bundle.entry])
     if (path === undefined) continue
     const encoded = path.split("/").map(encodeURIComponent).join("/")
-    entries[pane.id] = {
+    entries[item.id] = {
       path,
       url: new URL(
         `/html/${encodeURIComponent(review.id)}/${String(round)}/${encoded}`,
@@ -32,4 +40,12 @@ export function htmlPaneEntries(review: HtmlReview, origin: string): HtmlPaneEnt
     }
   }
   return entries
+}
+
+export function htmlPaneEntries(review: HtmlReview, origin: string): HtmlPaneEntries {
+  return buildEntries(review, origin, review.panes)
+}
+
+export function variantHtmlEntries(review: VariantsReview, origin: string): VariantHtmlEntries {
+  return buildEntries(review, origin, review.options)
 }

@@ -98,10 +98,10 @@ function SideBySide({
             )}
             style={
               fitted
-                ? { flex: `0 1 ${String(shot?.measuredWidth ?? width)}px` }
+                ? { flex: `0 1 ${String(shot?.width ?? width)}px` }
                 : size === "fit"
                   ? undefined
-                  : imageWidth(shot?.measuredWidth ?? width, size)
+                  : imageWidth(width, size)
             }
           >
             <p>{side.label}</p>
@@ -110,7 +110,7 @@ function SideBySide({
                 key={shot.id}
                 data-testid="image-shot-frame"
                 className="relative"
-                style={imageWidth(shot.measuredWidth, size)}
+                style={imageWidth(shot.width, size)}
               >
                 <img
                   draggable={false}

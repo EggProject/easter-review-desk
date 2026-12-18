@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
 import {
@@ -31,35 +25,18 @@ import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import {
   availableWidths,
+  formScrollShift,
+  frameUncoverShift,
   shotAt,
   startWidth,
-  uncoverPlan,
   viewShowsMarks,
   type ImageReview,
 } from "@/lib/image-view"
 import type { Side } from "@easter-review-desk-mcp/contract/domain/media"
 
-function isVerticalScroller(element: HTMLElement): boolean {
-  const overflow = getComputedStyle(element).overflowY
-  return overflow === "auto" || overflow === "scroll"
-}
-
-function findVerticalScroller(element: HTMLElement): HTMLElement | null {
-  const viewport = "[data-slot=scroll-area-viewport]"
-  let view = element.closest<HTMLElement>(viewport)
-  let fallback: HTMLElement | null = null
-  while (view) {
-    if (isVerticalScroller(view)) {
-      if (view.scrollHeight > view.clientHeight) return view
-      fallback ??= view
-    }
-    view = view.parentElement?.closest<HTMLElement>(viewport) ?? null
-  }
-  return fallback
-}
+const viewport = "[data-slot=scroll-area-viewport]"
 
 function resetAncestorScroll(element: HTMLElement) {
-  const viewport = "[data-slot=scroll-area-viewport]"
   let view = element.closest<HTMLElement>(viewport)
   while (view) {
     view.scrollTop = 0
@@ -68,127 +45,63 @@ function resetAncestorScroll(element: HTMLElement) {
   }
 }
 
-function placeCardOverViewer(card: HTMLElement, viewer: HTMLElement) {
-  const scroller = findVerticalScroller(viewer)
-  const viewTop = scroller ? scroller.getBoundingClientRect().top : 0
-  const viewerRect = viewer.getBoundingClientRect()
-  const style = getComputedStyle(viewer)
-  const padLeft = Number.parseFloat(style.paddingLeft) || 0
-  const padRight = Number.parseFloat(style.paddingRight) || 0
-  const cardHeight = card.getBoundingClientRect().height
-  // Clamp to the viewer's bottom edge so scrolling past the viewer on narrow screens never pins the form over the decision panel.
-  const top = Math.min(viewTop, viewerRect.bottom - cardHeight)
-  card.style.top = `${String(top)}px`
-  card.style.left = `${String(viewerRect.left + padLeft)}px`
-  card.style.width = `${String(Math.max(0, viewerRect.width - padLeft - padRight))}px`
+// Scrolls the one case the browser's scroll anchoring leaves out, see `formScrollShift`. Then slides the
+// pictures down when the form would cover the frame it belongs to, see `frameUncoverShift`, again whenever
+// the form or the pictures change size under an open draft.
+function keepViewStill(card: HTMLDivElement | null) {
+  const above = card?.previousElementSibling
+  const below = card?.nextElementSibling
+  if (!card || !above || !below) return
+  let view = card.closest<HTMLElement>(viewport)
+  while (view && view.scrollHeight <= view.clientHeight)
+    view = view.parentElement?.closest<HTMLElement>(viewport) ?? null
+  if (!view) return
+  const scroller = view
+  const shift = () =>
+    formScrollShift({
+      aboveBottom: above.getBoundingClientRect().bottom,
+      viewTop: scroller.getBoundingClientRect().top,
+      formTop: card.getBoundingClientRect().top,
+      belowTop: below.getBoundingClientRect().top,
+    })
+  const uncover = () => {
+    const frame = card.parentElement?.querySelector("[data-mark-draft]")
+    if (frame)
+      scroller.scrollTop -= frameUncoverShift({
+        frameTop: frame.getBoundingClientRect().top,
+        formBottom: card.getBoundingClientRect().bottom,
+      })
+  }
+  scroller.scrollTop += shift()
+  uncover()
+  const resized = new ResizeObserver(uncover)
+  resized.observe(card)
+  const pictures = card.parentElement?.querySelector('[data-testid="image-views"]')
+  if (pictures) resized.observe(pictures)
+  return () => {
+    resized.disconnect()
+    scroller.scrollTop -= shift()
+  }
 }
 
 function ImageDraft({
   sides,
   width,
-  size,
   marks,
   viewerRef,
-  spacerRef,
-  applySpacer,
 }: {
   sides: Side[]
   width: number
-  size: ImageSize
   marks: ImageMarks
   viewerRef: RefObject<HTMLDivElement | null>
-  spacerRef: RefObject<number>
-  applySpacer: (nextSpacer: number) => void
 }) {
-  const cardRef = useRef<HTMLDivElement>(null)
   const focusNote = useCallback(
     (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true }),
     []
   )
   const draftSide = sides.find((side) => side.id === marks.draft?.sideId)
-  const active = Boolean(
-    marks.canDraw && marks.drawing && marks.draft && draftSide
-  )
-  const draftSideId = marks.draft?.sideId
-  const draftX = marks.draft?.x
-  const draftY = marks.draft?.y
-  const draftW = marks.draft?.w
-  const draftH = marks.draft?.h
-
-  useLayoutEffect(() => {
-    const card = cardRef.current
-    const viewer = viewerRef.current
-    if (!active || !card || !viewer) return
-
-    function ensureFrameUncovered() {
-      if (!card || !viewer) return
-      const frame = viewer.querySelector("[data-mark-draft]")
-      if (!frame) return
-      const scroller = findVerticalScroller(viewer)
-      const plan = uncoverPlan({
-        frameTop: frame.getBoundingClientRect().top,
-        formBottom: card.getBoundingClientRect().bottom,
-        scrollTop: scroller?.scrollTop ?? 0,
-      })
-      if (scroller && plan.scrollDelta > 0) {
-        scroller.scrollTop -= plan.scrollDelta
-      }
-      if (plan.spacer > 0) {
-        applySpacer(spacerRef.current + plan.spacer)
-      }
-    }
-
-    function syncPositionAndClearance() {
-      if (!card || !viewer) return
-      placeCardOverViewer(card, viewer)
-      ensureFrameUncovered()
-      placeCardOverViewer(card, viewer)
-    }
-
-    syncPositionAndClearance()
-
-    const observer = new ResizeObserver((entries) => {
-      // Scrolling consumes spacer padding and shrinks the viewer; only card or picture-area resizes recheck frame clearance.
-      if (entries.some((entry) => entry.target !== viewer)) {
-        syncPositionAndClearance()
-        return
-      }
-      placeCardOverViewer(card, viewer)
-    })
-    observer.observe(card)
-    observer.observe(viewer)
-    const views = viewer.querySelector('[data-testid="image-views"]')
-    if (views) observer.observe(views)
-
-    function onScroll(event: Event) {
-      if (!card || !viewer) return
-      const target = event.target
-      if (target instanceof HTMLElement && target.contains(viewer)) {
-        placeCardOverViewer(card, viewer)
-      }
-    }
-    const doc = viewer.ownerDocument
-    doc.addEventListener("scroll", onScroll, { capture: true, passive: true })
-
-    return () => {
-      observer.disconnect()
-      doc.removeEventListener("scroll", onScroll, { capture: true })
-    }
-  }, [
-    active,
-    viewerRef,
-    spacerRef,
-    applySpacer,
-    draftSideId,
-    draftX,
-    draftY,
-    draftW,
-    draftH,
-    width,
-    size,
-  ])
-
-  if (!active || !marks.draft || !draftSide) return null
+  if (!marks.canDraw || !marks.drawing || !marks.draft || !draftSide)
+    return null
   // The toggle may be scrolled out of the view, and the view stays on the picture.
   function restoreFocus() {
     viewerRef.current
@@ -196,12 +109,12 @@ function ImageDraft({
       ?.focus({ preventScroll: true })
   }
   return (
-    // Fixed to the top of the scrolled view and bounded to the viewer so the picture stays still unless uncovering a frame.
+    // Stuck to the top of the scrolled view, so a frame drawn low on a tall picture stays on screen with its form.
     <Card
-      ref={cardRef}
+      ref={keepViewStill}
       data-testid="image-draft-card"
       size="sm"
-      className="fixed top-0 left-0 z-10"
+      className="sticky top-0 z-10"
     >
       <CardHeader>
         <CardTitle>{`${draftSide.label} · ${String(width)} px`}</CardTitle>
@@ -293,50 +206,15 @@ function useCancelDrawing(
 
 function ImageViewer({ review }: { review: ImageReview }) {
   const viewerRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const spacerRef = useRef(0)
   const [width, setWidth] = useState(() => startWidth(review))
   const [view, setView] = useState<ImageView>("side")
   const [size, setSize] = useState<ImageSize>("fit")
   const marks = useImageMarks(review, width, view)
   useCancelDrawing(marks, viewerRef)
-
-  const applySpacer = useCallback((nextSpacer: number) => {
-    const content = contentRef.current
-    const clamped = Math.max(0, nextSpacer)
-    spacerRef.current = clamped
-    if (content) {
-      content.style.paddingTop = clamped > 0 ? `${String(clamped)}px` : ""
-    }
-  }, [])
-
+  // ReviewFrame sits outside the review key, so reset its scroll offset when switching reviews.
   useLayoutEffect(() => {
-    const viewer = viewerRef.current
-    if (!viewer) return
-    // ReviewFrame sits outside the review key, so reset its scroll offset when switching reviews.
-    resetAncestorScroll(viewer)
-
-    function handleScroll(event: Event) {
-      if (!viewer) return
-      const target = event.target
-      if (!(target instanceof HTMLElement)) return
-      if (target !== findVerticalScroller(viewer)) return
-      const scrollTop = target.scrollTop
-      const currentSpacer = spacerRef.current
-      if (currentSpacer <= 0 || scrollTop <= 0) return
-      // Consume the temporary uncover offset before scrolling past it so no blank gap stays at the top.
-      const consumed = Math.min(currentSpacer, scrollTop)
-      applySpacer(currentSpacer - consumed)
-      target.scrollTop = scrollTop - consumed
-    }
-
-    const doc = viewer.ownerDocument
-    doc.addEventListener("scroll", handleScroll, { capture: true, passive: true })
-    return () => {
-      doc.removeEventListener("scroll", handleScroll, { capture: true })
-    }
-  }, [applySpacer])
-
+    if (viewerRef.current) resetAncestorScroll(viewerRef.current)
+  }, [])
   const sides = [...review.sides].sort((a, b) => a.id.localeCompare(b.id))
   const shownSides =
     !viewShowsMarks(view) &&
@@ -350,21 +228,11 @@ function ImageViewer({ review }: { review: ImageReview }) {
       data-testid="image-viewer"
       className="flex min-w-0 flex-col gap-4 p-4"
     >
-      <ImageDraft
-        sides={sides}
-        width={width}
-        size={size}
-        marks={marks}
-        viewerRef={viewerRef}
-        spacerRef={spacerRef}
-        applySpacer={applySpacer}
-      />
       <ImageToolbar
         widths={availableWidths(review)}
         width={width}
         setWidth={(value) => {
           if (width === value) return
-          applySpacer(0)
           marks.select(undefined)
           setWidth(value)
         }}
@@ -372,30 +240,29 @@ function ImageViewer({ review }: { review: ImageReview }) {
         view={view}
         setView={(value) => {
           if (view === value) return
-          applySpacer(0)
           marks.toggleDrawing(false)
           setView(value)
         }}
         size={size}
-        setSize={(value) => {
-          if (size === value) return
-          applySpacer(0)
-          setSize(value)
-        }}
+        setSize={setSize}
         draftOpen={marks.draft !== null}
         marks={marks}
       />
-      <div ref={contentRef} className="flex min-w-0 flex-col gap-4">
-        <ImageWarnings sides={shownSides} width={width} />
-        <ImageViews
-          sides={sides}
-          width={width}
-          view={view}
-          size={size}
-          marks={marks}
-        />
-        <ImageList review={review} sides={sides} marks={marks} />
-      </div>
+      <ImageDraft
+        sides={sides}
+        width={width}
+        marks={marks}
+        viewerRef={viewerRef}
+      />
+      <ImageWarnings sides={shownSides} width={width} />
+      <ImageViews
+        sides={sides}
+        width={width}
+        view={view}
+        size={size}
+        marks={marks}
+      />
+      <ImageList review={review} sides={sides} marks={marks} />
     </div>
   )
 }

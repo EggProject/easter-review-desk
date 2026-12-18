@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
 
 @theme inline {
     --color-diff-removed: var(--mark-red);
@@ -110,5 +111,9 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+
+    #root {
+        @apply font-sans text-base;
     }
 }

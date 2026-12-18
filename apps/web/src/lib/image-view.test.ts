@@ -4,12 +4,12 @@ import type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
 import {
   availableWidths,
   draftAfterDrag,
+  formScrollShift,
   frameUncoverShift,
   markersFor,
   rectFromDrag,
   shotAt,
   startWidth,
-  uncoverPlan,
   viewShowsMarks,
   type ImageReview,
 } from "./image-view"
@@ -127,16 +127,19 @@ it("leaves a frame that already stands under the form where it is", () => {
   expect(frameUncoverShift({ frameTop: 405, formBottom: 331 })).toBe(0)
 })
 
-it("uses scroll room first and adds a spacer only for any shortfall", () => {
+it("scrolls by the room of the form while what stands above it is on screen", () => {
   expect(
-    uncoverPlan({ frameTop: 32, formBottom: 190, scrollTop: 360 })
-  ).toEqual({ scrollDelta: 174, spacer: 0 })
+    formScrollShift({ aboveBottom: 156, viewTop: 140, formTop: 172, belowTop: 378.5 })
+  ).toBe(206.5)
+})
+
+it("leaves the scroll to the browser once what stands above the form is scrolled away", () => {
   expect(
-    uncoverPlan({ frameTop: 32, formBottom: 190, scrollTop: 72 })
-  ).toEqual({ scrollDelta: 72, spacer: 102 })
+    formScrollShift({ aboveBottom: -224, viewTop: 140, formTop: 140, belowTop: 346.5 })
+  ).toBe(0)
   expect(
-    uncoverPlan({ frameTop: 220, formBottom: 190, scrollTop: 72 })
-  ).toEqual({ scrollDelta: 0, spacer: 0 })
+    formScrollShift({ aboveBottom: 140, viewTop: 140, formTop: 156, belowTop: 362.5 })
+  ).toBe(0)
 })
 
 it("draws marks on the two views that show each picture on its own", () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
 import {
   ArrowLeft,
@@ -330,7 +331,13 @@ function ReviewLayout({
   const scrollClass = wide
     ? "h-full"
     : "*:data-[slot=scroll-area-viewport]:overflow-visible!"
-  const upper = <ScrollArea className={scrollClass}>{panel}</ScrollArea>
+  const upper = (
+    <ScrollArea className={scrollClass}>
+      <ScrollAreaPrimitive.Content style={{ minWidth: "auto" }}>
+        {panel}
+      </ScrollAreaPrimitive.Content>
+    </ScrollArea>
+  )
   return (
     <div className="min-h-0 flex-1">
       <ResizablePanelGroup
@@ -355,11 +362,12 @@ function ReviewLayout({
           >
             {maximized && <MaximizedBar {...maximized} />}
             <ScrollArea className={bounded ? "min-h-0 flex-1" : scrollClass}>
-              <div
+              <ScrollAreaPrimitive.Content
                 className={cn("flex flex-col", ownScroll && wide && "h-full")}
+                style={{ minWidth: "auto" }}
               >
                 {viewer}
-              </div>
+              </ScrollAreaPrimitive.Content>
               {bounded && <ScrollBar orientation="horizontal" />}
             </ScrollArea>
           </div>
@@ -405,7 +413,11 @@ function ReviewLayout({
                 className={cn(!wide && "hidden")}
               >
                 <ScrollArea className="h-full">
-                  <div ref={lowerRef} className="p-4" />
+                  <ScrollAreaPrimitive.Content
+                    ref={lowerRef}
+                    className="p-4"
+                    style={{ minWidth: "auto" }}
+                  />
                 </ScrollArea>
               </ResizablePanel>
             </ResizablePanelGroup>

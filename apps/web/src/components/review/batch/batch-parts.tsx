@@ -1,3 +1,4 @@
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
 import { Badge } from "@/components/ui/badge"
@@ -104,7 +105,10 @@ export function FrameGrid({
           : "*:data-[slot=scroll-area-viewport]:overflow-visible!"
       )}
     >
-      <div className="flex flex-col gap-3 p-1">
+      <ScrollAreaPrimitive.Content
+        className="flex flex-col gap-3 p-1"
+        style={{ minWidth: "auto" }}
+      >
         {frames.map((frame) => (
           <Card
             key={frame.id}
@@ -139,7 +143,7 @@ export function FrameGrid({
             </CardFooter>
           </Card>
         ))}
-      </div>
+      </ScrollAreaPrimitive.Content>
     </ScrollArea>
   )
 }

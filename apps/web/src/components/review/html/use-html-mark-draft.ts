@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import type { MarkColor, MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { toast } from "@/components/ui/toast"
@@ -41,13 +42,16 @@ export function useHtmlMarkDraft() {
     setColor(defaultMarkColor)
   }
 
-  function capture(next: HtmlDraft, frame: HTMLIFrameElement, failed: () => void) {
+  function capture(next: HtmlDraft, frame: HTMLIFrameElement, commit: () => void, failed: () => void) {
     if (bridge !== "ready") return false
     active.current = next
-    setColor(defaultMarkColor)
+    flushSync(() => {
+      commit()
+      setColor(defaultMarkColor)
+      setPending(true)
+      setPicture(undefined)
+    })
     const measurement = measureCapture(frame)
-    setPending(true)
-    setPicture(undefined)
     void requestTabCapture()
       .then(async (src) => {
         if (active.current !== next) return

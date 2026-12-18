@@ -1,3 +1,4 @@
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
 import { Array as Arr } from "effect"
@@ -307,11 +308,12 @@ function BatchLayout({
         !wide && "order-first"
       )}
     >
-      <div
+      <ScrollAreaPrimitive.Content
         ref={focus}
         tabIndex={-1}
         data-batch-detail
         className="min-w-0 p-1 pr-3 outline-none"
+        style={{ minWidth: 0 }}
       >
         <fieldset disabled={busy} className="contents">
           {batch.selected && editor.content(batch.selected, {
@@ -324,7 +326,7 @@ function BatchLayout({
             },
           })}
         </fieldset>
-      </div>
+      </ScrollAreaPrimitive.Content>
     </ScrollArea>
   )
   return (

@@ -8,6 +8,7 @@ import { readFrameResults } from "../reviews/batch/results.ts"
 import { RoundMedia } from "../reviews/intake/media.ts"
 import { namesIn } from "../reviews/intake/references.ts"
 import { IntakeFolder } from "../reviews/intake/save.ts"
+import { decisionOptionLabel } from "../reviews/lifecycle/decide.ts"
 import { agentMarks } from "../reviews/marks/rounds.ts"
 import { readStoredMarkRows } from "../reviews/marks/rows.ts"
 import { reviewContent, roundMedia } from "./review-content.ts"
@@ -60,7 +61,11 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
     if (capture !== null) yield* requireMedia(capture)
   }
   return {
-    decision: { ...decision, ...(optionId === null ? {} : { optionId }) },
+    decision: {
+      ...decision,
+      optionLabel: decisionOptionLabel(decision.outcome, optionId, decision.optionLabel),
+      ...(optionId === null ? {} : { optionId }),
+    },
     round: {
       n, question: content.question, kind: content.kind, options,
       markers: [...agentMarks({ n, content, media }), ...rows.map(({ marker }) => marker)],

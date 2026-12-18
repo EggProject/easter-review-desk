@@ -1,7 +1,7 @@
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import type { DeskEvent, DeskState, Review } from "./types"
 
-function upsert<T extends { id: string }>(items: readonly T[], item: T): readonly T[] {
+export function upsert<T extends { id: string }>(items: readonly T[], item: T): readonly T[] {
   return items.some(({ id }) => id === item.id)
     ? items.map((current) => current.id === item.id ? item : current)
     : [...items, item]

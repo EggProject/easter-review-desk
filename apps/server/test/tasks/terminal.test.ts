@@ -19,7 +19,7 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
       const note = "Ezt választottam."
       const decision = {
         id: "D-0001", reviewId: id, reviewTitle: textItem.title, issueKey: textItem.issueKey,
-        sessionId: textItem.sessionId, outcome, optionLabel: "", note, at: answeredAt,
+        sessionId: textItem.sessionId, outcome, optionLabel: outcome === "rejected" ? "Egyik sem" : "", note, at: answeredAt,
       }
       expect(yield* client.decide(id, answeredAt, note, outcome), outcome).toStrictEqual(decision)
       const result = { status: "decided", comments: [], decision }

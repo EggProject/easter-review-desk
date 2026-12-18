@@ -87,10 +87,11 @@ export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: 
     if (mark && (capture.pending || capture.submitting)) return previous?.sideId === sideId && capture.pending
     const next = mark ? { sideId, htmlPage, mark }
       : previous?.sideId === sideId && previous.htmlPage === htmlPage ? undefined : previous
+    const frame = frames.current.get(sideId)?.element()
+    if (mark && next && frame && capture.capture(next, frame, () => { applyDraft(next) }, () => { applyDraft(undefined) })) return true
     applyDraft(next)
     if (!next && previous) capture.clear()
-    const frame = frames.current.get(sideId)?.element()
-    return !!(mark && next && frame && capture.capture(next, frame, () => { applyDraft(undefined) }))
+    return false
   }
 
   function changeDrawing(pressed: boolean, sideId?: Side) {

@@ -1,9 +1,39 @@
-import { expect } from "@playwright/test"
+import { existsSync } from "node:fs"
+import { cp, mkdir, rm } from "node:fs/promises"
+import { join } from "node:path"
+import { expect, test as base } from "@playwright/test"
 import type { Review } from "@easter-review-desk-mcp/contract/domain/review"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { postDecision, readDeskReviews, uploadReview, type UploadFile } from "../../app-routes/api.ts"
+import { buildAppBundle } from "../../app-routes/bundle.ts"
+import { startDeskServer } from "../../app-routes/server.ts"
 
-export { deskTest } from "../../app-routes/harness.ts"
+const parity = base.extend<{ deskUrl: string }, { bundle: string }>({
+  bundle: [async ({}, use, { project }) => {
+    // The extension fixtures can restart the single worker. Playwright cleans outputDir once per run.
+    const bundle = join(project.outputDir, "parity-web")
+    if (!existsSync(bundle)) {
+      await mkdir(project.outputDir, { recursive: true })
+      // The build lands in the OS temp dir, which is another filesystem than outputDir in the CI container, so rename fails with EXDEV.
+      const built = await buildAppBundle()
+      await cp(built, bundle, { recursive: true })
+      await rm(built, { recursive: true, force: true })
+    }
+    await use(bundle)
+  }, { scope: "worker" }],
+  deskUrl: async ({ bundle }, use) => {
+    const server = await startDeskServer(bundle)
+    try {
+      await use(server.url)
+    } finally {
+      await server.stop()
+    }
+  },
+})
+
+export function deskTest() {
+  return parity
+}
 
 interface SampleUpload {
   readonly review: Review

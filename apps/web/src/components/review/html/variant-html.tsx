@@ -158,6 +158,7 @@ export function VariantHtml({
         selectionDisabled={marks.selectionDisabled}
         pictureDisabled={marks.capture.pending}
         onSelect={marks.select}
+        editReviewId={canDraw ? review.id : undefined}
       />
     </div>
   )

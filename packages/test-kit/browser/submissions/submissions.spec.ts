@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
+import { Schema } from "effect"
+import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { evidence, test } from "./fixture.ts"
+
+const decodeSubmission = Schema.decodeUnknownSync(Submission)
 
 test.use({ viewport: { width: 1400, height: 1600 }, colorScheme: "light" })
 
@@ -61,6 +65,7 @@ test("shows three cards and assigns the cart and checkout with exact focus and p
   await opener.click()
   await expect(selected(ui.dialog.getByRole("combobox", { name: "Munkamenet" }))).toHaveText("Nincs megadva")
   await expect(selected(ui.dialog.getByRole("combobox", { name: "Issue" }))).toHaveText("Nincs megadva")
+  await expect(ui.dialog.locator("[data-placeholder]")).toHaveCount(0)
   await expect(ui.save).toBeDisabled()
   await evidence(page, "submissions-dialog")
   await ui.cancel.click()
@@ -92,6 +97,83 @@ test("shows three cards and assigns the cart and checkout with exact focus and p
   await expect(targets(savedCheckout)).toHaveText(["s-w27"])
   await expect(savedCart.locator("figcaption")).toHaveText("A termék ára nehezen olvasható.")
   await expect(savedCheckout.locator("figcaption")).toHaveText(submissions.checkoutNote)
+})
+
+// The PATCH body the dialog sent and the targets the server stored and answered with.
+async function saveTargets(page: Page, save: Locator) {
+  const answered = page.waitForResponse((response) => response.url().endsWith("/assignment") && response.request().method() === "PATCH")
+  await save.click()
+  const response = await answered
+  expect(response.status()).toBe(200)
+  const { sessionId, issueKey } = decodeSubmission(await response.json())
+  const sent: unknown = response.request().postDataJSON()
+  return { sent, stored: { sessionId, issueKey } }
+}
+
+test("shows Nincs megadva as a chosen value, blocks saving two empty targets and stores exactly the chosen ones", async ({ page, request, submissions }) => {
+  const ui = screen(page)
+  const session = ui.dialog.getByRole("combobox", { name: "Munkamenet" })
+  const issue = ui.dialog.getByRole("combobox", { name: "Issue" })
+  const empty = async () => {
+    await expect(selected(session)).toHaveText("Nincs megadva")
+    await expect(selected(issue)).toHaveText("Nincs megadva")
+    await expect(session).not.toHaveAttribute("data-placeholder")
+    await expect(issue).not.toHaveAttribute("data-placeholder")
+    await expect(ui.save).toBeDisabled()
+  }
+
+  await assign(ui.unassigned, "Kosár").click()
+  await empty()
+  await ui.choose("Issue", "SHOP-101")
+  await expect(ui.save).toBeEnabled()
+  const chosenColor = await selected(issue).evaluate((element) => getComputedStyle(element).color)
+  await expect(selected(session)).toHaveCSS("color", chosenColor)
+  await ui.choose("Issue", "Nincs megadva")
+  await empty()
+  await expect(selected(issue)).toHaveCSS("color", chosenColor)
+  await ui.choose("Munkamenet", "s-w27")
+  await expect(ui.save).toBeEnabled()
+  await ui.choose("Munkamenet", "Nincs megadva")
+  await empty()
+  await expect(selected(session)).toHaveCSS("color", chosenColor)
+
+  await ui.choose("Issue", "SHOP-101")
+  expect(await saveTargets(page, ui.save)).toStrictEqual({
+    sent: { issueKey: "SHOP-101" }, stored: { sessionId: undefined, issueKey: "SHOP-101" },
+  })
+  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+
+  await assign(ui.unassigned, "Pénztár").click()
+  await empty()
+  await ui.choose("Munkamenet", "s-w27")
+  expect(await saveTargets(page, ui.save)).toStrictEqual({
+    sent: { sessionId: "s-w27" }, stored: { sessionId: "s-w27", issueKey: undefined },
+  })
+  await expect(targets(card(ui.assigned, "Pénztár"))).toHaveText(["s-w27"])
+
+  await page.reload()
+  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+  await expect(targets(card(ui.assigned, "Pénztár"))).toHaveText(["s-w27"])
+
+  // A session and an issue really named "none" are targets like any other. The choices come from the loaded snapshot.
+  const checkout = `${submissions.url}/api/submissions/${submissions.checkout.id}/assignment`
+  expect((await request.patch(checkout, { data: { sessionId: "none", issueKey: "none" } })).status()).toBe(200)
+  await page.reload()
+  await expect(targets(card(ui.assigned, "Pénztár"))).toHaveText(["none", "none"])
+  await assign(ui.unassigned, "Összesítés").click()
+  await empty()
+  await ui.choose("Munkamenet", "none")
+  await ui.choose("Issue", "none")
+  await expect(session).not.toHaveAttribute("data-placeholder")
+  await expect(issue).not.toHaveAttribute("data-placeholder")
+  await expect(ui.save).toBeEnabled()
+  expect(await saveTargets(page, ui.save)).toStrictEqual({
+    sent: { sessionId: "none", issueKey: "none" }, stored: { sessionId: "none", issueKey: "none" },
+  })
+  await page.reload()
+  await expect(targets(card(ui.assigned, "Összesítés"))).toHaveText(["none", "none"])
+  await expect(targets(card(ui.assigned, "Kosár"))).toHaveText(["SHOP-101"])
+  await expect(ui.unassigned.locator('[data-slot="card"]')).toHaveCount(0)
 })
 
 test.describe("two captures", () => {

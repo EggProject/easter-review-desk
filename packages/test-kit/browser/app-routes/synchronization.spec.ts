@@ -1,17 +1,19 @@
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
+import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import {
   attemptDecision,
   readDeskReviews,
   setClock,
   uploadReview,
 } from "./api.ts"
-import { acceptOption, pairItem, textItem } from "./fixtures.ts"
+import { acceptOption, batchItem, pairItem, textItem } from "./fixtures.ts"
 import { deskTest } from "./harness.ts"
 import {
   capture,
   captureSynchronized,
   clickMenuLabel,
+  expectCleanViewer,
   expectScreen,
   openBrowserPage,
   openDeskPage,
@@ -324,6 +326,269 @@ test("filters the waiting list to the clicked sidebar issue and back to the full
     await waitForInboxRows(view.page, [uploadedText.reviewId])
     await issueButton.click()
     await waitForInboxRows(view.page, waitingIds)
+  } finally {
+    await view.context.close()
+  }
+})
+
+const markRegion = { name: "Jelölések", exact: true }
+const frameLabel = "Vezérlőpult, 390 px"
+const markText = "A Leírás mező túl széles."
+const editedText = "A Leírás mező továbbra is túl széles."
+const agentMarker = {
+  n: 1,
+  frameId: "frame-01",
+  author: "agent",
+  note: "Nézd meg a heti oszlopdiagramot a mobil vezérlőpulton.",
+  x: 0.1,
+  y: 0.2,
+  w: 0.3,
+  h: 0.4,
+} as const
+
+async function seedBatch(deskUrl: string) {
+  const item = await batchItem({ title: "Sorozat jelöléseinek szinkronizálása", question: "Rendben vannak az admin oldalak?" })
+  const { reviewId } = await uploadReview(deskUrl, { ...item.meta, markers: [agentMarker] }, item.files, "2026-12-11T19:00:00.000Z")
+  return { reviewId, title: item.meta.title }
+}
+
+async function storedMarkers(deskUrl: string, reviewId: string): Promise<readonly Marker[]> {
+  const review = (await readDeskReviews(deskUrl)).find(({ id }) => id === reviewId)
+  if (review?.kind !== "batch") throw new Error("Missing the stored batch review")
+  return review.markers
+}
+
+function batchEditor(page: Page) {
+  const detail = page.locator("[data-batch-detail]")
+  const rows = detail.getByRole("region", markRegion).getByRole("listitem")
+  return {
+    detail,
+    frame: detail.locator("[data-frame-id]"),
+    picture: detail.getByRole("img"),
+    change: detail.getByRole("button", { name: "Változtatni X" }),
+    note: detail.getByRole("textbox", { name: "Mit látsz itt?" }),
+    save: detail.getByRole("button", { name: "Mentés", exact: true }),
+    draft: detail.locator("[data-mark-draft]"),
+    verdict: detail.locator("[data-frame-id] > div:first-child [data-slot=badge]"),
+    rows,
+    userRows: rows.filter({ has: page.getByText("Te", { exact: true }) }),
+    drawings: (n: number) => detail.getByRole("button", { name: `${String(n)}. jelölés, ${frameLabel}`, exact: true }),
+  }
+}
+
+async function drawMark(page: Page, text: string) {
+  const ui = batchEditor(page)
+  await ui.change.click()
+  await expect.poll(() => ui.picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true)
+  await ui.picture.scrollIntoViewIfNeeded()
+  const bounds = await ui.picture.boundingBox()
+  if (!bounds) throw new Error("Missing the picture bounds")
+  await page.mouse.move(bounds.x + bounds.width * 0.1, bounds.y + bounds.height * 0.55)
+  await page.mouse.down()
+  try {
+    await page.mouse.move(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.75, { steps: 6 })
+  } finally {
+    await page.mouse.up()
+  }
+  await ui.note.fill(text)
+}
+
+function collectMarkPosts(page: Page, reviewId: string): string[] {
+  const posts: string[] = []
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === `/api/reviews/${encodeURIComponent(reviewId)}/markers`) {
+      posts.push(request.url())
+    }
+  })
+  return posts
+}
+
+async function expectSavedOnce(page: Page, deskUrl: string, reviewId: string, agent: Marker, note: string): Promise<string> {
+  const ui = batchEditor(page)
+  await expect(ui.userRows).toHaveCount(1)
+  await expect(ui.rows).toHaveCount(2)
+  await expect(ui.rows).toHaveText([/^1Agent/u, /^2Te/u])
+  await expect(ui.userRows.getByText(note, { exact: true })).toBeVisible()
+  await expect(ui.drawings(1)).toHaveCount(1)
+  await expect(ui.drawings(2)).toHaveCount(1)
+  await expect(ui.draft).toHaveCount(0)
+  await expect(ui.frame).toHaveAttribute("data-frame-id", "frame-01")
+  await expect(ui.verdict).toHaveText("Változtatás kell")
+  return expectStoredMark(deskUrl, reviewId, agent, note)
+}
+
+async function expectStoredMark(deskUrl: string, reviewId: string, agent: Marker, note: string): Promise<string> {
+  const stored = await storedMarkers(deskUrl, reviewId)
+  const [user, ...others] = stored.filter(({ author }) => author === "user")
+  if (!user || others.length > 0) throw new Error("Expected exactly one stored user marker")
+  expect(user).toMatchObject({ frameId: "frame-01", n: 2, note })
+  expect(user.id).not.toBe("")
+  expect(stored.filter(({ author }) => author === "agent")).toStrictEqual([agent])
+  return user.id
+}
+
+async function reopenBatch(page: Page, reviewId: string, title: string) {
+  await expectScreen(page, "Várakozók")
+  await waitForInboxRows(page, [reviewId])
+  await openReviewFromInbox(page, reviewId)
+  await expectCleanViewer(page, title)
+  await page.getByRole("button", { name: `${frameLabel} vissza a szerkesztőbe`, exact: true }).click()
+}
+
+async function expectReopenEditDelete(page: Page, deskUrl: string, reviewId: string, title: string, agent: Marker, userId: string) {
+  const ui = batchEditor(page)
+  await page.reload()
+  await reopenBatch(page, reviewId, title)
+  expect(await expectSavedOnce(page, deskUrl, reviewId, agent, markText)).toBe(userId)
+
+  await ui.detail.getByRole("button", { name: "2. jelölés szerkesztése" }).click()
+  await ui.detail.getByRole("textbox", { name: "A 2. jelölés szövege" }).fill(editedText)
+  const patched = page.waitForResponse((response) =>
+    response.request().method() === "PATCH" && response.url().includes("/markers/") && response.ok())
+  await ui.save.click()
+  await patched
+  await expect(ui.detail.getByRole("textbox", { name: "A 2. jelölés szövege" })).toHaveCount(0)
+  expect(await expectSavedOnce(page, deskUrl, reviewId, agent, editedText)).toBe(userId)
+  await expect(ui.userRows.getByText(markText, { exact: true })).toHaveCount(0)
+
+  const deleted = page.waitForResponse((response) =>
+    response.request().method() === "DELETE" && response.url().includes("/markers/") && response.ok())
+  await ui.detail.getByRole("button", { name: "2. jelölés törlése" }).click()
+  await deleted
+  await expect(ui.userRows).toHaveCount(0)
+  await expect(ui.rows).toHaveCount(1)
+  await expect(ui.rows.getByText(agentMarker.note, { exact: true })).toBeVisible()
+  await expect(ui.drawings(2)).toHaveCount(0)
+  await expect(ui.drawings(1)).toHaveCount(1)
+  await expect(ui.verdict).toHaveCount(0)
+  expect(await storedMarkers(deskUrl, reviewId)).toStrictEqual([agent])
+}
+
+test("shows one batch mark when its live event arrives before the POST response", async ({ browser, deskUrl }) => {
+  const view = await openBrowserPage(browser)
+  const { page } = view
+  try {
+    const { reviewId, title } = await seedBatch(deskUrl)
+    const [agent, ...others] = await storedMarkers(deskUrl, reviewId)
+    if (agent === undefined || others.length > 0) throw new Error("Expected exactly the seeded agent marker")
+    const posts = collectMarkPosts(page, reviewId)
+    await openDeskPage(page, `${deskUrl}/`)
+    await waitForInboxRows(page, [reviewId])
+    await openReviewFromInbox(page, reviewId)
+    await expectCleanViewer(page, title)
+    const ui = batchEditor(page)
+    await expect(ui.frame).toHaveAttribute("data-frame-id", "frame-01")
+    await expect(ui.userRows).toHaveCount(0)
+
+    const requested = Promise.withResolvers<boolean>()
+    const release = Promise.withResolvers<undefined>()
+    await page.route(`**/api/reviews/${encodeURIComponent(reviewId)}/markers`, async (route) => {
+      try {
+        expect(route.request().method()).toBe("POST")
+        const response = await route.fetch()
+        requested.resolve(response.ok())
+        await release.promise
+        await route.fulfill({ response })
+      } catch (error) {
+        requested.reject(error)
+        await route.abort()
+      }
+    }, { times: 1 })
+    let userId: string
+    try {
+      await drawMark(page, markText)
+      await ui.save.click()
+      expect(await requested.promise).toBe(true)
+      await expect(ui.userRows).toHaveCount(1)
+      await expect(ui.drawings(2)).toHaveCount(1)
+      await expect(ui.note).toBeVisible()
+      userId = await expectStoredMark(deskUrl, reviewId, agent, markText)
+    } finally {
+      release.resolve(undefined)
+    }
+    await expect(ui.note).toHaveCount(0)
+    await expect(ui.detail).toBeFocused()
+    expect(await expectSavedOnce(page, deskUrl, reviewId, agent, markText)).toBe(userId)
+    expect(posts).toHaveLength(1)
+    await expectReopenEditDelete(page, deskUrl, reviewId, title, agent, userId)
+  } finally {
+    await view.context.close()
+  }
+})
+
+test("shows one batch mark when the POST response arrives before its live event", async ({ browser, deskUrl }) => {
+  const view = await openBrowserPage(browser)
+  const { page } = view
+  try {
+    const { reviewId, title } = await seedBatch(deskUrl)
+    const [agent, ...others] = await storedMarkers(deskUrl, reviewId)
+    if (agent === undefined || others.length > 0) throw new Error("Expected exactly the seeded agent marker")
+    await page.addInitScript(({ reviewId: target, frameId }) => {
+      const isHeldMark = (data: unknown): boolean => {
+        if (typeof data !== "string") return false
+        const event: unknown = JSON.parse(data)
+        if (typeof event !== "object" || event === null) return false
+        if (!("kind" in event) || event.kind !== "mark" || !("reviewId" in event) || event.reviewId !== target) return false
+        if (!("mark" in event) || typeof event.mark !== "object" || event.mark === null) return false
+        return "author" in event.mark && event.mark.author === "user" && "frameId" in event.mark && event.mark.frameId === frameId
+      }
+      const spent = "held-mark-spent"
+      let held: (() => void) | undefined
+      window.addEventListener("release-held-mark", () => {
+        if (!held) throw new Error("No mark event to release")
+        sessionStorage.setItem(spent, "true")
+        held()
+        held = undefined
+        document.documentElement.dataset["markReleased"] = "true"
+      }, { once: true })
+      class GatedEventSource extends EventSource {
+        override get onmessage() {
+          return super.onmessage
+        }
+        override set onmessage(handler: ((this: EventSource, event: MessageEvent) => unknown) | null) {
+          if (handler === null || new URL(this.url).pathname !== "/api/events") {
+            super.onmessage = handler
+            return
+          }
+          super.onmessage = (event: MessageEvent) => {
+            if (held === undefined && sessionStorage.getItem(spent) === null && isHeldMark(event.data)) {
+              held = () => handler.call(this, event)
+              document.documentElement.dataset["markHeld"] = "true"
+              return
+            }
+            return handler.call(this, event)
+          }
+        }
+      }
+      window.EventSource = GatedEventSource
+    }, { reviewId, frameId: agentMarker.frameId })
+    const posts = collectMarkPosts(page, reviewId)
+    await openDeskPage(page, `${deskUrl}/`)
+    await waitForInboxRows(page, [reviewId])
+    await openReviewFromInbox(page, reviewId)
+    await expectCleanViewer(page, title)
+    const ui = batchEditor(page)
+    await expect(ui.frame).toHaveAttribute("data-frame-id", "frame-01")
+    await expect(ui.userRows).toHaveCount(0)
+
+    await drawMark(page, markText)
+    await ui.save.click()
+    await expect(page.locator("html")).toHaveAttribute("data-mark-held", "true")
+    await expect(ui.note).toHaveCount(0)
+    await expect(ui.detail).toBeFocused()
+    const userId = await expectSavedOnce(page, deskUrl, reviewId, agent, markText)
+    await expect(page.locator("html")).not.toHaveAttribute("data-mark-released", "true")
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("release-held-mark"))
+    })
+    await expect(page.locator("html")).toHaveAttribute("data-mark-released", "true")
+    expect(await expectSavedOnce(page, deskUrl, reviewId, agent, markText)).toBe(userId)
+    await clickMenuLabel(page, "Várakozók")
+    await reopenBatch(page, reviewId, title)
+    expect(await expectSavedOnce(page, deskUrl, reviewId, agent, markText)).toBe(userId)
+    expect(posts).toHaveLength(1)
+    await expectReopenEditDelete(page, deskUrl, reviewId, title, agent, userId)
   } finally {
     await view.context.close()
   }

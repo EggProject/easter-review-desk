@@ -1,8 +1,10 @@
+import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-import { decodeSavedDecision, readDeskReviews, sha256, uploadReview } from "./api.ts"
+import { decodeSavedDecision, file, readDeskReviews, sha256, uploadReview } from "./api.ts"
 import { deskTest } from "./harness.ts"
 import { batchItem, nineKindFixtures, type FixtureItem } from "./fixtures.ts"
 import {
+  capture,
   expectCleanViewer,
   expectFrameReady,
   expectScreen,
@@ -14,6 +16,7 @@ import {
   waitForInboxRows,
 } from "./reads.ts"
 const test = deskTest()
+const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-457/", import.meta.url))
 
 function fileBytes(item: FixtureItem, name: string): Uint8Array {
   const entry = item.files.find((candidate) => candidate.name === name)
@@ -164,6 +167,76 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
     await expectScreen(page, "Várakozók")
     await waitForInboxRows(page, ids)
   }
+})
+
+test("opens three stored HTML variants and enlarges the selected document", async ({ deskUrl, page }) => {
+  const encoder = new TextEncoder()
+  const layouts = [
+    { id: "a", label: "Layout A", folder: "first", heading: "Document A" },
+    { id: "b", label: "Layout B", folder: "second", heading: "Document B" },
+    { id: "c", label: "Layout C", folder: "third", heading: "Document C" },
+  ] as const
+  const { reviewId, round } = await uploadReview(
+    deskUrl,
+    {
+      sessionId: "s-route-a",
+      title: "HTML layout variants",
+      question: "Which layout should we use?",
+      kind: "variants",
+      issueKey: "ROUTE-457",
+      page: "Layout",
+      tags: ["html"],
+      options: layouts.map((layout) => ({
+        id: layout.id,
+        label: layout.label,
+        description: `${layout.label} description`,
+        recommended: layout.id === "a",
+        bundle: {
+          flavor: "mockup",
+          widths: [390, 768, 1280],
+          states: [{ folder: layout.folder, entry: "index.html", label: layout.label }],
+        },
+      })),
+    },
+    layouts.map((layout) =>
+      file(
+        `${layout.folder}/index.html`,
+        encoder.encode(
+          `<!doctype html><html lang="en"><meta charset="utf-8"><title>${layout.heading}</title><body><h1>${layout.heading}</h1><script>document.body.dataset.actionReady = "true"</script></body></html>`
+        ),
+        "text/html"
+      )
+    ),
+    "2026-12-11T19:00:00.000Z"
+  )
+  const urlOf = (folder: string): string =>
+    `${deskUrl}/html/${encodeURIComponent(reviewId)}/${String(round)}/${folder}/index.html`
+
+  await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
+  await expectScreen(page, "HTML layout variants")
+  await expect(
+    page.locator('[data-slot="card"] iframe'),
+    "Three HTML variant cards must contain their own frames"
+  ).toHaveCount(3)
+  await expect(page.getByText("A HTML csomag belépési oldala nem érhető el", { exact: true })).toHaveCount(0)
+  for (const layout of layouts) {
+    const card = page.locator('[data-slot="card"]').filter({
+      has: page.getByText(layout.label, { exact: true }),
+    })
+    await expect(card.locator(`iframe[title="${layout.label}"]`)).toHaveAttribute("src", urlOf(layout.folder))
+    expect(await expectFrameReady(page, layout.label), layout.label).toContain(layout.heading)
+  }
+  await capture(page, "html-variants.png", evidenceFolder)
+
+  await page.getByRole("button", { name: "Layout B nagyítása", exact: true }).click()
+  const dialog = page.locator('[data-slot="dialog-content"]')
+  const enlarged = dialog.locator('iframe[title="Layout B"]')
+  await expect(dialog.locator("iframe")).toHaveCount(1)
+  await expect(enlarged).toBeVisible()
+  await expect(enlarged).toHaveAttribute("src", urlOf("second"))
+  await expect(enlarged.contentFrame().locator("h1")).toHaveText("Document B")
+  await capture(page, "html-variant-enlarged.png", evidenceFolder)
+  expect(await page.pageErrors({ filter: "since-navigation" })).toEqual([])
 })
 
 test("opens a batch item from the waiting queue in the product batch screen and closes the series", async ({

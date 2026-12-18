@@ -1,4 +1,7 @@
+import { fileURLToPath } from "node:url"
+import { DecisionResults } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import { expect, type Page } from "@playwright/test"
+import { Schema } from "effect"
 import {
   readDecisionDetail,
   setClock,
@@ -9,6 +12,7 @@ import {
 import { archiveHtmlItem, archivePairItem, type FixtureItem } from "./fixtures.ts"
 import { deskTest } from "./harness.ts"
 import {
+  capture,
   clickMenuLabel,
   expectCleanViewer,
   expectFrameReady,
@@ -16,6 +20,7 @@ import {
   imageHash,
   openDeskPage,
   openReviewFromInbox,
+  readDecisionRows,
   saveDecisionThroughPanel,
   waitForDecisionRows,
   waitForImages,
@@ -23,6 +28,9 @@ import {
 } from "./reads.ts"
 
 const test = deskTest()
+const noOption = "Egyik sem"
+const decodeResults = Schema.decodeUnknownSync(DecisionResults)
+const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-460/", import.meta.url))
 
 function fileHashes(item: FixtureItem): readonly string[] {
   return item.files.map((entry) => sha256(entry.bytes))
@@ -249,4 +257,63 @@ test("keeps the original decision, question and sources in the archived viewer w
     `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/old/index.html`,
     `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/new/index.html`,
   ])).toEqual(htmlHashes2)
+})
+
+test("shows and finds Egyik sem immediately after rejecting without an option", async ({ deskUrl, page }) => {
+  const softly = expect.configure({ soft: true })
+  const pair = await archivePairItem(1)
+  const { reviewId } = await uploadReview(deskUrl, pair.meta, pair.files, "2026-12-11T19:00:00.000Z")
+  await openDeskPage(page, `${deskUrl}/`)
+  await expectScreen(page, "Várakozók")
+  await waitForInboxRows(page, [reviewId])
+  await openReviewFromInbox(page, reviewId)
+  await expectScreen(page, pair.meta.title)
+  await setClock(deskUrl, "2026-12-11T20:31:00.000Z")
+  const note = "Új tervet kérek."
+  const decision = await saveDecisionThroughPanel(page, { note, button: "Egyik sem jó" })
+  softly(decision, "POST response").toStrictEqual({
+    id: decision.id, reviewId, outcome: "rejected", optionLabel: noOption, note,
+  })
+
+  await page.keyboard.press("Control+k")
+  const palette = page.getByRole("dialog", { name: "Keresés" })
+  await expect(palette).toBeVisible()
+  await palette.getByPlaceholder("Keresés...").fill(noOption)
+  await softly(palette.getByRole("option").filter({ hasText: decision.id }), "live palette")
+    .toHaveText(`${decision.id} ${noOption} ${pair.meta.title}`)
+  await capture(page, "palette.png", evidenceFolder)
+  await page.keyboard.press("Control+k")
+  await expect(palette).toBeHidden()
+
+  await clickMenuLabel(page, "Döntések")
+  await expectScreen(page, "Döntések")
+  const [row] = await waitForDecisionRows(page, [decision.id])
+  softly(row?.option, "table option").toBe(noOption)
+
+  const searched = page.waitForResponse((response) => {
+    const url = new URL(response.url())
+    return url.pathname === "/api/decisions" && url.searchParams.get("text") === noOption
+  })
+  const field = page.getByPlaceholder("Keresés a döntések között")
+  await field.fill(noOption)
+  const response = await searched
+  expect(response.status()).toBe(200)
+  const { decisions } = decodeResults(await response.json())
+  softly(decisions.map(({ id, optionLabel }) => ({ id, optionLabel })), "decision search response").toEqual([
+    { id: decision.id, optionLabel: noOption },
+  ])
+  await softly.poll(async () => (await readDecisionRows(page)).map(({ id, option }) => ({ id, option })), "filtered table")
+    .toEqual([{ id: decision.id, option: noOption }])
+  await capture(page, "filtered-decisions.png", evidenceFolder)
+
+  await field.fill("")
+  await waitForDecisionRows(page, [decision.id])
+  const detail = await readDecisionDetail(deskUrl, decision.id)
+  softly(detail.decision, "archived detail").toStrictEqual({
+    id: decision.id, reviewId, reviewTitle: pair.meta.title, issueKey: pair.meta.issueKey,
+    sessionId: pair.meta.sessionId, outcome: "rejected", optionLabel: noOption, note, at: "2026-12-11T20:31:00.000Z",
+  })
+  const sheet = await openDecisionSheet(page, decision.id)
+  await softly(sheet.getByText(noOption, { exact: true }), "decision sheet").toBeVisible()
+  await capture(page, "decision-detail.png", evidenceFolder)
 })

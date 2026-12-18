@@ -65,7 +65,65 @@ function screenSelection(file: ts.SourceFile, printer: ts.Printer): string[] {
   ).map((statement) => printer.printNode(ts.EmitHint.Unspecified, statement, file))
 }
 
-async function compareShell(): Promise<void> {
+function exactlyOne<T>(items: readonly T[], what: string): T {
+  const [item, ...rest] = items
+  if (item === undefined || rest.length > 0) throw new Error(`${what}: expected exactly one match, found ${String(items.length)}`)
+  return item
+}
+
+function collect<T extends ts.Node>(root: ts.Node, guard: (node: ts.Node) => node is T): T[] {
+  const found: T[] = []
+  function visit(node: ts.Node): void {
+    if (guard(node)) found.push(node)
+    ts.forEachChild(node, visit)
+  }
+  visit(root)
+  return found
+}
+
+const scrollAreaModule = "@base-ui/react/scroll-area"
+const scrollAreaAlias = "ScrollAreaPrimitive"
+
+function importsScrollAreaPrimitive(file: ts.SourceFile): boolean {
+  return file.statements.filter(ts.isImportDeclaration).some(({ moduleSpecifier, importClause }) => {
+    const bindings = importClause?.namedBindings
+    return ts.isStringLiteral(moduleSpecifier) && moduleSpecifier.text === scrollAreaModule &&
+      importClause?.phaseModifier === undefined && bindings !== undefined && ts.isNamedImports(bindings) &&
+      bindings.elements.some(({ propertyName, name, isTypeOnly }) => !isTypeOnly && propertyName?.text === "ScrollArea" && name.text === scrollAreaAlias)
+  })
+}
+
+// The one deliberate difference from the prototype shell (issue 83): the plain div inside the shell ScrollArea is
+// the Base UI Content part with minWidth auto, so the scroll thumb follows late content growth.
+function withScrollAreaContent(prototypeText: string): string {
+  const file = ts.createSourceFile("src/App.tsx", prototypeText, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
+  const scrollArea = exactlyOne(
+    collect(functionBody(file, "AppShell"), (node): node is ts.JsxElement =>
+      ts.isJsxElement(node) && node.openingElement.tagName.getText(file) === "ScrollArea"
+    ),
+    "the prototype AppShell ScrollArea"
+  )
+  const wrapper = exactlyOne(
+    scrollArea.children.filter((node): node is ts.JsxElement | ts.JsxSelfClosingElement =>
+      (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      (ts.isJsxElement(node) ? node.openingElement : node).tagName.getText(file) === "div"
+    ),
+    "the prototype AppShell ScrollArea inner div"
+  )
+  if (!ts.isJsxElement(wrapper)) throw new Error("the prototype AppShell ScrollArea inner div has no children")
+  const { openingElement, closingElement } = wrapper
+  const tag = `${scrollAreaAlias}.Content`
+  const edits = [
+    { start: closingElement.tagName.getStart(file), end: closingElement.tagName.getEnd(), text: tag },
+    { start: openingElement.attributes.getEnd(), end: openingElement.attributes.getEnd(), text: ' style={{ minWidth: "auto" }}' },
+    { start: openingElement.tagName.getStart(file), end: openingElement.tagName.getEnd(), text: tag },
+  ]
+  return edits.reduce((text, { start, end, text: replacement }) => text.slice(0, start) + replacement + text.slice(end), prototypeText)
+}
+
+export type SourceEdit = (source: "app" | "prototype", path: string, text: string) => string
+
+export async function compareShell(edit?: SourceEdit): Promise<void> {
   const printer = ts.createPrinter({ removeComments: true })
   function registryImports(file: ts.SourceFile, excluded: string[]): string[] {
     return file.statements.filter(ts.isImportDeclaration).flatMap((node) => {
@@ -87,8 +145,10 @@ async function compareShell(): Promise<void> {
     { path: "src/App.tsx", names: ["AppShell"], omitted: [] },
     { path: "src/components/app-sidebar.tsx", names: ["AppSidebar", "AppSidebarFooter"], omitted: ["@/components/ui/toast"] },
   ]) {
-    const prototypeText = await readFile(new URL(path, prototypeFolder), "utf8")
-    const appText = await readFile(new URL(path, webFolder), "utf8")
+    const prototypeSource = await readFile(new URL(path, prototypeFolder), "utf8")
+    const appSource = await readFile(new URL(path, webFolder), "utf8")
+    const prototypeText = edit === undefined ? prototypeSource : edit("prototype", path, prototypeSource)
+    const appText = edit === undefined ? appSource : edit("app", path, appSource)
     // Account for product routing data, the header search placed by the shell, the callback syntax and the sidebar's notification control.
     const reference = prototypeText
       .replace(" onHelp={() => setHelpOpen(true)}", " onHelp={() => { setHelpOpen(true) }}")
@@ -98,10 +158,11 @@ async function compareShell(): Promise<void> {
       .replace(/\n      <Button\n        variant="outline"[\s\S]+?\n      <\/Button>/, "")
       .replace("\n    </SidebarFooter>", "\n      <EnableNotifications />\n    </SidebarFooter>")
       .replace(/^/, path === "src/App.tsx" ? `${headerSearch.imports}\n` : "")
-    const referenceFile = ts.createSourceFile(path, reference, ts.ScriptTarget.Latest)
+    const referenceFile = ts.createSourceFile(path, path === "src/App.tsx" ? withScrollAreaContent(reference) : reference, ts.ScriptTarget.Latest)
     const appFile = ts.createSourceFile(path, appText, ts.ScriptTarget.Latest)
     const appRegistryImports = registryImports(appFile, [])
     if (path === "src/App.tsx") {
+      expect(importsScrollAreaPrimitive(appFile), `${path} imports ScrollArea as ${scrollAreaAlias} from ${scrollAreaModule}`).toBe(true)
       expect(screenSelection(appFile, printer), `${path} screen selection`).toEqual(screenSelection(referenceFile, printer))
       const providersPath = "src/components/app-providers.tsx"
       const providersText = await readFile(new URL(providersPath, webFolder), "utf8")

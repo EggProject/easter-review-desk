@@ -1,3 +1,4 @@
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,10 @@ function DecisionDetails({ decision, round }: Detail) {
 
   return (
     <ScrollArea className="min-h-0">
-      <div className="flex flex-col gap-3 px-4">
+      <ScrollAreaPrimitive.Content
+        className="flex flex-col gap-3 px-4"
+        style={{ minWidth: "auto" }}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{outcomeLabel(decision.outcome)}</Badge>
           <span>{decision.optionLabel}</span>
@@ -36,7 +40,7 @@ function DecisionDetails({ decision, round }: Detail) {
           <p>{round.question}</p>
         </div>
         {shot && <ArchivedThumbnail shot={shot} />}
-      </div>
+      </ScrollAreaPrimitive.Content>
     </ScrollArea>
   )
 }

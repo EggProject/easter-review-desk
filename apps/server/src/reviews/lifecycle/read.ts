@@ -3,6 +3,7 @@ import { Comment, Outcome, Round } from "@easter-review-desk-mcp/contract/domain
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { commentId } from "./comment.ts"
+import { decisionOptionLabel } from "./decide.ts"
 import { readItem } from "./item.ts"
 
 const decodeRounds = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
@@ -34,7 +35,9 @@ export const readLifecycle = Effect.fnUntraced(function* (reviewId: string) {
         session_id AS sessionId, outcome, option_id AS optionId, option_label AS optionLabel, note, at
       FROM review_decision WHERE review_id = ${reviewId} ORDER BY CAST(substr(id, 3) AS INTEGER)
     `).map(({ optionId, ...decision }): Decision => ({
-      ...decision, ...(optionId === null ? {} : { optionId }),
+      ...decision,
+      optionLabel: decisionOptionLabel(decision.outcome, optionId, decision.optionLabel),
+      ...(optionId === null ? {} : { optionId }),
     }))
     const comments = decodeComments(yield* sql`
       SELECT n, author, text, at FROM review_comment WHERE review_id = ${reviewId} ORDER BY n

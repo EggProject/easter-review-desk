@@ -411,8 +411,8 @@ async function scrollStickyContainer(page: Page, amount: number): Promise<number
   }, amount)
 }
 
-async function scrollStickyContainerBy(page: Page, delta: number): Promise<void> {
-  await page.evaluate((step) => {
+async function scrollStickyContainerBy(page: Page, delta: number): Promise<number> {
+  return page.evaluate((step) => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
     let node: Element | null = viewer
     while (node !== null && node !== document.documentElement) {
@@ -420,7 +420,7 @@ async function scrollStickyContainerBy(page: Page, delta: number): Promise<void>
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           node.scrollTop += step
-          return
+          return node.scrollTop
         }
       }
       node = node.parentElement
@@ -708,6 +708,17 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   const warningBox = await boxOf(warning)
   const imageBox = await boxOf(sideImage(page, "a"))
   expect(warningBox.y + warningBox.height).toBeLessThanOrEqual(imageBox.y + 1)
+  for (const width of [1440, 700]) {
+    await page.setViewportSize({ width, height: 900 })
+    await nextFrame(page)
+    const pairRow = await boxOf(page.getByTestId("image-side-by-side"))
+    const fitted = Math.min(golden.warning.width, (pairRow.width - 16) / 2)
+    if (width === 700) expect(fitted).toBeLessThan(golden.warning.width)
+    for (const side of ["a", "b"] as const) {
+      expect((await boxOf(sideImage(page, side))).width, "fitted width of side " + side).toBe(fitted)
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   expect(await sourceOf(sideImage(page, "a"))).toBe(golden.scenes.warning.sources[0])
   expect(await sourceOf(sideImage(page, "b"))).toBe(golden.scenes.warning.sources[1])
   await chooseWidth(page, 1440)
@@ -735,13 +746,13 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   expect(await naturalWidthOf(sideImage(page, "a"))).toBe(390)
   expect(await naturalWidthOf(sideImage(page, "b"))).toBe(400)
   expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 390)).toBeLessThan(0.5)
-  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 400)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 390)).toBeLessThan(0.5)
   await chooseSize(page, "100%")
   expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 390)).toBeLessThan(0.5)
-  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 400)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 390)).toBeLessThan(0.5)
   await chooseSize(page, "200%")
   expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 780)).toBeLessThan(0.5)
-  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 800)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 780)).toBeLessThan(0.5)
   for (const view of ["Húzó", "Áttűnés", "Különbség"] as const) {
     await chooseView(page, view)
     await waitForImageDecoded(page)
@@ -1709,6 +1720,65 @@ test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side
   expect(panelBox.y).toBeGreaterThanOrEqual(imagesBottom - 1)
 })
 
+test("opens and closes the colour draft of the jeloles-szin scene with the prototype scroll geometry", async ({
+  page,
+}) => {
+  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await waitForImageDecoded(page)
+  await drawToggle(page).click()
+  const after = sideImage(page, "b")
+  await after.evaluate((element) => {
+    element.scrollIntoView({ block: "center" })
+  })
+  await nextFrame(page)
+  const read = () =>
+    page.evaluate(() => {
+      const image = document.querySelector<HTMLElement>('[data-testid="image-shot"][data-side="b"]')
+      if (image === null) throw new Error("missing the Utána picture")
+      let view = image.closest<HTMLElement>("[data-slot=scroll-area-viewport]")
+      while (view !== null && view.scrollHeight <= view.clientHeight) {
+        view = view.parentElement?.closest<HTMLElement>("[data-slot=scroll-area-viewport]") ?? null
+      }
+      if (view === null) throw new Error("missing the scrolled view")
+      const card = document.querySelector<HTMLElement>('[data-testid="image-draft-card"]')
+      const frame = document.querySelector<HTMLElement>("[data-mark-draft]")
+      return {
+        scrollTop: view.scrollTop,
+        scrollHeight: view.scrollHeight,
+        viewTop: view.getBoundingClientRect().top,
+        imageTop: image.getBoundingClientRect().top,
+        card: card === null ? null : card.getBoundingClientRect(),
+        frameTop: frame === null ? null : frame.getBoundingClientRect().top,
+      }
+    })
+  const before = await read()
+  expect(before.scrollTop, "the centred picture scrolls the view").toBeGreaterThan(0)
+  const box = await boxOf(after)
+  await page.mouse.move(box.x + 0.1 * box.width, box.y + 0.5 * box.height)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 0.62 * box.width, box.y + 0.58 * box.height, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByTestId("image-draft-card")).toBeVisible()
+  await page.getByRole("button", { name: "Zöld", exact: true }).click()
+  await noteField(page).fill("Az ár és a gomb között kevés a hely.")
+  await nextFrame(page)
+  const open = await read()
+  if (open.card === null || open.frameTop === null) throw new Error("missing the open draft")
+  const room = open.card.height + 16
+  expect(Math.abs(open.scrollHeight - before.scrollHeight - room), "the form takes its room in the scrolled view").toBeLessThanOrEqual(1)
+  expect(Math.abs(open.scrollTop - before.scrollTop - room), "the view scrolls by the room of the form").toBeLessThanOrEqual(1)
+  expect(Math.abs(open.imageTop - before.imageTop), "the picture stays still on open").toBeLessThan(1)
+  expect(Math.abs(open.card.top - open.viewTop), "the form stands at the top of the view").toBeLessThan(1)
+  expect(open.frameTop, "the frame stays under the form").toBeGreaterThanOrEqual(open.card.bottom + 16)
+  await page.getByRole("button", { name: "Mégse", exact: true }).click()
+  await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+  await nextFrame(page)
+  const close = await read()
+  expect(close.scrollHeight, "the room of the form goes on close").toBe(before.scrollHeight)
+  expect(close.scrollTop, "the view scrolls back on close").toBe(before.scrollTop)
+  expect(Math.abs(close.imageTop - before.imageTop), "the picture stays still on close").toBeLessThan(1)
+})
+
 test("keeps the mark form at the visible top and moves the picture only for a covered frame", async ({
   page,
 }) => {
@@ -1740,9 +1810,10 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       )
       await expect(page.getByTestId("image-draft-card")).toBeVisible()
       const metrics = await stickyMetrics(page)
+      const toolbar = await boxOf(page.getByTestId("image-toolbar"))
       expect(
-        Math.abs(metrics.cardTop - metrics.viewTop),
-        scenario.name + " sticky top at scroll " + String(scroll)
+        Math.abs(metrics.cardTop - Math.max(metrics.viewTop, toolbar.y + toolbar.height + 16)),
+        scenario.name + " sticky top or right under the toolbar at scroll " + String(scroll)
       ).toBeLessThan(1.5)
       expect(Math.abs(metrics.imageTop - before), scenario.name + " picture still at scroll " + String(scroll)).toBeLessThan(1.5)
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
@@ -1751,15 +1822,28 @@ test("keeps the mark form at the visible top and moves the picture only for a co
     }
 
     if (scenario.name === "wide") {
-      const spacerImage = sideImage(page, "a")
+      const picture = sideImage(page, "a")
+      const scrollHeight = () =>
+        page.evaluate(() => {
+          const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
+          let node: Element | null = viewer
+          while (node !== null && node !== document.documentElement) {
+            if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+              const overflow = getComputedStyle(node).overflowY
+              if (overflow === "auto" || overflow === "scroll") return node.scrollHeight
+            }
+            node = node.parentElement
+          }
+          throw new Error("missing vertical scroller")
+        })
       await scrollStickyContainer(page, 0)
       await nextFrame(page)
-      const baseTop = (await boxOf(spacerImage)).y
-      let previousTop = baseTop
+      const baseTop = (await boxOf(picture)).y
+      const baseHeight = await scrollHeight()
       for (const offset of [12, 8, 4]) {
         await clickControl(drawToggle(page))
         await scrollStickyContainer(page, 0)
-        const currentBox = await boxOf(spacerImage)
+        const currentBox = await boxOf(picture)
         const frameTop = currentBox.y + offset
         await dragScreen(
           page,
@@ -1771,35 +1855,25 @@ test("keeps the mark form at the visible top and moves the picture only for a co
         await expect(page.getByTestId("image-draft-card")).toBeVisible()
         const metrics = await stickyMetrics(page)
         if (metrics.frameTop === null || metrics.formBottom === null) {
-          throw new Error("missing spacer frame metrics")
+          throw new Error("missing covered frame metrics")
         }
-        expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide spacer sticky top at offset " + String(offset)).toBeLessThan(1.5)
-        expect(metrics.frameTop, "wide spacer frame under form at offset " + String(offset)).toBeGreaterThanOrEqual(metrics.formBottom + 15)
-        expect(metrics.frameTop, "wide spacer frame just under form at offset " + String(offset)).toBeLessThanOrEqual(metrics.formBottom + 17)
-        const duringSpacer = (await boxOf(spacerImage)).y
-        expect(duringSpacer, "wide spacer picture moves down at offset " + String(offset)).toBeGreaterThan(previousTop + 2)
+        expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide covered sticky top at offset " + String(offset)).toBeLessThan(1.5)
+        expect(metrics.frameTop, "wide covered frame under form at offset " + String(offset)).toBeGreaterThanOrEqual(metrics.formBottom + 15)
+        expect(metrics.frameTop, "wide covered frame just under form at offset " + String(offset)).toBeLessThanOrEqual(metrics.formBottom + 17)
+        expect((await boxOf(picture)).y, "wide covered picture moves down at offset " + String(offset)).toBeGreaterThan(baseTop + 2)
         await page.getByRole("button", { name: "Mégse", exact: true }).click()
         await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
-        const afterClose = (await boxOf(spacerImage)).y
+        await nextFrame(page)
         expect(
-          Math.abs(afterClose - duringSpacer),
-          "wide spacer covered picture stays still on close at offset " + String(offset)
+          Math.abs((await boxOf(picture)).y - baseTop),
+          "wide covered picture returns to its place on close at offset " + String(offset)
         ).toBeLessThan(1.5)
-        previousTop = afterClose
+        expect(await scrollHeight(), "wide form room goes on close at offset " + String(offset)).toBe(baseHeight)
       }
-
-      await scrollStickyContainer(page, 300)
-      await nextFrame(page)
-      await scrollStickyContainer(page, 0)
-      await nextFrame(page)
-      expect(
-        Math.abs((await boxOf(spacerImage)).y - baseTop),
-        "wide spacer consumed after scrolling through offset"
-      ).toBeLessThan(1.5)
 
       await clickControl(drawToggle(page))
       await scrollStickyContainer(page, 0)
-      const smallScrollBox = await boxOf(spacerImage)
+      const smallScrollBox = await boxOf(picture)
       await dragScreen(
         page,
         smallScrollBox.x + smallScrollBox.width * 0.1,
@@ -1809,12 +1883,12 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       )
       await expect(page.getByTestId("image-draft-card")).toBeVisible()
       await noteField(page).fill("Kis görgetések közbeni jegyzet.")
-      let previousScrollImageTop = (await boxOf(spacerImage)).y
+      let previousScrollImageTop = (await boxOf(picture)).y
       for (let step = 0; step < 4; step += 1) {
         await scrollStickyContainerBy(page, 15)
         await nextFrame(page)
         await nextFrame(page)
-        const nextImageTop = (await boxOf(spacerImage)).y
+        const nextImageTop = (await boxOf(picture)).y
         expect(
           nextImageTop,
           "wide covered draft advances on small scroll step " + String(step)
@@ -1832,18 +1906,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
 
       await scrollStickyContainer(page, 0)
       await nextFrame(page)
-      await clickControl(drawToggle(page))
-      const bottomTestBox = await boxOf(spacerImage)
-      await dragScreen(
-        page,
-        bottomTestBox.x + bottomTestBox.width * 0.1,
-        bottomTestBox.y + 12,
-        bottomTestBox.x + bottomTestBox.width * 0.5,
-        bottomTestBox.y + 82
-      )
-      await expect(page.getByTestId("image-draft-card")).toBeVisible()
-      await page.getByRole("button", { name: "Mégse", exact: true }).click()
-      await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+      expect(await scrollHeight(), "no room stays after scrolling a covered draft").toBe(baseHeight)
       await scrollStickyContainerToBottom(page)
       await nextFrame(page)
       await nextFrame(page)
@@ -1852,14 +1915,14 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       await scrollStickyContainer(page, 0)
       await nextFrame(page)
       expect(
-        Math.abs((await boxOf(spacerImage)).y - baseTop),
-        "wide spacer consumed after single bottom scroll"
+        Math.abs((await boxOf(picture)).y - baseTop),
+        "wide picture back at its place after a bottom scroll"
       ).toBeLessThan(1.5)
 
       for (const action of ["width", "view", "size"] as const) {
         await clickControl(drawToggle(page))
         await scrollStickyContainer(page, 0)
-        const currentBox = await boxOf(spacerImage)
+        const currentBox = await boxOf(picture)
         await dragScreen(
           page,
           currentBox.x + currentBox.width * 0.1,
@@ -1870,7 +1933,6 @@ test("keeps the mark form at the visible top and moves the picture only for a co
         await expect(page.getByTestId("image-draft-card")).toBeVisible()
         await page.getByRole("button", { name: "Mégse", exact: true }).click()
         await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
-        expect((await boxOf(spacerImage)).y).toBeGreaterThan(baseTop + 5)
 
         if (action === "width") {
           await chooseWidth(page, 768)
@@ -1886,10 +1948,13 @@ test("keeps the mark form at the visible top and moves the picture only for a co
           await chooseSize(page, "100%")
           await chooseSize(page, "Illesztés")
         }
+        await scrollStickyContainer(page, 0)
+        await nextFrame(page)
         expect(
-          Math.abs((await boxOf(spacerImage)).y - baseTop),
-          "wide spacer cleared when switching " + action
+          Math.abs((await boxOf(picture)).y - baseTop),
+          "wide picture at its place after a covered draft and switching " + action
         ).toBeLessThan(1.5)
+        expect(await scrollHeight(), "wide scroll height after switching " + action).toBe(baseHeight)
       }
     }
 
@@ -1922,12 +1987,15 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(metrics.frameTop, scenario.name + " side " + side + " frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 15)
       expect(metrics.frameTop, scenario.name + " side " + side + " frame just under form").toBeLessThanOrEqual(metrics.formBottom + 17)
       expect(coveredImageTop, scenario.name + " side " + side + " picture moves down").toBeGreaterThan(before + 5)
+      const room = metrics.formBottom - metrics.cardTop + 16
+      const openScroll = await scrollStickyContainerBy(page, 0)
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
       await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
+      await nextFrame(page)
       const afterClose = (await boxOf(coveredImage)).y
       expect(
-        Math.abs(afterClose - coveredImageTop),
-        scenario.name + " side " + side + " covered picture stays still on close"
+        Math.abs(afterClose - (coveredImageTop - Math.max(0, room - openScroll))),
+        scenario.name + " side " + side + " covered picture stays still on close as far as the scroll gives back the form's room"
       ).toBeLessThan(1.5)
     }
 

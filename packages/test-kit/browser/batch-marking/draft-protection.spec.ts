@@ -109,6 +109,8 @@ test("keeps an appended space available when extending a saved whole-picture not
   const extended = `${noteText} ${suffix}`
   await expect(ui.whole).toHaveValue(extended)
   await save.click()
-  await expect(ui.detail).toBeFocused()
+  await expect(save).toBeDisabled()
+  await expect(ui.ok).toBeEnabled()
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
   expect((await batch.read()).frames.find((frame) => frame.id === firstId)?.note).toBe(extended)
 })

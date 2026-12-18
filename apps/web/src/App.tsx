@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppHeader } from "@/components/app-header"
 import { AppProviders } from "@/components/app-providers"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -49,7 +50,7 @@ function AppShell() {
       <SidebarInset className="h-dvh min-w-0">
         <ScrollArea className="h-full">
           {/* Relative positioning keeps visually hidden text within the scrollable content. */}
-          <div className="relative flex min-h-full flex-col">
+          <ScrollAreaPrimitive.Content className="relative flex min-h-full flex-col" style={{ minWidth: "auto" }}>
             <AppHeader>
               <Button variant="outline" className="ml-auto" onClick={() => { setSearchOpen(true) }}>
                 Keresés{" "}
@@ -59,7 +60,7 @@ function AppShell() {
               </Button>
             </AppHeader>
             {screen}
-          </div>
+          </ScrollAreaPrimitive.Content>
         </ScrollArea>
       </SidebarInset>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />

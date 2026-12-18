@@ -1,10 +1,14 @@
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import type { Outcome } from "@easter-review-desk-mcp/contract/domain/review"
 import type { DecisionRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { allocateDecisionId } from "./decision-id.ts"
 import { LifecycleRefusal } from "./errors.ts"
 import { readItem } from "./item.ts"
+
+export const decisionOptionLabel = (outcome: Outcome, optionId: string | null | undefined, label: string): string =>
+  outcome === "rejected" && optionId == null && label === "" ? "Egyik sem" : label
 
 export const decide = Effect.fnUntraced(function* (reviewId: string, { outcome, optionId, note }: DecisionRequest) {
   const sql = yield* SqlClient.SqlClient
@@ -21,7 +25,7 @@ export const decide = Effect.fnUntraced(function* (reviewId: string, { outcome, 
 
     const id = yield* allocateDecisionId()
     const at = DateTime.formatIso(yield* DateTime.now)
-    const optionLabel = choice?.label ?? ""
+    const optionLabel = decisionOptionLabel(outcome, optionId, choice?.label ?? "")
     const [currentRound] = yield* sql`
       UPDATE review_round SET outcome = ${outcome}, note = ${note}
       WHERE review_id = ${reviewId} AND n = (SELECT MAX(n) FROM review_round WHERE review_id = ${reviewId})

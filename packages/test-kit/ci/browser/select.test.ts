@@ -27,6 +27,7 @@ function plan(paths: readonly string[]) {
 }
 
 const cases = [
+  { path: `${suiteRoot}/prototype-parity/scene-manifest.spec.ts`, expected: ["prototype-parity"] },
   { path: `${suiteRoot}/prototype-parity/shell-navigation/queue.spec.ts`, expected: ["prototype-parity"] },
   { path: "docs/evidence/issue-83/shell-navigation/result/varakozok.png", expected: [] },
   { path: "docs/artifact/site/proto/index.html", expected: ["prototype-parity"] },
@@ -50,7 +51,7 @@ const cases = [
   { path: "packages/test-kit/goldens/image-pair/prototype.json", expected: ["image-pair"] },
   { path: "apps/server/test/reviews/intake/serve.ts", expected: ["decision-panel", "intake-observation"] },
   { path: "docs/prototype/src/lib/sample-html.ts", expected: [
-    "chrome-driver", "ci-browser-smoke", "html-capture-errors", "html-mark-capture", "html-variants",
+    "chrome-driver", "ci-browser-smoke", "html-capture-errors", "html-mark-capture", "html-variants", "prototype-parity",
   ] },
   { path: "docs/prototype/src/components/app-sidebar.tsx", expected: ["app-shell"] },
   { path: "apps/web/components.json", expected: ["app-shell"] },
@@ -63,7 +64,7 @@ const cases = [
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
     "chrome-driver", "ci-browser-smoke", "extension-capture", "html-anchor", "html-capture-errors",
-    "html-mark-capture", "live-page-marks", "live-page-submit",
+    "html-mark-capture", "live-page-marks", "live-page-submit", "prototype-parity",
   ] },
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
     "app-shell", "batch-editor", "batch-results", "chrome-app-launch", "html-variants", "html-viewer", "image-pair",
@@ -83,14 +84,14 @@ const cases = [
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "docs/extension/product/entrypoints/background.ts", expected: [
     "assembled-mcp", "chrome-app-launch", "desk-open", "extension-capture", "html-capture-errors", "html-mark-capture",
-    "live-page-marks", "live-page-submit", "review-send", "server-restart", "window-open",
+    "live-page-marks", "live-page-submit", "prototype-parity", "review-send", "server-restart", "window-open",
   ] },
   { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement"] },
   { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
   { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["assembled-mcp", "desk-open", "review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
-    "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture",
+    "batch-storage", "decision-history", "desk-open", "html-capture-errors", "html-mark-capture", "html-variants",
     "live-state", "prototype-parity", "query-observation", "redirect-confirmation", "review-changes", "review-send", "server-mark-reload",
     "sse-reconnect", "text-diff", "window-open",
   ] },
@@ -116,12 +117,12 @@ const cases = [
   { path: `${suiteRoot}/html-viewer/fixture-source.ts`, expected: ["frame-messages", "html-variants", "html-viewer"] },
   { path: `${suiteRoot}/html-viewer/serve.ts`, expected: ["html-variants", "html-viewer"] },
   { path: `${suiteRoot}/html-viewer/project.ts`, expected: [
-    "frame-messages", "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer",
+    "frame-messages", "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "prototype-parity",
   ] },
   { path: `${suiteRoot}/html-viewer/assets.ts`, expected: [
-    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "prototype-parity",
   ] },
-  { path: `${suiteRoot}/html-mark-capture/fixture-app.ts`, expected: ["html-capture-errors", "html-mark-capture"] },
+  { path: `${suiteRoot}/html-mark-capture/fixture-app.ts`, expected: ["html-capture-errors", "html-mark-capture", "html-variants", "prototype-parity"] },
   { path: "apps/web/src/components/theme-provider.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
     "chrome-app-launch", "command-palette", "decision-history", "decision-panel", "desk-open", "frame-messages",
@@ -132,16 +133,16 @@ const cases = [
   ] },
   { path: "apps/web/src/components/app-providers.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "batch-marking", "batch-results", "chrome-app-launch", "command-palette",
-    "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture", "inbox",
+    "decision-history", "decision-panel", "desk-open", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
     "live-page-submit", "prototype-parity", "redirect-confirmation", "review-changes", "review-send",
     "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "text-diff",
     "window-open",
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "chrome-app-launch", "desk-open", "frame-messages",
-    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "inbox", "live-page-submit",
-    "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload", "server-restart",
-    "session-announcement", "text-diff", "window-open",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-variants", "inbox",
+    "live-page-submit", "prototype-parity", "redirect-confirmation", "review-send", "server-mark-reload",
+    "server-restart", "session-announcement", "text-diff", "window-open",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },

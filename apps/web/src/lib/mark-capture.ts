@@ -2,25 +2,33 @@ import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import { CaptureError } from "./capture-errors/reason"
 
+type Box = { left: number; top: number; width: number; height: number }
+
+function contentBox(element: Element): Box {
+  const rect = element.getBoundingClientRect()
+  return {
+    left: rect.left + element.clientLeft,
+    top: rect.top + element.clientTop,
+    width: element.clientWidth,
+    height: element.clientHeight,
+  }
+}
+
 export function measureCapture(frame: HTMLIFrameElement) {
-  const box = frame.getBoundingClientRect()
+  const box = contentBox(frame)
   const viewportWidth = window.innerWidth
   let left = Math.max(0, box.left)
   let top = Math.max(0, box.top)
-  let right = Math.min(viewportWidth, box.right)
-  let bottom = Math.min(window.innerHeight, box.bottom)
+  let right = Math.min(viewportWidth, box.left + box.width)
+  let bottom = Math.min(window.innerHeight, box.top + box.height)
   for (let node = frame.parentElement; node; node = node.parentElement) {
     const style = getComputedStyle(node)
     if (style.overflowX === "visible" && style.overflowY === "visible") continue
-    const rect = node.getBoundingClientRect()
-    if (style.overflowX !== "visible") {
-      left = Math.max(left, rect.left + node.clientLeft)
-      right = Math.min(right, rect.left + node.clientLeft + node.clientWidth)
-    }
-    if (style.overflowY !== "visible") {
-      top = Math.max(top, rect.top + node.clientTop)
-      bottom = Math.min(bottom, rect.top + node.clientTop + node.clientHeight)
-    }
+    const clip = contentBox(node)
+    left = Math.max(left, clip.left)
+    top = Math.max(top, clip.top)
+    right = Math.min(right, clip.left + clip.width)
+    bottom = Math.min(bottom, clip.top + clip.height)
   }
   return { box, viewportWidth, left, top, right, bottom }
 }

@@ -8,6 +8,10 @@ import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
 import { assignSubmission } from "@/lib/submission-view"
 
+const none = "none"
+const choicePrefix = "id:"
+const choiceValue = (target: string | undefined) => target === undefined ? none : choicePrefix + target
+
 function AssignmentSelect({
   label,
   choices,
@@ -17,16 +21,21 @@ function AssignmentSelect({
 }: {
   label: string
   choices: readonly string[]
-  value: string
-  onChange: (value: string) => void
+  value: string | undefined
+  onChange: (value: string | undefined) => void
   disabled: boolean
 }) {
   const id = useId()
-  const items = [{ value: "", label: "Nincs megadva" }, ...choices.map((choice) => ({ value: choice, label: choice }))]
+  const items = [{ value: none, label: "Nincs megadva" }, ...choices.map((choice) => ({ value: choiceValue(choice), label: choice }))]
   return (
     <Field data-disabled={disabled || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select items={items} value={value} onValueChange={(next) => { onChange(next ?? "") }} disabled={disabled}>
+      <Select
+        items={items}
+        value={choiceValue(value)}
+        onValueChange={(next) => { if (next) onChange(next === none ? undefined : next.slice(choicePrefix.length)) }}
+        disabled={disabled}
+      >
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
@@ -53,20 +62,20 @@ export function AssignDialog({
 }) {
   const { state } = useDesk()
   const [open, setOpen] = useState(true)
-  const [session, setSession] = useState("")
-  const [issue, setIssue] = useState("")
+  const [session, setSession] = useState<string>()
+  const [issue, setIssue] = useState<string>()
   const [sending, setSending] = useState(false)
   const inFlight = useRef(false)
   const saved = useRef(false)
 
   async function save() {
-    if (inFlight.current || (!session && !issue)) return
+    if (inFlight.current || (session === undefined && issue === undefined)) return
     inFlight.current = true
     setSending(true)
     try {
       const { sessionId, issueKey } = await assignSubmission(submission.id, {
-        sessionId: session || undefined,
-        issueKey: issue || undefined,
+        sessionId: session,
+        issueKey: issue,
       })
       saved.current = true
       setOpen(false)
@@ -110,7 +119,7 @@ export function AssignDialog({
         </FieldGroup>
         <DialogFooter>
           <Button variant="outline" disabled={sending} onClick={() => { setOpen(false) }}>Mégse</Button>
-          <Button disabled={sending || (!session && !issue)} onClick={() => { void save() }}>Hozzárendelés</Button>
+          <Button disabled={sending || (session === undefined && issue === undefined)} onClick={() => { void save() }}>Hozzárendelés</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

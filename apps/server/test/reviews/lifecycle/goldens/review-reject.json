@@ -6,7 +6,7 @@
     "issueKey": "buttons",
     "sessionId": "review-session",
     "outcome": "rejected",
-    "optionLabel": "",
+    "optionLabel": "Egyik sem",
     "note": "Neither layout fits.",
     "at": "2026-01-03T00:00:00.000Z"
   },
@@ -29,7 +29,7 @@
         "issueKey": "buttons",
         "sessionId": "review-session",
         "outcome": "rejected",
-        "optionLabel": "",
+        "optionLabel": "Egyik sem",
         "note": "Neither layout fits.",
         "at": "2026-01-03T00:00:00.000Z"
       }

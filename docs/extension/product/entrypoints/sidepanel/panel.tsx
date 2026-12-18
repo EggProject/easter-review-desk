@@ -1,7 +1,8 @@
 import { Effect, Option } from "effect"
+import { SquareDashedMousePointer } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
 import { TargetSelect } from "./components/target-select"
 import { SubmitFeedback, type SubmitStatus } from "./components/submit-feedback"
@@ -226,12 +227,13 @@ export function LivePanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-slot="live-panel" data-tab-id={tab?.id}>
-      <header className="shrink-0 border-b border-border px-4 py-3" data-slot="panel-header">
+      <header className="flex shrink-0 flex-col gap-1 p-4" data-slot="panel-header">
         <h1 className="text-base font-semibold">Review Desk</h1>
-        {tab?.url !== undefined && <p className="truncate text-xs text-muted-foreground">{tab.url}</p>}
+        {tab?.url !== undefined && <p className="truncate text-sm text-muted-foreground">{tab.url}</p>}
       </header>
-      <div className="shrink-0 px-4 py-2">
+      <div className="shrink-0 px-4">
         <Toggle
+          className="min-w-[151px]"
           variant="outline"
           pressed={picking}
           disabled={!tab || tab.restricted}
@@ -239,34 +241,37 @@ export function LivePanel() {
             void changePicking(next)
           }}
         >
+          <SquareDashedMousePointer data-icon="inline-start" />
           Jelölés rajzolása
         </Toggle>
       </div>
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-2 px-4 pb-4">
+        <div className="flex flex-col gap-4 p-4">
           {marks.map((item, index) => (
             <article
               key={item.mark.id}
-              className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-card-foreground"
+              className="flex flex-col gap-3 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10"
               data-slot="mark"
               data-mark-id={item.mark.id}
               data-mark-kind={item.mark.kind}
             >
-              <h2 className="text-sm font-semibold">{index + 1}. jelölés</h2>
-              <div className="relative overflow-hidden rounded-md border border-border">
-                <img src={item.dataUrl} alt="A megjelölt oldal képe" className="block h-auto w-full" />
-                {item.mark.w > 0 && item.mark.h > 0 && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute border-2 border-mark-blue"
-                    style={{
-                      left: `${String(item.mark.x * 100)}%`,
-                      top: `${String(item.mark.y * 100)}%`,
-                      width: `${String(item.mark.w * 100)}%`,
-                      height: `${String(item.mark.h * 100)}%`,
-                    }}
-                  />
-                )}
+              <h2 className="text-sm leading-snug font-medium">{index + 1}. jelölés</h2>
+              <div className="flex justify-center overflow-hidden rounded-md border border-border" data-slot="mark-preview">
+                <div className="relative max-w-full">
+                  <img src={item.dataUrl} alt="A megjelölt oldal képe" className="block h-auto max-h-[158px] w-auto max-w-full" />
+                  {item.mark.w > 0 && item.mark.h > 0 && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute border-2 border-mark-blue"
+                      style={{
+                        left: `${String(item.mark.x * 100)}%`,
+                        top: `${String(item.mark.y * 100)}%`,
+                        width: `${String(item.mark.w * 100)}%`,
+                        height: `${String(item.mark.h * 100)}%`,
+                      }}
+                    />
+                  )}
+                </div>
               </div>
               <Field>
                 <FieldLabel htmlFor={`note-${item.mark.id}`}>Megjegyzés</FieldLabel>
@@ -281,31 +286,31 @@ export function LivePanel() {
             </article>
           ))}
           <Separator />
-          <section className="flex flex-col gap-3" data-slot="assignment">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-base font-semibold">Mihez tartozik?</h2>
-              <p className="text-sm text-muted-foreground">
+          <section className="flex flex-col gap-4" data-slot="assignment">
+            <FieldSet>
+              <FieldLegend>Mihez tartozik?</FieldLegend>
+              <FieldDescription>
                 Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.
-              </p>
-            </div>
-            <FieldGroup className="gap-3">
-              <TargetSelect
-                id="session-select"
-                label="Munkamenet"
-                choices={choices.sessions}
-                value={sessionId}
-                onChange={setSessionId}
-                disabled={sending}
-              />
-              <TargetSelect
-                id="issue-select"
-                label="Issue"
-                choices={choices.issues}
-                value={issueKey}
-                onChange={setIssueKey}
-                disabled={sending}
-              />
-            </FieldGroup>
+              </FieldDescription>
+              <FieldGroup className="gap-[19.75px]">
+                <TargetSelect
+                  id="session-select"
+                  label="Munkamenet"
+                  choices={choices.sessions}
+                  value={sessionId}
+                  onChange={setSessionId}
+                  disabled={sending}
+                />
+                <TargetSelect
+                  id="issue-select"
+                  label="Issue"
+                  choices={choices.issues}
+                  value={issueKey}
+                  onChange={setIssueKey}
+                  disabled={sending}
+                />
+              </FieldGroup>
+            </FieldSet>
             <SubmitFeedback choicesError={choicesError} status={status} />
             <Button
               className="w-full"

@@ -45,6 +45,17 @@ export function markersFor(
     .sort((a, b) => a.n - b.n)
 }
 
+// The browser keeps the pictures still when a form opens or closes above the view. It does not
+// while what stands above the form is on screen, and then the view scrolls by the room the form takes.
+export function formScrollShift(tops: {
+  aboveBottom: number
+  viewTop: number
+  formTop: number
+  belowTop: number
+}): number {
+  return tops.aboveBottom > tops.viewTop ? tops.belowTop - tops.formTop : 0
+}
+
 // How far the pictures slide down so that a frame drawn where the form now stands shows under it,
 // with the same gap the form keeps from the pictures.
 export function frameUncoverShift(tops: {
@@ -52,14 +63,4 @@ export function frameUncoverShift(tops: {
   formBottom: number
 }): number {
   return Math.max(0, tops.formBottom + 16 - tops.frameTop)
-}
-
-export function uncoverPlan(state: {
-  frameTop: number
-  formBottom: number
-  scrollTop: number
-}): { scrollDelta: number; spacer: number } {
-  const shift = frameUncoverShift(state)
-  const scrollDelta = Math.min(Math.max(0, state.scrollTop), shift)
-  return { scrollDelta, spacer: shift - scrollDelta }
 }

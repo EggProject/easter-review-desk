@@ -28,6 +28,15 @@ const sources = [
   new URL("../../prototype/media/picture-55.svg", import.meta.url),
   new URL("../../prototype/media/picture-56.svg", import.meta.url),
   new URL("../../prototype/media/picture-11.svg", import.meta.url),
+  new URL("../../prototype/media/picture-2.svg", import.meta.url),
+  new URL("../../prototype/media/picture-7.svg", import.meta.url),
+  new URL("../../prototype/media/picture-9.svg", import.meta.url),
+  new URL("../../prototype/media/picture-25.svg", import.meta.url),
+  new URL("../../prototype/media/picture-39.svg", import.meta.url),
+  new URL("../../prototype/media/picture-51.svg", import.meta.url),
+  new URL("../../prototype/media/picture-52.svg", import.meta.url),
+  new URL("../../prototype/media/picture-53.svg", import.meta.url),
+  new URL("../../prototype/media/picture-54.svg", import.meta.url),
 ]
 
 function raster(src: string) {
@@ -50,8 +59,12 @@ function checkoutImage(asset: UploadFile) {
 }
 
 export async function queueUploads(reviews: readonly Review[]) {
+  return deskUploads(reviews.filter((r) => r.status === "waiting-user"))
+}
+
+export async function deskUploads(reviews: readonly Review[]) {
   const uploads = await prototypeUploads()
-  return reviews.filter((r) => r.status === "waiting-user").map((review) => {
+  return reviews.map((review) => {
     const built = uploads.find((item) => item.prototypeId === review.id)
     const { meta, files } = built ?? extraUpload(review)
     return { review, meta, files: review.id === "r-checkout1" ? files.map(checkoutImage) : files }
@@ -87,7 +100,10 @@ function extraUpload(review: Review) {
     const html = { flavor, widths, states: [state(a.bundle, a.id, a.label), state(b.bundle, b.id, b.label)] as const }
     return { files, meta: { ...meta, html } }
   }
-  if (review.kind !== "variants") throw new Error(`Unexpected queue item ${review.id}`)
+  if ("sides" in review) {
+    return { files, meta: { ...meta, sides: review.sides.map(({ id, label, shots }) => ({ id, label, images: shots.map(image) })) } }
+  }
+  if (review.kind !== "variants") throw new Error(`Unexpected sample item ${review.id}`)
   return { files, meta: review.current ? { ...meta, current: image(review.current) } : meta }
 }
 
@@ -112,12 +128,16 @@ export async function seedQueue(
   url: string, uploads: Awaited<ReturnType<typeof queueUploads>>, submissions: readonly Submission[],
 ) {
   const ids = await seedReviews(url, uploads)
+  await seedSubmissions(url, submissions)
+  await setClock(url, queue.clock)
+  return ids
+}
+
+export async function seedSubmissions(url: string, submissions: readonly Submission[]) {
   for (const { pageUrl, pageTitle, sentAt, marks, sessionId } of submissions) {
     if (sessionId) continue
     await submitSample(url, { pageUrl, pageTitle, marks: marks.map(({ picture, note }) => ({
       note, picture: { ...picture, src: "data:image/png;base64," + raster(picture.src).toString("base64") },
     })) }, sentAt)
   }
-  await setClock(url, queue.clock)
-  return ids
 }
