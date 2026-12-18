@@ -37,9 +37,9 @@ it.live("discovers the eight public tools, their schemas, Tasks and the English 
       const { contents: [resource] } = readSkill(body(await rpc("resources/read", { uri })))
       expect(resource.uri).toBe(uri)
       expect(resource.mimeType).toBe("text/markdown")
-      expect(Buffer.byteLength(resource.text)).toBe(5274)
+      expect(Buffer.byteLength(resource.text)).toBe(5286)
       expect(createHash("sha256").update(resource.text).digest("hex")).toBe(
-        "9cb52ccebb9e75424e1695428db11c82f7f289f6b7d4b4fb70c7564768cb8d55",
+        "4b35fe2b41c9769bf5b4a0445acbf8b3b06cfe7b8b148f92bdbfa7cc584d47f2",
       )
 
       const listed = readTools(body(await rpc("tools/list"))).tools
@@ -64,6 +64,6 @@ it.live("discovers the eight public tools, their schemas, Tasks and the English 
       expect(Object.fromEntries(listed.filter((tool) => tool.outputSchema !== undefined)
         .map(({ name, outputSchema }) => [name, outputSchema]))).toStrictEqual(Object.fromEntries(expectedOutputs))
       const description = listed.find(({ name }) => name === "review_send")?.description
-      expect(description).toMatch(/readable local file path.*2 MB \(2,000,000 bytes\).*one ZIP.*multiple files.*HTML mockups and prototypes always use a ZIP.*archive-relative paths/)
+      expect(description).toMatch(/readable local file path.*5 MB \(5,000,000 bytes\).*one ZIP.*multiple files.*HTML mockups and prototypes always use a ZIP.*archive-relative paths/)
     }))
   })))

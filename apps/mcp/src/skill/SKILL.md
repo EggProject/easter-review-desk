@@ -54,10 +54,10 @@ flowchart TD
 2. One review, one question. If you have two questions, send two reviews.
    After every review_send, write the returned url to the user. Nothing opens
    the app for them.
-3. Hand over the media as one upload. One file of at most 2 MB goes by its
-   path. More than one file, or a file over 2 MB, goes in one zip that you
-   make, and the call names each file by its path inside the zip. Give the
-   width each picture was taken at and the commit it shows.
+3. Send one non-HTML file of at most 5 MB (5,000,000 bytes) by its path.
+   For HTML, multiple files or a file over 5 MB, create one zip and name
+   each file by its path inside the zip. Give the width each picture was
+   taken at and the commit it shows.
 4. An HTML mockup or prototype always goes in a zip, with its entry file
    and everything that file loads. Do not send a link to a running server,
    and do not send a screenshot of a page the user has to click through.
@@ -85,9 +85,9 @@ flowchart TD
   refused. Read them before you propose again.
 - A side by side made by hand. Do not build an HTML page or a collage to
   compare two pictures. Send both and let the app compare them.
-- An upload refused. More than one file without a zip, or a name in the
-  call that is not in the zip, creates nothing. Fix the zip or the name and
-  send again.
+- An upload refused. Sending HTML, multiple files or a file over 5 MB
+  without a zip creates nothing. The same applies if a named file is
+  missing from the zip. Fix the zip or the name and send again.
 - Asking while a review waits. A followed review answers by itself. Do not
   ask the same thing in the chat, and do not call review_get in a loop.
 - A comment without a decision. The follow ends with the user's comment.

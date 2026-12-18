@@ -253,7 +253,7 @@ export interface Submission {
   pageUrl: string
   pageTitle: string
   sentAt: string
-  marks: { picture: MarkPicture; note: string }[]
+  marks: { picture: MarkPicture; note: string; color?: MarkColor }[]
   sessionId?: string
   issueKey?: string
 }

@@ -100,7 +100,7 @@ it("describes multipart uploads, binary media and the event stream", () => {
           properties: {
             src: {
               type: "string",
-              description: "For video, omit only for one raw file of at most 2,000,000 bytes to use its filename. When present, supply a non-blank exact filename, or the exact member path for a ZIP.",
+              description: "For video, omit only for one raw file of at most 5 MB (5,000,000 bytes) to use its filename. When present, supply a non-blank exact filename, or the exact member path for a ZIP.",
             },
           },
           required: ["sessionId", "title", "question", "kind", "issueKey", "page", "tags"],

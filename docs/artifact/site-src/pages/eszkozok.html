@@ -16,12 +16,12 @@
 </div>
 
 <h2>Hogyan ad át fájlt az agent</h2>
-<p>A szabály a tiéd: <span class="src decided">döntötted</span> zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mockup és a HTML prototípus mindig zipben érkezik. <span class="src asked">kérted</span></p>
+<p>A szabály a tiéd: <span class="src decided">döntötted</span> zipben megy minden feltöltés, amely 5 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mockup és a HTML prototípus mindig zipben érkezik. <span class="src asked">kérted</span></p>
 <div class="wide">
 <table>
   <tr><th>Mit küld az agent</th><th>Hogyan adja át</th></tr>
-  <tr><td>Egy kép, legfeljebb 2 MB</td><td>A fájl útvonalát.</td></tr>
-  <tr><td>Egy fájl 2 MB fölött, például egy képernyőfelvétel</td><td>Zipben.</td></tr>
+  <tr><td>Egy kép, legfeljebb 5 MB</td><td>A fájl útvonalát.</td></tr>
+  <tr><td>Egy fájl 5 MB fölött, például egy képernyőfelvétel</td><td>Zipben.</td></tr>
   <tr><td>Két vagy több fájl: képpár, több szélesség, változatok, sorozat</td><td>Egy zipben.</td></tr>
   <tr><td>HTML mockup vagy HTML prototípus</td><td>Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.</td></tr>
   <tr><td>Csak szöveg (két szövegváltozat)</td><td>A hívás mezőiben, fájl nélkül.</td></tr>
@@ -73,7 +73,7 @@
 <p>HTML tételen az oldal egy elemét vagy egy területét jelölöd meg, és a jelöléshez a bővítmény készít képet. A részletek a <a href="#jelolesek">Jelölések</a> és a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</p>
 <h3>Amit a hívás ellenőriz</h3>
 <ul>
-  <li><strong>Zip szabály.</strong> Több fájl vagy 2 MB fölötti fájl zip nélkül hibát ad.</li>
+  <li><strong>Zip szabály.</strong> HTML, több fájl vagy 5 MB fölötti fájl zip nélkül hibát ad.</li>
   <li><strong>Szélesség.</strong> Megméri a kép valós szélességét. Ha eltér a megadottól, figyelmeztet: „320-nak jelölve, 400 képpontnak mérve”. A tétel létrejön, de a figyelmeztetést te is látod a kép fölött.</li>
   <li><strong>Korábbi döntés.</strong> Ha ugyanarról az oldalról már döntöttél, a döntést visszaadja, hogy az agent ne kérdezze meg újra.</li>
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
@@ -141,7 +141,7 @@
 <p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>submissions_list</h2>
-<p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. <span class="src decided">döntötted</span> Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. <span class="src invented">mi találtuk ki</span> Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. <span class="src decided">döntötted</span> A mezők: <span class="src invented">mi találtuk ki</span></p>
+<p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. <span class="src decided">döntötted</span> Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. <span class="src invented">mi találtuk ki</span> Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. Ha a jelöléshez színt is mentettél, a color mező értéke red, blue, green, yellow vagy purple. Ha nincs mentett szín, a color mező kimarad. <span class="src decided">döntötted</span> A mezők: <span class="src invented">mi találtuk ki</span></p>
 
 <h2>submission_assign</h2>
 <p>Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel. <span class="src decided">döntötted</span> az agent utólag beállíthatja, mihez tartozik.</p>

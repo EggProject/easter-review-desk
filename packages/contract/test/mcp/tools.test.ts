@@ -96,7 +96,7 @@ it.effect.each([
 it.effect("publishes the upload and text quotation rules", () => Effect.sync(() => {
   const { description } = tools.review_send
   expect(SchemaAST.resolveDescription(tools.review_send.input.ast)).toBe(description)
-  expect(description).toEqual(expect.stringContaining("readable local file path for one file of at most 2 MB (2,000,000 bytes)"))
+  expect(description).toEqual(expect.stringContaining("readable local file path for one non-HTML file of at most 5 MB (5,000,000 bytes)"))
   expect(description).toEqual(expect.stringContaining("one ZIP for larger files or multiple files"))
   expect(description).toEqual(expect.stringContaining("HTML mockups and prototypes always use a ZIP"))
   expect(description).toEqual(expect.stringContaining("archive-relative paths in the call"))

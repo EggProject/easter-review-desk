@@ -19,11 +19,11 @@ function find<T extends { name: string }>(fixtures: ReadonlyArray<T>, name: stri
 it.effect("matches the recorded file transfers and missing archive member error", () => Effect.sync(() => {
   const { media } = records
   const sends = fixtures.cases.review_send
-  const local = roundTrip(tools.review_send.input, find(sends, "one local image of 2000000 bytes").request, "local image")
-  const singleZip = roundTrip(tools.review_send.input, find(sends, "one ZIP image of 2000001 bytes").request, "single ZIP")
+  const local = roundTrip(tools.review_send.input, find(sends, "one local image of 5000000 bytes").request, "local image")
+  const singleZip = roundTrip(tools.review_send.input, find(sends, "one ZIP image of 5000001 bytes").request, "single ZIP")
   const pairZip = find(sends, "ZIP with multi-file media only")
   expect(local).toHaveProperty("upload", roundTrip(LocalMediaPath, media.local.path, "recorded local path"))
-  expect(media.local.bytes).toBe(2000000)
+  expect(media.local.bytes).toBe(5000000)
   expect(singleZip).toStrictEqual({
     title: "Kategória menü mobilon",
     question: "Elfogadod ezt az elrendezést?",
@@ -33,7 +33,7 @@ it.effect("matches the recorded file transfers and missing archive member error"
   })
   if (singleZip.kind !== "single" || singleZip.sides === undefined) throw new Error("Missing single ZIP side")
   expect(singleZip.upload).toBe(roundTrip(Schema.String, media.singleZip.path, "recorded single ZIP path"))
-  expect(media.singleZip.entries.map(({ bytes }) => bytes)).toStrictEqual([2000001])
+  expect(media.singleZip.entries.map(({ bytes }) => bytes)).toStrictEqual([5000001])
   expect(singleZip.sides[0].shots).toStrictEqual(roundTrip(SingleSide.fields.shots, media.singleZip.entries.map(({ path, width }) =>
     ({ src: path, width, commit: "commit-menu" })), "recorded single ZIP shot"))
   const pair = roundTrip(tools.review_send.input, pairZip.request, "pair ZIP")

@@ -44,7 +44,7 @@ it.effect("matches raw and archive video names before the first insert and for c
     `
     const names = ["small-implicit.mp4", "small-explicit.mp4", "limit-implicit.mp4", "limit-explicit.mp4"]
     for (const [index, name] of names.entries()) {
-      const bytes = Buffer.alloc(index < 2 ? 31 : 2_000_000, index + 10)
+      const bytes = Buffer.alloc(index < 2 ? 31 : 5_000_000, index + 10)
       const meta = index % 2 === 0 ? video : { ...video, src: name }
       const { reviewId, round } = yield* upload(request, form(meta, [name, new Blob([bytes])]), name)
       expect(round).toBe(1)
@@ -57,7 +57,7 @@ it.effect("matches raw and archive video names before the first insert and for c
         FROM observed_intake WHERE review_id = ${reviewId} AND n = 1
       `).toStrictEqual([{ src: name, path: name }])
       if (index >= 2) continue
-      const correction = Buffer.alloc(index === 0 ? 32 : 2_000_001, index + 30)
+      const correction = Buffer.alloc(index === 0 ? 32 : 5_000_001, index + 30)
       const src = "recordings/revised.mp4"
       const archive = yield* zipFile(folder, [member("other.mp4", bytes), member(src, correction)])
       expect((yield* upload(request, form({ ...video, reviewId, src }, ["video.zip", archive]), src)).round).toBe(2)
@@ -110,7 +110,7 @@ it.effect("refuses invalid multipart video sources and preserves the entire deci
         if (missing !== undefined) expect(refusal.message).toContain(missing)
       }
       for (const body of [
-        form(meta, ["clip.mp4", new Blob([new Uint8Array(2_000_001)])]),
+        form(meta, ["clip.mp4", new Blob([new Uint8Array(5_000_001)])]),
         form(meta, raw, ["second.mp4", raw[1], "extra"]),
       ]) {
         const response = yield* send(body)

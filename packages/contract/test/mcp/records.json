@@ -185,14 +185,14 @@
   "media": {
     "local": {
       "path": "/tmp/menu.png",
-      "bytes": 2000000
+      "bytes": 5000000
     },
     "singleZip": {
       "path": "/tmp/menu.zip",
       "entries": [
         {
           "path": "menu/390.png",
-          "bytes": 2000001,
+          "bytes": 5000001,
           "width": 390
         }
       ]
@@ -290,6 +290,7 @@
         "marks": [
           {
             "note": "A kosár ikon.",
+            "color": "green",
             "picture": {
               "src": "/tmp/review-crops/sub-a.png"
             }
@@ -334,6 +335,7 @@
         "marks": [
           {
             "note": "A kosár ikon.",
+            "color": "green",
             "picture": {
               "src": "/tmp/review-crops/sub-a.png"
             }
@@ -395,6 +397,7 @@
       "marks": [
         {
           "note": "A kosár ikon.",
+          "color": "green",
           "picture": {
             "src": "/tmp/review-crops/sub-a.png"
           }
@@ -410,6 +413,7 @@
       "marks": [
         {
           "note": "A kosár ikon.",
+          "color": "green",
           "picture": {
             "src": "/tmp/review-crops/sub-a.png"
           }

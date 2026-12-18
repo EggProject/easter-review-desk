@@ -31,10 +31,10 @@ const refused = Effect.fnUntraced(function* (response: Response) {
   return Schema.decodeUnknownSync(UploadRefused)(result)
 })
 
-it.effect("accepts 2,000,000 raw bytes and refuses 2,000,001, multiple files and HTML without a ZIP", () =>
+it.effect.each([4_999_999, 5_000_000])("accepts %i raw bytes and refuses 5,000,001, multiple files and HTML without a ZIP", (size) =>
   inIntakeStore((folder) => Effect.gen(function* () {
     const request = yield* webIntake
-    const exact = new Uint8Array(2_000_000).fill(42)
+    const exact = new Uint8Array(size).fill(42)
     const { reviewId } = yield* upload(request, form(video, ["card.mp4", new Blob([exact])]), "raw byte limit")
     const stored = yield* readState(reviewId)
     expect(yield* readMedia(folder, stored.media.files, "card.mp4")).toMatchObject({ bytes: Buffer.from(exact), hash: hash(exact) })
@@ -42,12 +42,21 @@ it.effect("accepts 2,000,000 raw bytes and refuses 2,000,001, multiple files and
       { folder: "card", entry: "index.html", label: "Card" },
     ], widths: [390] } }
     const raw = new Blob(["bytes"])
+    const option = { id: "card", label: "Card", description: "Show card.", recommended: true }
+    const prototype = { ...html.html, flavor: "prototype" }
     const invalid = [
-      ["oversized raw file", form(video, ["card.mp4", new Blob([new Uint8Array(2_000_001)])])],
+      ["oversized raw file", form(video, ["card.mp4", new Blob([new Uint8Array(5_000_001)])])],
       ["two files under file", form(video, ["card.mp4", raw], ["extra.mp4", raw])],
       ["two distinct file fields", form(video, ["card.mp4", raw], ["extra.mp4", raw, "extra"])],
       ["raw HTML", form(html, ["index.html", new Blob(["<p>Card</p>"], { type: "text/html" })])],
       ["absent HTML ZIP", form(html)],
+      ["raw prototype", form({ ...html, html: prototype }, ["index.html", raw])],
+      ...[html.html, prototype].map((bundle) => [
+        bundle.flavor, form({ ...base, kind: "variants", options: [{ ...option, bundle }] }, ["index.html", raw]),
+      ] as const),
+      ...["single", "before-after", "spec-vs-result", "reference-vs-ours", "variants", "batch", "html", "text"].map((kind) => [
+        kind, form({ ...base, kind }, ["card.png", raw], ["extra.png", raw]),
+      ] as const),
     ] as const
     for (const [label, body] of invalid) {
       const error = yield* refused(yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body }))

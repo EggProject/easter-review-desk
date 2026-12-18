@@ -176,7 +176,7 @@ it.live("saves two text versions through stdio without an upload and lists the p
       await withSendWire(web.url, async (wire) => {
         const { tools: [tool] } = decodeTools(await listTools(wire))
         expect(tool.name).toBe("review_send")
-        expect(tool.description).toMatch(/readable local file path.*2 MB \(2,000,000 bytes\).*one ZIP.*multiple files.*HTML mockups and prototypes always use a ZIP.*archive-relative paths/)
+        expect(tool.description).toMatch(/readable local file path.*5 MB \(5,000,000 bytes\).*one ZIP.*multiple files.*HTML mockups and prototypes always use a ZIP.*archive-relative paths/)
         payload = await callSend(wire, text)
       })
       return decodeSend(payload).structuredContent
@@ -187,19 +187,42 @@ it.live("saves two text versions through stdio without an upload and lists the p
     expect(stored.media.files).toEqual([])
   })))
 
-it.live("uploads an unchanged two-megabyte single PNG from outside the project", () =>
+it.live.each([4_999_999, 5_000_000])("uploads an unchanged single PNG of %i bytes from outside the project", (size) =>
   inBatchStore((folder) => Effect.gen(function* () {
     const web = yield* openSendHttp
     const path = join(folder, "outside.png")
     const png = yield* picture(390, 85)
-    const bytes = Buffer.alloc(2_000_000)
+    const bytes = Buffer.alloc(size)
     png.copy(bytes)
     yield* Effect.promise(() => Bun.write(path, bytes))
-    const result = yield* send(web.url, folder, { ...sample("one local image of 2000000 bytes"), upload: path })
+    const result = yield* send(web.url, folder, { ...sample("one local image of 5000000 bytes"), upload: path })
     const state = yield* readState(result.id)
     expect(result.round).toBe(1)
     const saved = yield* readMedia(folder, state.media.files, "outside.png")
     expect(bytes.equals(saved.bytes)).toBe(true)
+  })))
+
+it.live("requires a ZIP for 5,000,001 bytes, HTML panes and HTML options without saving an item", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const web = yield* openEventHttp
+    const sql = yield* SqlClient.SqlClient
+    const large = join(folder, "outside.png")
+    const html = join(folder, "index.html")
+    yield* Effect.promise(() => Bun.write(large, Buffer.alloc(5_000_001)))
+    yield* Effect.promise(() => Bun.write(html, "<p>Card</p>"))
+    yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
+      for (const [name, path] of [
+        ["one local image of 5000000 bytes", large],
+        ["local video", large],
+        ["one HTML state", html],
+        ["two HTML states", html],
+        ["two HTML options sharing a selector", html],
+      ] as const) {
+        const result = await callSend(wire, { ...sample(name), upload: path })
+        expect(decodeError(result).content[0].text, name).toBe("The upload must be a ZIP.")
+      }
+    }))
+    expect(yield* sql`SELECT id FROM review_identity`).toEqual([])
   })))
 
 it.live("returns the failed local read and real ZIP rejection without creating an item", () =>

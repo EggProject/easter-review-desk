@@ -449,27 +449,28 @@
       "decisions": {"shape": "decisionRow[]", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
     },
     "listInput": {
-      "session_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
+      "session_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
     },
     "listProduct": {
-      "submissions": {"shape": "submission[]", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
+      "submissions": {"shape": "submission[]", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
     },
     "submission": {
-      "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
+      "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
       "pageUrl": {"shape": "string", "source": "docs/prototype/src/components/submissions/submission-card.tsx:66-69"},
       "pageTitle": {"shape": "string", "source": "docs/prototype/src/components/submissions/submission-card.tsx:66-69"},
-      "sentAt": {"shape": "timestamp", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
-      "marks": {"shape": "submissionMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
-      "sessionId?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
-      "issueKey?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
+      "sentAt": {"shape": "timestamp", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "marks": {"shape": "submissionMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "sessionId?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "issueKey?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
     },
     "submissionMark": {
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"},
-      "picture": {"shape": "submissionPicture", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
+      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "picture": {"shape": "submissionPicture", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
     },
     "submissionPicture": {
-      "src": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
+      "src": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
     },
     "assignInput": {
       "submission_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:149"},
@@ -503,7 +504,7 @@
     },
     "listResult": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "listProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:145"}
+      "structuredContent": {"shape": "listProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
     },
     "followResult": ["immediate","working","immediateWithdrawal"],
     "immediateWithdrawal": {
@@ -687,7 +688,7 @@
     "docs/artifact/site-src/pages/eszkozok.html:131": "Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna.",
     "docs/artifact/site-src/pages/eszkozok.html:134": "Az agent visszavonja a tételt egy mondatnyi indokkal.",
     "docs/artifact/site-src/pages/eszkozok.html:137": "Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont.",
-    "docs/artifact/site-src/pages/eszkozok.html:145": "Szűrő nélkül a nem hozzárendelteket, szűrővel egy munkamenet vagy egy issue beküldéseit. Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve.",
+    "docs/artifact/site-src/pages/eszkozok.html:144": "Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. Ha a jelöléshez színt is mentettél, a color mező értéke red, blue, green, yellow vagy purple. Ha nincs mentett szín, a color mező kimarad. A mezők:",
     "docs/artifact/site-src/pages/eszkozok.html:148": "Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel.",
     "docs/artifact/site-src/pages/eszkozok.html:149": "a kosár ikonról szólót a submission_assign hívással a SHOP-101 issue-hoz rendeli.",
     "docs/artifact/site-src/pages/architektura.html:137": "A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi.",

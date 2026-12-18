@@ -216,7 +216,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td>Ki léphet be a szerverre?</td><td>Nincs belépés. A szerver a saját rendszereidben fut.</td></tr>
   <tr><td>Honnan tudja az MCP a szerver címét?</td><td>Indítási paraméterből. A szerver bárhová telepíthető.</td></tr>
   <tr><td>Küldhet-e az agent HTML-t?</td><td>Igen: HTML mockupot és HTML prototípust, több fájlból, zipben. A felület keretben mutatja, és új fülön is megnyitható. Egy kérdéshez több HTML változat is jöhet, és két HTML egymás mellett is állhat régi és új állapotként.</td></tr>
-  <tr><td>Mi megy zipben?</td><td>Minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td></tr>
+  <tr><td>Mi megy zipben?</td><td>Minden feltöltés, amely 5 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td></tr>
   <tr><td>Hol éljen a projekt?</td><td>A <code>easter-review-desk-mcp</code> repóban, a prototípus a <code>docs/prototype</code> alatt. Amíg tervezünk, a <code>main</code> ágra megy minden.</td></tr>
 </table>
 </div>
@@ -413,7 +413,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <tr><td class="mono">B6</td><td>A kép frissessége az agent felelőssége: ha egy kép régebbi a kódnál, amit mutat, az agent jelzi a kérdésben. A szerver ezt nem vizsgálja.</td><td><span class="src decided">döntötted</span></td><td>C2-E04, C5-E19, C7-E05, WB1-E02: elavult képernyőképek.</td></tr>
   <tr><td class="mono">B7</td><td>Több session küld egyszerre, és mindegyik a saját tételeire kap választ.</td><td><span class="src measured">mértük</span></td><td>44 munkás és 1 koordinátor dolgozott egyszerre.</td></tr>
   <tr><td class="mono">B8</td><td>Az MCP egy vékony skillt szolgál ki, amely megmondja az agentnek, hogyan használja.</td><td><span class="src asked">kérted</span></td><td>Kérés a terv készítése közben, a mi-artifacts MCP mintájára.</td></tr>
-  <tr><td class="mono">B10</td><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td><td><span class="src decided">döntötted</span> <span class="src asked">kérted</span></td><td>Döntés és kérés a terv készítése közben.</td></tr>
+  <tr><td class="mono">B10</td><td>Zipben megy minden feltöltés, amely 5 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td><td><span class="src decided">döntötted</span> <span class="src asked">kérted</span></td><td>A tulajdonos döntése, 2026-12-18.</td></tr>
   <tr><td class="mono">B11</td><td>Minden MCP egy állandóan futó szerverhez kapcsolódik, amely tárol, és kiszolgálja a felületet. Szerver nélküli mód nincs.</td><td><span class="src asked">kérted</span> <span class="src decided">döntötted</span></td><td>Kérés és döntés a terv készítése közben.</td></tr>
   <tr><td class="mono">B12</td><td>Az MCP indítási paraméterben kapja meg a szerver címét. A szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td><td>Döntés a terv készítése közben.</td></tr>
   <tr><td class="mono">B13</td><td>A zipet kicsomagolás előtt ellenőrizni kell: egy fájl sem kerülhet a célmappán kívülre, nincs benne hivatkozás. Méretkorlát nincs.</td><td><span class="src invented">mi találtuk ki</span></td><td>A zip kívülről érkező adat: a szerver egy másik gép feltöltését csomagolja ki.</td></tr>
@@ -1603,12 +1603,12 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </div>
 
 <h2>Hogyan ad át fájlt az agent</h2>
-<p>A szabály a tiéd: <span class="src decided">döntötted</span> zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mockup és a HTML prototípus mindig zipben érkezik. <span class="src asked">kérted</span></p>
+<p>A szabály a tiéd: <span class="src decided">döntötted</span> zipben megy minden feltöltés, amely 5 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mockup és a HTML prototípus mindig zipben érkezik. <span class="src asked">kérted</span></p>
 <div class="wide">
 <table>
   <tr><th>Mit küld az agent</th><th>Hogyan adja át</th></tr>
-  <tr><td>Egy kép, legfeljebb 2 MB</td><td>A fájl útvonalát.</td></tr>
-  <tr><td>Egy fájl 2 MB fölött, például egy képernyőfelvétel</td><td>Zipben.</td></tr>
+  <tr><td>Egy kép, legfeljebb 5 MB</td><td>A fájl útvonalát.</td></tr>
+  <tr><td>Egy fájl 5 MB fölött, például egy képernyőfelvétel</td><td>Zipben.</td></tr>
   <tr><td>Két vagy több fájl: képpár, több szélesség, változatok, sorozat</td><td>Egy zipben.</td></tr>
   <tr><td>HTML mockup vagy HTML prototípus</td><td>Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.</td></tr>
   <tr><td>Csak szöveg (két szövegváltozat)</td><td>A hívás mezőiben, fájl nélkül.</td></tr>
@@ -1654,8 +1654,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 </table>
 </div>
 <div class="diagram"><pre class="mermaid">flowchart TD
-    A["review_send hívás"] --&gt; B{"Egy fájl legfeljebb 2 MB, vagy egy zip?"}
-    B --&gt;|"nem: több fájl vagy 2 MB fölötti fájl zip nélkül"| X(["Hiba: zipben kell átadni. Semmi nem jön létre"])
+    A["review_send hívás"] --&gt; B{"Egy zip vagy egyetlen, legfeljebb 5 MB-os, nem HTML-fájl?"}
+    B --&gt;|"nem: HTML, több fájl vagy 5 MB fölötti fájl zip nélkül"| X(["Hiba: zipben kell átadni. Semmi nem jön létre"])
     B --&gt;|igen| Z{"A fájl olvasható, a zip átmegy az ellenőrzésen?"}
     Z --&gt;|nem| V(["Hiba az okkal. Semmi nem jön létre"])
     Z --&gt;|igen| N{"A hívás minden megnevezett fájlja megvan?"}
@@ -1686,7 +1686,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <p>HTML tételen az oldal egy elemét vagy egy területét jelölöd meg, és a jelöléshez a bővítmény készít képet. A részletek a <a href="#jelolesek">Jelölések</a> és a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</p>
 <h3>Amit a hívás ellenőriz</h3>
 <ul>
-  <li><strong>Zip szabály.</strong> Több fájl vagy 2 MB fölötti fájl zip nélkül hibát ad.</li>
+  <li><strong>Zip szabály.</strong> HTML, több fájl vagy 5 MB fölötti fájl zip nélkül hibát ad.</li>
   <li><strong>Szélesség.</strong> Megméri a kép valós szélességét. Ha eltér a megadottól, figyelmeztet: „320-nak jelölve, 400 képpontnak mérve”. A tétel létrejön, de a figyelmeztetést te is látod a kép fölött.</li>
   <li><strong>Korábbi döntés.</strong> Ha ugyanarról az oldalról már döntöttél, a döntést visszaadja, hogy az agent ne kérdezze meg újra.</li>
   <li><strong>Egy kérdés.</strong> A hívás alakja egy kérdést és egy javaslatlistát enged. Hogy a kérdés szövege valóban egy dolgot kérdez-e, azt a program nem tudja megítélni, ezt a <a href="#skill">skill</a> írja elő az agentnek.</li>
@@ -1789,7 +1789,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>submissions_list</h2>
-<p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. <span class="src decided">döntötted</span> Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. <span class="src invented">mi találtuk ki</span> Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. <span class="src decided">döntötted</span> A mezők: <span class="src invented">mi találtuk ki</span></p>
+<p>Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. <span class="src decided">döntötted</span> Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. <span class="src invented">mi találtuk ki</span> Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. Ha a jelöléshez színt is mentettél, a color mező értéke red, blue, green, yellow vagy purple. Ha nincs mentett szín, a color mező kimarad. <span class="src decided">döntötted</span> A mezők: <span class="src invented">mi találtuk ki</span></p>
 
 <h2>submission_assign</h2>
 <p>Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel. <span class="src decided">döntötted</span> az agent utólag beállíthatja, mihez tartozik.</p>
@@ -1828,7 +1828,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     participant RD as Review Desk szerver
     participant AP as App ablak
     participant TE as Te
-    AG-&gt;&gt;AG: több fájlnál vagy 2 MB fölött zipet készít
+    AG-&gt;&gt;AG: HTML esetén, több fájlnál vagy 5 MB fölött zipet készít
     AG-&gt;&gt;MCP: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
     MCP-&gt;&gt;RD: feltölti a tételt
     RD-&gt;&gt;RD: ellenőrzi és kicsomagolja a zipet, megméri a képeket
@@ -1975,7 +1975,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <table>
   <tr><th>Mi történik</th><th>Mit csinál a program</th><th>Mit csinálsz te</th></tr>
   <tr><td>Az agent olyan fájlt küld, amely nem olvasható.</td><td>A hívás hibát ad vissza az útvonallal, tétel nem jön létre.</td><td>Semmit, te ebből nem látsz semmit.</td></tr>
-  <tr><td>Az agent több fájlt vagy 2 MB fölötti fájlt küld zip nélkül.</td><td>A hívás hibát ad vissza: zipben kell átadni. Tétel nem jön létre.</td><td>Semmit.</td></tr>
+  <tr><td>Az agent HTML-t, több fájlt vagy 5 MB fölötti fájlt küld zip nélkül.</td><td>A hívás hibát ad vissza: zipben kell átadni. Tétel nem jön létre.</td><td>Semmit.</td></tr>
   <tr><td>A zip megbukik az ellenőrzésen, például egy fájlja a célmappán kívülre mutat.</td><td>A hívás hibát ad vissza a fájl nevével és a szabállyal. Semmi nem csomagolódik ki, tétel nem jön létre.</td><td>Semmit.</td></tr>
   <tr><td>A szerver nem érhető el, vagy az MCP nem kapott szervercímet.</td><td>Az eszközök hibát adnak az okkal.</td><td>Az agent megmondja neked, mi a hiba. Elindítod a szervert, vagy kijavítod a címét a <code>.mcp.json</code> fájlban.</td></tr>
   <tr><td>A kép szélessége eltér a megadottól.</td><td>A tétel létrejön, a hívás figyelmeztetést ad vissza. A kép fölött figyelmeztetés áll.</td><td>Látod a figyelmeztetést, és eldöntöd, nézed-e így, vagy megjegyzésben új képet kérsz.</td></tr>
@@ -2095,10 +2095,10 @@ flowchart TD
 2. One review, one question. If you have two questions, send two reviews.
    After every review_send, write the returned url to the user. Nothing opens
    the app for them.
-3. Hand over the media as one upload. One file of at most 2 MB goes by its
-   path. More than one file, or a file over 2 MB, goes in one zip that you
-   make, and the call names each file by its path inside the zip. Give the
-   width each picture was taken at and the commit it shows.
+3. Send one non-HTML file of at most 5 MB (5,000,000 bytes) by its path.
+   For HTML, multiple files or a file over 5 MB, create one zip and name
+   each file by its path inside the zip. Give the width each picture was
+   taken at and the commit it shows.
 4. An HTML mockup or prototype always goes in a zip, with its entry file
    and everything that file loads. Do not send a link to a running server,
    and do not send a screenshot of a page the user has to click through.
@@ -2126,9 +2126,9 @@ flowchart TD
   refused. Read them before you propose again.
 - A side by side made by hand. Do not build an HTML page or a collage to
   compare two pictures. Send both and let the app compare them.
-- An upload refused. More than one file without a zip, or a name in the
-  call that is not in the zip, creates nothing. Fix the zip or the name and
-  send again.
+- An upload refused. Sending HTML, multiple files or a file over 5 MB
+  without a zip creates nothing. The same applies if a named file is
+  missing from the zip. Fix the zip or the name and send again.
 - Asking while a review waits. A followed review answers by itself. Do not
   ask the same thing in the chat, and do not call review_get in a loop.
 - A comment without a decision. The follow ends with the user's comment.
@@ -2200,11 +2200,11 @@ flowchart TD
 2. Egy tétel, egy kérdés. Ha két kérdésed van, két tételt küldj.
    Minden review_send után írd ki a felhasználónak a visszakapott címet. Semmi
    nem nyitja meg neki az appot.
-3. A médiát egy feltöltésként add át. Egyetlen, legfeljebb 2 MB-os fájl az
-   útvonalával megy. Egynél több fájl, vagy egy 2 MB-nál nagyobb fájl egy
-   zipben megy, amelyet te készítesz, és a hívás minden fájlt a zipen
-   belüli útvonalával nevez meg. Add meg, milyen szélességen készült az
-   egyes kép, és melyik commitot mutatja.
+3. Egyetlen, legfeljebb 5 MB-os, nem HTML-fájlt az útvonalával adj át.
+   HTML, több fájl vagy 5 MB-nál nagyobb fájl esetén készíts egy zipet.
+   A hívásban minden fájlt a zipen belüli útvonalával nevezz meg.
+   Add meg, milyen szélességen készült az egyes kép, és melyik commitot
+   mutatja.
 4. A HTML mockup vagy prototípus mindig zipben megy, a belépő fájljával és
    mindennel, amit az a fájl betölt. Ne küldj linket egy futó szerverre, és
    ne küldj képernyőképet olyan oldalról, amelyet a usernek végig kell
@@ -2238,9 +2238,9 @@ flowchart TD
 - Kézzel összerakott összehasonlítás. Ne építs HTML oldalt vagy kollázst
   két kép összehasonlításához. Küldd el mindkettőt, és hagyd, hogy az app
   hasonlítsa össze őket.
-- Visszautasított feltöltés. Egynél több fájl zip nélkül, vagy a hívásban
-  egy olyan név, amely nincs a zipben, semmit nem hoz létre. Javítsd a
-  zipet vagy a nevet, és küldd újra.
+- Visszautasított feltöltés. Ha HTML-t, több fájlt vagy 5 MB fölötti fájlt
+  küldesz zip nélkül, vagy a zipből hiányzik egy megnevezett fájl, semmi
+  nem jön létre. Javítsd a zipet vagy a nevet, és küldd újra.
 - Kérdezés, miközben egy tétel vár. A követett tétel magától válaszol. Ne
   kérdezd meg ugyanazt a chatben, és ne hívd ciklusban a review_get
   eszközt.
@@ -2261,7 +2261,7 @@ flowchart TD
   <tr><th>Szabály</th><th>Megfigyelés a will-kosar fából</th></tr>
   <tr><td>Előbb keress a döntések között.</td><td><span class="src measured">mértük</span> C7-E17, C7-E23: már megválaszolt kérdés érkezett újra.</td></tr>
   <tr><td>Egy tétel egy kérdés.</td><td><span class="src measured">mértük</span> C4-E18, C5-E50: egy kérdés több dolgot kérdezett egyszerre.</td></tr>
-  <tr><td>Több fájl vagy 2 MB fölött zip.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>HTML, több fájl vagy 5 MB fölötti fájl esetén zip kell.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>A HTML mindig zipben megy, nem linkként és nem képként.</td><td><span class="src asked">kérted</span> <span class="src measured">mértük</span> C6-E25: a mockup HTML fájlja útvonalként érkezett, és a működése a képen nem látszott.</td></tr>
   <tr><td>Fájlútvonal helyett tétel.</td><td><span class="src measured">mértük</span> 21 kérdés szövegében állt képútvonal.</td></tr>
   <tr><td>Jelöld, hová kell nézni: képen területtel, HTML oldalon az elem útvonalával, szövegen idézettel, videón időponttal.</td><td><span class="src measured">mértük</span> 193 neked szóló epizódból 156-ban nem volt jelölés a képen.</td></tr>
@@ -2518,7 +2518,7 @@ flowchart TD
   <tr><td>Az agent nem vár a döntésre: az MCP Tasks kiegészítésével követi a tételt.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Nincs tartalék út régebbi Claude Code vagy régebbi protokoll miatt.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>A szerver nem kér belépést.</td><td><span class="src decided">döntötted</span></td></tr>
-  <tr><td>Zipben megy minden feltöltés, amely 2 MB-nál nagyobb, vagy egynél több fájlból áll.</td><td><span class="src decided">döntötted</span></td></tr>
+  <tr><td>Zipben megy minden feltöltés, amely 5 MB-nál nagyobb, vagy egynél több fájlból áll. A HTML mindig zipben megy.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>A szerver címe indítási paraméter, a szerver bárhová telepíthető.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Több HTML változat egy kérdéshez, és két HTML egymás mellett.</td><td><span class="src decided">döntötted</span></td></tr>
   <tr><td>Mindez a terv lapjaira és a prototípusba is bekerül. A szerver a prototípusban nem látszik, mert ott nincs.</td><td><span class="src decided">döntötted</span></td></tr>

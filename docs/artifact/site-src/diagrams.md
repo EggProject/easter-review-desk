@@ -24,7 +24,7 @@ sequenceDiagram
     participant RD as Review Desk szerver
     participant AP as App ablak
     participant TE as Te
-    AG->>AG: több fájlnál vagy 2 MB fölött zipet készít
+    AG->>AG: HTML esetén, több fájlnál vagy 5 MB fölött zipet készít
     AG->>MCP: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
     MCP->>RD: feltölti a tételt
     RD->>RD: ellenőrzi és kicsomagolja a zipet, megméri a képeket
@@ -123,8 +123,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["review_send hívás"] --> B{"Egy fájl legfeljebb 2 MB, vagy egy zip?"}
-    B -->|"nem: több fájl vagy 2 MB fölötti fájl zip nélkül"| X(["Hiba: zipben kell átadni. Semmi nem jön létre"])
+    A["review_send hívás"] --> B{"Egy zip vagy egyetlen, legfeljebb 5 MB-os, nem HTML-fájl?"}
+    B -->|"nem: HTML, több fájl vagy 5 MB fölötti fájl zip nélkül"| X(["Hiba: zipben kell átadni. Semmi nem jön létre"])
     B -->|igen| Z{"A fájl olvasható, a zip átmegy az ellenőrzésen?"}
     Z -->|nem| V(["Hiba az okkal. Semmi nem jön létre"])
     Z -->|igen| N{"A hívás minden megnevezett fájlja megvan?"}

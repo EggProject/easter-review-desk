@@ -1,4 +1,5 @@
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { rawUploadLimit } from "@easter-review-desk-mcp/contract/http/reviews/upload-limit"
 import type { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
 import { toUploadImage } from "@easter-review-desk-mcp/contract/mcp/send-media"
 import { uploadMarkers } from "./markers.ts"
@@ -23,7 +24,7 @@ export async function uploadMetadata(input: ReviewSendInput, sessionId: string, 
   switch (input.kind) {
     case "single": {
       if (file === undefined) throw new Error("An image file is required.")
-      if (file.size > 2_000_000) throw new Error("The upload must be a ZIP.")
+      if (file.size > rawUploadLimit) throw new Error("The upload must be a ZIP.")
       const { width } = await new Bun.Image(file).metadata()
       return { ...meta, sides: [{ id: "a", label: file.name, images: [{ path: file.name, width, commit: "" }] }] }
     }

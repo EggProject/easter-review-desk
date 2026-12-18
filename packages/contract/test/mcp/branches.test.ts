@@ -20,7 +20,7 @@ const rejected: ReadonlyArray<{
   errorPath?: ReadonlyArray<string | number>
 }> = [
   { name: "ZIP upload on a local single image", schema: tools.review_send.input,
-    sample: request("review_send", "one local image of 2000000 bytes"), path: ["upload"], replacement: "/tmp/menu.zip" },
+    sample: request("review_send", "one local image of 5000000 bytes"), path: ["upload"], replacement: "/tmp/menu.zip" },
   { name: "ZIP upload on a local video", schema: tools.review_send.input,
     sample: request("review_send", "local video"), path: ["upload"], replacement: "/tmp/clip.zip" },
   { name: "malformed decision timestamp", schema: tools.review_send.result,
@@ -66,10 +66,18 @@ for (const { name, schema, sample, path, replacement, errorPath = path } of reje
   }))
 }
 
+it.effect("rejects multiple raw paths for every review upload", () => Effect.sync(() => {
+  for (const { name, request } of samples.cases.review_send) {
+    if ("upload" in request) {
+      rejectsAt(tools.review_send.input, { ...request, upload: ["/tmp/a.png", "/tmp/b.png"] }, ["upload"], name)
+    }
+  }
+}))
+
 it.effect("rejects incomplete correction, ZIP and media branches at their own keys", () => Effect.sync(() => {
   const schema = tools.review_send.input
   const correction = request("review_send", "correction keeps the review ID")
-  const single = request("review_send", "one ZIP image of 2000001 bytes")
+  const single = request("review_send", "one ZIP image of 5000001 bytes")
   const variants = request("review_send", "picture options and archive current")
   const html = request("review_send", "two HTML options sharing a selector")
   const video = request("review_send", "video archive member")

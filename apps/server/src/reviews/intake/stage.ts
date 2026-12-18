@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { uploadNeedsZip, type UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { UploadRefused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { rawUploadLimit } from "@easter-review-desk-mcp/contract/http/reviews/upload-limit"
 import { ByteSize, Effect, FileSystem } from "effect"
 import type { Multipart } from "effect/http"
 import { checkAndExtractArchive } from "../../uploads/archive/index.ts"
@@ -63,7 +64,7 @@ export const stageUpload = Effect.fnUntraced(function* (
   if (uploads.length > 1) return yield* zipRequired()
   const zip = file !== undefined && (yield* isZip(file))
   if (!zip && (uploadNeedsZip(meta) || (file !== undefined &&
-    (yield* fs.stat(file.path)).size > ByteSize.bytes(2_000_000)))) {
+    (yield* fs.stat(file.path)).size > ByteSize.bytes(rawUploadLimit)))) {
     return yield* zipRequired()
   }
 
