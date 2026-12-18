@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.50.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.49.0...v0.50.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server:** the server no longer serves POST /api/events/redirect and the event stream no longer carries a redirect event.
+* **mcp:** desk_open is gone, review_send no longer opens a window, its delivery is "notified" or "neither" and it returns url.
+
+### Features
+
+* **contract:** 5 MB raw upload limit for every upload ([#489](https://github.com/EggProject/easter-review-desk-mcp/issues/489)) ([9c84a07](https://github.com/EggProject/easter-review-desk-mcp/commit/9c84a077d63f9254508766762b2d13fe89d1ca8f))
+* **extension:** pick a mark color and stop marking when the panel closes ([#483](https://github.com/EggProject/easter-review-desk-mcp/issues/483)) ([3e71d79](https://github.com/EggProject/easter-review-desk-mcp/commit/3e71d79552633c5e614394d6deaa0ad7704f4aa0))
+* **mcp:** stop the MCP from opening a browser in any form ([#476](https://github.com/EggProject/easter-review-desk-mcp/issues/476)) ([7039156](https://github.com/EggProject/easter-review-desk-mcp/commit/7039156442ba94f14eea3d3af5aa923a8f888ddc))
+
+
+### Bug Fixes
+
+* **deployment:** make the tailnet suite ports configurable ([#88](https://github.com/EggProject/easter-review-desk-mcp/issues/88)) ([#469](https://github.com/EggProject/easter-review-desk-mcp/issues/469)) ([c27d050](https://github.com/EggProject/easter-review-desk-mcp/commit/c27d050d75e520a3b8ffd758dc3e021cbc795fca))
+* **extension:** make drawing a real button and clear marks on panel close ([#484](https://github.com/EggProject/easter-review-desk-mcp/issues/484)) ([951df4d](https://github.com/EggProject/easter-review-desk-mcp/commit/951df4d8fd7f16f4aef981565b6ed00cda859e65))
+* **extension:** render the options form before the stored address ([#482](https://github.com/EggProject/easter-review-desk-mcp/issues/482)) ([c1be26e](https://github.com/EggProject/easter-review-desk-mcp/commit/c1be26e9b5666dfe3bf8eeca281862a6a438ac60))
+* **server:** remove the --extension-id flag ([#473](https://github.com/EggProject/easter-review-desk-mcp/issues/473)) ([9820407](https://github.com/EggProject/easter-review-desk-mcp/commit/9820407e3aa75b9aefe6ebbe9568feb3f1d08da4)), refs [#88](https://github.com/EggProject/easter-review-desk-mcp/issues/88)
+
+
+### Code Refactoring
+
+* **server:** remove the desk redirect endpoint and dialog ([#479](https://github.com/EggProject/easter-review-desk-mcp/issues/479)) ([75de338](https://github.com/EggProject/easter-review-desk-mcp/commit/75de3389377b7f83cd9c14575e3656f175ba3913))
+
 ## [0.49.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.48.3...v0.49.0) (2026-12-18)
 
 
