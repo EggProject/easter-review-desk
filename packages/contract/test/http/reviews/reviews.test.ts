@@ -1,3 +1,4 @@
+import { contractConfig } from "../../../src/config.ts"
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer, Result, Schema, Sink } from "effect"
@@ -298,11 +299,14 @@ it.effect("exercises the recorded requests and responses through the reviews end
     Effect.sync(() => HttpRouter.toWebHandler(testLayer, { disableLogger: true })),
     ({ handler }) => Effect.gen(function*() {
     const httpClient = HttpClient.make((request, _url, signal) => HttpClientRequest.toWeb(request, { signal }).pipe(
+      Effect.tap((webRequest) => Effect.sync(() => {
+        expect(new URL(webRequest.url).origin).toBe(contractConfig.reviewTestOrigin)
+      })),
       Effect.flatMap((webRequest) => Effect.promise(() => handler(webRequest))),
       Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
       Effect.mapError((cause) => new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request, cause }) })),
     ))
-    const client = yield* HttpApiClient.makeWith(api, { httpClient, baseUrl: "http://localhost:3000" })
+    const client = yield* HttpApiClient.makeWith(api, { httpClient, baseUrl: contractConfig.reviewTestOrigin })
     const params = Schema.decodeUnknownSync(ReviewParams)(samples.snapshotRequest)
     expect(yield* client.reviews.snapshot({ params })).toStrictEqual(samples.snapshot)
     expect(received).toStrictEqual(params)

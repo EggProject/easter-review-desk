@@ -1,3 +1,4 @@
+import { contractConfig } from "../config.ts"
 import { Schema } from "effect"
 import { TASK_POLL_INTERVAL_MS } from "../http/tasks/tasks.ts"
 import { jsonRpc } from "./errors.ts"
@@ -29,7 +30,7 @@ const poll = {
   _meta: Schema.Struct({
     "io.modelcontextprotocol/serverInfo": Schema.Struct({
       name: Schema.Literal("review-desk"),
-      version: Schema.Literal("0.0.0"),
+      version: Schema.Literal(contractConfig.taskVersion),
     }),
   }),
   resultType: Schema.Literals(["complete"]),

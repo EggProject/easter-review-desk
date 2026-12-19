@@ -26,69 +26,82 @@ import {
   WithdrawResponse,
 } from "./responses.ts"
 
+export const reviewsPrefix = "/api/reviews"
+export const reviewsRoutes = Object.freeze({
+  snapshot: `${reviewsPrefix}/:reviewId`,
+  upload: reviewsPrefix,
+  decide: `${reviewsPrefix}/:reviewId/decisions`,
+  comment: `${reviewsPrefix}/:reviewId/comments`,
+  withdraw: `${reviewsPrefix}/:reviewId/withdrawal`,
+  saveMark: `${reviewsPrefix}/:reviewId/markers`,
+  saveAnnotation: `${reviewsPrefix}/:reviewId/annotation`,
+  marker: `${reviewsPrefix}/:reviewId/markers/:markerId`,
+  setFrameResult: `${reviewsPrefix}/:reviewId/frames/:frameId`,
+  finishBatch: `${reviewsPrefix}/:reviewId/frames/finish`,
+} as const)
+
 export const ReviewsGroup = HttpApiGroup.make("reviews")
   .add(
-    HttpApiEndpoint.get("snapshot", "/:reviewId", {
+    HttpApiEndpoint.get("snapshot", reviewsRoutes.snapshot, {
       params: ReviewParams,
       success: SnapshotResponse,
       error: ReviewNotFoundResponse,
     }),
-    HttpApiEndpoint.post("upload", "/", {
+    HttpApiEndpoint.post("upload", reviewsRoutes.upload, {
       payload: UploadRequest,
       success: UploadResponse,
       error: [HttpApiError.BadRequestProblem, HttpApiError.NotFound, UploadRefusedResponse],
     }),
-    HttpApiEndpoint.post("decide", "/:reviewId/decisions", {
+    HttpApiEndpoint.post("decide", reviewsRoutes.decide, {
       params: ReviewParams,
       payload: DecisionRequest,
       success: DecisionResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.post("comment", "/:reviewId/comments", {
+    HttpApiEndpoint.post("comment", reviewsRoutes.comment, {
       params: ReviewParams,
       payload: CommentRequest,
       success: CommentResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.post("withdraw", "/:reviewId/withdrawal", {
+    HttpApiEndpoint.post("withdraw", reviewsRoutes.withdraw, {
       params: ReviewParams,
       payload: WithdrawRequest,
       success: WithdrawResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.post("saveMark", "/:reviewId/markers", {
+    HttpApiEndpoint.post("saveMark", reviewsRoutes.saveMark, {
       params: ReviewParams,
       payload: SaveMarkRequest,
       success: MarkerResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.post("saveAnnotation", "/:reviewId/annotation", {
+    HttpApiEndpoint.post("saveAnnotation", reviewsRoutes.saveAnnotation, {
       params: ReviewParams,
       payload: AnnotationRequest,
       success: AnnotationResponse,
       error: [HttpApiError.BadRequestProblem, HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.patch("editMark", "/:reviewId/markers/:markerId", {
+    HttpApiEndpoint.patch("editMark", reviewsRoutes.marker, {
       params: MarkParams,
       payload: EditMarkRequest,
       success: MarkerResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.delete("deleteMark", "/:reviewId/markers/:markerId", {
+    HttpApiEndpoint.delete("deleteMark", reviewsRoutes.marker, {
       params: MarkParams,
       success: MarkerResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.patch("setFrameResult", "/:reviewId/frames/:frameId", {
+    HttpApiEndpoint.patch("setFrameResult", reviewsRoutes.setFrameResult, {
       params: FrameParams,
       payload: BatchResultRequest,
       success: FrameResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
-    HttpApiEndpoint.post("finishBatch", "/:reviewId/frames/finish", {
+    HttpApiEndpoint.post("finishBatch", reviewsRoutes.finishBatch, {
       params: ReviewParams,
       success: DecisionResponse,
       error: [HttpApiError.NotFound, RefusedResponse],
     }),
   )
-  .prefix("/api/reviews")

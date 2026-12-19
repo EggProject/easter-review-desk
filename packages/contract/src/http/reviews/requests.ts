@@ -1,8 +1,8 @@
 import { Schema, Struct } from "effect"
 import { Multipart } from "effect/http"
 import { HttpApiSchema } from "effect/http-api"
-import { Marker } from "../../domain/mark.ts"
-import { Batch, BeforeAfter, Comment, Html, Option, Outcome, ReferenceVsOurs, Single, SpecVsResult, TextReview, Variants, Video } from "../../domain/review.ts"
+import { annotationContent, Marker } from "../../domain/mark.ts"
+import { Batch, BeforeAfter, Comment, Html, Option, Outcome, projectedPaneCount, ReferenceVsOurs, Single, SpecVsResult, TextReview, Variants, Video } from "../../domain/review.ts"
 import { Decision } from "../../domain/decision.ts"
 import { Frame, HtmlBundle, Side } from "../../domain/media.ts"
 import { rawUploadLimit } from "./upload-limit.ts"
@@ -128,10 +128,7 @@ export const AnnotationRequest = Schema.Struct({
   round: Schema.Int,
   marks: Schema.Array(AnnotationMark),
   comment: Schema.optionalKey(Comment.fields.text),
-}).check(Schema.makeFilter(({ marks, comment }) =>
-  marks.length > 0 || comment !== undefined || { path: ["marks"], issue: "A mark or comment is required" },
-  { toJsonSchema: () => ({ anyOf: [{ properties: { marks: { minItems: 1 } } }, { required: ["comment"] }] }) },
-))
+}).check(annotationContent("marks"))
 export type AnnotationRequest = typeof AnnotationRequest.Type
 
 export const EditMarkRequest = Schema.Struct(Struct.pick(Marker.fields, ["note", "color", "shape"]))
@@ -188,7 +185,10 @@ const UploadMetaBase = Schema.Struct({
   before: Schema.optional(TextReview.fields.before),
   after: Schema.optional(TextReview.fields.after),
   frames: Schema.optional(Schema.Array(UploadFrame)),
-  html: Schema.optional(UploadBundle),
+  html: Schema.optional(Schema.Struct({
+    ...UploadBundle.fields,
+    states: UploadBundle.fields.states.check(projectedPaneCount),
+  })),
   current: Schema.optional(UploadImage),
   src: Schema.optionalKey(Schema.String.annotate({
     description: `For video, omit only for one raw file of at most ${String(rawUploadLimit / 1_000_000)} MB (${rawUploadLimit.toLocaleString("en-US")} bytes) to use its filename. When present, supply a non-blank exact filename, or the exact member path for a ZIP.`,

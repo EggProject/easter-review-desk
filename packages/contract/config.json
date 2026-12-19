@@ -1,0 +1,14 @@
+{
+  "frameNameBytes": 65535,
+  "frameEscapeUnits": 6,
+  "frameOverheadBytes": 256,
+  "envelopeIdLength": 100,
+  "taskVersion": "0.0.0",
+  "minHtmlPanes": 1,
+  "maxHtmlPanes": 2,
+  "openApiOutput": "../../openapi.json",
+  "openApiIndent": 2,
+  "apiVersion": "0.0.1",
+  "openApiVersion": "3.1.0",
+  "reviewTestOrigin": "http://localhost:3000"
+}

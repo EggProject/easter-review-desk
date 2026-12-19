@@ -1,3 +1,4 @@
+import { contractConfig } from "../../src/config.ts"
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { JsonPointer, Predicate } from "effect"
@@ -38,7 +39,7 @@ const methods = ["get", "put", "post", "delete", "options", "head", "patch", "tr
 it("matches the checked-in bytes and declares OpenAPI 3.1", () => {
   const document = OpenApi.fromApi(ReviewDeskApi)
   expect(document.openapi).toBe("3.1.0")
-  const checkedIn = readFileSync(new URL("../../openapi.json", import.meta.url))
+  const checkedIn = readFileSync(new URL(contractConfig.openApiOutput, import.meta.url))
   expect(Buffer.from(serializeOpenApi(document)).equals(checkedIn)).toBe(true)
 })
 

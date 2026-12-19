@@ -1,3 +1,4 @@
+import { contractConfig } from "../../src/config.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { decodeAppRequest, decodeRuntimeRequest } from "../../src/extension/decode.ts"
@@ -8,8 +9,8 @@ const sides = [
   ["runtime bridge", decodeRuntimeRequest],
 ] as const
 
-const id100 = "a".repeat(100)
-const id101 = "a".repeat(101)
+const atLimit = "a".repeat(contractConfig.envelopeIdLength)
+const overLimit = "a".repeat(contractConfig.envelopeIdLength + 1)
 
 for (const [side, decode] of sides) {
   describe(`${side} side`, () => {
@@ -29,14 +30,14 @@ for (const [side, decode] of sides) {
         expect(Object.keys(decoded)).toEqual(["reviewDesk", "id"])
       }))
 
-    it.effect("accepts a 100 character id", () =>
+    it.effect("accepts an id at the limit", () =>
       Effect.gen(function* () {
-        const input = { reviewDesk: "capture", id: id100 }
+        const input = { reviewDesk: "capture", id: atLimit }
         expect(yield* decode(input)).toEqual(input)
       }))
 
-    it.effect("refuses a 101 character id", () =>
-      expectDecodeFailure(decode, { reviewDesk: "capture", id: id101 }))
+    it.effect("refuses the first oversized id", () =>
+      expectDecodeFailure(decode, { reviewDesk: "capture", id: overLimit }))
 
     it.effect("refuses a numeric id", () =>
       expectDecodeFailure(decode, { reviewDesk: "hello", id: 7 }))

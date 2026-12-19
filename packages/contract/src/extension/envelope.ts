@@ -1,7 +1,7 @@
 import { Schema } from "effect"
-import { MARK_ID_LIMIT } from "./mark-limits.ts"
+import { contractConfig } from "../config.ts"
 
-export const messageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_ID_LIMIT)))
+export const messageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(contractConfig.envelopeIdLength)))
 
 const exactOwnKeys = (keys: ReadonlyArray<string>) =>
   Schema.makeFilter((value: unknown) => {

@@ -1,3 +1,4 @@
+import { contractConfig } from "../../src/config.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { decodeAppReply, decodeRuntimeReply } from "../../src/extension/decode.ts"
@@ -8,8 +9,8 @@ const sides = [
   ["runtime bridge", decodeRuntimeReply],
 ] as const
 
-const id100 = "a".repeat(100)
-const id101 = "a".repeat(101)
+const atLimit = "a".repeat(contractConfig.envelopeIdLength)
+const overLimit = "a".repeat(contractConfig.envelopeIdLength + 1)
 
 for (const [side, decode] of sides) {
   describe(`${side} side`, () => {
@@ -101,14 +102,14 @@ for (const [side, decode] of sides) {
     it.effect("refuses a capture-failed reply with a numeric error", () =>
       expectDecodeFailure(decode, { reviewDesk: "capture-failed", id: "failed-1", error: 1 }))
 
-    it.effect("accepts a 100 character id", () =>
+    it.effect("accepts an id at the limit", () =>
       Effect.gen(function* () {
-        const input = { reviewDesk: "refused", id: id100 }
+        const input = { reviewDesk: "refused", id: atLimit }
         expect(yield* decode(input)).toEqual(input)
       }))
 
-    it.effect("refuses a 101 character id", () =>
-      expectDecodeFailure(decode, { reviewDesk: "refused", id: id101 }))
+    it.effect("refuses the first oversized id", () =>
+      expectDecodeFailure(decode, { reviewDesk: "refused", id: overLimit }))
 
     it.effect("refuses a request in the reply direction", () =>
       expectDecodeFailure(decode, { reviewDesk: "hello", id: "hello-1" }))

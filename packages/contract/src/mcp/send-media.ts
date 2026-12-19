@@ -1,6 +1,6 @@
 import { Schema, Struct } from "effect"
 import { Frame, HtmlBundle, HtmlPane, Shot, Side } from "../domain/media.ts"
-import { Option } from "../domain/review.ts"
+import { htmlPaneCount, Option } from "../domain/review.ts"
 import { ArchivePath } from "./wire-values.ts"
 
 export const SendShot = Schema.Struct({ src: ArchivePath, width: Schema.Int, commit: Shot.fields.commit })
@@ -46,6 +46,6 @@ const pane = Schema.Struct({
 })
 export const SendHtml = Schema.Struct({
   flavor: bundle.fields.flavor,
-  panes: Schema.Tuple([pane, Schema.optionalKey(pane)]),
+  panes: Schema.Tuple([pane, Schema.optionalKey(pane)]).check(htmlPaneCount),
   widths: bundle.fields.widths,
 })

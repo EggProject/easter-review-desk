@@ -30,8 +30,9 @@ API shape starts here.
 
 ## Layout
 
-The package holds only `package.json` and `tsconfig.json` today. The planned layout is:
+The package contains the following contract sources and evidence.
 
+- `config.json` and its synchronous decoder in `src/config.ts`
 - `src/domain`
 - `src/http/<group>`
 - `src/mcp`
@@ -69,6 +70,45 @@ Run the package commands below from `packages/contract`.
 The single test scripts run from the package folder, `packages/contract`.
 `bun run browser <feature>` runs from the repository root and starts a suite of
 `packages/test-kit/browser/<feature>/` in a real Chrome browser.
+
+## Contract configuration
+
+Edit `packages/contract/config.json`. The source export `contract/config` validates the
+static JSON import with Effect Schema and freezes the result. Missing or extra keys,
+wrong types, invalid values and conflicting bounds fail at import. All numeric settings
+must be safe integers. Restart long-running processes and rebuild browser and extension
+bundles after changes. Keep both ends of a wire contract in sync.
+
+| Key | Default | Meaning and allowed values |
+| --- | --- | --- |
+| `frameNameBytes` | 65535 | ZIP member name budget in bytes, from 1 through the unsigned 16-bit ZIP maximum. Reducing this can exclude long paths. |
+| `frameEscapeUnits` | 6 | JSON code units budgeted per name byte, at least the length of a Unicode escape. |
+| `frameOverheadBytes` | 256 | Additional bytes for the UUID, round, token, proof and JSON syntax, at least 204. |
+| `envelopeIdLength` | 100 | Positive maximum in UTF-16 code units for capture request and reply IDs. Marking limits remain separate. |
+| `taskVersion` | `0.0.0` | Exact SemVer string accepted in MCP task poll and cancellation metadata. |
+| `minHtmlPanes`, `maxHtmlPanes` | 1, 2 | Inclusive HTML pane counts, each 1 or 2 for the two pane IDs. Minimum cannot exceed maximum. |
+| `openApiOutput` | `../../openapi.json` | Relative to `src/openapi/generate.ts`. Only a package-root `openapi.json` or `openapi-<suffix>.json` with lowercase ASCII letters or digits in each hyphen-separated suffix segment. Filename at most 255 characters. |
+| `openApiIndent` | 2 | Spaces per JSON level, 0 through 10. Zero gives compact output. |
+| `apiVersion` | `0.0.1` | SemVer in the generated document's `info.version`. |
+| `openApiVersion` | `3.1.0` | OpenAPI 3.1 patch 0, 1 or 2. Serialization sets the patch for the same 3.1 schema dialect. |
+| `reviewTestOrigin` | `http://localhost:3000` | In-memory review client only. Canonical HTTP or HTTPS origin without credentials, trailing slash, path, query or fragment. Port zero is invalid. |
+
+The frame limit is `frameNameBytes * frameEscapeUnits + frameOverheadBytes`.
+The result must be a safe integer. The browser counts UTF-16 code units before parsing
+and the server applies the same number as a byte limit. Run `bun run openapi:generate`
+and `bun run test:openapi` after changing panes, output settings or versions.
+Run `bun run test` for the whole contract, including configuration checks.
+Independent wire goldens pin the shipped defaults. Run `bun run build` from the repository
+root to rebuild all consumers.
+
+HTML bounds cover MCP send, top-level upload states, review panes and any decision
+panes present. Option bundles are independent. The full range preserves the original
+OpenAPI bytes. Restricted ranges also publish the limits on upload and decision fields.
+
+Fixed rules stay in source. Import route templates and prefixes from each HTTP group,
+`FrameRound` and `frameReceiptLimit` from `frame/messages`, and `annotationContent`,
+`NormalizedCoordinate` and `coordinateBounds` from `domain/mark`. Validation rejects
+coordinates outside the closed unit interval. Views can clamp with the same bounds.
 
 ## Rules
 

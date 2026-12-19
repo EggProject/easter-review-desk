@@ -3,16 +3,22 @@ import { Submission } from "../../domain/submission.ts"
 import { AssignmentRequest, SubmissionParams, SubmitRequest } from "./requests.ts"
 import { SubmissionInputRefusedResponse } from "./responses.ts"
 
+export const submissionsPrefix = "/api/submissions"
+export const submissionsRoutes = Object.freeze({
+  submit: submissionsPrefix,
+  assign: `${submissionsPrefix}/:submissionId/assignment`,
+} as const)
+
 export const SubmissionsGroup = HttpApiGroup.make("submissions").add(
-  HttpApiEndpoint.post("submit", "/", {
+  HttpApiEndpoint.post("submit", submissionsRoutes.submit, {
     payload: SubmitRequest,
     success: Submission,
     error: SubmissionInputRefusedResponse,
   }),
-  HttpApiEndpoint.patch("assign", "/:submissionId/assignment", {
+  HttpApiEndpoint.patch("assign", submissionsRoutes.assign, {
     params: SubmissionParams,
     payload: AssignmentRequest,
     success: Submission,
     error: HttpApiError.NotFound,
   }),
-).prefix("/api/submissions")
+)

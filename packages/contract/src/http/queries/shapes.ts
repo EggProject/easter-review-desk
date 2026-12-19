@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import { Decision } from "../../domain/decision.ts"
 import { Marker } from "../../domain/mark.ts"
 import { Frame, HtmlPane, Shot, Side } from "../../domain/media.ts"
-import { Option, TextReview } from "../../domain/review.ts"
+import { Option, projectedPaneCount, TextReview } from "../../domain/review.ts"
 import { DecisionsSearchInput, DecisionsSearchResult } from "../../mcp/decisions-search.ts"
 import { ReviewGetResult } from "../../mcp/review-get.ts"
 import { Timestamp } from "../../mcp/wire-values.ts"
@@ -30,7 +30,7 @@ export const DecisionDetail = Schema.Struct({
     options: Schema.Array(Option),
     markers: Schema.Array(Marker),
     sides: Schema.optionalKey(Schema.Array(Side)),
-    panes: Schema.optionalKey(Schema.Array(HtmlPane)),
+    panes: Schema.optionalKey(Schema.Array(HtmlPane).check(projectedPaneCount)),
     current: Schema.optionalKey(Shot),
     src: Schema.optionalKey(Schema.String),
     before: Schema.optionalKey(TextReview.fields.before),

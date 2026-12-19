@@ -1,3 +1,4 @@
+import { contractConfig } from "../../src/config.ts"
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
@@ -55,7 +56,11 @@ it.effect("checks variant media and the bounds of sides, panes and frames", () =
   expect(() => Schema.decodeUnknownSync(Review)({ ...samples[3], sides: [a, b] })).toThrow()
   expect(() => Schema.decodeUnknownSync(Review)({ ...samples[7], frames: [] })).toThrow()
   const pane = { id: "a", label: "Pane", bundle }
-  expect(() => Schema.decodeUnknownSync(Review)({ ...samples[8], panes: [pane, pane] })).not.toThrow()
-  expect(() => Schema.decodeUnknownSync(Review)({ ...samples[8], panes: [] })).toThrow()
-  expect(() => Schema.decodeUnknownSync(Review)({ ...samples[8], panes: [pane, pane, pane] })).toThrow()
+  const decodePanes = (length: number) => Schema.decodeUnknownSync(Review)({
+    ...samples[8], panes: Array.from({ length }, () => pane),
+  })
+  expect(() => decodePanes(contractConfig.minHtmlPanes)).not.toThrow()
+  expect(() => decodePanes(contractConfig.maxHtmlPanes)).not.toThrow()
+  expect(() => decodePanes(contractConfig.minHtmlPanes - 1)).toThrow()
+  expect(() => decodePanes(contractConfig.maxHtmlPanes + 1)).toThrow()
 }))

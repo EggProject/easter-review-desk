@@ -1,3 +1,4 @@
+import { contractConfig } from "../config.ts"
 import { Schema } from "effect"
 import { Frame, HtmlBundle, HtmlPane, Shot, Side } from "./media.ts"
 import { Marker } from "./mark.ts"
@@ -24,7 +25,14 @@ const textSide = Schema.Struct({ label: Schema.String, text: Schema.String })
 export const TextReview = Schema.Struct({ ...base, kind: Schema.Literal("text"), before: textSide, after: textSide })
 export const Video = Schema.Struct({ ...base, kind: Schema.Literal("video"), src: Schema.String })
 export const Batch = Schema.Struct({ ...base, kind: Schema.Literal("batch"), frames: Schema.NonEmptyArray(Frame) })
-export const Html = Schema.Struct({ ...base, kind: Schema.Literal("html"), panes: Schema.Array(HtmlPane).check(Schema.isBetweenLength(1, 2)) })
+const { minHtmlPanes, maxHtmlPanes } = contractConfig
+export const htmlPaneCount = Schema.isBetweenLength(minHtmlPanes, maxHtmlPanes)
+// Upload and decision projections historically omit the full range in OpenAPI.
+// Publish an explicit restriction whenever only one cardinality is allowed.
+export const projectedPaneCount = minHtmlPanes === maxHtmlPanes
+  ? htmlPaneCount
+  : Schema.isBetweenLength(minHtmlPanes, maxHtmlPanes, { toJsonSchema: () => ({}) })
+export const Html = Schema.Struct({ ...base, kind: Schema.Literal("html"), panes: Schema.Array(HtmlPane).check(htmlPaneCount) })
 export const Review = Schema.Union([BeforeAfter, SpecVsResult, ReferenceVsOurs, Single, Variants, TextReview, Video, Batch, Html])
 export type Review = typeof Review.Type
 export type ReviewKind = Review["kind"]

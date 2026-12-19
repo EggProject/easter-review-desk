@@ -1,14 +1,14 @@
 import { Schema } from "effect"
+import { frameReceiptLimit } from "../config.ts"
 import type { HtmlAnchor, MarkColor } from "../domain/mark.ts"
 
 export const frameBindingPath = "/frame-binding"
-// A ZIP member name is at most 65535 bytes and a JSON escape takes up to 6 code units;
-// 256 further bytes cover the UUID review, the round, the token, the proof and the keys.
-export const frameReceiptLimit = 0xffff * 6 + 256
+export { frameReceiptLimit }
+export const FrameRound = Schema.Int.check(Schema.isGreaterThan(0))
 export const FrameToken = Schema.String.check(Schema.isPattern(/^[a-f0-9]{32}$/))
 export const FrameBinding = Schema.Struct({
   reviewId: Schema.NonEmptyString,
-  round: Schema.Int.check(Schema.isGreaterThan(0)),
+  round: FrameRound,
   path: Schema.NonEmptyString,
   token: FrameToken,
   proof: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),

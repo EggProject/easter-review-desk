@@ -1,3 +1,4 @@
+import { contractConfig } from "../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { Review } from "../../src/domain/review.ts"
@@ -60,7 +61,7 @@ it.effect("pins the raw cancelled poll and separate cancel acknowledgment", () =
   const ack = roundTrip(TasksCancelResponse, tasks.cancelAck, "cancel acknowledgment")
   expect(ack.result).toStrictEqual({
     resultType: "complete",
-    _meta: { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } },
+    _meta: { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: contractConfig.taskVersion } },
   })
   for (const status of ["completed", "cancelled", "working"]) {
     rejectsAt(TasksCancelResponse, { ...tasks.cancelAck, result: { ...tasks.cancelAck.result, status } },
