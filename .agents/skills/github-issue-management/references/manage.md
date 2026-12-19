@@ -15,6 +15,7 @@
 - [Szabad-e még az issue: free](#szabad-e-még-az-issue-free)
 - [Minden nyitott issue: list](#minden-nyitott-issue-list)
 - [Mi vár emberre: waiting](#mi-vár-emberre-waiting)
+- [Meglévő issue-k a Projectbe: add-existing](#meglévő-issue-k-a-projectbe-add-existing)
 - [Egy issue státusza](#egy-issue-státusza)
 - [Lezárás Not planned vagy Duplicate okkal](#lezárás-not-planned-vagy-duplicate-okkal)
 - [Új milestone](#új-milestone)
@@ -31,8 +32,9 @@
 | `free --repo OWNER/REPO N` | felvétel előtt újra megnézi, szabad-e még az issue | ágens, vagy ember |
 | `list --repo OWNER/REPO` | listázza a repó összes nyitott issue-ját, és a `needs-human` issue-knál, jött-e komment a label óta | ágens, vagy ember |
 | `waiting --repo OWNER/REPO` | listázza, mi vár emberre | ágens, vagy ember |
+| `add-existing --repo OWNER/REPO --project-owner OWNER --project N` | a repó nyitott issue-it a Projectbe teszi, ami már bent van, azt kihagyja | ágens a user kérésére, vagy ember |
 
-Az író parancsok (`ready`, `draft`, `needs-human`, `answered`) `--apply` nélkül csak kiírják a `gh` parancsot (`terv:` sor), és 0-val lépnek ki; a `ready` és a `draft` előtte kiolvassa az issue státuszát. Az olvasó parancsok (`queue`, `free`, `list`, `waiting`) csak olvasnak. Ha egy lista eléri a korlátját (`--limit 100`, GraphQL `first:`), a szkript `figyelmeztetés:` sort ír, mert a lista lehet, hogy nem teljes. Minden parancsnak saját súgója van: `node scripts/github-issue-management.mjs <parancs> --help`. Kilépési kód: 0 rendben, 1 egy ellenőrzés elbukott, a gh hibát adott vagy váratlan hiba történt, 2 használati hiba.
+Az író parancsok (`ready`, `draft`, `needs-human`, `answered`, `add-existing`) `--apply` nélkül csak kiírják a `gh` parancsot (`terv:` sor), és 0-val lépnek ki. A `ready` és a `draft` előtte kiolvassa az issue státuszát. Az olvasó parancsok (`queue`, `free`, `list`, `waiting`) csak olvasnak. Ha egy lista eléri a korlátját (`--limit 100`, GraphQL `first:`), a szkript `figyelmeztetés:` sort ír, mert a lista lehet, hogy nem teljes. Minden parancsnak saját súgója van: `node scripts/github-issue-management.mjs <parancs> --help`. Kilépési kód: 0 rendben, 1 egy ellenőrzés elbukott, a gh hibát adott vagy váratlan hiba történt, 2 használati hiba.
 
 A státuszt (Todo, In progress, In review, Done) a GitHub az ember hozzárendelésével és a kapcsolódó PR-rel magától lépteti. Az ágens senkit nem rendel az issue-hoz, mert ugyanazzal a GitHub-fiókkal dolgozik, mint a user; nála a draft PR lépteti In progressre:
 
@@ -232,10 +234,10 @@ Kimenet (`#szám | státusz | milestone | labelek | hozzárendeltek | cím`, a h
 
 Ha nincs nyitott issue: `nincs nyitott issue`. Ha a `needs-human` labelnek nincs `labeled` eseménye: `a needs-human felrakásának ideje nem olvasható ki`.
 
-Nyers parancsok. A nyitott issue-k REST-en jönnek, minden oldal (oldalanként egy JSON tömb egy külső tömbben), mert a `gh issue list` JSON-mezői közt nincs státusz; a lista a PR-eket is tartalmazza, ezeket a `pull_request` kulcs alapján kihagyja.
+Nyers parancsok. A nyitott issue-k REST-en jönnek, minden oldal, mert a `gh issue list` JSON-mezői közt nincs státusz. A `--jq` szűrő oldalanként fut, és soronként egy issue-t ír ki, csak a használt mezőkkel, a törzs nélkül, mert a törzsekkel egy nagy repó kimenete túl nagy lenne. A `--slurp` a `--jq` mellett nem használható. A lista a PR-eket is tartalmazza, ezeket a `pull_request` mező alapján kihagyja.
 
 ```bash
-gh api --paginate --slurp 'repos/OWNER/REPO/issues?state=open&per_page=100'
+gh api --paginate 'repos/OWNER/REPO/issues?state=open&per_page=100' --jq '.[] | {number, title, html_url, pull_request: (.pull_request != null), status: .status.name, milestone: .milestone.title, labels: [(.labels // [])[] | if type == "string" then . else .name end], assignees: [(.assignees // [])[].login]}'
 ```
 
 Minden `needs-human` issue-nál: az issue eseményei (a `needs-human` label utolsó `labeled` eseményének `created_at` ideje), a kapcsolódó nyitott PR-ek (a `closedByPullRequestsReferences` alapból csak a nyitottakat adja; legfeljebb 20, ha 20 jön, `figyelmeztetés:`), majd a kommentek `created_at` ideje az issue-n, és minden kapcsolódó PR-en az issue-kommentek, a reviewk (`id`, `submitted_at`) és a review-kommentek (`pull_request_review_id`, `created_at`):
@@ -264,6 +266,36 @@ Nyers parancs (legfeljebb 100 issue; ha 100 jön, a szkript `figyelmeztetés:` s
 ```bash
 gh issue list --repo OWNER/REPO --state open --json number,title,url --limit 100 --label needs-human
 ```
+
+## Meglévő issue-k a Projectbe: add-existing
+
+Az Auto-add workflow csak az új vagy módosított issue-t teszi a Projectbe, a már meglévőt nem. Az `add-existing` a repó minden nyitott issue-ját (minden milestone, a Draftok is) beteszi a Project N-be, lezárt issue-t nem. Előbb kiolvassa a Project elemeit és a nyitott issue-kat, és csak utána ír. Ami már a Projectben van (az elem `content.url` értéke kis- és nagybetűtől függetlenül egyezik az issue `html_url` értékével), arra `ok:` sort ír, és nem hívja rá újra a `gh project item-add` parancsot. A Project saját draft eleme és más repó issue-ja nem számít.
+
+```bash
+node scripts/github-issue-management.mjs add-existing --repo OWNER/REPO --project-owner OWNER --project N
+```
+
+Kimenet (próbafutás):
+
+```text
+ok: a #4 már a Projectben van
+terv: gh project item-add 3 --owner OWNER --url https://github.com/OWNER/REPO/issues/5
+terv: gh project item-add 3 --owner OWNER --url https://github.com/OWNER/REPO/issues/6
+nyitott issue: 3, már a Projectben: 1, hozzáadás: 2
+Próbafutás: a parancs nem futott le. Futtatás: --apply.
+```
+
+Az install ugyanezt végzi, ha `--add-existing` kapcsolót kap: a nézetek után, a kézi lépések előtt ([install.md](install.md#telepítés-a-szkripttel)).
+
+Nyers parancsok, sorrendben: a Project elemei (legfeljebb 50 000, egy Project ennyit tartalmazhat, és ha ennyi jön, `figyelmeztetés:` sor), a nyitott issue-k REST-en, minden oldal (a PR-eket a `pull_request` kulcs alapján kihagyja), végül minden hiányzó issue-ra egy hozzáadás az issue `html_url` értékével (csak `--apply` mellett):
+
+```bash
+gh project item-list N --owner OWNER --format json --limit 50000 --jq '[.items[] | {type: .content.type, url: .content.url}]'
+gh api --paginate 'repos/OWNER/REPO/issues?state=open&per_page=100' --jq '.[] | {number, title, html_url, pull_request: (.pull_request != null), status: .status.name, milestone: .milestone.title, labels: [(.labels // [])[] | if type == "string" then . else .name end], assignees: [(.assignees // [])[].login]}'
+gh project item-add N --owner OWNER --url https://github.com/OWNER/REPO/issues/5
+```
+
+A `gh project item-list` a `--limit` értékéig maga lapoz (oldalanként 100 elem). A kimenete `{"items":[...],"totalCount":...}`, egy issue-elem `content` mezője `{"type":"Issue","number":...,"repository":"OWNER/REPO","url":...,"title":...,"body":...}`, a draft elemé `"type":"DraftIssue"`. A `--jq` szűrő ebből csak a `type` és az `url` értéket hagyja meg, elemenként egy objektumban. Az egyezést a cím adja, nem a `--repo` értéke, mert mindkét oldal a repó mostani nevével adja a címet: egy átnevezett repó régi nevével megadott `--repo` mellett a bent lévő issue így sem kerül be újra. A szkript a gh kimenetéből legfeljebb 64 MiB-ot olvas (a Node alapértéke 1 MiB): 50 000 elem így szűkítve legfeljebb nagyjából 10 MB.
 
 ## Egy issue státusza
 

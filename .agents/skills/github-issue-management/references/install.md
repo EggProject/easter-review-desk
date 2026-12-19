@@ -30,7 +30,7 @@ Hogy az ágens felveheti-e az issue-t, azt a státusz mondja meg, ezért más je
 
 Milestone: csak kiadás, `v<szám>.<szám>` névvel; az első a `--milestone` értéke, alapból `v0.1`. A leírásába egy mondat kerül arról, mit tud majd a kiadás: ezt a `--milestone-description` adja. Új milestone-hoz kötelező: nélküle (vagy üres értékkel) a szkript semmit nem ír, és 2-vel kilép. Meglévő milestone-hoz nem nyúl.
 
-Project: egy darab, a címe a `--project-title` értéke, alapból a repó neve. A Status mező opciói pontosan ebben a sorrendben: Draft, Backlog, Todo, In progress, In review, Done. A repó linkelve, a státusz-szinkron és az Auto-add workflow bekapcsolva.
+Project: egy darab, a címe a `--project-title` értéke, alapból a repó neve. A Status mező opciói pontosan ebben a sorrendben: Draft, Backlog, Todo, In progress, In review, Done. A repó linkelve, a státusz-szinkron és az Auto-add workflow bekapcsolva. Az Auto-add a már meglévő issue-kat nem veszi fel, ezért a Board üres marad, amíg issue nem jön létre vagy nem változik. A meglévő nyitott issue-kat a `--add-existing` kapcsoló teszi be (lásd lent).
 
 Nézetek, amelyeket a szkript létrehoz, ha nincs ilyen nevű nézet:
 
@@ -105,6 +105,14 @@ terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Rád vár
 - Futtatás: ugyanaz a parancs `--apply` kapcsolóval; a sorok `fut:` előtaggal jelennek meg. Újrafuttatható: ami megvan, azt nem hozza létre újra. A nézetet név szerint keresi (pontos írásmóddal), és meglévő nézetet nem módosít.
 - Régi labelek: minden régi labelhez kiírja az issue-kat, amelyeken rajta van (`#szám ÁLLAPOT cím`, nyitottak és lezártak), és csak utána töröl, a labelt a repóban talált írásmóddal, csak `--apply` mellett.
 - Kilépési kód: 0 rendben; 1 a gh hibát adott (a gh hibaüzenete a stderr-en), egy ellenőrzés elbukott (a Status mezőben más vagy kétszer szereplő opció van, a cím egy lezárt projecté, két nyitott project ugyanazzal a címmel), vagy váratlan hiba történt (`hiba: váratlan hiba:` a stderr-en); 2 használati hiba (például kétszer szereplő `--area` név, vagy új milestone `--milestone-description` nélkül).
+
+**Meglévő issue-k: `--add-existing`.** Az install előtt (a próbafutás előtt is) az ágens megkérdezi a usert, hogy a repó minden nyitott issue-ja (a Draftok is, a lezártak nem) bekerüljön-e a Projectbe. Ha igen, a parancs `--add-existing` kapcsolót is kap, és az install a nézetek után, a kézi lépések előtt ugyanazt végzi, mint az `add-existing` parancs ([manage.md](manage.md#meglévő-issue-k-a-projectbe-add-existing)): kiolvassa a Project elemeit és a nyitott issue-kat, a már bent lévőre `ok:` sort ír, a többit `gh project item-add` hívással beteszi, és a végén kiírja a darabszámokat. Meglévő Projectnél az olvasás a többi olvasással együtt, az első írás előtt fut. Új Projectnél a próbafutás egyetlen sort ír, mert a Project száma csak a létrehozás után ismert:
+
+```text
+terv: a repó nyitott issue-inak hozzáadása a nézetek után (a project létrehozása után, gh project item-add '<SZÁM>' --owner o --url '<ISSUE_URL>')
+```
+
+`--add-existing` nélkül az install nem olvassa a Project elemeit, és issue-t nem tesz be.
 
 További kapcsolók: `--project-title T`, `--milestone v0.2`. A teljes súgó: `node scripts/github-issue-management.mjs install --help`.
 
@@ -196,6 +204,14 @@ A szkript ezeket a parancsokat futtatja. Az olvasók mindig futnak, mind az els�
     gh api graphql --input - <<'JSON'
     {"query": "mutation($view: ID!) { deleteProjectV2View(input: {viewId: $view}) { projectV2View { name } } }", "variables": {"view": "PVTV_..."}}
     JSON
+    ```
+
+12. Csak `--add-existing` mellett: a Project elemei (legfeljebb 50 000), a nyitott issue-k minden oldalról, és minden hiányzó issue hozzáadása az issue `html_url` értékével. Meglévő Projectnél a két olvasás az első írás előtt fut, új Projectnél a 11. lépés után.
+
+    ```bash
+    gh project item-list N --owner OWNER --format json --limit 50000 --jq '[.items[] | {type: .content.type, url: .content.url}]'
+    gh api --paginate 'repos/OWNER/REPO/issues?state=open&per_page=100' --jq '.[] | {number, title, html_url, pull_request: (.pull_request != null), status: .status.name, milestone: .milestone.title, labels: [(.labels // [])[] | if type == "string" then . else .name end], assignees: [(.assignees // [])[].login]}'
+    gh project item-add N --owner OWNER --url https://github.com/OWNER/REPO/issues/5
     ```
 
 ## Szervezeti és felhasználói Project

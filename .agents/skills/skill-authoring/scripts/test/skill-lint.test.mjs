@@ -90,6 +90,102 @@ for (const [rule, fixture, file] of [
   })
 }
 
+const ARGUMENT_RULES = new Set(['non-portable-argument-key', 'argument-in-shell-line', 'unescaped-dollar-digit'])
+const argumentRows = (name) => findings(name)
+  .filter((f) => ARGUMENT_RULES.has(f.rule))
+  .map((f) => [f.rule, f.file, Number(f.message.match(/^line (\d+):/)[1])])
+
+for (const [fixture, expected] of [
+  // An argument in an inline !`...` at line start or after white space, or in a ```! block;
+  // \\$0 is not escaped, \$ARGUMENTS is, and KEY=!`...` is no shell line.
+  ['argument-shell-line', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['argument-in-shell-line', 'SKILL.md', 10],
+    ['argument-in-shell-line', 'SKILL.md', 11],
+    ['argument-in-shell-line', 'SKILL.md', 12],
+    ['argument-in-shell-line', 'SKILL.md', 13],
+    ['argument-in-shell-line', 'SKILL.md', 18],
+    ['unescaped-dollar-digit', 'SKILL.md', 13],
+  ]],
+  // $ARGUMENTS in the body makes the skill take arguments: $5, \\$2 and $0 in a code block
+  // are flagged, \$1.00 is not.
+  ['dollar-digit', [
+    ['unescaped-dollar-digit', 'SKILL.md', 9],
+    ['unescaped-dollar-digit', 'SKILL.md', 11],
+    ['unescaped-dollar-digit', 'SKILL.md', 14],
+  ]],
+  // With no argument key and only an escaped \$ARGUMENTS, the skill takes no arguments.
+  ['dollar-digit-no-arguments', []],
+  // Claude Code substitutes arguments only in the body, so the $5 in the description stays quiet.
+  ['dollar-digit-frontmatter', [['unescaped-dollar-digit', 'SKILL.md', 9]]],
+  // The arguments key declares names as a space-separated string or a block list, and is not portable.
+  ['arguments-string', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['argument-in-shell-line', 'SKILL.md', 8],
+    ['argument-in-shell-line', 'SKILL.md', 9],
+  ]],
+  ['arguments-block-list', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['argument-in-shell-line', 'SKILL.md', 10],
+    ['argument-in-shell-line', 'SKILL.md', 11],
+  ]],
+  // A blank line, a comment line or a trailing comment does not end the block list.
+  ['arguments-block-list-gaps', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['argument-in-shell-line', 'SKILL.md', 12],
+  ]],
+  // A flow list may continue on the next line.
+  ['arguments-flow-multiline', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['argument-in-shell-line', 'SKILL.md', 9],
+  ]],
+  // A quoted key is the same key.
+  ['argument-hint-quoted', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['non-portable-argument-key', 'SKILL.md', 6],
+    ['unescaped-dollar-digit', 'SKILL.md', 10],
+  ]],
+  // The arguments key alone makes a skill take arguments, and declares $plan.
+  ['dollar-digit-arguments-key', [
+    ['non-portable-argument-key', 'SKILL.md', 4],
+    ['argument-in-shell-line', 'SKILL.md', 10],
+    ['unescaped-dollar-digit', 'SKILL.md', 9],
+  ]],
+  // metadata.argument-hint alone makes the skill take arguments, so $1 is flagged too.
+  ['argument-hint-nested-dollar-digit', [
+    ['non-portable-argument-key', 'SKILL.md', 5],
+    ['unescaped-dollar-digit', 'SKILL.md', 10],
+  ]],
+  ['argument-hint-top-level', [['non-portable-argument-key', 'SKILL.md', 4]]],
+  // A blank line inside metadata: does not end the map.
+  ['argument-hint-nested', [['non-portable-argument-key', 'SKILL.md', 7]]],
+  // Only a direct child of metadata: is a metadata key.
+  ['argument-hint-deep', []],
+  ['arguments-clean', []],
+  ['clean', []],
+]) {
+  test(`argument rules report the expected lines on ${fixture}`, () => {
+    assert.deepEqual(argumentRows(fixture), expected)
+  })
+}
+
+test('a skill that takes $ARGUMENTS with no argument key has no finding at all', () => {
+  assert.deepEqual(findings('arguments-clean'), [])
+})
+
+test('non-portable-argument-key gives the reason and asks for the command form in the body', () => {
+  const commandForm = /drop it.* write the command form \(for example \/skill-name <command> \[options\]\) in the body next to \$ARGUMENTS$/
+  const top = findings('argument-hint-top-level')[0].message
+  assert.match(top, /top-level argument-hint key is outside the six spec fields, so claude\.ai upload and the Skills API fail/)
+  assert.match(top, commandForm)
+  const nested = findings('argument-hint-nested')[0].message
+  assert.match(nested, /argument-hint under metadata: reuses a front matter field name/)
+  assert.match(nested, commandForm)
+  const args = findings('arguments-string')[0].message
+  assert.match(args, /top-level arguments key is outside the six spec fields/)
+  assert.match(args, commandForm)
+})
+
 test('outside-script-reference flags a script path that leaves the skill and accepts one inside it, a site path, a placeholder path or an example block', () => {
   const rows = (name) => findings(name).map((f) => [f.rule, f.file, f.message.match(/line (\d+)/)[1]])
   assert.deepEqual(rows('outside-script'), [

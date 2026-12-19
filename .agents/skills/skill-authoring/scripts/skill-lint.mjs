@@ -195,6 +195,47 @@
 //                         and plain text inside other HTML blocks (comments,
 //                         <style>), stay checked. Not checked:
 //                         scripts/test/fixtures/ (test data).
+//   argument-in-shell-line  Claude Code (https://code.claude.com/docs/en/skills)
+//                         substitutes arguments into a !`command` line or a
+//                         ```! block before the shell runs, unquoted, so an
+//                         argument there is a shell injection path -> no
+//                         argument placeholder ($ARGUMENTS, $ARGUMENTS[N], $
+//                         and a digit, or $name for a name the `arguments`
+//                         front matter key declares) inside an inline !`...`
+//                         whose ! starts the line or follows white space (the
+//                         only place Claude Code runs it), or inside a ```!
+//                         fenced block, in SKILL.md's body.
+//   unescaped-dollar-digit  "To include a literal $ before a digit ... escape
+//                         it with a backslash ... Only a single backslash
+//                         directly before the token escapes it" -> in a skill
+//                         that takes arguments (an unescaped $ARGUMENTS or
+//                         $ARGUMENTS[N] in the body, or a front matter key
+//                         non-portable-argument-key flags), every $ directly
+//                         followed by a digit in the SKILL.md body is
+//                         preceded by exactly one backslash; otherwise a
+//                         price or a shell example is replaced by an argument.
+//                         The front matter is not read: Claude Code substitutes
+//                         arguments only in the skill content, the Markdown
+//                         after the front matter.
+//   non-portable-argument-key  "If you include any field the spec doesn't
+//                         allow, packaging or upload fails with a hard error
+//                         ... Allowed properties are: allowed-tools,
+//                         compatibility, description, license, metadata, name"
+//                         (Claude Code skills docs, on claude.ai uploads and
+//                         the Skills API), and of metadata: "Don't reuse
+//                         frontmatter field names such as `paths` as keys"
+//                         -> a top-level argument-hint or arguments front
+//                         matter key, and argument-hint as a direct child of
+//                         a top-level metadata: block map, are flagged: the
+//                         skill writes its command form in the body next to
+//                         $ARGUMENTS. A hint nested deeper or in a flow map
+//                         (metadata: {argument-hint: x}), and other keys
+//                         outside the spec, are not checked.
+//                         The key may be plain or quoted ("argument-hint":).
+//                         In argument-in-shell-line and unescaped-dollar-digit a
+//                         placeholder preceded by exactly one backslash (\$1,
+//                         \$ARGUMENTS) is literal text; two backslashes (\\$1)
+//                         do not escape it.
 //
 // Usage:
 //   node scripts/skill-lint.mjs <skill-dir | root-dir> [--json] [--help]
@@ -590,6 +631,125 @@ function resolveRef(skillDir, fromRel, raw) {
   return rel.split(sep).join('/')
 }
 
+/** True when exactly one backslash stands right before `at`: the only escape Claude Code honors for an argument placeholder. */
+const argumentEscaped = (line, at) => line[at - 1] === '\\' && line[at - 2] !== '\\'
+
+const unquote = (value) => value.replace(/^(["'])(.*)\1$/, '$2')
+
+/** A YAML block-map line whose key is `key`, plain or quoted; group 0 ends at the colon. */
+const keyLine = (key) => new RegExp(`^(["']?)${key}\\1:(?=[ \\t]|$)`)
+const YAML_COMMENT = /(?:^|[ \t])#.*$/
+
+/**
+ * The front matter line index of `argument-hint` as a direct child of a top-level
+ * `metadata:` block map (-1 when absent): the first indented line after `metadata:` sets
+ * the child indentation, and the map ends at the next line with less indentation.
+ */
+function metadataHintLine(lines) {
+  const start = lines.findIndex((l) => /^metadata:[ \t]*(?:#.*)?$/.test(l))
+  if (start < 0) return -1
+  let indent = null
+  for (let index = start + 1; index < lines.length; index++) {
+    const line = lines[index]
+    if (/^[ \t]*(?:#.*)?$/.test(line)) continue
+    const own = line.match(/^[ \t]*/)[0]
+    if (own === '') return -1
+    if (indent === null) indent = own
+    if (own.length < indent.length) return -1
+    if (own === indent && keyLine('argument-hint').test(line.slice(own.length))) return index
+  }
+  return -1
+}
+
+/**
+ * SKILL.md's argument front matter: the line index of a top-level `argument-hint` and of
+ * a top-level `arguments` key and of `metadata.argument-hint` (-1 when absent), and the
+ * names `arguments` declares (a space-separated string, or a flow or block YAML list).
+ */
+function argumentFrontmatter(skillMd) {
+  const lines = (skillMd.match(FRONTMATTER_RE)?.[1] ?? '').split('\n')
+  const hintLine = lines.findIndex((l) => keyLine('argument-hint').test(l))
+  const metaHintLine = metadataHintLine(lines)
+  const start = lines.findIndex((l) => keyLine('arguments').test(l))
+  if (start < 0) return { hintLine, metaHintLine, argumentsLine: -1, names: [] }
+  const value = lines[start].replace(keyLine('arguments'), '').replace(YAML_COMMENT, '').trim()
+  let names
+  if (value.startsWith('[')) {
+    let flow = value
+    for (let index = start + 1; !flow.includes(']') && index < lines.length; index++) flow += ` ${lines[index].replace(YAML_COMMENT, '').trim()}`
+    names = flow.slice(1).replace(/\].*$/, '').split(',').map((n) => unquote(n.trim()))
+  } else if (value) names = unquote(value).split(/[ \t]+/)
+  else {
+    names = []
+    for (const line of lines.slice(start + 1)) {
+      if (/^[ \t]*(?:#.*)?$/.test(line)) continue
+      const item = line.replace(YAML_COMMENT, '').match(/^[ \t]*-[ \t]+(.*?)[ \t]*$/)
+      if (!item) break
+      names.push(unquote(item[1]))
+    }
+  }
+  return { hintLine, metaHintLine, argumentsLine: start, names: names.filter((n) => n !== '') }
+}
+
+const ARGUMENTS_PLACEHOLDER = new RegExp(`\\$ARGUMENTS(?:\\[\\d+\\])?(?![${WORD}])`, 'gu')
+const DOLLAR_DIGIT = /\$\d/g
+const INLINE_SHELL = /(?<!\S)!`([^`]*)`/g
+const SHELL_FENCE_OPEN = /^[ \t]*(`{3,})!/
+const FENCE_CLOSE_LINE = /^[ \t]*(`{3,})[ \t]*$/
+const placeholderPattern = (names) => new RegExp(
+  [`\\$ARGUMENTS(?:\\[\\d+\\])?(?![${WORD}])`, '\\$\\d', ...names.map((n) => `\\$${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![${WORD}])`)].join('|'),
+  'gu',
+)
+/** The matches of `pattern` in `text` that no single backslash escapes. */
+const unescapedMatches = (text, pattern) => [...text.matchAll(pattern)].filter((m) => !argumentEscaped(text, m.index))
+
+/** Findings of the three argument rules, which read SKILL.md alone. */
+function lintArguments(skillMd, add) {
+  const { hintLine, metaHintLine, argumentsLine, names } = argumentFrontmatter(skillMd)
+  const commandForm = 'write the command form (for example /skill-name <command> [options]) in the body next to $ARGUMENTS'
+  const outsideSpec = 'is outside the six spec fields, so claude.ai upload and the Skills API fail (they allow only name, description, license, compatibility, metadata and allowed-tools)'
+  if (hintLine >= 0) {
+    add('non-portable-argument-key', 'SKILL.md', `line ${hintLine + 2}: a top-level argument-hint key ${outsideSpec}; drop it and ${commandForm}`)
+  }
+  if (metaHintLine >= 0) {
+    add('non-portable-argument-key', 'SKILL.md', `line ${metaHintLine + 2}: argument-hint under metadata: reuses a front matter field name, which the Claude Code docs say not to do, and Claude Code does not read it there; drop it and ${commandForm}`)
+  }
+  if (argumentsLine >= 0) {
+    add('non-portable-argument-key', 'SKILL.md', `line ${argumentsLine + 2}: a top-level arguments key ${outsideSpec}; drop it, use $ARGUMENTS in the body, and ${commandForm}`)
+  }
+  const lines = skillMd.split('\n')
+  const frontmatter = skillMd.match(FRONTMATTER_RE)
+  const bodyStart = frontmatter ? lineCount(frontmatter[0]) : 0
+  const placeholders = placeholderPattern(names)
+  let fence = null
+  let bodyArguments = false
+  for (let index = bodyStart; index < lines.length; index++) {
+    const line = lines[index]
+    if (!bodyArguments && unescapedMatches(line, ARGUMENTS_PLACEHOLDER).length > 0) bodyArguments = true
+    let shellParts
+    if (fence !== null) {
+      const close = line.match(FENCE_CLOSE_LINE)
+      if (close && close[1].length >= fence) { fence = null; continue }
+      shellParts = [line]
+    } else {
+      const open = line.match(SHELL_FENCE_OPEN)
+      if (open) { fence = open[1].length; continue }
+      shellParts = [...line.matchAll(INLINE_SHELL)].map((m) => m[1])
+    }
+    for (const part of shellParts) {
+      for (const m of unescapedMatches(part, placeholders)) {
+        add('argument-in-shell-line', 'SKILL.md', `line ${index + 1}: ${m[0]} is substituted into a ! shell command before it runs, unquoted; give the argument to the agent in the text and let it run the command`)
+      }
+    }
+  }
+  if (metaHintLine < 0 && hintLine < 0 && argumentsLine < 0 && !bodyArguments) return
+  for (let index = bodyStart; index < lines.length; index++) {
+    for (const m of unescapedMatches(lines[index], DOLLAR_DIGIT)) {
+      add('unescaped-dollar-digit', 'SKILL.md', `line ${index + 1}: ${m[0]} is replaced by an argument when the skill gets one; write \\${m[0]} for a literal dollar, or $ARGUMENTS[${m[0].slice(1)}] for an argument`)
+    }
+  }
+}
+
 // CommonMark reads a CR, an LF or a CR LF as a line ending, and a leading UTF-8 BOM
 // is ignored so frontmatter rules run consistently across editors and platforms.
 const readText = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
@@ -625,6 +785,8 @@ export function lintSkill(skillDir) {
   if (bodyLines > SKILL_MD_MAX_BODY_LINES) {
     add('skill-md-too-long', 'SKILL.md', `SKILL.md body is ${bodyLines} lines (max ${SKILL_MD_MAX_BODY_LINES}); move detail into reference files linked from SKILL.md`)
   }
+
+  lintArguments(skillMd, add)
 
   const files = listFiles(skillDir).filter((f) => f !== 'SKILL.md')
   // Check exact letter case via directory listings so macOS and Linux match identically.

@@ -2,6 +2,7 @@
 // Egy repó issue-kezelése: a napi parancsok a natív issue-státuszt (Draft, Backlog) és a needs-human labelt állítják,
 // és listázzák, mit vehet fel ágens, mi vár emberre, és a repó összes nyitott issue-ját. Az install és a verify a hozzá tartozó beállítást telepíti és ellenőrzi:
 // labelek, első milestone, egy Project a Status opciókkal, repó-link, a három nézet, és a kézi webes lépések listája.
+// Az add-existing a repó nyitott issue-it teszi a Projectbe, mert az Auto-add workflow a meglévőket nem veszi fel.
 // Minden író gh-hívás csak --apply mellett fut, nélküle a script kiírja a parancsot.
 // Kilépési kód: 0 rendben, 1 egy ellenőrzés elbukott, a gh hibát adott vagy váratlan hiba történt, 2 használati hiba.
 import { spawnSync } from 'node:child_process';
@@ -12,7 +13,7 @@ const AREA_COLOR = '5b6b7a';
 const AREA_COUNT = { min: 2, max: 4 };
 const LEGACY_LABELS = ['bug', 'enhancement', 'duplicate', 'invalid', 'wontfix', 'question'];
 // The most items one list call asks for; a list that comes back this long may be cut off, and the script says so.
-const LIMIT = { labels: 1000, projects: 1000, issues: 100, legacyIssues: 1000, repositories: 100, views: 50, workflows: 50, planning: 50, linkedPulls: 20 };
+const LIMIT = { labels: 1000, projects: 1000, issues: 100, legacyIssues: 1000, repositories: 100, views: 50, workflows: 50, planning: 50, linkedPulls: 20, projectItems: 50000 };
 const ISSUE_TYPES = ['Bug', 'Feature', 'Task'];
 const ISSUE_FIELDS = ['Priority', 'Effort'];
 const STATUS_OPTIONS = ['Draft', 'Backlog', 'Todo', 'In progress', 'In review', 'Done'];
@@ -52,10 +53,17 @@ const DELETE_VIEW_MUTATION = `mutation($view: ID!) { deleteProjectV2View(input: 
 
 const COMMANDS = {
   install: {
-    summary: 'install --repo OWNER/REPO --project-owner OWNER --area a,b[,c,d] [--project-title T] [--milestone v0.1] [--milestone-description MONDAT] [--apply]',
-    detail: 'Létrehozza vagy frissíti a needs-human és az area/ labeleket, törli a régi labeleket (bug, enhancement, duplicate, invalid, wontfix, question), létrehozza az első milestone-t, a Projectet, a repó-linket, a Status opciókat (Draft, Backlog, Todo, In progress, In review, Done) és a három nézetet (Board, Agent-ready, Rád vár). Előbb mindent kiolvas és ellenőriz, és csak utána ír. Újrafuttatható. --apply nélkül csak kiírja a parancsokat. A régi labelek törlése előtt labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is. --milestone-description: egy mondat arról, mit tud majd a kiadás; új milestone-hoz kötelező (nélküle 2-vel lép ki), meglévőhöz nem nyúl. Ha a Status mezőben a hat néven kívül más opció is van, semmit nem ír, és 1-gyel lép ki. Az általa létrehozott új Projectből a három nézet létrehozása után törli a GitHub által adott alapnézetet; meglévő Projectből nézetet nem töröl. A végén kiírja a kézi webes lépéseket. A --project-title alapértéke a repó neve.',
-    options: { repo: 'string', 'project-owner': 'string', area: 'string', 'project-title': 'string', milestone: 'string', 'milestone-description': 'string', apply: 'boolean' },
+    summary: 'install --repo OWNER/REPO --project-owner OWNER --area a,b[,c,d] [--project-title T] [--milestone v0.1] [--milestone-description MONDAT] [--add-existing] [--apply]',
+    detail: 'Létrehozza vagy frissíti a needs-human és az area/ labeleket, törli a régi labeleket (bug, enhancement, duplicate, invalid, wontfix, question), létrehozza az első milestone-t, a Projectet, a repó-linket, a Status opciókat (Draft, Backlog, Todo, In progress, In review, Done) és a három nézetet (Board, Agent-ready, Rád vár). Előbb mindent kiolvas és ellenőriz, és csak utána ír. Újrafuttatható. --apply nélkül csak kiírja a parancsokat. A régi labelek törlése előtt labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is. --milestone-description: egy mondat arról, mit tud majd a kiadás, új milestone-hoz kötelező (nélküle 2-vel lép ki), meglévőhöz nem nyúl. Ha a Status mezőben a hat néven kívül más opció is van, semmit nem ír, és 1-gyel lép ki. Az általa létrehozott új Projectből a három nézet létrehozása után törli a GitHub által adott alapnézetet, meglévő Projectből nézetet nem töröl. --add-existing: a nézetek után, a kézi lépések előtt a repó minden nyitott issue-ját a Projectbe teszi, ahogy az add-existing parancs, új Projectnél pedig a próbafutás ezt egy terv: sorral jelzi. A végén kiírja a kézi webes lépéseket. A --project-title alapértéke a repó neve.',
+    options: { repo: 'string', 'project-owner': 'string', area: 'string', 'project-title': 'string', milestone: 'string', 'milestone-description': 'string', 'add-existing': 'boolean', apply: 'boolean' },
     required: ['repo', 'project-owner', 'area'],
+    positionals: 0,
+  },
+  'add-existing': {
+    summary: 'add-existing --repo OWNER/REPO --project-owner OWNER --project N [--apply]',
+    detail: 'A repó minden nyitott issue-ját (Draft is, minden oldal) a Project N-be teszi, mert az Auto-add workflow a már meglévő issue-kat nem veszi fel. Előbb kiolvassa a Project elemeit, és ami már bent van, arra ok: sort ír, a többire gh project item-add hívást. A végén kiírja a darabszámokat. Lezárt issue-t nem tesz be. --apply nélkül csak kiírja a parancsokat.',
+    options: { repo: 'string', 'project-owner': 'string', project: 'string', apply: 'boolean' },
+    required: ['repo', 'project-owner', 'project'],
     positionals: 0,
   },
   verify: {
@@ -144,14 +152,19 @@ function shellQuote(arg) {
 }
 const shellLine = (args, input) => ['gh', ...args].map(shellQuote).join(' ') + (input === undefined ? '' : ` <<< ${shellQuote(input)}`);
 
+// 64 MiB: a 50000-item Project narrowed to type and URL is about 10 MB (200 bytes an item with the longest names), and 50000 narrowed open issues fit at 1.3 KB each.
+const GH_MAX_BUFFER = 64 * 1024 * 1024;
+
 function gh(args, input) {
-  const out = spawnSync('gh', args, { encoding: 'utf8', input });
-  if (out.error) throw new GhError(args, out.error.message);
+  const out = spawnSync('gh', args, { encoding: 'utf8', input, maxBuffer: GH_MAX_BUFFER });
+  if (out.error) throw new GhError(args, out.error.code === 'ENOBUFS' ? `a gh kimenete nagyobb, mint ${GH_MAX_BUFFER} bájt, ezt a szkript nem olvassa be\n` : out.error.message);
   if (out.status !== 0) throw new GhError(args, out.stderr);
   return out.stdout;
 }
 const ghJson = args => JSON.parse(gh(args));
 const ghPages = args => ghJson(['api', '--paginate', '--slurp', ...args]).flat();
+// gh rejects --slurp with --jq, and with --paginate it runs the --jq filter on each page and prints one compact JSON value a line.
+const ghJsonLines = args => gh(args).split('\n').filter(Boolean).map(line => JSON.parse(line));
 
 function writer(apply) {
   return (args, input) => {
@@ -295,6 +308,32 @@ function planProject(project, repo, created = false) {
   return steps;
 }
 
+// The issue and item bodies are never used, and they would make the output of a large repository or Project too big to read.
+const OPEN_ISSUE_FIELDS = '.[] | {number, title, html_url, pull_request: (.pull_request != null), status: .status.name, milestone: .milestone.title, labels: [(.labels // [])[] | if type == "string" then . else .name end], assignees: [(.assignees // [])[].login]}';
+const PROJECT_ITEM_FIELDS = '[.items[] | {type: .content.type, url: .content.url}]';
+
+const openRepoIssues = repo => ghJsonLines(['api', '--paginate', `repos/${repo}/issues?state=open&per_page=100`, '--jq', OPEN_ISSUE_FIELDS]).filter(i => !i.pull_request).sort((a, b) => a.number - b.number);
+
+// Reads every open issue and every item of the project before any write, and adds only the issues not yet in it.
+function planAddExisting(repo, owner, number) {
+  const listed = ghJson(['project', 'item-list', String(number), '--owner', owner, '--format', 'json', '--limit', String(LIMIT.projectItems), '--jq', PROJECT_ITEM_FIELDS]);
+  // Both sides carry the canonical issue URL, so a --repo given with a renamed repository's old name or other letter case still matches.
+  const inProject = new Set(
+    warnIfFull('a Project elemei', listed, LIMIT.projectItems)
+      .filter(item => item.type === 'Issue' && item.url)
+      .map(item => item.url.toLowerCase()),
+  );
+  const issues = openRepoIssues(repo);
+  const steps = [];
+  for (const issue of issues) {
+    if (inProject.has(issue.html_url.toLowerCase())) steps.push({ print: `ok: a #${issue.number} már a Projectben van` });
+    else steps.push({ write: ['project', 'item-add', String(number), '--owner', owner, '--url', issue.html_url] });
+  }
+  const added = steps.filter(step => step.write).length;
+  steps.push({ print: `nyitott issue: ${issues.length}, már a Projectben: ${issues.length - added}, hozzáadás: ${added}` });
+  return steps;
+}
+
 function runSteps(steps, write, repo) {
   for (const step of steps) {
     if (step.print !== undefined) print(step.print);
@@ -306,7 +345,12 @@ function runSteps(steps, write, repo) {
         print(`terv: a Status opciók beállítása: ${STATUS_OPTIONS.join(', ')} (a project létrehozása után, gh api graphql --input -, updateProjectV2Field)`);
         print(`terv: a nézetek létrehozása: ${VIEWS.map(v => v.name).join(', ')} (a project létrehozása után, gh api -X POST .../projectsV2/<SZÁM>/views --input -)`);
         print('terv: a GitHub által adott alapnézet törlése a három nézet létrehozása után (gh api graphql --input -, deleteProjectV2View)');
-      } else runSteps(planProject(JSON.parse(created), repo, true), write, repo);
+        if (step.addExisting) print(`terv: a repó nyitott issue-inak hozzáadása a nézetek után (a project létrehozása után, ${shellLine(['project', 'item-add', '<SZÁM>', '--owner', step.owner, '--url', '<ISSUE_URL>'])})`);
+      } else {
+        const project = JSON.parse(created);
+        runSteps(planProject(project, repo, true), write, repo);
+        if (step.addExisting) runSteps(planAddExisting(repo, project.owner.login, project.number), write, repo);
+      }
     }
   }
 }
@@ -347,12 +391,20 @@ function install(o) {
   if (project) {
     ok(`"${title}" project megvan (#${project.number})`);
     steps.push(...planProject(project, o.repo));
-  } else steps.push({ create: ['project', 'create', '--owner', owner, '--title', title, '--format', 'json'], owner });
+    if (o['add-existing']) steps.push(...planAddExisting(o.repo, project.owner.login, project.number));
+  } else steps.push({ create: ['project', 'create', '--owner', owner, '--title', title, '--format', 'json'], owner, addExisting: Boolean(o['add-existing']) });
 
   runSteps(steps, writer(o.apply), o.repo);
   print('');
   print('Kézi lépések a webes felületen (a script ezeket nem végzi el):');
   MANUAL_STEPS.forEach((step, i) => print(`${i + 1}. ${step}`));
+  return 0;
+}
+
+function addExisting(o) {
+  const number = positiveNumber(o.project, 'a --project értéke');
+  runSteps(planAddExisting(o.repo, o['project-owner'], number), writer(o.apply), o.repo);
+  if (!o.apply) print('Próbafutás: a parancs nem futott le. Futtatás: --apply.');
   return 0;
 }
 
@@ -580,12 +632,11 @@ function answerState(repo, number) {
 }
 
 function list(o) {
-  const issues = ghPages([`repos/${o.repo}/issues?state=open&per_page=100`]).filter(i => !i.pull_request).sort((a, b) => a.number - b.number);
+  const issues = openRepoIssues(o.repo);
   if (!issues.length) print('nincs nyitott issue');
   for (const issue of issues) {
-    const labels = labelNames(issue);
-    const cells = [`#${issue.number}`, issue.status?.name ?? 'nincs státusz', issue.milestone?.title ?? 'nincs milestone', labels.join(', ') || '-', (issue.assignees ?? []).map(a => a.login).join(', ') || '-', issue.title];
-    if (labels.some(l => sameName(l, 'needs-human'))) cells.push(answerState(o.repo, issue.number));
+    const cells = [`#${issue.number}`, issue.status ?? 'nincs státusz', issue.milestone ?? 'nincs milestone', issue.labels.join(', ') || '-', issue.assignees.join(', ') || '-', issue.title];
+    if (issue.labels.some(l => sameName(l, 'needs-human'))) cells.push(answerState(o.repo, issue.number));
     print(cells.join(' | '));
   }
   return 0;
@@ -593,6 +644,7 @@ function list(o) {
 
 const RUN = {
   install,
+  'add-existing': addExisting,
   verify,
   ready: (o, [n]) => setStatus(o, n, READY, [DRAFT], 'nem Draft'),
   draft: (o, [n]) => setStatus(o, n, DRAFT, [DRAFT, ...OPEN], `Draftra csak nyitott issue állítható (${OPEN.map(s => s.category).join(', ')} kategória)`),

@@ -5,10 +5,12 @@ description: >-
   user kérése indítja: az ágens magától csak Backlog vagy Todo státuszú, senkihez nem rendelt issue-n kezd
   dolgozni, Draft issue-n soha. Az issue útja Drafttól merge-ig, elakadásnál needs-human labellel. Szkript adja
   a napi parancsokat (ready, draft, needs-human, answered, queue, free, list, waiting), a beállítás
-  telepítését és ellenőrzését.
+  telepítését és ellenőrzését, és a meglévő nyitott issue-k Projectbe tételét (add-existing). Paraméterrel
+  is indul: /github-issue-management <parancs> [kapcsolók].
   Akkor töltődik be, ha issue-t kell írni, felvenni, listázni, lezárni, vagy a repó issue-beállítását
   telepíteni vagy ellenőrizni („állítsd Backlogra”, „mit vehet fel az ágens?”, „mi vár rám?”,
-  „írd meg Draftként”, „állítsd be a labeleket és a Projectet”, „agent queue”, „set up issues for agents”).
+  „írd meg Draftként”, „állítsd be a labeleket és a Projectet”, „tedd a meglévő issue-kat a Projectbe”,
+  „agent queue”, „set up issues for agents”).
 ---
 # GitHub issue-kezelés
 
@@ -20,7 +22,13 @@ description: >-
 - Az ágensnek át kell látnia a repó összes nyitott issue-ját, és azt, hogy egy `needs-human` issue-ra jött-e már válasz.
 - Egy ágens elakadt, emberi döntés kell, vagy az ember válaszolt.
 - Egy issue PR-rel, reviewval és merge-dzsel lezárul, Not planned vagy Duplicate okkal zárul, vagy egy milestone véget ér.
-- Egy repóban most kell felállítani vagy ellenőrizni a labeleket, az első milestone-t, a Projectet és a nézeteit.
+- Egy repóban most kell felállítani vagy ellenőrizni a labeleket, az első milestone-t, a Projectet és a nézeteit, vagy a meglévő nyitott issue-kat a Projectbe kell tenni.
+
+## Indítás paraméterekkel
+
+Indítás: `/github-issue-management <parancs> [kapcsolók]`, például `/github-issue-management install --repo OWNER/REPO --project-owner OWNER --area api,web --milestone-description 'Egy mondat.'`. A bemenet: $ARGUMENTS
+
+Az ágens ezt a szöveget változatlanul a `node scripts/github-issue-management.mjs` után írja, és a skill mappájából futtatja. A kapcsolókat a szkript olvassa. Ha a bemenet üres, a helyőrző szó szerint maradt, vagy a bemenet nem a szkript egy parancsával kezdődik (például „tedd be a meglévő issue-kat”), az ágens a user üzenetéből és a bemenetből állítja össze a parancsot és a kapcsolókat, vagy rákérdez. Az író parancsok `--apply` szabálya itt is áll (lásd Eljárás). Az install előtti kérdés is áll (lásd Beállítás és ellenőrzés): ha a bemenet `install`, és nincs benne `--add-existing`, az ágens a futtatás előtt megkérdezi a usert, és ha kéri, a kapcsolót a bemenethez teszi.
 
 ## Mi hol van
 
@@ -159,13 +167,19 @@ A részletek: [references/manage.md](references/manage.md#lezárás-not-planned-
 
 ### Beállítás és ellenőrzés
 
-Egy repóban egyszer kell telepíteni a labeleket, az első milestone-t, a Projectet a hat Status opcióval és a három nézetet, utána a kézi webes lépéseket. A beállítások, a pontos parancsok és a kézi lépések: [references/install.md](references/install.md).
+Egy repóban egyszer kell telepíteni a labeleket, az első milestone-t, a Projectet a hat Status opcióval és a három nézetet, utána a kézi webes lépéseket. Az Auto-add workflow a már meglévő issue-kat nem veszi fel, ezért a Board addig üres, amíg issue nem jön létre vagy nem változik. A beállítások, a pontos parancsok és a kézi lépések: [references/install.md](references/install.md).
 
 ```bash
 node scripts/github-issue-management.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --milestone-description 'Egy mondat arról, mit tud majd a kiadás.'
 ```
 
-Nézd át a `terv:` sorokat, aztán futtasd ugyanazt `--apply` kapcsolóval. Minden ellenőrzés és a mögötte álló olvasó parancs: [references/verify.md](references/verify.md).
+Az install előtt az ágens megkérdezi a usert, hogy a repó minden nyitott issue-ja (a Draftok is, a lezártak nem) bekerüljön-e a Projectbe. Ha igen, a parancs `--add-existing` kapcsolót is kap, és az install a nézetek után, a kézi lépések előtt beteszi őket. Nézd át a `terv:` sorokat (köztük az issue-k hozzáadását), aztán ugyanazt futtatod `--apply` kapcsolóval. Később, vagy egy már meglévő Projectnél ugyanezt az `add-existing` parancs végzi, és ami már a Projectben van, azt kihagyja ([references/manage.md](references/manage.md#meglévő-issue-k-a-projectbe-add-existing)):
+
+```bash
+node scripts/github-issue-management.mjs add-existing --repo OWNER/REPO --project-owner OWNER --project N
+```
+
+Minden ellenőrzés és a mögötte álló olvasó parancs: [references/verify.md](references/verify.md).
 
 Az állítások forrása URL-lel és dátummal: [references/sources.md](references/sources.md).
 

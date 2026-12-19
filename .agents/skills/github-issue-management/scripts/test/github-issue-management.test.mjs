@@ -8,14 +8,15 @@ import { delimiter, join } from 'node:path';
 
 const script = fileURLToPath(new URL('../github-issue-management.mjs', import.meta.url));
 
-// The fake gh records its argv and stdin as one JSON line, then answers with the first rule whose
-// text the joined argv and stdin contain. A rule marked once answers a single call only.
+// The fake gh records its argv, stdin and the size of its answer as one JSON line, then answers with the first rule whose
+// text the joined argv and stdin contain. A rule marked once answers a single call only. A rule marked jq holds the
+// raw response, and the fake runs the call's --jq filter on it with jq the way gh does: on each page with --paginate.
 const fakeGh = `#!${process.execPath}
 const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { spawnSync } = require('node:child_process');
 const args = process.argv.slice(2);
 const at = args.indexOf('--input');
 const stdin = at >= 0 && args[at + 1] === '-' ? readFileSync(0, 'utf8') : null;
-appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ args, stdin }) + '\\n');
 const rules = JSON.parse(readFileSync(process.env.FAKE_GH_RULES, 'utf8'));
 const usedFile = process.env.FAKE_GH_RULES + '.used';
 const used = existsSync(usedFile) ? JSON.parse(readFileSync(usedFile, 'utf8')) : [];
@@ -23,10 +24,27 @@ const line = args.join(' ') + (stdin === null ? '' : ' ' + stdin);
 const index = rules.findIndex((r, i) => line.includes(r.match) && !(r.once && used.includes(i)));
 const rule = rules[index] || {};
 if (rule.once) writeFileSync(usedFile, JSON.stringify([...used, index]));
-process.stdout.write(rule.stdout || '');
+let stdout = rule.stdout || '';
+if (rule.jq) {
+  const raw = JSON.parse(stdout);
+  const pages = args.includes('--paginate') ? raw : [raw];
+  const jq = spawnSync('jq', ['-r', '-c', args[args.indexOf('--jq') + 1]], { input: pages.map(p => JSON.stringify(p)).join('\\n'), encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 });
+  if (jq.error || jq.status !== 0) throw new Error('jq: ' + (jq.error ? jq.error.message : jq.stderr));
+  stdout = jq.stdout;
+}
+appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ args, stdin, bytes: Buffer.byteLength(stdout) }) + '\\n');
+process.stdout.write(stdout);
 process.stderr.write(rule.stderr || '');
-process.exit(rule.code || 0);
+// process.exit() would cut off a stdout write to a pipe that is still pending, so the exit code is set instead.
+process.exitCode = rule.code || 0;
 `;
+
+// The fake gh narrows the jq rules with the jq binary, so every such test fails without it.
+test('jq is on the PATH for the fake gh', () => {
+  const jq = spawnSync('jq', ['--version'], { encoding: 'utf8' });
+  assert.equal(jq.error, undefined, 'install jq: the fake gh runs the script\'s --jq filters with it');
+  assert.equal(jq.status, 0);
+});
 
 function run(args, rules = []) {
   const dir = mkdtempSync(join(tmpdir(), 'github-issue-management-'));
@@ -38,7 +56,7 @@ function run(args, rules = []) {
     const rulesFile = join(dir, 'rules.json');
     writeFileSync(rulesFile, JSON.stringify(rules.map(([match, out, extra = {}]) => ({ match, stdout: typeof out === 'string' ? out : JSON.stringify(out), ...extra }))));
     const env = { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, FAKE_GH_LOG: log, FAKE_GH_RULES: rulesFile };
-    const out = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env });
+    const out = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
     const records = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
     return { code: out.status, stdout: out.stdout, stderr: out.stderr, calls: records.map(r => r.args), records };
   } finally {
@@ -156,7 +174,7 @@ const fresh = [
 const DESCRIPTION = 'Az eval lefut egy üres prompt fájlon is.';
 const install = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone-description', DESCRIPTION];
 const verifyArgs = ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', '3'];
-const SUBCOMMANDS = ['install', 'verify', 'ready', 'draft', 'needs-human', 'answered', 'queue', 'free', 'list', 'waiting'];
+const SUBCOMMANDS = ['install', 'add-existing', 'verify', 'ready', 'draft', 'needs-human', 'answered', 'queue', 'free', 'list', 'waiting'];
 
 test('--help lists every subcommand and exits 0', () => {
   const { code, stdout, calls } = run(['--help']);
@@ -625,6 +643,11 @@ const labeledAt = (hour, name = 'needs-human') => ({ event: 'labeled', created_a
 const commentAt = (hour, type = 'User') => ({ id: hour, created_at: at(hour), user: { login: type === 'Bot' ? 'ci[bot]' : 'anna', type } });
 const reviewAt = (hour, state = 'COMMENTED') => ({ id: hour, state, user: { login: 'anna', type: 'User' }, ...(state === 'PENDING' ? {} : { submitted_at: at(hour) }) });
 const linkedPulls = (...pulls) => ({ data: { repository: { issue: { closedByPullRequestsReferences: { nodes: pulls.map(number => ({ number, repository: { nameWithOwner: 'o/r' } })) } } } } });
+// The open issue pages as the REST API returns them; the fake gh narrows them with the script's --jq filter.
+const openIssuePages = pages => ['issues?state=open', pages, { jq: true }];
+const openIssuesCall = ['api', '--paginate', 'repos/o/r/issues?state=open&per_page=100', '--jq'];
+const MiB = 1024 * 1024;
+const answer = (records, match) => records.find(r => r.args.join(' ').includes(match)).bytes;
 const openItems = [
   { number: 9, title: 'Kilenc', status: { id: 4, name: 'In progress', category: 'started' }, milestone: { title: 'v0.2' }, labels: [{ name: 'needs-human' }], assignees: [] },
   { number: 3, title: 'Három', status: { id: 0, name: 'Draft', category: 'backlog' }, milestone: null, labels: [], assignees: [] },
@@ -634,7 +657,7 @@ const openItems = [
   { number: 7, title: 'Hét', status: null, milestone: null, labels: [], assignees: [{ login: 'anna' }, { login: 'bela' }] },
 ];
 const listRules = [
-  ['issues?state=open', [openItems]],
+  openIssuePages([openItems]),
   // #5: the answer is a comment on the issue after the label.
   ['issues/5/events', [[labeledAt(8, 'area/evals'), { event: 'unlabeled', created_at: at(8), label: { name: 'needs-human' } }], [labeledAt(10)]]],
   ['number=5', linkedPulls()],
@@ -655,7 +678,7 @@ const listRules = [
 test('list prints every open issue with status, milestone, labels and assignees, marks a needs-human issue with a later comment, and writes nothing', () => {
   const { code, stdout, stderr, calls, records } = run(['list', '--repo', 'o/r'], listRules);
   assert.equal(code, 0, stderr);
-  assert.deepEqual(calls[0], ['api', '--paginate', '--slurp', 'repos/o/r/issues?state=open&per_page=100']);
+  assert.deepEqual(calls[0].slice(0, -1), openIssuesCall);
   assert.equal(stdout, [
     '#3 | Draft | nincs milestone | - | - | Három',
     '#5 | Backlog | v0.2 | area/evals, needs-human | - | Öt | új komment a needs-human óta',
@@ -678,7 +701,7 @@ test('list prints every open issue with status, milestone, labels and assignees,
 
 test('list says so when the needs-human label time cannot be read, and reads no comments', () => {
   const item = { number: 4, title: 'Négy', status: { id: 2, name: 'Backlog', category: 'backlog' }, milestone: { title: 'v0.2' }, labels: [{ name: 'needs-human' }], assignees: [] };
-  const { code, stdout, calls } = run(['list', '--repo', 'o/r'], [['issues?state=open', [[item]]], ['issues/4/events', [[]]]]);
+  const { code, stdout, calls } = run(['list', '--repo', 'o/r'], [openIssuePages([[item]]), ['issues/4/events', [[]]]]);
   assert.equal(code, 0);
   assert.equal(stdout, '#4 | Backlog | v0.2 | needs-human | - | Négy | a needs-human felrakásának ideje nem olvasható ki\n');
   assert.equal(calls.some(c => c[1] === 'graphql' || c.join(' ').includes('/comments')), false);
@@ -689,21 +712,34 @@ const needsHuman = number => ({ ...plainIssue(number), labels: [{ name: 'needs-h
 
 test('list reads every page of open issues and prints the issues of both pages, and an empty list says so', () => {
   const first = Array.from({ length: 100 }, (_, i) => plainIssue(i + 1));
-  const { code, stdout, calls } = run(['list', '--repo', 'o/r'], [['issues?state=open', [first, [plainIssue(101)]]]]);
+  const { code, stdout, calls } = run(['list', '--repo', 'o/r'], [openIssuePages([first, [plainIssue(101)]])]);
   assert.equal(code, 0);
-  assert.deepEqual(calls, [['api', '--paginate', '--slurp', 'repos/o/r/issues?state=open&per_page=100']]);
+  assert.deepEqual(calls.map(c => c.slice(0, -1)), [openIssuesCall]);
   const lines = stdout.trim().split('\n');
   assert.equal(lines.length, 101);
   assert.equal(lines[0], '#1 | nincs státusz | nincs milestone | - | - | t1');
   assert.equal(lines[100], '#101 | nincs státusz | nincs milestone | - | - | t101');
   assert.doesNotMatch(stdout, /figyelmeztetés:/);
-  const empty = run(['list', '--repo', 'o/r'], [['issues?state=open', [[{ ...openItems[2] }]]]]);
+  const empty = run(['list', '--repo', 'o/r'], [openIssuePages([[{ ...openItems[2] }]])]);
   assert.equal(empty.stdout, 'nincs nyitott issue\n');
+});
+
+// Pages of issues with long bodies, as many as make the narrowed answer bigger than 1 MiB as well.
+const bigIssuePages = (count, issue) => Array.from({ length: count / 100 }, (_, page) => Array.from({ length: 100 }, (_, i) => ({ ...issue(page * 100 + i + 1), body: 'x'.repeat(1000) })));
+
+test('list reads open issue pages bigger than 1 MiB without the issue bodies', () => {
+  const { code, stdout, stderr, records } = run(['list', '--repo', 'o/r'], [openIssuePages(bigIssuePages(20000, plainIssue))]);
+  assert.equal(code, 0, stderr);
+  assert.ok(answer(records, 'issues?state=open') > MiB, 'the narrowed answer itself is bigger than 1 MiB');
+  const lines = stdout.trim().split('\n');
+  assert.equal(lines.length, 20000);
+  assert.equal(lines[19999], '#20000 | nincs státusz | nincs milestone | - | - | t20000');
+  assert.doesNotMatch(stdout, /x{1000}/);
 });
 
 test('list does not count a bot comment or a pending review as an answer', () => {
   const rules = [
-    ['issues?state=open', [[needsHuman(4)]]],
+    openIssuePages([[needsHuman(4)]]),
     ['issues/4/events', [[labeledAt(10)]]],
     ['number=4', linkedPulls(31)],
     ['issues/4/comments', [[commentAt(11, 'Bot')]]],
@@ -719,7 +755,7 @@ test('list does not count a bot comment or a pending review as an answer', () =>
 test('list counts a review comment only from a submitted review', () => {
   const inReview = (hour, review) => ({ ...commentAt(hour), pull_request_review_id: review });
   const rules = comments => [
-    ['issues?state=open', [[needsHuman(4)]]],
+    openIssuePages([[needsHuman(4)]]),
     ['issues/4/events', [[labeledAt(10)]]],
     ['number=4', linkedPulls(31)],
     ['issues/4/comments', [[]]],
@@ -739,7 +775,7 @@ test('list counts a review comment only from a submitted review', () => {
 
 test('list counts a review submitted on the linked pull request after the label as an answer', () => {
   const rules = [
-    ['issues?state=open', [[needsHuman(4)]]],
+    openIssuePages([[needsHuman(4)]]),
     ['issues/4/events', [[labeledAt(10)]]],
     ['number=4', linkedPulls(31)],
     ['issues/4/comments', [[]]],
@@ -756,7 +792,7 @@ test('list counts a review submitted on the linked pull request after the label 
 test('list warns when the linked pull requests of an issue hit their limit', () => {
   const twenty = Array.from({ length: 20 }, (_, i) => 40 + i);
   const rules = [
-    ['issues?state=open', [[needsHuman(4)]]],
+    openIssuePages([[needsHuman(4)]]),
     ['issues/4/events', [[labeledAt(10)]]],
     ['number=4', linkedPulls(...twenty)],
     ['comments', [[]]],
@@ -839,6 +875,123 @@ test('a gh error exits 1 and prints its stderr', () => {
   assert.match(stderr, /HTTP 401: Bad credentials/);
 });
 
+const repoIssue = number => ({ number, title: `t${number}`, html_url: `https://github.com/o/r/issues/${number}` });
+const projectItem = (number, repository = 'o/r', type = 'Issue', body = '') => ({ id: `PVTI_${number}`, content: { type, number, repository, url: `https://github.com/${repository}/issues/${number}`, title: `t${number}`, body } });
+const itemList = items => ({ items, totalCount: items.length });
+// The item list as gh project item-list --format json prints it; the fake gh narrows it with the script's --jq filter.
+const itemListRule = (project, items) => [`project item-list ${project}`, itemList(items), { jq: true }];
+const addExistingArgs = ['add-existing', '--repo', 'o/r', '--project-owner', 'o', '--project', '3'];
+const itemAdd = (number, project = '3') => ['project', 'item-add', project, '--owner', 'o', '--url', `https://github.com/o/r/issues/${number}`];
+// #4 is already in the project; #5 is in it only from another repository, #6 only as a draft item, so both are added.
+const addExistingRules = (project = '3') => [
+  openIssuePages([[repoIssue(6), repoIssue(4), { ...repoIssue(20), pull_request: { url: 'p20' } }, repoIssue(5)]]),
+  itemListRule(project, [projectItem(4), projectItem(5, 'o/other'), { id: 'PVTI_d', content: { type: 'DraftIssue', title: 'd' } }, { id: 'PVTI_x', content: null }]),
+];
+
+test('add-existing dry run reads every open issue and every project item, prints the item-add commands, and writes nothing', () => {
+  const { code, stdout, stderr, calls, records } = run(addExistingArgs, addExistingRules());
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), []);
+  assert.deepEqual(calls.map(c => c.slice(0, -1)), [
+    ['project', 'item-list', '3', '--owner', 'o', '--format', 'json', '--limit', '50000', '--jq'],
+    openIssuesCall,
+  ]);
+  assert.equal(stdout, [
+    'ok: a #4 már a Projectben van',
+    'terv: gh project item-add 3 --owner o --url https://github.com/o/r/issues/5',
+    'terv: gh project item-add 3 --owner o --url https://github.com/o/r/issues/6',
+    'nyitott issue: 3, már a Projectben: 1, hozzáadás: 2',
+    'Próbafutás: a parancs nem futott le. Futtatás: --apply.',
+    '',
+  ].join('\n'));
+});
+
+test('add-existing --apply adds only the open issues not yet in the project', () => {
+  const { code, stdout, stderr, records } = run([...addExistingArgs, '--apply'], addExistingRules());
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), [itemAdd(5), itemAdd(6)]);
+  assert.match(stdout, /^fut: gh project item-add 3 --owner o --url https:\/\/github\.com\/o\/r\/issues\/5$/m);
+  assert.match(stdout, /^ok: a #4 már a Projectben van$/m);
+  assert.doesNotMatch(stdout, /Próbafutás/);
+});
+
+test('add-existing reads more than one page of issues and more items than one page holds', () => {
+  const first = Array.from({ length: 100 }, (_, i) => repoIssue(i + 1));
+  const items = Array.from({ length: 150 }, (_, i) => projectItem(i + 1));
+  const { code, stdout, stderr, records } = run([...addExistingArgs, '--apply'], [openIssuePages([first, [repoIssue(101), repoIssue(151)]]), itemListRule('3', items)]);
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), [itemAdd(151)]);
+  assert.match(stdout, /^ok: a #101 már a Projectben van$/m);
+  assert.match(stdout, /^nyitott issue: 102, már a Projectben: 101, hozzáadás: 1$/m);
+});
+
+test('add-existing reads a project item list and open issue pages bigger than 1 MiB, and warns when the items hit their limit', () => {
+  // Items and issues with long bodies, as many as make the narrowed answers bigger than 1 MiB as well.
+  const items = Array.from({ length: 50000 }, (_, i) => projectItem(i + 1, 'o/r', 'Issue', 'x'.repeat(200)));
+  const pages = bigIssuePages(20000, repoIssue);
+  pages.at(-1).push(repoIssue(60000));
+  const { code, stdout, stderr, records } = run([...addExistingArgs, '--apply'], [openIssuePages(pages), itemListRule('3', items)]);
+  assert.equal(code, 0, stderr);
+  assert.ok(answer(records, 'project item-list') > MiB, 'the narrowed item list itself is bigger than 1 MiB');
+  assert.ok(answer(records, 'issues?state=open') > MiB, 'the narrowed issue pages themselves are bigger than 1 MiB');
+  assert.match(stdout, /^figyelmeztetés: a Project elemei: 50000 elem jött, ennyi a korlát, ezért a lista lehet, hogy nem teljes$/m);
+  assert.deepEqual(writes(records), [itemAdd(60000)]);
+  assert.match(stdout, /^nyitott issue: 20001, már a Projectben: 20000, hozzáadás: 1$/m);
+});
+
+test('add-existing matches the project items by issue URL, so a --repo with a renamed repository\'s old name adds no issue twice', () => {
+  const { code, stdout, stderr, records } = run(['add-existing', '--repo', 'o/old-name', '--project-owner', 'o', '--project', '3', '--apply'], addExistingRules());
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), [itemAdd(5), itemAdd(6)]);
+  assert.match(stdout, /^ok: a #4 már a Projectben van$/m);
+});
+
+test('add-existing on a repository without open issues writes nothing and says so', () => {
+  const { code, stdout, records } = run([...addExistingArgs, '--apply'], [openIssuePages([[]]), itemListRule('3', [])]);
+  assert.equal(code, 0);
+  assert.deepEqual(writes(records), []);
+  assert.equal(stdout, 'nyitott issue: 0, már a Projectben: 0, hozzáadás: 0\n');
+});
+
+test('install --add-existing on an existing project adds the open issues after the views and before the manual steps', () => {
+  const node = projectNode({ views: [] });
+  const { code, stdout, stderr, records } = run([...install, '--add-existing', '--apply'], [...addExistingRules(), ...installed({ node })]);
+  assert.equal(code, 0, stderr);
+  const done = writes(records);
+  assert.deepEqual(done.slice(0, 3), Array(3).fill(['api', '-X', 'POST', 'orgs/o/projectsV2/3/views', '--input', '-']));
+  assert.deepEqual(done.slice(3), [itemAdd(5), itemAdd(6)]);
+  assert.ok(stdout.indexOf('nyitott issue: 3, már a Projectben: 1, hozzáadás: 2') < stdout.indexOf('Kézi lépések a webes felületen'));
+  const dry = run([...install, '--add-existing'], [...addExistingRules(), ...installed()]);
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.deepEqual(writes(dry.records), []);
+  assert.match(dry.stdout, /^ok: a nézetek megvannak: Board, Agent-ready, Rád vár\nok: a #4 már a Projectben van\nterv: gh project item-add 3 --owner o --url https:\/\/github\.com\/o\/r\/issues\/5\n/m);
+  assert.doesNotMatch(dry.stdout, /Próbafutás: a parancs nem futott le/);
+});
+
+test('install without --add-existing reads no project items and adds no issue', () => {
+  for (const rules of [[...addExistingRules(), ...installed()], [...addExistingRules('7'), ...fresh]]) {
+    const { code, stdout, stderr, calls, records } = run([...install, '--apply'], rules);
+    assert.equal(code, 0, stderr);
+    assert.equal(calls.some(c => c[1] === 'item-list' || c[1] === 'item-add' || c.some(arg => arg.includes('issues?state=open'))), false);
+    assert.equal(writes(records).some(c => c[1] === 'item-add'), false);
+    assert.doesNotMatch(stdout, /nyitott issue|item-add/);
+  }
+});
+
+test('install --add-existing on a new project: the dry run prints one plan line, the run adds the issues after the views', () => {
+  const dry = run([...install, '--add-existing'], [...addExistingRules('7'), ...fresh]);
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.deepEqual(writes(dry.records), []);
+  assert.equal(dry.calls.some(c => c[1] === 'item-list' || c.some(arg => arg.includes('issues?state=open'))), false, 'a project that does not exist has no items to read');
+  assert.match(dry.stdout, /^terv: a GitHub által adott alapnézet törlése .*\nterv: a repó nyitott issue-inak hozzáadása a nézetek után \(a project létrehozása után, gh project item-add '<SZÁM>' --owner o --url '<ISSUE_URL>'\)\n\nKézi lépések/m);
+  assert.equal(dry.stdout.match(/item-add/g).length, 1);
+  const applied = run([...install, '--add-existing', '--apply'], [...addExistingRules('7'), ...fresh]);
+  assert.equal(applied.code, 0, applied.stderr);
+  const done = writes(applied.records);
+  assert.deepEqual(done.slice(-2), [itemAdd(5, '7'), itemAdd(6, '7')]);
+  assert.deepEqual(done.at(-3)[0], 'api', 'the default view is deleted before the issues are added');
+});
+
 test('usage errors exit 2 and call no gh', () => {
   const bad = [
     [],
@@ -861,6 +1014,10 @@ test('usage errors exit 2 and call no gh', () => {
     ['free', '--repo', 'o/r', 'abc'],
     ['list', '--repo', 'o/r', '5'],
     ['list', '--repo', 'o/r', '--milestone', 'v0.2'],
+    ['add-existing', '--repo', 'o/r', '--project-owner', 'o'],
+    ['add-existing', '--repo', 'o/r', '--project-owner', 'o', '--project', 'x'],
+    ['add-existing', '--repo', 'o/r', '--project', '3'],
+    ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', '3', '--add-existing'],
   ];
   for (const args of bad) {
     const { code, calls, stderr } = run(args);
