@@ -72,7 +72,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import type { ImageReview } from "@/lib/image-view"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
@@ -506,7 +506,7 @@ async function createServerReview(review: ImageReview): Promise<{ reviewId: stri
 
 function FixtureReview() {
   const { state } = useDesk()
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   const activeId = state.screen.name === "review" ? state.screen.reviewId : undefined
   const baseRaw = state.reviews.find((candidate) => candidate.id === activeId)
   const baseReview = isImageReview(baseRaw) ? baseRaw : undefined

@@ -12,7 +12,7 @@ import { useMarkEditing } from "@/components/review/marks/mark-editor"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMaximized } from "@/components/review/review-maximized"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type {
   MarkerRect,
@@ -116,7 +116,7 @@ function useBatchViewer(
 export function BatchScreen({ review }: { review: BatchReview }) {
   const focus = useRef<HTMLDivElement>(null)
   const viewer = useBatchViewer(review, focus)
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   function selectDecided(frame: Frame) {
     if (!viewer.canChange) return
     if (!viewer.frames.some((visible) => visible.id === frame.id))

@@ -8,7 +8,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
 import { inboxGroups } from "@/lib/review-logic"
@@ -17,7 +17,7 @@ export function InboxScreen() {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const { filter } = useInboxFilter()
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   const [selectedId, setSelectedId] = useState<string>()
   const groups = inboxGroups(state, filter)
   const ordered = groups.flatMap((group) => group.reviews)

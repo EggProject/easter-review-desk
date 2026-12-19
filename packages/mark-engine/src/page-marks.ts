@@ -1,3 +1,4 @@
+import { MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import type { anchorCore, Box } from "./anchor.ts"
 
@@ -235,7 +236,7 @@ export function pageMarks(
       "innerText" in element && typeof element.innerText === "string"
         ? element.innerText
         : ""
-    const text = raw.replace(/\s+/g, " ").slice(0, 200)
+    const text = raw.replace(/\s+/g, " ").slice(0, MARK_TEXT_LIMIT)
     const anchor = { selector: core.selectorFor(element, document.body), text }
     layer.style.opacity = "0"
     let draftFrame = requestAnimationFrame(() => {

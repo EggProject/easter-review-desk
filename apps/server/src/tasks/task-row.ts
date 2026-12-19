@@ -1,5 +1,5 @@
 import { FollowResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
-import { Task } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
+import { Task, TASK_POLL_INTERVAL_MS } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
 import { Schema } from "effect"
 
 const decodeRow = Schema.decodeUnknownSync(Schema.Struct({
@@ -16,7 +16,7 @@ export const taskFromRow = (value: unknown) => {
   const { task_id, title, created_at, last_updated_at, status, result } = decodeRow(value)
   return decodeTask({
     taskId: task_id, title, createdAt: created_at, lastUpdatedAt: last_updated_at, status,
-    expiresAt: null, pollInterval: 30000,
+    expiresAt: null, pollInterval: TASK_POLL_INTERVAL_MS,
     ...(result === null ? {} : { result }),
   })
 }

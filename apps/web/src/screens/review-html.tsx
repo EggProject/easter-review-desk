@@ -19,7 +19,7 @@ import { toast } from "@/components/ui/toast"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { Review } from "@/lib/types"
 import { marksOnPage } from "@/lib/html-marks"
@@ -78,7 +78,7 @@ function HtmlViewer({
   onDraftChange?: (draft: HtmlDraft | undefined) => void
 }) {
   const [stacked, setStacked] = useState(false)
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   const lowerPanel = useLowerPanel()
   const widths = mergedWidths(review.panes.flatMap(({ bundle }) => bundle.widths))
   const marks = useHtmlMarks(widths, onDraftChange)

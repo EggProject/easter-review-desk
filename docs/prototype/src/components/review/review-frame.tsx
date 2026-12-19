@@ -22,7 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { useDesk } from "@/lib/desk-context"
 import { kindLabel, neighbourWaitingIds, statusLabel } from "@/lib/review-logic"
@@ -160,7 +160,7 @@ export function ReviewFrame({
 }) {
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   const [lowerElement, setLowerElement] = useState<HTMLDivElement | null>(null)
   const [maximized, setMaximized] = useState(false)
   const neighbours = neighbourWaitingIds(state, review.id)

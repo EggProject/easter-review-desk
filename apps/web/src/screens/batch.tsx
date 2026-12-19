@@ -19,7 +19,7 @@ import { ReviewFrame } from "@/components/review/review-frame"
 import { useMaximized } from "@/components/review/review-maximized"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { batchChrome, nextOpenFrameId, type BatchReview } from "@/lib/batch-view"
 import { classifyKeyFocus } from "@/lib/screen-keys"
@@ -149,7 +149,7 @@ function BatchViewer({
 }) {
   const focus = useRef<HTMLDivElement>(null)
   const batch = useBatchFrames(review, editor.draft)
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   const free = batch.free && !busy
   const { openScreen } = useLeaveGuard()
   useCloseTarget(

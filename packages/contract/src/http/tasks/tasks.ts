@@ -1,9 +1,11 @@
 import { Schema } from "effect"
 import { FollowResult, ItemResult, StopResult, WithdrawalResult } from "./results.ts"
 
+export const TASK_POLL_INTERVAL_MS = 30_000
+
 const fields = {
   taskId: Schema.NonEmptyString, title: Schema.String, createdAt: Schema.String, lastUpdatedAt: Schema.String,
-  expiresAt: Schema.Null, pollInterval: Schema.Literal(30000),
+  expiresAt: Schema.Null, pollInterval: Schema.Literal(TASK_POLL_INTERVAL_MS),
 }
 export const WorkingTask = Schema.Struct({ ...fields, status: Schema.Literal("working") })
 export const ClosedTask = Schema.Union([

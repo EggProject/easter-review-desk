@@ -12,10 +12,9 @@ import {
   MediaPlayerTime,
   MediaPlayerVideo,
 } from "@/components/ui/media-player"
+import { FALLBACK_FRAME_DURATION } from "@/lib/video-view"
 
 const { I18nProvider } = createI18n()
-
-const FALLBACK_FRAME_DURATION = 1 / 30
 
 export interface PresentedFrame {
   readonly mediaTime: number

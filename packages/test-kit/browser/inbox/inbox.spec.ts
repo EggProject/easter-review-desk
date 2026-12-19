@@ -216,6 +216,65 @@ async function capture(page: Page, name: string, folder = evidenceFolder): Promi
   await page.screenshot({ path: join(folder, name) })
 }
 
+test("switches the inbox and an HTML pair from narrow at 899px to wide at 900px", async ({ page }) => {
+  const folder = fileURLToPath(new URL("../../../../docs/evidence/issue-490/", import.meta.url))
+  const review = {
+    id: "html-pair", kind: "html", title: "Terméklap", question: "Melyik elrendezés jobb?",
+    issueKey: "SHOP-101", sessionId: "s-w27", page: "Terméklap", tags: [],
+    status: "waiting-user", createdAt: INSTANT,
+    rounds: [{ n: 1, at: INSTANT, summary: "Két változat" }],
+    options: [], markers: [], comments: [],
+    panes: ["a", "b"].map((id) => ({
+      id, label: id === "a" ? "Régi" : "Új",
+      bundle: {
+        id, flavor: "mockup", entry: "index.html", widths: [390],
+        files: { "index.html": `/api/media/html-pair%2F${id}%2Findex.html` },
+      },
+    })),
+  }
+  const state = {
+    reviews: [review], decisions: [], submissions: [],
+    issues: [{ key: review.issueKey, title: review.title }],
+    sessions: [{ id: review.sessionId, folder: "/work/s-w27" }],
+  }
+  await page.route("**/api/events", async (route) => {
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: message\ndata: ${JSON.stringify({ kind: "snapshot", state })}\n\n`,
+    })
+  })
+  for (const pane of review.panes) {
+    await page.route(`**/html/html-pair/1/${pane.id}/index.html*`, async (route) => {
+      await route.fulfill({ contentType: "text/html; charset=utf-8", body: `<h1>${pane.label}</h1>` })
+    })
+  }
+  await openDesk(page)
+  await mkdir(folder, { recursive: true })
+  for (const width of [899, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.locator("#inbox-row-html-pair")).toBeVisible()
+    await expect(page.locator(PREVIEW_SELECTOR)).toHaveCount(width === 900 ? 1 : 0)
+    if (width === 900) await expect(page.locator(PREVIEW_SELECTOR)).toBeVisible()
+    await page.screenshot({ path: join(folder, `web-inbox-${String(width)}.png`), animations: "disabled" })
+  }
+  await page.keyboard.press("Enter")
+  const panes = page.getByTestId("html-panes")
+  for (const width of [899, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(panes).toHaveAttribute("data-layout", width === 900 ? "side" : "stack")
+    for (const pane of review.panes) {
+      await expect(page.frameLocator(`iframe[title="${pane.label}"]`).getByRole("heading")).toHaveText(pane.label)
+    }
+    await expect.poll(() => panes.locator("[data-html-pane]").evaluateAll(([first, second]) => {
+      const a = first?.getBoundingClientRect()
+      const b = second?.getBoundingClientRect()
+      if (!a || !b) return undefined
+      return b.left >= a.right ? "side" : b.top >= a.bottom ? "stack" : "overlap"
+    })).toBe(width === 900 ? "side" : "stack")
+    await page.screenshot({ path: join(folder, `web-html-${String(width)}.png`), animations: "disabled" })
+  }
+})
+
 test("orders only the waiting-user rows by issue, oldest first, with matching sidebar counts", async ({
   page,
 }) => {

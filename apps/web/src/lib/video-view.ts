@@ -1,6 +1,8 @@
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Review } from "./types"
 
+export const FALLBACK_FRAME_DURATION = 1 / 30
+
 export type VideoReview = Extract<Review, { kind: "video" }>
 
 export type TimedMarker = Marker & { time: number }

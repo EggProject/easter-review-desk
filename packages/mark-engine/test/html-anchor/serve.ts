@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
 import { anchorCore } from "../../src/anchor.ts"
 import { frameMarks } from "../../src/frame-marks.ts"
 import { pageMarks } from "../../src/page-marks.ts"
@@ -14,6 +15,7 @@ const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
 function framedDocument(page: string, origin: string): string {
   const script = `(function() {
     document.currentScript.remove();
+    const MARK_TEXT_LIMIT = ${JSON.stringify(MARK_TEXT_LIMIT)};
     const pageMarks = ${pageMarks.toString()};
     (${frameMarks.toString()})((${anchorCore.toString()})(), ${JSON.stringify(token)}, ${JSON.stringify(origin)});
   })();`

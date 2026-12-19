@@ -1,6 +1,7 @@
 import { Schema } from "effect"
+import { MARK_ID_LIMIT } from "./mark-limits.ts"
 
-export const messageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(100)))
+export const messageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_ID_LIMIT)))
 
 const exactOwnKeys = (keys: ReadonlyArray<string>) =>
   Schema.makeFilter((value: unknown) => {

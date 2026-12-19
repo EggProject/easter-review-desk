@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "cn"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { useMinWidth } from "@/hooks/use-min-width"
+import { useWideLayout } from "@/hooks/use-min-width"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { HtmlReview, VariantsReview } from "@/lib/types"
 import { useLowerPanel } from "../review-lower-panel"
@@ -87,7 +87,7 @@ export function HtmlMarkingViewer({
   cancelRef?: RefObject<VariantMarkControls | null>
 }) {
   const marks = useHtmlMarks(review, panes)
-  const wide = useMinWidth(900)
+  const wide = useWideLayout()
   const standalone = review.kind === "html"
   const firstPane = panes[0]
   const lowerPanel = useLowerPanel()

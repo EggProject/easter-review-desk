@@ -1,4 +1,5 @@
 import { Predicate, Schema } from "effect"
+import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
 import {
   BoundFrameReady,
   FrameToken,
@@ -9,13 +10,13 @@ import {
 const width = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10000 }))
 const rect = { x: Schema.Finite, y: Schema.Finite, w: Schema.Finite, h: Schema.Finite }
 const anchor = Schema.Struct({
-  selector: Schema.String.check(Schema.isBetweenLength(1, 4000)),
+  selector: Schema.String.check(Schema.isBetweenLength(1, MARK_SELECTOR_LIMIT)),
   text: Schema.String,
 })
 const decodeDraft = Schema.decodeUnknownOption(Schema.Struct({
   width, anchor, view: Schema.Struct(rect), ...rect,
 }))
-const ids = Schema.Array(Schema.String.check(Schema.isMaxLength(100)))
+const ids = Schema.Array(Schema.String.check(Schema.isMaxLength(MARK_ID_LIMIT)))
 const decodeStatus = Schema.decodeUnknownOption(Schema.Struct({ width, found: ids }))
 const decodeSignal = Schema.decodeUnknownOption(Schema.Struct({ token: FrameToken }))
 const decodeReady = Schema.decodeUnknownOption(BoundFrameReady)
@@ -59,7 +60,7 @@ export function parseFrameMessage(data: unknown, token: string): FrameMessage | 
       const draft = decodeDraft(data)
       if (draft._tag === "Some") {
         const { anchor, width, view } = draft.value
-        return { desk, width, anchor: { ...anchor, text: anchor.text.slice(0, 200) },
+        return { desk, width, anchor: { ...anchor, text: anchor.text.slice(0, MARK_TEXT_LIMIT) },
           ...clampRect(draft.value), view: clampRect(view) }
       }
       return

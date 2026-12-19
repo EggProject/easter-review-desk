@@ -19,6 +19,7 @@ import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import {
+  FALLBACK_FRAME_DURATION,
   formatTime,
   framesAt,
   nearestTimeMarker,
@@ -109,7 +110,7 @@ function useRecording() {
       const { frameDuration } = frame
       if (confirmedPause.current === target) return true
       if (afterPlayback) {
-        return Math.abs(offset) < (frameDuration ?? 1 / 30) + FRAME_TIME_EPSILON
+        return Math.abs(offset) < (frameDuration ?? FALLBACK_FRAME_DURATION) + FRAME_TIME_EPSILON
       }
       if (offset < -FRAME_TIME_EPSILON) return false
       if (frameDuration === null) {

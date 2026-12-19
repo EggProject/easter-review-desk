@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { TASK_POLL_INTERVAL_MS } from "../http/tasks/tasks.ts"
 import { jsonRpc } from "./errors.ts"
 import { ReviewItem } from "./review-get.ts"
 import { callToolResult } from "./tool-result.ts"
@@ -9,7 +10,7 @@ const metadata = {
   createdAt: Timestamp,
   lastUpdatedAt: Timestamp,
   ttlMs: Schema.Null,
-  pollIntervalMs: Schema.Literals([30000]),
+  pollIntervalMs: Schema.Literals([TASK_POLL_INTERVAL_MS]),
 }
 
 export const WorkingTask = Schema.Struct({
