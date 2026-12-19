@@ -12,8 +12,8 @@ import { openPanel, type OpenedPanel } from "./panel.ts"
 import { seedAssignedSubmission } from "./seed.ts"
 import { startDeskService, type DeskService } from "./service.ts"
 
-const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
-const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
+const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
+const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 
 test.setTimeout(180000)

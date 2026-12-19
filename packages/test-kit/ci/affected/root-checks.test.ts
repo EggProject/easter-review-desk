@@ -7,7 +7,7 @@ const workspaces = [
   "apps/web",
   "apps/server",
   "apps/mcp",
-  "docs/extension/product",
+  "apps/extension",
   "packages/contract",
   "packages/mark-engine",
   "packages/test-kit",
@@ -48,7 +48,7 @@ it.effect("needs dependencies only when some work can be selected", () =>
     expect(needsDependencies(["docs/plan/page.md"], [], workspaces, rootInputs)).toBe(false)
     expect(needsDependencies(["README.md"], [], workspaces, rootInputs)).toBe(false)
     expect(needsDependencies(["apps/mcp/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
-    expect(needsDependencies(["docs/extension/product/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["apps/extension/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies(["bun.lock"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies(["turbo.json"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies(["release-please-config.json"], [], workspaces, rootInputs)).toBe(true)

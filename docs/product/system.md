@@ -51,7 +51,7 @@ Kötés:
 | Az eseményfolyam | `GET /api/events` (`contract/http/events/group.ts:9,20`), kezelő: `apps/server/src/http/events/stream.ts:15-18`, a böngésző `EventSource("/api/events")` (`apps/web/src/lib/snapshot-stream.ts:8`) |
 | Az első esemény mindig `snapshot` | `events/live.ts:22-29`, a pillanatkép és a feliratkozás egy zár alatt készül |
 | A tétel címe | A `review_send` a `--server` címéből és a tétel azonosítójából állítja össze az `url` mezőt (`apps/mcp/src/tools/review-send/register.ts`). |
-| Bővítmény küldése | `POST /api/submissions/` (`docs/extension/product/lib/live/submit/send.ts:20-30`) |
+| Bővítmény küldése | `POST /api/submissions/` (`apps/extension/src/live/submit/send.ts:20-30`) |
 | Képkérés a bővítménytől | böngészőn belüli `postMessage`, nem szerverforgalom (`apps/web/src/lib/capture-requests.ts:4-24`) |
 | Tároló | `storage/store.ts:10-11` |
 | Migrációk sorrendje | `runtime/migrations.ts:12-22` |
@@ -261,8 +261,8 @@ Kötés:
 | Az iframe sandbox | `apps/web/src/components/review/html/html-frame.tsx:87`, `sandbox="allow-scripts"` |
 | A keret ellenőrzése | `apps/web/src/components/review/html/use-html-frame.ts:163-192`, `apps/web/src/lib/html-marks-messages.ts:38-49` |
 | Képkérés és 3 másodperces időkorlát | `apps/web/src/lib/capture-requests.ts:4-24` |
-| A bővítmény ellenőrzése | `docs/extension/product/lib/capture/background.ts:36-48`, `allowedOrigin` és `frameId` 0 |
-| A képernyőkép | `docs/extension/product/lib/capture/background.ts:27` |
+| A bővítmény ellenőrzése | `apps/extension/src/capture/background.ts:36-48`, `allowedOrigin` és `frameId` 0 |
+| A képernyőkép | `apps/extension/src/capture/background.ts:27` |
 | A kivágás a böngészőben | `apps/web/src/components/review/html/use-html-mark-draft.ts:45-74`, `cropMark` (sor 58) |
 | Vázlat és mentés | `apps/web/src/components/review/html/use-html-marks.ts:85-95`, `apps/web/src/components/review/html/use-html-mark-draft.ts:76-88`, `apps/web/src/screens/review-html.tsx:105-117`, `apps/web/src/components/review/image/review-mark-api.ts:29-39`, `POST /api/reviews/:reviewId/markers` (`contract/http/reviews/group.ts:59`) |
 | A szerver ellenőrzi a PNG-t és a méretet | `reviews/marks/capture.ts:13-23`, mentés: `reviews/marks/write.ts:44-47` |
@@ -285,7 +285,7 @@ Végigfuttatás: a [Fizetés gomb jelölésének](https://github.com/EggProject/
 Eltérések a tervtől:
 
 - A böngésző a keret látható részét vágja ki (`apps/web/src/lib/mark-capture.ts:17-76`). A szerver a kész képet kapja, ellenőrzi és tárolja.
-- A terv a bővítmény ellenőrzését "a felület címéről jött" kérésként írja. A kódban ez a megengedett cím és a `frameId === 0` feltétel (`docs/extension/product/lib/capture/background.ts:37`).
+- A terv a bővítmény ellenőrzését "a felület címéről jött" kérésként írja. A kódban ez a megengedett cím és a `frameId === 0` feltétel (`apps/extension/src/capture/background.ts:37`).
 - Az ábra a szerver oldali ellenőrzést és a tárolást is mutatja, mert a terv ábrája ezt kihagyta.
 
 ## D5. submission-assign: beküldés hozzárendelése
@@ -309,7 +309,7 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
-| Beküldés | `POST /api/submissions/` (`contract/http/submissions/group.ts:7`), kliens: `docs/extension/product/lib/live/submit/send.ts:20-30` |
+| Beküldés | `POST /api/submissions/` (`contract/http/submissions/group.ts:7`), kliens: `apps/extension/src/live/submit/send.ts:20-30` |
 | Mentés és esemény | `http/submissions/handlers.ts:15-20`, esemény `submission` (sor 12) |
 | Hozzárendelés | `PATCH /api/submissions/:submissionId/assignment` (`contract/http/submissions/group.ts:12,18`), kezelő: `http/submissions/handlers.ts:21-25` |
 | A kérés szabálya: legalább session vagy issue | `contract/http/submissions/requests.ts:7-9` |
@@ -344,7 +344,7 @@ A terv ábrája: `docs/artifact/site-src/diagrams.md:399`.
 ```mermaid
 flowchart TD
     A["Egyszeri telepítés a mindennap használt Google Chrome-ban"] --> E["chrome://extensions: Fejlesztői mód be, Kicsomagolt bővítmény betöltése"]
-    E --> F["A mappa: docs/extension/product/.output/chrome-mv3"]
+    E --> F["A mappa: apps/extension/.output/chrome-mv3"]
     F --> S["Kitűzés, a Desk címének mentése"]
     S --> G["Kattintás az ikonra, az oldalpanel megnyílik és lekéri a célokat: GET /api/events"]
     G --> I(["Élő oldalon jelölsz, a beküldés POST /api/submissions/"])
@@ -354,24 +354,24 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
-| Kicsomagolt bővítmény | `docs/extension/product/.output/chrome-mv3` |
-| Az eszköztár művelete megnyitja az oldalpanelt | `docs/extension/product/entrypoints/background.ts:24`, `openPanelOnActionClick: true` |
-| A művelet neve | `docs/extension/product/wxt.config.ts:14`, `Review Desk` |
-| A bővítmény build parancsa | `docs/extension/product/package.json:6`, `wxt build` |
-| Az oldalpanel szerverforgalma | A munkamenetek és issue-k listája a `GET /api/events` pillanatképéből jön (`docs/extension/product/entrypoints/sidepanel/panel.tsx:106-114`, `docs/extension/product/lib/live/submit/snapshot.ts:16-32,63-72`). A beküldés `POST /api/submissions/` (`docs/extension/product/lib/live/submit/send.ts:20-30`, `runtime/request-trust.ts:42-47`). |
+| Kicsomagolt bővítmény | `apps/extension/.output/chrome-mv3` |
+| Az eszköztár művelete megnyitja az oldalpanelt | `apps/extension/src/entrypoints/background.ts:24`, `openPanelOnActionClick: true` |
+| A művelet neve | `apps/extension/wxt.config.ts:14`, `Review Desk` |
+| A bővítmény build parancsa | `apps/extension/package.json:6`, `wxt build` |
+| Az oldalpanel szerverforgalma | A munkamenetek és issue-k listája a `GET /api/events` pillanatképéből jön (`apps/extension/src/screens/sidepanel/panel.tsx:73-83`, `apps/extension/src/live/submit/snapshot.ts:16-32,63-72`). A beküldés `POST /api/submissions/` (`apps/extension/src/live/submit/send.ts:20-30`, `runtime/request-trust.ts:42-47`). |
 
 A [kézi betöltés](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) és a kitűzés helyi művelet. A beállított oldalpanel megnyitásakor indul az eseményfolyam olvasása.
 
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run --cwd docs/extension/product extension:install-check
+mise exec node@24.21.0 -- bun run --cwd apps/extension extension:install-check
 ```
 
-A parancs (`docs/extension/product/package.json:8`) ideiglenes profilt hoz létre (`docs/extension/product/scripts/install-in-chrome/check.ts:61`), betölti a kicsomagolt bővítményt (sor 86), rákattint az eszköztár műveletére, és kiírja: `toolbar action clicked: the ... side panel opened` (sor 92). A parancs macOS-re és a `cua-driver`-re épül (`docs/extension/product/scripts/install-in-chrome/config.ts:17-24`). Ez a #61 korábbi ellenőrzése.
+A [csomag parancsa](../../apps/extension/package.json#L8) a test-kit [macOS-es ellenőrzését](../../packages/test-kit/src/browser/extension-install/cli/check.ts#L60-L115) indítja. A próba [Chrome for Testinget és cua-drivert](../../packages/test-kit/src/browser/extension-install/cli/config.ts#L13-L26) használ. Ideiglenes profilban betölti a kicsomagolt bővítményt, majd az eszköztár ikonjára kattint. Az oldalpanel megnyitását a `toolbar action clicked: the Review Desk side panel opened` üzenet jelzi. A próba visszaolvassa a mentett Desk-címet, három eredeten ellenőrzi a képkéréseket, majd törli a profilt.
 
 Bizonyíték: [issue-61/extension-install.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/extension-install.png), [issue-61/installed-action.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/installed-action.png), [issue-68/app-extension.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-68/app-extension.png).
 
 Végigfuttatás: a Dockerben betöltött bővítmény azonosítója `afgaaifgboahlikkdmmnnlpolfhlkcca` volt. A rögzített ikonra kattintva megnyílt a dokkolt `chrome-extension://afgaaifgboahlikkdmmnnlpolfhlkcca/sidepanel.html` oldalpanel (`packages/test-kit/browser/product-docs/walkthrough.ts:89-98`).
 
-A tervben szereplő bolti kiadás helyett a fejlesztői betöltést mutatjuk be. Linuxon a [Docker-próba](quickstart.md#automatikus-próba-dockerben) a Chrome bővítménykezelőjét, a mappaválasztót és az eszköztári ikont használja (`packages/test-kit/browser/product-docs/walkthrough.ts:26-47`, `docs/extension/product/scripts/install-in-chrome/linux.ts:3-26`).
+A tervben szereplő bolti kiadás helyett a fejlesztői betöltést mutatjuk be. Linuxon a [Docker-próba](quickstart.md#automatikus-próba-dockerben) a [Chrome bővítménykezelőjében](../../packages/test-kit/browser/product-docs/walkthrough.ts#L26-L47) indítja a betöltést. A test-kit Linux-vezérlője [kiválasztja a build mappáját](../../packages/test-kit/src/browser/extension-install/linux/linux.ts#L236), majd [rákattint az eszköztár ikonjára](../../packages/test-kit/src/browser/extension-install/linux/linux.ts#L93).

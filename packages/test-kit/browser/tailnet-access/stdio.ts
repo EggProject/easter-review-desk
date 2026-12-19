@@ -18,15 +18,13 @@ type Sent = ReturnType<typeof sent>["structuredContent"]
 export type Review = Omit<Sent, "url">
 export const note = "A kosár rendben van."
 
-export async function submit(folder: string, deployment: Deployment,
-  decide: (review: Review, url: string) => Promise<string>) {
-  const upload = join(folder, "cart.zip")
-  await writeFile(upload, await zipBytes([{ name: member, bytes: Buffer.from(html) }]))
+export async function startMcp(folder: string, deployment: Deployment) {
   const child = spawn("bun", [resolve(import.meta.dirname, "../../../../apps/mcp/src/main.ts"), "--server", desk], {
     cwd: folder, stdio: ["pipe", "pipe", "ignore"],
     env: { ...process.env, HOME: folder, TMPDIR: folder,
       CLAUDE_CODE_SESSION_ID: crypto.randomUUID(), NODE_EXTRA_CA_CERTS: deployment.certificate },
   })
+  await once(child, "spawn")
   const closed = once(child, "close")
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
   let id = 0
@@ -39,8 +37,14 @@ export async function submit(folder: string, deployment: Deployment,
     expect(reply.id).toBe(id)
     return reply.result
   }
-  try {
-    await once(child, "spawn")
+  async function close() {
+    if (!child.stdin.writableEnded) child.stdin.end()
+    await closed
+    expect(child.exitCode).toBe(0)
+  }
+  async function submit(decide: (review: Review, url: string) => Promise<string>) {
+    const upload = join(folder, "cart.zip")
+    await writeFile(upload, await zipBytes([{ name: member, bytes: Buffer.from(html) }]))
     const uri = "skill://review-desk/SKILL.md"
     expect(await rpc("server/discover")).toHaveProperty("instructions", expect.stringContaining(uri))
     const resource = await rpc("resources/read", { uri })
@@ -61,9 +65,6 @@ export async function submit(folder: string, deployment: Deployment,
     expect(read).toMatchObject({ structuredContent: { decisionId, note, outcome: "accepted" } })
     console.log("review_get", { decisionId, note, outcome: "accepted" })
     return { ...review, decisionId }
-  } finally {
-    child.stdin.end()
-    await closed
-    expect(child.exitCode).toBe(0)
   }
+  return { submit, close }
 }

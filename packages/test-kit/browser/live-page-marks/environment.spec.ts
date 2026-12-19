@@ -7,8 +7,8 @@ import { startStaticServer } from "../../src/browser/static-server.ts"
 import { startFixturePage, waitForLiveContent } from "./harness.ts"
 import { openPanel } from "./panel.ts"
 
-const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
-const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
+const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
+const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL(".", import.meta.url))
 
 declare const chrome: {
@@ -24,7 +24,7 @@ test.beforeAll(() => {
 })
 
 test("loads the worker, wires the toolbar action to the real side panel and records the headed environment", async () => {
-  const manifest: unknown = JSON.parse(await readFile(new URL("../../../../docs/extension/product/.output/chrome-mv3/manifest.json", import.meta.url), "utf8"))
+  const manifest: unknown = JSON.parse(await readFile(new URL("../../../../apps/extension/.output/chrome-mv3/manifest.json", import.meta.url), "utf8"))
   expect(manifest).toMatchObject({
     manifest_version: 3,
     action: { default_title: "Review Desk" },

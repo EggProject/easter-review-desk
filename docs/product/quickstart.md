@@ -11,18 +11,18 @@ mise exec node@24.21.0 -- bun install --frozen-lockfile
 mise exec node@24.21.0 -- bun run build
 ```
 
-A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../extension/product/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A [szervert](../../apps/server/package.json#L6) és az [MCP-folyamatot](../../apps/mcp/package.json#L6) közvetlenül a TypeScript belépési pontjukról indítsd.
+A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A [szervert](../../apps/server/package.json#L6) és az [MCP-folyamatot](../../apps/mcp/package.json#L6) közvetlenül a TypeScript belépési pontjukról indítsd.
 
 ## Chrome
 
 **Egyszeri telepítés a mindennap használt Chrome-ban.** Ha HTML-t jelölnél vagy élő oldalról küldenél be, a szerver indítása előtt végezd el az első két lépést.
 
-1. A mindennap használt Chrome-ban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki a `docs/extension/product/.output/chrome-mv3` könyvtárat.
+1. A mindennap használt Chrome-ban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki a `apps/extension/.output/chrome-mv3` könyvtárat.
 2. A bővítmények menüjében rögzítsd az ikonját az eszköztárra.
 3. A bővítmény beállításaiban **A Desk szerver címe** mezőbe írd be a `http://127.0.0.1:3000` címet, majd kattints a **Mentés** gombra.
 4. Nyiss meg egy jelölhető HTTP- vagy HTTPS-oldalt. Kattints a rögzített ikonra. A megnyíló oldalpanelen keresd a **Jelölés rajzolása** gombot.
 
-A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) leírt betöltést a `docs/extension/product` könyvtár [`bun run extension:install-check`](../extension/product/package.json#L8) parancsa [ideiglenes profilban](../extension/product/scripts/install-in-chrome/check.ts#L61-L92) ellenőrzi. Az [alapbeállítás](../extension/product/scripts/install-in-chrome/config.ts#L17-L24) macOS-es Chrome for Testing útvonalat és cua-drivert használ. A kézi lépésekhez lásd a [beállításokat](../extension/product/entrypoints/options/main.tsx#L15-L31) és az [oldalpanel ellenőrzését](../extension/product/scripts/install-in-chrome/side-panel.ts#L9-L12).
+A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) leírt betöltést a build után macOS-en a `apps/extension` könyvtárból ellenőrizheted. A [`bun run extension:install-check`](../../apps/extension/package.json#L8) a test-kit [telepítési próbáját](../../packages/test-kit/src/browser/extension-install/cli/check.ts#L60-L108) indítja ideiglenes profilban. Az [alapbeállítás](../../packages/test-kit/src/browser/extension-install/cli/config.ts#L13-L26) Chrome for Testinget és cua-drivert használ. A próba megnyitja az [oldalpanelt](../../packages/test-kit/src/browser/extension-install/checks/side-panel.ts#L5-L17), menti a Desk címét a [beállításokban](../../apps/extension/src/screens/options/options.tsx#L11-L38), majd három eredeten ellenőrzi a képkéréseket.
 
 **A Desk megnyitása.** Nyisd meg [a Desket](http://127.0.0.1:3000/) a böngésződben, vagy kattints az agenttől kapott hivatkozásra. Az MCP nem nyit böngészőt.
 

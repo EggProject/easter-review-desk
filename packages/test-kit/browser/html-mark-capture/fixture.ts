@@ -9,7 +9,7 @@ import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts
 import { startService } from "../../src/browser/service.ts"
 
 const repository = fileURLToPath(new URL("../../../../", import.meta.url))
-const extensionPath = "docs/extension/product"
+const extensionPath = "apps/extension"
 const product = join(repository, extensionPath)
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({
   origin: Schema.String, htmlOrigin: Schema.String,
@@ -48,7 +48,7 @@ export const test = base.extend<{
         symlink(join(repository, "scripts"), join(folder, "scripts"), "dir"),
         symlink(join(product, "node_modules"), join(project, "node_modules"), "dir"),
         cp(join(repository, "tsconfig.base.json"), join(folder, "tsconfig.base.json")),
-        ...["entrypoints", "lib", "package.json", "tsconfig.json", "wxt.config.ts"].map((item) =>
+        ...["src", "package.json", "tsconfig.json", "wxt.config.ts"].map((item) =>
           cp(join(product, item), join(project, item), { recursive: true })),
       ])
       execFileSync("bun", ["run", "build"], { cwd: project, stdio: ["ignore", "pipe", "pipe"] })

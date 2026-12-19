@@ -9,7 +9,9 @@ declare const chrome: {
 
 export const viewport = { width: 1400, height: 1300 }
 
-async function options(context: BrowserContext, id: string) {
+export async function configure(context: BrowserContext) {
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
+  const id = new URL(worker.url()).hostname
   const page = await context.newPage()
   await page.goto("chrome-extension://" + id + "/options.html")
   const input = page.getByLabel("A Desk szerver címe")
@@ -22,23 +24,21 @@ async function options(context: BrowserContext, id: string) {
   await page.close()
 }
 
-export async function regular(folder: string, flag: string) {
+export async function withProfile(folder: string, flag: string, profile: "inbox" | "review",
+  use: (context: BrowserContext) => Promise<void>) {
   const executablePath = chromium.executablePath()
   const version = execFileSync(executablePath, ["--version"], { encoding: "utf8" }).trim()
   expect(version).toContain("Chrome for Testing")
   console.log(version)
-  const path = resolve(import.meta.dirname, "../../../../docs/extension/product/.output/chrome-mv3")
-  const context = await chromium.launchPersistentContext(join(folder, "regular"), {
+  const path = resolve(import.meta.dirname, "../../../../apps/extension/.output/chrome-mv3")
+  const context = await chromium.launchPersistentContext(join(folder, profile), {
     executablePath, headless: false, viewport, deviceScaleFactor: 1, ignoreDefaultArgs: ["--disable-extensions"],
     args: ["--load-extension=" + path, ...flag ? [flag] : []],
   })
   try {
-    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
-    await options(context, new URL(worker.url()).hostname)
-    return context
-  } catch (error) {
+    await use(context)
+  } finally {
     await context.close()
-    throw error
   }
 }
 
@@ -48,16 +48,23 @@ async function probe(page: Page, url: string, profile: string, origin: string) {
   const id = crypto.randomUUID()
   const pending = await page.evaluateHandle(async id => {
     const answers: unknown[] = []
+    const first = Promise.withResolvers<undefined>()
     function receive(event: MessageEvent<unknown>) {
       const data = event.data
       if (event.source === window && typeof data === "object" && data !== null &&
-        "reviewDesk" in data && data.reviewDesk !== "capture") answers.push(data)
+        "reviewDesk" in data && data.reviewDesk !== "capture") {
+        answers.push(data)
+        first.resolve(undefined)
+      }
     }
     window.addEventListener("message", receive)
     window.postMessage({ reviewDesk: "capture", id }, window.origin === "null" ? "*" : window.origin)
-    const deadline = performance.now() + 10000
-    while (!answers.length && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50))
-    if (!answers.length) throw new Error("Missing capture reply")
+    const timeout = setTimeout(() => { first.reject(new Error("Missing capture reply")) }, 10000)
+    try {
+      await first.promise
+    } finally {
+      clearTimeout(timeout)
+    }
     return { answers, stop: () => { window.removeEventListener("message", receive) } }
   }, id)
   const bytes = await pending.evaluate(async ({ answers }) => {
@@ -88,8 +95,10 @@ async function probe(page: Page, url: string, profile: string, origin: string) {
   }
 }
 
-export async function probes(page: Page, bundle: string, independent: string, profile: string) {
+export async function probes(page: Page, bundle: string, profile: "inbox" | "review") {
   expect(new URL(page.url()).origin).toBe(desk)
+  const independent = "http://independent.test/"
+  await page.context().route(independent, route => route.fulfill({ contentType: "text/html", body: "<p>Independent</p>" }))
   const checks = [await probe(page, page.url(), profile, deskPort)]
   for (const url of [bundle, independent]) {
     const tab = await page.context().newPage()

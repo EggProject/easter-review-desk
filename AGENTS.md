@@ -9,7 +9,7 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk-mcp/web` | `apps/web` |
 | `@easter-review-desk-mcp/server` | `apps/server` |
 | `@easter-review-desk-mcp/mcp` | `apps/mcp` |
-| `@easter-review-desk-mcp/extension` | `docs/extension/product` |
+| `@easter-review-desk-mcp/extension` | `apps/extension` |
 | `@easter-review-desk-mcp/contract` | `packages/contract` |
 | `@easter-review-desk-mcp/mark-engine` | `packages/mark-engine` |
 | `@easter-review-desk-mcp/test-kit` | `packages/test-kit` |
@@ -101,7 +101,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 
 ## shadcn
 
-The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
+The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `apps/extension`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
 
 ## Effect
 

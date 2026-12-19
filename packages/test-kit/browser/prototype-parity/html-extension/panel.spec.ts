@@ -21,7 +21,7 @@ import { pixels, type Raster } from "../shared/compare.ts"
 import { deskTest } from "../shared/service.ts"
 
 const root = fileURLToPath(new URL("../../../../../", import.meta.url))
-const product = join(root, "docs/extension/product/")
+const product = join(root, "apps/extension/")
 const extension = join(product, ".output/chrome-mv3/")
 const geistPackage = join(product, "node_modules/@fontsource-variable/geist/")
 const fixtures = fileURLToPath(new URL("../../live-page-marks/", import.meta.url))

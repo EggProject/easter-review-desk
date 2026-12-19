@@ -7,7 +7,7 @@ import { configureDesk } from "../../live-page-submit/harness.ts"
 import { deskTest } from "../shared/service.ts"
 import { servePrototype } from "./reference.ts"
 
-const product = fileURLToPath(new URL("../../../../../docs/extension/product/", import.meta.url))
+const product = fileURLToPath(new URL("../../../../../apps/extension/", import.meta.url))
 
 export interface BridgeChrome {
   readonly context: BrowserContext

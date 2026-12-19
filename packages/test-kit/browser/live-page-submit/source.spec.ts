@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 
-const product = new URL("../../../../docs/extension/product/", import.meta.url)
+const product = new URL("../../../../apps/extension/", import.meta.url)
 const web = new URL("../../../../apps/web/", import.meta.url)
 
 function stripClientDirective(text: string): string {
@@ -18,45 +18,26 @@ interface ComponentImport {
 }
 
 async function panelComponents(): Promise<ComponentImport[]> {
-  const panel = await readFile(new URL("entrypoints/sidepanel/panel.tsx", product), "utf8")
+  const panel = await readFile(new URL("src/screens/sidepanel/panel.tsx", product), "utf8")
   const targetSelect = await readFile(
-    new URL("entrypoints/sidepanel/components/target-select.tsx", product),
+    new URL("src/screens/sidepanel/target-select.tsx", product),
     "utf8",
   )
-  const feedback = await readFile(new URL("entrypoints/sidepanel/components/submit-feedback.tsx", product), "utf8")
-  const pattern = /from\s+["']((?:\.\/|@\/)components\/ui\/[^"']+)["']/g
-  const localPattern = /from\s+["']\.\/ui\/([^"']+)["']/g
+  const feedback = await readFile(new URL("src/screens/sidepanel/submit-feedback.tsx", product), "utf8")
+  const pattern = /from\s+["']@\/components\/ui\/([^"']+)["']/g
   const found = new Map<string, URL>()
-  const pending = [
-    ...[...panel.matchAll(pattern), ...targetSelect.matchAll(pattern)].map((match) => match[1]),
-    ...[...targetSelect.matchAll(localPattern), ...feedback.matchAll(localPattern)]
-      .map((match) => `./components/ui/${String(match[1])}`),
-  ]
-  if (pending.length === 0) throw new Error("the panel imports no shadcn component")
-  while (pending.length > 0) {
-    const source = pending.pop()
-    if (source === undefined || found.has(source)) continue
-    const name = source.slice(source.lastIndexOf("/") + 1)
-    const file =
-      source.startsWith("@/")
-        ? new URL(`entrypoints/options/components/ui/${name}.tsx`, product)
-        : new URL(`entrypoints/sidepanel/components/ui/${name}.tsx`, product)
-    found.set(source, file)
-    const text = await readFile(file, "utf8")
-    for (const match of text.matchAll(/from\s+["']((?:@\/|\.\/)components\/ui\/[^"']+)["']/g)) {
-      const nested = match[1]
-      if (nested === undefined) continue
-      if (nested.startsWith("@/")) pending.push(nested)
-      else {
-        const nestedName = nested.slice(nested.lastIndexOf("/") + 1)
-        pending.push(`./components/ui/${nestedName}`)
-      }
+  const pending = [panel, targetSelect, feedback]
+  for (const text of pending) {
+    for (const match of text.matchAll(pattern)) {
+      const name = match[1]
+      if (name === undefined || found.has(name)) continue
+      const file = new URL(`src/components/ui/${name}.tsx`, product)
+      found.set(name, file)
+      pending.push(await readFile(file, "utf8"))
     }
   }
-  return [...found.entries()].map(([source, file]) => ({
-    name: source.slice(source.lastIndexOf("/") + 1),
-    file,
-  }))
+  if (found.size === 0) throw new Error("the panel imports no shadcn component")
+  return [...found].map(([name, file]) => ({ name, file }))
 }
 
 function block(css: string, header: RegExp): Map<string, string> {
@@ -92,13 +73,13 @@ test("the panel uses the accepted shadcn components, Tailwind classes and common
     }
   }
 
-  const panel = await readFile(new URL("entrypoints/sidepanel/panel.tsx", product), "utf8")
+  const panel = await readFile(new URL("src/screens/sidepanel/panel.tsx", product), "utf8")
   const rawColor =
     /\b(?:bg|text|border|ring|outline|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d+)?(?:\/\d+)?\b/
   expect(panel, "no raw colour utility in the panel").not.toMatch(rawColor)
   expect(panel).toContain("var(--mark-${item.color})")
 
-  const panelCss = await readFile(new URL("entrypoints/sidepanel/style.css", product), "utf8")
+  const panelCss = await readFile(new URL("src/screens/sidepanel/style.css", product), "utf8")
   const webCss = await readFile(new URL("src/index.css", web), "utf8")
   const panelRoot = block(panelCss, /\n:root\s*\{([^}]*)\}/)
   const webRoot = block(webCss, /\n:root\s*\{([^}]*)\}/)

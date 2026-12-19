@@ -85,7 +85,7 @@ const cases = [
     "tailnet-access", "text-diff", "video-marks",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
-  { path: "docs/extension/product/entrypoints/background.ts", expected: [
+  { path: "apps/extension/src/entrypoints/background.ts", expected: [
     "extension-capture", "html-capture-errors", "html-mark-capture",
     "live-page-marks", "live-page-submit", "prototype-parity", "tailnet-access",
   ] },
@@ -169,7 +169,7 @@ const cases = [
   { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "live-page-submit", "server-restart", "tailnet-access"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
-  { path: "docs/extension/product/test/live/submit/desk-url.test.ts", expected: [] },
+  { path: "apps/extension/test/live/submit/desk-url.test.ts", expected: [] },
   { path: "packages/test-kit/playwright.config.ts", expected: all },
   { path: "scripts/browser/index.ts", expected: all },
   { path: "_github/workflows/ci.yml", expected: all },

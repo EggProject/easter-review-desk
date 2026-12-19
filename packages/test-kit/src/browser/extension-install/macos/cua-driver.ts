@@ -1,0 +1,129 @@
+import { execFile } from "node:child_process"
+import { promisify } from "node:util"
+import { Schema } from "effect"
+import { describeFailure, InstallError } from "../cli/install-error.ts"
+
+const execute = promisify(execFile)
+
+const windowList = Schema.Struct({
+  windows: Schema.Array(Schema.Struct({
+    window_id: Schema.Int,
+    title: Schema.String,
+    layer: Schema.Int,
+    is_on_screen: Schema.Boolean,
+  })),
+})
+
+const elementList = Schema.Struct({
+  elements: Schema.Array(Schema.Struct({
+    role: Schema.String,
+    label: Schema.optional(Schema.String),
+    value: Schema.optional(Schema.Union([Schema.String, Schema.Number, Schema.Boolean])),
+  })),
+})
+
+const stepsResult = Schema.Struct({ ok: Schema.Boolean })
+
+const screenshotResult = Schema.Struct({
+  screenshot_width: Schema.Int,
+  screenshot_height: Schema.Int,
+})
+
+const decodeWindows = Schema.decodeUnknownSync(windowList)
+const decodeElements = Schema.decodeUnknownSync(elementList)
+const decodeSteps = Schema.decodeUnknownSync(stepsResult)
+const decodeScreenshot = Schema.decodeUnknownSync(screenshotResult)
+
+export interface WindowInfo {
+  readonly id: number
+  readonly title: string
+}
+
+export interface ElementInfo {
+  readonly role: string
+  readonly label: string | undefined
+  readonly value: string | undefined
+}
+
+// The fields the driver's run_steps checks accept; `name` matches the element label.
+export interface Check {
+  readonly role?: string
+  readonly name?: string
+  readonly text?: string
+  readonly value?: string
+  readonly enabled?: boolean
+  readonly gone?: boolean
+}
+
+export interface Action {
+  readonly tool: "click" | "set_value" | "press_key"
+  readonly args: {
+    readonly role?: string
+    readonly name?: string
+    readonly value?: string
+    readonly key?: string
+    readonly delivery_mode?: "foreground"
+  }
+  readonly expect?: ReadonlyArray<Check>
+}
+
+// A step may also be only checks that have to hold.
+export type Step = Action | { readonly expect: ReadonlyArray<Check> }
+
+export interface CuaDriver {
+  windows(pid: number): Promise<ReadonlyArray<WindowInfo>>
+  elements(pid: number, windowId: number, query: string): Promise<ReadonlyArray<ElementInfo>>
+  run(pid: number, windowId: number, steps: ReadonlyArray<Step>): Promise<void>
+  screenshot(pid: number, windowId: number, file: string): Promise<{ width: number; height: number }>
+}
+
+export function createCuaDriver(binary: string): CuaDriver {
+  async function call(tool: string, args: object): Promise<unknown> {
+    let stdout: string
+    try {
+      stdout = (await execute(binary, ["call", tool, JSON.stringify(args)], { maxBuffer: 64 * 1024 * 1024 })).stdout
+    } catch (cause) {
+      const output = cause instanceof Error && "stdout" in cause && typeof cause.stdout === "string" ? cause.stdout.trim() : ""
+      throw new InstallError(`cua-driver ${tool} failed: ${output === "" ? describeFailure(cause) : output}`, { cause })
+    }
+    const result: unknown = JSON.parse(stdout)
+    return result
+  }
+
+  return {
+    async windows(pid) {
+      const { windows } = decodeWindows(await call("list_windows", { pid }))
+      // A closed panel or bubble stays in the list for a while with is_on_screen false.
+      return windows.filter((window) => window.layer === 0 && window.is_on_screen).map((window) => ({ id: window.window_id, title: window.title }))
+    },
+    async elements(pid, windowId, query) {
+      const { elements } = decodeElements(
+        await call("get_window_state", {
+          pid,
+          window_id: windowId,
+          include_screenshot: false,
+          tree_format: "elements",
+          query,
+          max_elements: 50,
+        }),
+      )
+      return elements.map(({ role, label, value }) => ({ role, label, value: value === undefined ? undefined : String(value) }))
+    },
+    async run(pid, windowId, steps) {
+      const { ok } = decodeSteps(await call("run_steps", { pid, window_id: windowId, steps }))
+      if (!ok) throw new InstallError(`cua-driver run_steps did not finish: ${JSON.stringify(steps)}`)
+    },
+    async screenshot(pid, windowId, file) {
+      const result = decodeScreenshot(
+        await call("get_window_state", {
+          pid,
+          window_id: windowId,
+          include_accessibility_tree: false,
+          max_image_dimension: 0,
+          screenshot_out_file: file,
+        }),
+      )
+      return { width: result.screenshot_width, height: result.screenshot_height }
+    },
+  }
+}

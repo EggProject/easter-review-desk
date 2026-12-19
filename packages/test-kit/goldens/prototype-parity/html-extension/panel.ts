@@ -156,14 +156,14 @@ export interface TextStyle {
 // The title and the URL have no prototype declaration: the plan marks the panel layout as invented
 // (docs/artifact/site-src/pages/bovitmeny.html:83), so the independent font fit of run133 is their source.
 export const declaredText: Readonly<Record<"title" | "url" | "toggle" | "label" | "heading" | "description" | "select" | "submit" | "note", TextStyle>> = {
-  // docs/extension/product/entrypoints/sidepanel/panel.tsx h1 text-base font-semibold. The prototype declares no title
+  // apps/extension/src/screens/sidepanel/panel.tsx h1 text-base font-semibold. The prototype declares no title
   // style: an independent FreeType and HarfBuzz fit against the pinned PNG (advisor run133, 16px/600 score 110.25,
   // runner-up 16px/700 score 387.72) fixes size and weight, and Tailwind text-base the line height.
   title: { size: "16px", weight: "600", lineHeight: "24px" },
   // The same fit for the URL (14px/400 score 268.51, runner-up 13px/700 score 1864.02): text-sm text-muted-foreground
   // as docs/prototype/src/components/ui/card.tsx CardDescription.
   url: { size: "14px", weight: "400", lineHeight: "20px" },
-  // docs/extension/product/entrypoints/options/components/ui/button.tsx:6 text-sm font-medium
+  // apps/extension/src/components/ui/button.tsx:6 text-sm font-medium
   toggle: { size: "14px", weight: "500", lineHeight: "20px" },
   // docs/prototype/src/components/ui/field.tsx:107 leading-snug over label.tsx:11 text-sm font-medium
   label: { size: "14px", weight: "500", lineHeight: "19.25px" },

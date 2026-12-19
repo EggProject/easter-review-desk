@@ -20,13 +20,13 @@ declare global {
   var __tabsGetHook: { calls: number; original: typeof chrome.tabs.get } | undefined
 }
 
-const extension = fileURLToPath(new URL("../../../../docs/extension/product/.output/chrome-mv3/", import.meta.url))
+const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL(".", import.meta.url))
 const evidence = new URL("../../../../docs/evidence/issue-58/", import.meta.url)
 
 test.setTimeout(90000)
 test.beforeAll(() => {
-  const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
+  const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
   const result = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
   if (result.error) throw result.error
   expect(result.status, "extension build exit code").toBe(0)

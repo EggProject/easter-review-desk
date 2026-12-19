@@ -6,7 +6,7 @@
     "apps/web",
     "apps/server",
     "apps/mcp",
-    "docs/extension/product",
+    "apps/extension",
     "packages/contract",
     "packages/mark-engine",
     "packages/test-kit"

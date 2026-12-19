@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 
-const productUrl = new URL("../../../../docs/extension/product/", import.meta.url)
+const productUrl = new URL("../../../../apps/extension/", import.meta.url)
 const product = fileURLToPath(productUrl)
 const extensionUrl = new URL(".output/chrome-mv3/", productUrl)
 const extension = fileURLToPath(extensionUrl)

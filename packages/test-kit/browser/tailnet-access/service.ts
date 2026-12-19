@@ -1,11 +1,10 @@
 import { execFileSync } from "node:child_process"
 import { createHash, X509Certificate } from "node:crypto"
-import { statSync } from "node:fs"
+import { statSync, watch } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
 import { request } from "node:http"
 import { createServer } from "node:https"
 import { join, resolve } from "node:path"
-import { setTimeout as delay } from "node:timers/promises"
 import { startService } from "@easter-review-desk-mcp/test-kit/browser/service"
 
 export const handoff = 15 * 60 * 1000
@@ -23,19 +22,29 @@ export const isolated = "https://" + host + ":" + htmlPort
 async function acknowledge(folder: string, receipt: object) {
   const file = join(folder, "restarted")
   const check = () => statSync(file, { throwIfNoEntry: false })
-  if (check()) throw new Error("Premature restart acknowledgement")
-  console.log("Restart the service and create .r88-run/<RD_RUN>/restarted", receipt)
+  const watcher = watch(folder)
   const start = Date.now()
-  const deadline = performance.now() + handoff
-  while (performance.now() < deadline) {
-    const ack = check()
-    if (ack) {
-      if (!ack.isFile() || ack.mtimeMs < start) throw new Error("Invalid restart acknowledgement")
-      return
-    }
-    await delay(500)
+  const ack = Promise.withResolvers<undefined>()
+  const timeout = setTimeout(() => { ack.reject(new Error("Restart acknowledgement expired")) }, handoff)
+  try {
+    watcher.once("error", ack.reject)
+    watcher.on("change", () => {
+      try {
+        const entry = check()
+        if (!entry) return
+        if (!entry.isFile() || entry.mtimeMs < start) throw new Error("Invalid restart acknowledgement")
+        ack.resolve(undefined)
+      } catch (error) {
+        ack.reject(error)
+      }
+    })
+    if (check()) throw new Error("Premature restart acknowledgement")
+    console.log("Restart the service and create .r88-run/<RD_RUN>/restarted", receipt)
+    await ack.promise
+  } finally {
+    clearTimeout(timeout)
+    watcher.close()
   }
-  throw new Error("Restart acknowledgement expired")
 }
 
 export interface Deployment {
@@ -45,7 +54,16 @@ export interface Deployment {
   restart(receipt: object): Promise<void>
 }
 
-export async function withDeployment(folder: string, run: (deployment: Deployment) => Promise<void>) {
+export async function withDeployment(folder: string, run: (deployment: Deployment) => Promise<boolean>) {
+  async function exercise(deployment: Deployment) {
+    let passed = false
+    try {
+      passed = await run(deployment)
+      if (passed && deployment.chromeFlag) console.log("Screenshots", deployment.output)
+    } finally {
+      if (!passed) await rm(deployment.output, { recursive: true, force: true })
+    }
+  }
   const id = process.env.RD_RUN
   if (process.env.RD_HOST !== undefined || id !== undefined) {
     if (!process.env.RD_HOST || !id || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) throw new Error("Invalid remote selection")
@@ -53,13 +71,7 @@ export async function withDeployment(folder: string, run: (deployment: Deploymen
     await mkdir(root, { recursive: true, mode: 0o700 })
     const output = join(root, id)
     await mkdir(output, { mode: 0o700 })
-    try {
-      await run({ output, chromeFlag: "", restart: receipt => acknowledge(output, receipt) })
-    } catch (error) {
-      await rm(output, { recursive: true, force: true })
-      throw error
-    }
-    return
+    return exercise({ output, chromeFlag: "", restart: receipt => acknowledge(output, receipt) })
   }
   const certificate = join(folder, "cert.pem")
   const key = join(folder, "key.pem")
@@ -70,7 +82,6 @@ export async function withDeployment(folder: string, run: (deployment: Deploymen
   const chromeFlag = "--ignore-certificate-errors-spki-list=" + createHash("sha256").update(spki).digest("base64")
   const launch = () => startService("apps/server/src/main.ts", ["--host", "127.0.0.1", "--port", "48051",
     "--html-port", "45873", "--desk-origin", desk, "--html-origin", isolated, "--data-dir", join(folder, "data")])
-  let service = await launch()
   const proxies = [48051, 45873].map(port => createServer(tls, (incoming, outgoing) => {
     const upstream = request({ host: "127.0.0.1", port, method: incoming.method, path: incoming.url,
       headers: incoming.headers }, response => {
@@ -81,27 +92,35 @@ export async function withDeployment(folder: string, run: (deployment: Deploymen
     outgoing.on("close", () => upstream.destroy())
     incoming.pipe(upstream)
   }))
+  let service = launch()
+  await service
   try {
-    await Promise.all(proxies.map((proxy, index) => new Promise<void>((ready, reject) => {
-      proxy.once("error", reject).listen(index === 0 ? Number(deskPort) : Number(htmlPort), "127.0.0.1", ready)
-    })))
+    for (const [index, proxy] of proxies.entries()) {
+      await new Promise<void>((ready, reject) => {
+        proxy.once("error", reject).listen(index === 0 ? Number(deskPort) : Number(htmlPort), "127.0.0.1", ready)
+      })
+    }
     const output = await mkdtemp(resolve("../../node_modules/tailnet-"))
-    try {
-      await run({ output, certificate, chromeFlag, async restart() {
-        await service.stop()
-        service = await launch()
-        console.log("Local service restarted")
-      } })
-      console.log("Screenshots", output)
-    } catch (error) {
-      await rm(output, { recursive: true, force: true })
-      throw error
-    }
+    await exercise({ output, certificate, chromeFlag, async restart() {
+      // Teardown must also own a replacement still starting when the test times out.
+      service = service.then(async current => {
+        await current.stop()
+        return launch()
+      })
+      await service
+      console.log("Local service restarted")
+    } })
   } finally {
-    for (const proxy of proxies) {
-      proxy.close()
-      proxy.closeAllConnections()
+    try {
+      await Promise.all(proxies.filter(proxy => proxy.listening).map(proxy => new Promise<void>((closed, reject) => {
+        proxy.close(error => {
+          if (error) reject(error)
+          else closed()
+        })
+        proxy.closeAllConnections()
+      })))
+    } finally {
+      await (await service).stop()
     }
-    await service.stop()
   }
 }

@@ -1,14 +1,14 @@
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { chromium, expect, type Page } from "@playwright/test"
-import { readBuild } from "../../../../docs/extension/product/scripts/install-in-chrome/build-folder.ts"
-import { chooseLinuxFolder, desktopClick } from "../../../../docs/extension/product/scripts/install-in-chrome/linux.ts"
-import { readProfileState } from "../../../../docs/extension/product/scripts/install-in-chrome/profile.ts"
+import { readBuild } from "../../src/browser/extension-install/chrome/build-folder.ts"
+import { chooseLinuxFolder, desktopClick } from "../../src/browser/extension-install/linux/linux.ts"
+import { readProfileState } from "../../src/browser/extension-install/chrome/profile.ts"
 import { meta, member } from "../../test/docs/examples.ts"
 import { configureDesk } from "../live-page-submit/harness.ts"
 import { readServiceSnapshot } from "../live-page-submit/inventory.ts"
 
-const product = resolve("../../docs/extension/product/.output/chrome-mv3")
+const product = resolve("../../apps/extension/.output/chrome-mv3")
 const viewport = { width: 1400, height: 1300 }
 
 export async function launch(profile: string) {

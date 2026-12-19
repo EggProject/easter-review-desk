@@ -8,7 +8,7 @@ const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 
 const kit = "packages/test-kit/"
 const web = "apps/web"
-const extension = "docs/extension/product"
+const extension = "apps/extension"
 const source = /\.[cm]?[jt]sx?$/
 const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }
 
@@ -19,7 +19,7 @@ function modulePath(file: string, name: string): string | undefined {
   const target = library !== undefined && entry !== undefined
     ? join(workspaceRoot, "packages", library, "src", entry)
     : name.startsWith("@/")
-      ? join(workspaceRoot, file.startsWith(extension) ? `${extension}/entrypoints/options` : `${web}/src`, name.slice(2))
+      ? join(workspaceRoot, file.startsWith(extension) ? `${extension}/src` : `${web}/src`, name.slice(2))
       : name
   if (target === name && (!name.startsWith(".") || name === "./fixture.css")) return undefined
   const resolved = ts.resolveModuleName(target, join(workspaceRoot, file), compilerOptions, ts.sys).resolvedModule
@@ -164,7 +164,7 @@ function dependencies(entries: readonly string[]): Set<string> {
       pending.add(`${web}/src/index.css`)
     }
     if (path === extension || path.startsWith(`${extension}/.output`)) {
-      for (const file of globSync(`${extension}/{entrypoints,assets,public}/**/*`, { cwd: workspaceRoot })) pending.add(file)
+      for (const file of globSync(`${extension}/{src/entrypoints,src/assets,public}/**/*`, { cwd: workspaceRoot })) pending.add(file)
       for (const entry of ["wxt.config.ts", "tsconfig.json", "package.json"]) pending.add(`${extension}/${entry}`)
     }
     if (path.startsWith("../") || path.includes("/.output/") || path.includes("/dist/")) continue

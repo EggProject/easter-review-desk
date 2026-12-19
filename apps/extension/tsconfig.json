@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "chrome", "node"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "files": ["../../scripts/quality/empty.ts"],
+  "include": ["**/*"],
+  "exclude": ["node_modules", ".output", ".wxt"]
+}

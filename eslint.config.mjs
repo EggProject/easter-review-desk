@@ -7,12 +7,12 @@ export default defineConfig(
   globalIgnores([
     "apps/web/src/components/ui/",
     "apps/web/src/hooks/use-mobile.ts",
-    "docs/extension/product/entrypoints/options/components/ui/",
+    "apps/extension/src/components/ui/{button,field,input,label,separator}.tsx",
   ]),
   {
     files: [
       "apps/{web,server,mcp}/**/*.{ts,tsx,mts,cts}",
-      "docs/extension/product/**/*.{ts,tsx,mts,cts}",
+      "apps/extension/**/*.{ts,tsx,mts,cts}",
       "packages/{contract,mark-engine,test-kit}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],

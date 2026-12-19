@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 
-const product = fileURLToPath(new URL("../../../../docs/extension/product/", import.meta.url))
+const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
 
 interface Run {
   readonly code: number | null
@@ -18,7 +18,7 @@ interface Run {
 async function runCheck(env: Readonly<Record<string, string>>): Promise<Run> {
   const scratch = await mkdtemp(join(tmpdir(), "review-desk-install-test-"))
   try {
-    const child = spawn("bun", ["run", "scripts/install-in-chrome/index.ts"], {
+    const child = spawn("bun", ["run", "extension:install-check"], {
       cwd: product,
       env: { ...process.env, ...env, TMPDIR: scratch },
       stdio: ["ignore", "pipe", "pipe"],

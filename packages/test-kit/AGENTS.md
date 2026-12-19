@@ -11,7 +11,7 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 ## Owns
 
 - The Effect test helpers.
-- The browser test helpers.
+- The browser test helpers and the Chrome installation check.
 - The stdio harness.
 - The release verification helpers.
 - The fixtures and the golden inputs.
@@ -36,6 +36,26 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 - `test/`
 
 `src/release-verification` and `integration/` do not exist yet.
+
+## Chrome installation check
+
+Run `bun run build` then `bun run extension:install-check` from `apps/extension`
+on macOS. The product script starts `src/browser/extension-install/cli/index.ts`.
+The check uses the unpacked build in `.output/chrome-mv3` and removes its temporary
+profile on success, failure and termination signals.
+
+Under `src/browser/extension-install/`:
+
+- `cli/` starts and coordinates the check, resolves configuration and reports errors.
+- `chrome/` validates the build and manages Chrome for Testing, profiles and waits.
+- `macos/` drives Chrome windows, the extensions page and folder picker with cua-driver.
+- `linux/` controls the desktop and folder picker for `browser/product-docs/walkthrough.ts`.
+- `checks/` starts `browser/extension-install/serve.ts`, verifies the saved Desk address
+  and side panel, and checks capture on the app, content and unrelated origins.
+
+`test/extension-install/install-check.test.ts` runs the product command against invalid
+builds and a missing Chrome executable. Run the Linux walkthrough with `test:docs`
+in [an isolated Docker copy](../../docs/product/quickstart.md#automatikus-próba-dockerben).
 
 ## Entry points
 
