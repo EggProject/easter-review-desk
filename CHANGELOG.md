@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.50.1](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.50.0...v0.50.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **extension:** drive the Linux folder chooser by observed state ([ec258d1](https://github.com/EggProject/easter-review-desk-mcp/commit/ec258d165efd54c05d72f48e341124e7dabdf06b))
+
 ## [0.50.0](https://github.com/EggProject/easter-review-desk-mcp/compare/v0.49.0...v0.50.0) (2026-12-18)
 
 
