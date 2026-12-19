@@ -37,12 +37,10 @@ const DEFAULT_MILESTONE = 'v0.1';
 const MANUAL_STEPS = [
   'Státusz-szinkron: a Projectben jobb felül a menü, Workflows, a bal oldali sávban a "Statuses" alatt "Sync with issue status", majd a jobb oldali kapcsoló bekapcsolása (alapból ki van kapcsolva).',
   'Auto-add: a Projectben jobb felül a menü, Workflows, a "Default workflows" listában "Auto-add to project", Edit, a "Filters" alatt a repó kiválasztása és a szűrő: is:issue, végül "Save and turn on workflow". A meglévő issue-kat nem veszi fel.',
-  'Show agent sessions: a Board, az Agent-ready és a Rád vár nézetben a View menüben legyen bekapcsolva (alapból be van kapcsolva, csak ellenőrizd).',
 ];
 const MANUAL_CHECKS = [
   MANUAL_STEPS[0],
   `Auto-add: a Projectben jobb felül a menü, Workflows, "${AUTO_ADD}": a "Filters" alatt a repó ki van választva, és a szűrő is:issue (a bekapcsolt állapotot a verify gépileg nézi).`,
-  MANUAL_STEPS[2],
 ];
 
 const PROJECT_INFO_QUERY = `query($id: ID!) { node(id: $id) { ... on ProjectV2 { number title repositories(first: 100) { nodes { nameWithOwner } } field(name: "Status") { ... on ProjectV2SingleSelectField { id name options { id name color description } } } views(first: 50) { nodes { id name layout filter verticalGroupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } } } } workflows(first: 50) { nodes { name enabled } } } } }`;

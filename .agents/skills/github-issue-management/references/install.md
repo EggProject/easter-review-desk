@@ -237,4 +237,3 @@ Ezeket a szkript nem végzi el, mert nincs rájuk API; a telepítés végén ki�
 
 1. **Státusz-szinkron.** A Projectben jobb felül a menü, **Workflows**, a bal oldali sávban a „Statuses” alatt **Sync with issue status**, majd a jobb oldali kapcsoló bekapcsolása. Alapból ki van kapcsolva, és bekapcsolás nélkül a Project Status oszlopa nem követi az issue saját státuszát.
 2. **Auto-add.** A Projectben jobb felül a menü, **Workflows**, a „Default workflows” listában **Auto-add to project**, jobb felül **Edit**, a „Filters” alatt a repó kiválasztása, mellé a szűrő: `is:issue`, végül **Save and turn on workflow**. A meglévő issue-kat nem veszi fel. GitHub Free csomagban egy Auto-add workflow lehet.
-3. **Show agent sessions.** A Board, az Agent-ready és a Rád vár nézetben a **View** menüben legyen bekapcsolva. Új és meglévő nézetben alapból be van kapcsolva, ezért csak ellenőrzöd.

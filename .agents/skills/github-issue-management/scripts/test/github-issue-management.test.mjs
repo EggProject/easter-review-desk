@@ -204,7 +204,7 @@ test('install without --apply on an empty repo prints the commands and runs no w
   assert.match(stdout, /^terv: a nézetek létrehozása: Board, Agent-ready, Rád vár/m);
   assert.equal(stdout.match(/^terv: gh label create /gm).length, 3, 'only needs-human and the two area labels');
   assert.match(stdout, /Kézi lépések a webes felületen/);
-  assert.match(stdout, /Show agent sessions/);
+  assert.doesNotMatch(stdout, /Show agent sessions/);
 });
 
 test('install reads the projects with closed ones and the milestones with pagination', () => {
@@ -398,7 +398,7 @@ test('verify passes on a finished setup and lists the manual checks', () => {
   assert.match(stdout, /^ok: a v<szám>\.<szám> milestone-ok leírása nem üres$/m);
   assert.match(stdout, /^ok: csak a három nézet van \(Board, Agent-ready, Rád vár\)$/m);
   assert.match(stdout, /^ok: az "Auto-add to project" workflow be van kapcsolva$/m);
-  assert.equal(stdout.match(/^kézi ellenőrzés kell:/gm).length, 3);
+  assert.equal(stdout.match(/^kézi ellenőrzés kell:/gm).length, 2);
   assert.deepEqual(writes(records), []);
 });
 

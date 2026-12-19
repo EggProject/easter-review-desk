@@ -129,6 +129,5 @@ A szkript ezeket nem ellenőrzi; a Projectet a webes felületen nyitod meg (`gh 
 |---|---|---|
 | Státusz-szinkron | menü, **Workflows**, „Statuses” alatt **Sync with issue status** | a kapcsoló be van kapcsolva |
 | Auto-add | menü, **Workflows**, „Default workflows” alatt **Auto-add to project** | a repó ki van választva, a szűrő `is:issue` (a bekapcsolt állapotot a verify gépileg nézi) |
-| Show agent sessions | a Board, az Agent-ready és a Rád vár nézetben a **View** menü | be van kapcsolva |
 
 A beállítás lépései: [install.md](install.md#kézi-lépések-a-webes-felületen).
