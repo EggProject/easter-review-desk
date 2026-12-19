@@ -1,0 +1,72 @@
+---
+name: ci-workflows
+description: "Rules for GitHub Actions CI. Use before writing or changing a file under .github/workflows/, an artifact upload step, or anything that affects coverage measurement: a coverage gate, a source exclusion, a no-cover pragma, coverage tooling."
+---
+
+# CI workflows
+
+## Mikor használd
+
+- Fájlt írsz vagy változtatsz a `.github/workflows/` alatt.
+- Egy `actions/upload-artifact` lépést írsz vagy változtatsz.
+- Olyasmit változtatsz, ami a lefedettségmérést érinti: coverage kaput, forrás-kizárást, no-cover pragmát, a coverage eszközt.
+
+## Eljárás
+
+### CI setup
+
+- **Set up CI so that a draft runs no job.** GitHub itself refuses to merge a **draft** pull request, and draft status is the one gate it enforces on a private repository on GitHub Free (the `pull-requests` skill, "Branches and pull requests"), so it is the gate CI keys on, in the CI workflow:
+
+  ```yaml
+  on:
+    pull_request:
+      types: [opened, synchronize, reopened, ready_for_review]
+      paths-ignore: [<files no job reads>]
+    workflow_dispatch:
+
+  concurrency:
+    group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || format('ci-{0}', github.event.pull_request.number || github.run_id) }}
+    cancel-in-progress: true
+
+  jobs:
+    some-job:
+      if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+  ```
+
+  1. **Draft → no runner.** Every job carries the `if:`. A skipped job starts no runner, so a draft costs no CI minutes however often it is pushed. A job with `needs` is skipped with its needs, but it carries the `if:` too.
+  2. **`ready_for_review` starts the run.** `pull_request` does not fire on it by default, so it is listed in `types`. After that every push to the ready pull request runs CI, so the final head is always verified.
+  3. **A newer push cancels the older run** of the same pull request (`ci-<number>` group, `cancel-in-progress: true`).
+  4. **No `push` trigger; `workflow_dispatch` starts a run by hand** on a chosen branch or tag, in a group `ci-<run_id>` of its own, so it cancels nothing. The dispatch works only once the workflow file is on the default branch. The `on:` block lists no `push` event (the `pull-requests` skill, "Branches and pull requests"), which is why a pull request's run is the only run its change gets, and a merge needs green CI on a head that does not conflict with the current base branch (the `pull-requests` skill, "Merge").
+  5. **A draft's skipped run gets a group of its own** (`ci-draft-<run_id>`). A push and "Ready for review" can race: the push's run may still see `draft: true`, and in a shared group it would cancel the ready run, leaving the head unverified. With its own group a draft run can cancel nothing.
+  6. **`paths-ignore` skips changes no job reads.** List only files that no job, test, coverage script or workflow step reads. A file leaves the list as soon as anything in CI reads it.
+
+  Sources:
+  - `https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#pull_request` (activity types, `ready_for_review`, paths filters)
+  - `https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs` (groups, `cancel-in-progress`)
+  - `https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request` (draft pull requests cannot be merged)
+  - `https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch` (a manual run on a chosen branch or tag; the workflow file on the default branch)
+- **CI jobs run only on a free Linux runner, never on macOS**: every job in `.github/workflows/`, the release workflow's included, runs on a Linux runner, with no macOS leg and no step or `if:` written only for macOS. Every workflow job sets `timeout-minutes`. Behaviour only macOS shows is tested in a Linux container instead (the owner, in English: "there can be no macOS anywhere!"; "everywhere only Linux, which is free"). This binds CI only: the code stays portable and runs on a developer's Mac.
+- **Every `actions/upload-artifact` step sets `overwrite: true`, under a name no other job of the same run uses, never one containing `github.run_attempt`.** Without `overwrite` "the action will fail if an artifact for the given name already exists" (`https://github.com/actions/upload-artifact`); with it "an artifact with a matching name will be deleted before a new one is uploaded". `overwrite` covers one job only: it "simply is a helper to delete the artifact before creating a new one" and "was not for parallel jobs" (`https://github.com/actions/upload-artifact/issues/506`), so parallel jobs uploading under one name race. Each job therefore uploads under a name of its own, a matrix job's carrying its matrix values, and `actions/upload-artifact/merge` joins them. `run_attempt` stays out because "Re-run failed jobs" reruns only the failed jobs: the passing jobs' artifacts keep their first attempt's names, so no single attempt's name would find every artifact.
+
+### Coverage gates
+
+- **In a repository with coverage gates, the gates keep the full executable runtime denominator.** Every runtime program is measured in its own metric against its minimums, and every runtime source file is included, files no test executes too. The code an install runs is gated at 80% per metric, so work can move faster (the owner, in English: "80% coverage only for the project code"); measured repository infrastructure, such as CI guard scripts, keeps an exact 100% gate. Actual 100% completeness is reported apart from passing those limits, and the reports retain all missing outcomes. No manual source exclusions or no-cover/no-branch pragmas hide missing behavior. Denominators come from the source, count every boolean operand on a line and every case and loop outcome, and the tool fails on control flow it cannot measure. Structurally impossible outcomes need explicit automatic proof and remain visible in reports. Instrumentation uses caller-side copies and local fixtures only; it never writes into a real system, and the instrumented program's outputs and exit codes are compared with the original's. Missing measurement, skipped CI tests or coverage below the limits fails CI, whose artifacts survive failures. Workflow commands, manifests, docs, tests and coverage tooling are infrastructure outside the runtime metric. Code the coverage tool cannot measure, such as SQL, is checked by test cases against a recorded schema, not a numeric coverage claim. A product report is never called whole-repository coverage.
+
+## Buktatók
+
+- **Egy közös concurrency-csoport egy draftnak és a kész PR-nak:** a draft push futása még `draft: true`-t lát, és a közös csoportban törölné a `ready_for_review` futását, így a fej ellenőrizetlen maradna. Ezért a draft futás saját `ci-draft-<run_id>` csoportot kap.
+- **`github.run_attempt` az artifact nevében:** a "Re-run failed jobs" csak a bukott jobokat futtatja újra, a sikeres jobok artifactjai az első kísérlet nevén maradnak, ezért egyetlen kísérlet neve sem találná meg mindet.
+- **`overwrite: true` párhuzamos jobokon:** csak egy jobon belül véd, a közös néven feltöltő párhuzamos jobok versenyeznek. Minden job saját néven tölt fel.
+- **Kiolvasott fájl a `paths-ignore` listán:** a fájl a listáról lekerül, amint bármi a CI-ban olvassa.
+- **Szemmel ellenőrzött workflow:** egy hiányzó `timeout-minutes` vagy draft-`if:` szemmel könnyen kimarad, és csak akkor derül ki, amikor egy job órákig fut, vagy egy draft is CI-percet visz. Ezért a gépileg eldönthető pontokat a `ci-lint` ellenőrzi, nem az olvasás.
+
+## Ellenőrzés
+
+- `node scripts/ci-lint.mjs <repo>/.github/workflows` ennek a skillnek a mappájából ([scripts/ci-lint.mjs](scripts/ci-lint.mjs)) 0-val lép ki. A script a fenti szabályokat ellenőrzi:
+  - a pull requestre induló workflow minden jobjának `if:` feltétele kihagyja a draftot,
+  - minden job `timeout-minutes`-ot állít, és nincs macOS-es job,
+  - minden `actions/upload-artifact` lépés `overwrite: true`-t állít, saját néven tölt fel, és a név nem tartalmaz `github.run_attempt`-et.
+
+  A YAML-t a rögzített npm-es `yaml@2.9.1` csomag olvassa `npx`-szel, `--strict` kapcsolóval, mert anélkül a hibás fájlra is 0-val lép ki. Ha az `npx` nem tud futni, a script 2-es kóddal megáll, és megnevezi.
+- A `ci-lint` változtatása után a tesztje zöld: `node --test scripts/test/` a skill mappájából ([scripts/test/ci-lint.test.mjs](scripts/test/ci-lint.test.mjs)). A teszt nem hívja a valódi `npx`-et: egy hamis `npx` ([scripts/test/support/fake-npx.mjs](scripts/test/support/fake-npx.mjs)) a `yaml@2.9.1`-ből rögzített válaszokat adja vissza. Új vagy megváltozott YAML-bemenetnél a teszt megbukik, és a hiányzó választ a `CI_LINT_RECORD=1 node --test scripts/test/` paranccsal kell rögzíteni, a változást pedig átnézni.
+- A coverage kapuk a teljes futtatható runtime nevezőt tartják, nincs kézi forrás-kizárás és no-cover pragma, és a hiányzó mérés, a kihagyott CI-teszt vagy a limit alatti lefedettség megbuktatja a CI-t.

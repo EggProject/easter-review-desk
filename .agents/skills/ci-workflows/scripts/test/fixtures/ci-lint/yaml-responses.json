@@ -1,0 +1,32 @@
+{
+  "2fba538556fca5098c56baa055bb77e31bf35767c23b27260b5959db3e6d606e": {
+    "status": 0,
+    "stdout": "{\"on\":[\"pull_request\"],\"jobs\":{\"mac\":{\"runs-on\":\"macos-latest\",\"steps\":[{\"uses\":\"actions/upload-artifact@v4\",\"with\":{\"name\":\"report-${{ github.run_attempt }}\"}}]},\"matrix\":{\"if\":\"${{ !github.event.pull_request.draft }}\",\"timeout-minutes\":5,\"runs-on\":\"${{ matrix.os }}\",\"strategy\":{\"matrix\":{\"os\":[\"ubuntu-latest\",\"macos-14\"]}},\"steps\":[{\"uses\":\"actions/upload-artifact@v4\",\"with\":{\"name\":\"report-${{ github.run_attempt }}\",\"overwrite\":true}}]}}}\n",
+    "stderr": ""
+  },
+  "4b72849aafa1d00c6c4ac36c1569bb9a64d117f57e58b20ae5bec767c4b2292f": {
+    "status": 0,
+    "stdout": "{\"on\":{\"pull_request\":{\"types\":[\"opened\",\"synchronize\",\"reopened\",\"ready_for_review\"]}},\"jobs\":{\"test\":{\"if\":\"github.event_name != 'pull_request' || !github.event.pull_request.draft\",\"runs-on\":\"ubuntu-latest\",\"timeout-minutes\":10,\"steps\":[{\"uses\":\"actions/checkout@v4\"},{\"uses\":\"actions/upload-artifact@v4\",\"with\":{\"name\":\"coverage\",\"overwrite\":true}}]},\"lint\":{\"if\":\"github.event_name != 'pull_request' || !github.event.pull_request.draft\",\"runs-on\":\"ubuntu-latest\",\"timeout-minutes\":5,\"steps\":[{\"uses\":\"actions/upload-artifact@v4\",\"with\":{\"name\":\"coverage\",\"overwrite\":true}}]},\"release\":{\"if\":\"github.event_name != 'pull_request' || !github.event.pull_request.draft\",\"uses\":\"./.github/workflows/release.yml\"}}}\n",
+    "stderr": ""
+  },
+  "6f2105d513415b7a31e7242f32887cc49c574ec9cfccc15be8bf5dde32534a58": {
+    "status": 0,
+    "stdout": "{\"on\":{\"pull_request_target\":{\"branches\":[\"main\"]}},\"jobs\":{\"release\":{\"runs-on\":\"ubuntu-latest\",\"timeout-minutes\":5,\"steps\":[{\"run\":\"echo\"}]}}}\n",
+    "stderr": ""
+  },
+  "ac40302d32c68bed8c513eac1bde5a4da46dfc22d61d691b31ae56fd5dfc9144": {
+    "status": 0,
+    "stdout": "{\"on\":{\"pull_request\":{\"types\":[\"opened\",\"synchronize\",\"reopened\",\"ready_for_review\"]}},\"jobs\":{\"test\":{\"if\":\"github.event_name != 'pull_request' || !github.event.pull_request.draft\",\"runs-on\":\"ubuntu-latest\",\"timeout-minutes\":10,\"steps\":[{\"uses\":\"actions/checkout@v4\"},{\"uses\":\"actions/upload-artifact@v4\",\"with\":{\"name\":\"coverage\",\"overwrite\":true}}]},\"release\":{\"if\":\"github.event_name != 'pull_request' || !github.event.pull_request.draft\",\"uses\":\"./.github/workflows/release.yml\"}}}\n",
+    "stderr": ""
+  },
+  "b415535ca44eb0b5e2eddf74a7881dc5c19ad91f43efffb1c931dd96955e45a9": {
+    "status": 0,
+    "stdout": "{\"on\":{\"push\":{\"branches\":[\"main\"]}},\"jobs\":{\"release\":{\"runs-on\":\"ubuntu-latest\",\"timeout-minutes\":5,\"steps\":[{\"run\":\"echo\"}]}}}\n",
+    "stderr": ""
+  },
+  "ed7a2396467f86747d7a69e3491ed031b94049f2a0ba3fdc7c35ab64a1c4033f": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "YAMLParseError: Flow sequence in block collection must be sufficiently indented and end with a ] at line 2, column 16:\n"
+  }
+}

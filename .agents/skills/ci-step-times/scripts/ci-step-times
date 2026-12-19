@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+
+const help = `Usage:
+  ci-step-times --repo <owner/name> --run <id[:attempt]>... [--baseline <id[:attempt]>...]
+                [--job <regex>]... [--step <label>=<regex>]...
+  ci-step-times --help
+
+Reads the GitHub Actions jobs API for each run attempt and prints JSON with the
+seconds of every matching job and step, and the median, minimum and maximum per
+job and step over the successful jobs of --run and of --baseline.
+
+Options:
+  --repo <owner/name>       repository that holds the runs
+  --run <id[:attempt]>      a measured run; the attempt defaults to 1; repeatable
+  --baseline <id[:attempt]> a run to compare with, same form; repeatable
+  --job <regex>             keep only jobs whose name matches; repeatable;
+                            default: every job
+  --step <label>=<regex>    measure the first step whose name matches, under
+                            the label; repeatable; the job itself is always
+                            measured under the label "job"
+  --help                    print this help
+
+Exit codes: 0 success, 1 a gh call failed or a run has over 100 jobs,
+2 a usage error.
+`;
+
+function usage(message) {
+  process.stderr.write(`ci-step-times: ${message}\n`);
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const options = { runs: [], baseline: [], jobs: [], steps: [] };
+  for (let i = 0; i < argv.length; i += 1) {
+    const flag = argv[i];
+    if (flag === '--help') { process.stdout.write(help); process.exit(0); }
+    const value = argv[i + 1];
+    if (!['--repo', '--run', '--baseline', '--job', '--step'].includes(flag)) usage(`unknown option ${flag}`);
+    if (value === undefined) usage(`${flag} needs a value`);
+    i += 1;
+    if (flag === '--repo') options.repo = value;
+    if (flag === '--run') options.runs.push(parseRun(value));
+    if (flag === '--baseline') options.baseline.push(parseRun(value));
+    if (flag === '--job') options.jobs.push(parseRegex(value));
+    if (flag === '--step') options.steps.push(parseStep(value));
+  }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(options.repo ?? '')) usage('--repo must be <owner/name>');
+  if (options.runs.length === 0) usage('at least one --run is required');
+  return options;
+}
+
+function parseRun(value) {
+  const match = /^(\d+)(?::(\d+))?$/.exec(value);
+  if (!match || match[2] === '0') usage(`a run is <id> or <id>:<attempt>, got ${value}`);
+  return { id: match[1], attempt: Number(match[2] ?? 1) };
+}
+
+function parseRegex(value) {
+  try { return new RegExp(value, 'u'); } catch { return usage(`not a regular expression: ${value}`); }
+}
+
+function parseStep(value) {
+  const at = value.indexOf('=');
+  if (at <= 0 || value.slice(0, at) === 'job') usage(`a step is <label>=<regex> with a label other than job, got ${value}`);
+  return { label: value.slice(0, at), pattern: parseRegex(value.slice(at + 1)) };
+}
+
+function jobsOf(repo, run) {
+  const path = `repos/${repo}/actions/runs/${run.id}/attempts/${run.attempt}/jobs?per_page=100`;
+  const result = spawnSync('gh', ['api', path], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) {
+    process.stderr.write(`ci-step-times: gh api ${path} failed: ${result.error?.message ?? result.stderr.trim()}\n`);
+    process.exit(1);
+  }
+  const body = JSON.parse(result.stdout);
+  if (body.total_count > body.jobs.length) {
+    process.stderr.write(`ci-step-times: run ${run.id} attempt ${run.attempt} has ${body.total_count} jobs, only ${body.jobs.length} were read\n`);
+    process.exit(1);
+  }
+  return body.jobs;
+}
+
+const seconds = item => (item?.started_at && item?.completed_at
+  ? (Date.parse(item.completed_at) - Date.parse(item.started_at)) / 1000
+  : null);
+
+function rowsOf(options, run) {
+  return jobsOf(options.repo, run)
+    .filter(job => options.jobs.length === 0 || options.jobs.some(pattern => pattern.test(job.name)))
+    .map(job => ({
+      run: `${run.id}:${run.attempt}`,
+      job: job.name,
+      conclusion: job.conclusion,
+      seconds: Object.fromEntries([['job', seconds(job)], ...options.steps.map(step =>
+        [step.label, seconds((job.steps ?? []).find(candidate => step.pattern.test(candidate.name)))])]),
+    }));
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function summary(rows) {
+  const out = {};
+  for (const row of rows.filter(candidate => candidate.conclusion === 'success')) {
+    for (const [label, value] of Object.entries(row.seconds)) {
+      if (value === null) continue;
+      ((out[row.job] ??= {})[label] ??= []).push(value);
+    }
+  }
+  for (const labels of Object.values(out)) {
+    for (const [label, values] of Object.entries(labels)) {
+      labels[label] = { n: values.length, median: median(values), min: Math.min(...values), max: Math.max(...values) };
+    }
+  }
+  return out;
+}
+
+const options = parseArgs(process.argv.slice(2));
+const runs = options.runs.flatMap(run => rowsOf(options, run));
+const baseline = options.baseline.flatMap(run => rowsOf(options, run));
+process.stdout.write(`${JSON.stringify({ runs, baseline, summary: { runs: summary(runs), baseline: summary(baseline) } }, null, 2)}\n`);

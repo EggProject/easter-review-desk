@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// Fake gh: `gh api repos/<repo>/actions/artifacts/<id>/zip` writes FAKE_GH_ZIPS/<id>.zip to stdout,
+// // any other `gh api` prints FAKE_GH_ARTIFACTS. With FAKE_GH_BLOCK set to a directory, a zip download creates
+// a file named after its pid there and then hangs until it is killed. With FAKE_GH_REPLACE_WITH_DIR set to a path,
+// a zip download first replaces that path with a directory that holds one file.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// The downloads of one run start at once, so another gh may already have replaced the path, or may remove the
+// directory between its creation and the file write.
+function replaceWithDirectory(target) {
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  try {
+    writeFileSync(join(target, 'replaced'), '');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
+const args = process.argv.slice(2);
+if (process.env.FAKE_GH_CALLS) appendFileSync(process.env.FAKE_GH_CALLS, `${JSON.stringify(args)}\n`);
+if (args[0] === 'api') {
+  const zip = /^repos\/[^/]+\/[^/]+\/actions\/artifacts\/(\d+)\/zip$/.exec(args[1] ?? '');
+  if (zip) {
+    if (process.env.FAKE_GH_BLOCK) {
+      writeFileSync(join(process.env.FAKE_GH_BLOCK, String(process.pid)), '');
+      setInterval(() => {}, 1000);
+    } else {
+      if (process.env.FAKE_GH_REPLACE_WITH_DIR) replaceWithDirectory(process.env.FAKE_GH_REPLACE_WITH_DIR);
+      const source = join(process.env.FAKE_GH_ZIPS, `${zip[1]}.zip`);
+      if (!existsSync(source)) { process.stderr.write(`no artifact ${zip[1]}\n`); process.exit(1); }
+      process.stdout.write(readFileSync(source));
+    }
+  } else {
+    if (!existsSync(process.env.FAKE_GH_ARTIFACTS)) { process.stderr.write('HTTP 404: Not Found\n'); process.exit(1); }
+    process.stdout.write(readFileSync(process.env.FAKE_GH_ARTIFACTS, 'utf8'));
+  }
+} else {
+  process.stderr.write(`unexpected gh call: ${args.join(' ')}\n`);
+  process.exit(1);
+}

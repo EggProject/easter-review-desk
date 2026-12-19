@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// Fake gh: answers `gh api <path>` from FAKE_GH_JOBS, a JSON map of path to body.
+import { appendFileSync, readFileSync } from 'node:fs';
+
+const [, , command, path] = process.argv;
+if (process.env.FAKE_GH_CALLS) appendFileSync(process.env.FAKE_GH_CALLS, `${JSON.stringify(process.argv.slice(2))}\n`);
+const bodies = JSON.parse(readFileSync(process.env.FAKE_GH_JOBS, 'utf8'));
+if (command !== 'api' || !(path in bodies)) {
+  process.stderr.write(`HTTP 404: Not Found (${path})\n`);
+  process.exit(1);
+}
+process.stdout.write(JSON.stringify(bodies[path]));

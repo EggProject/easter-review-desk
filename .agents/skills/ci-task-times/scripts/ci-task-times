@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+import { spawn, spawnSync } from 'node:child_process';
+import { closeSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ARTIFACT = 'ci-task-summaries-ci-only';
+const DOWNLOADS_AT_ONCE = 8;
+
+const help = `Usage:
+  ci-task-times --repo <owner/name> [--markdown] [--measurements <file>]
+  ci-task-times --help
+
+Lists every unexpired "${ARTIFACT}" artifact of the repository (any
+branch, any run conclusion), downloads each one by its artifact id with gh api,
+unpacks it with unzip, and reads the Turbo run summaries (.turbo/runs/*.json) in
+it. Two artifacts of one run (for example both attempts of a rerun) both count.
+Only the tasks the summary's "turbo run" command names count, not their
+dependencies, and only executions with cache status MISS, whatever their exit
+code.
+
+Prints JSON with these top-level fields:
+  repo       the repository
+  artifact   the artifact name
+  runs       distinct runs whose artifacts held at least one Turbo summary
+  artifacts  artifacts that held at least one Turbo summary
+  from       creation time of the oldest artifact that held a Turbo summary (Europe/Budapest)
+  to         creation time of the newest artifact that held a Turbo summary (Europe/Budapest)
+  tasks      per task: the number of executions, the median, p95 and max in
+             whole seconds, and limitMinutes
+
+The limit is ceil(3 x max / 60 / 5) x 5 minutes, at least 5. It uses the exact
+millisecond maximum before rounding, not the whole-second max printed.
+
+With --measurements, it also rewrites that measurement file (the format of
+agent-native's scripts/ci-only-task-measurements.json) after a successful
+measurement:
+  measuredAt  today's date (Europe/Budapest)
+  source      the runs, the artifacts and the period the measurement covers
+  tasks       every measured task as {"maxSeconds", "runs"}: the exact maximum
+              in seconds (millisecond precision) and the number of executions
+An entry of a task the new measurement does not cover stays unchanged, whether
+a manualTimeoutSeconds or an earlier measurement, and its task is named on
+stderr. The file must already exist with a "tasks" object; it is read before
+any download and replaced in one rename. When no task was measured (every
+requested task was a cache hit), it exits 1 and leaves the file unchanged.
+
+Options:
+  --repo <owner/name>    repository that holds the runs
+  --markdown             print the tasks as a Markdown table instead of JSON
+  --measurements <file>  also rewrite this measurement file, as above
+  --help                 print this help
+
+Downloads go to a new directory under TMPDIR, removed at exit, also after
+SIGINT or SIGTERM.
+
+Exit codes: 0 success, 1 a gh or unzip call failed, no unexpired artifact, no
+Turbo summary in the artifacts, an unreadable summary, no task was measured,
+an unreadable or unwritable measurement file, or an interrupt, 2 a usage error.
+`;
+
+function usage(message) {
+  process.stderr.write(`ci-task-times: ${message}\n`);
+  process.exit(2);
+}
+
+class Failure extends Error {}
+
+function fail(message) {
+  throw new Failure(message);
+}
+
+function parseArgs(argv) {
+  const options = { markdown: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const flag = argv[i];
+    if (flag === '--help') { process.stdout.write(help); process.exit(0); }
+    if (flag === '--markdown') { options.markdown = true; continue; }
+    if (flag !== '--repo' && flag !== '--measurements') usage(`unknown option ${flag}`);
+    const value = argv[i + 1];
+    if (value === undefined) usage(`${flag} needs a value`);
+    options[flag.slice(2)] = value;
+    i += 1;
+  }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(options.repo ?? '')) usage('--repo must be <owner/name>');
+  return options;
+}
+
+function listArtifacts(repo) {
+  const result = spawnSync('gh', ['api', '--paginate', '-X', 'GET', `repos/${repo}/actions/artifacts`,
+    '-f', `name=${ARTIFACT}`, '-f', 'per_page=100',
+    '--jq', '.artifacts[] | {expired, id, run: .workflow_run.id, created: .created_at}'], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) fail(`gh api failed: ${result.error?.message ?? result.stderr.trim()}`);
+  return result.stdout.split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(artifact => !artifact.expired);
+}
+
+const children = new Set();
+let interrupted = null;
+
+function runChild(command, args, stdout) {
+  return new Promise(resolve => {
+    const child = spawn(command, args, { stdio: ['ignore', stdout, 'pipe'] });
+    children.add(child);
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('error', error => { children.delete(child); resolve(error.message); });
+    child.on('close', code => { children.delete(child); resolve(code === 0 ? null : stderr.trim()); });
+  });
+}
+
+// gh run download -n keeps only the first artifact of a name per run, so each artifact is fetched by its id.
+async function download(repo, artifact, root) {
+  const zip = join(root, `${artifact.id}.zip`);
+  const out = openSync(zip, 'w');
+  const ghError = await runChild('gh', ['api', `repos/${repo}/actions/artifacts/${artifact.id}/zip`], out).finally(() => closeSync(out));
+  if (ghError !== null) return `${artifact.id}: gh api: ${ghError}`;
+  if (interrupted) return null;
+  const unzipError = await runChild('unzip', ['-q', zip, '-d', join(root, String(artifact.id))], 'ignore');
+  rmSync(zip, { force: true });
+  return unzipError === null ? null : `${artifact.id}: unzip: ${unzipError}`;
+}
+
+async function downloadAll(repo, artifacts, root) {
+  const errors = [];
+  const queue = [...artifacts];
+  const worker = async () => {
+    for (let artifact = queue.shift(); artifact && !interrupted; artifact = queue.shift()) {
+      const error = await download(repo, artifact, root);
+      if (error) errors.push(error);
+    }
+  };
+  await Promise.all(Array.from({ length: DOWNLOADS_AT_ONCE }, worker));
+  if (interrupted) fail(`interrupted by ${interrupted}`);
+  if (errors.length > 0) fail(`download failed:\n${errors.join('\n')}`);
+}
+
+function stopOn(signal) {
+  process.on(signal, () => {
+    interrupted = signal;
+    for (const child of children) child.kill();
+  });
+}
+
+function turboSummaries(directory) {
+  return readdirSync(directory, { recursive: true })
+    .filter(path => /(^|\/)\.turbo\/runs\/[^/]+\.json$/.test(path))
+    .map(path => {
+      const file = join(directory, path);
+      try {
+        return JSON.parse(readFileSync(file, 'utf8'));
+      } catch (error) {
+        return fail(`cannot parse ${file}: ${error.message}`);
+      }
+    });
+}
+
+function nearestRank(sorted, fraction) {
+  return sorted[Math.max(0, Math.ceil(fraction * sorted.length) - 1)];
+}
+
+function median(sorted) {
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function measure(summaries) {
+  const seconds = new Map();
+  for (const summary of summaries) {
+    const requested = new Set((summary.execution?.command ?? '').split(/\s+/).slice(2));
+    for (const task of summary.tasks ?? []) {
+      const { startTime, endTime } = task.execution ?? {};
+      if (!requested.has(task.taskId) || task.cache?.status !== 'MISS' || typeof startTime !== 'number' || typeof endTime !== 'number') continue;
+      if (!seconds.has(task.taskId)) seconds.set(task.taskId, []);
+      seconds.get(task.taskId).push((endTime - startTime) / 1000);
+    }
+  }
+  return [...seconds].map(([task, values]) => {
+    const sorted = values.sort((a, b) => a - b);
+    const max = sorted.at(-1);
+    return {
+      task,
+      executions: sorted.length,
+      median: Math.round(median(sorted)),
+      p95: Math.round(nearestRank(sorted, 0.95)),
+      max: Math.round(max),
+      exactMax: max,
+      limitMinutes: Math.max(5, Math.ceil((3 * max) / 60 / 5) * 5),
+    };
+  }).sort((a, b) => b.max - a.max || a.task.localeCompare(b.task));
+}
+
+function readMeasurements(file) {
+  let content;
+  try {
+    content = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    return fail(`cannot read measurement file ${file}: ${error.message}`);
+  }
+  const { tasks } = content ?? {};
+  if (typeof tasks !== 'object' || tasks === null || Array.isArray(tasks)) fail(`measurement file ${file} has no "tasks" object`);
+  return content;
+}
+
+function writeMeasurements(file, previous, report) {
+  const measured = Object.fromEntries(report.tasks.map(t => [t.task, { maxSeconds: t.exactMax, runs: t.executions }]));
+  const kept = Object.keys(previous.tasks).filter(task => !Object.hasOwn(measured, task));
+  const content = {
+    ...previous,
+    measuredAt: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(new Date()),
+    source: `${report.runs} CI runs, ${report.artifacts} ${report.artifact} artifacts, ${report.from} through ${report.to} `
+      + '(Europe/Budapest); uncached executions of the tasks each turbo run names; every artifact of a run, reruns included',
+    tasks: { ...measured, ...Object.fromEntries(kept.map(task => [task, previous.tasks[task]])) },
+  };
+  const temporary = `${file}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temporary, `${JSON.stringify(content, null, 2)}\n`);
+    renameSync(temporary, file);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    fail(`cannot write measurement file ${file}: ${error.message}`);
+  }
+  if (kept.length > 0) process.stderr.write(`ci-task-times: kept without a new measurement: ${kept.join(', ')}\n`);
+}
+
+const budapest = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest', dateStyle: 'short', timeStyle: 'short' });
+
+function markdown(report) {
+  const rows = report.tasks.map(t => `| \`${t.task}\` | ${t.executions} | ${t.median} | ${t.p95} | ${t.max} | ${t.limitMinutes} |`);
+  return [
+    `Runs: ${report.runs}, artifacts: ${report.artifacts}, from ${report.from} to ${report.to} (Europe/Budapest).`,
+    '',
+    '| Task | Executions | Median s | p95 s | Max s | Limit min |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const previous = options.measurements === undefined ? undefined : readMeasurements(options.measurements);
+  const artifacts = listArtifacts(options.repo);
+  if (artifacts.length === 0) fail(`no unexpired ${ARTIFACT} artifact in ${options.repo}`);
+  const root = mkdtempSync(join(tmpdir(), 'ci-task-times-'));
+  try {
+    stopOn('SIGINT');
+    stopOn('SIGTERM');
+    await downloadAll(options.repo, artifacts, root);
+    const measured = artifacts
+      .map(artifact => ({ artifact, summaries: turboSummaries(join(root, String(artifact.id))) }))
+      .filter(({ summaries }) => summaries.length > 0);
+    if (measured.length === 0) fail('no .turbo/runs summary in the downloaded artifacts');
+    const created = measured.map(({ artifact }) => artifact.created).sort();
+    const report = {
+      repo: options.repo,
+      artifact: ARTIFACT,
+      runs: new Set(measured.map(({ artifact }) => artifact.run)).size,
+      artifacts: measured.length,
+      from: budapest.format(new Date(created[0])),
+      to: budapest.format(new Date(created.at(-1))),
+      tasks: measure(measured.flatMap(({ summaries }) => summaries)),
+    };
+    if (previous && report.tasks.length === 0) fail(`no task was measured in ${options.measurements}`);
+    if (previous) writeMeasurements(options.measurements, previous, report);
+    report.tasks = report.tasks.map(({ exactMax, ...task }) => task);
+    process.stdout.write(options.markdown ? markdown(report) : `${JSON.stringify(report, null, 2)}\n`);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+try {
+  await main();
+} catch (error) {
+  if (!(error instanceof Failure)) throw error;
+  process.stderr.write(`ci-task-times: ${error.message}\n`);
+  process.exitCode = 1;
+}
