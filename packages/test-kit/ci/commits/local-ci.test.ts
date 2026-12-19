@@ -1,6 +1,25 @@
-import { statSync } from "node:fs"
+import { existsSync, statSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
+import { localCiFixture, run, scripts, withProcessFixture } from "./process-fixture.ts"
+
+for (const entrypoint of ["local-ci", "merge-pr"]) {
+  it.effect.each([
+    { args: [] }, { args: ["--auto"] }, { args: ["--help"] },
+  ])(`${entrypoint} prints usage without calling GitHub for $args`, ({ args }) => withProcessFixture((root) => {
+    const bun = run("bun", ["--print", "process.execPath"], root).stdout.trim()
+    writeFileSync(join(root, "gh"), "#!/bin/sh\necho called >> calls\nexit 1\n", { mode: 0o755 })
+    const script = `${entrypoint}.ts`
+    const result = run(bun, [join(scripts, script), ...args], root, {
+      PATH: root, HOME: root, REVIEW_DESK_CI_STATUS_TOKEN: "fake-status-token",
+    })
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe("")
+    const command = `bun _github/scripts/commits/${script} <pr-number>`
+    expect(result.stderr).toBe(`usage: ${command}\nREVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" ${command}\n`)
+    expect(existsSync(join(root, "calls"))).toBe(false)
+  }))
+}
 
 it.effect("validates ordinary commits without installing when the plan needs no dependencies", () =>
   withProcessFixture((root) => {

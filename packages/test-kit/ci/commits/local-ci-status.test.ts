@@ -4,8 +4,21 @@ import { writeFileSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout } from "node:timers/promises"
 import { vi } from "vitest"
-import { ghJson, readPullRequest } from "../../../../_github/scripts/commits/local-ci-status.ts"
+import { ghJson, publishStatus, readPullRequest } from "../../../../_github/scripts/commits/local-ci-status.ts"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
+
+it.effect.each([undefined, ""])("reports the status recipe without credentials for token %#", (token) =>
+  Effect.promise(async () => {
+    vi.stubEnv("REVIEW_DESK_CI_STATUS_TOKEN", token)
+    vi.stubEnv("GH_TOKEN", "fake-owner-token")
+    try {
+      await expect(publishStatus("a".repeat(40), "run", "pending")).rejects.toEqual(
+        new Error('Set the repository commit-status credential with REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)"'),
+      )
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  }))
 
 it.effect.each([
   { scenario: "commit-failed", state: "failure" },
@@ -46,7 +59,7 @@ function scripted(responses: readonly unknown[]) {
 
 it.effect.each([0, 1, 4, 12])("accepts MERGEABLE after %s UNKNOWN responses", (retries) => Effect.promise(async () => {
   const source = scripted([...Array.from({ length: retries }, () => eligible), ready])
-  expect(await readPullRequest("17", source)).toEqual(request)
+  expect(await readPullRequest("17", source)).toEqual({ ...request, initialTarget: request.target })
   expect(source.reads()).toBe(retries + 1)
   expect(source.sleeps).toEqual(Array<number>(retries).fill(5000))
 }))
@@ -73,8 +86,29 @@ it.effect.each([
   expect(source.sleeps).toEqual([])
 }))
 
+it.effect("rejects a transient version target change even while mergeability is unknown", () => Effect.promise(async () => {
+  const versionBranch = "release-please--branches--main"
+  const initial = { ...eligible, headRefName: versionBranch }
+  const moved = { ...initial, baseRefOid: "c".repeat(40) }
+  const restored = { ...initial, mergeable: "MERGEABLE" }
+  const polling = scripted([initial, moved, restored])
+  await expect(readPullRequest("17", { ...polling, versionBranch })).rejects.toThrow("version PR target changed")
+  expect(polling.reads()).toBe(2)
+  const recheck = scripted([moved, restored])
+  await expect(readPullRequest("17", { ...recheck, versionBranch, expected: { ...request, branch: versionBranch } }))
+    .rejects.toThrow("version PR target changed")
+  expect(recheck.reads()).toBe(1)
+}))
+
+it.effect("accepts an advancing main during polling and rechecks", () => Effect.promise(async () => {
+  const moved = { ...ready, baseRefOid: "c".repeat(40) }
+  const expected = { ...request, target: moved.baseRefOid, initialTarget: request.target }
+  expect(await readPullRequest("17", scripted([eligible, moved]))).toEqual(expected)
+  expect(await readPullRequest("17", { ...scripted([moved]), expected: request })).toEqual(expected)
+}))
+
 it.effect.each([
-  { headRefOid: "c".repeat(40) }, { baseRefOid: "c".repeat(40) }, { headRefName: "other" },
+  { headRefOid: "c".repeat(40) }, { headRefName: "other" },
 ])("rejects revision drift in both polling and rechecks %#", (change) => Effect.promise(async () => {
   for (const mergeable of ["UNKNOWN", "MERGEABLE"]) {
     const changed = { ...eligible, ...change, mergeable }

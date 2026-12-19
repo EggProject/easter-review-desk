@@ -55,19 +55,24 @@ async function clickFrameButton(
 }
 
 test("times out after 3000 ms, drops the late picture, and crops a new picture with saved overlays", async ({ chromePage: page, desk }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") })
   const review = await beginReview(page, desk)
   await traceCapture(page)
   await holdCaptureReply(page)
+  await page.clock.pauseAt(new Date("2026-01-01T00:05:00Z"))
   await review.row.click()
-  await waitForHeldCapture(page)
+  // The mark engine posts the draft on the second animation frame.
+  await page.clock.runFor(32)
+  await expect.poll(() => page.evaluate(() => window.releaseHeldCapture !== undefined)).toBe(true)
+  await page.clock.runFor(2999)
+  expect(await page.evaluate(() => window.captureFailureTime)).toBeUndefined()
+  await expect(page.locator('[data-slot="toast-description"]')).toHaveCount(0)
   await expect(review.note).toBeDisabled()
   await expect(review.root.locator("desk-marks-layer")).toHaveCSS("opacity", "0")
+  await page.clock.runFor(1)
   await review.expectFailure("A bővítmény nem válaszolt időben.")
-  const elapsed = await page.evaluate(() => (window.captureFailureTime ?? 0) - (window.captureRequests[0]?.time ?? 0))
-  expect(elapsed).toBeGreaterThanOrEqual(2990)
-  expect(elapsed).toBeLessThan(3500)
-  console.log(`Timeout toast appeared ${elapsed.toFixed(1)} ms after the request`)
 
+  await page.clock.resume()
   await releaseCaptureReply(page)
   await expect(review.form).toHaveCount(0)
   await review.expectOverlays()

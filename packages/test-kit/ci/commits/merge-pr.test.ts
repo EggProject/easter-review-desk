@@ -1,4 +1,7 @@
 import { expect, it } from "@effect/vitest"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { parseConventionalCommits } from "release-please/build/src/commit.js"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
@@ -127,8 +130,9 @@ it.effect.each([
   { scenario: "retargeted", diagnostic: "changed while reading the title" },
   { scenario: "bad-title", diagnostic: "commitlint failed" },
   { scenario: "empty-title", diagnostic: "invalid PR title" },
-  { scenario: "title-target-changed", diagnostic: "changed while reading the title" },
+  { scenario: "title-conflict", diagnostic: "is not mergeable" },
   { scenario: "title-head-changed", diagnostic: "changed while reading the title" },
+  { scenario: "title-branch-changed", diagnostic: "changed while reading the title" },
 ])("rejects $scenario before merging", ({ scenario, diagnostic }) => withProcessFixture((root) => {
   const fixture = localCiFixture(root, scenario)
   const result = fixture.merge()
@@ -138,13 +142,112 @@ it.effect.each([
   expect(fixture.calls()).not.toContain(fixture.authCall)
 }), 25_000)
 
+it.effect.each(["main-before-fetch", "target-changed", "main-changed", "title-target-changed"])(
+  "squashes only the tested head after %s", scenario => withProcessFixture(root => {
+    const fixture = localCiFixture(root, scenario)
+    const result = fixture.merge()
+    expect(result.status, result.stderr).toBe(0)
+    expectSquash(fixture)
+    expect(result.stdout).toContain(`merged as ${fixture.merged}`)
+    expect(fixture.report()).toContain(`"target": "${fixture.target}"`)
+    expect(fixture.report()).toContain(`"main": "${fixture.main}"`)
+  }), 25_000)
+
+it.effect("trusts controller A when UNKNOWN at A becomes MERGEABLE at B", () => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "main-during-poll")
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expectSquash(fixture)
+  for (const field of ["initialTarget", "controller"]) expect(fixture.report()).toContain(`"${field}": "${fixture.target}"`)
+  for (const field of ["target", "main"]) expect(fixture.report()).toContain(`"${field}": "${fixture.main}"`)
+}), 25_000)
+
+it.effect.each(["empty", "mismatched", "multiple", "invalid"])("leaves an %s lock intact", scenario => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "no-install")
+  const lock = join(root, ".local/state/review-desk/local-ci/merge.lock")
+  mkdirSync(lock, { recursive: true, mode: 0o700 })
+  if (scenario === "invalid") writeFileSync(join(lock, "0"), "0")
+  if (scenario === "mismatched") writeFileSync(join(lock, "2147483647"), "1")
+  if (scenario === "multiple") {
+    writeFileSync(join(lock, "2147483647"), "2147483647")
+    writeFileSync(join(lock, "other"), "other")
+  }
+  const before = readdirSync(lock)
+  const result = fixture.merge()
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain("could not acquire the exclusive merge lock")
+  expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+  expect(readdirSync(lock)).toEqual(before)
+}), 25_000)
+
+it.effect.each([
+  { phase: "acquisition", after: 'writeFileSync(next, owner, { flag: "wx", mode: 0o600 })' },
+  { phase: "legacy takeover", after: "renameSync(lock, retired)" },
+  { phase: "PID takeover", after: "renameSync(next, lock)" },
+  { phase: "cleanup", after: "unlinkSync(lock)" },
+])("recovers after SIGKILL during $phase", ({ phase, after }) => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "lock-interruption")
+  const lock = join(root, ".local/state/review-desk/local-ci/merge.lock")
+  if (phase === "legacy takeover" || phase === "PID takeover") {
+    const exited = spawnSync(process.execPath, ["-e", "process.exit(0)"])
+    expect(exited.status).toBe(0)
+    if (phase === "legacy takeover") fixture.holdLock(exited.pid)
+    else {
+      mkdirSync(join(lock, ".."), { recursive: true, mode: 0o700 })
+      writeFileSync(lock, String(exited.pid))
+    }
+  }
+  const interrupted = fixture.interruptLock(after)
+  expect(interrupted.signal, interrupted.stderr).toBe("SIGKILL")
+  if (phase === "PID takeover") expect(readFileSync(lock, "utf8")).toBe(String(interrupted.pid))
+  else expect(fixture.locked()).toBe(false)
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expectSquash(fixture)
+  expect(fixture.locked()).toBe(false)
+}), 25_000)
+
+it.effect("reclaims a dead owner's lock and releases it after merging", () => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "no-install")
+  const exited = spawnSync(process.execPath, ["-e", "process.exit(0)"])
+  expect(exited.status).toBe(0)
+  fixture.holdLock(exited.pid)
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expectSquash(fixture)
+  expect(fixture.locked()).toBe(false)
+}), 25_000)
+
+it.effect("leaves a live owner's PID file intact", () => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "no-install")
+  const state = join(root, ".local/state/review-desk/local-ci")
+  mkdirSync(state, { recursive: true, mode: 0o700 })
+  const lock = join(state, "merge.lock")
+  writeFileSync(lock, String(process.pid))
+  const result = fixture.merge()
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain("could not acquire the exclusive merge lock")
+  expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+  expect(readFileSync(lock, "utf8")).toBe(String(process.pid))
+}), 25_000)
+
+it.effect("leaves a live owner's lock intact", () => withProcessFixture(root => {
+  const fixture = localCiFixture(root, "no-install")
+  fixture.holdLock(process.pid)
+  const result = fixture.merge()
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain("could not acquire the exclusive merge lock")
+  expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+  expect(fixture.locked()).toBe(true)
+}), 25_000)
+
 const invalidPr = "must be open, non-draft, mergeable"
-const changed = "PR head, target or origin/main changed"
+const changed = "PR head or source branch changed"
 const drift = "ci.yml differs"
 const evidenceError = "could not retain local CI evidence"
 const rejected = {
   closed: invalidPr, draft: invalidPr, conflict: invalidPr, fork: invalidPr, "invalid-sha": "invalid PR head SHA",
-  "head-changed": changed, "target-changed": changed, "main-changed": changed, "target-branch-changed": invalidPr,
+  "head-changed": changed, "target-branch-changed": invalidPr,
   "bad-plan": "invalid affected install", "invalid-matrix": "invalid browser group",
   "commit-failed": "commit check exited 1", "missing-tool": "commit check could not run",
   interrupted: "SIGTERM", "docker-unavailable": "inspect validation Docker could not run",
@@ -235,7 +338,10 @@ it.effect("rejects an invalid PR number before calling GitHub", () => withProces
   const fixture = localCiFixture(root)
   const result = fixture.merge("--auto")
   expect(result.status).not.toBe(0)
+  expect(result.status).toBe(1)
   expect(result.stderr).toContain("usage: bun _github/scripts/commits/merge-pr.ts")
+  expect(result.stderr).toContain('REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)"')
+  expect(result.stdout + result.stderr).not.toContain(fixture.credentials.REVIEW_DESK_CI_STATUS_TOKEN)
   expect(fixture.calls()).toBe("")
 }), 25_000)
 
@@ -340,11 +446,12 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
   }), 25_000)
 
 it.effect.each(["auto-ambiguous", "auto-error", "auto-fork", "auto-draft", "auto-branch",
-  "auto-controller", "auto-main", "auto-stale", "auto-head", "auto-target", "auto-title", "auto-label", "auto-unconfirmed"])(
+  "auto-controller", "auto-main", "auto-after-discovery", "auto-stale", "auto-head", "auto-target", "auto-title", "auto-label", "auto-unconfirmed"])(
   "retains ordinary merge on %s", scenario => withProcessFixture(root => {
     const fixture = localCiFixture(root, scenario)
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(2)
+    if (scenario === "auto-after-discovery") expect(result.stderr).toContain("version PR target changed before inspection")
     if (scenario === "auto-controller") expect(result.stderr).toContain("trusted controller revision changed")
     expect(fixture.calls().match(/"pr","merge"/gu)).toHaveLength(scenario === "auto-unconfirmed" ? 2 : 1)
     expect(fixture.runs().some(run => run.log.includes("merged as " + fixture.merged))).toBe(true)

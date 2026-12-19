@@ -1,6 +1,6 @@
 # Merge a pull request
 
-Use `bun _github/scripts/commits/merge-pr.ts <pr-number>` from a clean checkout
+Use `REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/merge-pr.ts <pr-number>` from a clean checkout
 of freshly fetched main. Complete independent review of ordinary PRs before running it.
 Every merge goes through this command. The GitHub UI, direct pushes to main,
 manual CLI merges and direct merge API calls are prohibited. GitHub Free
@@ -31,8 +31,9 @@ test-kit workspace's pinned release-please 17.12.0. The controller needs read ac
 to the configured Git origin. Start the existing Docker Desktop installation
 for plans that require the pinned commitlint image or browser suites.
 
-For ordinary PRs supply `REVIEW_DESK_CI_STATUS_TOKEN` from the owner's secret store with
-repository-scoped Commit statuses write permission. The controller uses the
+For ordinary PRs the authenticated account needs Commit statuses write permission
+for this repository. The shell supplies `REVIEW_DESK_CI_STATUS_TOKEN` for one
+command. The controller reads it from the environment and uses the
 owner's GitHub CLI session for PR reads and merging. Validation gets a
 local Git bundle and a private disposable workspace with a fresh home, caches
 and GitHub and Docker configuration. Validation subprocesses receive only the
@@ -45,7 +46,7 @@ Hosted job deadlines apply only on Actions. Local runs preserve command
 timeouts and stop on interruption.
 
 For ordinary PRs, before independent review, run
-`bun _github/scripts/commits/local-ci.ts <pr-number>` on the final head.
+`REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/local-ci.ts <pr-number>` on the final head.
 Record its run ID, head, target, fetched main, merge base and controller SHA.
 When smoke is selected, put the complete passing output from that diagnostic
 in the PR, including the passing headed MV3 capture line. Obtain independent
@@ -63,14 +64,25 @@ For ordinary PRs the merge proceeds as follows.
 
 1. The script accepts an open, mergeable, non-draft, same-repository PR to main.
    Each read of an otherwise eligible PR retries `UNKNOWN` up to 12 times
-   at five-second intervals. The initial read and two rechecks can wait up
-   to 180 seconds in total, plus GitHub response time and transient read delays. A version PR has one
-   additional pre-squash read with the same retry limit. Every response is
-   revalidated. A change to the head SHA, target SHA or head branch requires
-   a fresh run. The script records
-   the head and target SHAs, fetches main and computes the merge base.
+   at five-second intervals. An unknown result at the title read triggers
+   another mergeability check. A version PR has an additional pre-squash
+   read with the same retry limit. A change to the head SHA or head branch
+   requires a fresh run. The script records
+   the initial target separately from the target at mergeability, fetches
+   main and computes the merge base. For ordinary PRs the trusted checkout
+   may match the initial target even when main advances during polling.
    A machine-local lock serializes merges and release recovery under the
-   owner's account.
+   owner's account. An exclusive SQLite transaction on `merge.sqlite`
+   protects ownership changes and ends automatically on process exit.
+   The controller atomically renames a complete PID file to `merge.lock`
+   and unlinks it on release. A live owner blocks another run. Recovery
+   requires the operating system to confirm that the PID is gone. For
+   older PID directories the sole regular marker's name and contents
+   must match before the whole directory can be moved aside.
+   Empty legacy locks and unrecognized markers block acquisition. Before
+   removing an empty legacy directory manually, confirm that no CI, merge
+   or release recovery process is running under the account. If uncertain,
+   leave the lock in place.
 2. It posts a pending `local-ci` commit status and executes the workflow
    plan, commit check, affected gates and all selected browser groups with
    `CI=true`. Affected selection uses the merge base. Commit validation
@@ -84,12 +96,13 @@ For ordinary PRs the merge proceeds as follows.
    the outcome for the tested SHA. The merge command requires its own current
    execution.
 4. After confirming the successful status, the script rereads the PR and
-   main. Rerun the whole command when an input revision changes. The final
-   title read must still target main and match both tested SHAs. The controller checks
+   main. An ordinary PR can proceed when main advances during the run,
+   including between the initial PR read and fetch. The report retains
+   the original test inputs. A conflict stops the merge. The final title
+   read must still target main and match the tested head and source branch. The controller checks
    the complete squash message with strict commitlint from trusted main.
    GitHub enforces the tested head with `--squash --match-head-commit <full-sha>`.
-   The base check is client-side. Serialize merges across operators to avoid
-   a concurrent main update. A failed merge stops the command without trying
+   A failed merge stops the command without trying
    another method.
 5. The script requires `MERGED` and reads back the resulting commit SHA.
    Record that SHA and the tested head in the issue. Verify the landed tree
@@ -101,7 +114,7 @@ For ordinary PRs the merge proceeds as follows.
    Any subsequent failure exits 2, including a failed version inspection. Read `release.log` beside `report.json` for the
    failed phase and exit status or signal.
 
-The standalone `bun _github/scripts/commits/local-ci.ts <pr-number>` command
+The standalone `REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/local-ci.ts <pr-number>` command
 is for diagnostics. A prior local run, hosted run or commit status supplies
 no merge authorization.
 

@@ -282,6 +282,22 @@ test("jeloles-html.png and jeloles-html-kep.png match the prototype at DPR 2", a
   expect(report.outside, "different pixels outside the footer mask").toEqual([0, 0])
 })
 
+// The edited note and badge class arrive together, but the background can still be transitioning.
+async function editedBadgeColor(row: Locator) {
+  const number = row.locator('[data-slot="badge"]')
+  await expect(number).toContainClass("bg-mark-green")
+  return number.evaluate(async (element) => {
+    const background = () => element.getAnimations().find((animation) =>
+      animation instanceof CSSTransition && animation.transitionProperty === "background-color")
+    const transition = background()
+    if (transition) await transition.finished
+    if (!element.isConnected || !element.classList.contains("bg-mark-green") || background()) {
+      throw new Error("Edited mark badge changed during the background transition")
+    }
+    return getComputedStyle(element).backgroundColor
+  })
+}
+
 // Issue lines 189 and 199: create, rewrite and delete the own mark. The agent marks stay as they are.
 async function exerciseOwnMark<T>(page: Page, readStored?: () => Promise<T>) {
   const frame = page.locator("iframe")
@@ -302,17 +318,19 @@ async function exerciseOwnMark<T>(page: Page, readStored?: () => Promise<T>) {
   await page.getByRole("textbox", { name: /\. jelölés szövege$/ }).fill(markEdit.note)
   await page.getByRole("button", { name: markEdit.color, exact: true }).click()
   await page.getByRole("region", { name: "Jelölések" }).getByRole("button", { name: "Mentés", exact: true }).click()
-  await expect(ownRow(page, markEdit.note)).toHaveCount(1)
+  const editedRow = ownRow(page, markEdit.note)
+  await expect(editedRow).toHaveCount(1)
+  const color = await editedBadgeColor(editedRow)
   const edited = await openPicture(page, markEdit.note)
   await edited.dialog.getByRole("button", { name: "Bezárás", exact: true }).click()
   const after = {
     rows: await readRows(page),
-    badge: await ownRow(page, markEdit.note).locator('[data-slot="badge"]').evaluate((element) => getComputedStyle(element).backgroundColor),
+    badge: color,
   }
   expect(ownershipProblems(after.rows)).toEqual([])
   const storedAfter = await readStored?.()
-  await ownRow(page, markEdit.note).getByRole("button", { name: /\. jelölés törlése$/ }).click()
-  await expect(ownRow(page, markEdit.note)).toHaveCount(0)
+  await editedRow.getByRole("button", { name: /\. jelölés törlése$/ }).click()
+  await expect(editedRow).toHaveCount(0)
   const dialogs = await discard(page).count()
   await page.mouse.move(0, 0)
   const cleared = differences(unmarked, pixels(await frame.screenshot({ animations: "disabled", scale: "device" })), [])

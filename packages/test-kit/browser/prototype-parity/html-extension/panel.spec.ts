@@ -648,6 +648,9 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     await markElement(page, panel, panelScene.markSelector, 1)
     await typeNote(panel, 0, panelScene.note)
     await expect.poll(() => readState(panel).then(({ submit }) => submit.disabled)).toBe(false)
+    // Enabling submit starts a fade that can still be in progress at the panel screenshot.
+    await expect.poll(() => panel.evaluate(`getComputedStyle(document.querySelector('[data-slot="assignment"] > button')).opacity`))
+      .toBe("1")
     await expect.poll(() => loadedFamilies(panel), { message: "loaded font faces" }).toContain(panelScene.family)
     await panel.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
 

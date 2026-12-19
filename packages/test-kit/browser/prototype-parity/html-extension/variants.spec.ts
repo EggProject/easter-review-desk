@@ -11,7 +11,7 @@ import { capture } from "../shared/evidence.ts"
 import { glyphBounds, labels } from "../shared/reference.ts"
 import { deskTest } from "../shared/service.ts"
 import { checkFooter, reflow, substitutions, type Substitutions } from "./checking.ts"
-import { frameText, newTabProblems } from "./frames.ts"
+import { newTabProblems } from "./frames.ts"
 import { prototypeFile } from "./reference.ts"
 
 const test = deskTest()
@@ -295,70 +295,116 @@ test(`${filename}: ${key} matches the prototype at DPR 2`, async ({ page, browse
   expect(revealed, "different pixels outside the footer button against the revealed control").toBe(0)
 })
 
-// The enlarged window of one option: its switch, shared widths, fit and new tab.
-async function exercise(page: Page, labelsInOrder: readonly string[]) {
-  const reads = []
-  for (const [index, label] of labelsInOrder.entries()) {
-    await cards(page).nth(index).getByRole("button", { name: `${label} nagyítása`, exact: true }).click()
-    const window = dialog(page)
-    await expect(window.locator('[data-slot="dialog-title"]')).toHaveText(label)
-    const frame = window.locator("iframe")
-    const switcher = window.getByRole("group", { name: "Változatok" }).getByRole("button")
-    const pressed = await switcher.evaluateAll((buttons) => buttons.map((button) => [button.textContent, button.getAttribute("aria-pressed")]))
-    const control = window.getByRole("group", { name: "Nézet szélessége" }).locator('[data-slot="toggle-group-item"]')
-    expect(await control.allInnerTexts()).toEqual(widthItems)
-    const widths = []
-    for (const item of [widthItems[1], widthItems[0], ...widthItems.slice(2)]) {
-      const expected = item === "Illesztés" ? "fit" : dialogWidths.find((width) => `${String(width)} px` === item)
-      if (expected === undefined) throw new Error(`Unknown width ${item}`)
-      await control.filter({ hasText: new RegExp(`^${item}$`) }).click()
-      await expect(control.filter({ hasText: new RegExp(`^${item}$`) })).toHaveAttribute("aria-pressed", "true")
-      let read: DocumentRead | undefined
-      await expect.poll(async () => {
-        read = await readDocument(frame)
-        return documentProblems(read, expected)
-      }).toEqual([])
-      widths.push({ item, read })
-    }
-    // The page behind the window holds three card frames, so the window frame is the fourth.
-    const text = await frameText(page, labelsInOrder.length)
-    const { title, layout } = await readDocument(frame)
-    const opened = page.context().waitForEvent("page")
-    await window.getByRole("button", { name: /megnyitása új fülön$/ }).click()
-    const popup = await opened
+type VariantsSample = Awaited<ReturnType<typeof variantsSample>>["review"]
+
+async function enlarge(page: Page, index: number, label: string) {
+  const card = cards(page).nth(index)
+  await card.getByRole("button", { name: `${label} nagyítása`, exact: true }).click()
+  const panel = dialog(page)
+  await expect(panel).toHaveAttribute("data-open")
+  await expect(panel.locator('[data-slot="dialog-title"]')).toHaveText(label)
+  const frame = panel.locator("iframe")
+  await expect(frame).toHaveAttribute("title", label)
+  return { panel, frame }
+}
+
+async function selectWidth(panel: Locator, frame: Locator, item: string) {
+  const expected = item === "Illesztés" ? "fit" : dialogWidths.find((width) => item === `${String(width)} px`)
+  if (expected === undefined) throw new Error(`Unknown width ${item}`)
+  const group = panel.getByRole("group", { name: "Nézet szélessége", exact: true })
+  const choice = group.getByRole("button", { name: item, exact: true })
+  await choice.click()
+  await expect(choice).toHaveAttribute("aria-pressed", "true")
+  await expect.poll(async () => documentProblems(await readDocument(frame), expected)).toEqual([])
+  const read = await readDocument(frame)
+  expect(documentProblems(read, expected)).toEqual([])
+  return { item, read }
+}
+
+async function checkNewTab(panel: Locator, label: string, document: DocumentRead, text: string) {
+  const trigger = panel.getByRole("button", { name: `${label} megnyitása új fülön`, exact: true })
+  const [popup] = await Promise.all([panel.page().context().waitForEvent("page"), trigger.click()])
+  try {
     const body = popup.locator("body")
-    await expect(body).toHaveClass(layout)
+    await expect(body).toHaveClass(document.layout)
+    await expect(popup).toHaveTitle(document.title)
+    await expect(body).toHaveText(text, { useInnerText: true })
     const tab = { title: await popup.title(), text: await body.innerText() }
+    expect(newTabProblems(tab, document.title, text)).toEqual([])
+    return tab
+  } finally {
     await popup.close()
-    expect(newTabProblems(tab, title, text)).toEqual([])
-    reads.push({ label, pressed, widths, tab, layout })
-    await window.getByRole("button", { name: "Bezárás", exact: true }).click()
-    await expect(dialog(page)).toHaveCount(0)
   }
-  return reads
+}
+
+async function inspectVariant(page: Page, sample: VariantsSample, index: number) {
+  const option = sample.options[index]
+  if (!option) throw new Error(`Missing option ${String(index)}`)
+  const { label, id } = option
+  const { panel, frame } = await enlarge(page, index, label)
+  const switches = panel.getByRole("group", { name: "Változatok", exact: true }).getByRole("button")
+  await expect(switches).toHaveText(sample.options.map((item) => item.label))
+  const pressed = await switches.evaluateAll((buttons) => buttons.map((button) => [button.textContent, button.getAttribute("aria-pressed")]))
+  expect(pressed).toEqual(sample.options.map((item) => [item.label, String(item.id === id)]))
+
+  const controls = panel.getByRole("group", { name: "Nézet szélessége", exact: true }).locator('[data-slot="toggle-group-item"]')
+  await expect(controls).toHaveText([...widthItems], { useInnerText: true })
+  expect(await controls.allInnerTexts()).toEqual(widthItems)
+  const widths = []
+  for (const item of [widthItems[1], widthItems[0], ...widthItems.slice(2)]) {
+    widths.push(await selectWidth(panel, frame, item))
+    // The frame reports its width asynchronously. The mark's width notice changes the footer position.
+    for (const mark of sample.markers.filter((marker) => marker.optionId === id)) {
+      await expect(panel.getByText(mark.note, { exact: true })).toBeVisible()
+      const notice = panel.getByText(`${String(mark.width)} px szélességen készült`, { exact: true })
+      if (item === `${String(mark.width)} px`) await expect(notice).toHaveCount(0)
+      else await expect(notice).toBeVisible()
+    }
+  }
+
+  const text = await frame.contentFrame().locator("body").innerText()
+  const document = await readDocument(frame)
+  const tab = await checkNewTab(panel, label, document, text)
+  const footer = panel.locator('[data-slot="dialog-footer"]')
+  const close = footer.getByRole("button", { name: "Bezárás", exact: true })
+  // The capture bridge alert inserts a row above the preview and moves the footer.
+  await expect(panel.getByRole("alert").filter({ hasText: "A jelöléshez bővítmény kell" })).toBeVisible()
+  await close.scrollIntoViewIfNeeded()
+  await expect(close).toBeInViewport({ ratio: 1 })
+  await close.click()
+  await expect(dialog(page)).toHaveCount(0)
+  return { label, pressed, widths, tab, layout: document.layout }
 }
 
 test(`${filename}: labels, enlargement, shared width, fit and new tab match the prototype`, async ({ page, deskUrl }) => {
-  const { review: sample } = await variantsSample(key)
-  const order = sample.options.map(({ label }) => label)
+  const { review } = await variantsSample(key)
+  const order = review.options.map(({ label }) => label)
+  const expectedBadges = order.map(() => typeLabels.mockup)
   await page.clock.setFixedTime(new Date(scene.clock))
-  await page.goto(prototypeFile(key))
-  expect(await badge(page, "HTML (?:prototípus|mockup)").allInnerTexts()).toEqual(order.map(() => typeLabels.mockup))
-  const reference = await exercise(page, order)
 
+  async function observe(side: string) {
+    const types = badge(page, "HTML (?:prototípus|mockup)")
+    await expect(types).toHaveText(expectedBadges, { useInnerText: true })
+    expect(await types.allInnerTexts()).toEqual(expectedBadges)
+    const observations = []
+    for (const [index, label] of order.entries()) {
+      observations.push(await test.step(`${side}: ${label}`, () => inspectVariant(page, review, index)))
+    }
+    return observations
+  }
+
+  await page.goto(prototypeFile(key))
+  const reference = await observe("prototype")
   await openProduct(page, deskUrl)
-  expect(await badge(page, "HTML (?:prototípus|mockup)").allInnerTexts()).toEqual(order.map(() => typeLabels.mockup))
-  const result = await exercise(page, order)
+  const result = await observe("product")
   console.log(filename, JSON.stringify({ reference, result }))
   expect(result).toEqual(reference)
   expect(result.map(({ layout }) => layout)).toEqual(variantsScene.layouts.map((layout) => expect.stringContaining(layout)))
-  expect(result.map(({ pressed }) => pressed.filter(([, state]) => state === "true").map(([name]) => name))).toEqual(order.map((label) => [label]))
+  const selected = result.map(({ pressed }) => pressed.filter(([, state]) => state === "true").map(([name]) => name))
+  expect(selected).toEqual(order.map((label) => [label]))
 
-  // A fault on the live product window: the width check has to see it.
-  await cards(page).first().getByRole("button", { name: `${order[0] ?? ""} nagyítása`, exact: true }).click()
-  const frame = dialog(page).locator("iframe")
-  await dialog(page).getByText("768 px", { exact: true }).click()
-  await expect.poll(async () => documentProblems(await readDocument(frame), 768)).toEqual([])
+  const { panel, frame } = await enlarge(page, 0, order[0] ?? "")
+  await selectWidth(panel, frame, "768 px")
   await frame.evaluate((element) => { element.style.width = "400px" })
   await expect.poll(async () => documentProblems(await readDocument(frame), 768)).toEqual(["document 400, expected 768"])
 })

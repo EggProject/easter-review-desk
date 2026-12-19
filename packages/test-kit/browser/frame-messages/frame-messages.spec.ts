@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isDeepStrictEqual } from "node:util"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { pane, test } from "./fixture.ts"
 import { commit, deskReady, markNumbers, observeFrames, redrawCount, releaseWidthReport, sendFrameMessage } from "./instrumentation.ts"
@@ -674,6 +675,36 @@ async function finishGesture(page: Page, document: Locator) {
   await commit(page)
 }
 
+function statusTrace(page: Page, side: "a" | "b") {
+  return page.evaluate(side => window.deskTrace?.flatMap(({ side: sender, data }) => {
+    if (sender !== side || typeof data !== "object" || data === null ||
+      !("desk" in data) || typeof data.desk !== "string") return []
+    return [{ kind: data.desk, payload: "status" in data ? data.status : data }]
+  }) ?? [], side)
+}
+
+async function expectStatusReplay(page: Page, side: "a" | "b", release: "fixture-marks-observed" | "fixture-release") {
+  await expect.poll(async () => {
+    const trace = await statusTrace(page, side)
+    const queued = trace.filter(({ kind }) => kind === "fixture-held" || kind === "fixture-queued")
+    return queued.length > 0 && trace.filter(({ kind }) => kind === "fixture-delivered").length === queued.length
+  }).toBe(true)
+  const trace = await statusTrace(page, side)
+  const kinds = trace.map(({ kind }) => kind)
+  const held = trace.filter(({ kind }) => kind === "fixture-held")
+  expect(held).toHaveLength(1)
+  expect(held[0]?.payload).toMatchObject({ desk: "status" })
+  expect(trace.filter(({ kind, payload }) => kind === "status" && isDeepStrictEqual(payload, held[0]?.payload))).toHaveLength(1)
+  expect(kinds.indexOf("fixture-held")).toBeLessThan(kinds.indexOf(release))
+  expect(kinds.indexOf(release)).toBeLessThan(kinds.indexOf("status"))
+  const reports = trace.filter(({ kind }) => kind === "fixture-held" || kind === "fixture-queued")
+  const replay = trace.slice(0, kinds.lastIndexOf("fixture-delivered") + 1)
+    .filter(({ kind }) => ["fixture-replaying", "status", "fixture-delivered"].includes(kind))
+  expect(replay.map(({ kind }) => kind)).toEqual(reports.flatMap(() => ["fixture-replaying", "status", "fixture-delivered"]))
+  expect(replay.filter(({ kind }) => kind === "status").map(({ payload }) => payload))
+    .toEqual(reports.map(({ payload }) => payload))
+}
+
 test("answers only the second frame with its exact saved marks after a widthless ready", async ({ page, fixture }) => {
   await observeFrames(page, true)
   await fixture.holdSecond()
@@ -713,6 +744,8 @@ test("answers only the second frame with its exact saved marks after a widthless
     expect(timeline.indexOf("matched-ready")).toBeGreaterThanOrEqual(0)
     expect(timeline.indexOf("matched-ready")).toBeLessThan(timeline.indexOf("fixture-marks-observed"))
     expect(timeline.indexOf("fixture-marks-observed")).toBeLessThan(timeline.indexOf("status"))
+    await expectStatusReplay(page, "a", "fixture-marks-observed")
+    await expectStatusReplay(page, "b", "fixture-marks-observed")
     expect(await sentMarks(aDoc)).toEqual(first)
   } finally {
     await fixture.releaseSecond()
@@ -865,12 +898,18 @@ test("reveals only the second of two rows selected before the width report arriv
   await expect(b.rows.getByRole("button", { name: /Új kosár/ })).toHaveAttribute("aria-current", "true")
   expect(await reveals(aDoc)).toEqual([])
   expect(await reveals(bDoc)).toEqual([])
+  for (const side of ["a", "b"] as const) {
+    await expect.poll(async () => (await statusTrace(page, side)).map(({ kind }) => kind)).toContain("fixture-held")
+    expect((await statusTrace(page, side)).map(({ kind }) => kind)).not.toContain("status")
+  }
   await releaseWidthReport(aDoc)
   await releaseWidthReport(bDoc)
   const statusSides = () => page.evaluate(() => window.deskTrace?.flatMap(({ side, data }) =>
     side && typeof data === "object" && data !== null &&
     "desk" in data && data.desk === "status" ? [side] : []) ?? [])
   await expect.poll(async () => [...new Set(await statusSides())].sort()).toEqual(["a", "b"])
+  await expectStatusReplay(page, "a", "fixture-release")
+  await expectStatusReplay(page, "b", "fixture-release")
   await expect.poll(() => reveals(bDoc)).toEqual([{ desk: "reveal", id: "agent-1-2" }])
   await expect.poll(() => reveals(aDoc)).toEqual([])
 })

@@ -118,13 +118,6 @@ function deferred(): { readonly promise: Promise<void>; readonly resolve: () => 
   return { promise, resolve: () => settled.resolve?.() }
 }
 
-async function until(condition: () => boolean): Promise<void> {
-  for (let tick = 0; !condition(); tick++) {
-    if (tick > 2_000) throw new Error("condition not reached")
-    await new Promise((settle) => setTimeout(settle, 1))
-  }
-}
-
 const rootDir = "/repo/packages/test-kit/browser"
 function reportFor(names: string[]) {
   const specs = names.map((id) => ({
@@ -140,6 +133,11 @@ function reportFor(names: string[]) {
 class FakeExecution extends Execution {
   readonly calls: Call[] = []
   readonly gates = new Map<string, ReturnType<typeof deferred>>()
+  readonly parallel = deferred()
+  readonly third = deferred()
+  readonly fourth = deferred()
+  readonly smoke = deferred()
+  releaseImmediately = false
   empty = false
   invalidImage = false
   active = 0
@@ -194,6 +192,11 @@ class FakeExecution extends Execution {
       this.gates.set(step, gate)
       this.active++
       this.peak = Math.max(this.peak, this.active)
+      if (this.active === 2) this.parallel.resolve()
+      if (this.gates.size === 3) this.third.resolve()
+      if (this.gates.size === 4) this.fourth.resolve()
+      if (step === "headed-smoke tests") this.smoke.resolve()
+      if (this.releaseImmediately) gate.resolve()
       try {
         await gate.promise
       } finally {
@@ -241,17 +244,17 @@ const tests = (execution: FakeExecution) => execution.calls.filter(({ step }) =>
 
 it.effect("runs two browser groups at once, refills a freed slot and keeps the smoke for after the matrix", () => withProcessFixture(async (root) => {
   const { execution, promise } = workflow(root)
-  await until(() => execution.active === 2)
+  await execution.parallel.promise
   expect(tests(execution).toSorted()).toEqual(["browser-1 tests", "browser-2 tests"])
   execution.gates.get("browser-2 tests")?.resolve()
-  await until(() => tests(execution).length === 3)
+  await execution.third.promise
   expect(tests(execution)[2]).toBe("browser-3 tests")
   execution.gates.get("browser-1 tests")?.resolve()
-  await until(() => tests(execution).length === 4)
+  await execution.fourth.promise
   expect(execution.active).toBe(2)
   execution.gates.get("browser-3 tests")?.resolve()
   execution.gates.get("browser-4 tests")?.resolve()
-  await until(() => execution.gates.has("headed-smoke tests"))
+  await execution.smoke.promise
   expect(execution.active).toBe(1)
   execution.gates.get("headed-smoke tests")?.resolve()
   const result = await promise
@@ -272,11 +275,12 @@ it.effect("runs two browser groups at once, refills a freed slot and keeps the s
 it.effect("drains every group after a failure and keeps the failing verdict", () => withProcessFixture(async (root) => {
   const { execution, promise } = workflow(root)
   execution.failing = "browser-1 tests"
-  await until(() => execution.active === 2)
+  await execution.parallel.promise
   for (const step of ["browser-1 tests", "browser-2 tests"]) execution.gates.get(step)?.resolve()
-  await until(() => execution.gates.has("browser-3 tests") && execution.gates.has("browser-4 tests"))
+  await execution.fourth.promise
+  expect(tests(execution).slice(2).toSorted()).toEqual(["browser-3 tests", "browser-4 tests"])
   for (const step of ["browser-3 tests", "browser-4 tests"]) execution.gates.get(step)?.resolve()
-  await until(() => execution.gates.has("headed-smoke tests"))
+  await execution.smoke.promise
   execution.gates.get("headed-smoke tests")?.resolve()
   await expect(promise).rejects.toThrow("browser-1 tests exited 1")
   expect(execution.calls.map(({ step }) => step)).toContain("browser-1 list failure artifacts")
@@ -286,7 +290,7 @@ it.effect("drains every group after a failure and keeps the failing verdict", ()
 it.effect("starts no queued group or smoke after cancellation", () => withProcessFixture(async (root) => {
   const controller = new AbortController()
   const { execution, promise } = workflow(root, controller.signal)
-  await until(() => execution.active === 2)
+  await execution.parallel.promise
   controller.abort(new Error("local CI interrupted"))
   for (const gate of execution.gates.values()) gate.resolve()
   await expect(promise).rejects.toThrow("local CI interrupted")
@@ -295,11 +299,7 @@ it.effect("starts no queued group or smoke after cancellation", () => withProces
 
 it.effect("builds the browser image once and hands every browser job the verified ID", () => withProcessFixture(async (root) => {
   const { execution, promise } = workflow(root)
-  for (;;) {
-    await until(() => execution.active > 0 || execution.gates.has("headed-smoke tests"))
-    for (const gate of execution.gates.values()) gate.resolve()
-    if (execution.gates.has("headed-smoke tests")) break
-  }
+  execution.releaseImmediately = true
   const result = await promise
   expect(result.artifacts.image.produced).toBe(1)
   expect(result.observed).toEqual(["alpha", "beta", "bravo", "bz", "ci-browser-smoke"])

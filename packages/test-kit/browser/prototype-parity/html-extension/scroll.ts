@@ -38,15 +38,13 @@ async function wheel(page: Page, view: Locator, done: () => Promise<boolean>) {
   if (!box) throw new Error("Missing scroll panel")
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   for (let step = 0; step < 20 && !(await done()); step++) {
-    await page.mouse.wheel(0, 40)
-    await view.evaluate((element) => new Promise<number>((resolve) => {
-      let last = -1
-      const poll = () => {
-        if (element.scrollTop === last) resolve(last)
-        else { last = element.scrollTop; setTimeout(poll, 60) }
-      }
-      poll()
+    const { top, bottom } = await view.evaluate((element) => ({
+      top: element.scrollTop, bottom: element.scrollHeight - element.clientHeight,
     }))
+    if (top >= bottom) return
+    const target = Math.min(top + 40, bottom)
+    await page.mouse.wheel(0, 40)
+    await expect.poll(() => view.evaluate((element) => element.scrollTop)).toBeGreaterThanOrEqual(target)
   }
 }
 

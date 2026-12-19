@@ -8,13 +8,17 @@ import { gh, ghJson, prNumber, record, repository, sha } from "./local-ci-status
 
 let confirmed = false
 export async function mergePr(pr: string, followup?: Followup): Promise<number> {
-  return localCi(pr, async ({ controller, version, recheck, head, target, runId, evidence, origin, workflowRoot }, signal) => {
+  return localCi(pr, async ({ controller, version, recheck, head, branch, target, runId, evidence, origin, workflowRoot }, signal) => {
     const check = version ? "version inspection" : "local CI"
     console.log(`PR #${pr} is MERGEABLE at ${head}; ${check} ${runId} passed. Evidence: ${evidence}`)
-    const request = await ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,baseRefName,baseRefOid"], process.env, signal)
-    if (!record(request) || request.baseRefName !== "main" || request.headRefOid !== head || request.baseRefOid !== target) {
+    const request = await ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,headRefName,baseRefName,baseRefOid,mergeable"], process.env, signal)
+    if (!record(request) || request.baseRefName !== "main" || request.headRefOid !== head || request.headRefName !== branch ||
+        (version && request.baseRefOid !== target)) {
       throw new Error("PR head or target changed while reading the title; rerun local CI")
     }
+    sha(request.baseRefOid, "PR target")
+    if (request.mergeable === "UNKNOWN") await recheck("verify mergeability after title read")
+    else if (request.mergeable !== "MERGEABLE") throw new Error(`PR #${pr} is not mergeable`)
     const { title } = request
     if (typeof title !== "string" || !title.trim() || /[\r\n]/u.test(title)) throw new Error("invalid PR title")
     if (typeof request.body !== "string" || request.body.includes("BEGIN_COMMIT_OVERRIDE")) {

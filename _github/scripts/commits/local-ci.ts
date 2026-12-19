@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, statSync } from "node:fs"
+import { Database } from "bun:sqlite"
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { dirname, join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
@@ -14,6 +15,7 @@ export interface Followup {
 }
 
 interface LocalResult {
+  readonly branch: string
   readonly controller: string
   readonly recheck: (label: string) => Promise<void>
   readonly version: VersionRequest | undefined
@@ -34,6 +36,39 @@ export function safeOrigin(url: string): boolean {
   return name?.replace(/\.git$/u, "").toLowerCase() === repository.toLowerCase()
 }
 
+function publishOwner(lock: string, owner: string): void {
+  const previous = lstatSync(lock, { throwIfNoEntry: false })
+  if (previous) {
+    let marker = lock
+    if (previous.isDirectory()) {
+      const entries = readdirSync(lock, { withFileTypes: true })
+      const entry = entries[0]
+      if (entries.length !== 1 || !entry?.isFile()) throw new Error("unidentified legacy lock")
+      marker = join(lock, entry.name)
+    } else if (!previous.isFile()) throw new Error("invalid lock type")
+    const pid = readFileSync(marker, "utf8")
+    if (!/^[1-9][0-9]*$/u.test(pid) || Number(pid) > 0x7fffffff ||
+        (previous.isDirectory() && marker !== join(lock, pid))) throw new Error("invalid lock owner")
+    try {
+      process.kill(Number(pid), 0)
+      throw new Error("lock owner is running")
+    } catch (probe) {
+      if (!(probe instanceof Error && "code" in probe && probe.code === "ESRCH")) throw probe
+    }
+  }
+  // Only private staging paths can be incomplete after interruption.
+  const next = lock + ".next"
+  const retired = lock + ".retired"
+  rmSync(next, { force: true })
+  writeFileSync(next, owner, { flag: "wx", mode: 0o600 })
+  if (previous?.isDirectory()) {
+    rmSync(retired, { recursive: true, force: true })
+    renameSync(lock, retired)
+    rmSync(retired, { recursive: true })
+  }
+  renameSync(next, lock)
+}
+
 export async function withLocalCiLock<T>(
   root: string, use: (state: string, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
@@ -42,9 +77,15 @@ export async function withLocalCiLock<T>(
   mkdirSync(state, { recursive: true, mode: 0o700 })
   if ((statSync(state).mode & 0o077) !== 0) throw new Error("local CI evidence directory must be private")
   const lock = join(state, "merge.lock")
+  const owner = String(process.pid)
+  // SQLite's OS lock serializes stale-owner checks and is released even on SIGKILL.
+  const guard = new Database(join(state, "merge.sqlite"))
   try {
-    mkdirSync(lock, { mode: 0o700 })
+    guard.run("PRAGMA busy_timeout = 0")
+    guard.run("BEGIN EXCLUSIVE")
+    publishOwner(lock, owner)
   } catch (error) {
+    guard.close()
     throw new Error("local CI could not acquire the exclusive merge lock", { cause: error })
   }
 
@@ -56,13 +97,17 @@ export async function withLocalCiLock<T>(
     return await use(state, interruption.signal)
   } finally {
     for (const signal of signals) process.off(signal, interrupt)
-    rmSync(lock, { recursive: true })
+    try {
+      if (existsSync(lock) && readFileSync(lock, "utf8") === owner) unlinkSync(lock)
+    } finally {
+      guard.close()
+    }
   }
 }
 
 export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Followup): Promise<T> {
   const root = resolve(import.meta.dirname, "../../..")
-  const request = await readPullRequest(pr, followup)
+  const request = await readPullRequest(pr, { ...followup, versionBranch })
   async function gate(state: string, signal: AbortSignal) {
     const version = request.branch === versionBranch
       ? await checkVersion(pr, request.head, request.target, followup?.expected.version, signal) : undefined
@@ -97,11 +142,15 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
     }
 
     async function recheck(label: string): Promise<void> {
-      await readPullRequest(pr, { expected: request, signal })
+      const current = await readPullRequest(pr, { expected: request, signal, versionBranch })
       const remote = (await retryRead(attempt =>
         git(attempt ? `${label} retry ${attempt}` : label, root, "ls-remote", "--exit-code", "origin", mainRef), signal)).trim()
-      if (remote !== `${main}\t${mainRef}`) {
-        throw new Error("PR head, target or origin/main changed; rerun local CI")
+      const [remoteSha, ref] = remote.split("\t")
+      if (ref !== mainRef) throw new Error("unexpected origin/main reference")
+      const latest = sha(remoteSha, "origin/main")
+      if (latest !== main || current.target !== request.target) {
+        if (version) throw new Error("version PR target or origin/main changed; rerun local CI")
+        execution.log(`Main advanced during ${label}: target=${current.target}, origin/main=${latest}\n`)
       }
     }
 
@@ -126,7 +175,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
       main = sha((await git("fetched main", staging, "rev-parse", mainRef)).trim(), "origin/main")
       if (followup) {
         if (controller !== followup.controller) throw new Error("trusted controller revision changed")
-      } else if (controller !== main) {
+      } else if (controller !== main && (version || controller !== request.initialTarget)) {
         const authorization = join(state, "approved-controller")
         if (version || main !== "249aa1a7b073b249cd8f3177f568111eea1daddb" || controller !== request.head ||
             readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {

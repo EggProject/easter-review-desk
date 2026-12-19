@@ -27,11 +27,41 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
       const pageshows: boolean[] = []
       window.deskPageshows = pageshows
       window.addEventListener("pageshow", (event) => { pageshows.push(event.persisted) })
+      // Queue redraws behind the original report until the sandbox has replayed them in order.
+      const pending = new WeakMap<Window, { reports: unknown[]; replaying: boolean; released: boolean }>()
       window.addEventListener("message", (event: MessageEvent<unknown>) => {
         const frame = Array.from(document.querySelectorAll("iframe"))
           .find((iframe) => iframe.contentWindow === event.source)
-        messages.push({ side: frame?.closest<HTMLElement>("[data-html-pane]")?.dataset.htmlPane, data: event.data })
-      })
+        const source = frame?.contentWindow
+        const side = frame?.closest<HTMLElement>("[data-html-pane]")?.dataset.htmlPane
+        const data = event.data
+        if (hold && source && event.isTrusted && event.origin === "null" &&
+          typeof data === "object" && data !== null && "desk" in data) {
+          const state = pending.get(source) ?? { reports: new Array<unknown>(), replaying: false, released: false }
+          if (data.desk === "status" && !state.replaying && (!state.released || state.reports.length)) {
+            event.stopImmediatePropagation()
+            const first = state.reports.length === 0
+            state.reports.push(data)
+            pending.set(source, state)
+            messages.push({ side, data: { desk: first ? "fixture-held" : "fixture-queued", status: data } })
+            if (first) source.postMessage({ desk: "fixture-held" }, "*")
+            return
+          }
+          let send = false
+          if (data.desk === "fixture-replaying") state.replaying = true
+          if (data.desk === "fixture-delivered") {
+            state.replaying = false
+            state.reports.shift()
+            send = state.reports.length > 0
+          } else if (!state.released && state.reports.length &&
+            data.desk === (hold === "manual" ? "fixture-release" : "fixture-marks-observed")) {
+            state.released = true
+            send = true
+          }
+          if (send) source.postMessage({ desk: "fixture-replay", status: state.reports[0] }, "*")
+        }
+        messages.push({ side, data })
+      }, { capture: true })
       return
     }
     const trace: FrameTrace = { messages: [], releases: [], redraws: 0, pageshows: [] }
@@ -51,27 +81,35 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
     window.addEventListener("pointercancel", (event) => {
       if (event.isTrusted) trace.releases.push(event.type)
     }, { capture: true })
-    const animation = window.requestAnimationFrame.bind(window)
-    const timer = window.setTimeout.bind(window)
-    const releaseStatus = () => {
-      window.requestAnimationFrame = animation
-      window.setTimeout = timer
+    if (hold === "manual") {
+      window.frameStatusRelease = () => {
+        if (!trace.sender) throw new Error("Missing frame response")
+        parent.postMessage({ desk: "fixture-release" }, trace.sender)
+      }
     }
-    if (hold) {
-      // The fixture holds the drawing engine's initial width report until the Desk answers.
-      window.requestAnimationFrame = () => 0
-      Object.defineProperty(window, "setTimeout", { value: (handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-        timeout === 250 ? 0 : timer(handler, timeout, ...args) })
-      if (hold === "manual") window.frameStatusRelease = releaseStatus
-    }
+    let held = false
+    let marksObserved = false
+    let acknowledged = false
     window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (event.source !== parent || !event.isTrusted) return
-      trace.sender = event.origin
-      trace.messages.push(structuredClone(event.data))
+      // Repost from the sandbox so Chrome supplies the original source and opaque origin.
       if (hold && typeof event.data === "object" && event.data !== null &&
-        "desk" in event.data && event.data.desk === "marks") {
+        "desk" in event.data && event.data.desk === "fixture-replay" && "status" in event.data) {
+        parent.postMessage({ desk: "fixture-replaying" }, event.origin)
+        parent.postMessage(event.data.status, event.origin)
+        parent.postMessage({ desk: "fixture-delivered" }, event.origin)
+        return
+      }
+      const kind = typeof event.data === "object" && event.data !== null && "desk" in event.data ? event.data.desk : undefined
+      if (hold && kind === "fixture-held") held = true
+      else {
+        trace.sender = event.origin
+        trace.messages.push(structuredClone(event.data))
+        if (kind === "marks") marksObserved = true
+      }
+      if (hold && held && marksObserved && !acknowledged) {
+        acknowledged = true
         parent.postMessage({ desk: "fixture-marks-observed" }, event.origin)
-        if (hold !== "manual") releaseStatus()
       }
     }, { capture: true })
   }, holdStatus)
@@ -108,7 +146,6 @@ export async function releaseWidthReport(document: Locator) {
     const frame = element.ownerDocument.defaultView
     if (!frame?.frameStatusRelease) throw new Error("Missing width report release")
     frame.frameStatusRelease()
-    frame.dispatchEvent(new Event("resize"))
   })
 }
 

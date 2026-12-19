@@ -7,6 +7,7 @@ import { configureDesk } from "../../live-page-submit/harness.ts"
 import { test as captureTest } from "../../html-mark-capture/fixture.ts"
 import { captureReference, hash, previewBytes } from "../../html-mark-capture/pictures.ts"
 import { differences, pixels, type Raster } from "../shared/compare.ts"
+import { bridgeReady, drawButton } from "./chrome.ts"
 
 const test = captureTest.extend({
   chromePage: async ({ desk, buildExtension }, use) => {
@@ -78,9 +79,11 @@ async function box(locator: Locator) {
   return rect
 }
 
-// The part of the frame that is on the screen, as the extension crops it; the drawing layer is hidden unless asked.
-async function frameCrop(page: Page, iframe: Locator, withSelection: boolean) {
-  const layer = iframe.contentFrame().locator("desk-marks-layer")
+// CDP captures the composited tab. Give the child document a rendering opportunity
+// after its style change before measuring the visible intersection in the parent.
+async function frameCrop(page: Page, iframe: Locator) {
+  await iframe.contentFrame().locator("html").evaluate(() =>
+    new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { resolve() }))))
   const visible = await iframe.evaluate((element) => new Promise<{ x: number; y: number; width: number; height: number }>((resolve, reject) => {
     const observer = new IntersectionObserver(([entry]) => {
       observer.disconnect()
@@ -96,12 +99,7 @@ async function frameCrop(page: Page, iframe: Locator, withSelection: boolean) {
   const x = Math.round(visible.x)
   const y = Math.round(visible.y)
   const rect = { x, y, width: Math.round(visible.x + visible.width) - x, height: Math.round(visible.y + visible.height) - y }
-  if (!withSelection) await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "hidden" })
-  try {
-    return pixels(await (await captureReference(page, rect))())
-  } finally {
-    if (!withSelection) await layer.evaluate((element) => { if (element instanceof HTMLElement) element.style.visibility = "" })
-  }
+  return pixels(await (await captureReference(page, rect))())
 }
 
 test("constructed faults are rejected by the raw capture content checks", async () => {
@@ -134,20 +132,16 @@ test("constructed faults are rejected by the raw capture content checks", async 
   expect(contentProblems({ ...reference, width: 10, height: 10 }, rawCapture.samples)).toHaveLength(rawCapture.samples.length)
 })
 
-test(`${rawCapture.filename}: the raw capture of row twenty matches the prototype picture in content`, async ({ chromePage: page, desk }) => {
-  const publishedBytes = await readFile(published)
-  const reference = pixels(publishedBytes)
-  expect(sizeProblems(reference, rawCapture.reference.width, rawCapture.reference.height)).toEqual([])
-  expect(contentProblems(reference, rawCapture.samples)).toEqual([])
-
-  await page.goto(`${desk.origin}/?review=${desk.ids.scroll}`)
+async function prepareRow(page: Page) {
   await page.getByRole("button", { name: rawScene.width, exact: true }).click()
   const iframe = iframeOf(page)
   await expect(iframe).toHaveCSS("width", "390px")
+  await bridgeReady(page)
   const frame = iframe.contentFrame()
   await expect.poll(() => frame.locator("html").evaluate(() => [innerWidth, devicePixelRatio])).toEqual([390, 1])
   const list = frame.locator(".product-list")
   await list.evaluate((element, top) => { element.scrollTop = top }, rawScene.listScrollTop)
+  await expect(list).toHaveJSProperty("scrollTop", rawScene.listScrollTop)
   const row = list.getByText(rawScene.row, { exact: true })
   expect(await list.evaluate((element) => {
     const view = element.getBoundingClientRect()
@@ -175,39 +169,67 @@ test(`${rawCapture.filename}: the raw capture of row twenty matches the prototyp
     { name: "page scrollbar", x: pageScrollbarX, y: pageScrollbarY, rgba: productColors.pageScrollbar },
   ]
 
-  // The screen as it is before the selection, without the drawing layer: what the saved picture has to equal.
-  const plain = await frameCrop(page, iframe, false)
-  expect(contentProblems(plain, samples)).toEqual([])
-  // Faults of the page itself: each has to change the pixels, and the content checks have to see the scrollbars go.
-  const faults: Record<string, { apply: () => Promise<void>; restore: () => Promise<void>; sampled: string }> = {
-    "a missing row twenty": {
-      apply: () => row.evaluate((element) => { element.style.visibility = "hidden" }),
-      restore: () => row.evaluate((element) => { element.style.visibility = "" }),
-      sampled: "row 20",
-    },
-    "a missing list scrollbar": {
-      apply: () => list.evaluate((element) => { element.style.overflowY = "hidden" }),
-      restore: () => list.evaluate((element) => { element.style.overflowY = "" }),
-      sampled: "list scrollbar",
-    },
-    "a missing page scrollbar": {
-      apply: () => frame.locator("html").evaluate((root) => { root.style.overflowY = "hidden" }),
-      restore: () => frame.locator("html").evaluate((root) => { root.style.overflowY = "" }),
-      sampled: "page scrollbar",
-    },
-  }
-  const faulty: Record<string, number> = {}
-  for (const [fault, { apply, restore, sampled }] of Object.entries(faults)) {
-    await apply()
-    const broken = await frameCrop(page, iframe, false)
-    faulty[fault] = differences(plain, broken, [])
-    expect(faulty[fault], fault).toBeGreaterThan(0)
-    expect(contentProblems(broken, samples.filter(({ name }) => name === sampled)), fault).toEqual([sampled])
-    await restore()
-    expect(differences(plain, await frameCrop(page, iframe, false), []), `${fault} restored`).toBe(0)
-  }
+  return { iframe, frame, list, row, samples }
+}
 
-  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+async function checkUnmarkedScreen(page: Page, scene: Awaited<ReturnType<typeof prepareRow>>) {
+  const { iframe, frame, list, row, samples } = scene
+  const layer = frame.locator("desk-marks-layer")
+  // Keep the five existing marks out of the entire comparison, including the
+  // restored crops. Toggling the layer per crop can capture its previous paint.
+  const visibility = await layer.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) throw new Error("Missing drawing layer")
+    const previous = element.style.visibility
+    element.style.visibility = "hidden"
+    return previous
+  })
+  try {
+    await expect(layer).toHaveCSS("visibility", "hidden")
+    const plain = await frameCrop(page, iframe)
+    expect(contentProblems(plain, samples)).toEqual([])
+    const faulty: Record<string, number> = {}
+    const faults = [
+      ["a missing row twenty", row, "visibility", "row 20"],
+      ["a missing list scrollbar", list, "overflowY", "list scrollbar"],
+      ["a missing page scrollbar", frame.locator("html"), "overflowY", "page scrollbar"],
+    ] as const
+    for (const [fault, target, property, sampled] of faults) {
+      const previous = await target.evaluate((element, key) => {
+        const value = element.style[key]
+        element.style[key] = "hidden"
+        return value
+      }, property)
+      try {
+        const broken = await frameCrop(page, iframe)
+        faulty[fault] = differences(plain, broken, [])
+        expect(faulty[fault], fault).toBeGreaterThan(0)
+        expect(contentProblems(broken, samples.filter(({ name }) => name === sampled)), fault).toEqual([sampled])
+      } finally {
+        await target.evaluate((element, { key, value }) => { element.style[key] = value }, { key: property, value: previous })
+      }
+      expect(differences(plain, await frameCrop(page, iframe), []), `${fault} restored`).toBe(0)
+    }
+    return { plain, faulty }
+  } finally {
+    await layer.evaluate((element, value) => {
+      if (element instanceof HTMLElement) element.style.visibility = value
+    }, visibility)
+  }
+}
+
+test(`${rawCapture.filename}: the raw capture of row twenty matches the prototype picture in content`, async ({ chromePage: page, desk }) => {
+  const publishedBytes = await readFile(published)
+  const reference = pixels(publishedBytes)
+  expect(sizeProblems(reference, rawCapture.reference.width, rawCapture.reference.height)).toEqual([])
+  expect(contentProblems(reference, rawCapture.samples)).toEqual([])
+
+  await page.goto(`${desk.origin}/?review=${desk.ids.scroll}`)
+  const scene = await prepareRow(page)
+  const { iframe, frame, row, samples } = scene
+  const { plain, faulty } = await checkUnmarkedScreen(page, scene)
+  const layer = frame.locator("desk-marks-layer")
+  await expect(layer).toHaveCSS("visibility", "visible")
+  await drawButton(page).click()
   await expect.poll(() => frame.locator("html").evaluate((root) =>
     root instanceof HTMLElement && root.style.touchAction === "none")).toBe(true)
   await row.click()
@@ -219,7 +241,8 @@ test(`${rawCapture.filename}: the raw capture of row twenty matches the prototyp
   expect(different, "different pixels between the preview and the screen before the selection").toBe(0)
   // The fault of a drawn selection frame: the live frame with the drawing layer visible is not the preview.
   await iframe.scrollIntoViewIfNeeded()
-  const framed = await frameCrop(page, iframe, true)
+  await expect(layer).toHaveCSS("opacity", "1")
+  const framed = await frameCrop(page, iframe)
   expect(contentProblems(framed, samples)).toContain("row 20 left edge")
   faulty["a drawn selection frame"] = differences(raw, framed, [])
   expect(faulty["a drawn selection frame"], "a drawn selection frame").toBeGreaterThan(0)

@@ -152,7 +152,7 @@ const second = seen("discovered")
 const terminal = seen("terminal")
 const fresh = process.cwd().endsWith("/controller") && runFolder.startsWith("review-desk-release-")
 if (second) {
-  main = target = merged
+  main = target = scenario === "auto-after-discovery" ? "2".repeat(40) : merged
   if (!["auto-unchanged", "auto-stale"].includes(scenario)) comparison = merged
   merged = "f".repeat(40)
   head = "1".repeat(40)
@@ -260,7 +260,7 @@ if (command === "gh") {
     if (!second && automatic) mark("discovered")
     const drift = seen("title-read")
     const item = {author:{login:scenario === "auto-author" ? "other" : "owner"}, number: automatic ? 18 : 17, headRefOid: drift && scenario === "auto-head" ? main : automatic ? "1".repeat(40) : head,
-      baseRefOid: drift && scenario === "auto-target" ? head : automatic ? "e".repeat(40) : main,
+      baseRefOid: drift && scenario === "auto-target" ? head : automatic && !second ? "e".repeat(40) : main,
       headRefName: scenario === "auto-branch" ? "other" : "release-please--branches--main",
       baseRefName:"main", isCrossRepository: scenario === "auto-fork", isDraft: scenario === "auto-draft",
       labels: drift && scenario === "auto-label" ? [] : [{name:"autorelease: pending"}],
@@ -273,23 +273,26 @@ if (command === "gh") {
       mkdirSync(join(state, folder, "release.log"))
     }
     out({ state: scenario === "merged-state" || second && scenario === "auto-unconfirmed" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
-  } else if (is("pr", "view", second ? "18" : "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,body,headRefOid,baseRefName,baseRefOid")) {
+  } else if (is("pr", "view", second ? "18" : "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,body,headRefOid,headRefName,baseRefName,baseRefOid,mergeable")) {
     if (version) mark("title-read")
     const subject = version ? title : "fix(ci): preserve the user's resolution (#427)"
     out({ title: scenario === "bad-title" ? "missing type" : scenario === "empty-title" ? "" : subject,
       body: scenario === "override" ? "BEGIN_COMMIT_OVERRIDE\\nfeat: change type\\nEND_COMMIT_OVERRIDE" : "",
       baseRefName: scenario === "retargeted" ? "other" : "main",
+      headRefName: version ? "release-please--branches--main" : scenario === "title-branch-changed" ? "replacement" : "feature",
+      mergeable: scenario === "title-conflict" ? "CONFLICTING" : "MERGEABLE",
       headRefOid: scenario === "title-head-changed" ? merged : head,
-      baseRefOid: scenario === "title-target-changed" ? merged : target })
+      baseRefOid: scenario === "main-during-poll" ? main : ["title-target-changed", "title-conflict", "target-changed"].includes(scenario) ? merged : target })
   } else if (is("pr", "view")) {
     if (scenario === "api-error") fail("request failed " + credentials.GH_TOKEN)
     if (scenario === "invalid-json") { out(credentials.GH_TOKEN); process.exit(0) }
     const current = (existsSync(state) ? readdirSync(state, { recursive: true }) : []).some((name) => String(name).endsWith("report.json"))
     const read = readFileSync(calls, "utf8").split("\\n").filter((line) => line.startsWith('["gh","pr","view"')).length
-    out({ state: scenario === "closed" ? "CLOSED" : "OPEN", mergeable: scenario === "conflict" ? "CONFLICTING" : "MERGEABLE",
+    out({ state: scenario === "closed" ? "CLOSED" : "OPEN",
+      mergeable: scenario === "main-during-poll" && read === 1 ? "UNKNOWN" : scenario === "conflict" ? "CONFLICTING" : "MERGEABLE",
       isDraft: scenario === "draft", isCrossRepository: scenario === "fork",
       baseRefName: current && scenario === "target-branch-changed" ? "other" : "main",
-      baseRefOid: current && scenario === "target-changed" ? merged : target,
+      baseRefOid: scenario === "main-during-poll" && read > 1 ? main : current && scenario === "target-changed" ? merged : target,
       headRefName: version ? "release-please--branches--main" : "feature",
       headRefOid: scenario === "invalid-sha" ? "bad" : current && scenario === "head-changed" ? merged : head,
       ...views[read - 1] })
@@ -299,6 +302,9 @@ if (command === "gh") {
   } else if (is("api", "--method", "POST")) {
     const description = args.find((item) => item.startsWith("description=")).slice(12)
     const result = args.find((item) => item.startsWith("state=")).slice(6)
+    if (result === "pending" && readFileSync(join(state, "merge.lock"), "utf8") !== String(process.ppid)) {
+      fail("missing controller PID in merge lock")
+    }
     if (result === "success" && ["status-failed", "foreign"].includes(scenario)) {
       writeFileSync(join(root, "unconfirmed"), description)
       process.exit(1)
@@ -345,6 +351,7 @@ if (command === "gh") {
   }
   if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
   if (action === "rev-parse" && argv.length === 4) out([head, main, "9".repeat(40)].join("\\n") + "\\n")
+  else if (action === "rev-parse" && ref === "HEAD" && ["main-before-fetch", "main-during-poll"].includes(scenario)) out(target + "\\n")
   else if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : ref === "HEAD" && second && !recovery && !fresh ? (scenario === "auto-controller" ? head : "c".repeat(40)) : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
     (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
@@ -426,9 +433,10 @@ if (command === "gh") {
       !(is("run") && [selector, browserPlanner, rootCheck, "browser", "test:ci-browser"].includes(args[1]))) {
     fail("unexpected candidate Bun script")
   }
-  if (command === "node" && !is("--version") && !is(checker, target, head)) fail("unexpected candidate Node script")
+  const commitTarget = scenario === "main-during-poll" ? main : target
+  if (command === "node" && !is("--version") && !is(checker, commitTarget, head)) fail("unexpected candidate Node script")
   if (command === "docker" && !is("info") && !is("image", "inspect") &&
-      (!is("run") || JSON.stringify(args.slice(-4)) !== JSON.stringify(["--experimental-strip-types", checker, target, head]))) {
+      (!is("run") || JSON.stringify(args.slice(-4)) !== JSON.stringify(["--experimental-strip-types", checker, commitTarget, head]))) {
     fail("unexpected candidate Docker script")
   }
   if (command === "bun" && is("run", selector) && scenario === "missing-candidate-script") {
@@ -526,7 +534,7 @@ if (command === "gh") {
     return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-") && name !== "run-previous") ?? "", file), "utf8")
   }
   let controller = scripts
-  if (scenario === "omitted" || scenario === "release-missing-cli") {
+  if (scenario === "omitted" || scenario === "release-missing-cli" || scenario === "lock-interruption") {
     controller = join(root, "controller/_github/scripts/commits")
     mkdirSync(controller, { recursive: true })
     symlinkSync(resolve(scripts, "../../../node_modules"), join(root, "controller/node_modules"))
@@ -548,7 +556,8 @@ if (command === "gh") {
       writeFileSync(join(command === "docker" ? docker : tools, command),
         `#!${executable}\nconst command = ${JSON.stringify(command)}\n${launcher}`, { mode: 0o755 })
     }
-    return run(executable, [join(controller, file), ...args], root, {
+    const entry = scenario === "lock-interruption" ? scripts : controller
+    return run(executable, [join(entry, file), ...args], root, {
       ...process.env, ...credentials, GIT_CONFIG_COUNT: "1",
       PATH: scenario === "docker-unavailable" ? tools : [tools, docker].join(delimiter), HOME: root, TMPDIR: root,
       GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,
@@ -556,6 +565,21 @@ if (command === "gh") {
   }
   return {
     head, target, main, comparison, merged, credentials, releaseToken, authCall,
+    interruptLock: (after: string) => {
+      if (controller === scripts) throw new Error("Lock interruption requires a disposable controller")
+      const file = join(controller, "local-ci.ts")
+      const source = readFileSync(file, "utf8")
+      // Kill the child at a filesystem boundary without adding test hooks to the controller.
+      writeFileSync(file, source.replace(after, after + '\n    process.kill(process.pid, "SIGKILL")'))
+      try {
+        return spawnSync(bun(), ["-e", `
+          import { withLocalCiLock } from ${JSON.stringify(file)}
+          await withLocalCiLock(${JSON.stringify(controller)}, async () => {})
+        `], { cwd: root, env: { HOME: root }, encoding: "utf8" })
+      } finally {
+        writeFileSync(file, source)
+      }
+    },
     calls: () => readFileSync(calls, "utf8"),
     runs: () => readdirSync(state).filter(name => name.startsWith("run-")).map(name => ({
       name, report: readFileSync(join(state, name, "report.json"), "utf8"),
@@ -568,7 +592,10 @@ if (command === "gh") {
     releaseProcesses: () => readFileSync(calls, "utf8").split("\n").filter((line) => line.startsWith(JSON.stringify(["node", cli]).slice(0, -1))),
     releaseWorkspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-release-")),
     locked: () => existsSync(join(state, "merge.lock")),
-    holdLock: () => mkdirSync(join(state, "merge.lock"), { recursive: true, mode: 0o700 }),
+    holdLock: (pid = process.pid) => {
+      mkdirSync(join(state, "merge.lock"), { recursive: true, mode: 0o700 })
+      writeFileSync(join(state, "merge.lock", String(pid)), String(pid))
+    },
     artifact: (name: string) => evidence(`browser-1/ci-browser-smoke/ci-browser-smoke-example/${name}`),
     workspaces: () => readdirSync(root).filter((name) => name.startsWith("review-desk-ci-")),
     merge: (pr = "17") => invoke("merge-pr.ts", pr),

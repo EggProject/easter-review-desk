@@ -12,10 +12,13 @@ export function sha(value: unknown, field: string): string {
 
 export { record }
 
+const statusRecipe = 'REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)"'
+
 export function prNumber(args: readonly string[], entrypoint: string): string {
   const [pr] = args
   if (args.length !== 1 || pr === undefined || !/^[1-9][0-9]*$/u.test(pr) || !Number.isSafeInteger(Number(pr))) {
-    throw new Error(`usage: bun _github/scripts/commits/${entrypoint}.ts <pr-number>`)
+    const command = `bun _github/scripts/commits/${entrypoint}.ts <pr-number>`
+    throw new Error(`usage: ${command}\n${statusRecipe} ${command}`)
   }
   return pr
 }
@@ -109,6 +112,7 @@ export interface PullRequest {
 interface ReadOptions {
   readonly read?: () => unknown
   readonly sleep?: (milliseconds: number, signal?: AbortSignal) => Promise<void>
+  readonly versionBranch?: string
   readonly expected?: PullRequest
   readonly signal?: AbortSignal
 }
@@ -129,17 +133,20 @@ export async function readPullRequest(pr: string, {
   read = () => ghJson(["pr", "view", pr, "--repo", repository, "--json",
     "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"], process.env, signal),
   sleep = (milliseconds, signal) => setTimeout(milliseconds, undefined, { signal }),
-  expected, signal,
-}: ReadOptions = {}): Promise<PullRequest> {
+  expected, signal, versionBranch,
+}: ReadOptions = {}): Promise<PullRequest & { readonly initialTarget: string }> {
   let pinned = expected
   for (let retries = 0; ; retries++) {
     signal?.throwIfAborted()
     const { request, mergeable } = validatePullRequest(pr, await read())
     pinned ??= request
-    if (request.head !== pinned.head || request.target !== pinned.target || request.branch !== pinned.branch) {
-      throw new Error("PR head, target or origin/main changed; rerun local CI")
+    if (request.head !== pinned.head || request.branch !== pinned.branch) {
+      throw new Error("PR head or source branch changed; rerun local CI")
     }
-    if (mergeable === "MERGEABLE") return request
+    if (request.branch === versionBranch && request.target !== pinned.target) {
+      throw new Error("version PR target changed before inspection or squash")
+    }
+    if (mergeable === "MERGEABLE") return { ...request, initialTarget: pinned.target }
     if (mergeable !== "UNKNOWN") {
       throw new Error(`PR #${pr} must be open, non-draft, mergeable and target main in the same repository`)
     }
@@ -152,7 +159,7 @@ export type Status = "pending" | "success" | "failure" | "error"
 
 export async function publishStatus(head: string, runId: string, state: Status): Promise<void> {
   const token = process.env.REVIEW_DESK_CI_STATUS_TOKEN
-  if (!token) throw new Error("set REVIEW_DESK_CI_STATUS_TOKEN to the repository commit-status credential")
+  if (!token) throw new Error(`Set the repository commit-status credential with ${statusRecipe}`)
   const env = { ...process.env, GH_TOKEN: token, GH_HOST: "github.com" }
   const context = "local-ci"
   const description = `Local CI ${state} (${runId})`
