@@ -22,31 +22,87 @@ export interface PresentedFrame {
   readonly playbackTime: number
 }
 
-interface FrameClock {
-  mediaTime: number | null
-  frameDuration: number | null
-  previous: { mediaTime: number; presentedFrames: number } | null
-  pendingSteps: Array<1 | -1>
-  stepTarget: number | null
-}
+type StepVideo = Pick<HTMLVideoElement, "currentTime" | "duration" | "seeking" | "paused">
 
-/** Applies one queued step at a time, so the next one starts from the picture the previous step presented. */
-function advanceStep(video: HTMLVideoElement, clock: FrameClock): void {
-  const { mediaTime } = clock
-  if (mediaTime === null || clock.stepTarget !== null || video.seeking) return
-  let direction = clock.pendingSteps.shift()
-  while (direction !== undefined) {
-    const frameDuration = clock.frameDuration ?? FALLBACK_FRAME_DURATION
-    const currentTime = video.currentTime
-    // Aim inside the adjacent picture so timestamp rounding cannot pick the preceding one.
-    const time = mediaTime + frameDuration * (direction > 0 ? 1.5 : -0.5)
-    const target = Math.min(Math.max(time, 0), video.duration)
-    if (target !== currentTime) {
-      video.currentTime = target
-      clock.stepTarget = video.currentTime
-      return
+export class FrameClock {
+  mediaTime: number | null = null
+  frameDuration: number | null = null
+  previous: { mediaTime: number; presentedFrames: number } | null = null
+  private readonly pendingSteps: Array<1 | -1> = []
+  private stepTarget: {
+    time: number
+    offset: number
+    settled: boolean
+  } | null = null
+
+  step(video: StepVideo, direction: 1 | -1) {
+    this.pendingSteps.push(direction)
+    this.advance(video)
+  }
+
+  cancel() {
+    this.pendingSteps.length = 0
+    this.stepTarget = null
+  }
+
+  seeking(video: StepVideo) {
+    this.previous = null
+    if (this.stepTarget?.time !== video.currentTime) this.cancel()
+  }
+
+  seeked(video: StepVideo) {
+    if (!video.paused || video.seeking) return
+    if (this.stepTarget !== null) {
+      if (this.stepTarget.time !== video.currentTime) {
+        this.cancel()
+        return
+      }
+      this.stepTarget.settled = true
     }
-    direction = clock.pendingSteps.shift()
+    this.advance(video)
+  }
+
+  presented(video: StepVideo, mediaTime: number) {
+    const target = this.stepTarget
+    if (target !== null && target.time === video.currentTime) {
+      // The first adjacent picture can arrive after seeked started another step.
+      // Measure from the last real picture, never from an estimated timestamp.
+      if (this.mediaTime !== null && target.offset !== 0) {
+        const delta = (mediaTime - this.mediaTime) * Math.sign(target.offset)
+        if (delta <= 0) return
+        if (delta <= 1.5 * FALLBACK_FRAME_DURATION) this.frameDuration ??= delta
+        if (
+          this.frameDuration !== null &&
+          Math.round(delta / this.frameDuration) !== Math.abs(target.offset)
+        ) return
+      }
+      const duration = this.frameDuration ?? FALLBACK_FRAME_DURATION
+      if (mediaTime > target.time || target.time - mediaTime >= duration) return
+      target.offset = 0
+    }
+    this.mediaTime = mediaTime
+    if (target === null && video.paused) this.advance(video)
+  }
+
+  private advance(video: StepVideo) {
+    const { mediaTime } = this
+    if (mediaTime === null || this.stepTarget?.settled === false || video.seeking) return
+    let direction = this.pendingSteps.shift()
+    while (direction !== undefined) {
+      const frameDuration = this.frameDuration ?? FALLBACK_FRAME_DURATION
+      const currentTime = video.currentTime
+      // Aim inside the adjacent picture so timestamp rounding cannot pick the preceding one.
+      const offset = (this.stepTarget?.offset ?? 0) + direction
+      const time = mediaTime + frameDuration * (offset + 0.5)
+      // A clamped seek on the same boundary frame would count a phantom step
+      // and swallow the first press in the opposite direction.
+      if (time > 0 && time < video.duration && time !== currentTime) {
+        video.currentTime = time
+        this.stepTarget = { time: video.currentTime, offset, settled: false }
+        return
+      }
+      direction = this.pendingSteps.shift()
+    }
   }
 }
 
@@ -60,13 +116,8 @@ export function RecordingPlayer({
   onPresentedFrame?: (frame: PresentedFrame) => void
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const clockRef = useRef<FrameClock>({
-    mediaTime: null,
-    frameDuration: null,
-    previous: null,
-    pendingSteps: [],
-    stepTarget: null,
-  })
+  const clockRef = useRef<FrameClock | null>(null)
+  if (clockRef.current === null) clockRef.current = new FrameClock()
   const onPresentedFrameRef = useRef(onPresentedFrame)
   onPresentedFrameRef.current = onPresentedFrame
 
@@ -75,6 +126,7 @@ export function RecordingPlayer({
     const video = containerRef.current?.querySelector("video")
     if (!video || typeof video.requestVideoFrameCallback !== "function") return
     const clock = clockRef.current
+    if (!clock) return
     let handle: number | null = null
     const watch = () => {
       if (handle !== null) return
@@ -100,27 +152,23 @@ export function RecordingPlayer({
           mediaTime: frame.mediaTime,
           presentedFrames: frame.presentedFrames,
         }
-        clock.mediaTime = frame.mediaTime
         onPresentedFrameRef.current?.({
           mediaTime: frame.mediaTime,
           frameDuration: clock.frameDuration,
           playbackTime: video.currentTime,
         })
-        if (clock.stepTarget === video.currentTime) clock.stepTarget = null
-        if (video.paused) advanceStep(video, clock)
+        clock.presented(video, frame.mediaTime)
         watch()
       })
     }
     const resetPrevious = () => {
-      clock.previous = null
-      if (clock.stepTarget !== video.currentTime) cancelSteps()
+      clock.seeking(video)
     }
     const cancelSteps = () => {
-      clock.pendingSteps.length = 0
-      clock.stepTarget = null
+      clock.cancel()
     }
     const continueSteps = () => {
-      if (video.paused) advanceStep(video, clock)
+      clock.seeked(video)
     }
     const onSourceChange = () => {
       clock.frameDuration = null
@@ -166,9 +214,7 @@ export function RecordingPlayer({
     }
     event.preventDefault()
     event.stopPropagation()
-    const clock = clockRef.current
-    clock.pendingSteps.push(event.key === "." ? 1 : -1)
-    advanceStep(video, clock)
+    clockRef.current?.step(video, event.key === "." ? 1 : -1)
   }
 
   return (

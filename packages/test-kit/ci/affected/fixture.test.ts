@@ -1,3 +1,4 @@
+import { planner } from "../../../../_github/scripts/config.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
@@ -19,7 +20,7 @@ function workspaceVersions(value: unknown): ReadonlyArray<[string, string]> {
 }
 
 function readWorkspaces(root: string): string[] {
-  const parsed: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+  const parsed: unknown = JSON.parse(readFileSync(join(root, planner.manifest), "utf8"))
   if (!isRecord(parsed) || !Array.isArray(parsed.workspaces)) {
     throw new Error(`${root}: no workspace list in the root manifest`)
   }
@@ -53,8 +54,8 @@ it.effect("builds the fixture workspaces and their manifests from the real repos
     expect(readWorkspaces(fixture.root)).toEqual(workspaces)
 
     for (const path of workspaces) {
-      const real = readManifestFacts(join(workspaceRoot, path, "package.json"))
-      const built = readManifestFacts(join(fixture.root, path, "package.json"))
+      const real = readManifestFacts(join(workspaceRoot, path, planner.manifest))
+      const built = readManifestFacts(join(fixture.root, path, planner.manifest))
       expect(built.name, path).toBe(real.name)
       expect(built.scripts, path).toEqual(real.scripts)
       expect(built.dependencies, path).toEqual(real.dependencies)

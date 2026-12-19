@@ -1,0 +1,47 @@
+{
+  "planner": {
+    "maxBrowserGroups": 4,
+    "maxBufferBytes": 16777216,
+    "planFlag": "--plan",
+    "manifest": "package.json",
+    "lockfile": "bun.lock",
+    "graph": "turbo.json",
+    "additionalGlobals": ["bun.lockb", "turbo.jsonc"],
+    "turboOverride": "TURBO_BIN",
+    "localTurbo": "node_modules/.bin/turbo",
+    "turboPackage": "turbo",
+    "baseVariable": "TURBO_SCM_BASE",
+    "headVariable": "TURBO_SCM_HEAD",
+    "telemetry": { "TURBO_TELEMETRY_DISABLED": "1", "DO_NOT_TRACK": "1" },
+    "affectedFlag": "--affected",
+    "onlyFlag": "--only",
+    "cloneFlags": ["--shared", "--no-checkout"]
+  },
+  "bunx": "bunx",
+  "checks": {
+    "typecheck": "root-typecheck",
+    "lint": "root-lint",
+    "quality": "quality",
+    "affected": "ci-affected",
+    "prototype": "prototype"
+  },
+  "root": {
+    "scripts": "scripts",
+    "qualityDir": "quality",
+    "qualityFiles": ["tsconfig.base.json", "eslint.config.mjs"],
+    "ciDirs": ["_github/workflows", "_github/scripts"],
+    "warningPolicy": "warnings/vite.mts",
+    "project": "tsconfig.json",
+    "fixtures": "fixtures",
+    "testKit": "packages/test-kit",
+    "prototype": "docs/prototype",
+    "compiler": ["tsc", "-p"],
+    "linter": "eslint",
+    "excludeFlag": "--ignore-pattern",
+    "bun": "bun",
+    "qualityScript": "test:quality",
+    "affectedScript": "test:ci-affected",
+    "npm": "npm",
+    "prototypeSteps": [["ci"], ["run", "typecheck"], ["run", "lint"], ["test"], ["run", "build"]]
+  }
+}

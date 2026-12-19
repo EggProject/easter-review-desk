@@ -1,3 +1,4 @@
+import { planner } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -6,7 +7,7 @@ import { rootChecks } from "./root-checks.ts"
 import { isTurboRootInput, turboRootInputs } from "./turbo-inputs.ts"
 import { selectedTasks } from "./turbo-tasks.ts"
 
-const globalFiles = ["package.json", "bun.lock", "bun.lockb", "turbo.json", "turbo.jsonc"]
+const globalFiles = [planner.manifest, planner.lockfile, planner.graph, ...planner.additionalGlobals]
 
 interface Options {
   readonly planOnly: boolean
@@ -15,7 +16,7 @@ interface Options {
 }
 
 function parseArguments(argv: readonly string[]): Options | undefined {
-  const planOnly = argv.includes("--plan")
+  const planOnly = argv.includes(planner.planFlag)
   const positional = argv.filter((argument) => !argument.startsWith("--"))
   const base = positional[0]
   const head = positional[1]
@@ -26,7 +27,7 @@ function parseArguments(argv: readonly string[]): Options | undefined {
 }
 
 function readWorkspaces(root: string): string[] {
-  const contents = readFileSync(join(root, "package.json"), "utf8")
+  const contents = readFileSync(join(root, planner.manifest), "utf8")
   const parsed: unknown = JSON.parse(contents)
   if (typeof parsed !== "object" || parsed === null || !("workspaces" in parsed)) {
     return []
@@ -59,7 +60,7 @@ export function needsDependencies(
 export function main(argv: readonly string[]): number {
   const options = parseArguments(argv)
   if (options === undefined) {
-    console.error("usage: select.ts [--plan] <base> <head>")
+    console.error(`usage: select.ts [${planner.planFlag}] <base> <head>`)
     return 2
   }
 

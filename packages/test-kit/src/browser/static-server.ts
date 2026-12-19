@@ -1,3 +1,4 @@
+import { config, fixtureAddress } from "../config.ts"
 import { createServer } from "node:http"
 import type { ServerResponse } from "node:http"
 import { readFile, realpath } from "node:fs/promises"
@@ -21,7 +22,7 @@ export function startStaticServer(folder: string): Promise<StaticServer> {
   })
   return new Promise((resolveServer, rejectServer) => {
     server.once("error", rejectServer)
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(config.fixtures.port, config.fixtures.host, () => {
       const address = server.address()
       if (address === null || typeof address === "string") {
         server.close()
@@ -29,7 +30,7 @@ export function startStaticServer(folder: string): Promise<StaticServer> {
         return
       }
       resolveServer({
-        url: `http://127.0.0.1:${String(address.port)}`,
+        url: `${fixtureAddress}:${String(address.port)}`,
         close: () =>
           new Promise((resolveClose, rejectClose) => {
             server.close((error) => {
@@ -45,7 +46,7 @@ export function startStaticServer(folder: string): Promise<StaticServer> {
 async function send(root: string, requestUrl: string, response: ServerResponse): Promise<void> {
   let pathname: string
   try {
-    pathname = decodeURIComponent(new URL(requestUrl, "http://127.0.0.1").pathname)
+    pathname = decodeURIComponent(new URL(requestUrl, fixtureAddress).pathname)
   } catch {
     response.writeHead(400)
     response.end()

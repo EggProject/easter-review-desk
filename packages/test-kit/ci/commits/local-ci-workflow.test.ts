@@ -80,6 +80,9 @@ it.effect("verifies the local-only head and rejects a mixed head in real bare Gi
 
   const affected = join(verified.scripts, "affected")
   cpSync(join(scripts, "../affected"), join(root, affected), { recursive: true })
+  for (const file of ["config.ts", "config.json"]) {
+    cpSync(join(scripts, "..", file), join(root, verified.scripts, file))
+  }
   writeFileSync(join(root, "package.json"), '{"workspaces":[]}')
   writeFileSync(join(root, "turbo.json"), '{"tasks":{}}')
   const plan = run("bun", ["run", affected + "/select.ts", "--plan", head, head], root, {

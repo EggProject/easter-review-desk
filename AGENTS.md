@@ -28,6 +28,51 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
 - The local CI controller checks the candidate's reviewed `_github/workflows/ci.yml` and plans affected work with `_github/scripts/affected/select.ts`. Affected checks use the merge base of fetched `origin/main` and the candidate head. Commit validation uses the PR target. The controller runs `bun install --frozen-lockfile` when the plan requires it, checks commit messages, selects affected task IDs, runs their explicit closure with `turbo run --only` for `build`, `test`, `typecheck` and `lint`, and verifies actual execution against Turbo summaries. Package tests use `--concurrency=1`. Within one run, isolated jobs reuse verified checkout, frozen install, build outputs and a platform-checked Docker image. Up to four balanced browser groups run two at a time. The controller checks Playwright JSON results against the matrix and verifies headed smoke separately. It runs affected root checks with `_github/scripts/check/run.ts` (the typecheck, lint and quality test of the root `scripts`, the CI planner tests, and the prototype's own gates) and executes the browser groups selected by the Turborepo affected task graph. A changed root file that a task lists among its `turbo.json` inputs as `$TURBO_ROOT$/...`, such as `release-please-config.json` or `bun.lock` for the `test-kit` tests, selects that task. The controller inspects release-please version PRs without running CI or publishing a status.
 
+### CI planning and root checks
+
+Run `bun _github/scripts/affected/select.ts [--plan] <base> <head>` from the checkout.
+The plan reports installation and checks before dependencies exist. Without the flag it
+reports Turbo tasks and checks. Run `bun _github/scripts/affected/browser-plan.ts <base> <head>`
+for the browser matrix and `bun _github/scripts/check/run.ts <check> [check...]` for named checks.
+
+Edit [the CI settings](_github/scripts/config.json) beside the decoder. All keys are
+required. Unknown keys fail. Lists must be nonempty. Paths are relative, with no empty,
+dot or parent segments. Use letters, digits, underscores, dots and hyphens in
+each segment. Paths cannot start with a hyphen. A file cannot also serve as a
+directory or contain another configured path. Commands and check names start with a lowercase letter and use
+lowercase letters, digits and hyphens. Script names also permit colons. Argument lists
+contain separate tokens made of letters, digits, underscores, dots, colons or hyphens.
+The first token of `compiler` and each `prototypeSteps` entry must be a command
+name. An npm `run` step requires a script name. The trusted controller validates
+check names using its own checkout's settings. Keep secrets out of this file.
+
+- In `planner`, `maxBrowserGroups` counts groups and `maxBufferBytes` limits dry-run
+  output in bytes. Both are positive safe integers. Coordinate changes to the group
+  limit and check names with the trusted controller.
+- `planFlag` is the trusted controller’s fixed `--plan` option. `manifest` supplies the workspace list,
+  `graph` supplies Turbo tasks, and changes to either, `lockfile` or any
+  `additionalGlobals` entry trigger installation. These paths must be distinct.
+- A nonempty environment override named by `turboOverride` wins over `localTurbo`,
+  then the top-level `bunx` command runs `turboPackage`. The two required revisions
+  override inherited `baseVariable` and `headVariable` values during affected runs.
+  These names must match the existing TURBO_BIN, TURBO_SCM_BASE and TURBO_SCM_HEAD
+  interfaces. The `telemetry` keys `TURBO_TELEMETRY_DISABLED` and `DO_NOT_TRACK`
+  override inherited values with the strings `0` or `1`.
+- `affectedFlag` selects changed tasks and `onlyFlag` restricts browser selection
+  to direct matches. They must be Turbo's affected and only options. `cloneFlags`
+  accepts Git's shared-object and deferred-checkout options once each. Checkout
+  always detaches HEAD.
+- `checks` gives distinct CLI names for `typecheck`, `lint`, `quality`, `affected`
+  and `prototype`, in execution order. In `root`, `scripts` selects typecheck and
+  lint. Its `qualityDir` subtree, the manifest and the distinct `qualityFiles`
+  select quality. The distinct `ciDirs`, graph and `warningPolicy` under `scripts`
+  select affected tests. The `prototype` subtree selects its own checks.
+- `bunx` runs `root.compiler` with `project` under the quality directory and
+  `root.linter` on the scripts tree with ESLint's `excludeFlag` for the quality
+  directory's `fixtures` subtree. `root.bun` runs `qualityScript` at the repository
+  root and `affectedScript` in `testKit`. `root.npm` runs the ordered argument
+  lists in `prototypeSteps` from `prototype`.
+
 ## Work rules
 
 - After independent review, `merge-pr.ts` runs the single local CI gate. When `ci-browser-smoke` is selected, retain the complete passing `bun run browser ci-browser-smoke` output with the headed MV3 result and exact input revisions in the PR. The headed MV3 capture test runs locally because Chromium reported `Failed to capture tab: image readback failed` in CI and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. The local controller runs the cart tests when selected.
@@ -135,6 +180,16 @@ When the guide does not answer a question about an API or a concept, read the so
 - A felhasználó parancsát pontosan úgy hajtom végre, ahogy kimondta. Nem írom felül, nem cserélem le mással, nem bővítem és nem szűkítem.
 - A leírt szabályokat mindig betartom: ezt a fájlt, a munkaterület `AGENTS.md`-jét és a repository szabályait. Advisor, subagent vagy saját mérlegelés nem ad felmentést alóluk.
 - Ha egy parancs nem világos, vagy ütközik egy leírt szabállyal, megállok és megkérdezem a felhasználót, nem döntök helyette.
+
+## A tulajdonos szabályai a munkára (2026-12-19)
+
+- **A tulajdonos üzenete soha nem kerül szó szerint sehova.** Issue, komment, PR, commit üzenet, dokumentáció és brief a tulajdonos döntésének tartalmát semleges, saját megfogalmazásban rögzíti. Idézet, beillesztett üzenet, blockquote és a tulajdonos szavaira hivatkozó zárójel tilos.
+- **Időzítő nem takarhat el hibát.** Hibajavításként nem kerülhet a kódba vagy a tesztbe új `setTimeout`, `setInterval`, sleep, `waitForTimeout`, valós órára épülő határidő (`performance.now()`, `Date.now()`) vagy megemelt timeout. Kivétel csak ott lehet, ahol ellenőrizhető közösségi ajánlás támasztja alá, a PR-ban forrással. A kiváltott időzítő nem kerül vissza.
+- **Beállítható érték nincs a kódban.** Minden beállítható érték a kódon kívüli konfigurációban van, területenként egy helyen, ahol nem kell keresni. A test-kit konfigurációja a `packages/test-kit/config/` mappa: a közös értékek a `shared.json`-ban, a próbák saját értékei a `<suite>.json`-ban. A #470 Javaslatában „Marad” és „Nem törlődik” jelölésű tételek változatlanok maradnak.
+- **Billegő teszt nulláról íródik újra**, webes kereséssel. Előtte a gyökérokot mérés bizonyítja, és ha a hiba a termékben van, a termék javul.
+- **Nincs külön issue a munka közben talált hibára.** A talált hiba annak az issue-nak a PR-jában javul, amelyiken a munka folyik, és az issue szövege rögzíti.
+- **Nincs miniatűr PR.** Az egységeket külön ágensek, párhuzamosan és ütközés nélkül készítik, a kész, reviewzott munka biztonságosan összevonva kerül egy közös ágba, és arra fut a `merge-pr.ts`.
+- **A reviewer javít.** A review minden megállapítását a reviewer maga javítja a gyökérokánál, és újrafuttatja az érintett kapukat.
 
 ## Köztes lépések
 

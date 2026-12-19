@@ -1,3 +1,4 @@
+import { ci, planner, telemetry } from "../config.ts"
 import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
@@ -37,16 +38,16 @@ function isDryRun(value: unknown): value is DryRun {
   return Array.isArray(tasks) && tasks.every(isDryRunTask)
 }
 
-function turboCommand(root: string): readonly string[] {
-  const override = process.env.TURBO_BIN
+function turboCommand(root: string): readonly [string, ...string[]] {
+  const override = process.env[planner.turboOverride]
   if (override !== undefined && override !== "") {
     return [override]
   }
-  const local = join(root, "node_modules", ".bin", "turbo")
+  const local = join(root, planner.localTurbo)
   if (existsSync(local)) {
     return [local]
   }
-  return ["bunx", "turbo"]
+  return [ci.bunx, planner.turboPackage]
 }
 
 function dryRunTasks(
@@ -54,15 +55,14 @@ function dryRunTasks(
   binaryRoot = root,
 ): DryRun {
   const [command, ...prefix] = turboCommand(binaryRoot)
-  const result = spawnSync(command ?? "turbo", [...prefix, "run", ...names, ...flags, "--dry=json"], {
+  const result = spawnSync(command, [...prefix, "run", ...names, ...flags, "--dry=json"], {
     cwd: root,
     encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
+    maxBuffer: planner.maxBufferBytes,
     env: {
       ...process.env,
-      ...(range === undefined ? {} : { TURBO_SCM_BASE: range.base, TURBO_SCM_HEAD: range.head }),
-      TURBO_TELEMETRY_DISABLED: "1",
-      DO_NOT_TRACK: "1",
+      ...(range === undefined ? {} : { [planner.baseVariable]: range.base, [planner.headVariable]: range.head }),
+      ...telemetry,
     },
   })
   if (result.error !== undefined) {
@@ -153,7 +153,7 @@ function compare(before: DryRun, after: DryRun, only: boolean): Set<string> {
 function configTasks(root: string, base: string, names: readonly string[], only: boolean): readonly DryRunTask[] {
   const folder = mkdtempSync(join(tmpdir(), "turbo-base-"))
   try {
-    for (const args of [["clone", "--shared", "--no-checkout", "--", root, folder], ["checkout", "--detach", base]]) {
+    for (const args of [["clone", ...planner.cloneFlags, "--", root, folder], ["checkout", "--detach", base]]) {
       const result = spawnSync("git", args, { cwd: folder, encoding: "utf8" })
       if (result.error || result.status !== 0) throw new Error(`could not read Turbo base: ${result.stderr}`, { cause: result.error })
     }
@@ -181,8 +181,8 @@ function configTasks(root: string, base: string, names: readonly string[], only:
 export function affectedTasks(
   root: string, base: string, head: string, names: readonly string[], only = false,
 ): readonly DryRunTask[] {
-  if (changedFiles(root, { base, head }).includes("turbo.json")) return configTasks(root, base, names, only)
-  return dryRunTasks(root, names, only ? ["--affected", "--only"] : ["--affected"], { base, head }).tasks
+  if (changedFiles(root, { base, head }).includes(planner.graph)) return configTasks(root, base, names, only)
+  return dryRunTasks(root, names, only ? [planner.affectedFlag, planner.onlyFlag] : [planner.affectedFlag], { base, head }).tasks
 }
 
 export function taskGraph(root: string, names: readonly string[]): readonly DryRunTask[] {

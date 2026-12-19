@@ -77,6 +77,9 @@
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/_github/scripts/check/run.ts",
+        "$TURBO_ROOT$/_github/scripts/config.json",
+        "$TURBO_ROOT$/_github/scripts/config.ts",
         "$TURBO_ROOT$/_github/scripts/affected/**",
         "$TURBO_ROOT$/_github/scripts/commits/**",
         "$TURBO_ROOT$/bun.lock"
@@ -89,6 +92,18 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts"
+      ]
+    },
+    "@easter-review-desk-mcp/test-kit#typecheck": {
+      "dependsOn": ["^typecheck"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/_github/scripts/affected/**",
+        "$TURBO_ROOT$/_github/scripts/check/run.ts",
+        "$TURBO_ROOT$/_github/scripts/commits/local-ci-{execution,plan,status,workflow}.ts",
+        "$TURBO_ROOT$/_github/scripts/config.ts"
       ]
     },
     "@easter-review-desk-mcp/web#typecheck": {
@@ -238,6 +253,15 @@
         "src/browser/service.ts",
         "goldens/assembled-mcp/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/assembled-mcp.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/_github/workflows/ci.yml"
@@ -331,6 +355,13 @@
         "goldens/app-routes/**",
         "goldens/app-routes/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/app-routes.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -392,6 +423,11 @@
         "goldens/app-shell/**",
         "goldens/app-shell/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/app-shell.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
         "src/browser/service.ts"
       ]
     },
@@ -455,6 +491,13 @@
         "browser/arrival-notification/**",
         "goldens/arrival-notification/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/arrival-notification.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -505,6 +548,10 @@
         "browser/arrival-report/**",
         "goldens/arrival-report/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -540,6 +587,11 @@
         "fixtures/prototype/snapshot.json",
         "goldens/batch-editor/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/batch-editor.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
         "src/browser/service.ts"
       ]
     },
@@ -597,6 +649,13 @@
         "fixtures/prototype/media/{picture-24.svg,picture-25.svg,picture-26.svg}",
         "goldens/batch-marking/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/batch-marking.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -658,6 +717,13 @@
         "goldens/batch-results/**",
         "goldens/batch-results/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/batch-results.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -698,6 +764,11 @@
         "browser/batch-storage/**",
         "goldens/batch-storage/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/batch-storage.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -714,6 +785,9 @@
         "goldens/chrome-driver/**",
         "goldens/chrome-driver/capture-colours.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/chrome-driver.json",
+        "src/config.ts",
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
@@ -731,6 +805,9 @@
         "goldens/chrome-driver/capture-colours.json",
         "goldens/ci-browser-smoke/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/ci-browser-smoke.json",
+        "src/config.ts",
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
@@ -768,6 +845,11 @@
         "browser/command-palette/**",
         "goldens/command-palette/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/command-palette.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts"
       ]
@@ -844,6 +926,13 @@
         "fixtures/prototype/media/{picture-2.svg,picture-7.svg}",
         "goldens/decision-history/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/decision-history.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -900,6 +989,13 @@
         "browser/inbox/read.ts",
         "goldens/decision-panel/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/decision-panel.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -934,6 +1030,11 @@
         "browser/extension-capture/**",
         "goldens/extension-capture/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/extension-capture.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
@@ -997,6 +1098,13 @@
         "browser/html-viewer/{fixture-source.ts,project.ts}",
         "goldens/frame-messages/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/frame-messages.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -1020,6 +1128,9 @@
         "browser/html-anchor/**",
         "goldens/html-anchor/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/html-anchor.json",
+        "src/config.ts",
         "src/browser/{extension-loader.ts,service.ts}"
       ]
     },
@@ -1114,6 +1225,15 @@
         "browser/html-viewer/{assets.ts,project.ts,samples.ts}",
         "goldens/html-capture-errors/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/html-capture-errors.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts}",
         "src/effect/temp-folder.ts"
@@ -1210,6 +1330,15 @@
         "goldens/html-mark-capture/**",
         "goldens/html-mark-capture/row-twenty.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/html-mark-capture.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts}",
         "src/effect/temp-folder.ts"
@@ -1256,6 +1385,11 @@
         "browser/html-serving/**",
         "goldens/html-serving/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/html-serving.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1340,6 +1474,13 @@
         "fixtures/prototype/snapshot.json",
         "goldens/html-variants/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/html-variants.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -1405,6 +1546,13 @@
         "fixtures/prototype/snapshot.json",
         "goldens/html-viewer/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/html-viewer.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -1423,6 +1571,11 @@
         "browser/image-crops/**",
         "goldens/image-crops/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/image-crops.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts"
       ]
     },
@@ -1471,6 +1624,13 @@
         "browser/image-marks/**",
         "goldens/image-marks/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/image-marks.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1525,6 +1685,13 @@
         "goldens/image-pair/**",
         "goldens/image-pair/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/image-pair.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1585,6 +1752,13 @@
         "goldens/image-variants/**",
         "goldens/image-variants/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/image-variants.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1638,6 +1812,11 @@
         "fixtures/prototype/media/{picture-2.svg,picture-5.svg,picture-7.svg,picture-9.svg,picture-10.svg,picture-12.svg,picture-13.svg,picture-14.svg,picture-50.svg,picture-52.svg,picture-53.svg,picture-54.svg}",
         "goldens/inbox/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/inbox.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
         "src/browser/service.ts"
       ]
     },
@@ -1672,6 +1851,11 @@
         "browser/intake-observation/**",
         "goldens/intake-observation/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/intake-observation.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1697,6 +1881,11 @@
         "browser/lifecycle-observation/**",
         "goldens/lifecycle-observation/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/lifecycle-observation.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1733,6 +1922,11 @@
         "browser/live-page-marks/**",
         "goldens/live-page-marks/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/live-page-marks.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
@@ -1859,6 +2053,15 @@
         "goldens/live-page-submit/**",
         "goldens/live-page-submit/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/live-page-submit.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts,static-server.ts}",
         "src/effect/temp-folder.ts"
@@ -1918,6 +2121,13 @@
         "browser/live-state/**",
         "goldens/live-state/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/live-state.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1954,6 +2164,11 @@
         "browser/mark-storage/**",
         "goldens/mark-storage/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/mark-storage.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -1976,6 +2191,11 @@
         "browser/media-http/**",
         "goldens/media-http/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/media-http.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -2097,6 +2317,15 @@
         "goldens/html-mark-capture/row-twenty.json",
         "goldens/prototype-parity/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/prototype-parity.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/{compiler-runtime-alias.ts,extension-loader.ts,service.ts,static-server.ts}",
         "src/effect/temp-folder.ts"
       ]
@@ -2150,6 +2379,11 @@
         "browser/query-observation/**",
         "goldens/query-observation/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/query-observation.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -2227,6 +2461,15 @@
         "browser/review-changes/**",
         "goldens/review-changes/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/review-changes.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
@@ -2262,6 +2505,11 @@
         "goldens/app-routes/prototype.json",
         "goldens/review-frame/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/review-frame.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
         "src/browser/service.ts"
       ]
     },
@@ -2361,6 +2609,15 @@
         "browser/review-send/**",
         "goldens/review-send/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/review-send.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
         "src/stdio/{feature-entry.ts,wire-process.ts}"
@@ -2455,6 +2712,12 @@
         "fixtures/prototype/media/recording.mp4",
         "goldens/server-mark-reload/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -2570,6 +2833,15 @@
         "fixtures/prototype/snapshot.json",
         "goldens/server-restart/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/server-restart.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/stdio/{feature-entry.ts,wire-process.ts}"
       ]
@@ -2664,6 +2936,15 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/session-announcement/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/session-announcement.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
@@ -2717,6 +2998,11 @@
         "browser/sse-reconnect/**",
         "goldens/sse-reconnect/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/sse-reconnect.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -2777,6 +3063,12 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/submission-storage/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -2856,6 +3148,15 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/submission-tools/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/submission-tools.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
@@ -2926,6 +3227,13 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/submissions/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/submissions.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
@@ -3059,6 +3367,16 @@
         "test/docs/examples.ts",
         "goldens/tailnet-access/**",
         "playwright.config.ts",
+        "config/shared.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/extension/config.json",
+        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/_github/workflows/ci.yml"
       ]
@@ -3153,6 +3471,13 @@
         "goldens/text-diff/**",
         "goldens/text-diff/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/text-diff.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"
       ]
@@ -3208,6 +3533,13 @@
         "goldens/video-marks/**",
         "goldens/video-marks/prototype.json",
         "playwright.config.ts",
+        "config/shared.json",
+        "config/video-marks.json",
+        "src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts"

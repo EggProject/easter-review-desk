@@ -1,10 +1,10 @@
+import { planner } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { validateRange } from "./git-range.mts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
 const taskPrefix = "@easter-review-desk-mcp/test-kit#browser:"
-const maxGroups = 4
 
 interface BrowserGroup {
   readonly id: number
@@ -14,14 +14,14 @@ interface BrowserGroup {
 
 export function browserPlan(root: string, base: string, head: string): { include: BrowserGroup[] } {
   validateRange(root, { base, head })
-  const config: unknown = JSON.parse(readFileSync(join(root, "turbo.json"), "utf8"))
+  const config: unknown = JSON.parse(readFileSync(join(root, planner.graph), "utf8"))
   if (typeof config !== "object" || config === null || !("tasks" in config)
     || typeof config.tasks !== "object" || config.tasks === null) {
-    throw new Error("turbo.json has no task list")
+    throw new Error(`${planner.graph} has no task list`)
   }
   const names = Object.keys(config.tasks).filter((name) => name.startsWith(taskPrefix)).sort()
   if (names.length === 0 || names.some((name) => !/^[a-z0-9][a-z0-9-]*$/.test(name.slice(taskPrefix.length)))) {
-    throw new Error("turbo.json has invalid browser task names")
+    throw new Error(`${planner.graph} has invalid browser task names`)
   }
   // Build prerequisites may have wider inputs than the browser tests that consume their output.
   const ids = affectedTasks(root, base, head, names, true).map(({ taskId }) => taskId).sort()
@@ -54,7 +54,7 @@ export function browserPlan(root: string, base: string, head: string): { include
   }
   const selected = ids.map(visit)
   if (visited.size !== nodes.size) throw new Error("foreign browser graph node")
-  const count = Math.min(maxGroups, selected.length)
+  const count = Math.min(planner.maxBrowserGroups, selected.length)
   return {
     include: Array.from({ length: count }, (_, id) => {
       const tasks = selected.filter((_, index) => index % count === id)

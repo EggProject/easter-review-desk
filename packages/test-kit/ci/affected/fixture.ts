@@ -1,3 +1,4 @@
+import { ci, planner, telemetry } from "../../../../_github/scripts/config.ts"
 import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -5,7 +6,7 @@ import { dirname, join, resolve } from "node:path"
 import { Effect } from "effect"
 
 export const workspaceRoot = resolve(import.meta.dirname, "../../../..")
-export const turboBin = join(workspaceRoot, "node_modules", ".bin", "turbo")
+export const turboBin = join(workspaceRoot, planner.localTurbo)
 const selectScript = join(workspaceRoot, "_github", "scripts", "affected", "select.ts")
 
 const gitIdentity = [
@@ -68,7 +69,7 @@ interface RootManifest {
 }
 
 function readRootManifest(): RootManifest {
-  const parsed: unknown = JSON.parse(readFileSync(join(workspaceRoot, "package.json"), "utf8"))
+  const parsed: unknown = JSON.parse(readFileSync(join(workspaceRoot, planner.manifest), "utf8"))
   if (
     !isRecord(parsed) ||
     !Array.isArray(parsed.workspaces) ||
@@ -81,7 +82,7 @@ function readRootManifest(): RootManifest {
 }
 
 function readPackageDefinition(path: string): PackageDefinition {
-  const parsed: unknown = JSON.parse(readFileSync(join(workspaceRoot, path, "package.json"), "utf8"))
+  const parsed: unknown = JSON.parse(readFileSync(join(workspaceRoot, path, planner.manifest), "utf8"))
   if (!isRecord(parsed) || typeof parsed.name !== "string" || !isRecord(parsed.scripts)) {
     throw new Error(`${path}: the manifest has no package name or scripts`)
   }
@@ -144,7 +145,7 @@ function createFixture(): Fixture {
   writeFile(root, ".gitignore", "node_modules/\n.turbo/\n")
   writeFile(
     root,
-    "package.json",
+    planner.manifest,
     JSON.stringify(
       {
         private: true,
@@ -155,20 +156,20 @@ function createFixture(): Fixture {
       2,
     ),
   )
-  writeFile(root, "turbo.json", readFileSync(join(workspaceRoot, "turbo.json"), "utf8"))
+  writeFile(root, planner.graph, readFileSync(join(workspaceRoot, planner.graph), "utf8"))
   writeFile(root, "tsconfig.base.json", "{}\n")
   writeFile(root, "eslint.config.mjs", "export default []\n")
 
   for (const definition of packages) {
-    writeFile(root, `${definition.path}/package.json`, JSON.stringify(manifestFor(definition), null, 2))
+    writeFile(root, `${definition.path}/${planner.manifest}`, JSON.stringify(manifestFor(definition), null, 2))
     writeFile(root, `${definition.path}/src/index.ts`, "export {}\n")
   }
 
-  writeFile(root, "docs/prototype/src/assets/samples/skeleton-load.mp4", "sample\n")
+  writeFile(root, `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, "sample\n")
   writeFile(root, "docs/evidence/issue-1/shot.png", "picture\n")
-  writeFile(root, "scripts/quality/empty.ts", "export {}\n")
-  writeFile(root, "scripts/quality/run.ts", "export {}\n")
-  writeFile(root, "scripts/browser/index.ts", "export {}\n")
+  writeFile(root, `${ci.root.scripts}/${ci.root.qualityDir}/empty.ts`, "export {}\n")
+  writeFile(root, `${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, "export {}\n")
+  writeFile(root, `${ci.root.scripts}/browser/index.ts`, "export {}\n")
   writeFile(root, "_github/workflows/ci.yml", "name: CI\n")
 
   gitIn(root, ["init", "-q"])
@@ -216,9 +217,8 @@ function linesOf(output: string): string[] {
 export function select(root: string, args: readonly string[]): SelectionRun {
   const result = run("bun", [selectScript, ...args], root, {
     ...process.env,
-    TURBO_BIN: turboBin,
-    TURBO_TELEMETRY_DISABLED: "1",
-    DO_NOT_TRACK: "1",
+    [planner.turboOverride]: turboBin,
+    ...telemetry,
   })
   const lines = linesOf(result.stdout)
   return {

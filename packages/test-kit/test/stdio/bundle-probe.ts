@@ -1,3 +1,4 @@
+import { fixtureAddress } from "../../src/config.ts"
 import { deepStrictEqual, ok, rejects } from "node:assert/strict"
 import { access } from "node:fs/promises"
 import { extname, isAbsolute, relative, sep } from "node:path"
@@ -14,7 +15,7 @@ const success = Effect.gen(function* () {
       ok(extname(output) === ".js" && !isAbsolute(output) && !output.startsWith(`..${sep}`),
         `Expected a JavaScript bundle inside ${directory}: ${path}`)
     }
-    const address = "http://127.0.0.1"
+    const address = fixtureAddress
     const { stderr } = yield* Effect.promise(() => runWireProcess({
       command: process.execPath,
       args: [entryPath, "--server", address],

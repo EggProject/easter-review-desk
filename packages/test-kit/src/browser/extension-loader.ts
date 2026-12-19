@@ -1,3 +1,4 @@
+import { config } from "../config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -32,7 +33,7 @@ function closeChromeProfile(profile: string, close: () => Promise<void> | undefi
   return withCleanup(close, () => rm(profile, { recursive: true, force: true, maxRetries: 3 }))
 }
 
-export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor = 2): Promise<ChromeWithExtension> {
+export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor = config.browser.deviceScaleFactor): Promise<ChromeWithExtension> {
   const profile = await mkdtemp(join(tmpdir(), "review-desk-chrome-"))
   let context: BrowserContext | undefined
   try {
@@ -40,7 +41,7 @@ export async function launchChromeWithExtension(extensionPath: string, deviceSca
       headless: false,
       args: ["--enable-unsafe-extension-debugging"],
       ignoreDefaultArgs: ["--disable-extensions"],
-      viewport: { width: 1440, height: 900 },
+      viewport: config.browser.viewport,
       // Chromium 159 mis-sizes remote frames with an emulated scale factor of 2.
       deviceScaleFactor,
     })

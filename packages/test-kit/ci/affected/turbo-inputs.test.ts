@@ -1,3 +1,4 @@
+import { ci, planner } from "../../../../_github/scripts/config.ts"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -14,14 +15,14 @@ it.effect("reads the root inputs of the task graph and matches changed paths aga
     expect(inputs).toContain("release-please-config.json")
     expect(inputs).toContain("docs/prototype/src/assets/samples/**")
     expect(isTurboRootInput("release-please-config.json", inputs)).toBe(true)
-    expect(isTurboRootInput("docs/prototype/src/assets/samples/skeleton-load.mp4", inputs)).toBe(true)
+    expect(isTurboRootInput(`${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, inputs)).toBe(true)
     expect(isTurboRootInput("README.md", inputs)).toBe(false)
   }))
 
 function inputsFor(config: unknown) {
   const folder = mkdtempSync(join(tmpdir(), "root-inputs-"))
   try {
-    writeFileSync(join(folder, "turbo.json"), JSON.stringify(config))
+    writeFileSync(join(folder, planner.graph), JSON.stringify(config))
     return turboRootInputs(folder)
   } finally {
     rmSync(folder, { recursive: true, force: true })
@@ -41,5 +42,5 @@ it.effect.each([
   { tasks: {}, globalDependencies: "file" }, { tasks: {}, globalDependencies: [null] },
 ])("rejects malformed configuration %#", (config) =>
   Effect.sync(() => {
-    expect(() => inputsFor(config)).toThrow("turbo.json has no task list")
+    expect(() => inputsFor(config)).toThrow(`${planner.graph} has no task list`)
   }))

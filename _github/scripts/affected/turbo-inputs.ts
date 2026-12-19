@@ -1,3 +1,4 @@
+import { planner } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { join, matchesGlob } from "node:path"
 
@@ -33,9 +34,9 @@ function isTurboConfig(value: unknown): value is TurboConfig {
 }
 
 export function turboConfig(root: string): TurboConfig {
-  const parsed: unknown = JSON.parse(readFileSync(join(root, "turbo.json"), "utf8"))
+  const parsed: unknown = JSON.parse(readFileSync(join(root, planner.graph), "utf8"))
   if (!isTurboConfig(parsed)) {
-    throw new Error("turbo.json has no task list")
+    throw new Error(`${planner.graph} has no task list`)
   }
   return parsed
 }

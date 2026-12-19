@@ -1,11 +1,41 @@
-import { execFileSync } from "node:child_process"
+import { spawn } from "node:child_process"
+import { once } from "node:events"
+
+async function runDesktop(signal: AbortSignal, script: string, argument: string) {
+  signal.throwIfAborted()
+  // Keep xdotool in the helper's process group so cancellation also stops a pending search.
+  const child = spawn("python3", ["-c", desktop + script, argument], { detached: true, stdio: "inherit" })
+  const stop = () => {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      try {
+        process.kill(-child.pid, "SIGTERM")
+      } catch (error) {
+        if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) throw error
+      }
+    }
+  }
+  signal.addEventListener("abort", stop, { once: true })
+  try {
+    await once(child, "exit")
+    signal.throwIfAborted()
+    if (child.exitCode !== 0) throw new Error("Linux desktop helper failed: " + String(child.signalCode ?? child.exitCode))
+  } finally {
+    signal.removeEventListener("abort", stop)
+  }
+}
 
 const desktop = `
-import pyatspi as ax, re, sys, time
+import pyatspi as ax, re, sys
 from gi.repository import GLib
 
 root = ax.Registry.getDesktop(0)
-deadline = time.monotonic() + 15
+# AT-SPI can dispatch events during a synchronous accessibility query.
+changed = False
+def invalidate(event):
+    global changed
+    changed = True
+
+ax.Registry.registerEventListener(invalidate, "object", "window")
 
 # Only read-only observations run here. A missing remote object invalidates
 # the whole sample, including any controls already found in that sample.
@@ -13,25 +43,28 @@ class Incomplete(Exception):
     pass
 
 def wait(description, observe):
+    global changed
     context = GLib.MainContext.default()
-    last = None
-    while time.monotonic() < deadline:
-        context.iteration(False)
+    print("Waiting for", description, flush=True)
+    while True:
+        while context.pending():
+            context.iteration(False)
+        changed = False
         try:
             result = observe()
-        except Incomplete as error:
-            last = error
+        except Incomplete:
+            pass
         except GLib.Error as error:
             if not (error.domain == "atspi_error" and error.code == 1 and re.fullmatch(
                     r'Method "[^"]+" with signature "[^"]*" on interface "[^"]+" '
                     r'could not be processed as object /org/a11y/atspi/accessible/[0-9]+ does not exist',
                     error.message.strip())):
                 raise
-            last = error
         else:
-            if result and time.monotonic() < deadline:
+            if result:
                 return result
-    raise TimeoutError(description) from last
+        if not changed:
+            context.iteration(True)
 
 def has(node, state):
     states = node.getState()
@@ -56,8 +89,6 @@ def children(node):
     if count < 0:
         raise Incomplete("Unavailable child count")
     for index in range(count):
-        if time.monotonic() >= deadline:
-            raise TimeoutError("Reading accessible controls")
         child = node.get_child_at_index(index)
         if child is None:
             raise Incomplete(f"Unavailable child at index {index}")
@@ -90,8 +121,8 @@ def action_for(node):
     return action
 `
 
-export function desktopClick(label: string) {
-  execFileSync("python3", ["-c", desktop + `
+export function desktopClick(label: string, signal: AbortSignal) {
+  return runDesktop(signal, `
 label = sys.argv[1]
 review = "Review Desk"
 close = "Close side panel"
@@ -230,11 +261,11 @@ if interface is not None:
     elif not interface.doAction(0):
         raise RuntimeError("Cannot activate " + label)
 wait("Result of " + label, lambda: observe(True))
-`, label], { timeout: 20000 })
+`, label)
 }
 
-export function chooseLinuxFolder(folder: string) {
-  execFileSync("python3", ["-c", desktop + `
+export function chooseLinuxFolder(folder: string, signal: AbortSignal) {
+  return runDesktop(signal, `
 import ctypes as c, subprocess
 from pathlib import Path
 
@@ -242,8 +273,7 @@ folder = str(Path(sys.argv[1]).absolute())
 title = "Select the extension directory"
 
 def xdo(*args):
-    return subprocess.check_output(["xdotool", *args], text=True,
-        timeout=deadline - time.monotonic()).strip()
+    return subprocess.check_output(["xdotool", *args], text=True).strip()
 
 window, = xdo("search", "--sync", "--onlyvisible", "--name", title).splitlines()
 pid = int(xdo("getwindowpid", window))
@@ -251,7 +281,7 @@ pid = int(xdo("getwindowpid", window))
 def focused():
     return xdo("getwindowfocus") == window
 
-xdo("windowfocus", window)
+xdo("windowfocus", "--sync", window)
 wait("X11 chooser focus", focused)
 
 # Chrome's ATK root need not enumerate GTK's transient window. Follow focus
@@ -270,7 +300,7 @@ def focused_chooser():
         source.clearCache()
         node = source.parent
         seen = set()
-        while node is not None and time.monotonic() < deadline:
+        while node is not None:
             if identity(node) in seen:
                 raise RuntimeError("Cyclic chooser ancestry")
             seen.add(identity(node))
@@ -290,13 +320,11 @@ def find(predicate):
 
 def ancestry(node):
     parents = []
-    while node != dialog and time.monotonic() < deadline:
+    while node != dialog:
         node = node.parent
         if node is None or node in parents:
             raise Incomplete("Detached chooser control")
         parents.append(node)
-    if node != dialog:
-        raise TimeoutError("Reading chooser ancestry")
     return parents
 
 # Dialog action buttons are outside the chooser's key binding propagation chain.
@@ -481,5 +509,5 @@ if result[0] == "confirm":
         raise RuntimeError("Cannot confirm selected directory")
     wait(f"Chooser {window} closed and Chrome {chrome} focused",
         lambda: map_state() in ("destroyed", "unmapped") and owns_focus(chrome))
-`, folder], { timeout: 20000 })
+`, folder)
 }

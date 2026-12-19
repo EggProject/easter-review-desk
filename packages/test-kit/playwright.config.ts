@@ -1,19 +1,19 @@
+import { config } from "./src/config.ts"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { defineConfig } from "@playwright/test"
 
 export default defineConfig({
-  testDir: "./browser",
-  outputDir: join(tmpdir(), "review-desk-browser"),
-  snapshotPathTemplate: "goldens/{testFileDir}/{arg}{ext}",
-  retries: 0,
-  workers: 1,
-  reporter: [["list"]],
+  testDir: config.playwright.testDir,
+  outputDir: join(tmpdir(), config.playwright.outputDirectoryName),
+  snapshotPathTemplate: config.playwright.snapshotPathTemplate,
+  retries: config.playwright.retries,
+  workers: config.playwright.workers,
+  reporter: [[config.playwright.reporter]],
   use: {
     browserName: "chromium",
     headless: false,
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 2,
+    ...config.browser,
     locale: "hu-HU",
     timezoneId: "Europe/Budapest",
   },

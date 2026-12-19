@@ -1,3 +1,4 @@
+import { config } from "../config.ts"
 import { dirname, join, parse, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
@@ -23,10 +24,10 @@ export const bundleStdioFeature = Effect.fnUntraced(function* (feature: URL) {
           entrypoints: [entrySource, featureSource],
           outdir: directory,
           root,
-          naming: { entry: "[dir]/[name].[ext]" },
+          naming: { entry: config.stdio.bundle.entry },
           target: "bun",
-          splitting: true,
-          throw: false,
+          splitting: config.stdio.bundle.splitting,
+          throw: config.stdio.bundle.throw,
         })
         if (!success) throw new Error(`Build failed for ${featureSource}\n${logs.map((log) => log.message).join("\n")}`)
 

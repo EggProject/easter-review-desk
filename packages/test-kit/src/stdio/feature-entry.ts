@@ -1,3 +1,4 @@
+import { config } from "../config.ts"
 import { startStdio } from "../../../../apps/mcp/src/stdio/entry.ts"
 import type { FeatureRegistration } from "../../../../apps/mcp/src/stdio/entry.ts"
 
@@ -7,7 +8,7 @@ function hasRegistration(module: unknown): module is { register: FeatureRegistra
 
 const { STDIO_FEATURE_MODULE, STDIO_PROJECT_ADDRESS, STDIO_FIXTURE_ADDRESS } = process.env
 const fixture = URL.parse(STDIO_FIXTURE_ADDRESS ?? "")
-if (!STDIO_FEATURE_MODULE || !STDIO_PROJECT_ADDRESS || fixture?.protocol !== "http:" || fixture.hostname !== "127.0.0.1") {
+if (!STDIO_FEATURE_MODULE || !STDIO_PROJECT_ADDRESS || fixture?.protocol !== `${config.fixtures.scheme}:` || fixture.hostname !== config.fixtures.host) {
   throw new Error("Expected a feature module, a project address and a loopback HTTP fixture")
 }
 

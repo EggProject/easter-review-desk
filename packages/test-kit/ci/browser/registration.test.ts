@@ -24,11 +24,59 @@ const root = fileURLToPath(new URL("../../../../", import.meta.url))
 const kit = fileURLToPath(new URL("../../", import.meta.url))
 const rootPrefix = "$TURBO_ROOT$/"
 
+// These entry points reach storage, stdio, web settings and the installed extension.
+// Comparing generated UI sources alone (live-page-marks) does not run the web app.
+const applications = [
+  { app: "server", sources: ["storage/store.ts"] },
+  { app: "mcp", sources: ["config/server.ts"] },
+  { app: "web", sources: ["lib/review-logic.ts", "lib/mark-colors.ts"] },
+  { app: "extension", sources: ["config/server-address.ts"] },
+]
+
+const suiteConfigs = new Set([
+  "app-routes", "app-shell", "arrival-notification", "assembled-mcp",
+  "batch-editor", "batch-marking", "batch-results", "batch-storage",
+  "chrome-driver", "ci-browser-smoke", "command-palette", "decision-history",
+  "decision-panel", "extension-capture", "frame-messages", "html-anchor",
+  "html-capture-errors", "html-mark-capture", "html-serving", "html-variants",
+  "html-viewer", "image-crops", "image-marks", "image-pair",
+  "image-variants", "inbox", "intake-observation", "lifecycle-observation",
+  "live-page-marks", "live-page-submit", "live-state", "mark-storage",
+  "media-http", "prototype-parity", "query-observation", "review-changes",
+  "review-frame", "review-send", "server-restart", "session-announcement",
+  "sse-reconnect", "submission-tools", "submissions", "text-diff",
+  "video-marks",
+])
+
+function discoverConfiguration(suite: string): string[] {
+  const files = importedInputs(suite)
+  return [
+    "config/shared.json",
+    "src/config.ts",
+    ...(suiteConfigs.has(suite) ? [`config/${suite}.json`] : []),
+    ...applications.flatMap(({ app, sources }) => {
+      const base = `${rootPrefix}apps/${app}/`
+      if (!sources.some((file) => files.includes(`${base}src/${file}`))) return []
+      const decoder = app === "extension" ? "src/config/settings.ts" : "src/config.ts"
+      return [`${base}config.json`, base + decoder]
+    }),
+  ]
+}
+
+const configurations = new Map(browserSuites().map((suite) => [suite, discoverConfiguration(suite)]))
+
+function configurationInputs(suite: string): string[] {
+  const inputs = configurations.get(suite)
+  if (!inputs) throw new Error(`Unknown suite ${suite}`)
+  return inputs
+}
+
 function sharedInputs(suite: string): string[] {
   return [
     `browser/${suite}/**`,
     `goldens/${suite}/**`,
     "playwright.config.ts",
+    ...configurationInputs(suite),
     "$TURBO_ROOT$/scripts/browser/**",
     "$TURBO_ROOT$/_github/workflows/ci.yml",
   ]
@@ -100,6 +148,7 @@ function inputsFor(definition: unknown): readonly string[] {
 function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: string): void {
   const expected = new Set(importedInputs(suite, snapshotText))
   const shared = sharedInputs(suite)
+  for (const input of configurationInputs(suite)) expected.add(input)
   const missing = [...expected].filter((file) => !inputs.some((input) => matchesGlob(file, input)))
   const extra = inputs.filter((input) => !shared.includes(input)).flatMap((input) => {
     if (/[*?\[]/.test(input)) return [input]
@@ -122,6 +171,29 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
   expect(registrations).toHaveLength(49)
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
+  }
+}))
+
+it.effect("selects every browser task for either shared configuration path alone", () => Effect.sync(() => {
+  const ids = browserSuites().map((suite) => `@easter-review-desk-mcp/test-kit#browser:${suite}`)
+  for (const path of ["packages/test-kit/config/shared.json", "packages/test-kit/src/config.ts"]) {
+    expect(affected(ids, [path], true).map(({ taskId }) => taskId), path).toEqual(ids)
+  }
+}))
+
+it.effect("selects only the consumers of each application and suite configuration", () => Effect.sync(() => {
+  const consumers = new Map<string, string[]>()
+  const ids = browserSuites().map((suite) => {
+    const id = `@easter-review-desk-mcp/test-kit#browser:${suite}`
+    for (const input of configurationInputs(suite)) {
+      const path = input.startsWith(rootPrefix) ? input.slice(rootPrefix.length) : `packages/test-kit/${input}`
+      consumers.set(path, [...(consumers.get(path) ?? []), id])
+    }
+    return id
+  })
+  consumers.set("packages/test-kit/config/extension-install.json", [])
+  for (const [path, expected] of consumers) {
+    expect(affected(ids, [path], true).map(({ taskId }) => taskId), path).toEqual(expected)
   }
 }))
 
@@ -171,6 +243,11 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
     .find(([suite]) => suite === "app-shell")
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
+  const webConfig = "$TURBO_ROOT$/apps/web/config.json"
+  expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== webConfig)) }).toThrow(webConfig)
+  for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/apps/mcp/src/config.ts"]) {
+    expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
+  }
   const manifestPath = "$TURBO_ROOT$/apps/web/components.json"
   expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== manifestPath)) }).toThrow(manifestPath)
   expect(() => {

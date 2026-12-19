@@ -836,38 +836,123 @@ test("steps one frame back and forward on comma and period in Media Player while
   expect((await videoState(page)).paused).toBe(true)
 })
 
+async function observeSteps(page: Page) {
+  return page.evaluateHandle(() => {
+    const video = document.querySelector("video")
+    if (!video) throw new Error("missing recording")
+    const events: Array<Record<string, string | number | boolean>> = []
+    let mediaTime = video.currentTime
+    let seeked = false
+    const keys: KeyboardEvent[] = []
+    const listeners = new AbortController()
+    const options = { signal: listeners.signal }
+    const snapshot = () => ({
+      currentTime: video.currentTime,
+      seeking: video.seeking,
+      paused: video.paused,
+      played: video.played.length,
+    })
+    for (const type of ["seeking", "seeked", "play", "playing"]) {
+      video.addEventListener(type, () => {
+        if (type === "seeked") seeked = true
+        events.push({ type, ...snapshot() })
+      }, options)
+    }
+    document.addEventListener("keydown", (event) => {
+      keys.push(event)
+      events.push({
+        type: "keydown",
+        key: event.key,
+        ...snapshot(),
+        get defaultPrevented() { return event.defaultPrevented },
+      })
+    }, { ...options, capture: true })
+    const record: VideoFrameRequestCallback = (_, frame) => {
+      mediaTime = frame.mediaTime
+      const { presentedFrames } = frame
+      events.push({ type: "frame", ...snapshot(), mediaTime, presentedFrames })
+      handle = video.requestVideoFrameCallback(record)
+    }
+    let handle = video.requestVideoFrameCallback(record)
+    return {
+      events, keys, snapshot,
+      begin() {
+        seeked = false
+        return mediaTime
+      },
+      presented(previous: number) {
+        return seeked && !video.seeking && mediaTime !== previous ? mediaTime : undefined
+      },
+      stop() {
+        listeners.abort()
+        video.cancelVideoFrameCallback(handle)
+      },
+    }
+  })
+}
+
 for (const { key, direction } of [
   { key: ",", direction: -1 },
   { key: ".", direction: 1 },
 ]) {
-  test(`presents four frames for four ${key} presses on a recording that has never played`, async ({
+  test(`steps through individual and queued ${key} presses on a recording that has never played`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await openVideo(page)
-    const frames = await trackPresentedFrames(page)
-    const before = await frames.latest()
-    await timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" }).click()
-    await waitForSeek(page, 3)
-    const start = await frames.waitForNext(before)
-    expect(start.mediaTime).toBeCloseTo(3, 2)
-    await page.locator('[data-slot="media-player-play"]').focus()
-    await page.evaluate((pressedKey) => {
-      const target = document.activeElement
-      if (target === null) throw new Error("missing focused control")
-      for (let index = 0; index < 4; index += 1) {
-        target.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: pressedKey,
-            bubbles: true,
-            cancelable: true,
-          })
-        )
+    const observer = await observeSteps(page)
+    const nextFrame = async (action: () => Promise<void>) => {
+      const previous = await observer.evaluate((state) => state.begin())
+      await action()
+      await expect.poll(() =>
+        observer.evaluate((state, before) => state.presented(before) !== undefined, previous)
+      ).toBe(true)
+      const time = await observer.evaluate((state, before) => state.presented(before), previous)
+      if (time === undefined) throw new Error("missing presented frame")
+      return time
+    }
+    try {
+      const mark = timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" })
+      const mediaTime = await nextFrame(() => mark.click())
+      expect(mediaTime).toBeCloseTo(3, 2)
+      const play = page.locator('[data-slot="media-player-play"]')
+      await play.focus()
+      await expect(play).toBeFocused()
+      let last = mediaTime
+      for (let step = 1; step <= 4; step++) {
+        last = await nextFrame(() => page.keyboard.press(key))
+        expect(await observer.evaluate(({ keys }) => keys.map((event) => event.defaultPrevented)))
+          .toEqual(Array<boolean>(step).fill(true))
+        expect(last).toBeCloseTo(mediaTime + (step * direction) / 24, 2)
       }
-    }, key)
-    await expect
-      .poll(async () => (await frames.latest()).mediaTime)
-      .toBeCloseTo(start.mediaTime + (4 * direction) / 24, 2)
-    expect((await videoState(page)).paused).toBe(true)
+      // Deliver four presses in one task so no seek can finish between presses.
+      const previous = await observer.evaluate((state) => state.begin())
+      await play.evaluate((button, pressedKey) => {
+        for (let index = 0; index < 4; index++) {
+          button.dispatchEvent(new KeyboardEvent("keydown", {
+            key: pressedKey, bubbles: true, cancelable: true,
+          }))
+        }
+      }, key)
+      await expect.poll(() =>
+        observer.evaluate((state, before) => state.presented(before) ?? -1, previous)
+      ).toBeCloseTo(last + (4 * direction) / 24, 2)
+      expect(await observer.evaluate(({ keys }) => keys.map((event) => event.defaultPrevented)))
+        .toEqual(Array<boolean>(8).fill(true))
+      expect(await observer.evaluate(({ snapshot }) => snapshot())).toMatchObject({
+        paused: true, played: 0, seeking: false,
+      })
+    } catch (error) {
+      const body = await observer.evaluate(({ events }) => JSON.stringify(events, null, 2))
+      console.error(body)
+      await testInfo.attach("frame-events.json", {
+        body,
+        contentType: "application/json",
+      })
+      throw error
+    } finally {
+      await observer.evaluate((state) => { state.stop() })
+      await observer.dispose()
+    }
   })
 }
 

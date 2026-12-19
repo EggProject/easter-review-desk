@@ -93,6 +93,53 @@ reviewer to check. Chromium reported `Failed to capture tab: image readback fail
 and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. CI runs the cart
 tests when the suite is selected, and the local run also checks the headed MV3 capture.
 
+### Configuration ownership
+
+Keep each setting in one file under `config/`. Shared harness values belong in
+`shared.json`. A suite owns `config/<suite>.json`. Its entry point imports
+`browser/<suite>/config.ts`, which imports `../../config/<suite>.json` and decodes
+unknown input with Effect Schema. Require every field, reject excess keys at every
+level and check types and bounds. Empty objects reserve paths until migration.
+Pass typed values into reusable helpers so importing another suite's helpers
+does not load its settings. Register any unavoidable cross-suite decoder and
+JSON reads in Turbo and the browser registration tests before sharing them.
+
+T2 owns `config/extension-install.json` and the checker under
+`src/browser/extension-install/`. It also coordinates installation fixture
+settings with T6. Installation runs separately from Playwright. T3 through T12
+own their allocated suites. Keep product settings in the owning application.
+
+### Shared command settings
+
+Edit `packages/test-kit/config/shared.json`. The package decodes all sections through
+`src/config.ts` at startup. All fields are required. Unknown fields fail validation.
+Positive integers below are limited to 2,147,483,647.
+
+- `playwright` uses `testDir` (`./browser`, a ./ relative directory),
+  `outputDirectoryName` (`review-desk-browser`, one child of the system temporary directory)
+  and `snapshotPathTemplate` (`goldens/{testFileDir}/{arg}{ext}`, a relative folder
+  followed by those tokens). Use letters, digits, underscores, hyphens and internal dots
+  for directory names. Keep the suite directory aligned with the root browser command.
+  `workers` is a positive integer (1). CI requires `retries` of 0 for one attempt.
+  `reporter` defaults to `list` and also accepts `line` or `dot`. CLI overrides still apply.
+- `browser.viewport.width` and `height` are positive integer CSS pixels (1440 by 900).
+  `deviceScaleFactor` is a finite positive ratio (2). Playwright test overrides and
+  the extension launcher's explicit scale take precedence. See the Chromium exception below.
+- `fixtures.scheme` must be `http`. Set `host` to a numeric IPv4 loopback address
+  (`127.0.0.1` in 127/8). Both form the probe address and constrain the stdio fixture.
+  The static server uses `port` (0 assigns a free port, otherwise 1 through 65535).
+  The stdio fixture supplies its own port. `keepAliveIntervalMs` is the positive integer
+  interval in milliseconds (60000) that keeps both service fixtures alive until stopped.
+- `stdio.childTimeoutMs` (5000) and `probeTimeoutMs` (4000) are independent positive
+  integer deadlines in milliseconds. `killSignal` for the wire child is `SIGKILL` or
+  `SIGTERM`, initially `SIGKILL`. The probe uses `npm_execpath` when its basename is
+  `bun`, otherwise `runner` (`bun` on PATH or a normalized absolute Unix path ending in /bun).
+  `bundle.entry` must be `[dir]/[name].[ext]` for the checked Bun output layout.
+  `bundle.splitting` is boolean (true). `bundle.throw` must be false to collect build logs.
+- `harness` requires the Vitest arguments `isolation` (`--isolate`), `serial`
+  (`--no-file-parallelism`), `reporter` (`--reporter=json`) and `outputFile`
+  (`--outputFile`). Each isolated run supplies its own temporary report path.
+
 ## Rules
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
@@ -104,7 +151,8 @@ tests when the suite is selected, and the local run also checks the headed MV3 c
   (`<package>/test/<feature>/serve.ts`) with `startService` from
   `src/browser/service.ts`, and such an entry prints one JSON line and runs until the suite
   stops it.
-- `playwright.config.ts` sets a device scale factor of 2. The `browser/html-viewer` suite runs at
+- `playwright.config.ts` sets a device scale factor of 2. Suite owners T6, T7 and T10
+  retain explicit scale overrides of 1. The `browser/html-viewer` suite runs at
   1 instead (`test.use({ deviceScaleFactor: 1 })`): at an emulated 2, Chromium 159 halves the
   viewport of an out-of-process frame (crbug.com/590505184, microsoft/playwright#44446), and the
   page fills only the top left quarter of the frame. The suite returns to the default once

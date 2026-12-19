@@ -54,17 +54,14 @@ async function probe(page: Page, url: string, profile: string, origin: string) {
       if (event.source === window && typeof data === "object" && data !== null &&
         "reviewDesk" in data && data.reviewDesk !== "capture") {
         answers.push(data)
-        first.resolve(undefined)
+        if ("id" in data && data.id === id && (data.reviewDesk === "captured" || data.reviewDesk === "refused")) {
+          first.resolve(undefined)
+        }
       }
     }
     window.addEventListener("message", receive)
     window.postMessage({ reviewDesk: "capture", id }, window.origin === "null" ? "*" : window.origin)
-    const timeout = setTimeout(() => { first.reject(new Error("Missing capture reply")) }, 10000)
-    try {
-      await first.promise
-    } finally {
-      clearTimeout(timeout)
-    }
+    await first.promise
     return { answers, stop: () => { window.removeEventListener("message", receive) } }
   }, id)
   const bytes = await pending.evaluate(async ({ answers }) => {

@@ -23,7 +23,7 @@ export async function launch(profile: string) {
   })
 }
 
-export async function install(page: Page, profile: string) {
+export async function install(page: Page, profile: string, signal: AbortSignal) {
   const build = await readBuild(product)
   page.setDefaultTimeout(12000)
   await page.goto("chrome://extensions/")
@@ -31,7 +31,7 @@ export async function install(page: Page, profile: string) {
   await expect(mode).toHaveAttribute("aria-checked", "false")
   await mode.click()
   await page.getByRole("button", { name: "Load unpacked" }).click()
-  chooseLinuxFolder(product)
+  await chooseLinuxFolder(product, signal)
   const card = page.locator("extensions-item").filter({ hasText: build.name })
   await card.locator("#detailsButton").click()
   await page.waitForURL(/^chrome:\/\/extensions\/\?id=[a-p]{32}$/)
@@ -86,10 +86,10 @@ export async function review(page: Page, url: string, id: string, reviewId: stri
   return tab
 }
 
-export async function submissions(page: Page, tab: Page, url: string, id: string) {
+export async function submissions(page: Page, tab: Page, url: string, id: string, signal: AbortSignal) {
   await tab.bringToFront()
   const width = await tab.evaluate(() => innerWidth)
-  desktopClick("Review Desk")
+  await desktopClick("Review Desk", signal)
   await expect.poll(() => tab.evaluate(() => innerWidth)).toBeLessThan(width)
   const session = await tab.context().newCDPSession(tab)
   const panel = "chrome-extension://" + id + "/sidepanel.html"
@@ -97,15 +97,15 @@ export async function submissions(page: Page, tab: Page, url: string, id: string
   await session.detach()
   console.log("Pinned toolbar action opened docked panel", panel)
   const notes = ["Legyen hangsúlyosabb a végösszeg.", "Jelenjen meg a fizetési mód."]
-  desktopClick("Jelölés rajzolása")
+  await desktopClick("Jelölés rajzolása", signal)
   for (const [index, note] of notes.entries()) {
     await tab.locator(index === 0 ? "h2" : "button").click()
-    desktopClick("Megjegyzés")
+    await desktopClick("Megjegyzés", signal)
     execFileSync("xdotool", ["type", note])
-    desktopClick("Beküldés")
+    await desktopClick("Beküldés", signal)
     await expect.poll(async () => (await readServiceSnapshot(url)).submissions.map(s => s.marks[0]?.note)).toContain(note)
   }
-  desktopClick("Close side panel")
+  await desktopClick("Close side panel", signal)
   const { submissions } = await readServiceSnapshot(url)
   expect(submissions).toHaveLength(2)
   const assigned = submissions.find(s => s.marks[0]?.note === notes[1])

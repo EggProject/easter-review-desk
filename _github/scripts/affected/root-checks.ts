@@ -1,17 +1,15 @@
-export const rootCheckIds = [
-  "root-typecheck",
-  "root-lint",
-  "quality",
-  "ci-affected",
-  "prototype",
-] as const
+import { checks, ci, planner } from "../config.ts"
+
+const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, prototype } = ci.root
+export const qualityPath = `${scripts}/${qualityDir}`
+export const rootCheckIds = Object.freeze([
+  checks.typecheck, checks.lint, checks.quality, checks.affected, checks.prototype,
+])
 
 export type RootCheckId = (typeof rootCheckIds)[number]
 
-const knownCheckIds: readonly string[] = rootCheckIds
-
 export function isRootCheckId(value: string): value is RootCheckId {
-  return knownCheckIds.includes(value)
+  return rootCheckIds.includes(value)
 }
 
 function under(path: string, folder: string): boolean {
@@ -26,21 +24,21 @@ export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
   const selected = new Set<RootCheckId>()
 
   for (const file of changedFiles) {
-    if (under(file, "scripts")) {
-      selected.add("root-typecheck")
-      selected.add("root-lint")
+    if (under(file, scripts)) {
+      selected.add(checks.typecheck)
+      selected.add(checks.lint)
     }
     // The root manifest holds the entry points the quality probe exercises, and a
     // task input change of it selects no package task at all.
-    if (under(file, "scripts/quality") || isFile(file, ["package.json", "tsconfig.base.json", "eslint.config.mjs"])) {
-      selected.add("quality")
+    if (under(file, qualityPath) || isFile(file, [planner.manifest, ...qualityFiles])) {
+      selected.add(checks.quality)
     }
     // The selection tests read the real task graph, so a graph change must rerun them.
-    if (under(file, "_github/workflows") || under(file, "_github/scripts") || isFile(file, ["turbo.json", "scripts/warnings/vite.mts"])) {
-      selected.add("ci-affected")
+    if (ciDirs.some((dir) => under(file, dir)) || isFile(file, [planner.graph, `${scripts}/${warningPolicy}`])) {
+      selected.add(checks.affected)
     }
-    if (under(file, "docs/prototype")) {
-      selected.add("prototype")
+    if (under(file, prototype)) {
+      selected.add(checks.prototype)
     }
   }
 

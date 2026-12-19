@@ -1,3 +1,4 @@
+import { config } from "../config.ts"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
@@ -14,7 +15,7 @@ interface Launch {
 type Request = (method: string, params: JSONRPCRequest["params"]) => Promise<JSONRPCResponse>
 
 export async function runWireProcess({ command, args, cwd, env }: Launch, test: (request: Request) => Promise<void>) {
-  const child = spawn(command, args, { cwd, env, stdio: "pipe", timeout: 5000, killSignal: "SIGKILL" })
+  const child = spawn(command, args, { cwd, env, stdio: "pipe", timeout: config.stdio.childTimeoutMs, killSignal: config.stdio.killSignal })
   let stdout = ""
   let stderr = ""
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk })

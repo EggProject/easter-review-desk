@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -19,7 +20,8 @@ it.effect("keeps service results isolated in either file order", () => Effect.ge
   const run = (files: string[], label: string, seed?: number) => {
     const orderFile = join(folder, `${label}.order`)
     const reportFile = join(folder, `${label}.json`)
-    const args = [entry, "run", "--isolate", "--no-file-parallelism", "--reporter=json", `--outputFile=${reportFile}`, ...files]
+    const { isolation, serial, reporter, outputFile } = config.harness
+    const args = [entry, "run", isolation, serial, reporter, `${outputFile}=${reportFile}`, ...files]
     if (seed !== undefined) args.push("--sequence.shuffle.files", `--sequence.seed=${String(seed)}`)
     const child = spawnSync(process.execPath, args, {
       cwd: packageDir,

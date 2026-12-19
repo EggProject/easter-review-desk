@@ -22,10 +22,9 @@ export const isolated = "https://" + host + ":" + htmlPort
 async function acknowledge(folder: string, receipt: object) {
   const file = join(folder, "restarted")
   const check = () => statSync(file, { throwIfNoEntry: false })
-  const watcher = watch(folder)
+  const watcher = watch(folder, { persistent: false })
   const start = Date.now()
   const ack = Promise.withResolvers<undefined>()
-  const timeout = setTimeout(() => { ack.reject(new Error("Restart acknowledgement expired")) }, handoff)
   try {
     watcher.once("error", ack.reject)
     watcher.on("change", () => {
@@ -42,7 +41,6 @@ async function acknowledge(folder: string, receipt: object) {
     console.log("Restart the service and create .r88-run/<RD_RUN>/restarted", receipt)
     await ack.promise
   } finally {
-    clearTimeout(timeout)
     watcher.close()
   }
 }

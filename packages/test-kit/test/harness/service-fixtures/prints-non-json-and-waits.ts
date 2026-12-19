@@ -1,3 +1,4 @@
+import { config } from "../../../src/config.ts"
 import { writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -7,4 +8,4 @@ writeFileSync(join(tmpdir(), "review-desk-service-non-json.pid"), String(process
 console.log(`not JSON ${String(process.pid)}`)
 
 // the timer keeps the process alive until the launcher ends it
-setInterval(() => {}, 60_000)
+setInterval(() => {}, config.fixtures.keepAliveIntervalMs)

@@ -34,7 +34,7 @@ async function upload(folder: string, url: string) {
   return reviewId
 }
 
-if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", () =>
+if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", ({ signal }) =>
   Effect.scoped(Effect.gen(function* () {
     const browser = yield* Effect.promise(() => import("../../browser/product-docs/walkthrough.ts"))
     const { openEvents } = yield* Effect.promise(() => import("../../browser/live-page-submit/event-log.ts"))
@@ -44,7 +44,7 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", () =>
       chrome => Effect.promise(() => chrome.close()))
     const page = context.pages()[0]
     if (!page) throw new Error("Missing browser page")
-    const id = yield* Effect.promise(() => browser.install(page, profile))
+    const id = yield* Effect.promise(() => browser.install(page, profile, signal))
     const args = ["--data-dir", folder]
     const server = yield* Effect.acquireRelease(Effect.promise(() => startService("apps/server/src/main.ts", args)),
       service => Effect.promise(() => service.stop()))
@@ -97,7 +97,7 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", () =>
       expect(image.ok()).toBe(true)
       expect(sha(await readFile(mark.picture.src))).toBe(sha(await image.body()))
       console.log("tasks/get", taskId, JSON.stringify(saved))
-      await browser.submissions(page, tab, url, id)
+      await browser.submissions(page, tab, url, id, signal)
       console.log("/api/events", log.events.map(event => event.kind))
     }))
   })), 180000)

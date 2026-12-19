@@ -1,0 +1,40 @@
+{
+  "playwright": {
+    "testDir": "./browser",
+    "outputDirectoryName": "review-desk-browser",
+    "snapshotPathTemplate": "goldens/{testFileDir}/{arg}{ext}",
+    "retries": 0,
+    "workers": 1,
+    "reporter": "list"
+  },
+  "browser": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "deviceScaleFactor": 2
+  },
+  "fixtures": {
+    "scheme": "http",
+    "host": "127.0.0.1",
+    "port": 0,
+    "keepAliveIntervalMs": 60000
+  },
+  "stdio": {
+    "childTimeoutMs": 5000,
+    "killSignal": "SIGKILL",
+    "probeTimeoutMs": 4000,
+    "runner": "bun",
+    "bundle": {
+      "entry": "[dir]/[name].[ext]",
+      "splitting": true,
+      "throw": false
+    }
+  },
+  "harness": {
+    "isolation": "--isolate",
+    "serial": "--no-file-parallelism",
+    "reporter": "--reporter=json",
+    "outputFile": "--outputFile"
+  }
+}

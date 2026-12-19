@@ -1,3 +1,4 @@
+import { checks, ci, planner, telemetry } from "../../../../_github/scripts/config.ts"
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
@@ -107,14 +108,17 @@ const toolchainTasks = tasks(
   ...packages.flatMap((name) => [`${name}#lint`, `${name}#typecheck`]),
 )
 
-const config = readFileSync(join(workspaceRoot, "turbo.json"), "utf8")
+const config = readFileSync(join(workspaceRoot, planner.graph), "utf8")
 const kit = `${testKit}#test`
 const build = `${contract}#build`
 const base = "a".repeat(40)
 const head = "b".repeat(40)
 const spawn = vi.hoisted(() => vi.fn())
 vi.mock("node:child_process", () => ({ spawnSync: spawn }))
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 function node(taskId: string, dependencies: string[] = [], inputs: Record<string, string> = {}) {
   return { taskId, dependencies, inputs, command: "run", directory: "pkg", resolvedTaskDefinition: { cache: true, inputs: [] } }
@@ -141,20 +145,23 @@ function setup({ paths, before, after = [], previousConfig = config, shallow, mi
         case "diff":
           expect(args).toContain(`${base}...${head}`)
           return result(paths.join("\0"))
-        case "clone": return result("")
+        case "clone":
+          expect(args.slice(1)).toEqual([...planner.cloneFlags, "--", workspaceRoot, options.cwd])
+          return result("")
         case "checkout":
-          expect(args).toContain(base)
-          writeFileSync(join(options.cwd, "turbo.json"), previousConfig)
+          expect(args).toEqual(["checkout", "--detach", base])
+          writeFileSync(join(options.cwd, planner.graph), previousConfig)
           return result("")
         default: throw new Error("unexpected Git command")
       }
     }
     expect(args).toContain("--dry=json")
+    expect(options).toMatchObject({ maxBuffer: planner.maxBufferBytes, env: telemetry })
     if (!before) {
-      expect(args).toContain("--affected")
-      expect(options.env).toMatchObject({ TURBO_SCM_BASE: base, TURBO_SCM_HEAD: head })
+      expect(args).toContain(planner.affectedFlag)
+      expect(options.env).toMatchObject({ [planner.baseVariable]: base, [planner.headVariable]: head })
     } else {
-      expect(args).not.toContain("--affected")
+      expect(args).not.toContain(planner.affectedFlag)
     }
     return result(JSON.stringify({ tasks: options.cwd === workspaceRoot ? after : before, globalCacheInputs: {} }))
   })
@@ -165,7 +172,7 @@ function select(plan = false, status = 0) {
   const errors: string[] = []
   vi.spyOn(console, "log").mockImplementation((line: string) => { output.push(line) })
   vi.spyOn(console, "error").mockImplementation((line: string) => { errors.push(line) })
-  expect(main(plan ? ["--plan", base, head] : [base, head]), errors.join("\n")).toBe(status)
+  expect(main(plan ? [planner.planFlag, base, head] : [base, head]), errors.join("\n")).toBe(status)
   return { output, errors }
 }
 
@@ -173,15 +180,15 @@ const cases = [
   { path: "apps/mcp/src/index.ts", ids: mcpTasks },
   { path: "packages/contract/src/index.ts", ids: contractTasks },
   { path: "packages/test-kit/src/index.ts", ids: testKitTasks },
-  { path: "docs/prototype/src/assets/samples/skeleton-load.mp4", ids: sampleInputTasks, checks: ["prototype"] },
+  { path: `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, ids: sampleInputTasks, checks: [checks.prototype] },
   { path: "release-please-config.json", ids: tasks(build, kit) },
   { path: "docs/plan/page.md", ids: [], install: false },
-  { path: "tsconfig.base.json", ids: toolchainTasks, checks: ["quality"] },
-  { path: "_github/workflows/ci.yml", ids: [], checks: ["ci-affected"] },
+  { path: "tsconfig.base.json", ids: toolchainTasks, checks: [checks.quality] },
+  { path: "_github/workflows/ci.yml", ids: [], checks: [checks.affected] },
   { path: "docs/evidence/issue-1/shot.png", ids: [], install: false },
-  { path: "scripts/browser/index.ts", ids: [], checks: ["root-typecheck", "root-lint"] },
-  { path: "scripts/quality/run.ts", ids: [], checks: ["root-typecheck", "root-lint", "quality"] },
-  { path: "package.json", ids: [], checks: ["quality"] },
+  { path: `${ci.root.scripts}/browser/index.ts`, ids: [], checks: [checks.typecheck, checks.lint] },
+  { path: `${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, ids: [], checks: [checks.typecheck, checks.lint, checks.quality] },
+  { path: planner.manifest, ids: [], checks: [checks.quality] },
   { path: "packages/contract/src/index.ts", second: "packages/mark-engine/src/index.ts", ids: contractTasks },
 ]
 
@@ -198,7 +205,7 @@ it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-
     const paths = [`_github/scripts/commits/${file}.ts`]
     const selected = affected([kit], paths, true)
     setup({ paths, after: selected.map(({ taskId }) => node(taskId, [build])).concat(node(build)) })
-    expect(select().output).toEqual([`task ${build}`, `task ${kit}`, "check ci-affected"])
+    expect(select().output).toEqual([`task ${build}`, `task ${kit}`, `check ${checks.affected}`])
   }))
 
 const lint = node(`${web}#lint`)
@@ -236,8 +243,8 @@ it.effect.each(edits)("compares resolved graphs for $label", (edit) =>
         tasks: Object.fromEntries((root === workspaceRoot ? edit.after : edit.before).map(({ taskId }) => [taskId, {}] as const)),
       }))
     }
-    setup({ ...edit, paths: ["turbo.json", ...edit.paths ?? []] })
-    expect(select().output).toEqual([...tasks(...edit.ids).map((id) => `task ${id}`), "check ci-affected"])
+    setup({ ...edit, paths: [planner.graph, ...edit.paths ?? []] })
+    expect(select().output).toEqual([...tasks(...edit.ids).map((id) => `task ${id}`), `check ${checks.affected}`])
   }))
 
 it.effect("keeps browser file selection narrow and follows changed prerequisite definitions", () =>
@@ -245,8 +252,8 @@ it.effect("keeps browser file selection narrow and follows changed prerequisite 
     const names = [`${testKit}#browser:image-pair`, `${testKit}#browser:app-shell`] as const
     const suites = names.map((id) => node(id, [build]))
     const before = [source, ...suites]
-    const paths = ["turbo.json", "apps/web/other.ts"]
-    const previousConfig = JSON.stringify({ ...JSON.parse(config) as object, tasks: Object.fromEntries(names.map((name) => [name, {}])) })
+    const paths = [planner.graph, "apps/web/other.ts"]
+    const previousConfig = JSON.stringify({ ...importedConfig.turboConfig(workspaceRoot), tasks: Object.fromEntries(names.map((name) => [name, {}])) })
     setup({ paths, before, previousConfig, after: [node(build, [], { other: "2" }), ...suites] })
     expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual([])
     setup({ paths, before, previousConfig, after: [changed, ...suites] })
@@ -267,8 +274,19 @@ it.effect.each([
   { after: [{}], reason: "task list" },
 ])("rejects $reason before emitting tasks", (scenario) =>
   Effect.sync(() => {
-    setup({ ...scenario, paths: ["turbo.json"], before: graph })
+    setup({ ...scenario, paths: [planner.graph], before: graph })
     const result = select(false, 2)
     expect(result.output).toEqual([])
     expect(result.errors.join(" ")).toContain(scenario.reason)
+  }))
+
+it.effect.each(["custom-turbo", "", undefined])("resolves the Turbo override %# and requests direct tasks", (override) =>
+  Effect.sync(() => {
+    vi.stubEnv(planner.turboOverride, override)
+    vi.stubEnv(planner.baseVariable, "stale")
+    vi.stubEnv(planner.headVariable, "stale")
+    setup({ paths: ["file"] })
+    affectedTasks(workspaceRoot, base, head, ["build"], true)
+    expect(spawn).toHaveBeenLastCalledWith(override || join(workspaceRoot, planner.localTurbo),
+      ["run", "build", planner.affectedFlag, planner.onlyFlag, "--dry=json"], expect.anything())
   }))

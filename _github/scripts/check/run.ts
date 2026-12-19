@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 
-import { isRootCheckId, type RootCheckId } from "../affected/root-checks.ts"
+import { ci, checks } from "../config.ts"
+import { isRootCheckId, qualityPath, type RootCheckId } from "../affected/root-checks.ts"
 
 interface CheckStep {
   readonly command: string
@@ -11,24 +12,19 @@ interface CheckStep {
 
 const root = process.cwd()
 
+const settings = ci.root
 const steps: Record<RootCheckId, readonly CheckStep[]> = {
-  "root-typecheck": [{ command: "bunx", args: ["tsc", "-p", "scripts/quality/tsconfig.json"], cwd: root }],
-  "root-lint": [
-    {
-      command: "bunx",
-      args: ["eslint", "scripts", "--ignore-pattern", "scripts/quality/fixtures/"],
-      cwd: root,
-    },
-  ],
-  quality: [{ command: "bun", args: ["run", "test:quality"], cwd: root }],
-  "ci-affected": [{ command: "bun", args: ["run", "test:ci-affected"], cwd: join(root, "packages/test-kit") }],
-  prototype: [
-    { command: "npm", args: ["ci"], cwd: join(root, "docs/prototype") },
-    { command: "npm", args: ["run", "typecheck"], cwd: join(root, "docs/prototype") },
-    { command: "npm", args: ["run", "lint"], cwd: join(root, "docs/prototype") },
-    { command: "npm", args: ["test"], cwd: join(root, "docs/prototype") },
-    { command: "npm", args: ["run", "build"], cwd: join(root, "docs/prototype") },
-  ],
+  [checks.typecheck]: [{ command: ci.bunx, args: [...settings.compiler, `${qualityPath}/${settings.project}`], cwd: root }],
+  [checks.lint]: [{
+    command: ci.bunx,
+    args: [settings.linter, settings.scripts, settings.excludeFlag, `${qualityPath}/${settings.fixtures}/`],
+    cwd: root,
+  }],
+  [checks.quality]: [{ command: settings.bun, args: ["run", settings.qualityScript], cwd: root }],
+  [checks.affected]: [{ command: settings.bun, args: ["run", settings.affectedScript], cwd: join(root, settings.testKit) }],
+  [checks.prototype]: settings.prototypeSteps.map((args) => ({
+    command: settings.npm, args, cwd: join(root, settings.prototype),
+  })),
 }
 
 function main(argv: readonly string[]): number {
@@ -44,10 +40,9 @@ function main(argv: readonly string[]): number {
   }
 
   for (const check of argv) {
-    if (!isRootCheckId(check)) {
-      continue
-    }
-    for (const step of steps[check]) {
+    const commands = steps[check]
+    if (!commands) throw new Error(`Missing commands for ${check}`)
+    for (const step of commands) {
       console.log(`check ${check}: ${step.command} ${step.args.join(" ")}`)
       const result = spawnSync(step.command, step.args, { cwd: step.cwd, stdio: "inherit" })
       if (result.error !== undefined) {
