@@ -417,30 +417,53 @@ it.effect("rejects a branch change on the final PR read after publishing success
 it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
   "merges and publishes one discovered version PR for %s", scenario => withProcessFixture(root => {
     const fixture = localCiFixture(root, scenario)
-    const result = fixture.merge()
-    expect(result.status, result.stderr).toBe(0)
+    const { status, stderr, stdout } = fixture.merge()
+    expect(status, stderr).toBe(0)
+
     const calls = fixture.calls()
     expect(calls.match(/"pr","merge"/gu)).toHaveLength(2)
-    expect(calls).toContain('"pr","merge","18","--squash","--match-head-commit","' + "1".repeat(40) +
-      '","--repo","EggProject/easter-review-desk-mcp","--subject","chore(main): release 1.2.3"')
     expect(calls.match(/state=success/gu)).toHaveLength(1)
-    expect(calls.slice(calls.indexOf('["gh","pr","list"'))).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"checkout"/u)
-    expect(calls.match(/verified private release token file for [\w-]+/gu)?.map(line => line.split(" ").at(-1)))
-      .toEqual(["github-release", "release-pr", "github-release"])
+    const events = calls.split("\n")
+    const discovery = events.findIndex(event => event.startsWith('["gh","pr","list"'))
+    expect(discovery).toBeGreaterThan(0)
+    const ordinary = events.slice(0, discovery)
+    const version = events.slice(discovery)
+    const merges = (lines: string[]) => lines.filter(line => line.startsWith('["gh","pr","merge"'))
+    expect(merges(ordinary)).toEqual([JSON.stringify([
+      "gh", "pr", "merge", "17", "--squash", "--match-head-commit", fixture.head,
+      "--repo", "EggProject/easter-review-desk-mcp", "--subject", title, "--body", body,
+    ])])
+    expect(merges(version)).toEqual([JSON.stringify([
+      "gh", "pr", "merge", "18", "--squash", "--match-head-commit", "1".repeat(40),
+      "--repo", "EggProject/easter-review-desk-mcp", "--subject", "chore(main): release 1.2.3", "--body", "Pull request #18",
+    ])])
+    expect(version.join("\n")).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"bunx"|"checkout"/u)
+    const phases = (lines: string[]) => lines.filter(line => line.startsWith("verified private release token file for "))
+      .map(line => line.split(" ").at(-1))
+    expect(phases(ordinary)).toEqual(["github-release", "release-pr"])
+    expect(phases(version)).toEqual(["github-release"])
+
     const runs = fixture.runs()
     expect(runs).toHaveLength(2)
-    for (const run of runs) {
+    for (const [pr, landed] of [["17", fixture.merged], ["18", "f".repeat(40)]] as const) {
+      const run = runs.find(item => item.report.includes(`"pr": "${pr}"`))
+      if (!run) throw new Error(`Missing run for PR #${pr}`)
       expect(run.report).toContain(run.name)
       expect(run.report).toContain('"verdict": "success"')
-      expect(run.log).toContain("merged as")
-      expect(result.stdout).toContain(run.name)
+      expect(stdout).toContain(run.name)
+      expect(run.log).toContain(`PR #${pr} merged as ${landed}`)
+      if (pr === "17") {
+        expect(ordinary).toContain(JSON.stringify([
+          "gh", "api", "--method", "POST", `repos/EggProject/easter-review-desk-mcp/statuses/${fixture.head}`,
+          "-f", "state=success", "-f", "context=local-ci", "-f", `description=Local CI success (${run.name})`,
+        ]))
+      } else {
+        expect(run.report).toContain('"ci": false')
+        expect(run.report).toContain(`"controller": "${fixture.main}"`)
+        expect(run.report).toContain(`"main": "${fixture.merged}"`)
+        expect(run.log).toContain("Verified version PR 1.2.3")
+      }
     }
-    const version = runs.find(run => run.report.includes('"pr": "18"'))
-    expect(version?.report).toContain('"ci": false')
-    expect(version?.report).toContain('"controller": "' + fixture.main + '"')
-    expect(version?.report).toContain('"main": "' + fixture.merged + '"')
-    expect(version?.log).toContain("Verified version PR 1.2.3")
-    expect(version?.log).toContain("merged as " + "f".repeat(40))
     expect(fixture.locked()).toBe(false)
     expect(fixture.releaseWorkspaces()).toEqual([])
   }), 25_000)
@@ -484,3 +507,14 @@ it.effect("uses landed controller changes without running version CI", () => wit
   expect(version?.report).toContain('"controller": "' + fixture.merged + '"')
   expect(version?.report).toContain('"ci": false')
 }), 25_000)
+
+it.effect("runs package tests without a serial limit for the reviewed parallel workflow", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "workflow-parallel")
+  const result = fixture.merge()
+  expect(result.status, result.stderr).toBe(0)
+  expect(fixture.calls().split("\n")).toContain(
+    '["bunx","turbo","run","@scope/web#test","--only","--cache=local:w","--summarize"]',
+  )
+  expect(fixture.calls()).not.toContain("--concurrency=1")
+  expectSquash(fixture)
+}))

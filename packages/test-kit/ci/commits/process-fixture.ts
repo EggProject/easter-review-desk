@@ -37,18 +37,25 @@ function bun(): string {
 }
 
 let commandFolder: string | undefined
-function commands(): { readonly tools: string; readonly docker: string } {
+function commands(root: string, launcher: string): { readonly tools: string; readonly docker: string } {
   if (commandFolder === undefined) {
     const folder = mkdtempSync(join(realpathSync(tmpdir()), "review-desk-commands-"))
     try {
       mkdirSync(join(folder, "tools"))
       mkdirSync(join(folder, "docker"))
+      for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find", "probe", "docker"]) {
+        const path = join(folder, command === "docker" ? "docker" : "tools", command)
+        writeFileSync(path, `#!${bun()}\nconst command = ${JSON.stringify(command)}\n${launcher}`, { mode: 0o755 })
+      }
       commandFolder = folder
     } finally {
       if (commandFolder === undefined) rmSync(folder, { force: true, recursive: true })
     }
   }
-  return { tools: join(commandFolder, "tools"), docker: join(commandFolder, "docker") }
+  // PATH survives even the controller's minimal release environment.
+  const tools = join(root, "tools")
+  symlinkSync(join(commandFolder, "tools"), tools)
+  return { tools, docker: join(commandFolder, "docker") }
 }
 
 afterAll(() => {
@@ -72,7 +79,6 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   const merged = "e".repeat(40)
   const state = join(root, ".local/state/review-desk/local-ci")
   const calls = join(root, "calls")
-  const { tools, docker } = commands()
   const workflow = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url), "utf8")
   const credentials = {
     GH_TOKEN: "fake-merge-token",
@@ -108,16 +114,13 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
       head, target, main, comparison, pr: "17", runId: "run-previous", verdict: "success",
     }))
   }
-  const data = { root, tools, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
-    trustedRoot, cli, authCall, views }
-  writeFileSync(calls, "")
   const launcher = `
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cpSync, appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
-import { dirname, join, relative, sep } from "node:path"
+import { delimiter, dirname, join, relative, sep } from "node:path"
 let { root, tools, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
-  trustedRoot, cli, authCall, views } = ${JSON.stringify(data)}
+  trustedRoot, cli, authCall, views } = (await import(join(dirname(process.env.PATH.split(delimiter)[0]), "fixture.mjs"))).default
 const releaseToken = createHash("sha256").update(root).digest("hex")
 const args = process.argv.slice(2)
 const workflowPaths = [".github/workflows/ci.yml", "_github/workflows/ci.yml"]
@@ -131,7 +134,7 @@ const noInstall = scenario.startsWith("auto") || ["bootstrap", "override", "reta
   "title-target-changed", "title-head-changed", "foreign", "late-log", "no-install", "head-changed", "target-changed", "main-changed", "target-branch-changed",
   "status-failed", "evidence-failed", "merged-state", "merged-sha", "merge-race", "docker-unavailable",
   "github-release-failure"].includes(scenario) || scenario.startsWith("release-")
-const emptyGroups = ["test-kit", "omitted", "turbo-missing", "turbo-extra", "turbo-hit", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
+const emptyGroups = ["workflow-parallel", "test-kit", "omitted", "turbo-missing", "turbo-extra", "turbo-hit", "older", "hosted", "root-only", "commit-failed", "missing-tool", "interrupted"].includes(scenario)
 const out = (value) => process.stdout.write(typeof value === "string" ? value : JSON.stringify(value))
 const fail = (message) => { process.stderr.write(message); process.exit(1) }
 const log = (entry) => appendFileSync(calls, entry + "\\n")
@@ -386,6 +389,9 @@ if (command === "gh") {
       const contents = scenario === "workflow-crossed"
         ? workflow.replaceAll("_github/scripts/", ".github/scripts/") : workflow
       out(scenario === "workflow-command" ? contents.replace("bunx turbo run build", "bunx turbo run lint")
+        : scenario === "workflow-parallel" ? contents
+          .replace(/^        # One task kind at a time.*\\n.*\\n.*\\n/mu, "")
+          .replace("bunx turbo run test --affected --concurrency=1", "bunx turbo run test --affected")
         : scenario === "workflow-condition" ? contents.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''")
         : scenario === "workflow-browser" ? contents.replace("retain-on-failure", "off")
         : scenario === "workflow-byte"
@@ -530,6 +536,11 @@ if (command === "gh") {
   }
 }
 `
+  const { tools, docker } = commands(root, launcher)
+  const data = { root, tools, state, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+    trustedRoot, cli, authCall, views }
+  writeFileSync(join(root, "fixture.mjs"), `export default ${JSON.stringify(data)}`)
+  writeFileSync(calls, "")
   function evidence(file: string): string {
     return readFileSync(join(state, readdirSync(state).find((name) => name.startsWith("run-") && name !== "run-previous") ?? "", file), "utf8")
   }
@@ -551,13 +562,8 @@ if (command === "gh") {
     }
   }
   const invoke = (file: string, ...args: string[]) => {
-    const executable = bun()
-    for (const command of ["gh", "git", "uname", "bun", "bunx", "node", "mkdir", "find", "probe", "docker"]) {
-      writeFileSync(join(command === "docker" ? docker : tools, command),
-        `#!${executable}\nconst command = ${JSON.stringify(command)}\n${launcher}`, { mode: 0o755 })
-    }
     const entry = scenario === "lock-interruption" ? scripts : controller
-    return run(executable, [join(entry, file), ...args], root, {
+    return run(bun(), [join(entry, file), ...args], root, {
       ...process.env, ...credentials, GIT_CONFIG_COUNT: "1",
       PATH: scenario === "docker-unavailable" ? tools : [tools, docker].join(delimiter), HOME: root, TMPDIR: root,
       GH_CONFIG_DIR: ownerGh, DOCKER_CONFIG: ownerDocker,

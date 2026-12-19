@@ -19,7 +19,7 @@ const hostedContents = contents.replaceAll("_github/scripts/", ".github/scripts/
 const oid = "a".repeat(40)
 const entry = (path: string, mode = "100644 blob") => [mode + " " + oid, path].join("\t") + "\0"
 
-it.effect("matches the sole literal pin and six local script prefixes", () => Effect.sync(() => {
+it.effect("matches the current literal pin and six local script prefixes", () => Effect.sync(() => {
   expect(Buffer.from(contents)).toEqual(bytes)
   expect(createHash("sha256").update(bytes).digest("hex")).toBe("cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278")
   expect(contents.match(/_github\/scripts\//gu)).toHaveLength(6)
@@ -31,6 +31,15 @@ it.effect("matches the sole literal pin and six local script prefixes", () => Ef
     contents.replace("retain-on-failure", "off")]) {
     expect(() => verifyWorkflow(reviewedWorkflow, changed)).toThrow("differs")
   }
+}))
+
+it.effect("accepts the reviewed parallel workflow and rejects the command-only edit", () => Effect.sync(() => {
+  const commandOnly = contents.replace("bunx turbo run test --affected --concurrency=1", "bunx turbo run test --affected")
+  const parallel = commandOnly.replace(/^        # One task kind at a time.*\n.*\n.*\n/mu, "")
+  const digest = "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36"
+  expect(createHash("sha256").update(parallel).digest("hex")).toBe(digest)
+  expect(verifyWorkflow(reviewedWorkflow, parallel).sha256).toBe(digest)
+  expect(() => verifyWorkflow(reviewedWorkflow, commandOnly)).toThrow("differs from the reviewed workflow")
 }))
 
 it.effect("rejects hosted, missing, non-regular and malformed tree results", () => Effect.sync(() => {

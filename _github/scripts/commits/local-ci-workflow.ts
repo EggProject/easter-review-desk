@@ -17,8 +17,13 @@ export const reviewedWorkflow = {
   sha256: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278",
 } as const
 
+const parallelWorkflow = {
+  ...reviewedWorkflow,
+  sha256: "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36",
+} as const
+
 const forbiddenWorkflowPath = ".github/workflows/ci.yml"
-type ReviewedWorkflow = typeof reviewedWorkflow
+type ReviewedWorkflow = typeof reviewedWorkflow | typeof parallelWorkflow
 
 export async function discoverWorkflow(
   git: (step: string, ...args: string[]) => Promise<string>, head: string,
@@ -47,10 +52,10 @@ export function selectWorkflow(tree: string): ReviewedWorkflow {
 }
 
 export function verifyWorkflow(workflow: ReviewedWorkflow, contents: string): ReviewedWorkflow {
-  if (createHash("sha256").update(contents).digest("hex") !== workflow.sha256) {
-    throw new Error(`${workflow.path} differs from the reviewed workflow; review local CI parity before merging`)
-  }
-  return workflow
+  const sha256 = createHash("sha256").update(contents).digest("hex")
+  if (sha256 === reviewedWorkflow.sha256) return reviewedWorkflow
+  if (sha256 === parallelWorkflow.sha256) return parallelWorkflow
+  throw new Error(`${workflow.path} differs from the reviewed workflow; review local CI parity before merging`)
 }
 
 const nodeVersion = "26.13.1"
@@ -361,7 +366,8 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     for (const kind of turboGates) {
       const ids = tasks.filter((id) => taskKind(id) === kind)
       if (!ids.length) continue
-      const summary = await turbo(`gates ${kind}`, gatesJob, gates, ids, kind === "test")
+      const serial = kind === "test" && inputs.workflow.sha256 === reviewedWorkflow.sha256
+      const summary = await turbo(`gates ${kind}`, gatesJob, gates, ids, serial)
       summaries.set(kind, summary)
       if (kind === "build") publish(summary, gates, install)
     }

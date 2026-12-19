@@ -122,7 +122,11 @@ no merge authorization.
 
 The trusted controller inspects the exact fetched PR head in bare Git
 history. It requires `_github/workflows/ci.yml` as a tracked regular file
-with SHA-256 `cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278`.
+with one of two reviewed SHA-256 digests.
+
+- `cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278` runs package tests serially with `--concurrency=1`.
+- `062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36` allows parallel package tests by omitting `--concurrency=1`.
+
 A candidate that contains the hosted CI path `.github/workflows/ci.yml`
 fails, including when both workflow files exist. The controller verifies
 the workflow before executing candidate scripts under `_github/scripts`.

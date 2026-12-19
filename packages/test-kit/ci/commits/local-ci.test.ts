@@ -138,3 +138,16 @@ it.effect.each([
     expect(fixture.report()).toContain('"verdict": "error"')
     expect(fixture.workspaces()).toEqual([])
   }), 25_000)
+
+it.effect("reports the verified parallel workflow digest in standalone CI", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "workflow-parallel")
+  const result = fixture.diagnostic()
+  expect(result.status, result.stderr).toBe(0)
+  const report: unknown = JSON.parse(fixture.report())
+  expect(report).toMatchObject({
+    head: fixture.head,
+    workflowPath: "_github/workflows/ci.yml",
+    workflowSha256: "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36",
+    verdict: "success",
+  })
+}))
