@@ -1,3 +1,4 @@
+import { markConfig } from "../src/config.ts"
 import { runInNewContext } from "node:vm"
 import { expect, it, vi } from "vitest"
 import { anchorCore, type AnchorNode, type Box } from "../src/anchor.ts"
@@ -159,12 +160,18 @@ it("uses the first enclosing ancestor when the starting box is too small", () =>
   expect(result).toBe(second)
 })
 
-it("allows one pixel of tolerance on each edge when looking for containment", () => {
+it("allows the configured tolerance on each edge when looking for containment", () => {
   const { button, root } = tree()
   button.box = box
-  const within = { left: 9, top: 19, width: 82, height: 42 }
+  const delta = markConfig.geometry.edgeTolerancePx
+  const within = { left: box.left - delta, top: box.top - delta, width: box.width + 2 * delta, height: box.height + 2 * delta }
   expect(enclosing(button, within, boxOf, root)).toBe(button)
-  expect(enclosing(button, { ...within, width: 83 }, boxOf, root)).toBe(root)
+  for (const outside of [
+    { ...within, left: within.left - 1 },
+    { ...within, top: within.top - 1 },
+    { ...within, width: within.width + 1 },
+    { ...within, height: within.height + 1 },
+  ]) expect(enclosing(button, outside, boxOf, root)).toBe(root)
 })
 
 it("returns the root when no box through the root contains the rectangle", () => {

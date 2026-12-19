@@ -1,13 +1,18 @@
 import { expect, it } from "vitest"
+import { markConfig } from "../src/config.ts"
 import { offeredWidth, sameWidth } from "../src/width.ts"
 
-it("treats page widths within one pixel as the same", () => {
-  expect(sameWidth(389, 390)).toBe(true)
-  expect(sameWidth(388, 390)).toBe(false)
+const { offeredWidthsPx, unmatchedWidthPx } = markConfig.test
+const first = offeredWidthsPx[0]
+const boundary = first - markConfig.geometry.widthTolerancePx
+
+it("includes the width tolerance boundary and rejects the next pixel", () => {
+  expect(sameWidth(boundary, first)).toBe(true)
+  expect(sameWidth(boundary - 1, first)).toBe(false)
 })
 
-it("finds the first offered width within one pixel", () => {
-  expect(offeredWidth(389, [390, 768, 1280])).toBe(390)
-  expect(offeredWidth(389, [390, 389])).toBe(390)
-  expect(offeredWidth(500, [390, 768, 1280])).toBeUndefined()
+it("finds the first offered match", () => {
+  expect(offeredWidth(boundary, offeredWidthsPx)).toBe(first)
+  expect(offeredWidth(boundary, [first, boundary])).toBe(first)
+  expect(offeredWidth(unmatchedWidthPx, offeredWidthsPx)).toBeUndefined()
 })

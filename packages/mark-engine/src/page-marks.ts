@@ -1,3 +1,4 @@
+import { markConfig } from "./config.ts"
 import { MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import type { anchorCore, Box } from "./anchor.ts"
@@ -46,6 +47,7 @@ export function pageMarks(
   core: ReturnType<typeof anchorCore>,
   options: PageMarksOptions
 ): PageMarks {
+  const { overlay, timing, geometry, cancel } = markConfig
   const colors = {
     red: { value: "oklch(0.577 0.245 27.325)", foreground: "oklch(1 0 0)" },
     blue: { value: "oklch(0.546 0.245 262.881)", foreground: "oklch(1 0 0)" },
@@ -58,11 +60,11 @@ export function pageMarks(
   }
   const layer = document.createElement("desk-marks-layer")
   layer.style.cssText =
-    "position:fixed;inset:0;pointer-events:none;z-index:2147483647"
-  const shadow = layer.attachShadow({ mode: "closed" })
+    `position:fixed;inset:0;pointer-events:none;z-index:${String(overlay.zIndex)}`
+  const shadow = layer.attachShadow({ mode: overlay.shadowMode })
   document.documentElement.appendChild(layer)
-  let marks: PageMarksState = { marks: [], draft: null, visible: true }
-  let picking = false
+  let marks: PageMarksState = { marks: [], draft: null, visible: overlay.visible }
+  let picking = overlay.picking
   let outline: Element | null = null
   let pendingDraft = false
   let drag: {
@@ -179,7 +181,7 @@ export function pageMarks(
     if (!drag) return null
     const dx = drag.x - drag.startX
     const dy = drag.y - drag.startY
-    if (Math.hypot(dx, dy) < 6) return null
+    if ((dx === 0 && dy === 0) || Math.hypot(dx, dy) < geometry.dragPx) return null
     return {
       left: Math.min(drag.x, drag.startX),
       top: Math.min(drag.y, drag.startY),
@@ -225,7 +227,7 @@ export function pageMarks(
   function schedule() {
     if (frame) return
     frame = requestAnimationFrame(draw)
-    timer = window.setTimeout(draw, 250)
+    timer = window.setTimeout(draw, timing.redrawMs)
   }
   function target(x: number, y: number): Element {
     const element = document.elementFromPoint(x, y)
@@ -242,7 +244,7 @@ export function pageMarks(
     let draftFrame = requestAnimationFrame(() => {
       draftFrame = requestAnimationFrame(postDraft)
     })
-    const draftTimer = window.setTimeout(postDraft, 250)
+    const draftTimer = window.setTimeout(postDraft, timing.draftMs)
 
     function postDraft() {
       cancelAnimationFrame(draftFrame)
@@ -290,11 +292,10 @@ export function pageMarks(
       "area"
     )
   }
-  // Escape leaves marking while the focus is inside the framed page. Every other key stays with the page.
   function key(event: KeyboardEvent) {
     if (event.ctrlKey || event.altKey || event.metaKey) return false
-    if (event.key !== "Escape") return false
-    if (event.type === "keydown") options.onCancel?.()
+    if (event.key !== cancel.key) return false
+    if (event.type === cancel.event) options.onCancel?.()
     return true
   }
   function input(event: Event) {
@@ -331,12 +332,15 @@ export function pageMarks(
       schedule()
     }
   }
+  function disableTouch() {
+    oldTouchAction = document.documentElement.style.touchAction
+    document.documentElement.style.touchAction = "none"
+  }
   function setPicking(value: boolean) {
     if (picking === value) return
     picking = value
     if (value) {
-      oldTouchAction = document.documentElement.style.touchAction
-      document.documentElement.style.touchAction = "none"
+      disableTouch()
     } else {
       document.documentElement.style.touchAction = oldTouchAction
       drag = null
@@ -344,6 +348,7 @@ export function pageMarks(
       schedule()
     }
   }
+  if (picking) disableTouch()
   for (const name of events)
     window.addEventListener(name, input, { capture: true, passive: false })
   document.addEventListener("scroll", schedule, true)
@@ -373,7 +378,7 @@ export function pageMarks(
     },
     reveal(id: string) {
       const mark = marks.marks.find((item) => item.id === id)
-      if (mark) find(mark.selector)?.scrollIntoView({ block: "center" })
+      if (mark) find(mark.selector)?.scrollIntoView({ block: overlay.revealBlock })
     },
   }
 }

@@ -1,3 +1,4 @@
+import { markConfig } from "../src/config.ts"
 import { afterEach, expect, it, vi } from "vitest"
 import { anchorCore } from "../src/anchor.ts"
 import {
@@ -47,6 +48,8 @@ afterEach(() => {
 
 it("draws a saved mark and reports status without the frame protocol", () => {
   const page = enginePage()
+  expect(page.attachShadow).toHaveBeenCalledWith({ mode: "closed" })
+  expect(page.html.children.at(-1)?.style.cssText).toContain("z-index:2147483647")
   add(page.body, "target")
   page.marks.setMarks({
     visible: true,
@@ -85,9 +88,11 @@ it("picks an element on a click and publishes it after two frames", () => {
   ])
 })
 
+const dragDistance = Math.max(1, markConfig.geometry.dragPx)
 it.each([
   { end: { x: 24, y: 33 }, kind: "element" },
-  { end: { x: 26, y: 30 }, kind: "area" },
+  { end: { x: 20 + dragDistance - 1, y: 30 }, kind: "element" },
+  { end: { x: 20 + dragDistance, y: 30 }, kind: "area" },
 ])("turns a pointer move to $end into a $kind", ({ end, kind }) => {
   const page = enginePage()
   page.body.box = { left: 0, top: 0, width: 160, height: 80 }
@@ -110,7 +115,7 @@ it.each([
     return
   }
   expect(draft?.fractions).toMatchObject({ x: 10 / 110, y: 0.25, h: 0 })
-  expect(draft?.fractions.w).toBeCloseTo(6 / 110)
+  expect(draft?.fractions.w).toBeCloseTo(dragDistance / 110)
 })
 
 it("normalizes and truncates the text of the picked element", () => {

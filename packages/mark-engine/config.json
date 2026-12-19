@@ -1,0 +1,17 @@
+{
+  "timing": { "redrawMs": 250, "draftMs": 250 },
+  "geometry": { "dragPx": 6, "widthTolerancePx": 1, "edgeTolerancePx": 1 },
+  "overlay": {
+    "zIndex": 2147483647,
+    "shadowMode": "closed",
+    "visible": true,
+    "picking": false,
+    "revealBlock": "center"
+  },
+  "cancel": { "key": "Escape", "event": "keydown" },
+  "test": {
+    "scrollOffsetPx": 120,
+    "offeredWidthsPx": [390, 768, 1280],
+    "unmatchedWidthPx": 500
+  }
+}

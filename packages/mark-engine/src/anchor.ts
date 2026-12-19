@@ -1,3 +1,5 @@
+import { markConfig } from "./config.ts"
+
 export interface AnchorNode {
   tagName: string
   id: string
@@ -106,14 +108,15 @@ export function anchorCore() {
     boxOf: (node: T) => Box,
     root: T
   ): T {
+    const tolerance = markConfig.geometry.edgeTolerancePx
     let node = element
     while (node !== root) {
       const box = boxOf(node)
       if (
-        box.left - 1 <= rect.left &&
-        box.top - 1 <= rect.top &&
-        rect.left + rect.width <= box.left + box.width + 1 &&
-        rect.top + rect.height <= box.top + box.height + 1
+        box.left - tolerance <= rect.left &&
+        box.top - tolerance <= rect.top &&
+        rect.left + rect.width <= box.left + box.width + tolerance &&
+        rect.top + rect.height <= box.top + box.height + tolerance
       )
         return node
       if (!node.parentElement) break

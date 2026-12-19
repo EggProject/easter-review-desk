@@ -1,8 +1,16 @@
+import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
 import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
 import { CART_VARIANTS, variantBundleFiles } from "../html-variants/samples.ts"
 import { SAMPLE_SPECS } from "../html-viewer/samples.ts"
+
+function anchorPage() {
+  const entry = fileURLToPath(new URL("../../../mark-engine/test/html-anchor/serve.ts", import.meta.url))
+  const result = Bun.spawnSync([process.execPath, entry, "--render"])
+  if (!result.success) throw new Error(result.stderr.toString())
+  return result.stdout
+}
 
 const reference = (name: string) => Bun.file(new URL(`../extension-capture/${name}`, import.meta.url))
 const decodeUpload = Schema.decodeUnknownSync(Schema.Struct({ reviewId: Schema.String }))
@@ -54,8 +62,7 @@ export async function uploadBundles(origin: string) {
     }, pair.panes.flatMap((pane) => pane.files)),
     anchors: await upload(origin, "Rögzített és ragadós sáv", {
       kind: "html", html: { flavor: "mockup", widths, states: [bundle(".", "Görgethető oldal")] },
-    }, [{ path: "index.html", content: await Bun.file(new URL(
-      "../../../mark-engine/test/html-anchor/page.html", import.meta.url)).bytes() }]),
+    }, [{ path: "index.html", content: anchorPage() }]),
     variants: await upload(origin, "Kosár változatai", {
       kind: "variants",
       options: CART_VARIANTS.map(({ id, label, description, recommended }) => ({

@@ -1,3 +1,4 @@
+import { markConfig } from "../src/config.ts"
 import { readFileSync } from "node:fs"
 import { afterEach, expect, it, vi } from "vitest"
 import { parseFrameMessage } from "../../../docs/prototype/src/lib/html-marks.ts"
@@ -620,6 +621,17 @@ it("posts status only when width or found marks change", () => {
   ])
 })
 
+it("reports status at the redraw deadline without animation frames", () => {
+  const page = pageWithoutFrames()
+  frameMarks(anchorCore(), token, "https://desk.example")
+  const deadline = markConfig.timing.redrawMs
+  const before = Math.max(0, deadline - 1)
+  if (before) vi.advanceTimersByTime(before)
+  expect(page.posted.map(({ desk }) => desk)).toEqual(["ready"])
+  vi.advanceTimersByTime(deadline - before)
+  expect(page.posted.map(({ desk }) => desk)).toEqual(["ready", "status"])
+})
+
 it("cancels the timer after an animation frame draws", () => {
   const page = pageWithoutFrames()
   frameMarks(anchorCore(), token, "https://desk.example")
@@ -813,17 +825,19 @@ it("posts only once when two animation frames precede the timer", () => {
   page.runFrame()
   page.runFrame()
   expect(page.drafts()).toHaveLength(1)
-  page.draw()
+  vi.advanceTimersByTime(markConfig.timing.draftMs)
   expect(page.drafts()).toHaveLength(1)
 })
 
-it.each([0, 1])("posts once at 250 ms after %i animation frames", (frames) => {
+it.each([0, 1])("posts once at the draft deadline after %i animation frames", (frames) => {
   const page = pickingPage()
   click(page)
-  vi.advanceTimersByTime(249)
+  const deadline = markConfig.timing.draftMs
+  const before = Math.max(0, deadline - 1)
+  if (before) vi.advanceTimersByTime(before)
   if (frames === 1) page.runFrame()
   expect(page.drafts()).toEqual([])
-  vi.advanceTimersByTime(1)
+  vi.advanceTimersByTime(deadline - before)
   expect(page.drafts()).toHaveLength(1)
   page.runFrame()
   page.runFrame()

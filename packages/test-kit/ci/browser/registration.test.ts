@@ -326,3 +326,24 @@ it.effect("checks prepared and supplied image IDs and builds only for standalone
   expect(() => launch(filters, "latest")).toThrow("invalid browser image ID")
   expect(commands.filter(([name]) => name === "run")).toHaveLength(2)
 }))
+
+it.effect.each([
+  "packages/mark-engine/config.json",
+  "packages/mark-engine/src/config.ts",
+  "packages/mark-engine/test/html-anchor/page.html",
+  "packages/mark-engine/test/html-anchor/serve.ts",
+])(
+  "selects exactly the marking consumers for an isolated edit to %s",
+  (path) => Effect.sync(() => {
+    const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+    const prefix = "@easter-review-desk-mcp/test-kit#browser:"
+    const consumers = registrations.map(([suite]) => suite)
+      .filter((suite) => importedInputs(suite).includes(rootPrefix + path))
+    const selected = affected(registrations.map(([suite]) => prefix + suite), [path], true)
+    expect(selected.map(({ taskId }) => taskId.slice(prefix.length)).sort()).toEqual(consumers.sort())
+    if (path.includes("/test/"))
+      expect(consumers).toEqual(["html-anchor", "html-capture-errors", "html-mark-capture", "prototype-parity"])
+    else
+      expect(consumers).toEqual(expect.arrayContaining(["html-anchor", "html-mark-capture", "live-page-marks"]))
+  }),
+)

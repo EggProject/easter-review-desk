@@ -1,3 +1,4 @@
+import { markConfig } from "../src/config.ts"
 import { vi } from "vitest"
 import type {
   DeskMessage,
@@ -127,6 +128,7 @@ function makePageShape(
     body,
     html,
     shadow,
+    attachShadow: vi.fn(() => shadow),
     posted,
     parent,
     listeners,
@@ -149,7 +151,7 @@ function makePageShape(
       return event
     },
     scroll: () => documentListeners.get("scroll")?.(),
-    draw: () => vi.advanceTimersByTime(250),
+    draw: () => vi.advanceTimersByTime(markConfig.timing.redrawMs),
     frameRequests: 0,
     runFrame: () => {},
     resize: () => {},
@@ -158,7 +160,7 @@ function makePageShape(
 }
 
 function setupGlobals(page: ReturnType<typeof makePageShape>) {
-  const { parent, listeners, documentListeners, html, body, shadow } = page
+  const { parent, listeners, documentListeners, html, body } = page
   vi.stubGlobal("window", {
     parent,
     innerWidth: 390,
@@ -170,7 +172,7 @@ function setupGlobals(page: ReturnType<typeof makePageShape>) {
   })
   vi.stubGlobal("document", {
     createElement: (tag: string) =>
-      Object.assign(new StubNode(tag), { attachShadow: () => shadow }),
+      Object.assign(new StubNode(tag), { attachShadow: page.attachShadow }),
     documentElement: html,
     body,
     readyState: "complete",
