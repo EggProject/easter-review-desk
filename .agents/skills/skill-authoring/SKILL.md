@@ -3,8 +3,10 @@ name: skill-authoring
 description: >-
   A projekt skilljeinek írási szabályai: mikor kell skillt írni vagy patch-elni, a SKILL.md váza, a méret- és linkszabályok,
   a Buktatók tartalma és a kötelező linter.
-  Akkor töltsd be, ha új skillt írsz a `.agents/skills/` alá, vagy egy meglévő skillt patch-elsz
-  („írj skillt”, „patch-eld a skillt”, „frissítsd a SKILL.md-t”, „vedd fel a Buktatók közé”).
+  Akkor töltődik be, ha új skill készül a `.agents/skills/` alá, vagy egy meglévő skill patch-et kap
+  („írj skillt”, „patch-eld a skillt”, „frissítsd a SKILL.md-t”, „vedd fel a Buktatók közé”),
+  vagy ha egy megnevezett skillt a szabályok szerint kell felülvizsgálni
+  („vizsgáld felül a skillt a szabályok szerint”, „nézd át a skillt a szabályok szerint”, „megfelel-e a skill a skill-authoring szabályainak”).
 ---
 # Skill írása
 
@@ -13,6 +15,7 @@ description: >-
 - Új skill készül a `./.agents/skills/<skill-név>/SKILL.md` alá.
 - Egy meglévő skill patch-et kap (user-korrekció, hiba utáni tanulság, jobb megoldás).
 - Skill frontmatterét vagy segédfájljait módosítod.
+- Egy megnevezett skillt a szabályok szerint felülvizsgálsz (felülvizsgálati mód): [references/review-mode.md](references/review-mode.md).
 
 Mikor írsz új skillt, és mikor patch-elsz:
 
@@ -27,8 +30,9 @@ Mikor írsz új skillt, és mikor patch-elsz:
 
 ```mermaid
 flowchart TD
-    A{"Új skill vagy patch?"} -->|új skill| B["SKILL.md a vázból"]
-    A -->|patch| C["Csak a változott rész cseréje, tanulság a Buktatókba"]
+    A{"Új skill, patch vagy felülvizsgálat?"} -->|új skill| B["SKILL.md a vázból"]
+    A -->|patch| C["Csak a változott rész cseréje, Buktatók-bejegyzés csak a 6. pont szerint"]
+    A -->|felülvizsgálat| R(["Felülvizsgálati mód: references/review-mode.md"])
     B --> D["Anthropic-szabályok és a hét kontextus-elv"]
     C --> D
     D --> E{"A folyamat elágazik, visszalép vagy emberre vár?"}
@@ -46,7 +50,7 @@ flowchart TD
    ```markdown
    ---
    name: skill-nev
-   description: Mikor használd és mit csinál. A triggerek legyenek konkrétak.
+   description: Mit csinál, elöl a fő használati esettel. Akkor töltődik be, ha ... (konkrét triggerek).
    ---
    # Skill neve
 
@@ -56,15 +60,21 @@ flowchart TD
    ## Ellenőrzés
    ```
 
-2. Az Anthropic [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) útmutatója szerint:
+2. Az Anthropic és az Agent Skills dokumentációja szerint ([Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), [Claude Code skills](https://code.claude.com/docs/en/skills), [Agent Skills specifikáció](https://agentskills.io/specification)):
+   - A `description` legfeljebb 1024 karakter (a best practices szerint „Maximum 1,024 characters”, a specifikáció szerint „Must be 1-1024 characters”). A `skill-lint` `description-too-long` szabálya jelzi, ha a YAML-ként beolvasott érték hosszabb. Nem olvassa be a horgonyt (`&`), a taget (`!`), az aliast (`*`) és a flow listát vagy mapet (`[ ]`, `{ }`): az ilyen értéket úgy számolja, ahogy le van írva. Az idézőjeles kulcsot (`"description": x`) és a kettőspont előtti szóközt (`description : x`) sem olvassa be: ilyenkor az értéket üresnek veszi, és nem jelez. A többi, ritkább eltérést a [scripts/skill-lint.mjs](scripts/skill-lint.mjs) fejkommentje sorolja fel.
+   - A `description` harmadik személyben áll: mit csinál, és mikor töltődik be („Akkor töltődik be, ha ...”), soha nem második személyben („használd”, „töltsd be”, „írsz”). A best practices szerint: „Always write in third person. The description is injected into the system prompt, and inconsistent point-of-view can cause discovery problems.”
+   - A fő használati eset a `description` elején áll. A Claude Code a skill-listában a `description` és a `when_to_use` együttes szövegét 1536 karakternél levágja („Put the key use case first: the combined `description` and `when_to_use` text is truncated at 1,536 characters in the skill listing to reduce context usage.”; a korlátot a `skillListingMaxDescChars` beállítás adja), és ha a lista nem fér el a keretében (a modell kontextusablakának 1%-a), először a legritkábban hívott skillek leírása marad ki.
    - A SKILL.md törzse (a frontmatter utáni rész) legfeljebb 500 sor. A részletek a `references/` alá kerülnek, a SKILL.md-ből linkelve.
+   - A SKILL.md törzse 5000 token alatt marad (a specifikáció ajánlása: „< 5000 tokens recommended”). Ez ajánlás: a linter nem méri, mert a tokenszám gép nélkül nem számolható pontosan.
+   - A legfontosabb szabályok a SKILL.md elején állnak, mert compaction után a Claude Code minden meghívott skillből csak az első 5000 tokent csatolja vissza (összesen legfeljebb 25 000 tokent).
    - A 100 sornál hosszabb referenciafájl tetején tartalomjegyzék áll, mert előnézetnél gyakran csak a fájl eleje kerül beolvasásra.
    - Minden segédfájlra közvetlenül a SKILL.md mutat markdown-linkkel, nem egy másik segédfájl.
    - A fontos, törékeny lépés szkript (alacsony szabadságfok), nem szöveges utasítás.
 3. Írásnál és patch-nél a hét kontextus-elv szerint döntesz: [references/context-principles.md](references/context-principles.md).
 4. **A skill különálló.** A SKILL.md és a segédfájljai önmagukban működnek, és más munkaterületre is átvihetők. Nem hivatkoznak a munkaterület utasításfájljára (a munkamenet elején automatikusan betöltött szabályfájlra), sem annak szakaszaira, és nem is nevezik meg: amire a skillnek szüksége van, az a skillben áll. A hivatkozás iránya mindig utasításfájl → skill, fordítva soha. A `skill-lint` `instruction-file-reference` szabálya jelzi, ha egy skill fájlja mégis megnevezi. Minden szkript, amelyet a skill futtat, a skill saját `scripts/` mappájában van, és a skill a saját mappájához képest hívja, így a skill egyetlen mappaként másolható. A `skill-lint` `outside-script-reference` szabálya jelzi, ha egy skill fájlja a mappáján kívüli szkriptet nevez meg (abszolút vagy home-útvonalon, kifelé mutató relatív útvonalon, vagy a munkaterület `.agents/` vagy `.claude/` mappájában létező fájlként). Csak POSIX útvonalakat olvas: egy backslasht tartalmazó útvonaljelöltet (például `/\.js$/`) egyáltalán nem ellenőriz. A szabály a prózát, a nyelv nélküli és a shell kódblokkot olvassa; a más nyelvű és a behúzott kódblokk egy másik rendszer példája.
 5. Ha a skill olyan folyamatot vagy folyamatrészt dolgoz ki, amely elágazik, visszalép vagy emberre vár, mermaid ábrát is készítesz róla: ugyanabba a fájlba, a folyamat lépései elé. Patch-nél a lépésekkel együtt frissíted, mert az ábra és a lépések ugyanazt a folyamatot mutatják. Az egyenes lépéssor számozott lista marad, ábra nélkül.
-6. Patch: csak a megváltozott részt cseréled (régi szöveg → új szöveg), nem írod újra az egészet, és a változás okát tanulságként a skill „Buktatók” szakaszába írod.
+6. Patch: csak a megváltozott részt cseréled (régi szöveg → új szöveg), nem írod újra az egészet.
+   - A „Buktatók” szakaszba két esetben kerül bejegyzés: ha a patch egy hibából jön, amelyet recovery, majd siker követett, és ha a felülvizsgálati mód javította a skillt. Minden más patch, például egy user-korrekció, bejegyzés nélkül változtatja a skillt, mert ha minden patch bejegyzést kap, a skill gyorsan felduzzad.
    - A „Buktatók” szakaszba csak időtlen tanulság kerül: feltétel, teendő és ok, dátum, időpont, issue-kulcs és „ki mondta” nélkül.
 7. Írás vagy javítás után lefuttatod a lintert az érintett skillen (lásd Ellenőrzés).
 
@@ -98,6 +108,6 @@ Az ábraellenőrzőt is lefuttatod a skillen (a mermaid ábrák szintaxisa; ha a
 node scripts/mermaid-lint.mjs <a-skill-mappája>
 ```
 
-Ha bármelyik hibát jelez (nem 0 a kilépési kód), javítsd a jelzett pontot, és futtasd újra, amíg tiszta nem lesz. A linter csak jelez, semmit nem ír át. Külső forrásból telepített skillt emiatt ne írj át.
+Ha bármelyik hibát jelez (nem 0 a kilépési kód), javítsd a jelzett pontot, és futtasd újra, amíg tiszta nem lesz. A linter csak jelez, semmit nem ír át. Külső forrásból telepített skillt emiatt ne írj át; a külső skillek listája a [references/review-mode.md](references/review-mode.md) 3. pontjában áll.
 
 A linterek változtatása után a tesztjeiket is lefuttatod: `node --test scripts/test/` ennek a skillnek a mappájából ([scripts/test/skill-lint.test.mjs](scripts/test/skill-lint.test.mjs), [scripts/test/text-lint.test.mjs](scripts/test/text-lint.test.mjs), [scripts/test/mermaid-lint.test.mjs](scripts/test/mermaid-lint.test.mjs)). A `scripts/test/fixtures/` tesztadat: a `skill-lint` és a `text-lint` egy mappa bejárásakor kihagyja, a `mermaid-lint` viszont ezt is ellenőrzi. A skill-lint Markdown-blokkolvasását a CommonMark referencia-implementációjából (commonmark.js 0.31.2) rögzített válaszok ellenőrzik. Az inline-olvasását (a kiemelés- és áthúzásjeleket, a kódspant nem nyitó backticket és az inline linkcélt) a micromark 4.0.3 és a GFM-áthúzás kiterjesztésének rögzített válaszai ellenőrzik; egy `~` nélküli dokumentum csak akkor kerül közéjük, ha a commonmark.js is ugyanígy olvassa. Ha az olvasás szándékosan változik, a választ a [scripts/test/support/record-markdown-blocks.mjs](scripts/test/support/record-markdown-blocks.mjs) és a [scripts/test/support/record-inline-markup.mjs](scripts/test/support/record-inline-markup.mjs) rögzíti újra egy ideiglenes mappába telepített csomagokból, és a változást át kell nézni.

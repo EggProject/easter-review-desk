@@ -11,6 +11,29 @@
 //                         with a YAML indicator (including -, ? or : followed
 //                         by whitespace or end of value), must be quoted or
 //                         use a block scalar instead.
+//   description-too-long  "Maximum 1,024 characters" (the best practices) and
+//                         "Must be 1-1024 characters" (the Agent Skills
+//                         specification, https://agentskills.io/specification)
+//                         -> SKILL.md's description, read as YAML folds it (a
+//                         plain, quoted or block scalar), may have at most 1024
+//                         characters (Unicode code points). Not parsed: an
+//                         anchor (&), tag (!) or alias (*), and a flow list or
+//                         map ([ ], { }); such a value is counted as written.
+//                         On the key line, frontmatter-plain-scalar flags it.
+//                         Also not read: a quoted key or a space before the
+//                         colon ("description": x, description : x) gives an
+//                         empty value, a block with an explicit indentation
+//                         indicator and only white-space lines is read as
+//                         content, a block of only white-space lines followed
+//                         by a column-0 comment line is read as content (the
+//                         comment sets the indentation to 0), a block line of
+//                         a space and a tab (|- then " \t") is read as empty,
+//                         a surrogate pair escape (\uD83D\uDE00) stays as
+//                         written, and a block map under the key is read as a
+//                         plain scalar. As in YAML, only a space and a tab are
+//                         white space: a no-break or other Unicode space is
+//                         counted. An escape YAML does not know (\q) stays as
+//                         written.
 //   skill-md-too-long     "Keep SKILL.md body under 500 lines for optimal
 //                         performance" -> the SKILL.md body (the text after the
 //                         YAML frontmatter) may have at most 500 lines.
@@ -188,6 +211,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+export const DESCRIPTION_MAX_CHARS = 1024
 export const SKILL_MD_MAX_BODY_LINES = 500
 export const REFERENCE_TOC_THRESHOLD = 100
 export const TOC_SEARCH_LINES = 40
@@ -283,6 +307,156 @@ const FRONTMATTER_RE = /^\uFEFF?---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)
 export function skillBody(text) {
   const m = text.match(FRONTMATTER_RE)
   return m ? text.slice(m[0].length) : text
+}
+
+const DOUBLE_QUOTE_ESCAPES = { 0: '\0', a: '\x07', b: '\b', t: '\t', '\t': '\t', n: '\n', v: '\v', f: '\f', r: '\r', e: '\x1b', ' ': ' ', '"': '"', '/': '/', '\\': '\\', N: '\x85', _: '\xa0', L: '\u2028', P: '\u2029' }
+const HEX_ESCAPE_LENGTH = { x: 2, u: 4, U: 8 }
+
+/** The character a `\x`, `\u` or `\U` escape's hex digits name, or null when they name none (bad digit, past U+10FFFF, a surrogate). */
+function hexEscapeChar(digits, length) {
+  if (digits.length !== length || !/^[0-9A-Fa-f]+$/.test(digits)) return null
+  const code = parseInt(digits, 16)
+  if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return null
+  return String.fromCodePoint(code)
+}
+
+/** `s` without the spaces and tabs at its end. A loop, because an end-anchored regex retries every start of a long run. */
+function trimEndBlanks(s) {
+  let end = s.length
+  while (end > 0 && (s[end - 1] === ' ' || s[end - 1] === '\t')) end--
+  return s.slice(0, end)
+}
+
+/**
+ * The flow scalar (plain, or quoted with `quote`) that starts at `text`'s first character,
+ * folded as YAML 1.2 folds it: a line break between two lines is one space, and each
+ * empty line between them is one line break; spaces around a break are dropped.
+ */
+function readFlowScalar(text, quote) {
+  let out = ''
+  // The spaces and tabs read since the last other character: a line break drops them, any
+  // other character keeps them. Held apart from out, so dropping them never copies out.
+  let blanks = ''
+  let i = quote ? 1 : 0
+  while (i < text.length) {
+    const c = text[i]
+    if (quote && c === quote) {
+      if (quote === "'" && text[i + 1] === "'") { out += `${blanks}'`; blanks = ''; i += 2; continue }
+      break
+    }
+    if (!quote && (c === '#' && /[ \t]/.test(text[i - 1] ?? ''))) break
+    if (quote === '"' && c === '\\') {
+      out += blanks
+      blanks = ''
+      const e = text[i + 1]
+      if (e === '\n') {
+        i += 2
+        while (text[i] === ' ' || text[i] === '\t') i++
+        continue
+      }
+      const length = HEX_ESCAPE_LENGTH[e]
+      const char = length && hexEscapeChar(text.slice(i + 2, i + 2 + length), length)
+      if (char) {
+        out += char
+        i += 2 + length
+      } else if (length || e === undefined) {
+        // An escape that names no character, or that has no character after it, stays as written.
+        out += `\\${e ?? ''}`
+        i += 2
+      } else {
+        // An escape YAML does not know (\q) stays as written too.
+        out += DOUBLE_QUOTE_ESCAPES[e] ?? `\\${e}`
+        i += 2
+      }
+      continue
+    }
+    if (c === ' ' || c === '\t') {
+      blanks += c
+      i++
+      continue
+    }
+    if (c === '\n') {
+      blanks = ''
+      let breaks = 0
+      i++
+      for (;;) {
+        while (text[i] === ' ' || text[i] === '\t') i++
+        if (text[i] !== '\n') break
+        breaks++
+        i++
+      }
+      if (!quote && (text[i] === '#' || i >= text.length)) break
+      out += breaks ? '\n'.repeat(breaks) : ' '
+      continue
+    }
+    out += blanks + c
+    blanks = ''
+    i++
+  }
+  return quote ? out + blanks : out
+}
+
+/** True when `line` holds only spaces and tabs, the only white space YAML knows (String.prototype.trim also drops Unicode spaces). */
+const isBlankLine = (line) => /^[ \t]*$/.test(line)
+
+/** The block scalar under a `|` or `>` header, with its chomping and indentation indicators. */
+function readBlockScalar(header, lines) {
+  const [, style, indicators] = header.match(/^([|>])([1-9+-]*)/)
+  const chomp = indicators.match(/[+-]/)?.[0] ?? ''
+  let indent = Number(indicators.match(/[1-9]/)?.[0] ?? 0)
+  // Without content lines, the longest line sets the indentation (YAML 1.2.2, 8.1.1.1).
+  if (!indent) indent = lines.find((l) => !isBlankLine(l))?.match(/^ */)[0].length ?? lines.reduce((longest, l) => Math.max(longest, l.length), 0)
+  const pad = ' '.repeat(indent)
+  const content = []
+  for (const line of lines) {
+    if (!isBlankLine(line) && !line.startsWith(' '.repeat(indent || 1))) break
+    // A line of white space is empty only up to the indentation; past it, the white space is content.
+    content.push(!isBlankLine(line) || (line.length > indent && line.startsWith(pad)) ? line.slice(indent) : '')
+  }
+  let trailing = 0
+  while (content.length && content.at(-1) === '') { content.pop(); trailing++ }
+  let out = ''
+  let breaks = 0
+  let previousMore = false
+  for (const [index, line] of content.entries()) {
+    if (line === '') { breaks++; continue }
+    const more = /^[ \t]/.test(line)
+    if (index === breaks) out += '\n'.repeat(breaks)
+    else if (style === '|' || more || previousMore) out += '\n'.repeat(breaks + 1)
+    else out += breaks ? '\n'.repeat(breaks) : ' '
+    out += line
+    previousMore = more
+    breaks = 0
+  }
+  if (!out) return chomp === '+' ? '\n'.repeat(trailing) : ''
+  if (chomp === '-') return out
+  return out + (chomp === '+' ? '\n'.repeat(trailing + 1) : '\n')
+}
+
+/** SKILL.md's top-level `description` front matter value as a YAML parser reads it ('' when absent). */
+export function descriptionValue(skillMd) {
+  const frontmatter = skillMd.replace(/\r\n?/g, '\n').match(FRONTMATTER_RE)
+  const lines = (frontmatter?.[1] ?? '').split('\n')
+  const start = lines.findIndex((l) => /^description:(?:[ \t]|$)/.test(l))
+  if (start < 0) return ''
+  const first = lines[start].slice('description:'.length).replace(/^[ \t]+/, '')
+  // A top-level value continues on the indented and empty lines below it, and on a
+  // column-0 comment line that such a line follows.
+  let end = start + 1
+  for (let at = end; at < lines.length; at++) {
+    if (lines[at].startsWith('#')) continue
+    if (/^[^ \t\n]/.test(lines[at])) break
+    end = at + 1
+  }
+  // Comment lines (and a comment after the key) come before the value, and are no part of it.
+  const valueLines = [first, ...lines.slice(start + 1, end)]
+  let at = 0
+  while (at < valueLines.length && /^[ \t]*(?:#|$)/.test(valueLines[at])) at++
+  // A block scalar header stands on the key line or on the first value line below it.
+  const header = valueLines[at]?.replace(/^[ \t]+/, '') ?? ''
+  if (/^[|>]/.test(header)) return readBlockScalar(header, valueLines.slice(at + 1))
+  const flow = valueLines.slice(at).join('\n').replace(/^[ \t]+/, '')
+  return readFlowScalar(flow, /^["']/.test(flow) ? flow[0] : '')
 }
 
 /** True when the first TOC_SEARCH_LINES lines carry a table of contents. */
@@ -439,6 +613,11 @@ export function lintSkill(skillDir) {
         add('frontmatter-plain-scalar', 'SKILL.md', `line ${index + 2}: ${key} has an unsafe plain scalar; quote the value or use a block scalar`)
       }
     }
+  }
+
+  const descriptionLength = [...descriptionValue(skillMd)].length
+  if (descriptionLength > DESCRIPTION_MAX_CHARS) {
+    add('description-too-long', 'SKILL.md', `description is ${descriptionLength} characters (max ${DESCRIPTION_MAX_CHARS}); put the main use case first and shorten the rest`)
   }
 
   const body = skillBody(skillMd)
@@ -1127,6 +1306,17 @@ function addHtmlLineTags(addTag, index, raw, contentStart, state = { inTag: fals
   }
 }
 
+/** An ATX heading's text without its closing sequence: the #s at its end, alone or after a space or tab, and the blanks around them. */
+function withoutClosingSequence(text) {
+  const trimmed = trimEndBlanks(text)
+  let hashes = trimmed.length
+  while (hashes > 0 && trimmed[hashes - 1] === '#') hashes--
+  if (hashes === trimmed.length) return text
+  const kept = trimEndBlanks(trimmed.slice(0, hashes))
+  if (!kept) return ''
+  return kept.length === hashes ? text : kept
+}
+
 /**
  * How a Markdown text reads as CommonMark 0.31.2 blocks. examples holds the 0-based
  * lines that show an example of another system: the content of a fenced block in a
@@ -1301,7 +1491,7 @@ export function readMarkdown(text) {
       } else if (ATX_HEADING.test(rest)) {
         // The heading text: after the opening #s and the spaces or tabs after them, without a closing sequence.
         const start = starts[at] + /^#{1,6}(?:[ \t]+|$)/.exec(raw.slice(starts[at]))[0].length
-        headings.push({ lines: [{ index, start, text: raw.slice(start).replace(/^[ \t]*#+[ \t]*$/, '').replace(/[ \t]+#+[ \t]*$/, '') }] })
+        headings.push({ lines: [{ index, start, text: withoutClosingSequence(raw.slice(start)) }] })
         blockIds.set(index, nextBlockId++)
         leaf = null
       } else if (THEMATIC_BREAK.test(rest)) {

@@ -1,0 +1,871 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+
+const script = fileURLToPath(new URL('../github-issue-management.mjs', import.meta.url));
+
+// The fake gh records its argv and stdin as one JSON line, then answers with the first rule whose
+// text the joined argv and stdin contain. A rule marked once answers a single call only.
+const fakeGh = `#!${process.execPath}
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
+const args = process.argv.slice(2);
+const at = args.indexOf('--input');
+const stdin = at >= 0 && args[at + 1] === '-' ? readFileSync(0, 'utf8') : null;
+appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ args, stdin }) + '\\n');
+const rules = JSON.parse(readFileSync(process.env.FAKE_GH_RULES, 'utf8'));
+const usedFile = process.env.FAKE_GH_RULES + '.used';
+const used = existsSync(usedFile) ? JSON.parse(readFileSync(usedFile, 'utf8')) : [];
+const line = args.join(' ') + (stdin === null ? '' : ' ' + stdin);
+const index = rules.findIndex((r, i) => line.includes(r.match) && !(r.once && used.includes(i)));
+const rule = rules[index] || {};
+if (rule.once) writeFileSync(usedFile, JSON.stringify([...used, index]));
+process.stdout.write(rule.stdout || '');
+process.stderr.write(rule.stderr || '');
+process.exit(rule.code || 0);
+`;
+
+function run(args, rules = []) {
+  const dir = mkdtempSync(join(tmpdir(), 'github-issue-management-'));
+  try {
+    const bin = join(dir, 'gh');
+    writeFileSync(bin, fakeGh);
+    chmodSync(bin, 0o755);
+    const log = join(dir, 'calls.jsonl');
+    const rulesFile = join(dir, 'rules.json');
+    writeFileSync(rulesFile, JSON.stringify(rules.map(([match, out, extra = {}]) => ({ match, stdout: typeof out === 'string' ? out : JSON.stringify(out), ...extra }))));
+    const env = { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, FAKE_GH_LOG: log, FAKE_GH_RULES: rulesFile };
+    const out = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env });
+    const records = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
+    return { code: out.status, stdout: out.stdout, stderr: out.stderr, calls: records.map(r => r.args), records };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const VALUE_FLAGS = new Set(['-X', '--method', '-f', '--raw-field', '-F', '--field', '--input', '-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-p', '--preview']);
+const BODY_FLAGS = new Set(['-f', '--raw-field', '-F', '--field', '--input']);
+
+function apiParts(args) {
+  let endpoint = null;
+  let method = null;
+  let body = false;
+  let query = null;
+  for (let i = 1; i < args.length; i++) {
+    const arg = args[i];
+    if (VALUE_FLAGS.has(arg)) {
+      const value = args[++i];
+      if (arg === '-X' || arg === '--method') method = value.toUpperCase();
+      if (BODY_FLAGS.has(arg)) body = true;
+      if ((arg === '-f' || arg === '--raw-field' || arg === '-F' || arg === '--field') && value.startsWith('query=')) query = value.slice('query='.length);
+    } else if (!arg.startsWith('-') && endpoint === null) endpoint = arg;
+  }
+  return { endpoint, method, body, query };
+}
+
+// A write is anything that changes GitHub: a writing gh subcommand, a REST call whose method is not GET
+// (gh sends POST when a body flag is given without -X), or a GraphQL mutation in -f query= or in the --input body.
+function isWrite({ args, stdin }) {
+  const [a, b] = args;
+  if (a === 'label' && ['create', 'edit', 'delete', 'clone'].includes(b)) return true;
+  if (a === 'project' && !['list', 'view', 'field-list', 'item-list'].includes(b)) return true;
+  if (a === 'issue' && ['edit', 'create', 'close', 'reopen', 'delete', 'comment', 'transfer', 'pin', 'unpin', 'lock', 'unlock'].includes(b)) return true;
+  if (a === 'pr' && b === 'comment') return true;
+  if (a !== 'api') return false;
+  const { endpoint, method, body, query } = apiParts(args);
+  if (endpoint === 'graphql') {
+    const text = query ?? (stdin ? JSON.parse(stdin).query : '');
+    return text.trim().startsWith('mutation');
+  }
+  if (method) return method !== 'GET';
+  return body;
+}
+const writeRecords = records => records.filter(isWrite);
+const writes = records => writeRecords(records).map(r => r.args);
+
+test('isWrite treats every changing call as a write and reads as reads', () => {
+  const w = (args, stdin = null) => isWrite({ args, stdin });
+  assert.equal(w(['api', 'repos/o/r/milestones', '-f', 'title=v0.1']), true, 'a body without -X is a POST');
+  assert.equal(w(['api', '-X', 'POST', 'orgs/o/projectsV2/3/views', '--input', '-'], '{}'), true);
+  assert.equal(w(['api', '--method', 'patch', 'repos/o/r/issues/1', '-f', 'status=Backlog']), true);
+  assert.equal(w(['api', 'graphql', '--input', '-'], JSON.stringify({ query: '  mutation($a: ID!) { x }' })), true);
+  assert.equal(w(['api', 'graphql', '-f', 'query=\nmutation { x }']), true);
+  assert.equal(w(['issue', 'comment', '3', '--body-file', 'f']), true);
+  assert.equal(w(['api', '-X', 'GET', 'search/issues', '-f', 'q=repo:o/r']), false);
+  assert.equal(w(['api', 'graphql', '-f', 'query=query($id: ID!) { node(id: $id) { id } }', '-f', 'id=x']), false);
+  assert.equal(w(['api', 'repos/o/r/planning-statuses']), false);
+  assert.equal(w(['api', '--paginate', '--slurp', 'repos/o/r/milestones?state=all&per_page=100']), false);
+});
+
+const goodLabels = [
+  { name: 'needs-human', color: 'c8371e', description: 'Az ágens elakadt, emberre vár' },
+  { name: 'area/evals', color: '5b6b7a', description: '' },
+  { name: 'area/prompts', color: '5b6b7a', description: '' },
+  { name: 'good first issue', color: '7057ff', description: 'Good for newcomers' },
+];
+const option = (id, name, color = 'GRAY') => ({ id, name, color, description: '' });
+const sixOptions = [option('o0', 'Draft'), option('o1', 'Backlog'), option('o2', 'Todo'), option('o3', 'In progress'), option('o4', 'In review'), option('o5', 'Done')];
+const goodViews = [
+  { id: 'PVTV_b', name: 'Board', layout: 'BOARD_LAYOUT', filter: null, verticalGroupByFields: { nodes: [{ name: 'Status' }] } },
+  { id: 'PVTV_a', name: 'Agent-ready', layout: 'TABLE_LAYOUT', filter: 'status:Backlog,Todo no:assignee', verticalGroupByFields: { nodes: [] } },
+  { id: 'PVTV_r', name: 'Rád vár', layout: 'TABLE_LAYOUT', filter: 'label:needs-human', verticalGroupByFields: { nodes: [] } },
+];
+const defaultView = { id: 'PVTV_default', name: 'View 1', layout: 'TABLE_LAYOUT', filter: null, verticalGroupByFields: { nodes: [] } };
+const autoAdd = [{ name: 'Auto-add to project', enabled: true }, { name: 'Item closed', enabled: true }];
+const projectNode = ({ repos = ['o/r'], options = sixOptions, views = goodViews, workflows = autoAdd } = {}) => ({
+  data: { node: { number: 3, title: 'r', repositories: { nodes: repos.map(nameWithOwner => ({ nameWithOwner })) }, field: { id: 'PVTSSF_1', name: 'Status', options }, views: { nodes: views }, workflows: { nodes: workflows } } },
+});
+const listedProject = (extra = {}) => ({ number: 3, title: 'r', id: 'PVT_x', closed: false, owner: { type: 'Organization', login: 'o' }, ...extra });
+// Two pages, as gh api --paginate --slurp wraps them: the Status field is on the second.
+const statusFields = [[{ id: 101, name: 'Title', data_type: 'title' }], [{ id: 102, name: 'Status', data_type: 'single_select' }]];
+const allStatuses = ['Draft', 'Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'];
+// The ids and categories GitHub returns: Draft shares the backlog category with Backlog, and only its id 0 tells it apart.
+const CATEGORY = { Draft: 'backlog', Backlog: 'backlog', Todo: 'planned', 'In progress': 'started', 'In review': 'started', Done: 'completed', 'Not planned': 'not_planned', Duplicate: 'duplicate' };
+const STATUS_ID = { Draft: 0, Backlog: 2, Todo: 3, 'In progress': 4, 'In review': 8, Done: 5, 'Not planned': 6, Duplicate: 7 };
+const statusObject = name => ({ id: STATUS_ID[name], name, category: CATEGORY[name] });
+const renamedDraft = { id: 0, name: 'Vázlat', category: 'backlog' };
+const planningStatuses = names => names.map(statusObject);
+const goodMilestones = [[{ number: 1, title: 'v0.1', state: 'open', description: 'Az eval lefut.' }]];
+const goodPlanning = {
+  issueTypes: { nodes: [{ name: 'Task', isEnabled: true }, { name: 'Bug', isEnabled: true }, { name: 'Feature', isEnabled: true }] },
+  issueFields: { nodes: [{ name: 'Priority' }, { name: 'Effort' }, { name: 'Start date' }] },
+};
+const installed = ({ labels = goodLabels, node = projectNode(), projects = [listedProject()], statuses = allStatuses, milestones = goodMilestones, planning = goodPlanning, viewed = listedProject() } = {}) => [
+  ['label list', labels],
+  ['repos/o/r/milestones', milestones],
+  ['project list', { projects, totalCount: projects.length }],
+  ['project view 3', viewed],
+  ['query=query($id', node],
+  ['query=query($owner', { data: { repository: planning } }],
+  ['projectsV2/3/fields', statusFields],
+  ['users/o --jq .id', '42\n'],
+  ['api repos/o/r/planning-statuses', planningStatuses(statuses)],
+];
+const freshNode = projectNode({ repos: [], options: [option('a', 'Todo', 'GREEN'), option('b', 'In Progress', 'YELLOW'), option('c', 'Done', 'PURPLE')], views: [defaultView], workflows: [] });
+const fresh = [
+  ['label list', []],
+  ['repos/o/r/milestones', [[]]],
+  ['project list', { projects: [], totalCount: 0 }],
+  ['project create', { number: 7, id: 'PVT_new', closed: false, title: 'r', owner: { type: 'Organization', login: 'o' } }],
+  ['query=query($id', freshNode],
+  ['projectsV2/7/fields', statusFields],
+];
+const DESCRIPTION = 'Az eval lefut egy üres prompt fájlon is.';
+const install = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone-description', DESCRIPTION];
+const verifyArgs = ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', '3'];
+const SUBCOMMANDS = ['install', 'verify', 'ready', 'draft', 'needs-human', 'answered', 'queue', 'free', 'list', 'waiting'];
+
+test('--help lists every subcommand and exits 0', () => {
+  const { code, stdout, calls } = run(['--help']);
+  assert.equal(code, 0);
+  for (const name of SUBCOMMANDS) assert.match(stdout, new RegExp(`^  ${name} `, 'm'));
+  assert.equal(calls.length, 0);
+});
+
+test('every subcommand has its own --help', () => {
+  for (const name of SUBCOMMANDS) {
+    const { code, stdout } = run([name, '--help']);
+    assert.equal(code, 0, name);
+    assert.match(stdout, new RegExp(`használat: node github-issue-management.mjs ${name} `));
+  }
+});
+
+test('install without --apply on an empty repo prints the commands and runs no writing gh', () => {
+  const { code, stdout, records } = run(install, fresh);
+  assert.equal(code, 0);
+  assert.deepEqual(writes(records), []);
+  assert.match(stdout, /^terv: gh label create needs-human --repo o\/r --color c8371e --description 'Az ágens elakadt, emberre vár'$/m);
+  assert.match(stdout, /^terv: gh label create area\/evals --repo o\/r --color 5b6b7a$/m);
+  assert.match(stdout, /^terv: gh api -X POST repos\/o\/r\/milestones -f title=v0\.1 -f 'description=Az eval lefut egy üres prompt fájlon is\.'$/m);
+  assert.match(stdout, /^terv: gh project create --owner o --title r --format json$/m);
+  assert.match(stdout, /^terv: a GitHub által adott alapnézet törlése a három nézet létrehozása után/m);
+  assert.match(stdout, /^terv: gh project link '<SZÁM>' --owner o --repo o\/r$/m);
+  assert.match(stdout, /^terv: a nézetek létrehozása: Board, Agent-ready, Rád vár/m);
+  assert.equal(stdout.match(/^terv: gh label create /gm).length, 3, 'only needs-human and the two area labels');
+  assert.match(stdout, /Kézi lépések a webes felületen/);
+  assert.match(stdout, /Show agent sessions/);
+});
+
+test('install reads the projects with closed ones and the milestones with pagination', () => {
+  const { calls } = run(install, fresh);
+  assert.ok(calls.some(c => c.join(' ') === 'project list --owner o --closed --format json --limit 1000'));
+  assert.ok(calls.some(c => c.join(' ') === 'api --paginate --slurp repos/o/r/milestones?state=all&per_page=100'));
+  assert.ok(calls.some(c => c.join(' ') === 'label list --repo o/r --json name,color,description --limit 1000'));
+});
+
+test('install --apply on an empty repo runs the expected writes in order and deletes the default view of the new project last', () => {
+  const { code, records, stderr } = run([...install, '--apply'], fresh);
+  assert.equal(code, 0, stderr);
+  const done = writeRecords(records);
+  assert.deepEqual(done.slice(0, 6).map(r => r.args), [
+    ['label', 'create', 'needs-human', '--repo', 'o/r', '--color', 'c8371e', '--description', 'Az ágens elakadt, emberre vár'],
+    ['label', 'create', 'area/evals', '--repo', 'o/r', '--color', '5b6b7a'],
+    ['label', 'create', 'area/prompts', '--repo', 'o/r', '--color', '5b6b7a'],
+    ['api', '-X', 'POST', 'repos/o/r/milestones', '-f', 'title=v0.1', '-f', `description=${DESCRIPTION}`],
+    ['project', 'create', '--owner', 'o', '--title', 'r', '--format', 'json'],
+    ['project', 'link', '7', '--owner', 'o', '--repo', 'o/r'],
+  ]);
+  assert.equal(done.length, 11);
+  assert.deepEqual(done[6].args, ['api', 'graphql', '--input', '-']);
+  const body = JSON.parse(done[6].stdin);
+  assert.match(body.query, /^mutation\(\$field: ID!, \$options: \[ProjectV2SingleSelectFieldOptionInput!\]\) \{ updateProjectV2Field\(input: \{fieldId: \$field, singleSelectOptions: \$options\}\)/);
+  assert.deepEqual(body.variables, {
+    field: 'PVTSSF_1',
+    options: [
+      { name: 'Draft', color: 'GRAY', description: '' },
+      { name: 'Backlog', color: 'GRAY', description: '' },
+      { id: 'a', name: 'Todo', color: 'GREEN', description: '' },
+      { id: 'b', name: 'In progress', color: 'YELLOW', description: '' },
+      { name: 'In review', color: 'PURPLE', description: '' },
+      { id: 'c', name: 'Done', color: 'PURPLE', description: '' },
+    ],
+  });
+  assert.deepEqual(done.slice(7, 10).map(r => r.args), Array(3).fill(['api', '-X', 'POST', 'orgs/o/projectsV2/7/views', '--input', '-']));
+  assert.deepEqual(done.slice(7, 10).map(r => JSON.parse(r.stdin)), [
+    { name: 'Board', layout: 'board', vertical_group_by: [102] },
+    { name: 'Agent-ready', layout: 'table', filter: 'status:Backlog,Todo no:assignee' },
+    { name: 'Rád vár', layout: 'table', filter: 'label:needs-human' },
+  ]);
+  assert.deepEqual(done[10].args, ['api', 'graphql', '--input', '-']);
+  const deletion = JSON.parse(done[10].stdin);
+  assert.equal(deletion.query, 'mutation($view: ID!) { deleteProjectV2View(input: {viewId: $view}) { projectV2View { name } } }');
+  assert.deepEqual(deletion.variables, { view: 'PVTV_default' });
+  const calls = records.map(r => r.args);
+  const read = calls.findIndex(c => c.some(arg => arg.startsWith('query=query($id')) && c.includes('id=PVT_new'));
+  assert.ok(read > calls.findIndex(c => c[0] === 'project' && c[1] === 'create'), 'the new project is read after it is created');
+});
+
+test('a new milestone needs --milestone-description: without it the install exits 2 and writes nothing', () => {
+  const noDescription = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts'];
+  for (const args of [noDescription, [...noDescription, '--milestone-description', '  ']]) {
+    const { code, stderr, records } = run([...args, '--apply'], fresh);
+    assert.equal(code, 2, stderr);
+    assert.match(stderr, /^hiba: a v0\.1 milestone még nincs meg, és új milestone-hoz kötelező a --milestone-description/m);
+    assert.deepEqual(writes(records), []);
+  }
+  const existing = run([...noDescription, '--apply'], installed());
+  assert.equal(existing.code, 0, existing.stderr);
+  assert.deepEqual(writes(existing.records), []);
+  assert.match(existing.stdout, /^ok: v0\.1 milestone megvan$/m);
+});
+
+test('install --apply on a finished setup creates nothing again', () => {
+  const { code, stdout, records } = run([...install, '--apply'], installed());
+  assert.equal(code, 0);
+  assert.deepEqual(writes(records), []);
+  assert.match(stdout, /^ok: needs-human label megvan$/m);
+  assert.match(stdout, /^ok: v0\.1 milestone megvan$/m);
+  assert.match(stdout, /^ok: "r" project megvan \(#3\)$/m);
+  assert.match(stdout, /^ok: a o\/r repó linkelve$/m);
+  assert.match(stdout, /^ok: a Status opciói: Draft, Backlog, Todo, In progress, In review, Done$/m);
+  assert.match(stdout, /^ok: a nézetek megvannak: Board, Agent-ready, Rád vár$/m);
+});
+
+test('install dry run on an existing project that needs a link, Status options and views prints them and writes nothing', () => {
+  const node = projectNode({ repos: [], options: [option('a', 'Todo'), option('b', 'In Progress'), option('c', 'Done')], views: [goodViews[2]] });
+  const { code, stdout, records, stderr } = run(install, installed({ node }));
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), []);
+  assert.match(stdout, /^terv: gh project link 3 --owner o --repo o\/r$/m);
+  assert.match(stdout, /^terv: gh api graphql --input - <<< '\{"query":"mutation\(\$field: ID!/m);
+  assert.match(stdout, /^terv: gh api -X POST orgs\/o\/projectsV2\/3\/views --input - <<< '\{"name":"Board","layout":"board","vertical_group_by":\[102\]\}'$/m);
+  assert.match(stdout, /^terv: gh api -X POST orgs\/o\/projectsV2\/3\/views --input - <<< '\{"name":"Agent-ready","layout":"table","filter":"status:Backlog,Todo no:assignee"\}'$/m);
+  assert.match(stdout, /^ok: a Rád vár nézet megvan$/m);
+});
+
+test('an existing project keeps a view beyond the three: install deletes nothing and says so', () => {
+  const { code, stdout, records, stderr } = run([...install, '--apply'], installed({ node: projectNode({ views: [...goodViews, defaultView] }) }));
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), []);
+  assert.match(stdout, /^megmarad: a Projectben más nézet is van: View 1\. /m);
+});
+
+test('a user-owned project creates its views on the user id path', () => {
+  const projects = [listedProject({ owner: { type: 'User', login: 'o' } })];
+  const node = projectNode({ views: [] });
+  const { code, records, stderr } = run([...install, '--apply'], installed({ projects, node }));
+  assert.equal(code, 0, stderr);
+  const calls = records.map(r => r.args);
+  assert.ok(calls.some(c => c.join(' ') === 'api --paginate --slurp users/o/projectsV2/3/fields'));
+  assert.deepEqual(writes(records), Array(3).fill(['api', '-X', 'POST', 'users/42/projectsV2/3/views', '--input', '-']));
+});
+
+test('the project owner is compared without letter case', () => {
+  const { code, stderr } = run(['install', '--repo', 'o/r', '--project-owner', 'O', '--area', 'evals,prompts'], installed());
+  assert.equal(code, 0, stderr);
+});
+
+test('a closed project with the same title stops the install before any write', () => {
+  const projects = [listedProject({ number: 5, closed: true })];
+  const { code, stderr, records } = run([...install, '--apply'], installed({ labels: [], projects }));
+  assert.equal(code, 1);
+  assert.match(stderr, /^hiba: lezárt project is van "r" címmel: #5/m);
+  assert.deepEqual(writes(records), []);
+});
+
+test('a label with another color is edited, not recreated', () => {
+  const labels = goodLabels.map(l => (l.name === 'needs-human' ? { ...l, color: 'ff0000' } : l));
+  const { code, records } = run([...install, '--apply'], installed({ labels }));
+  assert.equal(code, 0);
+  assert.deepEqual(writes(records), [['label', 'edit', 'needs-human', '--repo', 'o/r', '--color', 'c8371e', '--description', 'Az ágens elakadt, emberre vár']]);
+});
+
+const legacyLabels = [...goodLabels, { name: 'Bug', color: 'd73a4a', description: '' }, { name: 'wontfix', color: 'ffffff', description: '' }];
+const legacyRules = () => [
+  ['--label Bug --state all', [{ number: 8, title: 'Nyolc', state: 'CLOSED' }, { number: 2, title: 'Kettő', state: 'OPEN' }]],
+  ['--label wontfix --state all', []],
+  ...installed({ labels: legacyLabels }),
+];
+
+test('install dry run lists the open and closed issues of every legacy label and deletes nothing', () => {
+  const { code, stdout, records, stderr } = run(install, legacyRules());
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), []);
+  assert.ok(records.some(r => r.args.join(' ') === 'issue list --repo o/r --label Bug --state all --json number,title,state --limit 1000'));
+  assert.match(stdout, /^régi label: Bug, 2 issue-n van rajta \(nyitott és lezárt\); a törlés mindegyikről leveszi:\n {2}#2 OPEN Kettő\n {2}#8 CLOSED Nyolc$/m);
+  assert.match(stdout, /^régi label: wontfix, 0 issue-n van rajta \(nyitott és lezárt\); a törlés mindegyikről leveszi$/m);
+  assert.match(stdout, /^terv: gh label delete Bug --repo o\/r --yes$/m);
+  assert.match(stdout, /^terv: gh label delete wontfix --repo o\/r --yes$/m);
+});
+
+test('install --apply lists the issues of every legacy label before deleting any, by its repo name', () => {
+  const { code, records, stderr } = run([...install, '--apply'], legacyRules());
+  assert.equal(code, 0, stderr);
+  const calls = records.map(r => r.args);
+  const lists = calls.map((c, i) => (c[0] === 'issue' && c[1] === 'list' ? i : -1)).filter(i => i >= 0);
+  const deletes = calls.map((c, i) => (c[0] === 'label' && c[1] === 'delete' ? i : -1)).filter(i => i >= 0);
+  assert.equal(lists.length, 2);
+  assert.ok(Math.max(...lists) < Math.min(...deletes));
+  assert.deepEqual(writes(records), [['label', 'delete', 'Bug', '--repo', 'o/r', '--yes'], ['label', 'delete', 'wontfix', '--repo', 'o/r', '--yes']]);
+});
+
+test('a legacy label issue list that hits its limit prints a warning', () => {
+  const many = Array.from({ length: 1000 }, (_, i) => ({ number: i + 1, title: 't', state: 'OPEN' }));
+  const { code, stdout } = run(install, [['--label Bug --state all', many], ...legacyRules()]);
+  assert.equal(code, 0);
+  assert.match(stdout, /^figyelmeztetés: a Bug label issue-i: 1000 elem jött, ennyi a korlát, ezért a lista lehet, hogy nem teljes$/m);
+});
+
+test('a Status option outside the six names stops the install before any write', () => {
+  const node = projectNode({ options: [...sixOptions, option('o6', 'Blocked')] });
+  const { code, stderr, records } = run([...install, '--apply'], installed({ labels: [], node }));
+  assert.equal(code, 1);
+  assert.match(stderr, /nem maradna meg: Blocked\./);
+  assert.deepEqual(writes(records), []);
+});
+
+test('a second option with a canonical name stops the install before any write', () => {
+  const node = projectNode({ options: [...sixOptions, option('o6', 'in progress')] });
+  const { code, stderr, records } = run([...install, '--apply'], installed({ labels: [], node }));
+  assert.equal(code, 1);
+  assert.match(stderr, /nem maradna meg: in progress\./);
+  assert.deepEqual(writes(records), []);
+});
+
+test('an unexpected error prints hiba on stderr, exits 1 and shows no stack trace', () => {
+  const { code, stderr } = run(install, [['label list', 'not json']]);
+  assert.equal(code, 1);
+  assert.match(stderr, /^hiba: váratlan hiba: /);
+  assert.doesNotMatch(stderr, /\n\s+at /);
+});
+
+test('verify passes on a finished setup and lists the manual checks', () => {
+  const { code, stdout, records } = run(verifyArgs, installed());
+  assert.equal(code, 0, stdout);
+  assert.doesNotMatch(stdout, /^hiba:/m);
+  assert.equal(stdout.match(/^ok:/gm).length, 15);
+  assert.match(stdout, /^ok: a v<szám>\.<szám> milestone-ok leírása nem üres$/m);
+  assert.match(stdout, /^ok: csak a három nézet van \(Board, Agent-ready, Rád vár\)$/m);
+  assert.match(stdout, /^ok: az "Auto-add to project" workflow be van kapcsolva$/m);
+  assert.equal(stdout.match(/^kézi ellenőrzés kell:/gm).length, 3);
+  assert.deepEqual(writes(records), []);
+});
+
+test('verify passes on a user-owned project and reads it the same way', () => {
+  const { code, stdout, calls } = run(verifyArgs, installed({ viewed: listedProject({ owner: { type: 'User', login: 'o' } }) }));
+  assert.equal(code, 0, stdout);
+  assert.ok(calls.some(c => c.join(' ') === 'project view 3 --owner o --format json'));
+  assert.equal(calls.some(c => c.some(arg => arg.startsWith('users/'))), false);
+});
+
+test('verify fails on a disabled issue type, a missing issue field, the area count and a legacy label', () => {
+  const planning = { ...goodPlanning, issueTypes: { nodes: [{ name: 'Task', isEnabled: true }, { name: 'Bug', isEnabled: false }, { name: 'Feature', isEnabled: true }] }, issueFields: { nodes: [{ name: 'Priority' }] } };
+  const labels = [...goodLabels.filter(l => l.name !== 'area/prompts'), { name: 'Bug', color: 'd73a4a', description: '' }];
+  const { code, stdout } = run(verifyArgs, installed({ planning, labels }));
+  assert.equal(code, 1);
+  assert.match(stdout, /^hiba: issue típusok \(Bug, Feature, Task\): hiányzik vagy ki van kapcsolva: Bug$/m);
+  assert.match(stdout, /^hiba: issue mezők \(Priority, Effort\): hiányzik: Effort$/m);
+  assert.match(stdout, /^hiba: area\/ labelek \(2-4 darab, 5b6b7a\): 1 darab van: area\/evals$/m);
+  assert.match(stdout, /^hiba: régi labelek törölve .*: megvan: Bug$/m);
+});
+
+test('verify fails without a version milestone and on a version milestone with an empty description', () => {
+  const none = run(verifyArgs, installed({ milestones: [[{ number: 1, title: 'misc', state: 'open', description: 'x' }]] }));
+  assert.equal(none.code, 1);
+  assert.match(none.stdout, /^hiba: van v<szám>\.<szám> milestone: nincs ilyen nevű milestone$/m);
+  const empty = run(verifyArgs, installed({ milestones: [[{ number: 1, title: 'v0.1', state: 'closed', description: 'Kész.' }], [{ number: 2, title: 'v0.2', state: 'open', description: '' }, { number: 3, title: 'v0.3', state: 'open', description: null }]] }));
+  assert.equal(empty.code, 1);
+  assert.match(empty.stdout, /^ok: van v<szám>\.<szám> milestone$/m);
+  assert.match(empty.stdout, /^hiba: a v<szám>\.<szám> milestone-ok leírása nem üres: üres a leírása: v0\.2, v0\.3$/m);
+});
+
+test('verify fails on a view beyond the three and on a missing or disabled Auto-add workflow', () => {
+  const extra = run(verifyArgs, installed({ node: projectNode({ views: [...goodViews, defaultView] }) }));
+  assert.equal(extra.code, 1);
+  assert.match(extra.stdout, /^hiba: csak a három nézet van \(Board, Agent-ready, Rád vár\): más nézet is van: View 1$/m);
+  const off = run(verifyArgs, installed({ node: projectNode({ workflows: [{ name: 'Auto-add to project', enabled: false }] }) }));
+  assert.equal(off.code, 1);
+  assert.match(off.stdout, /^hiba: az "Auto-add to project" workflow be van kapcsolva: ki van kapcsolva$/m);
+  const missing = run(verifyArgs, installed({ node: projectNode({ workflows: [] }) }));
+  assert.match(missing.stdout, /^hiba: az "Auto-add to project" workflow be van kapcsolva: nincs "Auto-add to project" nevű workflow$/m);
+});
+
+test('verify fails on a missing label and on unavailable issue statuses', () => {
+  const labels = goodLabels.filter(l => l.name !== 'needs-human');
+  const rules = [['planning-statuses', '', { code: 1, stderr: 'gh: Not Found (HTTP 404)\n' }], ...installed({ labels })];
+  const { code, stdout, stderr } = run(verifyArgs, rules);
+  assert.equal(code, 1);
+  assert.match(stdout, /^hiba: needs-human label \(c8371e\): nincs ilyen label$/m);
+  assert.match(stdout, /^hiba: natív issue-státusz \(Draft, Backlog, Todo, In progress, In review, Done\): /m);
+  assert.match(stderr, /HTTP 404/);
+});
+
+test('verify fails when the repository has no Draft status, and when the id 0 status is renamed', () => {
+  const { code, stdout } = run(verifyArgs, installed({ statuses: allStatuses.filter(s => s !== 'Draft') }));
+  assert.equal(code, 1);
+  assert.match(stdout, /^hiba: natív issue-státusz .*: hiányzó státusz: Draft$/m);
+  const named = run(verifyArgs, [['api repos/o/r/planning-statuses', [{ id: 30, name: 'Draft', category: 'backlog' }, ...planningStatuses(allStatuses.slice(1))]], ...installed()]);
+  assert.equal(named.code, 1, 'a status named Draft without id 0 is not Draft');
+  assert.match(named.stdout, /^hiba: natív issue-státusz .*: hiányzó státusz: Draft$/m);
+  const renamed = run(verifyArgs, [['api repos/o/r/planning-statuses', [renamedDraft, ...planningStatuses(allStatuses.slice(1))]], ...installed()]);
+  assert.equal(renamed.code, 1, 'the Project sync pairs statuses by name, so a renamed Draft fails');
+  assert.match(renamed.stdout, /^hiba: natív issue-státusz .*: a 0 id-jű Draft státusz neve Vázlat, a Project szinkron név szerint párosít$/m);
+});
+
+test('verify fails when the Status options differ and the repo is not linked', () => {
+  const node = projectNode({ repos: [], options: [option('a', 'Todo'), option('b', 'In Progress'), option('c', 'Done')] });
+  const { code, stdout } = run(verifyArgs, installed({ node }));
+  assert.equal(code, 1);
+  assert.match(stdout, /^hiba: a Project Status opciói pontosan: .*: a jelenlegi opciók: Todo, In Progress, Done$/m);
+  assert.match(stdout, /^hiba: a o\/r repó linkelve a Projecthez: nincs linkelve$/m);
+});
+
+test('verify checks the name, layout, filter and Board column field of the three views', () => {
+  const views = [
+    { name: 'Board', layout: 'TABLE_LAYOUT', filter: null, verticalGroupByFields: { nodes: [] } },
+    { name: 'Agent-ready', layout: 'TABLE_LAYOUT', filter: 'status:Backlog,Todo', verticalGroupByFields: { nodes: [] } },
+  ];
+  const { code, stdout } = run(verifyArgs, installed({ node: projectNode({ views }) }));
+  assert.equal(code, 1);
+  assert.match(stdout, /^ok: csak a három nézet van/m);
+  assert.match(stdout, /^hiba: Board nézet \(board, szűrő nélkül, oszlopok: Status\): az elrendezése TABLE_LAYOUT; az oszlopmezője: nincs$/m);
+  assert.match(stdout, /^hiba: Agent-ready nézet \(table, szűrő: status:Backlog,Todo no:assignee\): a szűrője "status:Backlog,Todo"$/m);
+  assert.match(stdout, /^hiba: Rád vár nézet \(table, szűrő: label:needs-human\): nincs ilyen nevű nézet$/m);
+});
+
+const status = value => (value === null ? 'null\n' : `${JSON.stringify(typeof value === 'string' ? statusObject(value) : value)}\n`);
+const statusRules = (before, after = before, statuses = planningStatuses(allStatuses)) => [
+  ['repos/o/r/issues/12 --jq .status', status(before), { once: true }],
+  ['repos/o/r/issues/12 --jq .status', status(after)],
+  ['repos/o/r/planning-statuses', statuses],
+];
+
+test('ready sets a Draft issue to Backlog by the planning-statuses name and reads it back', () => {
+  const dry = run(['ready', '--repo', 'o/r', '12'], statusRules('Draft'));
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.deepEqual(writes(dry.records), []);
+  assert.match(dry.stdout, /^terv: gh api -X PATCH repos\/o\/r\/issues\/12 -f status=Backlog --jq \.status\.name$/m);
+  const applied = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules('Draft', 'Backlog'));
+  assert.equal(applied.code, 0, applied.stderr);
+  assert.deepEqual(writes(applied.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Backlog', '--jq', '.status.name']]);
+  assert.deepEqual(applied.calls[0], ['api', 'repos/o/r/issues/12', '--jq', '.status']);
+  assert.deepEqual(applied.calls.at(-1), ['api', 'repos/o/r/issues/12', '--jq', '.status']);
+  assert.match(applied.stdout, /^ok: a #12 státusza Backlog$/m);
+});
+
+test('ready refuses an issue that is not Draft and writes nothing', () => {
+  for (const before of ['Todo', null]) {
+    const { code, stderr, records } = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules(before));
+    assert.equal(code, 1);
+    assert.match(stderr, /^hiba: a #12 státusza .*, nem Draft/m);
+    assert.deepEqual(writes(records), []);
+  }
+});
+
+test('the status gate matches by category, so a renamed status works, and Draft is matched by its id 0', () => {
+  const ready = { id: 22, name: 'Ready', category: 'backlog' };
+  const doing = { id: 24, name: 'Doing', category: 'started' };
+  const renamed = [statusObject('Draft'), ready, statusObject('Todo'), doing, statusObject('Done')];
+  const applied = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules('Draft', ready, renamed));
+  assert.equal(applied.code, 0, applied.stderr);
+  assert.deepEqual(writes(applied.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Ready', '--jq', '.status.name']]);
+  assert.match(applied.stdout, /^ok: a #12 státusza Ready$/m);
+  const back = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules(doing, 'Draft', renamed));
+  assert.equal(back.code, 0, back.stderr);
+  assert.deepEqual(writes(back.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Draft', '--jq', '.status.name']]);
+  for (const before of [{ id: 32, name: 'Várólista', category: 'backlog' }, { id: 33, name: 'Teendő', category: 'planned' }]) {
+    const open = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules(before, 'Draft', renamed));
+    assert.equal(open.code, 0, open.stderr);
+    assert.deepEqual(writes(open.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Draft', '--jq', '.status.name']], before.name);
+  }
+  const named = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules({ id: 30, name: 'Backlog', category: 'backlog' }));
+  assert.equal(named.code, 1, 'a Backlog-category status is not Draft, whatever its category');
+  assert.match(named.stderr, /^hiba: a #12 státusza Backlog, nem Draft: semmi nem íródott$/m);
+  const draftName = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules({ id: 30, name: 'Draft', category: 'backlog' }));
+  assert.equal(draftName.code, 1, 'a status named Draft without id 0 is not Draft');
+  assert.match(draftName.stderr, /^hiba: a #12 státusza Draft, nem Draft: semmi nem íródott$/m);
+  assert.deepEqual(writes(draftName.records), []);
+  const vazlat = [renamedDraft, ready, statusObject('Todo'), doing, statusObject('Done')];
+  const fromRenamed = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules(renamedDraft, ready, vazlat));
+  assert.equal(fromRenamed.code, 0, fromRenamed.stderr);
+  assert.deepEqual(writes(fromRenamed.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Ready', '--jq', '.status.name']], 'the renamed Draft is not a ready target');
+  const toRenamed = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules(doing, renamedDraft, vazlat));
+  assert.equal(toRenamed.code, 0, toRenamed.stderr);
+  assert.deepEqual(writes(toRenamed.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Vázlat', '--jq', '.status.name']]);
+  const already = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules(renamedDraft, renamedDraft, vazlat));
+  assert.equal(already.code, 0, already.stderr);
+  assert.deepEqual(writes(already.records), []);
+  assert.match(already.stdout, /^ok: a #12 státusza már Vázlat$/m);
+  const missing = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules('Draft', 'Draft', [statusObject('Draft'), statusObject('Todo')]));
+  assert.equal(missing.code, 1);
+  assert.match(missing.stderr, /^hiba: a repó planning-statuses listájában nincs backlog kategóriájú státusz$/m);
+  assert.deepEqual(writes(missing.records), []);
+});
+
+test('ready fails when the status does not change after the write', () => {
+  const { code, stderr } = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules('Draft', 'Draft'));
+  assert.equal(code, 1);
+  assert.match(stderr, /írás után a #12 státusza Draft, nem Backlog/);
+});
+
+test('draft sets an open issue to Draft, and leaves a Draft issue alone', () => {
+  for (const before of ['Backlog', 'Todo', 'In progress', 'In review']) {
+    const applied = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules(before, 'Draft'));
+    assert.equal(applied.code, 0, applied.stderr);
+    assert.deepEqual(writes(applied.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=Draft', '--jq', '.status.name']], before);
+  }
+  const already = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules('Draft'));
+  assert.equal(already.code, 0);
+  assert.deepEqual(writes(already.records), []);
+  assert.match(already.stdout, /^ok: a #12 státusza már Draft$/m);
+});
+
+test('needs-human and answered run the expected gh issue edit', () => {
+  const cases = { 'needs-human': ['--add-label', 'needs-human'], answered: ['--remove-label', 'needs-human'] };
+  for (const [name, flags] of Object.entries(cases)) {
+    const dry = run([name, '--repo', 'o/r', '12']);
+    assert.equal(dry.code, 0);
+    assert.deepEqual(dry.calls, [], `${name} without --apply calls no gh`);
+    assert.match(dry.stdout, new RegExp(`^terv: gh issue edit 12 --repo o/r ${flags.join(' ')}$`, 'm'));
+    const applied = run([name, '--repo', 'o/r', '12', '--apply']);
+    assert.equal(applied.code, 0);
+    assert.deepEqual(applied.calls, [['issue', 'edit', '12', '--repo', 'o/r', ...flags]]);
+  }
+});
+
+test('draft on a closed issue or one without status writes nothing and exits 1', () => {
+  for (const before of ['Done', 'Not planned', 'Duplicate', null]) {
+    const { code, stderr, records } = run(['draft', '--repo', 'o/r', '12', '--apply'], statusRules(before));
+    assert.equal(code, 1, String(before));
+    assert.match(stderr, /^hiba: a #12 státusza .*, Draftra csak nyitott issue állítható \(backlog, planned, started kategória\): semmi nem íródott$/m);
+    assert.deepEqual(writes(records), []);
+    assert.equal(records.some(r => r.args.includes('planning-statuses')), false);
+  }
+});
+
+const queueRules = (statuses = planningStatuses(allStatuses)) => [
+  ['planning-statuses', statuses],
+  ['status:Backlog', [{ number: 9, title: 'Kilenc', url: 'u9' }]],
+  ['status:Todo', [{ number: 4, title: 'Négy', url: 'u4' }]],
+  ['no:status', '3\n'],
+];
+
+test('queue lists the unassigned Backlog and Todo issues of every milestone and counts the issues without status', () => {
+  const { code, stdout, calls, records } = run(['queue', '--repo', 'o/r'], queueRules());
+  assert.equal(code, 0);
+  assert.deepEqual(calls[0], ['api', 'repos/o/r/planning-statuses']);
+  assert.deepEqual(calls[1], ['issue', 'list', '--repo', 'o/r', '--state', 'open', '--json', 'number,title,url', '--limit', '100', '--search', 'status:Backlog no:assignee -label:needs-human']);
+  assert.deepEqual(calls[2].at(-1), 'status:Todo no:assignee -label:needs-human');
+  assert.deepEqual(calls[3], ['api', '-X', 'GET', 'search/issues', '-f', 'q=repo:o/r is:issue is:open no:status', '-f', 'advanced_search=true', '--jq', '.total_count']);
+  assert.equal(calls.length, 4, 'no milestone is read');
+  assert.equal(stdout, '#4 Négy u4\n#9 Kilenc u9\nstátusz nélküli nyitott issue: 3 (ezeket ágens nem veszi fel)\n');
+  assert.deepEqual(writes(records), []);
+});
+
+test('queue searches the real names of the backlog and planned statuses, and never Draft', () => {
+  const statuses = [renamedDraft, { id: 2, name: 'Várólista', category: 'backlog' }, statusObject('Todo'), { id: 9, name: 'Kész a munkára', category: 'planned' }, statusObject('In progress'), statusObject('Done')];
+  const { code, stderr, calls } = run(['queue', '--repo', 'o/r'], [['status:Várólista', []], ['Kész a munkára', []], ...queueRules(statuses)]);
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(calls.filter(c => c[0] === 'issue').map(c => c.at(-1)), ['status:Várólista no:assignee -label:needs-human', 'status:Todo no:assignee -label:needs-human', 'status:"Kész a munkára" no:assignee -label:needs-human']);
+});
+
+test('queue --milestone takes any open milestone and exits 1 on one that does not exist', () => {
+  const open = ['repos/o/r/milestones?state=open', [[{ title: 'v0.2' }, { title: 'v0.3' }]]];
+  const { code, stderr, calls } = run(['queue', '--repo', 'o/r', '--milestone', 'v0.3'], [open, ...queueRules()]);
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(calls.filter(c => c[0] === 'issue').map(c => c.at(-1)), ['milestone:"v0.3" status:Backlog no:assignee -label:needs-human', 'milestone:"v0.3" status:Todo no:assignee -label:needs-human']);
+  const typo = run(['queue', '--repo', 'o/r', '--milestone', 'v0.9'], [open, ...queueRules()]);
+  assert.equal(typo.code, 1);
+  assert.match(typo.stderr, /nincs ilyen nyitott milestone: v0\.9/);
+  assert.equal(typo.calls.some(c => c[0] === 'issue'), false);
+});
+
+test('a queue search that hits its limit prints a warning', () => {
+  const many = Array.from({ length: 100 }, (_, i) => ({ number: i + 1, title: 't', url: 'u' }));
+  const { code, stdout } = run(['queue', '--repo', 'o/r'], [['status:Backlog', many], ...queueRules()]);
+  assert.equal(code, 0);
+  assert.match(stdout, /^figyelmeztetés: a Backlog keresés: 100 elem jött, ennyi a korlát, ezért a lista lehet, hogy nem teljes$/m);
+});
+
+const at = hour => `2026-12-01T${String(hour).padStart(2, '0')}:00:00Z`;
+const labeledAt = (hour, name = 'needs-human') => ({ event: 'labeled', created_at: at(hour), label: { name, color: 'c8371e' } });
+const commentAt = (hour, type = 'User') => ({ id: hour, created_at: at(hour), user: { login: type === 'Bot' ? 'ci[bot]' : 'anna', type } });
+const reviewAt = (hour, state = 'COMMENTED') => ({ id: hour, state, user: { login: 'anna', type: 'User' }, ...(state === 'PENDING' ? {} : { submitted_at: at(hour) }) });
+const linkedPulls = (...pulls) => ({ data: { repository: { issue: { closedByPullRequestsReferences: { nodes: pulls.map(number => ({ number, repository: { nameWithOwner: 'o/r' } })) } } } } });
+const openItems = [
+  { number: 9, title: 'Kilenc', status: { id: 4, name: 'In progress', category: 'started' }, milestone: { title: 'v0.2' }, labels: [{ name: 'needs-human' }], assignees: [] },
+  { number: 3, title: 'Három', status: { id: 0, name: 'Draft', category: 'backlog' }, milestone: null, labels: [], assignees: [] },
+  { number: 20, title: 'Egy PR', status: null, milestone: null, labels: [{ name: 'needs-human' }], assignees: [], pull_request: { url: 'p20' } },
+  { number: 5, title: 'Öt', status: { id: 2, name: 'Backlog', category: 'backlog' }, milestone: { title: 'v0.2' }, labels: [{ name: 'area/evals' }, { name: 'needs-human' }], assignees: [] },
+  { number: 6, title: 'Hat', status: { id: 3, name: 'Todo', category: 'planned' }, milestone: { title: 'v0.3' }, labels: ['needs-human'], assignees: [{ login: 'anna' }] },
+  { number: 7, title: 'Hét', status: null, milestone: null, labels: [], assignees: [{ login: 'anna' }, { login: 'bela' }] },
+];
+const listRules = [
+  ['issues?state=open', [openItems]],
+  // #5: the answer is a comment on the issue after the label.
+  ['issues/5/events', [[labeledAt(8, 'area/evals'), { event: 'unlabeled', created_at: at(8), label: { name: 'needs-human' } }], [labeledAt(10)]]],
+  ['number=5', linkedPulls()],
+  ['issues/5/comments', [[commentAt(9), commentAt(11)]]],
+  // #6: the label went on again after the last comment, so no answer yet.
+  ['issues/6/events', [[labeledAt(8), labeledAt(12)]]],
+  ['number=6', linkedPulls()],
+  ['issues/6/comments', [[commentAt(10)]]],
+  // #9: the questions are on the issue before the label, the answer is a review comment on the linked PR.
+  ['issues/9/events', [[labeledAt(10)]]],
+  ['number=9', linkedPulls(30)],
+  ['issues/9/comments', [[commentAt(9)]]],
+  ['issues/30/comments', [[commentAt(9)]]],
+  ['pulls/30/comments', [[commentAt(11)]]],
+  ['pulls/30/reviews', [[]]],
+];
+
+test('list prints every open issue with status, milestone, labels and assignees, marks a needs-human issue with a later comment, and writes nothing', () => {
+  const { code, stdout, stderr, calls, records } = run(['list', '--repo', 'o/r'], listRules);
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(calls[0], ['api', '--paginate', '--slurp', 'repos/o/r/issues?state=open&per_page=100']);
+  assert.equal(stdout, [
+    '#3 | Draft | nincs milestone | - | - | Három',
+    '#5 | Backlog | v0.2 | area/evals, needs-human | - | Öt | új komment a needs-human óta',
+    '#6 | Todo | v0.3 | needs-human | anna | Hat | nincs komment a needs-human óta',
+    '#7 | nincs státusz | nincs milestone | - | anna, bela | Hét',
+    '#9 | In progress | v0.2 | needs-human | - | Kilenc | új komment a needs-human óta',
+    '',
+  ].join('\n'));
+  assert.deepEqual(writes(records), []);
+  const linked = calls.find(c => c.includes('number=9'));
+  assert.deepEqual(linked.slice(0, 3), ['api', 'graphql', '-f']);
+  assert.deepEqual(linked.slice(4), ['-f', 'owner=o', '-f', 'name=r', '-F', 'number=9']);
+  assert.match(linked[3], /^query=query\(\$owner: String!, \$name: String!, \$number: Int!\) \{ repository\(owner: \$owner, name: \$name\) \{ issue\(number: \$number\) \{ closedByPullRequestsReferences\(first: 20\) \{ nodes \{ number repository \{ nameWithOwner \} \} \} \} \} \}$/);
+  for (const path of ['repos/o/r/issues/9/events?per_page=100', 'repos/o/r/issues/9/comments?per_page=100', 'repos/o/r/issues/30/comments?per_page=100', 'repos/o/r/pulls/30/comments?per_page=100']) {
+    assert.ok(calls.some(c => c.join(' ') === `api --paginate --slurp ${path}`), path);
+  }
+  assert.equal(calls.some(c => c.join(' ').includes('issues/20/')), false, 'a pull request in the list is skipped');
+  assert.equal(calls.some(c => c.join(' ').includes('issues/3/') || c.join(' ').includes('issues/7/')), false, 'only needs-human issues are checked');
+});
+
+test('list says so when the needs-human label time cannot be read, and reads no comments', () => {
+  const item = { number: 4, title: 'Négy', status: { id: 2, name: 'Backlog', category: 'backlog' }, milestone: { title: 'v0.2' }, labels: [{ name: 'needs-human' }], assignees: [] };
+  const { code, stdout, calls } = run(['list', '--repo', 'o/r'], [['issues?state=open', [[item]]], ['issues/4/events', [[]]]]);
+  assert.equal(code, 0);
+  assert.equal(stdout, '#4 | Backlog | v0.2 | needs-human | - | Négy | a needs-human felrakásának ideje nem olvasható ki\n');
+  assert.equal(calls.some(c => c[1] === 'graphql' || c.join(' ').includes('/comments')), false);
+});
+
+const plainIssue = number => ({ number, title: `t${number}`, status: null, milestone: null, labels: [], assignees: [] });
+const needsHuman = number => ({ ...plainIssue(number), labels: [{ name: 'needs-human' }] });
+
+test('list reads every page of open issues and prints the issues of both pages, and an empty list says so', () => {
+  const first = Array.from({ length: 100 }, (_, i) => plainIssue(i + 1));
+  const { code, stdout, calls } = run(['list', '--repo', 'o/r'], [['issues?state=open', [first, [plainIssue(101)]]]]);
+  assert.equal(code, 0);
+  assert.deepEqual(calls, [['api', '--paginate', '--slurp', 'repos/o/r/issues?state=open&per_page=100']]);
+  const lines = stdout.trim().split('\n');
+  assert.equal(lines.length, 101);
+  assert.equal(lines[0], '#1 | nincs státusz | nincs milestone | - | - | t1');
+  assert.equal(lines[100], '#101 | nincs státusz | nincs milestone | - | - | t101');
+  assert.doesNotMatch(stdout, /figyelmeztetés:/);
+  const empty = run(['list', '--repo', 'o/r'], [['issues?state=open', [[{ ...openItems[2] }]]]]);
+  assert.equal(empty.stdout, 'nincs nyitott issue\n');
+});
+
+test('list does not count a bot comment or a pending review as an answer', () => {
+  const rules = [
+    ['issues?state=open', [[needsHuman(4)]]],
+    ['issues/4/events', [[labeledAt(10)]]],
+    ['number=4', linkedPulls(31)],
+    ['issues/4/comments', [[commentAt(11, 'Bot')]]],
+    ['issues/31/comments', [[commentAt(12, 'Bot')]]],
+    ['pulls/31/comments', [[]]],
+    ['pulls/31/reviews', [[reviewAt(9), reviewAt(13, 'PENDING')]]],
+  ];
+  const { code, stdout, stderr } = run(['list', '--repo', 'o/r'], rules);
+  assert.equal(code, 0, stderr);
+  assert.equal(stdout, '#4 | nincs státusz | nincs milestone | needs-human | - | t4 | nincs komment a needs-human óta\n');
+});
+
+test('list counts a review comment only from a submitted review', () => {
+  const inReview = (hour, review) => ({ ...commentAt(hour), pull_request_review_id: review });
+  const rules = comments => [
+    ['issues?state=open', [[needsHuman(4)]]],
+    ['issues/4/events', [[labeledAt(10)]]],
+    ['number=4', linkedPulls(31)],
+    ['issues/4/comments', [[]]],
+    ['issues/31/comments', [[]]],
+    ['pulls/31/comments', [comments]],
+    ['pulls/31/reviews', [[reviewAt(9), reviewAt(13, 'PENDING')]]],
+  ];
+  const pending = run(['list', '--repo', 'o/r'], rules([inReview(14, 13)]));
+  assert.equal(pending.code, 0, pending.stderr);
+  assert.equal(pending.stdout, '#4 | nincs státusz | nincs milestone | needs-human | - | t4 | nincs komment a needs-human óta\n');
+  for (const comment of [inReview(11, 9), inReview(11, null), commentAt(11)]) {
+    const counted = run(['list', '--repo', 'o/r'], rules([comment]));
+    assert.equal(counted.code, 0, counted.stderr);
+    assert.equal(counted.stdout, '#4 | nincs státusz | nincs milestone | needs-human | - | t4 | új komment a needs-human óta\n', String(comment.pull_request_review_id));
+  }
+});
+
+test('list counts a review submitted on the linked pull request after the label as an answer', () => {
+  const rules = [
+    ['issues?state=open', [[needsHuman(4)]]],
+    ['issues/4/events', [[labeledAt(10)]]],
+    ['number=4', linkedPulls(31)],
+    ['issues/4/comments', [[]]],
+    ['issues/31/comments', [[]]],
+    ['pulls/31/comments', [[]]],
+    ['pulls/31/reviews', [[reviewAt(11, 'CHANGES_REQUESTED')]]],
+  ];
+  const { code, stdout, stderr, calls } = run(['list', '--repo', 'o/r'], rules);
+  assert.equal(code, 0, stderr);
+  assert.ok(calls.some(c => c.join(' ') === 'api --paginate --slurp repos/o/r/pulls/31/reviews?per_page=100'));
+  assert.equal(stdout, '#4 | nincs státusz | nincs milestone | needs-human | - | t4 | új komment a needs-human óta\n');
+});
+
+test('list warns when the linked pull requests of an issue hit their limit', () => {
+  const twenty = Array.from({ length: 20 }, (_, i) => 40 + i);
+  const rules = [
+    ['issues?state=open', [[needsHuman(4)]]],
+    ['issues/4/events', [[labeledAt(10)]]],
+    ['number=4', linkedPulls(...twenty)],
+    ['comments', [[]]],
+    ['reviews', [[]]],
+  ];
+  const { code, stdout, stderr } = run(['list', '--repo', 'o/r'], rules);
+  assert.equal(code, 0, stderr);
+  assert.match(stdout, /^figyelmeztetés: a #4 kapcsolódó nyitott PR-jei: 20 elem jött, ennyi a korlát, ezért a lista lehet, hogy nem teljes$/m);
+  assert.match(stdout, /^#4 \| .* \| nincs komment a needs-human óta$/m);
+});
+
+const freeIssue = (extra = {}) => ({ number: 4, state: 'open', status: { id: 2, name: 'Backlog', category: 'backlog' }, milestone: { title: 'v0.2' }, labels: [], assignees: [], ...extra });
+// The GraphQL issue field does not resolve a pull request number, so this rule fails the way GitHub does.
+const notAnIssue = ['number=4', '', { code: 1, stderr: 'GraphQL: Could not resolve to an Issue with the number of 4. (repository.issue)\n' }];
+
+test('free reads the issue and its linked open pull requests, writes nothing, and exits 0 on a free issue in any milestone or none', () => {
+  for (const extra of [{ status: { id: 2, name: 'Backlog', category: 'backlog' } }, { status: { id: 3, name: 'Todo', category: 'planned' } }, { milestone: { title: 'v0.3' } }, { milestone: null }]) {
+    const { code, stdout, stderr, calls, records } = run(['free', '--repo', 'o/r', '4'], [['repos/o/r/issues/4', freeIssue(extra)], ['number=4', linkedPulls()]]);
+    assert.equal(code, 0, stderr);
+    assert.equal(stdout, '#4 szabad\n');
+    assert.deepEqual(calls[0], ['api', 'repos/o/r/issues/4']);
+    assert.deepEqual(calls[1].slice(4), ['-f', 'owner=o', '-f', 'name=r', '-F', 'number=4']);
+    assert.equal(calls.length, 2, 'no milestone is read');
+    assert.deepEqual(writes(records), []);
+  }
+});
+
+test('free matches the status by its category, so a renamed Backlog or Todo status is free', () => {
+  for (const status of [{ id: 22, name: 'Várólista', category: 'backlog' }, { id: 23, name: 'Teendő', category: 'planned' }]) {
+    const { code, stdout, stderr } = run(['free', '--repo', 'o/r', '4'], [['repos/o/r/issues/4', freeIssue({ status })], ['number=4', linkedPulls()]]);
+    assert.equal(code, 0, stderr);
+    assert.equal(stdout, '#4 szabad\n', status.name);
+  }
+});
+
+test('free exits 1 with every reason when the issue is no longer free', () => {
+  const cases = [
+    [freeIssue({ status: { id: 0, name: 'Draft', category: 'backlog' } }), linkedPulls(), 'a státusza Draft, nem Backlog vagy Todo'],
+    [freeIssue({ status: renamedDraft }), linkedPulls(), 'a státusza Vázlat, nem Backlog vagy Todo'],
+    [freeIssue({ status: { id: 4, name: 'In progress', category: 'started' } }), linkedPulls(), 'a státusza In progress, nem Backlog vagy Todo'],
+    [freeIssue({ status: null }), linkedPulls(), 'a státusza nincs, nem Backlog vagy Todo'],
+    [freeIssue({ assignees: [{ login: 'anna' }] }), linkedPulls(), 'hozzá van rendelve: anna'],
+    [freeIssue(), linkedPulls(30), 'van kapcsolódó nyitott PR-je: o/r#30'],
+    [freeIssue({ labels: [{ name: 'area/evals' }, { name: 'Needs-Human' }] }), linkedPulls(), 'needs-human label van rajta, válaszra vár'],
+    [freeIssue({ status: { id: 3, name: 'Todo', category: 'planned' }, assignees: [{ login: 'anna' }, { login: 'bela' }] }), linkedPulls(30), 'hozzá van rendelve: anna, bela; van kapcsolódó nyitott PR-je: o/r#30'],
+  ];
+  for (const [issue, pulls, reason] of cases) {
+    const { code, stdout, records } = run(['free', '--repo', 'o/r', '4'], [['repos/o/r/issues/4', issue], ['number=4', pulls]]);
+    assert.equal(code, 1, reason);
+    assert.equal(stdout, `#4 nem szabad: ${reason}\n`);
+    assert.deepEqual(writes(records), []);
+  }
+});
+
+test('free stops before the linked pull request query on a pull request number or a closed issue', () => {
+  const cases = [
+    [freeIssue({ pull_request: { url: 'p4' } }), 'pull request, nem issue'],
+    [freeIssue({ state: 'closed', status: { id: 6, name: 'Done', category: 'completed' } }), 'le van zárva; a státusza Done, nem Backlog vagy Todo'],
+  ];
+  for (const [issue, reason] of cases) {
+    const { code, stdout, stderr, calls, records } = run(['free', '--repo', 'o/r', '4'], [['repos/o/r/issues/4', issue], notAnIssue]);
+    assert.equal(code, 1, reason);
+    assert.equal(stdout, `#4 nem szabad: ${reason}\n`);
+    assert.equal(stderr, '', reason);
+    assert.equal(calls.some(c => c.includes('graphql')), false, reason);
+    assert.deepEqual(writes(records), []);
+  }
+});
+
+test('waiting lists the open needs-human issues', () => {
+  const { code, stdout, calls } = run(['waiting', '--repo', 'o/r'], [['issue list', []]]);
+  assert.equal(code, 0);
+  assert.deepEqual(calls, [['issue', 'list', '--repo', 'o/r', '--state', 'open', '--json', 'number,title,url', '--limit', '100', '--label', 'needs-human']]);
+  assert.equal(stdout, 'nincs emberre váró issue\n');
+});
+
+test('a gh error exits 1 and prints its stderr', () => {
+  const { code, stderr } = run(install, [['label list', '', { code: 1, stderr: 'HTTP 401: Bad credentials\n' }]]);
+  assert.equal(code, 1);
+  assert.match(stderr, /HTTP 401: Bad credentials/);
+});
+
+test('usage errors exit 2 and call no gh', () => {
+  const bad = [
+    [],
+    ['nope'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'a,b,c,d,e'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,Evals'],
+    ['install', '--repo', 'o/r', '--project-owner', 'other', '--area', 'evals,prompts'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone', 'sprint-1'],
+    ['install', '--repo', 'r', '--project-owner', 'o', '--area', 'evals,prompts'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--unknown'],
+    ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', 'x'],
+    ['ready', '--repo', 'o/r'],
+    ['ready', '--repo', 'o/r', 'abc'],
+    ['draft', '--repo', 'o/r', '0'],
+    ['queue', '--repo', 'o/r', '5'],
+    ['queue', '--repo', 'o/r', '--milestone', 'sprint-1'],
+    ['free', '--repo', 'o/r'],
+    ['free', '--repo', 'o/r', 'abc'],
+    ['list', '--repo', 'o/r', '5'],
+    ['list', '--repo', 'o/r', '--milestone', 'v0.2'],
+  ];
+  for (const args of bad) {
+    const { code, calls, stderr } = run(args);
+    assert.equal(code, 2, args.join(' '));
+    assert.deepEqual(calls, [], args.join(' '));
+    assert.match(stderr, /^hiba: /);
+  }
+});

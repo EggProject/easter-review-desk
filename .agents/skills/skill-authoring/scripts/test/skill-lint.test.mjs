@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 import test, { after } from 'node:test'
-import { INSTRUCTION_FILE_NAME, extractReferences, linkTargets, lintSkill, readMarkdown, skillBody } from '../skill-lint.mjs'
+import { INSTRUCTION_FILE_NAME, descriptionValue, extractReferences, linkTargets, lintSkill, readMarkdown, skillBody } from '../skill-lint.mjs'
 
 const fixtures = fileURLToPath(new URL('./fixtures/skill-lint/', import.meta.url))
 const cli = fileURLToPath(new URL('../skill-lint.mjs', import.meta.url))
@@ -79,6 +79,7 @@ for (const [rule, fixture, file] of [
   ['missing-reference', 'missing-reference', 'SKILL.md'],
   ['unlinked-helper', 'backtick-helper', 'scripts/run.sh'],
   ['unlinked-helper', 'unmentioned-helper', 'scripts/run.sh'],
+  ['description-too-long', 'long-description', 'SKILL.md'],
 ]) {
   test(`${rule} fires on its minimal fixture and stays quiet on a clean skill`, () => {
     const actual = findings(fixture)
@@ -413,6 +414,100 @@ test('SKILL.md front matter keeps escaped quotes inside single- and double-quote
     ])
   } finally {
     rmSync(workspace, { recursive: true, force: true })
+  }
+})
+
+test('descriptionValue reads the description as YAML folds it', () => {
+  // Each expected value is what the yaml package (2.9.1) parses from the same front matter.
+  for (const [frontmatter, expected] of [
+    ['description: Plain text # comment', 'Plain text'],
+    ['description: a#b c', 'a#b c'],
+    ['description:\n  React patterns\n  that scale.\n\n  New para.\nname: x', 'React patterns that scale.\nNew para.'],
+    ['description: First\n  second # comment\nname: x', 'First second'],
+    ["description: 'It''s\n  folded'", "It's folded"],
+    ['description: "Tab\\tand \\u00e9\\x41 \\\n  joined"', 'Tab\tand éA joined'],
+    ['description: "a  \n\n  b"', 'a\nb'],
+    ['description: "x" # c', 'x'],
+    ['description: >-\n  one\n  two\n\n  three\n    more\n  four\nname: x', 'one two\nthree\n  more\nfour'],
+    ['description: |\n  one\n  two\n\nname: x', 'one\ntwo\n'],
+    ['description: >+\n  one\n\nname: x', 'one\n\n'],
+    ['description: >2-\n    indented\n  next', '  indented\nnext'],
+    ['description: >- # comment\n  text', 'text'],
+    ['description: # c\n  |', ''],
+    ['description:\n  >-\n  text\n  more', 'text more'],
+    ['description: "a  "', 'a  '],
+    ["description: 'a  '", 'a  '],
+    ['description: "bad \\uZZZZ"', 'bad \\uZZZZ'],
+    ['description: "\\UFFFFFFFF"', '\\UFFFFFFFF'],
+    ['description: "a \\x4 b"', 'a \\x4 b'],
+    ['description: "\\U0001D538 ok"', '𝔸 ok'],
+    ['description: # comment\n  text', 'text'],
+    ['description:\n  # comment\n  text\n  more', 'text more'],
+    ['description: # c\n\n  # d\n  text', 'text'],
+    ['description:\n# c\n  text', 'text'],
+    ['description:\n# c\n# d\n  text\n  more\nname: x', 'text more'],
+    ['description:\n# c\nname: x', ''],
+    ['description: |\n  one\n     \n  two', 'one\n   \ntwo\n'],
+    ['description: >\n  one\n     \n  two', 'one\n   \ntwo\n'],
+    ['description: |-\n  one\n     ', 'one\n   '],
+    ['description: >-\n  one\n   \n\n  two', 'one\n \n\ntwo'],
+    ['description: |\n    \n  ', ''],
+    ['description: \u00a0no-break \u3000ideographic', '\u00a0no-break \u3000ideographic'],
+    ['description: |\n  \u00a0\n    b', '\u00a0\n  b\n'],
+    ['name: x', ''],
+  ]) {
+    assert.equal(descriptionValue(`---\n${frontmatter}\n---\n# H\n`), expected, frontmatter)
+  }
+})
+
+test('descriptionValue keeps an escape that names no Unicode character as written, and lintSkill goes on', () => {
+  // A YAML escape stands for a Unicode character, and a surrogate is none (yaml 2.9.1 decodes it to a lone surrogate).
+  assert.equal(descriptionValue('---\ndescription: "\\uD800x"\n---\n# H\n'), '\\uD800x')
+  // yaml 2.9.1 reports an escape it does not know (BAD_DQ_ESCAPE) and keeps it as written.
+  assert.equal(descriptionValue('---\ndescription: "a\\qb"\n---\n# H\n'), 'a\\qb')
+  const dir = mkdtempSync(join(tmpdir(), 'skill-lint-escape-'))
+  try {
+    writeFileSync(join(dir, 'SKILL.md'), '---\nname: e\ndescription: "bad \\uZZZZ \\UFFFFFFFF"\n---\n# H\n')
+    assert.deepEqual(lintSkill(dir), [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('descriptionValue keeps the backslash of an unclosed double-quoted value that ends in one', () => {
+  // yaml 2.9.1 reports the value as unclosed; the escape character is missing, so the backslash stays as written.
+  assert.equal(descriptionValue('---\ndescription: "abc\\\n---\n# H\n'), 'abc\\')
+})
+
+test('description-too-long counts the parsed description in characters, at most 1024, in every scalar style', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'skill-lint-description-'))
+  try {
+    // ő is two bytes in UTF-8 and 𝔸 two UTF-16 code units, and each is one character.
+    const text = (length) => {
+      const characters = [...`ő𝔸${' word'.repeat(length)}`].slice(0, length)
+      if (characters.at(-1) === ' ') characters[length - 1] = 'x'
+      return characters.join('')
+    }
+    const styles = {
+      plain: (value) => `description: ${value}`,
+      'plain on later lines': (value) => `description:\n  ${value.replace(/ /g, '\n  ')}`,
+      'single-quoted': (value) => `description: '${value}'`,
+      'double-quoted': (value) => `description: "${value}"`,
+      folded: (value) => `description: >-\n  ${value.replace(/ /g, '\n  ')}`,
+      literal: (value) => `description: |-\n  ${value}`,
+    }
+    for (const [style, source] of Object.entries(styles)) {
+      for (const length of [1024, 1025]) {
+        const value = text(length)
+        assert.equal([...value].length, length)
+        writeFileSync(join(dir, 'SKILL.md'), `---\nname: d\n${source(value)}\n---\n# H\n`)
+        assert.equal(descriptionValue(readFileSync(join(dir, 'SKILL.md'), 'utf8')), value, style)
+        const expected = length > 1024 ? [['description-too-long', 'SKILL.md', `description is ${length} characters (max 1024); put the main use case first and shorten the rest`]] : []
+        assert.deepEqual(lintSkill(dir).map((f) => [f.rule, f.file, f.message]), expected, `${style} ${length}`)
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 
@@ -796,6 +891,11 @@ for (const [label, n, buildMd] of [
   ['plainScriptPaths repeated /? tokens in front matter', 60000, (k) => `---\nname: x\ndesc: ${'/?'.repeat(k)}\n---\n\nbody\n`],
   ['urlSpans repeated a+ tokens', 60000, (k) => `---\nname: x\n---\n\n${'a+'.repeat(k)}\n`],
   ['readInline repeated **a*c_ delimiter runs', 12000, (k) => `---\nname: x\n---\n\n${'**a*c_'.repeat(k)}\n`],
+  ['descriptionValue long space runs in a plain description', 20000, (k) => `---\nname: x\ndescription: a${' '.repeat(k)}b\n  c${' '.repeat(k)}d\n---\n\nbody\n`],
+  ['descriptionValue long space runs in a double-quoted description', 20000, (k) => `---\nname: x\ndescription: "a${' '.repeat(k)}b\n  c"\n---\n\nbody\n`],
+  ['descriptionValue many lines in a plain description', 20000, (k) => `---\nname: x\ndescription: a\n${'  b\n'.repeat(k)}---\n\nbody\n`],
+  ['descriptionValue many lines in a double-quoted description', 20000, (k) => `---\nname: x\ndescription: "a\n${'  b\n'.repeat(k)}  c"\n---\n\nbody\n`],
+  ['ATX heading closing sequence after a long space run', 20000, (k) => `---\nname: x\n---\n\n# a${' '.repeat(k)}b\n`],
 ]) {
   test(`linear time: ${label}`, () => {
     assertLinearSkill(label, buildMd, n)
