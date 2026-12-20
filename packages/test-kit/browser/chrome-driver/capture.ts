@@ -33,7 +33,6 @@ export async function captureVisibleTab(
     async (request: { id: string; points: readonly SamplePoint[] }): Promise<CaptureReply> => {
       const answer = new Promise<CaptureAnswer>((resolve, reject) => {
         function finish(settle: () => void): void {
-          clearTimeout(timer)
           window.removeEventListener("message", onMessage)
           settle()
         }
@@ -58,11 +57,6 @@ export async function captureVisibleTab(
             resolve({ reviewDesk: "captured", id, dataUrl })
           })
         }
-        const timer = setTimeout(() => {
-          finish(() => {
-            reject(new Error("no capture answer within 10 seconds"))
-          })
-        }, 10_000)
         window.addEventListener("message", onMessage)
       })
       window.postMessage({ reviewDesk: "capture", id: request.id }, window.location.origin)

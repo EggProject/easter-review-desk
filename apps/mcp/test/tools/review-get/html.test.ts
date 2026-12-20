@@ -3,10 +3,9 @@ import { Effect, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { member, zipFile } from "../../../../server/test/reviews/intake/assets.ts"
 import { base, form } from "../../../../server/test/reviews/intake/requests.ts"
-import { changeMark } from "../../../../server/test/reviews/marks/requests.ts"
 import { htmlBundle, htmlMarkup, htmlSample } from "../../../../server/test/reviews/marks/samples.ts"
 import { expectPicture, expectedHtmlSelection } from "./pictures.ts"
-import { decide, uploadAs } from "./seed.ts"
+import { decide, saveMark, uploadAs } from "./seed.ts"
 import { withServer } from "./server.ts"
 import { decodeResult, withWire } from "./wire.ts"
 
@@ -19,8 +18,8 @@ it.live("returns the exact HTML selector, element text, relative region, width a
     const { mark, file, meta } = yield* htmlSample(folder)
     const capture = yield* Effect.promise(expectedHtmlSelection)
     yield* uploadAs(request, "r-html", meta, (input) => form(input, ["card.zip", file]))
-    yield* changeMark(request, "POST", "r-html/markers", { ...mark, picture: { ...mark.picture, ...pictureRegion } })
-    const firstState = yield* changeMark(request, "POST", "r-html/markers", {
+    yield* saveMark(request, "r-html", { ...mark, picture: { ...mark.picture, ...pictureRegion } })
+    const firstState = yield* saveMark(request, "r-html", {
       ...Struct.omit(mark, ["htmlPage"]), sideId: "a", note: "Az első állapot.",
     })
     // The intake schema requires a side, but stored HTML marks can omit it.
@@ -62,7 +61,7 @@ it.live("returns only the second HTML option's saved mark and screenshot when bo
     const archive = yield* zipFile(folder, options.map(({ id }) => member(`${id}/cart.html`, htmlMarkup)))
     yield* uploadAs(request, "r-html-options", { ...base, kind: "variants", options },
       (input) => form(input, ["options.zip", archive]))
-    yield* changeMark(request, "POST", "r-html-options/markers", {
+    yield* saveMark(request, "r-html-options", {
       ...Struct.omit(mark, ["sideId"]), kind: "variants", optionId: "second", htmlPage: "second/cart.html",
       note: "Csak a második változaton.",
     })

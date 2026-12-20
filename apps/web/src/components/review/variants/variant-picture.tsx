@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
@@ -47,6 +48,7 @@ function Comparison({
   )
   return (
     <CompareSlider
+      {...config.comparison}
       aria-label="Képek összehasonlítása"
       style={{ aspectRatio: String(1 / ratio) }}
     >

@@ -1,3 +1,4 @@
+import { config, storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
@@ -17,7 +18,7 @@ it.effect("runs all five migrations on an empty disk store and records one decis
     yield* TestClock.setTime(Date.UTC(2026, 0, 3))
     const sql = yield* SqlClient.SqlClient
     const fs = yield* FileSystem.FileSystem
-    expect((yield* fs.stat(join(folder, "store.sqlite"))).type).toBe("File")
+    expect((yield* fs.stat(join(folder, storage.database))).type).toBe("File")
     expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
       { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" }, { name: "batch" },
     ])
@@ -32,7 +33,7 @@ it.effect("runs all five migrations on an empty disk store and records one decis
     yield* patchFrame(request, reviewId, "frame-02", { verdict: "change", note: secondNote })
     for (const { id } of frames.slice(2)) yield* patchFrame(request, reviewId, id, { verdict: "ok" })
     const finish = `${reviewId}/frames/finish`
-    const responses = yield* Effect.all([send(request, "POST", finish), send(request, "POST", finish)], { concurrency: 2 })
+    const responses = yield* Effect.all([send(request, "POST", finish), send(request, "POST", finish)], { concurrency: config.tests.pairConcurrency })
     const [closed, refused] = responses.sort((a, b) => a.status - b.status)
     expect([closed.status, refused.status], "concurrent finish requests").toStrictEqual([200, 409])
     expect(yield* json(refused)).toStrictEqual({ _tag: "Refused", reason: "status" })

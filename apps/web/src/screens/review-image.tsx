@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
@@ -207,8 +208,10 @@ function useCancelDrawing(
 function ImageViewer({ review }: { review: ImageReview }) {
   const viewerRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(() => startWidth(review))
-  const [view, setView] = useState<ImageView>("side")
-  const [size, setSize] = useState<ImageSize>("fit")
+  const [view, setView] = useState<ImageView>(
+    review.sides.length === 1 && !viewShowsMarks(config.image.layout) ? "side" : config.image.layout
+  )
+  const [size, setSize] = useState<ImageSize>(config.image.zoom)
   const marks = useImageMarks(review, width, view)
   useCancelDrawing(marks, viewerRef)
   // ReviewFrame sits outside the review key, so reset its scroll offset when switching reviews.

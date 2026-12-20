@@ -84,3 +84,35 @@ Chrome browser.
 - The stdio entry forwards typed calls. It keeps no store and runs no API of its own.
 - The tool shapes come from the contract package. A handler here adds no second definition of one.
 - The server package serves the application at the configured address.
+
+## MCP settings
+
+Edit `apps/mcp/config.json`. Bun imports this JSON at module load and embeds it
+in bundles. Restart source processes or rebuild bundles after an edit.
+`src/config.ts` decodes the complete file once with Effect Schema and freezes
+the result. All keys are required. Unknown keys fail startup.
+
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| protocolVersion | `2026-07-28` | Only modern revision supported by the pinned SDK and the tool and task envelopes. Also used by test clients. |
+| legacy | `reject` | Only rejection is allowed. Legacy initialization must fail. |
+| redirect | `error` | Every Desk fetch refuses redirects, even if a caller requests following them. |
+| pictureMode | `"600"` | Three octal digits. Only owner read and write are allowed for downloaded pictures. |
+| picturePrefix | `review-crops-` | Temporary directory prefix of 1 to 249 ASCII letters, digits, underscores or hyphens, starting with a letter or digit. Leave six bytes for the unique suffix. |
+| pictureExtension | `.png` | Local PNG suffix, case insensitive. Wire keys keep their original spelling. |
+| skillUri | `skill://review-desk/SKILL.md` | Skill read address in discovery instructions. Use the skill scheme, a lowercase alphanumeric authority with optional internal hyphens, and one Markdown filename with an ASCII alphanumeric, underscore or hyphen stem and lowercase .md suffix. |
+| projectAddress | `http://127.0.0.1:0` | Stdio test project only. Use canonical IPv4 loopback HTTP with port zero and no trailing slash. The test harness sends requests to a separate local fixture. |
+| minify | `true` | Boolean passed to Bun when building integration test entries. |
+| idleTimeoutSeconds | `0` | Submission fixture connection idle limit in whole seconds from 0 to 255. Zero disables expiry. |
+| disableLogger | `true` | Boolean controlling HTTP logging in the changes, follow and review-get fixtures. |
+
+The launch flag `--server` supplies the required HTTP or HTTPS address.
+`CLAUDE_CODE_SESSION_ID` supplies the session identity. Announcements include
+only the ID. Neither input has a fallback. The server never opens a browser.
+
+`packages/contract/config.json` supplies `taskVersion` (SemVer, initially
+`0.0.0`) for server and task metadata and `minHtmlPanes` and `maxHtmlPanes`
+(inclusive, initially 1 and 2). The contract also owns route templates,
+task polling and the single 5,000,000-byte raw upload limit. Multiple files
+and HTML require ZIP. Test listeners and stdio runners use the shared
+`fixtures` and `stdio` settings in `packages/test-kit/config/shared.json`.

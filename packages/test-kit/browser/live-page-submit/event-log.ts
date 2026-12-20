@@ -1,3 +1,4 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
 import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
@@ -8,12 +9,13 @@ export type DeskEvent = typeof LiveEvent.Type
 
 export interface EventLog {
   readonly events: readonly DeskEvent[]
+  received(count: number): Promise<void>
   close(): Promise<void>
 }
 
 export async function openEvents(serviceUrl: string): Promise<EventLog> {
   const controller = new AbortController()
-  const response = await fetch(`${serviceUrl}/api/events`, {
+  const response = await fetch(`${serviceUrl}${eventsRoutes.stream}`, {
     headers: { accept: "text/event-stream" },
     signal: controller.signal,
   })
@@ -23,6 +25,7 @@ export async function openEvents(serviceUrl: string): Promise<EventLog> {
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   const events: DeskEvent[] = []
+  let next = Promise.withResolvers<undefined>()
   let snapshotReceived = false
   let openFirst: (() => void) | undefined
   let failFirst: ((reason: Error) => void) | undefined
@@ -34,6 +37,8 @@ export async function openEvents(serviceUrl: string): Promise<EventLog> {
     if (frame._tag !== "Event") return
     const event = decodeEvent(frame.data)
     events.push(event)
+    next.resolve(undefined)
+    next = Promise.withResolvers<undefined>()
     if (event.kind === "snapshot" && !snapshotReceived) {
       snapshotReceived = true
       openFirst?.()
@@ -64,6 +69,11 @@ export async function openEvents(serviceUrl: string): Promise<EventLog> {
 
   return {
     events,
+    async received(count) {
+      while (events.length < count) await Promise.race([next.promise, reading.then(() => {
+        throw new Error("Event stream ended before the expected event")
+      })])
+    },
     async close() {
       controller.abort()
       await reader.cancel().catch(() => undefined)

@@ -1,8 +1,10 @@
+import { config as settings } from "../../src/config.ts"
 import { ReviewDeskApi } from "@easter-review-desk-mcp/contract/http/api"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { HttpApi, HttpApiSchema } from "effect/http-api"
-import { json, uploadHeaders } from "../reviews/intake/requests.ts"
+import { uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { json } from "../reviews/intake/requests.ts"
 import type { start } from "./process.ts"
 
 export type RequestServer = Effect.Success<ReturnType<typeof start>>
@@ -27,7 +29,7 @@ HttpApi.reflect(ReviewDeskApi, {
 })
 
 export const openResponses = Effect.fnUntraced(function* (request: RequestServer) {
-  const document = Schema.decodeUnknownSync(documentSchema)(yield* json(yield* request("/openapi.json")))
+  const document = Schema.decodeUnknownSync(documentSchema)(yield* json(yield* request(settings.static.documentPath)))
   const observed = new Set<string>()
   const check = Effect.fnUntraced(function* (
     method: string, template: string, status: number, path: string = template, payload?: unknown, headers?: HeadersInit,
@@ -39,7 +41,7 @@ export const openResponses = Effect.fnUntraced(function* (request: RequestServer
     let body: BodyInit | undefined
     if (payload instanceof FormData) {
       body = payload
-      init.set("x-review-desk", uploadHeaders["x-review-desk"])
+      init.set(uploadHeader.name, uploadHeader.value)
     } else if (method !== "GET") {
       init.set("content-type", "application/json")
       body = typeof payload === "string" ? payload : JSON.stringify(payload)

@@ -1,27 +1,28 @@
-import { BunFileSystem } from "@effect/platform-bun"
+import { config } from "../../src/config.ts"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { SnapshotResponse, UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, Fiber, FileSystem, Schema, Stream } from "effect"
+import { Effect, Fiber, Schema } from "effect"
 import { base, json } from "../reviews/intake/requests.ts"
-import { zipChunks } from "../uploads/archive/zip-writer.ts"
+import { writeChunks, zipChunks } from "../uploads/archive/zip-writer.ts"
+import { entry } from "./bundled-entry.ts"
 import { start } from "./process.ts"
 
 it.live("commits an unrestricted multipart ZIP through the production listener and serves the exact recording", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const server = yield* Effect.forkScoped(start(folder), { startImmediately: true })
-    const fs = yield* FileSystem.FileSystem
+    const server = yield* Effect.forkScoped(start(folder, entry), { startImmediately: true })
     const src = "recordings/large.mp4"
-    const size = 135_266_304
-    const block = Buffer.alloc(1024 * 1024, 37)
+    const size = config.tests.recordingBytes
+    const block = Buffer.alloc(config.tests.blockBytes, 37)
     const blocks = function* () {
       for (let offset = 0; offset < size; offset += block.length) yield block
     }
-    const expectedHash = "87801f19f4766c646a3341e707483e4f1c64437e786f05162e3bffccea8e8455"
-    const archive = zipChunks([{ name: src, size, packedSize: size, checksum: 0x52ce0a40, method: 0, mode: 0o100644, packed: blocks() }])
+    const expectedHash = config.tests.recordingSha256
+    const archive = zipChunks([{ name: src, size, packedSize: size, checksum: config.tests.recordingCrc32, method: 0, mode: 0o100644, packed: blocks() }])
     const summary = "Recording for review"
     const boundary = "review-desk-large-upload"
     const meta = JSON.stringify({ ...base, kind: "video", src, summary })
@@ -31,21 +32,18 @@ it.live("commits an unrestricted multipart ZIP through the production listener a
     )
     const trailer = Buffer.from(`\r\n--${boundary}--\r\n`)
     const multipart = join(folder, "multipart")
-    yield* Stream.run(
-      Stream.make(preamble).pipe(Stream.concat(Stream.fromIterable(archive, { chunkSize: 1 })), Stream.concat(Stream.make(trailer))),
-      fs.sink(multipart),
-    )
+    yield* writeChunks(multipart, [preamble, ...archive, trailer])
     const body = Bun.file(multipart)
     const contentLength = String(body.size)
-    expect(body.size).toBe(135_266_903)
-    expect(body.size).toBeGreaterThan(134_217_728)
+    expect(body.size).toBe(config.tests.multipartBytes)
+    expect(body.size).toBeGreaterThan(config.tests.bunBodyLimit)
     const request = yield* Fiber.join(server)
-    const response = yield* request("/api/reviews", {
+    const response = yield* request(reviewsRoutes.upload, {
       method: "POST",
       headers: {
         "content-type": `multipart/form-data; boundary=${boundary}`,
         "content-length": contentLength,
-        "x-review-desk": "1",
+        [uploadHeader.name]: uploadHeader.value,
       },
       body,
     })
@@ -55,7 +53,7 @@ it.live("commits an unrestricted multipart ZIP through the production listener a
     const { reviewId } = Schema.decodeUnknownSync(UploadResponse)(result)
     expect(result).toStrictEqual({ reviewId, round: 1, warnings: [], earlierDecisions: [], summary })
 
-    const snapshot = Schema.decodeUnknownSync(SnapshotResponse)(yield* json(yield* request(`/api/reviews/${reviewId}`)))
+    const snapshot = Schema.decodeUnknownSync(SnapshotResponse)(yield* json(yield* request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(reviewId)))))
     expect(snapshot.rounds).toMatchObject([{ n: 1, summary }])
     if (snapshot.kind !== "video") throw new Error("Expected a saved video")
     const media = yield* request(snapshot.src)
@@ -74,4 +72,4 @@ it.live("commits an unrestricted multipart ZIP through the production listener a
     })
     expect(actual).toStrictEqual({ length: size, hash: expectedHash })
     process.stdout.write(`Multipart Content-Length ${contentLength}, saved recording ${String(size)} bytes, SHA-256 ${expectedHash}\n`)
-  })).pipe(Effect.provide(BunFileSystem.layer)))
+  })))

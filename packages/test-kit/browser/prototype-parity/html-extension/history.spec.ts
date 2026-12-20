@@ -1,3 +1,5 @@
+import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
+import { htmlEvidence, parity, scale, scaleArgument } from "../config.ts"
 import { join } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import { expect, type Frame, type Locator, type Page, type Response } from "@playwright/test"
@@ -9,19 +11,19 @@ import { seedDesk } from "../../../fixtures/prototype-parity/html-extension/uplo
 import { scene } from "../../../goldens/prototype-parity/html-extension/scenes.ts"
 import { sha256, uploadReview } from "../../app-routes/api.ts"
 import { clickMenuLabel, expectScreen, saveDecisionThroughPanel } from "../../app-routes/reads.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 import { settledFrames } from "./frames.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 // An emulated scale of 2 over a native scale of 1 halves every iframe document (measured 385 in a 770 px frame).
 test.use({
   viewport: stackedScene.viewport, colorScheme: scene.colorScheme,
-  launchOptions: { args: ["--force-device-scale-factor=2"] },
+  launchOptions: { args: [scaleArgument] },
 })
 
 const prototype = (key: string) =>
   new URL(`../../../../../docs/artifact/site/proto/index.html?review=${key}`, import.meta.url).href
-const evidence = join(import.meta.dirname, "../../../../../docs/evidence/issue-83/html-extension/decision-stacked.png")
+const evidence = join(htmlEvidence, "decision-stacked.png")
 const layoutItem = (page: Page, label: string) =>
   page.locator('[aria-label="A két oldal elrendezése"] [data-slot="toggle-group-item"]').filter({ hasText: label })
 
@@ -153,12 +155,12 @@ test("history: constructed faults are rejected by the source checks", () => {
   expect(sha256(framed), "a hash of the served body without stripping").not.toBe(sha256(source))
 })
 
-test("history: decision-stacked.png keeps the first round of the two-state HTML item", async ({ page, deskUrl }) => {
+test("history: decision-stacked.png keeps the first round of the two-state HTML item", async ({ page, deskUrl, seed }) => {
   await page.clock.setFixedTime(new Date(scene.clock))
   await page.goto(prototype(historyKey))
   await expect(page.getByText("A jelöléshez bővítmény kell", { exact: true })).toBeVisible()
 
-  const { snapshot, ids } = await seedDesk(deskUrl)
+  const { snapshot, ids } = seed
   const sample = snapshot.reviews.find(({ id }) => id === historyKey)
   const reviewId = ids.get(historyKey)
   const markNote = sample?.markers[0]?.note
@@ -224,8 +226,8 @@ test("history: decision-stacked.png keeps the first round of the two-state HTML 
   expect(geometry.problems, "both stacked states in the picture").toEqual([])
   expect(geometry.lower.x).toBe(geometry.upper.x)
   expect(geometry.upper.y + geometry.upper.height + geometry.lower.y).toBe(2 * geometry.view.y + geometry.view.height)
-  const png = await page.screenshot({ path: evidence, fullPage: false, animations: "disabled", scale: "device" })
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+  const png = await page.screenshot({ path: evidence, fullPage: false, ...parity.screenshot })
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
   await view.evaluate((element) => { element.scrollTop = 0 })
   const unscrolled = (await stackedProblems(page, view)).problems
 

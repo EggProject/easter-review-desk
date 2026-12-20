@@ -1,3 +1,5 @@
+import { config } from "@/config"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import {
   useEffect,
   useId,
@@ -41,7 +43,7 @@ const decodeComment = Schema.decodeUnknownSync(Comment)
 async function postComment(reviewId: string, text: string): Promise<Comment> {
   const request: CommentRequest = { author: "user", text }
   const response = await fetch(
-    `/api/reviews/${encodeURIComponent(reviewId)}/comments`,
+    reviewsRoutes.comment.replace(":reviewId", encodeURIComponent(reviewId)),
     {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -151,7 +153,7 @@ export function ReviewComments({ review }: { review: Review }) {
                 >
                   <Info data-icon="inline-start" />
                 </TooltipTrigger>
-                <TooltipContent>
+                <TooltipContent {...config.popup}>
                   Az egész tételhez tartozik, nem egy képhez vagy jelöléshez.
                   Egy részlethez rajzolj jelölést.
                 </TooltipContent>

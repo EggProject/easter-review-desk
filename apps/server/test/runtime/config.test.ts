@@ -1,13 +1,14 @@
+import { config as settings } from "../../src/config.ts"
 import { resolve } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { runServerCommand, type ServerConfig } from "../../src/runtime/config.ts"
 
 it.live.each([
-  { flags: [], host: "127.0.0.1", port: 3000 },
+  { flags: [], host: settings.listener.host, port: settings.listener.port },
   { flags: ["--host=desk.example", "--port=0"], host: "desk.example", port: 0 },
   { flags: ["--host", "192.0.2.1", "--port", "1"], host: "192.0.2.1", port: 1 },
-  { flags: ["--host=desk--preview.example"], host: "desk--preview.example", port: 3000 },
+  { flags: ["--host=desk--preview.example"], host: "desk--preview.example", port: settings.listener.port },
   { flags: ["--host=::1", "--port", "65535"], host: "::1", port: 65535 },
 ])("loads $host on port $port and resolves the folder", ({ flags, host, port }) =>
   Effect.gen(function* () {
@@ -48,7 +49,7 @@ const published = ["--desk-origin=https://desk.tail.ts.net", "--html-origin=http
 it.live("keeps the published origins independent of the listener port", () => Effect.gen(function* () {
   yield* runServerCommand(["--data-dir=.", "--port=0", ...published], (config) => Effect.sync(() => {
     expect(config).toStrictEqual({
-      host: "127.0.0.1", port: 0, dataFolder: resolve("."),
+      host: settings.listener.host, port: 0, dataFolder: resolve("."),
       deskOrigin: "https://desk.tail.ts.net", htmlOrigin: "http://html.example:8080",
     })
   }))
@@ -75,7 +76,7 @@ it.live.each([
     const calls: ServerConfig[] = []
     yield* runServerCommand(["--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
     expect(calls).toStrictEqual([{
-      host: "127.0.0.1", port, htmlPort, dataFolder: resolve("."),
+      host: settings.listener.host, port, htmlPort, dataFolder: resolve("."),
       deskOrigin: "https://review.example:8443", htmlOrigin: "https://review.example:10000",
     }])
   }))

@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { CommentResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
@@ -78,7 +79,7 @@ it.effect("publishes overlapping decision requests in transaction order to both 
     const saved = yield* Effect.all([
       decide(request, firstItem.reviewId, "First response."),
       decide(request, secondItem.reviewId, "Second response."),
-    ], { concurrency: 2 })
+    ], { concurrency: config.tests.pairConcurrency })
     const ordered = saved.toSorted((a, b) => a.id.localeCompare(b.id))
     expect(ordered.map(({ id }) => id), "IDs allocated inside the write transactions").toStrictEqual(["D-0001", "D-0002"])
     for (const decision of ordered) {

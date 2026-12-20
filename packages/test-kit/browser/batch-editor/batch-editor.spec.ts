@@ -1,3 +1,6 @@
+import { rendered, matches } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
+import { suite as scenario } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -6,7 +9,7 @@ import { startService, type StartedService } from "../../src/browser/service.ts"
 import { seededDraftNote } from "./fixture-source.ts"
 
 const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-50/", import.meta.url)
+  new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 )
 
 interface ServeLine {
@@ -44,11 +47,10 @@ async function openBatch(page: Page, reviewId: string): Promise<void> {
   page.on("console", (msg) => {
     if (msg.type() === "error") console.error("CONSOLE ERROR:", msg.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
   await page.goto(`${baseUrl}/?review=${encodeURIComponent(reviewId)}`)
   await page.waitForSelector(
-    `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`,
-    { timeout: 5000 }
+    `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`
   )
   await expect(page.getByTestId("fixture-editor")).toBeVisible()
 }
@@ -140,7 +142,7 @@ async function drawMark(page: Page): Promise<void> {
   await page.mouse.move(
     box.x + box.width * 0.55,
     box.y + box.height * 0.55,
-    { steps: 4 }
+    { steps: shared.scenarios.interactionSteps }
   )
   await page.mouse.up()
 }
@@ -148,8 +150,7 @@ async function drawMark(page: Page): Promise<void> {
 async function wheelIndependent(page: Page): Promise<void> {
   const before = await positions(page)
   await scrollPart(page, "list")
-  await expect
-    .poll(async () => (await positions(page)).list)
+  expect(await rendered(page, async () => (await positions(page)).list, value => value > before.list))
     .toBeGreaterThan(before.list)
   const afterList = await positions(page)
   expect(afterList.editor).toBe(before.editor)
@@ -157,8 +158,7 @@ async function wheelIndependent(page: Page): Promise<void> {
   expect(afterList.page).toBe(0)
 
   await scrollPart(page, "editor")
-  await expect
-    .poll(async () => (await positions(page)).editor)
+  expect(await rendered(page, async () => (await positions(page)).editor, value => value > afterList.editor))
     .toBeGreaterThan(afterList.editor)
   const afterEditor = await positions(page)
   expect(afterEditor.list).toBe(afterList.list)
@@ -166,8 +166,7 @@ async function wheelIndependent(page: Page): Promise<void> {
   expect(afterEditor.page).toBe(0)
 
   await scrollPart(page, "panel")
-  await expect
-    .poll(async () => (await positions(page)).panel)
+  expect(await rendered(page, async () => (await positions(page)).panel, value => value > afterEditor.panel))
     .toBeGreaterThan(afterEditor.panel)
   const afterPanel = await positions(page)
   expect(afterPanel.list).toBe(afterEditor.list)
@@ -182,18 +181,22 @@ async function scrollPageToTop(page: Page): Promise<void> {
       ?.closest("[data-slot='scroll-area-viewport']")
     if (viewport instanceof HTMLElement) viewport.scrollTop = 0
   })
-  await expect.poll(async () => (await positions(page)).page).toBe(0)
+  expect(await rendered(page, async () => (await positions(page)).page, matches(0))).toBe(0)
 }
 
 test("scrolls the list, the editor and the right test block separately at 1400 x 1300", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await openBatch(page, "r-admin-batch")
 
   // The preloaded long draft note makes the editor content taller than its column.
-  await expect
-    .poll(async () => await overflows(page))
+  expect(await rendered(page, async () => await overflows(page), matches({
+      list: true,
+      editor: true,
+      panel: true,
+      page: false,
+    })))
     .toEqual({
       list: true,
       editor: true,
@@ -208,10 +211,14 @@ test("scrolls the list, the editor and the right test block separately at 1400 x
 test("keeps the three scrollers at 900 and stacks the parts under one page scroll at 899 and 800", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 900, height: 800 })
+  await page.setViewportSize({ width: scenario.stackedWidth, height: scenario.stackedHeight })
   await openBatch(page, "r-admin-batch")
-  await expect
-    .poll(async () => await overflows(page))
+  expect(await rendered(page, async () => await overflows(page), matches({
+      list: true,
+      editor: true,
+      panel: true,
+      page: false,
+    })))
     .toEqual({
       list: true,
       editor: true,
@@ -222,10 +229,14 @@ test("keeps the three scrollers at 900 and stacks the parts under one page scrol
   await wheelIndependent(page)
 
   for (const width of [899, 800]) {
-    await page.setViewportSize({ width, height: 800 })
+    await page.setViewportSize({ width, height: scenario.stackedHeight })
     await expect(page.getByTestId("fixture-editor")).toBeVisible()
-    await expect
-      .poll(async () => await overflows(page))
+    expect(await rendered(page, async () => await overflows(page), matches({
+        list: false,
+        editor: false,
+        panel: false,
+        page: true,
+      })))
       .toEqual({
         list: false,
         editor: false,
@@ -280,8 +291,7 @@ test("keeps the three scrollers at 900 and stacks the parts under one page scrol
         Math.max(0, box.y) + Math.min(box.height / 2, 120)
       )
       await page.mouse.wheel(0, 240)
-      await expect
-        .poll(async () => (await positions(page)).page)
+      expect(await rendered(page, async () => (await positions(page)).page, value => value > before.page))
         .toBeGreaterThan(before.page)
       const after = await positions(page)
       expect(after.editor).toBe(0)
@@ -310,7 +320,7 @@ async function listCardDetails(
 test("shows the open pictures, the width filter, the selection state and the progress of the prototype", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await openBatch(page, "r-admin-batch")
 
   // The seeded draft holds the editor: the filter and the selection are disabled.
@@ -370,15 +380,11 @@ test("shows the open pictures, the width filter, the selection state and the pro
   )
   await expect(ordersNarrow).toHaveAttribute("aria-current", "true")
   await expect(firstSelected).not.toHaveAttribute("aria-current")
-  await expect
-    .poll(() =>
-      ordersNarrow.evaluate((el) => getComputedStyle(el).backgroundColor)
-    )
+  expect(await rendered(ordersNarrow, () =>
+      ordersNarrow.evaluate((el) => getComputedStyle(el).backgroundColor), matches(selectedBg)))
     .toBe(selectedBg)
-  await expect
-    .poll(() =>
-      firstSelected.evaluate((el) => getComputedStyle(el).backgroundColor)
-    )
+  expect(await rendered(firstSelected, () =>
+      firstSelected.evaluate((el) => getComputedStyle(el).backgroundColor), matches(unselectedBg)))
     .toBe(unselectedBg)
 
   await narrow.click()
@@ -459,7 +465,7 @@ test("shows the open pictures, the width filter, the selection state and the pro
 test("steps with the arrows between the filtered pictures and hides the chrome in full window", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await openBatch(page, "r-admin-batch")
   await page.getByRole("button", { name: "Mégse" }).click()
 
@@ -481,8 +487,7 @@ test("steps with the arrows between the filtered pictures and hides the chrome i
   await page.getByRole("button", { name: "Mind", exact: true }).click()
   const panel = page.getByTestId("fixture-batch-panel")
   await scrollPart(page, "panel")
-  await expect
-    .poll(async () => (await positions(page)).panel)
+  expect(await rendered(page, async () => (await positions(page)).panel, value => value > 0))
     .toBeGreaterThan(0)
   const panelScrollBefore = (await positions(page)).panel
   const panelBoxBefore = await panel.boundingBox()
@@ -600,7 +605,7 @@ test("steps with the arrows between the filtered pictures and hides the chrome i
 test("keeps the selected picture and the half-written mark through full window toggles", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await openBatch(page, "r-admin-batch")
 
   // The seeded draft holds the first open picture: ArrowRight leaves it in place.
@@ -720,7 +725,7 @@ test("keeps the selected picture and the half-written mark through full window t
 test("the preloaded editor draft keeps its picture and text and the right test block stays identifiable", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await openBatch(page, "r-admin-batch")
 
   const panel = page.getByTestId("fixture-batch-panel")

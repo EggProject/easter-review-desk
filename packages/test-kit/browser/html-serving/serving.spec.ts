@@ -1,11 +1,13 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidence as folder, options } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, type FrameLocator, type Page, type Response } from "@playwright/test"
 import { expectStoredReview, openDesk, openTab, test } from "./desk.ts"
 
-test.use({ headless: false, viewport: { width: 1400, height: 1300 }, deviceScaleFactor: 1 })
+test.use({ viewport: options.viewport, deviceScaleFactor: options.deviceScaleFactor })
 
 const evidence = (name: string) =>
-  fileURLToPath(new URL(`../../../../docs/evidence/issue-54/${name}.png`, import.meta.url))
+  fileURLToPath(new URL(`${name}.png`, folder))
 
 async function expectSandboxHeader(view: string, url: string, response: Response) {
   const headers = await response.allHeaders()
@@ -26,7 +28,7 @@ async function expectCart(view: string, document: FrameLocator | Page) {
 }
 
 test("frame and new tab load sandboxed ZIP documents, assets and relative navigation", async ({ page, fixture, browser }) => {
-  console.log(`Chrome ${browser.version()}, viewport 1400x1300 CSS pixels, device pixel ratio 1`)
+  console.log(`Chrome ${browser.version()}, viewport ${String(options.viewport.width)}x${String(options.viewport.height)} CSS pixels, device pixel ratio ${String(options.deviceScaleFactor)}`)
   expect(new URL(fixture.entry).origin).not.toBe(new URL(fixture.desk).origin)
   const { frame, response } = await openDesk(page, fixture)
   await expectSandboxHeader("Frame entry", fixture.entry, response)
@@ -57,7 +59,7 @@ test("frame and new tab load sandboxed ZIP documents, assets and relative naviga
 
 test("sandboxed iframe and new tab cannot read Desk data or change the seeded review", async ({ page, fixture }) => {
   const before = await expectStoredReview(page, fixture)
-  const decision = new URL(`/api/reviews/${fixture.targetId}/decisions`, fixture.desk).href
+  const decision = new URL(reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(fixture.targetId)), fixture.desk).href
   const waitForDecision = () => page.context().waitForEvent("response", {
     predicate: (response) => response.url() === decision && response.request().method() === "POST",
   })

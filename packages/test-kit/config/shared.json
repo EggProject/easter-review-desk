@@ -1,10 +1,13 @@
 {
+  "vitestWorkers": 2,
+  "profileRetries": 3,
+  "display": { "executable": "Xvfb", "geometry": "1280x1024x24" },
+  "caret": "hide",
   "playwright": {
     "testDir": "./browser",
     "outputDirectoryName": "review-desk-browser",
     "snapshotPathTemplate": "goldens/{testFileDir}/{arg}{ext}",
     "retries": 0,
-    "workers": 1,
     "reporter": "list"
   },
   "browser": {
@@ -17,13 +20,11 @@
   "fixtures": {
     "scheme": "http",
     "host": "127.0.0.1",
-    "port": 0,
-    "keepAliveIntervalMs": 60000
+    "assetPort": 0,
+    "port": 0
   },
   "stdio": {
-    "childTimeoutMs": 5000,
     "killSignal": "SIGKILL",
-    "probeTimeoutMs": 4000,
     "runner": "bun",
     "bundle": {
       "entry": "[dir]/[name].[ext]",
@@ -36,5 +37,27 @@
     "serial": "--no-file-parallelism",
     "reporter": "--reporter=json",
     "outputFile": "--outputFile"
-  }
+  },
+  "scenarios": {
+    "desktopWidth": 1400,
+    "desktopHeight": 900,
+    "tallHeight": 1300,
+    "coordinateDigits": 2,
+    "seekDigits": 3,
+    "dragSteps": 6,
+    "interactionSteps": 4
+  },
+  "rendering": {
+    "browserName": "chromium",
+    "headless": false,
+    "locale": "hu-HU",
+    "timezoneId": "Europe/Budapest",
+    "animations": "disabled",
+    "scale": "device",
+    "cssScale": "css",
+    "threshold": 0,
+    "maxDiffPixels": 0,
+    "colorScheme": "light"
+  },
+  "extensionBuild": ".output/chrome-mv3"
 }

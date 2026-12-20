@@ -1,1 +1,8 @@
-{}
+{
+  "shellEvidence": "issue-36",
+  "focusTabs": 40,
+  "thumbHeightTolerancePx": 1,
+  "thumbPositionTolerancePx": 1,
+  "lightScheme": "light",
+  "darkScheme": "dark"
+}

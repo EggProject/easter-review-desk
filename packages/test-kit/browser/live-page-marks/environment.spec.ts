@@ -1,30 +1,29 @@
-import { spawnSync } from "node:child_process"
+import { contains, rendered } from "../../src/browser/rendered.ts"
+import { join } from "node:path"
+import { product, extension, suite } from "./config.ts"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
-import { startFixturePage, waitForLiveContent } from "./harness.ts"
+import { dockedWidth, startFixturePage, waitForLiveContent } from "./harness.ts"
 import { openPanel } from "./panel.ts"
 
-const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
-const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL(".", import.meta.url))
 
 declare const chrome: {
   sidePanel: { getPanelBehavior(): Promise<{ openPanelOnActionClick?: boolean }> }
 }
 
-test.setTimeout(120000)
 
 test.beforeAll(() => {
-  const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (build.error) throw build.error
+  const build = prebuiltExtension(product)
   expect(build.status, "extension build exit code").toBe(0)
 })
 
 test("loads the worker, wires the toolbar action to the real side panel and records the headed environment", async () => {
-  const manifest: unknown = JSON.parse(await readFile(new URL("../../../../apps/extension/.output/chrome-mv3/manifest.json", import.meta.url), "utf8"))
+  const manifest: unknown = JSON.parse(await readFile(join(extension, "manifest.json"), "utf8"))
   expect(manifest).toMatchObject({
     manifest_version: 3,
     action: { default_title: "Review Desk" },
@@ -37,9 +36,9 @@ test("loads the worker, wires the toolbar action to the real side panel and reco
   if (!display || !image) throw new Error("the headed display and browser image must be recorded")
 
   const server = await startStaticServer(fixtures)
-  const loaded = await launchChromeWithExtension(extension, 1)
+  const loaded = await launchChromeWithExtension(extension, suite.scale)
   try {
-    const { worker, tabId } = await startFixturePage(loaded, server)
+    const { page, worker, tabId } = await startFixturePage(loaded, server)
     expect(worker.url()).toBe(`chrome-extension://${loaded.extensionId}/background.js`)
     await waitForLiveContent(worker)
 
@@ -48,13 +47,14 @@ test("loads the worker, wires the toolbar action to the real side panel and reco
 
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     try {
+      await page.bringToFront()
       const browser = loaded.context.browser()
       if (browser === null) throw new Error("the headed Chrome has no browser session")
       const session = await browser.newBrowserCDPSession()
       const targets = await session.send("Target.getTargets")
       const panelUrl = `chrome-extension://${loaded.extensionId}/sidepanel.html`
       expect(targets.targetInfos.map((info) => info.url)).toContain(panelUrl)
-      await expect.poll(() => opened.panel.evaluate("document.body.innerText")).toContain("Review Desk")
+      expect(await rendered(opened.panel, () => opened.panel.evaluate("document.body.innerText"), contains("Review Desk"))).toContain("Review Desk")
       expect(
         await opened.panel.evaluate(
           '[...document.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Jelölés rajzolása")',
@@ -67,9 +67,9 @@ test("loads the worker, wires the toolbar action to the real side panel and reco
         image,
         platform: `${process.platform}/${process.arch}`,
         display,
-        deviceScaleFactor: 1,
+        deviceScaleFactor: suite.scale,
         environment: "headed Chrome on Xvfb",
-        panel: { url: panelUrl, width: (await opened.panel.size()).width },
+        panel: { url: panelUrl, width: await dockedWidth(opened.panel) },
       }
       console.log(`live-page-marks headed environment ${JSON.stringify(record)}`)
     } finally {

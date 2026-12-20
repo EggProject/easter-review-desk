@@ -1,3 +1,4 @@
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
 import { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import { FollowAnswer } from "@easter-review-desk-mcp/contract/mcp/tasks"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/tools"
@@ -13,7 +14,7 @@ const decodeAnswer = Schema.decodeUnknownSync(FollowAnswer, mcpParseOptions)
 
 export async function decisionAnswer(id: string, request: ServerRequest) {
   const read = serverReader(request)
-  const response = await read(`/api/decisions/${encodeURIComponent(id)}`)
+  const response = await read(queriesRoutes.decisionDetail.replace(":decisionId", encodeURIComponent(id)))
   const { decision, round } = decodeDetail(await taskJson(response, `${id}: ismeretlen döntés.`))
   const { kind } = round
   return withMarkPictures(read, async (download) => {

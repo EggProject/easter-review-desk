@@ -6,7 +6,7 @@ import { batchMigration } from "../../src/reviews/batch/migrations/batch.ts"
 import { intakeMigration } from "../../src/reviews/intake/migrations/intake.ts"
 import { lifecycleMigration } from "../../src/reviews/lifecycle/migrations/lifecycle.ts"
 import { marksMigration } from "../../src/reviews/marks/migrations/marks.ts"
-import { MediaFinalizer } from "../../src/storage/media.ts"
+import { checkedPublication } from "../storage/publication.ts"
 import { reviewMigration } from "../../src/storage/migrations/review.ts"
 import { migrate } from "../../src/storage/migrator.ts"
 import { storeLayer } from "../../src/storage/store.ts"
@@ -25,7 +25,7 @@ const prepare = migrate([
 
 export const openSubmissionStore = <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
   prepare.pipe(Effect.andThen(use), Effect.provide(Layer.mergeAll(
-    storeLayer(folder), MediaFinalizer.layer, ImageService.layer,
+    storeLayer(folder), checkedPublication, ImageService.layer,
   ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
 
 export const inSubmissionStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>

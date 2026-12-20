@@ -1,3 +1,5 @@
+import { openEvents } from "../live-page-submit/event-log.ts"
+import { matches, rendered } from "../../src/browser/rendered.ts"
 import { join } from "node:path"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, type Page } from "@playwright/test"
@@ -40,7 +42,7 @@ test("follows the returned URL in headed Chrome, then preserves the view and foc
   await foreground.goto("about:blank")
   await (await foreground.context().newCDPSession(foreground)).send("Emulation.setFocusEmulationEnabled", { enabled: false })
   await foreground.bringToFront()
-  await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false)
+  expect(await rendered(page, () => page.evaluate(() => document.hasFocus()), matches(false))).toBe(false)
   const second = await sendReview(deskUrl, text)
   expect(second.id).not.toBe(first.id)
   expect(second.round).toBe(1)
@@ -96,8 +98,14 @@ test("keeps the first browser decision, its note and media when a stdio correcti
   const correctedBytes = await png(1280, 205)
   const upload = join(folder, "correction.zip")
   await archive(upload, files.map((file) => file.name === member ? { ...file, bytes: correctedBytes } : file))
+  const commits = await openEvents(deskUrl)
   const correction = sendReview(deskUrl, { ...input, upload, review_id: original.id, summary })
-  await expect.poll(async () => (await readDeskReviews(deskUrl)).find(({ id }) => id === original.id)?.rounds.length).toBe(2)
+  try {
+    await commits.received(2)
+    expect((await readDeskReviews(deskUrl)).find(({ id }) => id === original.id)?.rounds.length).toBe(2)
+  } finally {
+    await commits.close()
+  }
   await setClock(deskUrl, "2026-12-11T20:30:02.000Z")
   expect(await correction).toMatchObject({ id: original.id, round: 2 })
   const [persisted, archived] = await Promise.all([

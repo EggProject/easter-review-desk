@@ -5,9 +5,9 @@ import { overlayFooter, rectangles, search } from "../../../goldens/prototype-pa
 import { activeReviewId } from "./review.ts"
 import { proveOverlayFooter } from "./footprint.ts"
 import { compareScene, openReference, queueScene, ready, report, type Scene } from "./scene.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
 
 const palette = (page: Page) => page.getByRole("dialog", { name: "Keresés" })
@@ -80,13 +80,13 @@ async function journey(page: Page, deskUrl?: string) {
   return { states, moves, review, reviewId }
 }
 
-test("the palette groups, moves and opens like the prototype", async ({ page, deskUrl }) => {
+test("the palette groups, moves and opens like the prototype", async ({ page, deskUrl, seed }) => {
   await openReference(page)
   const reference = await journey(page)
   expect(reference.states[2]?.groups).toEqual(search.groups)
   expect(reference.review).toBe(search.groups[0]?.items[0])
 
-  const { savedId } = await seedDesk(deskUrl)
+  const { savedId } = seed
   await page.goto(deskUrl)
   const product = await journey(page, deskUrl)
   expect(product.reviewId).toBe(savedId("r-carousel"))
@@ -98,7 +98,6 @@ test("the palette groups, moves and opens like the prototype", async ({ page, de
 })
 
 test("Escape keeps the palette's search text", async ({ page, deskUrl }) => {
-  await seedDesk(deskUrl)
   await page.goto(deskUrl)
   await ready(page)
   await openPalette(page, search.query)
@@ -113,10 +112,7 @@ test("Escape keeps the palette's search text", async ({ page, deskUrl }) => {
 })
 
 test("Kereső matches the prototype", async ({ page, browser, deskUrl }) => {
-  const images = await compareScene(kereso, page, browser, async (product) => {
-    await seedDesk(deskUrl)
-    await product.goto(deskUrl)
-  })
+  const images = await compareScene(kereso, page, browser, deskUrl)
   const { groups } = await readPalette(page)
   expect.soft(groups).toEqual(search.groups)
   await proveOverlayFooter(page, images.checking)

@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { crc32 } from "node:zlib"
 import { Effect, FileSystem } from "effect"
@@ -29,6 +30,6 @@ export const readMedia = Effect.fnUntraced(function* (
   const fs = yield* FileSystem.FileSystem
   const file = files.find((entry) => entry.path === path)
   if (file === undefined) return yield* Effect.die(new Error(`No stored media for ${path}`))
-  const bytes = yield* fs.readFile(join(folder, "media", file.name))
+  const bytes = yield* fs.readFile(join(folder, storage.media, file.name))
   return { ...file, bytes }
 })

@@ -14,4 +14,4 @@ it.effect.each([
   expect(result.stderr).toContain(message)
   expect(fixture.calls()).not.toContain("statuses/")
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
-}), 25_000)
+}))

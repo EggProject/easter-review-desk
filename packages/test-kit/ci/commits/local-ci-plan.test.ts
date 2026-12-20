@@ -1,6 +1,14 @@
+import { vi } from "vitest"
+import { checks } from "../../../../_github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readBrowserMatrix, readGraph, readPlan, readSummary, readTasks } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+
+// These fixtures exercise a four-group matrix, including its overflow boundary.
+vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
+  const settings = await original()
+  return { ...settings, planner: { ...settings.planner, maxBrowserGroups: 4 } }
+})
 
 it.effect("decodes the existing planner outputs including empty selections", () => Effect.sync(() => {
   expect(readPlan("install false\n")).toEqual({ install: false, checks: [] })
@@ -9,9 +17,9 @@ it.effect("decodes the existing planner outputs including empty selections", () 
 }))
 
 it.effect("rejects malformed, contradictory and duplicate selections", () => Effect.sync(() => {
-  expect(() => readPlan("install false\ncheck ci-affected\n")).toThrow()
+  expect(() => readPlan("install false\ncheck " + checks.affected + "\n")).toThrow()
   expect(() => readPlan("install true\ncheck unidentified\n")).toThrow()
-  expect(() => readTasks("task @example/web#test\n", ["ci-affected"])).toThrow()
+  expect(() => readTasks("task @example/web#test\n", [checks.affected])).toThrow()
   expect(() => readTasks("task --affected\n", [])).toThrow()
   expect(() => readBrowserMatrix(JSON.stringify({ include: [
     { id: 1, suites: "image-pair", prerequisites: "" },

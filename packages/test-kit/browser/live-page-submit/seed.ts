@@ -1,3 +1,4 @@
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { expect, type BrowserContext } from "@playwright/test"
@@ -18,7 +19,7 @@ export async function seedAssignedSubmission(
     input = await sample.json()
   }
   const payload = decodeInput(input)
-  const creation = await context.request.post(`${serviceUrl}/api/submissions/`, {
+  const creation = await context.request.post(`${serviceUrl}${submissionsRoutes.submit}/`, {
     data: { ...payload, ...targets },
   })
   expect(creation.status(), await creation.text()).toBe(200)

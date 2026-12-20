@@ -1,7 +1,15 @@
+import { config } from "../config"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Review } from "./types"
 
+// Estimate for unmeasured media frames, independent of the configured button step.
 export const FALLBACK_FRAME_DURATION = 1 / 30
+
+// A tolerance spanning an entire picture would exclude even its exact timestamp.
+export function frameTolerance(duration: number | null): number {
+  const tolerance = config.video.frameEpsilonSeconds
+  return tolerance < (duration ?? FALLBACK_FRAME_DURATION) ? tolerance : 0
+}
 
 export type VideoReview = Extract<Review, { kind: "video" }>
 
@@ -14,10 +22,14 @@ export function hasFrame(marker: Pick<Marker, "w" | "h">): boolean {
 
 export function formatTime(seconds: number): string {
   const clamped = Number.isFinite(seconds) && seconds > 0 ? seconds : 0
-  const tenths = Math.floor(clamped * 10)
-  const minutes = Math.floor(tenths / 600)
-  const wholeSeconds = String(Math.floor(tenths / 10) % 60).padStart(2, "0")
-  return `${String(minutes)}:${wholeSeconds},${String(tenths % 10)}`
+  const { fractionDigits, secondDigits } = config.clock
+  const scale = 10 ** fractionDigits
+  const ticks = Math.floor(clamped * scale)
+  const whole = Math.floor(ticks / scale)
+  const minutes = Math.floor(whole / 60)
+  const remainder = String(whole % 60).padStart(secondDigits, "0")
+  const fraction = String(ticks % scale).padStart(fractionDigits, "0")
+  return `${String(minutes)}:${remainder},${fraction}`
 }
 
 export function stepTime(
@@ -28,7 +40,7 @@ export function stepTime(
   const safeDuration =
     Number.isFinite(duration) && duration > 0 ? duration : 0
   const safeCurrent = Number.isFinite(current) ? current : 0
-  return Math.min(safeDuration, Math.max(0, safeCurrent + direction / 30))
+  return Math.min(safeDuration, Math.max(0, safeCurrent + direction / config.video.framesPerSecond))
 }
 
 export function timeMarkers(
@@ -44,7 +56,7 @@ export function nearestTimeMarker(
   time: number
 ): TimedMarker | undefined {
   let nearest: TimedMarker | undefined
-  let distance = 0.25
+  let distance = config.video.nearestSeconds
   for (const marker of markers) {
     const gap = Math.abs(marker.time - time)
     if (gap > distance) continue
@@ -61,6 +73,6 @@ export function framesAt(
   time: number
 ): TimedMarker[] {
   return markers.filter(
-    (marker) => hasFrame(marker) && Math.abs(marker.time - time) < 0.05
+    (marker) => hasFrame(marker) && Math.abs(marker.time - time) < config.video.overlaySeconds
   )
 }

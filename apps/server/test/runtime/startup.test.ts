@@ -1,3 +1,4 @@
+import { config as settings } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
@@ -9,7 +10,7 @@ import * as composition from "../../src/runtime/routes.ts"
 import { serve } from "../../src/runtime/serve.ts"
 import { spawnEntry } from "./process.ts"
 
-const host = "127.0.0.1"
+const host = settings.listener.host
 
 const probe = Effect.fnUntraced(function* (folder: string, args: string[]) {
   const child = yield* Effect.acquireRelease(
@@ -79,4 +80,14 @@ it.live.each([{ synchronous: true }, { synchronous: false }])("releases the list
       log.mockRestore()
       routes.mockRestore()
     }
+  })))
+
+it.live("rejects a known authority collision before creating the data directory", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const error = yield* Effect.flip(serve({
+      host: "localhost", port: 8123, htmlOrigin: "https://localhost:8123", dataFolder: join(folder, "data"),
+    }))
+    expect(error).toMatchObject({ _tag: "ConflictingAuthority" })
+    expect(yield* Effect.promise(() => readdir(folder))).toStrictEqual([])
   })))

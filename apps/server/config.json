@@ -1,1 +1,65 @@
-{}
+{
+  "version": "0.0.0",
+  "listener": {
+    "host": "127.0.0.1",
+    "port": 3000,
+    "deskOrigin": null,
+    "htmlOrigin": null,
+    "htmlPort": null
+  },
+  "aliases": ["localhost", "127.0.0.1", "[::1]"],
+  "wildcards": ["0.0.0.0", "[::]"],
+  "wildcardDestination": "127.0.0.1",
+  "protocols": ["http:", "https:"],
+  "idleSeconds": 0,
+  "storage": {
+    "database": "store.sqlite",
+    "media": "media",
+    "intakePrefix": ".intake-",
+    "payload": "payload",
+    "singleFile": "file",
+    "archivePrefix": ".archive-",
+    "submissionPrefix": ".submission-",
+    "pictures": "pictures",
+    "pictureExtension": ".png",
+    "noFollow": true
+  },
+  "archiveWriteConcurrency": 4,
+  "archiveBatchChunks": 64,
+  "maxRequestBytes": 9007199254740991,
+  "extension": {
+    "origin": "chrome-extension://",
+    "method": "POST",
+    "submissionSuffix": "/"
+  },
+  "frame": {
+    "keyBytes": 32,
+    "tokenBytes": 16,
+    "cacheControl": "no-store",
+    "sandbox": "sandbox allow-scripts",
+    "contentTypeOptions": "nosniff"
+  },
+  "static": {
+    "web": "../../../web/dist/",
+    "document": "../../../../packages/contract/openapi.json",
+    "index": "index.html",
+    "rootPath": "/",
+    "indexPath": "/index.html",
+    "documentPath": "/openapi.json"
+  },
+  "tests": {
+    "shutdownMs": 0,
+    "pairConcurrency": 2,
+    "fanoutConcurrency": "unbounded",
+    "bunBodyLimit": 134217728,
+    "intakeBodyLimit": 268435456,
+    "recordingBytes": 135266304,
+    "recordingCrc32": 1389234752,
+    "recordingSha256": "87801f19f4766c646a3341e707483e4f1c64437e786f05162e3bffccea8e8455",
+    "multipartBytes": 135266903,
+    "blockBytes": 1048576,
+    "archiveReadBytes": 4194304,
+    "disableLogger": true,
+    "disableListenLog": true
+  }
+}

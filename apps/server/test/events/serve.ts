@@ -1,11 +1,11 @@
-import { BunRuntime } from "@effect/platform-bun"
+import { runMain } from "../../src/runtime/run-main.ts"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { decide, form, textItem, upload } from "../reviews/intake/requests.ts"
 import { inBatchStore } from "../reviews/batch/store.ts"
 import { openEventHttp } from "./http.ts"
 
-BunRuntime.runMain(inBatchStore(() => Effect.gen(function* () {
+runMain(inBatchStore(() => Effect.gen(function* () {
   const web = yield* openEventHttp
   const sql = yield* SqlClient.SqlClient
   yield* sql`INSERT INTO review_identity (id) VALUES ('review-initial'), ('review-checkout')`

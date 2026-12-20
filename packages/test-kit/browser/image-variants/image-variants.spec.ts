@@ -1,3 +1,8 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidencePath, suite } from "./config.ts"
 import { spawn } from "node:child_process"
 import { mkdir, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -7,9 +12,7 @@ import { expect, test, type APIResponse, type Locator, type Page } from "@playwr
 import type { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-47/", import.meta.url)
-)
+const evidenceFolder = evidencePath(suite.evidence)
 
 interface ServeLine {
   readonly url: string
@@ -83,11 +86,11 @@ async function openGrid(
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.setViewportSize({ width: options.width ?? 1400, height: 900 })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
+  await page.setViewportSize({ width: options.width ?? shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   if (options.server) {
     let event: string | undefined
-    await page.context().route(baseUrl + "/api/events", (route) => {
+    await page.context().route(baseUrl + eventsRoutes.stream, (route) => {
       if (route.request().method() === "PUT") {
         const body = route.request().postData()
         if (!body) return route.fulfill({ status: 400 })
@@ -104,8 +107,7 @@ async function openGrid(
   const marks = options.server === true ? "&marks=server" : ""
   await page.goto(`${baseUrl}/?review=r-carousel${marks}`)
   await page.waitForSelector(
-    '[data-testid="variants-fixture"][data-ready="true"]',
-    { timeout: 20000 }
+    '[data-testid="variants-fixture"][data-ready="true"]'
   )
   await expect(
     page.getByRole("button", { name: "Nyilak a cím sorában: Ezt választom" })
@@ -319,7 +321,7 @@ async function drawFrame(page: Page, fromX = 0.1, toX = 0.4): Promise<void> {
   await page.mouse.move(box.x + box.width * fromX, box.y + box.height * 0.3)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * toX, box.y + box.height * 0.7, {
-    steps: 5,
+    steps: suite.drawSteps,
   })
   await page.mouse.up()
 }
@@ -353,10 +355,10 @@ function expectSameBounds(
   after: RelativeBounds,
   before: RelativeBounds
 ): void {
-  expect(Math.abs(after.x - before.x)).toBeLessThan(0.005)
-  expect(Math.abs(after.y - before.y)).toBeLessThan(0.005)
-  expect(Math.abs(after.width - before.width)).toBeLessThan(0.005)
-  expect(Math.abs(after.height - before.height)).toBeLessThan(0.005)
+  expect(Math.abs(after.x - before.x)).toBeLessThan(suite.boundsTolerance)
+  expect(Math.abs(after.y - before.y)).toBeLessThan(suite.boundsTolerance)
+  expect(Math.abs(after.width - before.width)).toBeLessThan(suite.boundsTolerance)
+  expect(Math.abs(after.height - before.height)).toBeLessThan(suite.boundsTolerance)
 }
 
 async function draftRect(page: Page): Promise<Rect> {
@@ -463,19 +465,19 @@ test("enlarges B over the current state, the handle reveals both, and Jelölés 
   await expect(after).toHaveAttribute("src", /picture-20\.svg$/)
   await expect(dialog(page).getByText("Mostani állapot")).toBeVisible()
   // The drag needs the settled panes: the value is read from the position the pointer ends at.
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const root = document.querySelector<HTMLElement>("[data-slot='compare-slider']")
     const images = root?.querySelectorAll("img")
     if (!images || images.length < 2) return false
     return Array.from(images).every((image) => image.complete)
-  })
+  }), Boolean)
 
   const box = await slider.boundingBox()
   if (box === null) throw new Error("missing the compare slider")
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5, {
-    steps: 10,
+    steps: suite.sliderSteps,
   })
   await page.mouse.up()
   const clip = await page.evaluate(() => {
@@ -497,14 +499,14 @@ test("enlarges B over the current state, the handle reveals both, and Jelölés 
   if (!clip || clip.value === null) throw new Error("missing the slider value")
   const value = Number(clip.value)
   expect(value).toBeGreaterThan(0)
-  expect(value).toBeLessThan(50)
-  // The browser rounds the written insets, so each pane's revealed share is checked within half a percent.
+  expect(value).toBeLessThan(suite.sliderLimitPercent)
+  // The browser rounds the written insets, so each pane's revealed share is checked in percentage points.
   const beforeShare = Number(/([\d.]+)%/.exec(clip.before)?.[1])
   const afterShare = Number(/([\d.]+)%/.exec(clip.after)?.[1])
   expect(beforeShare).toBeGreaterThan(0)
   expect(beforeShare).toBeLessThan(100)
-  expect(Math.abs(beforeShare - value)).toBeLessThan(0.5)
-  expect(Math.abs(afterShare - (100 - value))).toBeLessThan(0.5)
+  expect(Math.abs(beforeShare - value)).toBeLessThan(suite.shareTolerancePoints)
+  expect(Math.abs(afterShare - (100 - value))).toBeLessThan(suite.shareTolerancePoints)
 
   await page.screenshot({ path: join(evidenceFolder, "variant-compare.png") })
 
@@ -513,15 +515,13 @@ test("enlarges B over the current state, the handle reveals both, and Jelölés 
   await expect(dialog(page).locator("img")).toHaveCount(1)
   const standalone = variantPicture(page).locator("img")
   await expect(standalone).toHaveAttribute("src", /picture-18\.svg$/)
-  await expect
-    .poll(() =>
+  expect(await rendered(standalone, () =>
       standalone.evaluate(
         (image) =>
           image instanceof HTMLImageElement &&
           image.complete &&
           image.naturalWidth > 0
-      )
-    )
+      ), matches(true)))
     .toBe(true)
   await expect(
     dialog(page).getByRole("button", { name: "1. jelölés, Nyilak a cím sorában" })
@@ -690,10 +690,10 @@ test("saves the B mark to the B picture alone and leaves the other variants unto
   expect(own.color).toBe("blue")
   expect(own.shape).toBe("rect")
   expect(own.n).toBe(2)
-  expect(own.x).toBeCloseTo(drawn.x, 5)
-  expect(own.y).toBeCloseTo(drawn.y, 5)
-  expect(own.w).toBeCloseTo(drawn.w, 5)
-  expect(own.h).toBeCloseTo(drawn.h, 5)
+  expect(own.x).toBeCloseTo(drawn.x, suite.markDigits)
+  expect(own.y).toBeCloseTo(drawn.y, suite.markDigits)
+  expect(own.w).toBeCloseTo(drawn.w, suite.markDigits)
+  expect(own.h).toBeCloseTo(drawn.h, suite.markDigits)
 
   // Marking again shows the saved frame on the B picture beside the agent frame.
   await drawToggle(page).click()
@@ -746,8 +746,7 @@ test("saves the B mark to the B picture alone and leaves the other variants unto
   // The saved marker survives a reload because it lives in the server store.
   await page.reload()
   await page.waitForSelector(
-    '[data-testid="variants-fixture"][data-ready="true"]',
-    { timeout: 20000 }
+    '[data-testid="variants-fixture"][data-ready="true"]'
   )
   expect(await reviewIdOf(page)).toBe(reviewId)
   await expect(aCard.locator("[data-slot='badge']")).toHaveCount(0)
@@ -945,7 +944,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   await refuseNextSave(page, "status", 1)
   await drawHalfMark(page)
 
-  const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
+  const markersUrl = baseUrl + reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId))
   const submittedBounds = await draftRelativeBounds(page)
   const save = page.getByRole("button", { name: "Mentés", exact: true })
   const shapeButtons = dialog(page)
@@ -984,7 +983,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
 
   await drawFrame(page, 0.5, 0.8)
   const redrawn = await draftRelativeBounds(page)
-  expect(Math.abs(redrawn.x - submittedBounds.x)).toBeGreaterThan(0.1)
+  expect(Math.abs(redrawn.x - submittedBounds.x)).toBeGreaterThan(suite.minRedrawShift)
 
   await save.click()
   await expect(noteField(page)).toHaveCount(0)
@@ -1158,7 +1157,7 @@ test("takes a new mark from a refreshed review into the list and card while keep
     .getByRole("listitem")
     .filter({ hasText: addedNote })
   const response = await page.request.post(
-    `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`,
+    baseUrl + reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId)),
     {
       data: {
         kind: "variants",
@@ -1204,7 +1203,7 @@ test("keeps one row and one frame when a refreshed review delivers the saved mar
   const savedNote = "A kártyák széle levágva."
   await drawHalfMark(page, savedNote)
 
-  const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`
+  const markersUrl = baseUrl + reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId))
   const savedRow = markList(page)
     .getByRole("listitem")
     .filter({ hasText: savedNote })
@@ -1250,7 +1249,8 @@ test("keeps a deleted variant mark gone when its late save answer arrives", asyn
   await openGrid(page, { server: true })
   await openEnlarged(page, label)
   await drawHalfMark(page, note)
-  const markersUrl = `${baseUrl}/api/reviews/${encodeURIComponent(await reviewIdOf(page))}/markers`
+  const reviewId = encodeURIComponent(await reviewIdOf(page))
+  const markersUrl = baseUrl + reviewsRoutes.saveMark.replace(":reviewId", reviewId)
   const row = markList(page).getByRole("listitem").filter({ hasText: note })
   const frame = await withHeldResponse(page, markersUrl, "POST", async (received) => {
     const [response] = await Promise.all([
@@ -1273,7 +1273,7 @@ test("keeps a deleted variant mark gone when its late save answer arrives", asyn
 
     // Deleting through the API makes the refresh responsible for removing the mark from this view.
     const deletion = await page.request.delete(
-      `${markersUrl}/${encodeURIComponent(stored.id)}`,
+      baseUrl + reviewsRoutes.marker.replace(":reviewId", reviewId).replace(":markerId", encodeURIComponent(stored.id)),
       { headers: { "content-type": "application/json" } }
     )
     expect(deletion.ok()).toBe(true)
@@ -1304,7 +1304,7 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
   const fixture = page.getByTestId("variants-fixture")
   const reviewId = encodeURIComponent(await reviewIdOf(page))
   const stateUrl = `${baseUrl}/fixture/state/${reviewId}`
-  const markersUrl = `${baseUrl}/api/reviews/${reviewId}/markers`
+  const markersUrl = baseUrl + reviewsRoutes.saveMark.replace(":reviewId", reviewId)
   // Only a refresh should make this independent mark appear or disappear in the list.
   const staleOnlyNote = "Csak a mentés előtti frissítésben látható jelölés."
   const staleOnly = await page.request.post(markersUrl, {
@@ -1348,7 +1348,7 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
   await expect(row).toHaveCount(1)
 
   const removeStaleOnly = await page.request.delete(
-    `${markersUrl}/${encodeURIComponent(staleOnlyMarker.id)}`,
+    baseUrl + reviewsRoutes.marker.replace(":reviewId", reviewId).replace(":markerId", encodeURIComponent(staleOnlyMarker.id)),
     { headers: { "content-type": "application/json" } }
   )
   expect(removeStaleOnly.ok()).toBe(true)
@@ -1365,7 +1365,7 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
   const saved = (await storedState(page)).markers.find((marker) => marker.note === note)
   if (saved === undefined) throw new Error("missing the saved mark")
   const deletion = await page.request.delete(
-    `${baseUrl}/api/reviews/${reviewId}/markers/${encodeURIComponent(saved.id)}`,
+    baseUrl + reviewsRoutes.marker.replace(":reviewId", reviewId).replace(":markerId", encodeURIComponent(saved.id)),
     { headers: { "content-type": "application/json" } }
   )
   expect(deletion.ok()).toBe(true)

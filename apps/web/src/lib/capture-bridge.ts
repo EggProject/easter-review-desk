@@ -1,3 +1,4 @@
+import { config } from "../config"
 import { captureReply } from "@easter-review-desk-mcp/contract/extension/reply"
 import type { CaptureRequest } from "@easter-review-desk-mcp/contract/extension/request"
 import { Option, Schema } from "effect"
@@ -12,7 +13,7 @@ export function captureReplyFrom(event: MessageEvent<unknown>) {
 
 export function observeCaptureBridge(onChange: (state: CaptureBridgeState) => void) {
   const id = crypto.randomUUID()
-  const timer = window.setTimeout(() => { onChange("missing") }, 1500)
+  const timer = window.setTimeout(() => { onChange("missing") }, config.capture.availabilityMs)
 
   function receive(event: MessageEvent<unknown>) {
     const reply = captureReplyFrom(event)

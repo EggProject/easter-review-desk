@@ -1,11 +1,11 @@
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { rendered } from "../../src/browser/rendered.ts"
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { resolveEvidence, settings } from "./config.ts"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
-const evidenceScreenshot = fileURLToPath(new URL("../../../../docs/evidence/issue-28/intake-rounds.png", import.meta.url))
+const evidenceScreenshot = resolveEvidence(settings.evidence)
 
 const question = "A gomb a kártyán belül marad 1280 képponton?"
 const note = "Tedd beljebb a gombot 1280-on."
@@ -123,16 +123,13 @@ test("submits a picture pair, decides round one and corrects it through the real
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line
-    await page.route(`${url}/probe/**`, (route) => {
+    await page.route(`${url}/probe/**`, async (route) => {
       const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-      return route.fulfill({ path: join(suiteFolder, name) })
+      return route.fulfill({ response: await route.fetch({ url: assetUrl("intake-observation", name) }) })
     })
     await page.goto(`${url}/probe/index.html`)
-    await page.waitForFunction(() => {
-      const run = document.body.dataset.run
-      return run === "done" || (run !== undefined && run.startsWith("error"))
-    })
-    const run = await page.evaluate(() => document.body.dataset.run)
+    const run = await rendered(page, () => page.evaluate(() => document.body.dataset.run),
+      value => value === "done" || value?.startsWith("error") === true)
     if (run !== "done") throw new Error(`the measuring page stopped: ${run ?? "no run value"}`)
 
     const upload = await stepResult(page, "step-upload")

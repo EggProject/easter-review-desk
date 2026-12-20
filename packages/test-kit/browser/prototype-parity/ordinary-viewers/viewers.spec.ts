@@ -1,3 +1,4 @@
+import { scale } from "../config.ts"
 import { Struct } from "effect"
 import { expect, type Page } from "@playwright/test"
 import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
@@ -35,7 +36,7 @@ test("r-price opens on 390 with the persisted agent marks and the prototype colu
   const snapshot = await samples()
   const expected = snapshot.reviews.find((review) => review.id === "r-price")?.markers ?? []
   expect(expected.map(({ n, sideId, width }) => [n, sideId, width])).toEqual([[1, "b", 390], [2, "b", 390]])
-  const reference = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme })
+  const reference = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme })
   const prototypeColumns = await openPrototypePrice(reference)
   await reference.close()
 
@@ -52,7 +53,7 @@ test("r-price opens on 390 with the persisted agent marks and the prototype colu
 
 test("negative control: without the seeded marks the viewer opens on 320 and the columns differ", async ({ page, browser, deskUrl }) => {
   const snapshot = await samples()
-  const reference = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme })
+  const reference = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme })
   const prototypeColumns = await openPrototypePrice(reference)
   await reference.close()
   const saved = await seedViewers(deskUrl, await queueUploads(snapshot.reviews), snapshot.submissions)

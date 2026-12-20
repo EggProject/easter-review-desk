@@ -1,6 +1,10 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { rendered } from "../../src/browser/rendered.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { config } from "../../src/config.ts"
+import { evidencePath, imagePair } from "./config.ts"
 import { expect, test, type Locator, type Page, type Response, type Route } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import {
@@ -9,9 +13,13 @@ import {
   type ImagePairGolden,
 } from "./golden.ts"
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-46/", import.meta.url)
-)
+const evidenceFolder = evidencePath(imagePair)
+const { viewport, drag, fade, layout, centered, sticky } = imagePair
+const saveGlob = "**" + reviewsRoutes.saveMark.replace(":reviewId", "*")
+const savePath = new RegExp("^" + reviewsRoutes.saveMark.replace(":reviewId", "[^/]+") + "$", "u")
+const markerPathPattern = new RegExp("^" + reviewsRoutes.marker.replace(":reviewId", "[^/]+").replace(":markerId", "[^/]+") + "$", "u")
+const standard = config.browser.viewport
+const atWidth = (width: number) => ({ width, height: viewport.height })
 
 interface ServeLine {
   readonly url: string
@@ -139,9 +147,12 @@ async function openReview(
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  if (size !== undefined) await page.setViewportSize(size)
-  await page.emulateMedia({ colorScheme: "light" })
-  const eventsUrl = baseUrl + "/api/events"
+  if (size !== undefined) {
+    await page.setViewportSize(size)
+    expect(await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))).toEqual(size)
+  }
+  await page.emulateMedia({ colorScheme: imagePair.colorScheme })
+  const eventsUrl = baseUrl + eventsRoutes.stream
   let event: string | undefined
   await page.unroute(eventsUrl)
   await page.route(eventsUrl, (route) => {
@@ -156,9 +167,7 @@ async function openReview(
   })
   const suffix = extraQuery ? "&" + extraQuery : ""
   await page.goto(baseUrl + "/?review=" + encodeURIComponent(reviewId) + suffix)
-  await page.waitForSelector('[data-testid="image-pair-fixture"][data-ready="true"]', {
-    timeout: 20000,
-  })
+  await page.waitForSelector('[data-testid="image-pair-fixture"][data-ready="true"]')
 }
 
 async function fixtureReviewId(page: Page): Promise<string> {
@@ -182,7 +191,7 @@ async function deleteAndRefresh(page: Page, button: Locator): Promise<void> {
     page.waitForResponse(
       (res) =>
         res.request().method() === "DELETE" &&
-        /^\/api\/reviews\/[^/]+\/markers\/[^/]+$/.test(new URL(res.url()).pathname)
+        markerPathPattern.test(new URL(res.url()).pathname)
     ),
     button.click(),
   ])
@@ -265,8 +274,8 @@ async function dragScreen(
 ): Promise<void> {
   await page.mouse.move(fromX, fromY)
   await page.mouse.down()
-  await page.mouse.move((fromX + toX) / 2, (fromY + toY) / 2, { steps: 4 })
-  await page.mouse.move(toX, toY, { steps: 4 })
+  await page.mouse.move((fromX + toX) / 2, (fromY + toY) / 2, { steps: drag.segmentSteps })
+  await page.mouse.move(toX, toY, { steps: drag.segmentSteps })
   await page.mouse.up()
 }
 
@@ -303,10 +312,10 @@ async function dragOnImage(
   })
   const clamp = (value: number, low: number, high: number) =>
     Math.min(Math.max(value, low), high)
-  const left = Math.max(box.x + 4, visible.left + 4)
-  const right = Math.min(box.x + box.width - 4, visible.right - 4)
-  const top = Math.max(box.y + 4, visible.top + 4)
-  const bottom = Math.min(box.y + box.height - 4, visible.bottom - 4)
+  const left = Math.max(box.x + drag.insetPx, visible.left + drag.insetPx)
+  const right = Math.min(box.x + box.width - drag.insetPx, visible.right - drag.insetPx)
+  const top = Math.max(box.y + drag.insetPx, visible.top + drag.insetPx)
+  const bottom = Math.min(box.y + box.height - drag.insetPx, visible.bottom - drag.insetPx)
   const pointX = (fraction: number) =>
     clamp(box.x + box.width * fraction, left, right)
   const pointY = (fraction: number) =>
@@ -328,13 +337,15 @@ async function dragOnImage(
   }
 }
 
+const markWrites = new RegExp("^" + reviewsRoutes.saveMark.replace(":reviewId", "[^/]+"), "u")
+
 function trackMarkWrites(page: Page): string[] {
   const writes: string[] = []
   page.on("request", (request) => {
     const method = request.method()
     if (method === "GET" || method === "HEAD" || method === "OPTIONS") return
     const path = new URL(request.url()).pathname
-    if (/^\/api\/reviews\/[^/]+\/markers/.test(path)) {
+    if (markWrites.test(path)) {
       writes.push(method + " " + path)
     }
   })
@@ -364,13 +375,13 @@ async function stickyMetrics(page: Page): Promise<{
   readonly frameTop: number | null
   readonly formBottom: number | null
 }> {
-  return page.evaluate(() => {
+  return page.evaluate((probe) => {
     const card = document.querySelector<HTMLElement>('[data-testid="image-draft-card"]')
     if (card === null) throw new Error("missing draft card")
     let node: Element | null = card.parentElement
     let viewTop = 0
     while (node !== null && node !== document.documentElement) {
-      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           viewTop = node.getBoundingClientRect().top
@@ -389,15 +400,15 @@ async function stickyMetrics(page: Page): Promise<{
       frameTop: frame === null ? null : frame.getBoundingClientRect().top,
       formBottom: cardBox.bottom,
     }
-  })
+  }, imagePair.scroll)
 }
 
 async function scrollStickyContainer(page: Page, amount: number): Promise<number> {
-  return page.evaluate((value) => {
+  return page.evaluate(({ probe, value }) => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
     let node: Element | null = viewer
     while (node !== null && node !== document.documentElement) {
-      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           node.scrollTop = value
@@ -408,15 +419,15 @@ async function scrollStickyContainer(page: Page, amount: number): Promise<number
     }
     window.scrollTo(0, value)
     return window.scrollY
-  }, amount)
+  }, { probe: imagePair.scroll, value: amount })
 }
 
 async function scrollStickyContainerBy(page: Page, delta: number): Promise<number> {
-  return page.evaluate((step) => {
+  return page.evaluate(({ probe, step }) => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
     let node: Element | null = viewer
     while (node !== null && node !== document.documentElement) {
-      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           node.scrollTop += step
@@ -426,15 +437,15 @@ async function scrollStickyContainerBy(page: Page, delta: number): Promise<numbe
       node = node.parentElement
     }
     throw new Error("missing vertical scroller")
-  }, delta)
+  }, { probe: imagePair.scroll, step: delta })
 }
 
 async function scrollStickyContainerToBottom(page: Page): Promise<void> {
-  await page.evaluate(() => {
+  await page.evaluate((probe) => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
     let node: Element | null = viewer
     while (node !== null && node !== document.documentElement) {
-      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           node.scrollTop = node.scrollHeight
@@ -444,15 +455,15 @@ async function scrollStickyContainerToBottom(page: Page): Promise<void> {
       node = node.parentElement
     }
     throw new Error("missing vertical scroller")
-  })
+  }, imagePair.scroll)
 }
 
 async function stickyBottomGap(page: Page): Promise<number> {
-  return page.evaluate(() => {
+  return page.evaluate((probe) => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
     let node: Element | null = viewer
     while (node !== null && node !== document.documentElement) {
-      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           return node.scrollHeight - node.clientHeight - node.scrollTop
@@ -461,15 +472,15 @@ async function stickyBottomGap(page: Page): Promise<number> {
       node = node.parentElement
     }
     throw new Error("missing vertical scroller")
-  })
+  }, imagePair.scroll)
 }
 
 async function stickyViewportTop(page: Page): Promise<number> {
-  return page.evaluate(() => {
+  return page.evaluate((probe) => {
     const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
     let node: Element | null = viewer
     while (node !== null && node !== document.documentElement) {
-      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
         const overflow = getComputedStyle(node).overflowY
         if (overflow === "auto" || overflow === "scroll") {
           return node.getBoundingClientRect().top
@@ -478,14 +489,14 @@ async function stickyViewportTop(page: Page): Promise<number> {
       node = node.parentElement
     }
     return 0
-  })
+  }, imagePair.scroll)
 }
 
 async function waitForImageDecoded(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const images = Array.from(document.querySelectorAll<HTMLImageElement>('[data-testid="image-layer"], [data-testid="image-shot"]'))
     return images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0)
-  })
+  }), Boolean)
 }
 
 async function sampledPixels(
@@ -546,7 +557,7 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
   page,
 }) => {
   for (const reviewId of ["r-price", "r-checkout1", "r-cart"]) {
-    await openReview(page, reviewId, { width: 1440, height: 900 })
+    await openReview(page, reviewId, standard)
     const reviewGolden = golden.reviews[reviewId]
     if (reviewGolden === undefined) throw new Error("missing review golden: " + reviewId)
 
@@ -561,8 +572,8 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
     expect(await sourceOf(sideImage(page, "b"))).toBe(reviewGolden.sources[1])
     const sideA = await boxOf(sideImage(page, "a"))
     const sideB = await boxOf(sideImage(page, "b"))
-    expect(Math.abs(sideA.y - sideB.y), reviewId + " side tops").toBeLessThan(1)
-    expect(sideB.x, reviewId + " side horizontal order").toBeGreaterThan(sideA.x + sideA.width - 1)
+    expect(Math.abs(sideA.y - sideB.y), reviewId + " side tops").toBeLessThan(layout.sideTop)
+    expect(sideB.x, reviewId + " side horizontal order").toBeGreaterThan(sideA.x + sideA.width - layout.sideOrder)
 
     await chooseView(page, "Egymás alatt")
     await expect(viewGroup(page).getByRole("button", { name: "Egymás alatt", exact: true })).toHaveAttribute("aria-pressed", "true")
@@ -571,8 +582,8 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
     expect(await sourceOf(sideImage(page, "b"))).toBe(reviewGolden.sources[1])
     const stackA = await boxOf(sideImage(page, "a"))
     const stackB = await boxOf(sideImage(page, "b"))
-    expect(Math.abs(stackA.x - stackB.x), reviewId + " stack lefts").toBeLessThan(1)
-    expect(stackB.y, reviewId + " stack vertical order").toBeGreaterThan(stackA.y + stackA.height - 1)
+    expect(Math.abs(stackA.x - stackB.x), reviewId + " stack lefts").toBeLessThan(layout.stackLeft)
+    expect(stackB.y, reviewId + " stack vertical order").toBeGreaterThan(stackA.y + stackA.height - layout.stackOrder)
 
     await chooseView(page, "Húzó")
     const slider = page.locator('[data-testid="image-drag-comparison"]')
@@ -599,8 +610,8 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
       sliderBox.y + sliderBox.height * 0.5
     )
     const value = Number(await slider.getAttribute("aria-valuenow"))
-    expect(value, reviewId + " dragged divider").toBeGreaterThan(60)
-    expect(value).toBeLessThan(90)
+    expect(value, reviewId + " dragged divider").toBeGreaterThan(drag.dividerMinPercent)
+    expect(value).toBeLessThan(drag.dividerMaxPercent)
     expect(
       await slider.locator('[data-slot="compare-slider-before"]').evaluate((element) => getComputedStyle(element).clipPath),
       reviewId + " before clip moves"
@@ -610,7 +621,7 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
       reviewId + " after clip moves"
     ).not.toBe(afterClip)
     const handleBox = await boxOf(slider.locator('[data-slot="compare-slider-handle"]'))
-    expect(Math.abs(handleBox.x + handleBox.width / 2 - (sliderBox.x + sliderBox.width * value / 100))).toBeLessThan(4)
+    expect(Math.abs(handleBox.x + handleBox.width / 2 - (sliderBox.x + sliderBox.width * value / 100))).toBeLessThan(drag.handlePx)
 
     await chooseView(page, "Áttűnés")
     await waitForImageDecoded(page)
@@ -639,8 +650,8 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
       if (r0 === undefined || g0 === undefined || b0 === undefined) {
         throw new Error("missing zero-fade RGB channels")
       }
-      expect(g0 - r0).toBeGreaterThan(40)
-      expect(g0 - b0).toBeGreaterThan(100)
+      expect(g0 - r0).toBeGreaterThan(fade.greenOverRed)
+      expect(g0 - b0).toBeGreaterThan(fade.greenOverBlue)
     }
     await page.keyboard.press("End")
     await expect(fadeSlider).toHaveAttribute("aria-valuenow", "100")
@@ -655,7 +666,7 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
       ])
       if (belowAtHundred === undefined) throw new Error("missing full-fade pixel")
       for (const channel of belowAtHundred) {
-        expect(channel).toBeGreaterThanOrEqual(250)
+        expect(channel).toBeGreaterThanOrEqual(fade.whiteMin)
       }
     }
 
@@ -676,7 +687,7 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
 test("shows the single image with its size controls and without pair view controls", async ({
   page,
 }) => {
-  await openReview(page, "r-menu", { width: 1440, height: 900 })
+  await openReview(page, "r-menu", standard)
   const reviewGolden = golden.reviews["r-menu"]
   if (reviewGolden === undefined) throw new Error("missing single review golden")
   await expect(viewGroup(page)).toHaveCount(0)
@@ -695,7 +706,7 @@ test("shows the single image with its size controls and without pair view contro
 test("switches widths, shows the 390 and 400 warning above the pictures, and clears the selected mark", async ({
   page,
 }) => {
-  await openReview(page, golden.warning.reviewId, { width: 1440, height: 900 })
+  await openReview(page, golden.warning.reviewId, standard)
   await expect(page.getByTestId("image-width-warning")).toHaveCount(0)
   await chooseWidth(page, golden.warning.width)
   await waitForImageDecoded(page)
@@ -707,18 +718,18 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   ).toBeVisible()
   const warningBox = await boxOf(warning)
   const imageBox = await boxOf(sideImage(page, "a"))
-  expect(warningBox.y + warningBox.height).toBeLessThanOrEqual(imageBox.y + 1)
-  for (const width of [1440, 700]) {
-    await page.setViewportSize({ width, height: 900 })
+  expect(warningBox.y + warningBox.height).toBeLessThanOrEqual(imageBox.y + layout.warningOverlap)
+  for (const width of [standard.width, viewport.warning]) {
+    await page.setViewportSize(atWidth(width))
     await nextFrame(page)
     const pairRow = await boxOf(page.getByTestId("image-side-by-side"))
     const fitted = Math.min(golden.warning.width, (pairRow.width - 16) / 2)
-    if (width === 700) expect(fitted).toBeLessThan(golden.warning.width)
+    if (width === viewport.warning) expect(fitted).toBeLessThan(golden.warning.width)
     for (const side of ["a", "b"] as const) {
       expect((await boxOf(sideImage(page, side))).width, "fitted width of side " + side).toBe(fitted)
     }
   }
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.setViewportSize(standard)
   expect(await sourceOf(sideImage(page, "a"))).toBe(golden.scenes.warning.sources[0])
   expect(await sourceOf(sideImage(page, "b"))).toBe(golden.scenes.warning.sources[1])
   await chooseWidth(page, 1440)
@@ -726,9 +737,9 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
 
   const [upload] = await Promise.all([
     page.waitForResponse((response) =>
-      response.request().method() === "POST" && response.url() === baseUrl + "/api/reviews/"
+      response.request().method() === "POST" && response.url() === baseUrl + reviewsRoutes.upload + "/"
     ),
-    openReview(page, "r-measured-mismatch", { width: 2000, height: 900 }),
+    openReview(page, "r-measured-mismatch", atWidth(viewport.wide)),
   ])
   expect(upload.ok()).toBe(true)
   const uploaded: unknown = await upload.json()
@@ -745,27 +756,31 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   ).toBeVisible()
   expect(await naturalWidthOf(sideImage(page, "a"))).toBe(390)
   expect(await naturalWidthOf(sideImage(page, "b"))).toBe(400)
-  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 390)).toBeLessThan(0.5)
-  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 390)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 390)).toBeLessThan(layout.imageWidth)
+  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 390)).toBeLessThan(layout.imageWidth)
   await chooseSize(page, "100%")
-  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 390)).toBeLessThan(0.5)
-  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 390)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 390)).toBeLessThan(layout.imageWidth)
+  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 390)).toBeLessThan(layout.imageWidth)
   await chooseSize(page, "200%")
-  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 780)).toBeLessThan(0.5)
-  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 780)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 780)).toBeLessThan(layout.imageWidth)
+  expect(Math.abs((await boxOf(sideImage(page, "b"))).width - 780)).toBeLessThan(layout.imageWidth)
   for (const view of ["Húzó", "Áttűnés", "Különbség"] as const) {
     await chooseView(page, view)
     await waitForImageDecoded(page)
     await chooseSize(page, "100%")
-    await expect(async () => {
-      expect(Math.abs((await boxOf(layerImage(page, "a"))).width - 390), view + " a at 100%").toBeLessThan(0.5)
-      expect(Math.abs((await boxOf(layerImage(page, "b"))).width - 400), view + " b at 100%").toBeLessThan(0.5)
-    }).toPass()
+    await rendered(page, async () =>
+      Math.abs((await boxOf(layerImage(page, "a"))).width - 390) < layout.imageWidth &&
+      Math.abs((await boxOf(layerImage(page, "b"))).width - 400) < layout.imageWidth, Boolean)
+      expect(Math.abs((await boxOf(layerImage(page, "a"))).width - 390), view + " a at 100%").toBeLessThan(layout.imageWidth)
+      expect(Math.abs((await boxOf(layerImage(page, "b"))).width - 400), view + " b at 100%").toBeLessThan(layout.imageWidth)
+
     await chooseSize(page, "200%")
-    await expect(async () => {
-      expect(Math.abs((await boxOf(layerImage(page, "a"))).width - 780), view + " a at 200%").toBeLessThan(0.5)
-      expect(Math.abs((await boxOf(layerImage(page, "b"))).width - 800), view + " b at 200%").toBeLessThan(0.5)
-    }).toPass()
+    await rendered(page, async () =>
+      Math.abs((await boxOf(layerImage(page, "a"))).width - 780) < layout.imageWidth &&
+      Math.abs((await boxOf(layerImage(page, "b"))).width - 800) < layout.imageWidth, Boolean)
+      expect(Math.abs((await boxOf(layerImage(page, "a"))).width - 780), view + " a at 200%").toBeLessThan(layout.imageWidth)
+      expect(Math.abs((await boxOf(layerImage(page, "b"))).width - 800), view + " b at 200%").toBeLessThan(layout.imageWidth)
+
   }
   await chooseView(page, "Egymás mellett")
   await chooseSize(page, "Illesztés")
@@ -774,7 +789,7 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
   await expect(page.getByTestId("image-width-warning")).toHaveCount(0)
   expect(await naturalWidthOf(sideImage(page, "b"))).toBe(1440)
 
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   await expect(page.getByTestId("image-width-warning")).toHaveCount(0)
   const markerNote = "Az ár a név alól a kártya aljára került."
   const row = listOf(page).getByRole("button").filter({ hasText: markerNote })
@@ -792,7 +807,7 @@ test("switches widths, shows the 390 and 400 warning above the pictures, and cle
 test("shows every toolbar tooltip word for word and keeps the draw tooltip closed on focus", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   for (const [width, text] of Object.entries(golden.tooltips.widths)) {
     await expectTooltip(
       page,
@@ -846,15 +861,15 @@ test("shows every toolbar tooltip word for word and keeps the draw tooltip close
 test("fits two 390 pixel pictures with a 16 pixel gap at 2000 pixels and scrolls only the parent vertically", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: golden.fit.windowWidth, height: 900 })
+  await openReview(page, "r-price", atWidth(golden.fit.windowWidth))
   await waitForImageDecoded(page)
   const sideA = await boxOf(sideImage(page, "a"))
   const sideB = await boxOf(sideImage(page, "b"))
-  expect(Math.abs(sideA.width - golden.fit.imageWidth)).toBeLessThan(0.5)
-  expect(Math.abs(sideB.width - golden.fit.imageWidth)).toBeLessThan(0.5)
-  expect(Math.abs(sideB.x - (sideA.x + sideA.width) - golden.fit.gap)).toBeLessThan(0.5)
+  expect(Math.abs(sideA.width - golden.fit.imageWidth)).toBeLessThan(layout.fitWidth)
+  expect(Math.abs(sideB.width - golden.fit.imageWidth)).toBeLessThan(layout.fitWidth)
+  expect(Math.abs(sideB.x - (sideA.x + sideA.width) - golden.fit.gap)).toBeLessThan(layout.fitGap)
 
-  const scrollAudit = await page.evaluate(() => {
+  const scrollAudit = await page.evaluate((probe) => {
     const image = document.querySelector<HTMLElement>('[data-testid="image-shot"][data-side="a"]')
     const views = document.querySelector<HTMLElement>('[data-testid="image-views"]')
     const pictureViewport = views?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null
@@ -866,20 +881,20 @@ test("fits two 390 pixel pictures with a 16 pixel gap at 2000 pixels and scrolls
     while (node !== null) {
       if (node instanceof HTMLElement) {
         const overflow = getComputedStyle(node).overflowY
-        if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + 1) {
+        if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + probe.overflow) {
           verticalScrollParents.push(node)
         }
       }
       node = node.parentElement
     }
-    pictureViewport.scrollTop = 100
+    pictureViewport.scrollTop = probe.pictureY
     const pictureViewportScrollTop = pictureViewport.scrollTop
     const singleParent = verticalScrollParents[0] ?? null
     const imageTopBefore = image.getBoundingClientRect().top
     let imageTopAfter = imageTopBefore
     let parentScrollAfter = 0
     if (singleParent !== null) {
-      singleParent.scrollTop = 200
+      singleParent.scrollTop = probe.parentY
       parentScrollAfter = singleParent.scrollTop
       imageTopAfter = image.getBoundingClientRect().top
       singleParent.scrollTop = 0
@@ -893,21 +908,21 @@ test("fits two 390 pixel pictures with a 16 pixel gap at 2000 pixels and scrolls
       parentScrollAfter,
       imageShiftOnParentScroll: imageTopBefore - imageTopAfter,
     }
-  })
+  }, imagePair.scroll)
   expect(scrollAudit.verticalScrollParentCount).toBe(1)
-  expect(scrollAudit.pictureScrollHeight).toBeLessThanOrEqual(scrollAudit.pictureClientHeight + 1)
+  expect(scrollAudit.pictureScrollHeight).toBeLessThanOrEqual(scrollAudit.pictureClientHeight + imagePair.scroll.overflow)
   expect(scrollAudit.pictureViewportScrollTop).toBe(0)
   expect(scrollAudit.pictureViewportScrollTopAfterParent).toBe(0)
-  expect(scrollAudit.parentScrollAfter).toBeGreaterThan(150)
-  expect(scrollAudit.imageShiftOnParentScroll).toBeGreaterThan(150)
+  expect(scrollAudit.parentScrollAfter).toBeGreaterThan(imagePair.scroll.parentMin)
+  expect(scrollAudit.imageShiftOnParentScroll).toBeGreaterThan(imagePair.scroll.shiftMin)
 
   await chooseWidth(page, 1440)
   await waitForImageDecoded(page)
   await chooseSize(page, "100%")
-  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 1440)).toBeLessThan(0.5)
+  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 1440)).toBeLessThan(layout.imageWidth)
   await chooseSize(page, "200%")
-  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 2880)).toBeLessThan(0.5)
-  const horizontal = await page.evaluate(() => {
+  expect(Math.abs((await boxOf(sideImage(page, "a"))).width - 2880)).toBeLessThan(layout.imageWidth)
+  const horizontal = await page.evaluate((probe) => {
     const image = document.querySelector<HTMLElement>('[data-testid="image-shot"][data-side="a"]')
     const views = document.querySelector<HTMLElement>('[data-testid="image-views"]')
     const viewport = views?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null
@@ -917,14 +932,14 @@ test("fits two 390 pixel pictures with a 16 pixel gap at 2000 pixels and scrolls
     while (node !== null) {
       if (node instanceof HTMLElement) {
         const overflow = getComputedStyle(node).overflowY
-        if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + 1) {
+        if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + probe.overflow) {
           verticalParentCount += 1
         }
       }
       node = node.parentElement
     }
-    viewport.scrollLeft = 200
-    viewport.scrollTop = 100
+    viewport.scrollLeft = probe.pictureX
+    viewport.scrollTop = probe.pictureY
     return {
       verticalParentCount,
       scrollWidth: viewport.scrollWidth,
@@ -934,18 +949,18 @@ test("fits two 390 pixel pictures with a 16 pixel gap at 2000 pixels and scrolls
       scrollHeight: viewport.scrollHeight,
       clientHeight: viewport.clientHeight,
     }
-  })
+  }, imagePair.scroll)
   expect(horizontal.verticalParentCount).toBe(1)
   expect(horizontal.scrollWidth).toBeGreaterThan(horizontal.clientWidth)
   expect(horizontal.afterLeft).toBeGreaterThan(0)
   expect(horizontal.afterTop).toBe(0)
-  expect(horizontal.scrollHeight).toBeLessThanOrEqual(horizontal.clientHeight + 1)
+  expect(horizontal.scrollHeight).toBeLessThanOrEqual(horizontal.clientHeight + imagePair.scroll.overflow)
 })
 
 test("marks in side and stack views, locks the conflicting controls, and draws the planned green frame", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const toggle = drawToggle(page)
   const visibility = marksSwitch(page)
   await expect(toggle).toBeEnabled()
@@ -992,10 +1007,10 @@ test("marks in side and stack views, locks the conflicting controls, and draws t
   await expect(draft).toHaveClass(/outline-mark-green/)
   const draftBox = await boxOf(draft)
   const sideBBox = await boxOf(sideImage(page, "b"))
-  expect(Math.abs((draftBox.x - sideBBox.x) / sideBBox.width - refDrag.x)).toBeLessThan(0.005)
-  expect(Math.abs((draftBox.y - sideBBox.y) / sideBBox.height - refDrag.y)).toBeLessThan(0.005)
-  expect(Math.abs(draftBox.width / sideBBox.width - refDrag.w)).toBeLessThan(0.005)
-  expect(Math.abs(draftBox.height / sideBBox.height - refDrag.h)).toBeLessThan(0.005)
+  expect(Math.abs((draftBox.x - sideBBox.x) / sideBBox.width - refDrag.x)).toBeLessThan(drag.draftRatio)
+  expect(Math.abs((draftBox.y - sideBBox.y) / sideBBox.height - refDrag.y)).toBeLessThan(drag.draftRatio)
+  expect(Math.abs(draftBox.width / sideBBox.width - refDrag.w)).toBeLessThan(drag.draftRatio)
+  expect(Math.abs(draftBox.height / sideBBox.height - refDrag.h)).toBeLessThan(drag.draftRatio)
   for (const name of ["320 px", "390 px", "768 px", "1280 px", "1440 px"]) {
     await expect(widthGroup(page).getByRole("button", { name, exact: true })).toBeDisabled()
   }
@@ -1027,7 +1042,7 @@ test("marks in side and stack views, locks the conflicting controls, and draws t
 test("saves a mark in the stacked view and shows its frame and exact note in the list", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   await chooseView(page, "Egymás alatt")
   expect((await storedMarkers(page)).length).toBe(2)
   await clickControl(drawToggle(page))
@@ -1052,10 +1067,10 @@ test("saves a mark in the stacked view and shows its frame and exact note in the
   expect(own.note).toBe(note)
   expect(own.sideId).toBe("b")
   expect(own.width).toBe(390)
-  expect(Math.abs(own.x - dragged.x)).toBeLessThan(0.005)
-  expect(Math.abs(own.y - dragged.y)).toBeLessThan(0.005)
-  expect(Math.abs(own.w - dragged.w)).toBeLessThan(0.005)
-  expect(Math.abs(own.h - dragged.h)).toBeLessThan(0.005)
+  expect(Math.abs(own.x - dragged.x)).toBeLessThan(drag.savedRatio)
+  expect(Math.abs(own.y - dragged.y)).toBeLessThan(drag.savedRatio)
+  expect(Math.abs(own.w - dragged.w)).toBeLessThan(drag.savedRatio)
+  expect(Math.abs(own.h - dragged.h)).toBeLessThan(drag.savedRatio)
 
   const frame = page.getByRole("button", { name: "3. jelölés, Utána", exact: true })
   await expect(frame).toBeVisible()
@@ -1067,16 +1082,16 @@ test("saves a mark in the stacked view and shows its frame and exact note in the
   const imageBox = await boxOf(sideImage(page, "b"))
   await frame.scrollIntoViewIfNeeded()
   const frameBox = await boxOf(frame)
-  expect(Math.abs((frameBox.x - imageBox.x) / imageBox.width - own.x)).toBeLessThan(0.005)
-  expect(Math.abs((frameBox.y - imageBox.y) / imageBox.height - own.y)).toBeLessThan(0.005)
-  expect(Math.abs(frameBox.width / imageBox.width - own.w)).toBeLessThan(0.005)
-  expect(Math.abs(frameBox.height / imageBox.height - own.h)).toBeLessThan(0.005)
+  expect(Math.abs((frameBox.x - imageBox.x) / imageBox.width - own.x)).toBeLessThan(drag.frameRatio)
+  expect(Math.abs((frameBox.y - imageBox.y) / imageBox.height - own.y)).toBeLessThan(drag.frameRatio)
+  expect(Math.abs(frameBox.width / imageBox.width - own.w)).toBeLessThan(drag.frameRatio)
+  expect(Math.abs(frameBox.height / imageBox.height - own.h)).toBeLessThan(drag.frameRatio)
 })
 
 test("cancels a new draft in the paired viewer with zero writes and focus on Jelölés rajzolása", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const before = await storedMarkers(page)
   const writes = trackMarkWrites(page)
   const toggle = drawToggle(page)
@@ -1104,14 +1119,14 @@ test("cancels a new draft in the paired viewer with zero writes and focus on Jel
 test("measures the black and white difference pixels at (16,16) and (0,0)", async ({
   page,
 }) => {
-  await openReview(page, "r-difference", { width: 1440, height: 900 })
+  await openReview(page, "r-difference", standard)
   await chooseView(page, "Különbség")
   const difference = page.getByTestId("image-difference")
   await expect(difference).toBeVisible()
   await waitForImageDecoded(page)
   await expect(layerImage(page, "b")).toHaveCSS("mix-blend-mode", "difference")
   const width = (await boxOf(layerImage(page, "a"))).width
-  expect(Math.abs(width - golden.differenceTest.width)).toBeLessThan(0.5)
+  expect(Math.abs(width - golden.differenceTest.width)).toBeLessThan(layout.differenceWidth)
   const changedCss = {
     x: golden.differenceTest.changed.x + 0.25,
     y: golden.differenceTest.changed.y + 0.25,
@@ -1135,7 +1150,7 @@ test("measures the black and white difference pixels at (16,16) and (0,0)", asyn
 test("lights the unmatched strip of the wider picture in the difference view", async ({
   page,
 }) => {
-  await openReview(page, "r-measured-mismatch", { width: 1440, height: 900 })
+  await openReview(page, "r-measured-mismatch", standard)
   await chooseWidth(page, 390)
   await chooseView(page, "Különbség")
   await waitForImageDecoded(page)
@@ -1144,8 +1159,8 @@ test("lights the unmatched strip of the wider picture in the difference view", a
   await expect(layerImage(page, "b")).toHaveCSS("mix-blend-mode", "difference")
   const boxA = await boxOf(layerImage(page, "a"))
   const boxB = await boxOf(layerImage(page, "b"))
-  expect(Math.abs(boxA.width - 390)).toBeLessThan(0.5)
-  expect(Math.abs(boxB.width - 400)).toBeLessThan(0.5)
+  expect(Math.abs(boxA.width - 390)).toBeLessThan(layout.imageWidth)
+  expect(Math.abs(boxB.width - 400)).toBeLessThan(layout.imageWidth)
   const pixels = await sampledPixels(page, difference, [
     { x: boxA.width + (boxB.width - boxA.width) / 2, y: boxB.height / 2 },
     { x: boxA.width / 2, y: boxB.height / 2 },
@@ -1188,11 +1203,11 @@ async function holdNextMarkSave(page: Page): Promise<{
     await releasePromise
     await route.fulfill({ response })
   }
-  await page.route("**/api/reviews/*/markers", handler)
+  await page.route(saveGlob, handler)
   const response = page.waitForResponse(
     (res) =>
       res.request().method() === "POST" &&
-      /\/api\/reviews\/[^/]+\/markers$/.test(new URL(res.url()).pathname)
+      savePath.test(new URL(res.url()).pathname)
   )
   return {
     reached,
@@ -1200,7 +1215,7 @@ async function holdNextMarkSave(page: Page): Promise<{
     async release() {
       releaseSave()
       await response
-      await page.unroute("**/api/reviews/*/markers", handler)
+      await page.unroute(saveGlob, handler)
     },
   }
 }
@@ -1247,9 +1262,11 @@ async function holdNextStateRefresh(page: Page): Promise<{
 
 async function holdStateRefreshes(page: Page): Promise<{
   readonly reached: Promise<void>
+  readonly second: Promise<undefined>
   readonly count: () => number
   release: () => Promise<void>
 }> {
+  const second = Promise.withResolvers<undefined>()
   let refreshReached!: () => void
   let releaseRefresh!: () => void
   const reached = new Promise<void>((resolve) => {
@@ -1266,6 +1283,7 @@ async function holdStateRefreshes(page: Page): Promise<{
       return
     }
     count += 1
+    if (count === 2) second.resolve(undefined)
     const task = (async () => {
       const response = await route.fetch()
       refreshReached()
@@ -1278,6 +1296,7 @@ async function holdStateRefreshes(page: Page): Promise<{
   await page.route("**/fixture/state/*", handler)
   return {
     reached,
+    second: second.promise,
     count: () => count,
     async release() {
       releaseRefresh()
@@ -1319,7 +1338,7 @@ async function expectMarkFormLocked(page: Page, locked: boolean): Promise<void> 
 test("guards against duplicate mark submits, locks the form while saving, and keeps a newer draft when a held save finishes", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const writes = trackMarkWrites(page)
   const toggle = drawToggle(page)
 
@@ -1381,15 +1400,15 @@ test("guards against duplicate mark submits, locks the form while saving, and ke
   await expect(noteField(page)).toHaveValue("Átrajzolt piszkozat.")
   const draftBox = await boxOf(page.locator("[data-mark-draft]"))
   const sideBBox = await boxOf(sideImage(page, "b"))
-  expect(Math.abs((draftBox.x - sideBBox.x) / sideBBox.width - redrawn.x)).toBeLessThan(0.005)
-  expect(Math.abs((draftBox.y - sideBBox.y) / sideBBox.height - redrawn.y)).toBeLessThan(0.005)
+  expect(Math.abs((draftBox.x - sideBBox.x) / sideBBox.width - redrawn.x)).toBeLessThan(drag.draftRatio)
+  expect(Math.abs((draftBox.y - sideBBox.y) / sideBBox.height - redrawn.y)).toBeLessThan(drag.draftRatio)
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
 })
 
 test("shows a red error toast, unlocks after refusal, and keeps the draft open when the server refuses a mark", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   await clickControl(drawToggle(page))
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
   const note = "Újra menthető jelölés."
@@ -1433,7 +1452,7 @@ test("shows a red error toast, unlocks after refusal, and keeps the draft open w
 test("falls back to the HTTP status when a refused mark body is unreadable", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   await clickControl(drawToggle(page))
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
   const note = "Olvashatatlan elutasítás után is megmaradó jelölés."
@@ -1458,7 +1477,7 @@ test("falls back to the HTTP status when a refused mark body is unreadable", asy
 test("keeps one copy of a saved mark when a refreshed review delivers it before the save response", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const toggle = drawToggle(page)
   await clickControl(toggle)
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
@@ -1489,7 +1508,7 @@ test("keeps one copy of a saved mark when a refreshed review delivers it before 
 })
 
 test("keeps a deleted pair mark gone when its late save answer arrives", async ({ page }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const fixture = page.getByTestId("image-pair-fixture")
   await clickControl(drawToggle(page))
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
@@ -1523,7 +1542,7 @@ test("keeps a deleted pair mark gone when its late save answer arrives", async (
 test("retains a saved mark when a pre-save refresh resolves after the save and lets later edits and deletes through", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const fixture = page.getByTestId("image-pair-fixture")
   await clickControl(drawToggle(page))
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
@@ -1571,7 +1590,7 @@ test("retains a saved mark when a pre-save refresh resolves after the save and l
 test("drops a saved mark when it is deleted before a refresh carries it", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const fixture = page.getByTestId("image-pair-fixture")
   await clickControl(drawToggle(page))
   await dragOnImage(page, sideImage(page, "b"), { x: 0.2, y: 0.4 }, { x: 0.55, y: 0.52 })
@@ -1590,7 +1609,8 @@ test("drops a saved mark when it is deleted before a refresh carries it", async 
   await page.evaluate(() => {
     window.dispatchEvent(new Event("fixture-refresh"))
   })
-  await expect.poll(() => refreshes.count()).toBe(2)
+  await refreshes.second
+  expect(refreshes.count()).toBe(2)
   await refreshes.release()
   await expect(fixture).toHaveAttribute("data-refresh-count", "2")
   await expect(frame).toHaveCount(0)
@@ -1599,7 +1619,7 @@ test("drops a saved mark when it is deleted before a refresh carries it", async 
 })
 
 test("keeps a saved pair mark through a refused delete and stale refresh until a retry succeeds", async ({ page }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   const reviewId = encodeURIComponent(await fixtureReviewId(page))
   const fixture = page.getByTestId("image-pair-fixture")
   await clickControl(drawToggle(page))
@@ -1611,7 +1631,7 @@ test("keeps a saved pair mark through a refused delete and stale refresh until a
   const deleteButton = row.getByRole("button", { name: "3. jelölés törlése", exact: true })
   const reason = "author"
   const deletePaths: string[] = []
-  await page.route(`**/api/reviews/${reviewId}/markers/*`, async (route) => {
+  await page.route("**" + reviewsRoutes.marker.replace(":reviewId", encodeURIComponent(reviewId)).replace(":markerId", "*"), async (route) => {
     const request = route.request()
     if (request.method() === "DELETE") {
       deletePaths.push(new URL(request.url()).pathname)
@@ -1635,7 +1655,7 @@ test("keeps a saved pair mark through a refused delete and stale refresh until a
     await expect(frame).toHaveCount(1)
     const saved = (await storedMarkers(page)).find((marker) => marker.note === note)
     if (saved === undefined) throw new Error("missing the saved pair mark")
-    markerPath = `/api/reviews/${reviewId}/markers/${encodeURIComponent(saved.id)}`
+    markerPath = reviewsRoutes.marker.replace(":reviewId", encodeURIComponent(reviewId)).replace(":markerId", encodeURIComponent(saved.id))
 
     const [response] = await Promise.all([
       page.waitForResponse(
@@ -1686,7 +1706,7 @@ test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side
   await expect(nav.getByRole("button", { name: "Következő váró" })).toBeVisible()
   await expect(nav).toContainText(/\d+ \/ \d+/)
   const navBox = await boxOf(nav)
-  expect(navBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1)
+  expect(navBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - layout.headerOverlap)
 
   const toolbarButtons = await page
     .locator('[data-testid="image-toolbar"] button')
@@ -1702,12 +1722,12 @@ test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side
       scrollWidth: element.scrollWidth,
       clientWidth: element.clientWidth,
     }))
-  expect(toolbarMetrics.scrollWidth).toBeLessThanOrEqual(toolbarMetrics.clientWidth + 1)
+  expect(toolbarMetrics.scrollWidth).toBeLessThanOrEqual(toolbarMetrics.clientWidth + layout.toolbarOverflow)
 
   const sideA = await boxOf(sideImage(page, "a"))
   const sideB = await boxOf(sideImage(page, "b"))
-  expect(Math.abs(sideA.y - sideB.y)).toBeLessThan(1)
-  expect(sideB.x).toBeGreaterThan(sideA.x + sideA.width - 1)
+  expect(Math.abs(sideA.y - sideB.y)).toBeLessThan(layout.sideTop)
+  expect(sideB.x).toBeGreaterThan(sideA.x + sideA.width - layout.sideOrder)
   for (const label of golden.scenes.narrow.labels ?? []) {
     await expect(page.locator('[data-testid="image-views"]').getByText(label, { exact: true }).first()).toBeVisible()
   }
@@ -1717,13 +1737,13 @@ test("lays out the narrow 390 x 844 window with wrapped header and toolbar, side
   await expect(decisionTab).toBeVisible()
   const panelBox = await boxOf(decisionTab)
   const imagesBottom = Math.max(sideA.y + sideA.height, sideB.y + sideB.height)
-  expect(panelBox.y).toBeGreaterThanOrEqual(imagesBottom - 1)
+  expect(panelBox.y).toBeGreaterThanOrEqual(imagesBottom - layout.panelOverlap)
 })
 
 test("opens and closes the colour draft of the jeloles-szin scene with the prototype scroll geometry", async ({
   page,
 }) => {
-  await openReview(page, "r-price", { width: 1440, height: 900 })
+  await openReview(page, "r-price", standard)
   await waitForImageDecoded(page)
   await drawToggle(page).click()
   const after = sideImage(page, "b")
@@ -1756,7 +1776,7 @@ test("opens and closes the colour draft of the jeloles-szin scene with the proto
   const box = await boxOf(after)
   await page.mouse.move(box.x + 0.1 * box.width, box.y + 0.5 * box.height)
   await page.mouse.down()
-  await page.mouse.move(box.x + 0.62 * box.width, box.y + 0.58 * box.height, { steps: 5 })
+  await page.mouse.move(box.x + 0.62 * box.width, box.y + 0.58 * box.height, { steps: drag.centeredSteps })
   await page.mouse.up()
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await page.getByRole("button", { name: "Zöld", exact: true }).click()
@@ -1765,10 +1785,10 @@ test("opens and closes the colour draft of the jeloles-szin scene with the proto
   const open = await read()
   if (open.card === null || open.frameTop === null) throw new Error("missing the open draft")
   const room = open.card.height + 16
-  expect(Math.abs(open.scrollHeight - before.scrollHeight - room), "the form takes its room in the scrolled view").toBeLessThanOrEqual(1)
-  expect(Math.abs(open.scrollTop - before.scrollTop - room), "the view scrolls by the room of the form").toBeLessThanOrEqual(1)
-  expect(Math.abs(open.imageTop - before.imageTop), "the picture stays still on open").toBeLessThan(1)
-  expect(Math.abs(open.card.top - open.viewTop), "the form stands at the top of the view").toBeLessThan(1)
+  expect(Math.abs(open.scrollHeight - before.scrollHeight - room), "the form takes its room in the scrolled view").toBeLessThanOrEqual(centered.heightError)
+  expect(Math.abs(open.scrollTop - before.scrollTop - room), "the view scrolls by the room of the form").toBeLessThanOrEqual(centered.scrollError)
+  expect(Math.abs(open.imageTop - before.imageTop), "the picture stays still on open").toBeLessThan(centered.imageDrift)
+  expect(Math.abs(open.card.top - open.viewTop), "the form stands at the top of the view").toBeLessThan(centered.cardOffset)
   expect(open.frameTop, "the frame stays under the form").toBeGreaterThanOrEqual(open.card.bottom + 16)
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
   await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
@@ -1776,30 +1796,30 @@ test("opens and closes the colour draft of the jeloles-szin scene with the proto
   const close = await read()
   expect(close.scrollHeight, "the room of the form goes on close").toBe(before.scrollHeight)
   expect(close.scrollTop, "the view scrolls back on close").toBe(before.scrollTop)
-  expect(Math.abs(close.imageTop - before.imageTop), "the picture stays still on close").toBeLessThan(1)
+  expect(Math.abs(close.imageTop - before.imageTop), "the picture stays still on close").toBeLessThan(centered.imageDrift)
 })
 
 test("keeps the mark form at the visible top and moves the picture only for a covered frame", async ({
   page,
 }) => {
   const scenarios = [
-    { name: "wide", size: { width: 1400, height: 900 } },
-    { name: "narrow", size: { width: 390, height: 900 } },
+    { name: "wide", size: atWidth(viewport.desktop) },
+    { name: "narrow", size: atWidth(viewport.mobile) },
   ] as const
   for (const scenario of scenarios) {
     await openReview(page, "r-price", scenario.size)
     await chooseView(page, "Egymás alatt")
     await expect(sideImage(page, "a")).toBeVisible()
     await waitForImageDecoded(page)
-    for (const scroll of [0, 300]) {
+    for (const scroll of [0, sticky.scrollY]) {
       await clickControl(drawToggle(page))
       await scrollStickyContainer(page, scroll)
       const viewTop = await stickyViewportTop(page)
       const imageBox = await boxOf(sideImage(page, "a"))
       const viewportHeight = scenario.size.height
-      const fromY = Math.max(imageBox.y + 20, viewTop + 300)
-      const toY = Math.min(imageBox.y + imageBox.height - 20, viewportHeight - 20)
-      expect(toY - fromY, scenario.name + " drawable height at scroll " + String(scroll)).toBeGreaterThan(30)
+      const fromY = Math.max(imageBox.y + sticky.edgeInset, viewTop + sticky.drawStart)
+      const toY = Math.min(imageBox.y + imageBox.height - sticky.edgeInset, viewportHeight - sticky.edgeInset)
+      expect(toY - fromY, scenario.name + " drawable height at scroll " + String(scroll)).toBeGreaterThan(sticky.drawableMin)
       const before = await statsOfImage(page)
       await dragScreen(
         page,
@@ -1814,28 +1834,28 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(
         Math.abs(metrics.cardTop - Math.max(metrics.viewTop, toolbar.y + toolbar.height + 16)),
         scenario.name + " sticky top or right under the toolbar at scroll " + String(scroll)
-      ).toBeLessThan(1.5)
-      expect(Math.abs(metrics.imageTop - before), scenario.name + " picture still at scroll " + String(scroll)).toBeLessThan(1.5)
+      ).toBeLessThan(sticky.cardOffset)
+      expect(Math.abs(metrics.imageTop - before), scenario.name + " picture still at scroll " + String(scroll)).toBeLessThan(sticky.imageDrift)
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
       await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
-      expect(Math.abs((await statsOfImage(page)) - before), scenario.name + " picture still on close").toBeLessThan(1.5)
+      expect(Math.abs((await statsOfImage(page)) - before), scenario.name + " picture still on close").toBeLessThan(sticky.imageDrift)
     }
 
     if (scenario.name === "wide") {
       const picture = sideImage(page, "a")
       const scrollHeight = () =>
-        page.evaluate(() => {
+        page.evaluate((probe) => {
           const viewer = document.querySelector<HTMLElement>('[data-testid="image-viewer"]')
           let node: Element | null = viewer
           while (node !== null && node !== document.documentElement) {
-            if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+            if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + probe.overflow) {
               const overflow = getComputedStyle(node).overflowY
               if (overflow === "auto" || overflow === "scroll") return node.scrollHeight
             }
             node = node.parentElement
           }
           throw new Error("missing vertical scroller")
-        })
+        }, imagePair.scroll)
       await scrollStickyContainer(page, 0)
       await nextFrame(page)
       const baseTop = (await boxOf(picture)).y
@@ -1857,17 +1877,17 @@ test("keeps the mark form at the visible top and moves the picture only for a co
         if (metrics.frameTop === null || metrics.formBottom === null) {
           throw new Error("missing covered frame metrics")
         }
-        expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide covered sticky top at offset " + String(offset)).toBeLessThan(1.5)
-        expect(metrics.frameTop, "wide covered frame under form at offset " + String(offset)).toBeGreaterThanOrEqual(metrics.formBottom + 15)
-        expect(metrics.frameTop, "wide covered frame just under form at offset " + String(offset)).toBeLessThanOrEqual(metrics.formBottom + 17)
-        expect((await boxOf(picture)).y, "wide covered picture moves down at offset " + String(offset)).toBeGreaterThan(baseTop + 2)
+        expect(Math.abs(metrics.cardTop - metrics.viewTop), "wide covered sticky top at offset " + String(offset)).toBeLessThan(sticky.cardOffset)
+        expect(metrics.frameTop, "wide covered frame under form at offset " + String(offset)).toBeGreaterThanOrEqual(metrics.formBottom + 16 - sticky.frameGapError)
+        expect(metrics.frameTop, "wide covered frame just under form at offset " + String(offset)).toBeLessThanOrEqual(metrics.formBottom + 16 + sticky.frameGapError)
+        expect((await boxOf(picture)).y, "wide covered picture moves down at offset " + String(offset)).toBeGreaterThan(baseTop + sticky.coveredShiftMin)
         await page.getByRole("button", { name: "Mégse", exact: true }).click()
         await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
         await nextFrame(page)
         expect(
           Math.abs((await boxOf(picture)).y - baseTop),
           "wide covered picture returns to its place on close at offset " + String(offset)
-        ).toBeLessThan(1.5)
+        ).toBeLessThan(sticky.imageDrift)
         expect(await scrollHeight(), "wide form room goes on close at offset " + String(offset)).toBe(baseHeight)
       }
 
@@ -1884,21 +1904,21 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       await expect(page.getByTestId("image-draft-card")).toBeVisible()
       await noteField(page).fill("Kis görgetések közbeni jegyzet.")
       let previousScrollImageTop = (await boxOf(picture)).y
-      for (let step = 0; step < 4; step += 1) {
-        await scrollStickyContainerBy(page, 15)
+      for (let step = 0; step < sticky.stepCount; step += 1) {
+        await scrollStickyContainerBy(page, sticky.stepY)
         await nextFrame(page)
         await nextFrame(page)
         const nextImageTop = (await boxOf(picture)).y
         expect(
           nextImageTop,
           "wide covered draft advances on small scroll step " + String(step)
-        ).toBeLessThan(previousScrollImageTop - 12)
+        ).toBeLessThan(previousScrollImageTop - sticky.stepShiftMin)
         previousScrollImageTop = nextImageTop
         const stepMetrics = await stickyMetrics(page)
         expect(
           Math.abs(stepMetrics.cardTop - stepMetrics.viewTop),
           "wide sticky top stays pinned during small scroll step " + String(step)
-        ).toBeLessThan(1.5)
+        ).toBeLessThan(sticky.cardOffset)
         await expect(noteField(page)).toHaveValue("Kis görgetések közbeni jegyzet.")
       }
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
@@ -1911,13 +1931,13 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       await nextFrame(page)
       await nextFrame(page)
       const bottomGap = await stickyBottomGap(page)
-      expect(bottomGap, "single scroll reaches the bottom after closing a covered draft").toBeLessThanOrEqual(1.5)
+      expect(bottomGap, "single scroll reaches the bottom after closing a covered draft").toBeLessThanOrEqual(sticky.bottomGap)
       await scrollStickyContainer(page, 0)
       await nextFrame(page)
       expect(
         Math.abs((await boxOf(picture)).y - baseTop),
         "wide picture back at its place after a bottom scroll"
-      ).toBeLessThan(1.5)
+      ).toBeLessThan(sticky.imageDrift)
 
       for (const action of ["width", "view", "size"] as const) {
         await clickControl(drawToggle(page))
@@ -1953,7 +1973,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
         expect(
           Math.abs((await boxOf(picture)).y - baseTop),
           "wide picture at its place after a covered draft and switching " + action
-        ).toBeLessThan(1.5)
+        ).toBeLessThan(sticky.imageDrift)
         expect(await scrollHeight(), "wide scroll height after switching " + action).toBe(baseHeight)
       }
     }
@@ -1964,7 +1984,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       await scrollStickyContainer(page, 0)
       const viewTop = await stickyViewportTop(page)
       const topImage = await boxOf(coveredImage)
-      const neededScroll = Math.max(0, topImage.y - viewTop - 20)
+      const neededScroll = Math.max(0, topImage.y - viewTop - sticky.edgeInset)
       await scrollStickyContainer(page, neededScroll)
       const shiftedImage = await boxOf(coveredImage)
       const before = shiftedImage.y
@@ -1982,11 +2002,11 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(
         Math.abs(metrics.cardTop - metrics.viewTop),
         scenario.name + " side " + side + " sticky top with covered frame"
-      ).toBeLessThan(1.5)
+      ).toBeLessThan(sticky.cardOffset)
       if (metrics.frameTop === null || metrics.formBottom === null) throw new Error("missing frame metrics")
-      expect(metrics.frameTop, scenario.name + " side " + side + " frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 15)
-      expect(metrics.frameTop, scenario.name + " side " + side + " frame just under form").toBeLessThanOrEqual(metrics.formBottom + 17)
-      expect(coveredImageTop, scenario.name + " side " + side + " picture moves down").toBeGreaterThan(before + 5)
+      expect(metrics.frameTop, scenario.name + " side " + side + " frame under form").toBeGreaterThanOrEqual(metrics.formBottom + 16 - sticky.frameGapError)
+      expect(metrics.frameTop, scenario.name + " side " + side + " frame just under form").toBeLessThanOrEqual(metrics.formBottom + 16 + sticky.frameGapError)
+      expect(coveredImageTop, scenario.name + " side " + side + " picture moves down").toBeGreaterThan(before + sticky.sideShiftMin)
       const room = metrics.formBottom - metrics.cardTop + 16
       const openScroll = await scrollStickyContainerBy(page, 0)
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
@@ -1996,7 +2016,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(
         Math.abs(afterClose - (coveredImageTop - Math.max(0, room - openScroll))),
         scenario.name + " side " + side + " covered picture stays still on close as far as the scroll gives back the form's room"
-      ).toBeLessThan(1.5)
+      ).toBeLessThan(sticky.imageDrift)
     }
 
     if (scenario.name === "narrow") {
@@ -2004,7 +2024,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       await scrollStickyContainer(page, 0)
       const narrowImage = await boxOf(sideImage(page, "a"))
       const viewTop = await stickyViewportTop(page)
-      const fromY = Math.max(narrowImage.y + 20, viewTop + 300)
+      const fromY = Math.max(narrowImage.y + sticky.edgeInset, viewTop + sticky.drawStart)
       await dragScreen(
         page,
         narrowImage.x + narrowImage.width * 0.1,
@@ -2020,19 +2040,19 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       const cardBox = await boxOf(card)
       const viewerBox = await boxOf(page.getByTestId("image-viewer"))
       const decisionBox = await boxOf(decisionTab)
-      expect(cardBox.y + cardBox.height, "narrow card bounded by viewer bottom").toBeLessThanOrEqual(viewerBox.y + viewerBox.height + 1.5)
-      expect(cardBox.y + cardBox.height, "narrow card stays above decision panel").toBeLessThanOrEqual(decisionBox.y + 1.5)
+      expect(cardBox.y + cardBox.height, "narrow card bounded by viewer bottom").toBeLessThanOrEqual(viewerBox.y + viewerBox.height + sticky.cardOverflow)
+      expect(cardBox.y + cardBox.height, "narrow card stays above decision panel").toBeLessThanOrEqual(decisionBox.y + sticky.cardOverflow)
       await page.getByRole("button", { name: "Mégse", exact: true }).click()
       await expect(card).toHaveCount(0)
     }
   }
 
-  await openReview(page, "r-price", { width: 1400, height: 900 }, "nav=images")
+  await openReview(page, "r-price", atWidth(viewport.desktop), "nav=images")
   await chooseWidth(page, 768)
   await chooseView(page, "Egymás alatt")
   await waitForImageDecoded(page)
   await clickControl(drawToggle(page))
-  await scrollStickyContainer(page, 500)
+  await scrollStickyContainer(page, sticky.resizeScrollY)
   await nextFrame(page)
   const resizeImage = await boxOf(sideImage(page, "a"))
   await dragScreen(
@@ -2047,20 +2067,20 @@ test("keeps the mark form at the visible top and moves the picture only for a co
   if (beforeResizeMetrics.frameTop === null || beforeResizeMetrics.formBottom === null) {
     throw new Error("missing pre-resize metrics")
   }
-  expect(beforeResizeMetrics.frameTop).toBeGreaterThanOrEqual(beforeResizeMetrics.formBottom + 15)
-  await page.setViewportSize({ width: 920, height: 900 })
+  expect(beforeResizeMetrics.frameTop).toBeGreaterThanOrEqual(beforeResizeMetrics.formBottom + 16 - sticky.frameGapError)
+  await page.setViewportSize(atWidth(viewport.wrapped))
   await nextFrame(page)
   await nextFrame(page)
   const narrowedMetrics = await stickyMetrics(page)
   if (narrowedMetrics.frameTop === null || narrowedMetrics.formBottom === null) {
     throw new Error("missing narrowed metrics")
   }
-  expect(Math.abs(narrowedMetrics.cardTop - narrowedMetrics.viewTop), "narrowed card sticky top").toBeLessThan(1.5)
-  expect(narrowedMetrics.frameTop, "narrowed draft stays below wrapped form").toBeGreaterThanOrEqual(narrowedMetrics.formBottom + 15)
-  expect(narrowedMetrics.frameTop, "narrowed draft uncovered just below form").toBeLessThanOrEqual(narrowedMetrics.formBottom + 17)
+  expect(Math.abs(narrowedMetrics.cardTop - narrowedMetrics.viewTop), "narrowed card sticky top").toBeLessThan(sticky.cardOffset)
+  expect(narrowedMetrics.frameTop, "narrowed draft stays below wrapped form").toBeGreaterThanOrEqual(narrowedMetrics.formBottom + 16 - sticky.frameGapError)
+  expect(narrowedMetrics.frameTop, "narrowed draft uncovered just below form").toBeLessThanOrEqual(narrowedMetrics.formBottom + 16 + sticky.frameGapError)
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
 
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(atWidth(viewport.desktop))
   await scrollStickyContainer(page, 0)
   await chooseSize(page, "200%")
   await nextFrame(page)
@@ -2078,7 +2098,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
   if (beforeZoomMetrics.frameTop === null || beforeZoomMetrics.formBottom === null) {
     throw new Error("missing pre-zoom metrics")
   }
-  expect(beforeZoomMetrics.frameTop).toBeGreaterThanOrEqual(beforeZoomMetrics.formBottom + 15)
+  expect(beforeZoomMetrics.frameTop).toBeGreaterThanOrEqual(beforeZoomMetrics.formBottom + 16 - sticky.frameGapError)
   await sizeGroup(page)
     .getByRole("button", { name: "Illesztés", exact: true })
     .evaluate((button) => {
@@ -2090,11 +2110,11 @@ test("keeps the mark form at the visible top and moves the picture only for a co
   if (zoomedMetrics.frameTop === null || zoomedMetrics.formBottom === null) {
     throw new Error("missing zoomed metrics")
   }
-  expect(zoomedMetrics.frameTop, "zoomed out draft stays below form").toBeGreaterThanOrEqual(zoomedMetrics.formBottom + 15)
-  expect(zoomedMetrics.frameTop, "zoomed out draft uncovered just below form").toBeLessThanOrEqual(zoomedMetrics.formBottom + 17)
+  expect(zoomedMetrics.frameTop, "zoomed out draft stays below form").toBeGreaterThanOrEqual(zoomedMetrics.formBottom + 16 - sticky.frameGapError)
+  expect(zoomedMetrics.frameTop, "zoomed out draft uncovered just below form").toBeLessThanOrEqual(zoomedMetrics.formBottom + 16 + sticky.frameGapError)
   await page.getByRole("button", { name: "Mégse", exact: true }).click()
 
-  await scrollStickyContainer(page, 300)
+  await scrollStickyContainer(page, sticky.navigationScrollY)
   await nextFrame(page)
   await page.getByRole("navigation", { name: "Várakozók közötti navigáció" }).getByRole("button", { name: "Előző váró" }).click()
   await expect(page.locator("header h1")).not.toHaveText("Termékkártya: az ár helye")
@@ -2121,7 +2141,7 @@ async function statsOfImage(page: Page): Promise<number> {
 }
 
 test("writes the four evidence pictures at their named sizes", async ({ page }) => {
-  await openReview(page, "r-price", { width: 2000, height: 900 })
+  await openReview(page, "r-price", atWidth(viewport.wide))
   await waitForImageDecoded(page)
   await expect(viewGroup(page)).toBeVisible()
   await expect(sizeGroup(page)).toBeVisible()
@@ -2129,12 +2149,12 @@ test("writes the four evidence pictures at their named sizes", async ({ page }) 
   expect(await sourceOf(sideImage(page, "b"))).toBe(golden.scenes.default.sources[1])
   const modesA = await boxOf(sideImage(page, "a"))
   const modesB = await boxOf(sideImage(page, "b"))
-  expect(Math.abs(modesA.width - golden.fit.imageWidth)).toBeLessThan(0.5)
-  expect(Math.abs(modesB.width - golden.fit.imageWidth)).toBeLessThan(0.5)
-  expect(Math.abs(modesB.x - (modesA.x + modesA.width) - golden.fit.gap)).toBeLessThan(0.5)
+  expect(Math.abs(modesA.width - golden.fit.imageWidth)).toBeLessThan(layout.fitWidth)
+  expect(Math.abs(modesB.width - golden.fit.imageWidth)).toBeLessThan(layout.fitWidth)
+  expect(Math.abs(modesB.x - (modesA.x + modesA.width) - golden.fit.gap)).toBeLessThan(layout.fitGap)
   await page.screenshot({ path: join(evidenceFolder, "pair-modes.png") })
 
-  await openReview(page, golden.warning.reviewId, { width: 1400, height: 900 })
+  await openReview(page, golden.warning.reviewId, atWidth(viewport.desktop))
   await chooseWidth(page, golden.warning.width)
   await waitForImageDecoded(page)
   await expect(page.getByTestId("image-width-warning")).toBeVisible()
@@ -2143,14 +2163,14 @@ test("writes the four evidence pictures at their named sizes", async ({ page }) 
   expect(await sourceOf(sideImage(page, "b"))).toBe(golden.scenes.warning.sources[1])
   await page.screenshot({ path: join(evidenceFolder, "pair-width-warning.png") })
 
-  await openReview(page, "r-price", { width: 1400, height: 900 })
+  await openReview(page, "r-price", atWidth(viewport.desktop))
   await chooseView(page, "Egymás alatt")
   await waitForImageDecoded(page)
   await clickControl(drawToggle(page))
   await scrollStickyContainer(page, 0)
   const viewTop = await stickyViewportTop(page)
   const topImage = await boxOf(sideImage(page, "a"))
-  await scrollStickyContainer(page, Math.max(0, topImage.y - viewTop - 20))
+  await scrollStickyContainer(page, Math.max(0, topImage.y - viewTop - sticky.edgeInset))
   const shiftedImage = await boxOf(sideImage(page, "a"))
   const frameTop = shiftedImage.y + 12
   await dragScreen(
@@ -2164,9 +2184,9 @@ test("writes the four evidence pictures at their named sizes", async ({ page }) 
   await noteField(page).fill("A kártya tetején kevés a hely.")
   const metrics = await stickyMetrics(page)
   if (metrics.frameTop === null || metrics.formBottom === null) throw new Error("missing frame metrics")
-  expect(Math.abs(metrics.cardTop - metrics.viewTop)).toBeLessThan(1.5)
-  expect(metrics.frameTop).toBeGreaterThanOrEqual(metrics.formBottom + 15)
-  expect(metrics.frameTop).toBeLessThanOrEqual(metrics.formBottom + 17)
+  expect(Math.abs(metrics.cardTop - metrics.viewTop)).toBeLessThan(sticky.cardOffset)
+  expect(metrics.frameTop).toBeGreaterThanOrEqual(metrics.formBottom + 16 - sticky.frameGapError)
+  expect(metrics.frameTop).toBeLessThanOrEqual(metrics.formBottom + 16 + sticky.frameGapError)
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
   await expect(noteField(page)).toHaveValue("A kártya tetején kevés a hely.")
   await page.screenshot({ path: join(evidenceFolder, "pair-sticky.png") })
@@ -2181,8 +2201,8 @@ test("writes the four evidence pictures at their named sizes", async ({ page }) 
   await expect(nav).toContainText(/\d+ \/ \d+/)
   const sideA = await boxOf(sideImage(page, "a"))
   const sideB = await boxOf(sideImage(page, "b"))
-  expect(Math.abs(sideA.y - sideB.y)).toBeLessThan(1)
-  expect(sideB.x).toBeGreaterThan(sideA.x + sideA.width - 1)
+  expect(Math.abs(sideA.y - sideB.y)).toBeLessThan(layout.sideTop)
+  expect(sideB.x).toBeGreaterThan(sideA.x + sideA.width - layout.sideOrder)
   expect(await sourceOf(sideImage(page, "a"))).toBe(golden.scenes.narrow.sources[0])
   expect(await sourceOf(sideImage(page, "b"))).toBe(golden.scenes.narrow.sources[1])
   await expect(page.getByRole("tab", { name: "Döntés", exact: true })).toBeVisible()

@@ -1,3 +1,4 @@
+import { TASK_POLL_INTERVAL_MS } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
 import { Predicate } from "effect"
 import { instant, title } from "./stimuli.ts"
 import { expectResult, result } from "./wire.ts"
@@ -12,7 +13,7 @@ export function working(response: Response, minute: number) {
   const { taskId } = body
   const golden = {
     taskId, resultType: "task", status: "working", statusMessage: title,
-    createdAt: instant(minute), lastUpdatedAt: instant(minute), ttlMs: null, pollIntervalMs: 30000,
+    createdAt: instant(minute), lastUpdatedAt: instant(minute), ttlMs: null, pollIntervalMs: TASK_POLL_INTERVAL_MS,
   }
   expectResult(response, golden)
   return golden

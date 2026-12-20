@@ -1,1 +1,11 @@
-{}
+{
+  "deskEvidence": "issue-44",
+  "scrollEvidence": "issue-458",
+  "archiveEvidence": "issue-460",
+  "kindsEvidence": "issue-457",
+  "syncEvidence": "issue-290",
+  "stableSamples": 10,
+  "mobileWidth": 390,
+  "mobileHeight": 844,
+  "thumbTolerancePx": 1
+}

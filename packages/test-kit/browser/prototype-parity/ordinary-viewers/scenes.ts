@@ -1,3 +1,4 @@
+import { desktop, parity, scale } from "../config.ts"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
 import { seedViewers, viewerUploads } from "../../../fixtures/prototype-parity/ordinary-viewers/uploads.ts"
 import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
@@ -98,7 +99,7 @@ export async function footer(page: Page, name: string) {
 
 const demo = "Új tétel érkezése (demó)"
 const notification = "Értesítések engedélyezése"
-const css = (box: Rectangle) => ({ x: box.x / 2, y: box.y / 2, width: box.width / 2, height: box.height / 2 })
+const css = (box: Rectangle) => ({ x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale })
 
 /** Transitions of the page have run to their end, so geometry and pixels are read from the settled state. */
 const finished = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => undefined))
@@ -141,7 +142,7 @@ export async function parityScene<Facts extends object>({ page, browser, deskUrl
   const ids = [review.sessionId]
   expect(ids).toEqual(Object.keys(scene.sessions))
   const uploads = await viewerUploads(snapshot.reviews)
-  const view = { viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme } as const
+  const view = { viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme } as const
 
   const start = async (target: Page, open: () => Promise<void>) => {
     await open()
@@ -155,9 +156,9 @@ export async function parityScene<Facts extends object>({ page, browser, deskUrl
     // The original prototype capture stays untouched.
     await start(page, () => openPrototype(page, scene.sample))
     expect(page.viewportSize()).toEqual(queue.viewport)
-    expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+    expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
     const original = pixels(await capture(page, "ordinary-viewers", "reference", scene.filename))
-    expect([original.width, original.height]).toEqual([2880, 1800])
+    expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
     const badges = page.locator(badgeSelector)
     const names = await labels(badges)
     expect(names.map(({ text }) => text)).toEqual(ids.map((id) => scene.sessions[id]))
@@ -171,7 +172,7 @@ export async function parityScene<Facts extends object>({ page, browser, deskUrl
     await reflowViewer(probe, ids, snapshot.issues)
     const expected = await labels(probe.locator(badgeSelector))
     expect(expected.map(({ text }) => text)).toEqual(ids)
-    const shot = () => probe.screenshot({ animations: "disabled" }).then(pixels)
+    const shot = () => probe.screenshot({ animations: parity.screenshot.animations }).then(pixels)
     const checking = await shot()
     expect<object>(await scene.facts(probe)).toEqual(scene.expected)
 

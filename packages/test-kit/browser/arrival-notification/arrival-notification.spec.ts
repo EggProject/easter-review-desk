@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config } from "../../src/config.ts"
+import { deskOrigins, resolverRule, suite } from "./config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -26,10 +29,7 @@ import { startDeskOrigin } from "./desk-origin.ts"
 import { observeNotifications, readNotifications, readPermissionRequests } from "./observer.ts"
 
 // a host name that is neither localhost nor a loopback literal makes Chrome treat the desk as a remote plain HTTP origin
-const remoteHost = "review-desk.remote"
-
-test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${remoteHost} 127.0.0.1`] } })
-test.setTimeout(60_000)
+test.use({ launchOptions: { args: [resolverRule(suite)] } })
 
 interface Scene {
   readonly api: string
@@ -46,7 +46,7 @@ async function withService(run: (scene: Scene) => Promise<void>, args: readonly 
       const api = serviceUrl(service.line)
       const origin = await startDeskOrigin(dist, api)
       try {
-        await run({ api, desk: `http://127.0.0.1:${String(origin.port)}`, remoteDesk: `http://${remoteHost}:${String(origin.port)}` })
+        await run({ api, ...deskOrigins(suite, origin.port) })
       } finally {
         await origin.close()
       }
@@ -75,7 +75,7 @@ test("grants notification permission with the in-app action and notifies one new
 }) => {
   await withService(async ({ api, desk }) => {
     await observeNotifications(context)
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     expect(await page.evaluate(() => Notification.permission)).toBe("default")
     const allow = page.getByRole("button", { name: "Értesítések engedélyezése" })
     await expect(waitingBadge(page)).toHaveText("0")
@@ -86,7 +86,7 @@ test("grants notification permission with the in-app action and notifies one new
     expect(await readPermissionRequests(page)).toBe(1)
     // the pinned Chrome answers the page's request without a prompt, so the suite gives the answer a person gives
     await context.grantPermissions(["notifications"], { origin: desk })
-    await expect.poll(() => page.evaluate(() => Notification.permission)).toBe("granted")
+    expect(await rendered(page, () => page.evaluate(() => Notification.permission), matches("granted"))).toBe("granted")
     await expect(allow).toHaveCount(0)
 
     await withForegroundWindow(browser, async (foreground) => {
@@ -115,7 +115,7 @@ test("reports a never asked permission with its own reason and shows no system n
 }) => {
   await withService(async ({ api, desk }) => {
     await observeNotifications(context)
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     expect(await page.evaluate(() => Notification.permission)).toBe("default")
     await expect(page.getByRole("button", { name: "Értesítések engedélyezése" })).toBeVisible()
     await expect(waitingBadge(page)).toHaveText("0")
@@ -148,7 +148,7 @@ for (const body of ["Arrival confirmation could not be stored.", ""]) {
       await page.route("**/api/events/arrival", (route) =>
         route.fulfill({ status: 500, contentType: "text/plain", body })
       )
-      await openDesk(page, desk)
+      await openDesk(page, desk, suite.probeBase)
 
       const report = waitForArrivalReport(page)
       const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
@@ -170,7 +170,7 @@ test("keeps the highlighted inbox row and preview when a newer arrival sorts fir
   await withService(async ({ api, desk }) => {
     const initialTitle = "Termékkártya fejléc"
     const initialId = await sendReview(api, textReview(initialTitle, arrivalSession))
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     await page.getByRole("button", { name: "Legújabb" }).click()
     const selectedRow = page.locator(`#inbox-row-${initialId}`)
     const preview = page.getByRole("heading", { name: initialTitle, exact: true })
@@ -191,10 +191,10 @@ test("keeps the open review view and the foreground window unchanged while the c
   browser,
 }) => {
   await withService(async ({ api, desk }) => {
-    await page.setViewportSize({ width: 1400, height: 900 })
+    await page.setViewportSize({ width: config.scenarios.desktopWidth, height: config.scenarios.desktopHeight })
     await observeNotifications(context)
     await context.grantPermissions(["notifications"], { origin: desk })
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     const initialId = await sendReview(api, textReview("Termékkártya fejléc", "worker-26"))
     await expect(waitingBadge(page)).toHaveText("1")
     await page.locator(`#inbox-row-${initialId}`).dblclick()
@@ -220,7 +220,7 @@ test("keeps the open review view and the foreground window unchanged while the c
       await expect(page.locator("section header h1")).toHaveText("Termékkártya fejléc")
       expect(await page.evaluate(() => document.activeElement?.tagName ?? "")).toBe(activeBefore)
       await expectForegroundWindow(foreground)
-      await capture(page, "unchanged-view.png", 1400)
+      await capture(page, suite.evidenceDirectory, suite.unchangedView, config.scenarios.desktopWidth)
     })
   })
 })
@@ -231,10 +231,10 @@ test("shows no system notification with denied permission while the counter grow
   browser,
 }) => {
   await withService(async ({ api, desk }) => {
-    await page.setViewportSize({ width: 1400, height: 900 })
+    await page.setViewportSize({ width: config.scenarios.desktopWidth, height: config.scenarios.desktopHeight })
     await observeNotifications(context)
     await denyNotifications(browser, context, page, desk)
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     expect(await page.evaluate(() => Notification.permission)).toBe("denied")
     await expect(page.getByRole("button", { name: "Értesítések engedélyezése" })).toHaveCount(0)
     await expect(waitingBadge(page)).toHaveText("0")
@@ -250,7 +250,7 @@ test("shows no system notification with denied permission while the counter grow
       expect(sent.report).toStrictEqual({ reviewId, notified: false, reason: "Permission was denied." })
       expect(await readArrivalOutcome(api, reviewId)).toStrictEqual({ ...sent.report, status: "denied" })
       await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
-      await capture(page, "counter-only.png", 1400)
+      await capture(page, suite.evidenceDirectory, suite.counterOnly, config.scenarios.desktopWidth)
       await expectForegroundWindow(foreground)
     })
   })
@@ -263,7 +263,7 @@ test("shows no system notification on the remote plain HTTP origin while the cou
 }) => {
   await withService(async ({ api, remoteDesk }) => {
     await observeNotifications(context)
-    await openDesk(page, remoteDesk)
+    await openDesk(page, remoteDesk, suite.probeBase)
     expect(await page.evaluate(() => window.isSecureContext)).toBe(false)
     await expect(page.getByRole("button", { name: "Értesítések engedélyezése" })).toHaveCount(0)
     await expect(waitingBadge(page)).toHaveText("0")
@@ -288,7 +288,7 @@ test("keeps a loaded item once and repeats no notification after an SSE reconnec
   await withService(async ({ api, desk }) => {
     await observeNotifications(context)
     await context.grantPermissions(["notifications"], { origin: desk })
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
     await expect(waitingBadge(page)).toHaveText("1")
     await expect(arrivalToast(page, arrivalTitle)).toBeVisible()
@@ -322,7 +322,7 @@ test("keeps a loaded item once and repeats no notification after an SSE reconnec
     await expect(arrivalToast(page, updatedTitle)).toHaveCount(0)
 
     await page.reload()
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     await expect(page.locator("html")).toHaveAttribute("data-desk-commits", "2")
     await expect(waitingBadge(page)).toHaveText("1")
     await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
@@ -338,7 +338,7 @@ test("closes the disconnected arrival rendezvous at the contract deadline", asyn
   await withService(async ({ api, desk }) => {
     await observeNotifications(context)
     await context.grantPermissions(["notifications"], { origin: desk })
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     await expect(waitingBadge(page)).toHaveText("0")
 
     await withForegroundWindow(browser, async (foreground) => {
@@ -376,7 +376,7 @@ test("opens the arrived item from the toast and guards a half-written note with 
   await withService(async ({ api, desk }) => {
     await observeNotifications(context)
     await context.grantPermissions(["notifications"], { origin: desk })
-    await openDesk(page, desk)
+    await openDesk(page, desk, suite.probeBase)
     const writes: string[] = []
     page.on("request", (request) => {
       if (request.method() !== "GET") writes.push(new URL(request.url()).pathname)
@@ -401,7 +401,7 @@ test("opens the arrived item from the toast and guards a half-written note with 
     await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("Új tétel érkezett")
     await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(arrivalTitle)
     await expect(toast.getByRole("button", { name: "Megnyitás" })).toBeVisible()
-    await capture(page, "notification-open.png", 1440)
+    await capture(page, suite.evidenceDirectory, suite.notificationOpen, config.browser.viewport.width)
     expect((await report).report.reviewId).toBe(arrivalId)
 
     await toast.getByRole("button", { name: "Megnyitás" }).click()

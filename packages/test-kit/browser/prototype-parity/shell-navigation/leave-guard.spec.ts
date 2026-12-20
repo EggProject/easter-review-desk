@@ -5,9 +5,9 @@ import { deskUploads } from "../../../fixtures/prototype-parity/shell-navigation
 import { leave } from "../../../goldens/prototype-parity/shell-navigation/shell.ts"
 import { readDeskReviews, uploadReview } from "../../app-routes/api.ts"
 import { activeReviewId, position, countQuestions, draft, noteField, openReview, question, readDraft, startDraft, title } from "./review.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
 
 const palette = (page: Page) => page.getByRole("dialog", { name: "Keresés" })
@@ -39,8 +39,8 @@ interface Route {
   readonly arrived: (page: Page, from: string) => Promise<void>
 }
 
-test("every way off a half-drawn mark asks, keeps the draft on Maradok and leaves unsaved on Eldobom", async ({ page, deskUrl }) => {
-  const { savedId, snapshot } = await seedDesk(deskUrl)
+test("every way off a half-drawn mark asks, keeps the draft on Maradok and leaves unsaved on Eldobom", async ({ page, deskUrl, seed }) => {
+  const { savedId, snapshot } = seed
   const priceId = savedId("r-price")
   await page.goto(deskUrl)
   let arrivalTitle = ""
@@ -113,8 +113,8 @@ test("every way off a half-drawn mark asks, keeps the draft on Maradok and leave
   }
 })
 
-test("choosing the current item again asks nothing and keeps the draft", async ({ page, deskUrl }) => {
-  const { savedId } = await seedDesk(deskUrl)
+test("choosing the current item again asks nothing and keeps the draft", async ({ page, deskUrl, seed }) => {
+  const { savedId } = seed
   await page.goto(deskUrl)
   await openReview(page, leave.review)
   const before = await startDraft(page, leave.note)
@@ -135,7 +135,6 @@ test("choosing the current item again asks nothing and keeps the draft", async (
 })
 
 test("a mark draft locks the decision, a note or comment draft locks nothing but still asks", async ({ page, deskUrl }) => {
-  await seedDesk(deskUrl)
   await page.goto(deskUrl)
   await openReview(page, leave.review)
   await decisionNote(page).fill(leave.decisionNote)

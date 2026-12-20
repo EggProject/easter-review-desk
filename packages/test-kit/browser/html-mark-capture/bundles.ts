@@ -1,3 +1,4 @@
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
@@ -31,7 +32,7 @@ async function upload(origin: string, title: string, fields: object, files: read
     page: "Kosár", tags: ["html"], ...fields,
   }))
   body.set("file", new Blob([archive], { type: "application/zip" }), "cart.zip")
-  const response = await fetch(new URL("/api/reviews/", origin), { method: "POST", headers: { "x-review-desk": "1" }, body })
+  const response = await fetch(new URL(`${reviewsRoutes.upload}/`, origin), { method: "POST", headers: { [uploadHeader.name]: uploadHeader.value }, body })
   if (!response.ok) throw new Error(await response.text())
   return decodeUpload(await response.json()).reviewId
 }

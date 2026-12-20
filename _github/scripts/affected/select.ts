@@ -1,29 +1,34 @@
-import { planner } from "../config.ts"
+import { checks as ids, planner } from "../config.ts"
+import { prepareTests } from "./vitest-plan.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { changedFiles, validateRange } from "./git-range.mts"
 import { rootChecks } from "./root-checks.ts"
 import { isTurboRootInput, turboRootInputs } from "./turbo-inputs.ts"
-import { selectedTasks } from "./turbo-tasks.ts"
+import { testPlan } from "./test-plan.ts"
+import { declaredInput } from "./test-files.ts"
 
 const globalFiles = [planner.manifest, planner.lockfile, planner.graph, ...planner.additionalGlobals]
 
 interface Options {
+  readonly selection: boolean
   readonly planOnly: boolean
   readonly base: string
   readonly head: string
 }
 
 function parseArguments(argv: readonly string[]): Options | undefined {
-  const planOnly = argv.includes(planner.planFlag)
-  const positional = argv.filter((argument) => !argument.startsWith("--"))
+  const planOnly = argv[0] === planner.planFlag
+  const selection = argv[0] === planner.selectionFlag
+  const positional = planOnly || selection ? argv.slice(1) : argv
+  if (positional.some(argument => argument.startsWith("--"))) return undefined
   const base = positional[0]
   const head = positional[1]
   if (base === undefined || head === undefined || positional.length > 2) {
     return undefined
   }
-  return { planOnly, base, head }
+  return { selection, planOnly, base, head }
 }
 
 function readWorkspaces(root: string): string[] {
@@ -53,14 +58,14 @@ export function needsDependencies(
     return true
   }
   return changed.some(
-    (path) => isWorkspaceFile(path, workspaces) || globalFiles.includes(path) || isTurboRootInput(path, rootInputs),
+    (path) => declaredInput(path) || isWorkspaceFile(path, workspaces) || globalFiles.includes(path) || isTurboRootInput(path, rootInputs),
   )
 }
 
-export function main(argv: readonly string[]): number {
+export async function main(argv: readonly string[]): Promise<number> {
   const options = parseArguments(argv)
   if (options === undefined) {
-    console.error(`usage: select.ts [${planner.planFlag}] <base> <head>`)
+    console.error(`usage: select.ts [${planner.planFlag}|${planner.selectionFlag}] <base> <head>`)
     return 2
   }
 
@@ -71,23 +76,47 @@ export function main(argv: readonly string[]): number {
     validateRange(root, range)
     const changed = changedFiles(root, range)
     const checks = rootChecks(changed)
+    const exempt = changed.filter(path => planner.noTestInputs.includes(path))
+    for (const path of exempt) {
+      if (declaredInput(path) || isTurboRootInput(path, turboRootInputs(root)) || rootChecks([path]).length) throw new Error("Declared test input cannot be exempt: " + path)
+    }
 
     if (options.planOnly) {
       const workspaces = readWorkspaces(root)
       const rootInputs = turboRootInputs(root)
-      console.log(`install ${needsDependencies(changed, checks, workspaces, rootInputs) ? "true" : "false"}`)
+      const install = needsDependencies(changed, checks, workspaces, rootInputs)
+      if (!install && exempt.length !== changed.length) {
+        throw new Error("Unclassified test input " + changed.find(path => !exempt.includes(path)))
+      }
+      console.log(`install ${install ? "true" : "false"}`)
       for (const check of checks) {
         console.log(`check ${check}`)
       }
       return 0
     }
 
-    for (const task of selectedTasks(root, range.base, range.head)) {
+    const result = await testPlan(root, range, changed, options.selection)
+    if (options.selection) console.log("selection " + JSON.stringify({ ...range, files: result.files }))
+    // The legacy controller shares a checkout between planning and Turbo.
+    // Its verified test-kit task also owns the planner tests.
+    if (!options.selection && process.env.CI === "true" &&
+      process.env[planner.baseVariable] === range.base && process.env[planner.headVariable] === range.head) {
+      const byPackage = new Map<string, string[]>()
+      for (const { file } of result.files) {
+        const folder = file.split("/").slice(0, 2).join("/")
+        const files = byPackage.get(folder) ?? []
+        files.push(file)
+        byPackage.set(folder, files)
+      }
+      for (const files of byPackage.values()) prepareTests(root, join(root, ".turbo", "selection"), files)
+    }
+    for (const task of result.tasks) {
       console.log(`task ${task}`)
     }
-    for (const check of checks) {
+    for (const check of checks.filter(id => !options.selection || id !== ids.affected)) {
       console.log(`check ${check}`)
     }
+    if (options.selection && result.affected) console.log("check " + ids.affected)
     return 0
   } catch (error) {
     if (error instanceof Error) {
@@ -99,5 +128,5 @@ export function main(argv: readonly string[]): number {
 }
 
 if (import.meta.main) {
-  process.exitCode = main(process.argv.slice(2))
+  process.exitCode = await main(process.argv.slice(2))
 }

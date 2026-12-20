@@ -1,15 +1,19 @@
+import { openEvents } from "../live-page-submit/event-log.ts"
+import { rendered, matches } from "../../src/browser/rendered.ts"
+import { config as defaults } from "../../src/config.ts"
 import { execFileSync } from "node:child_process"
-import { resolve } from "node:path"
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { docs, options } from "./config.ts"
 import { chromium, expect, type Page } from "@playwright/test"
 import { readBuild } from "../../src/browser/extension-install/chrome/build-folder.ts"
 import { chooseLinuxFolder, desktopClick } from "../../src/browser/extension-install/linux/linux.ts"
-import { readProfileState } from "../../src/browser/extension-install/chrome/profile.ts"
+import { waitForTarget } from "../live-page-marks/panel.ts"
+import { waitForProfile } from "../../src/browser/extension-install/chrome/profile.ts"
 import { meta, member } from "../../test/docs/examples.ts"
 import { configureDesk } from "../live-page-submit/harness.ts"
 import { readServiceSnapshot } from "../live-page-submit/inventory.ts"
 
-const product = resolve("../../apps/extension/.output/chrome-mv3")
-const viewport = { width: 1400, height: 1300 }
+const { product, viewport } = options
 
 export async function launch(profile: string) {
   const executablePath = process.env.REVIEW_DESK_CHROME_FOR_TESTING
@@ -18,14 +22,13 @@ export async function launch(profile: string) {
   expect(version).toContain("Chrome for Testing")
   console.log(version)
   return chromium.launchPersistentContext(profile, {
-    executablePath, headless: false, viewport: null, ignoreDefaultArgs: ["--disable-extensions"],
-    args: ["--window-size=1600,1500", "--force-device-scale-factor=1", "--force-renderer-accessibility", "--lang=en-US"],
+    executablePath, headless: defaults.rendering.headless, viewport: null, ignoreDefaultArgs: ["--disable-extensions"],
+    args: options.args,
   })
 }
 
 export async function install(page: Page, profile: string, signal: AbortSignal) {
   const build = await readBuild(product)
-  page.setDefaultTimeout(12000)
   await page.goto("chrome://extensions/")
   const mode = page.locator("#devMode")
   await expect(mode).toHaveAttribute("aria-checked", "false")
@@ -41,16 +44,16 @@ export async function install(page: Page, profile: string, signal: AbortSignal) 
   console.log("Pin to toolbar before installation check", await pin.getAttribute("aria-checked"))
   if (await pin.getAttribute("aria-checked") === "false") await pin.click()
   await expect(pin).toHaveAttribute("aria-checked", "true")
-  await expect.poll(() => readProfileState(profile), { timeout: 30000 }).toEqual({ developerMode: true, extensions: [id] })
+  expect(await waitForProfile(profile, id)).toEqual({ developerMode: true, extensions: [id] })
   console.log({ build, product, id, developerMode: true })
   return id
 }
 
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready.then(() => true))
-  expect(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])).toEqual([1400, 1300, 1])
-  const path = resolve("../../docs/evidence/issue-87/docs-" + name + ".png")
-  await page.screenshot({ path, animations: "disabled" })
+  expect(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])).toEqual([viewport.width, viewport.height, docs.deviceScaleFactor])
+  const path = options.scene(name)
+  await page.screenshot({ path, animations: defaults.rendering.animations })
   console.log(path, page.url())
 }
 
@@ -65,7 +68,7 @@ export async function review(page: Page, url: string, id: string, reviewId: stri
   await page.getByRole("button", { name: "390 px" }).click()
   await expect(iframe).toHaveCSS("width", "390px")
   await page.getByRole("button", { name: "Illesztés" }).click()
-  await expect.poll(() => iframe.evaluate(el => el.clientWidth)).toBeGreaterThan(390)
+  expect(await rendered(iframe, () => iframe.evaluate(el => el.clientWidth), value => value > options.fitWidthPx)).toBeGreaterThan(options.fitWidthPx)
   const target = iframe.contentFrame().getByText("Fizetés")
   await expect(target).toBeVisible()
   const opened = page.context().waitForEvent("page")
@@ -76,7 +79,7 @@ export async function review(page: Page, url: string, id: string, reviewId: stri
   console.log("Új fülön", tab.url())
   await page.bringToFront()
   await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
-  await expect.poll(() => iframe.contentFrame().locator("html").evaluate(el => el.style.touchAction)).toBe("none")
+  expect(await rendered(iframe.contentFrame().locator("html"), () => iframe.contentFrame().locator("html").evaluate(el => el.style.touchAction), matches("none"))).toBe("none")
   await target.click()
   const note = "A gombon is szerepeljen a végösszeg."
   await page.getByRole("textbox", { name: "Mit látsz itt?" }).fill(note)
@@ -90,10 +93,11 @@ export async function submissions(page: Page, tab: Page, url: string, id: string
   await tab.bringToFront()
   const width = await tab.evaluate(() => innerWidth)
   await desktopClick("Review Desk", signal)
-  await expect.poll(() => tab.evaluate(() => innerWidth)).toBeLessThan(width)
+  expect(await rendered(tab, () => tab.evaluate(() => innerWidth), value => value < width)).toBeLessThan(width)
   const session = await tab.context().newCDPSession(tab)
   const panel = "chrome-extension://" + id + "/sidepanel.html"
-  await expect.poll(async () => (await session.send("Target.getTargets")).targetInfos.map(info => info.url)).toContain(panel)
+  await waitForTarget(session, panel)
+  expect((await session.send("Target.getTargets")).targetInfos.map(info => info.url)).toContain(panel)
   await session.detach()
   console.log("Pinned toolbar action opened docked panel", panel)
   const notes = ["Legyen hangsúlyosabb a végösszeg.", "Jelenjen meg a fizetési mód."]
@@ -102,15 +106,21 @@ export async function submissions(page: Page, tab: Page, url: string, id: string
     await tab.locator(index === 0 ? "h2" : "button").click()
     await desktopClick("Megjegyzés", signal)
     execFileSync("xdotool", ["type", note])
-    await desktopClick("Beküldés", signal)
-    await expect.poll(async () => (await readServiceSnapshot(url)).submissions.map(s => s.marks[0]?.note)).toContain(note)
+    const commits = await openEvents(url)
+    try {
+      await desktopClick("Beküldés", signal)
+      await commits.received(2)
+      expect((await readServiceSnapshot(url)).submissions.map(s => s.marks[0]?.note)).toContain(note)
+    } finally {
+      await commits.close()
+    }
   }
   await desktopClick("Close side panel", signal)
   const { submissions } = await readServiceSnapshot(url)
   expect(submissions).toHaveLength(2)
   const assigned = submissions.find(s => s.marks[0]?.note === notes[1])
   if (!assigned) throw new Error("Missing second submission")
-  const assignment = url + "/api/submissions/" + assigned.id + "/assignment"
+  const assignment = url + submissionsRoutes.assign.replace(":submissionId", encodeURIComponent(assigned.id))
   const response = await page.request.patch(assignment, {
     data: { sessionId: meta.sessionId, issueKey: meta.issueKey },
   })
@@ -121,7 +131,7 @@ export async function submissions(page: Page, tab: Page, url: string, id: string
   for (const [index, name] of ["Nem hozzárendelt", "Hozzárendelt"].entries()) {
     const group = page.getByRole("region", { name, exact: true })
     await expect(group.locator("figcaption")).toHaveText(notes[index] ?? "")
-    await expect.poll(() => group.locator("img").evaluate(el => el instanceof HTMLImageElement && el.naturalWidth > 0)).toBe(true)
+    expect(await rendered(page, () => group.locator("img").evaluate(el => el instanceof HTMLImageElement && el.naturalWidth > 0), matches(true))).toBe(true)
   }
   await expect(page.getByRole("region", { name: "Hozzárendelt", exact: true })).toContainText(meta.issueKey)
   await shot(page, "submissions")

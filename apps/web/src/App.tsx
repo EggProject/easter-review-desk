@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useState } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppHeader } from "@/components/app-header"
@@ -54,7 +55,7 @@ function AppShell() {
               <Button variant="outline" className="ml-auto" onClick={() => { setSearchOpen(true) }}>
                 Keresés{" "}
                 <Kbd data-icon="inline-end" className="translate-x-0.5">
-                  ⌘K
+                  ⌘{config.keys.palette.toUpperCase()}
                 </Kbd>
               </Button>
             </AppHeader>

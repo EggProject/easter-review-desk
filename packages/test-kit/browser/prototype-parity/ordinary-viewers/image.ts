@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { desktop, parity, scale } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { basename } from "node:path"
 import { expect, type Browser, type Page } from "@playwright/test"
@@ -18,7 +20,7 @@ const masks = [golden.footerButton]
 const demo = "Új tétel érkezése (demó)"
 const notification = "Értesítések engedélyezése"
 const css = (box: { x: number; y: number; width: number; height: number }) => ({
-  x: box.x / 2, y: box.y / 2, width: box.width / 2, height: box.height / 2,
+  x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale,
 })
 
 interface Fixtures {
@@ -60,17 +62,17 @@ export async function keppar({ page, browser, deskUrl }: Fixtures) {
   const ids = [price.sessionId]
   expect(ids).toEqual(Object.keys(golden.sessions))
 
-  const view = { viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme } as const
+  const view = { viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme } as const
 
   // The original prototype capture stays untouched.
   await openPrototype(page, scene.sample)
   await expect(selectedWidth(page)).toHaveText(`${String(scene.width)} px`)
   await settle(page)
   expect(page.viewportSize()).toEqual(queue.viewport)
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
   expect(await readArtwork(page.locator(pictures))).toEqual(originals)
   const original = pixels(await capture(page, "ordinary-viewers", "reference", scene.filename))
-  expect([original.width, original.height]).toEqual([2880, 1800])
+  expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
   const badges = page.locator(badgeSelector)
   const names = await labels(badges)
   expect(names.map(({ text }) => text)).toEqual(ids.map((id) => golden.sessions[id as keyof typeof golden.sessions]))
@@ -94,7 +96,7 @@ export async function keppar({ page, browser, deskUrl }: Fixtures) {
   expect(await columns(probe)).toEqual(golden.keppar.columns)
   const expected = await labels(probe.locator(badgeSelector))
   expect(expected.map(({ text }) => text)).toEqual(ids)
-  const checking = pixels(await probe.screenshot({ animations: "disabled" }))
+  const checking = pixels(await probe.screenshot({ animations: parity.screenshot.animations }))
   const reference = await scrollGeometry(probe)
   console.log("reference scrollbar", JSON.stringify(reference))
   expect(reference).toMatchObject({
@@ -107,7 +109,7 @@ export async function keppar({ page, browser, deskUrl }: Fixtures) {
   const outside = { x: 1000, y: 1000 }
   expect(differences(checking, flipped(checking, outside.x, outside.y), masks)).toBe(1)
   expect(differences(checking, flipped(checking, golden.footerButton.x + 1, golden.footerButton.y + 1), masks)).toBe(0)
-  const shot = () => probe.screenshot({ animations: "disabled" }).then(pixels)
+  const shot = () => probe.screenshot({ animations: parity.screenshot.animations }).then(pixels)
   const badge = probe.locator(badgeSelector)
   await badge.evaluate((element) => { element.textContent = "s-w28" })
   const wrongId = await labels(badge)
@@ -141,7 +143,7 @@ export async function keppar({ page, browser, deskUrl }: Fixtures) {
   if (!id) throw new Error("No saved ID for r-price")
   await openProduct(page, deskUrl, id)
   await expect(selectedWidth(page)).toHaveText(`${String(scene.width)} px`)
-  await expect.poll(() => columns(page)).toEqual(golden.keppar.columns)
+  expect(await rendered(page, () => columns(page), sameValue(golden.keppar.columns))).toEqual(golden.keppar.columns)
   await settle(page)
   expect(await page.evaluate(() => Notification.permission)).toBe("default")
   expect(await readArtwork(page.locator(pictures))).toEqual(replacements)
@@ -157,8 +159,8 @@ export async function keppar({ page, browser, deskUrl }: Fixtures) {
   const scrollbarBox = reference.track
   const beyondTrack = differences(checking, actual, [
     ...masks,
-    ...(scrollbarBox ? [{ x: Math.floor(scrollbarBox.x * 2), y: Math.floor(scrollbarBox.y * 2),
-      width: Math.ceil(scrollbarBox.width * 2) + 1, height: Math.ceil(scrollbarBox.height * 2) }] : []),
+    ...(scrollbarBox ? [{ x: Math.floor(scrollbarBox.x * scale), y: Math.floor(scrollbarBox.y * scale),
+      width: Math.ceil(scrollbarBox.width * scale) + 1, height: Math.ceil(scrollbarBox.height * scale) }] : []),
   ])
   console.log("keppar.png", JSON.stringify({ raw, unexplained, outsideTrack: beyondTrack, reflow: differences(original, checking, []) }))
   expect.soft(track, "scrollbar geometry of the product").toEqual(reference)

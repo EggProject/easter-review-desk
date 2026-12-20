@@ -6,6 +6,7 @@ import type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
 import { Review } from "@easter-review-desk-mcp/contract/domain/review"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Schema } from "effect"
+import { suite } from "./config.ts"
 import { file, type UploadFile } from "../app-routes/api.ts"
 
 export const prototypeIds = [
@@ -78,7 +79,7 @@ const pngs = await Promise.all(sources.map(async (path) =>
 console.log(JSON.stringify(pngs))
 `
   const pngs = decodePictures(JSON.parse(execFileSync("bun", ["-e", program], {
-    cwd: serverFolder, encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
+    cwd: serverFolder, encoding: "utf8", maxBuffer: suite.prototypeMaxBufferBytes,
   })))
   return new Map(sources.map((source, index) => {
     const name = basename(source)

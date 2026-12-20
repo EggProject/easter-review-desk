@@ -1,3 +1,8 @@
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { tasksRoutes } from "@easter-review-desk-mcp/contract/http/tasks/group"
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 import { expect, it, onTestFinished, vi } from "@effect/vitest"
 import { ProtocolErrorCode } from "@modelcontextprotocol/server"
@@ -10,7 +15,7 @@ import { annotateReview } from "../src/tools/review-annotate/annotate.ts"
 import { serverReader } from "../src/tools/review-get/server.ts"
 import { assignSubmission } from "../src/tools/submission-assign/register.ts"
 
-const taskPath = "/api/tasks/task%2Fone?source=desk"
+const taskPath = tasksRoutes.read.replace(":taskId", encodeURIComponent("task/one")) + "?source=desk"
 const annotation = { review_id: "review/one", comment: "Reply" }
 const assignment = { submission_id: "sub/one?", session_id: "session-one", issue: "" }
 const jsonHeaders = { "content-type": "application/json" }
@@ -24,9 +29,9 @@ it("forwards the task route, defaults to GET and preserves explicitly supplied o
     .mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(unreachable)
   const init: RequestInit = { method: "POST", headers: jsonHeaders, body: "{}" }
   expect(await taskJson(await taskRequest(request, taskPath), "Unknown task")).toEqual(task)
-  expect(await taskRequest(request, "/api/tasks/task%2Fone/cancel", init)).toHaveProperty("status", 204)
+  expect(await taskRequest(request, tasksRoutes.cancel.replace(":taskId", encodeURIComponent("task/one")), init)).toHaveProperty("status", 204)
   expect(request.mock.calls.slice(0, 2)).toEqual([
-    [{ method: "GET" }, taskPath],
+    [{ method: "GET" }, "/api/tasks/task%2Fone?source=desk"],
     [init, "/api/tasks/task%2Fone/cancel"],
   ])
   await expect(taskRequest(request, taskPath)).rejects.toMatchObject({
@@ -103,18 +108,19 @@ it("serializes the decision filters onto the route and forwards the response or 
 })
 
 const redirects = [
+  { caller: "base address", path: "/base", run: (request: ServerRequest) => request({ redirect: "follow" }) },
   { caller: "tasks", path: taskPath, run: (request: ServerRequest) => taskRequest(request, taskPath) },
   { caller: "session", path: "/api/sessions", run: (request: ServerRequest) => announceSession("session", request) },
-  { caller: "annotation", path: "/api/reviews/review%2Fone", run: (request: ServerRequest) => annotateReview(serverReader(request), annotation) },
-  { caller: "assignment", path: "/api/submissions/sub%2Fone%3F/assignment", run: (request: ServerRequest) => assignSubmission(assignment, request) },
-  { caller: "decisions", path: "/api/decisions?text=one", run: (request: ServerRequest) => queryDecisions({ text: "one" }, request) },
+  { caller: "annotation", path: reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(annotation.review_id)), run: (request: ServerRequest) => annotateReview(serverReader(request), annotation) },
+  { caller: "assignment", path: submissionsRoutes.assign.replace(":submissionId", encodeURIComponent(assignment.submission_id)), run: (request: ServerRequest) => assignSubmission(assignment, request) },
+  { caller: "decisions", path: queriesRoutes.searchDecisions + "?text=one", run: (request: ServerRequest) => queryDecisions({ text: "one" }, request) },
 ]
 
 it.each(redirects)("refuses an HTTP redirect for $caller before reaching its target", async ({ path, run }) => {
   const received: string[] = []
   const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
+    hostname: kit.fixtures.host,
+    port: kit.fixtures.port,
     fetch(request) {
       const { pathname, search } = new URL(request.url)
       received.push(pathname + search)

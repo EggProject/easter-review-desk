@@ -1,5 +1,6 @@
 import { config } from "../../src/config.ts"
-import { spawnSync } from "node:child_process"
+import { promisify } from "node:util"
+import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -17,18 +18,19 @@ it.effect("keeps service results isolated in either file order", () => Effect.ge
   const folder = yield* tempFolder
   const entry = fileURLToPath(new URL("../../node_modules/vitest/vitest.mjs", import.meta.url))
   const packageDir = fileURLToPath(new URL("../..", import.meta.url))
-  const run = (files: string[], label: string, seed?: number) => {
+  const launch = promisify(execFile)
+  const run = async (signal: AbortSignal, files: string[], label: string, seed?: number) => {
     const orderFile = join(folder, `${label}.order`)
     const reportFile = join(folder, `${label}.json`)
     const { isolation, serial, reporter, outputFile } = config.harness
-    const args = [entry, "run", isolation, serial, reporter, `${outputFile}=${reportFile}`, ...files]
+    const args = [entry, "run", "--experimental.viteModuleRunner=false", isolation, serial, reporter, `${outputFile}=${reportFile}`, ...files]
     if (seed !== undefined) args.push("--sequence.shuffle.files", `--sequence.seed=${String(seed)}`)
-    const child = spawnSync(process.execPath, args, {
+    await launch(config.stdio.runner, ["--bun", ...args], {
+      signal,
       cwd: packageDir,
       env: { ...process.env, HARNESS_ORDER_FILE: orderFile },
       encoding: "utf8",
     })
-    expect(child.status, `${child.stdout}\n${child.stderr}`).toBe(0)
     const report: unknown = JSON.parse(readFileSync(reportFile, "utf8"))
     const parsed = Schema.decodeUnknownSync(reportSchema)(report)
     return {
@@ -36,10 +38,13 @@ it.effect("keeps service results isolated in either file order", () => Effect.ge
       order: readFileSync(orderFile, "utf8").trim().split("\n"),
     }
   }
-  const replaced = run(["test/harness/replaced.test.ts"], "replaced")
-  const original = run(["test/harness/original.test.ts"], "original")
-  const first = run(["test/harness/replaced.test.ts", "test/harness/original.test.ts"], "first", 1)
-  const second = run(["test/harness/replaced.test.ts", "test/harness/original.test.ts"], "second", 3)
+  const files = ["test/harness/replaced.test.ts", "test/harness/original.test.ts"]
+  const [replaced, original, first, second] = yield* Effect.promise((signal) => Promise.all([
+    run(signal, files.slice(0, 1), "replaced"),
+    run(signal, files.slice(1), "original"),
+    run(signal, files, "first", 1),
+    run(signal, files, "second", 3),
+  ]))
   expect(replaced.order).toEqual(["replaced"])
   expect(original.order).toEqual(["original"])
   expect(first.order).toEqual([...second.order].reverse())
@@ -51,4 +56,4 @@ it.effect("keeps service results isolated in either file order", () => Effect.ge
   ])
   expect(first.results).toEqual(expected)
   expect(second.results).toEqual(expected)
-}), 30_000)
+}))

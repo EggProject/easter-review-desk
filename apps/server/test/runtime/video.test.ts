@@ -1,3 +1,4 @@
+import { storage } from "../../src/config.ts"
 import { Database } from "bun:sqlite"
 import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
@@ -10,6 +11,7 @@ import { Effect, Exit, Schema } from "effect"
 import { openFrames } from "../events/frames.ts"
 import { base, decide, form, json, textItem, upload, uploadHeaders } from "../reviews/intake/requests.ts"
 import { rows } from "../tasks/database.ts"
+import { entry } from "./bundled-entry.ts"
 import { start } from "./process.ts"
 
 const recording = new URL("../../../../packages/test-kit/fixtures/prototype/media/recording.mp4", import.meta.url)
@@ -22,7 +24,7 @@ const persistedVideo = Schema.Array(Schema.Struct({ review_id: Schema.String, n:
 it.live("commits an omitted raw source and reads it in a fresh production snapshot", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const request = yield* start(folder)
+    const request = yield* start(folder, entry)
     const unrelated = yield* upload(request, form(textItem), "unrelated text")
     const bytes = yield* Effect.promise(() => readFile(recording))
     const response = yield* request("/api/reviews/", {
@@ -33,7 +35,7 @@ it.live("commits an omitted raw source and reads it in a fresh production snapsh
     const intake = rows(folder, "SELECT review_id, n, content, media FROM review_intake WHERE json_extract(content, '$.kind') = 'video'")
     const [persisted] = Schema.decodeUnknownSync(persistedVideo)(intake)
     const stored = yield* Effect.promise(async () => {
-      const root = join(folder, "media")
+      const root = join(folder, storage.media)
       const paths = await readdir(root, { recursive: true, withFileTypes: true })
       return Promise.all(paths.filter((path) => path.isFile()).map(async ({ parentPath, name }) => ({
         name, hash: hash(await readFile(join(parentPath, name))),
@@ -56,7 +58,7 @@ it.live("commits an omitted raw source and reads it in a fresh production snapsh
     const { reviewId, round } = decodeUpload(JSON.parse(body))
     expect(persisted).toMatchObject({ review_id: reviewId, n: 1 })
     expect(round).toBe(1)
-    expect(stored).toStrictEqual([{ name: "file", hash: hash(bytes) }])
+    expect(stored).toStrictEqual([{ name: storage.singleFile, hash: hash(bytes) }])
     expect(item?.status).toBe(200)
     const video = decodeSnapshot(JSON.parse(itemBody ?? "null"))
     if (video.kind !== "video") throw new Error("Expected the saved video")
@@ -103,7 +105,7 @@ it.live("keeps decisions and live snapshots readable after refusal, correction a
     const bytes = yield* Effect.promise(() => readFile(recording))
     const revised = Buffer.concat([bytes, Buffer.from("revised")])
     const saved = yield* Effect.scoped(Effect.gen(function* () {
-      const request = yield* start(folder)
+      const request = yield* start(folder, entry)
       const other = yield* upload(request, form(textItem), "unrelated text")
       const meta = { ...base, kind: "video" } as const
       const first = yield* upload(request, form(meta, ["original.mp4", new Blob([bytes])]), "first video")
@@ -144,7 +146,7 @@ it.live("keeps decisions and live snapshots readable after refusal, correction a
       expect(hash(yield* Effect.promise(() => oldMedia.bytes()))).toBe(hash(bytes))
       return { reviewId, allIds, video, decision }
     }))
-    const restarted = yield* start(folder)
+    const restarted = yield* start(folder, entry)
     expect(yield* checkDesk(restarted, saved.reviewId, saved.allIds, revised)).toStrictEqual(saved.video)
     const detail = yield* restarted(`/api/decisions/${saved.decision.id}`)
     expect(detail.status).toBe(200)
@@ -155,15 +157,15 @@ it.live("reports a deliberately corrupted video on both item and complete snapsh
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const { reviewId, other } = yield* Effect.scoped(Effect.gen(function* () {
-      const request = yield* start(folder)
+      const request = yield* start(folder, entry)
       const other = yield* upload(request, form(textItem), "other item")
       const video = yield* upload(request, form({ ...base, kind: "video", src: "clip.mp4" },
         ["clip.mp4", new Blob(["existing media"])]), "video to corrupt")
       return { reviewId: video.reviewId, other }
     }))
-    using db = new Database(join(folder, "store.sqlite"))
+    using db = new Database(join(folder, storage.database))
     db.run("UPDATE review_intake SET content = json_remove(content, '$.src') WHERE review_id = ?", [reviewId])
-    const request = yield* start(folder)
+    const request = yield* start(folder, entry)
     expect((yield* request(`/api/reviews/${other.reviewId}`)).status).toBe(200)
     expect((yield* request(`/api/reviews/${reviewId}`)).status).toBe(500)
     const snapshot = yield* Effect.exit(Effect.scoped(Effect.flatMap(openFrames(request), (next) => next)))

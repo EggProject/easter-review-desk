@@ -67,6 +67,14 @@ async function rendbenKerdes(page: Page): Promise<Drawn> {
 }
 
 export async function play(page: Page, scene: Scene): Promise<Drawn> {
+  const drawn = await drawScene(page, scene)
+  // Scrolling can leave the pointer over a mark or the return button.
+  await page.mouse.move(0, 0)
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
+  return drawn
+}
+
+async function drawScene(page: Page, scene: Scene): Promise<Drawn> {
   const ui = parts(page)
   if (scene === "sorozat.png") return sorozat(page)
   if (scene === "sorozat-atnezett.png") {

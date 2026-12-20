@@ -1,12 +1,13 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { config as shared } from "../../src/config.ts"
+import { evidencePath, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-45/", import.meta.url)
-)
+const evidenceFolder = evidencePath(suite.evidence)
 
 interface ServeLine {
   readonly url: string
@@ -117,11 +118,12 @@ async function openFixture(page: Page): Promise<void> {
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
+  const events = page.waitForResponse(baseUrl + eventsRoutes.stream)
   await page.goto(baseUrl)
+  expect((await events).status()).toBe(204)
   await page.waitForSelector(
-    '[data-testid="image-marks-fixture"][data-ready="true"]',
-    { timeout: 20000 }
+    '[data-testid="image-marks-fixture"][data-ready="true"]'
   )
 }
 
@@ -202,8 +204,8 @@ async function dragMark(
   const to = { x: box.x + box.width * toX, y: box.y + box.height * toY }
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
-  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 })
-  await page.mouse.move(to.x, to.y, { steps: 4 })
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: shared.scenarios.interactionSteps })
+  await page.mouse.move(to.x, to.y, { steps: shared.scenarios.interactionSteps })
   if (!hold) await page.mouse.up()
 }
 
@@ -291,13 +293,15 @@ async function nextFrame(page: Page): Promise<void> {
   )
 }
 
+const markWrites = new RegExp("^" + reviewsRoutes.saveMark.replace(":reviewId", "[^/]+"), "u")
+
 function trackMarkWrites(page: Page): string[] {
   const writes: string[] = []
   page.on("request", (request) => {
     const method = request.method()
     if (method === "GET" || method === "HEAD" || method === "OPTIONS") return
     const path = new URL(request.url()).pathname
-    if (/^\/api\/reviews\/[^/]+\/markers/.test(path)) {
+    if (markWrites.test(path)) {
       writes.push(method + " " + path)
     }
   })
@@ -307,7 +311,7 @@ function trackMarkWrites(page: Page): string[] {
 test("agent mark stands on its exact normalized box with matching number, colour and sentence", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openFixture(page)
   const box = await imageBox(page)
   const frame = frameOf(page, 1)
@@ -321,10 +325,10 @@ test("agent mark stands on its exact normalized box with matching number, colour
 
   const frameBox = await frame.boundingBox()
   if (frameBox === null) throw new Error("missing frame box")
-  expect(Math.abs(frameBox.x - (box.x + box.width * 0.1))).toBeLessThan(0.5)
-  expect(Math.abs(frameBox.y - (box.y + box.height * 0.2))).toBeLessThan(0.5)
-  expect(Math.abs(frameBox.width - box.width * 0.3)).toBeLessThan(0.5)
-  expect(Math.abs(frameBox.height - box.height * 0.4)).toBeLessThan(0.5)
+  expect(Math.abs(frameBox.x - (box.x + box.width * 0.1))).toBeLessThan(suite.frameTolerancePx)
+  expect(Math.abs(frameBox.y - (box.y + box.height * 0.2))).toBeLessThan(suite.frameTolerancePx)
+  expect(Math.abs(frameBox.width - box.width * 0.3)).toBeLessThan(suite.frameTolerancePx)
+  expect(Math.abs(frameBox.height - box.height * 0.4)).toBeLessThan(suite.frameTolerancePx)
 
   const frameBadge = frame.locator('[data-slot="badge"]')
   await expect(frameBadge).toHaveText("1")
@@ -422,10 +426,10 @@ test("defaults colourless and new marks to blue, shows the pickers and saves a b
   expect(saved.note).toBe("Alapértelmezett kék téglalap.")
   expect(saved.color).toBe("blue")
   expect(saved.shape).toBe("rect")
-  expect(saved.x).toBeCloseTo(0.55, 2)
-  expect(saved.y).toBeCloseTo(0.55, 2)
-  expect(saved.w).toBeCloseTo(0.3, 2)
-  expect(saved.h).toBeCloseTo(0.3, 2)
+  expect(saved.x).toBeCloseTo(0.55, shared.scenarios.coordinateDigits)
+  expect(saved.y).toBeCloseTo(0.55, shared.scenarios.coordinateDigits)
+  expect(saved.w).toBeCloseTo(0.3, shared.scenarios.coordinateDigits)
+  expect(saved.h).toBeCloseTo(0.3, shared.scenarios.coordinateDigits)
   expect(await hasClass(frameOf(page, 3), "outline-mark-blue")).toBe(true)
   expect(await hasClass(frameOf(page, 3), "rounded-[50%]")).toBe(false)
 })
@@ -433,7 +437,7 @@ test("defaults colourless and new marks to blue, shows the pickers and saves a b
 test("draws a yellow ellipse preview before pointer release, focuses note, ignores click and redraws keeping note", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openFixture(page)
   await openDrawing(page)
   await dragMark(page, 0.1, 0.55, 0.4, 0.85)
@@ -471,10 +475,10 @@ test("draws a yellow ellipse preview before pointer release, focuses note, ignor
   await expect(note).toHaveValue("Az ár és a gomb között kevés a hely.")
   const redrawnStyle = await boxStyle(draft)
   expect(redrawnStyle).not.toEqual(firstStyle)
-  expect(redrawnStyle.left).toBeCloseTo(0.5, 2)
-  expect(redrawnStyle.top).toBeCloseTo(0.5, 2)
-  expect(redrawnStyle.width).toBeCloseTo(0.35, 2)
-  expect(redrawnStyle.height).toBeCloseTo(0.35, 2)
+  expect(redrawnStyle.left).toBeCloseTo(0.5, shared.scenarios.coordinateDigits)
+  expect(redrawnStyle.top).toBeCloseTo(0.5, shared.scenarios.coordinateDigits)
+  expect(redrawnStyle.width).toBeCloseTo(0.35, shared.scenarios.coordinateDigits)
+  expect(redrawnStyle.height).toBeCloseTo(0.35, shared.scenarios.coordinateDigits)
   expect(await hasClass(draft, "outline-mark-yellow")).toBe(true)
   expect(await hasClass(draft, "rounded-[50%]")).toBe(true)
 
@@ -506,15 +510,14 @@ test("saves and reloads exact colour, shape, note and last drag coordinates", as
   expect(saved.color).toBe("yellow")
   expect(saved.shape).toBe("ellipse")
   expect(saved.note).toBe("Mentett sárga ellipszis.")
-  expect(saved.x).toBeCloseTo(drawn.x, 6)
-  expect(saved.y).toBeCloseTo(drawn.y, 6)
-  expect(saved.w).toBeCloseTo(drawn.w, 6)
-  expect(saved.h).toBeCloseTo(drawn.h, 6)
+  expect(saved.x).toBeCloseTo(drawn.x, suite.savedDigits)
+  expect(saved.y).toBeCloseTo(drawn.y, suite.savedDigits)
+  expect(saved.w).toBeCloseTo(drawn.w, suite.savedDigits)
+  expect(saved.h).toBeCloseTo(drawn.h, suite.savedDigits)
 
   await page.reload()
   await page.waitForSelector(
-    '[data-testid="image-marks-fixture"][data-ready="true"]',
-    { timeout: 20000 }
+    '[data-testid="image-marks-fixture"][data-ready="true"]'
   )
   const reloaded = frameOf(page, 3)
   await expect(reloaded).toBeVisible()
@@ -532,17 +535,17 @@ test("saves and reloads exact colour, shape, note and last drag coordinates", as
   ).toBe(yellow)
 
   const style = await boxStyle(reloaded)
-  expect(style.left).toBeCloseTo(saved.x, 6)
-  expect(style.top).toBeCloseTo(saved.y, 6)
-  expect(style.width).toBeCloseTo(saved.w, 6)
-  expect(style.height).toBeCloseTo(saved.h, 6)
+  expect(style.left).toBeCloseTo(saved.x, suite.savedDigits)
+  expect(style.top).toBeCloseTo(saved.y, suite.savedDigits)
+  expect(style.width).toBeCloseTo(saved.w, suite.savedDigits)
+  expect(style.height).toBeCloseTo(saved.h, suite.savedDigits)
   const box = await imageBox(page)
   const frameBox = await reloaded.boundingBox()
   if (frameBox === null) throw new Error("missing reloaded frame box")
-  expect(Math.abs((frameBox.x - box.x) / box.width - saved.x)).toBeLessThan(0.003)
-  expect(Math.abs((frameBox.y - box.y) / box.height - saved.y)).toBeLessThan(0.003)
-  expect(Math.abs(frameBox.width / box.width - saved.w)).toBeLessThan(0.003)
-  expect(Math.abs(frameBox.height / box.height - saved.h)).toBeLessThan(0.003)
+  expect(Math.abs((frameBox.x - box.x) / box.width - saved.x)).toBeLessThan(suite.relativeTolerance)
+  expect(Math.abs((frameBox.y - box.y) / box.height - saved.y)).toBeLessThan(suite.relativeTolerance)
+  expect(Math.abs(frameBox.width / box.width - saved.w)).toBeLessThan(suite.relativeTolerance)
+  expect(Math.abs(frameBox.height / box.height - saved.h)).toBeLessThan(suite.relativeTolerance)
 })
 
 test("disables save for an empty or whitespace-only note and leaves stored marks unchanged", async ({
@@ -573,7 +576,7 @@ test("disables save for an empty or whitespace-only note and leaves stored marks
 test("edits own mark keeping coordinates while agent rows have no edit or delete control", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openFixture(page)
   await openDrawing(page)
   await dragMark(page, 0.5, 0.5, 0.85, 0.85)

@@ -95,3 +95,11 @@ it.live("reports an unrequested exit when releasing a scope that only waited for
       _tag: "Success", success: { _tag: "ProcessOutputFailed", reason: "premature-exit", cause: code },
     })
   })))
+
+it.live("keeps a clock server startup failure off the readiness stream", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const entry = new URL("../../dist/runtime/clock-entry.js", import.meta.url)
+    const result = yield* Effect.flip(openProcess(folder, entry, ["invalid-clock"]))
+    expect(result).toMatchObject({ _tag: "ProcessOutputFailed", reason: "premature-exit" })
+  })))

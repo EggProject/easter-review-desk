@@ -1,3 +1,4 @@
+import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
 import { describe, expect, it } from "vitest"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
@@ -20,7 +21,7 @@ function frame(id: string, width: number, verdict?: "ok" | "change"): Frame {
     page: `Oldal ${id}`,
     shot: {
       id: `shot-${id}`,
-      src: `/api/media/${id}.svg`,
+      src: mediaRoutes.read.replace(":key", encodeURIComponent(`${id}.svg`)),
       width,
       measuredWidth: width,
       height: 470,

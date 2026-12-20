@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useCallback, useEffect, useState } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import {
@@ -35,7 +36,7 @@ export function CommandPalette({
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
-        event.key.toLowerCase() === "k"
+        event.key.toLowerCase() === config.keys.palette
       ) {
         event.preventDefault()
         changeOpen(!open)

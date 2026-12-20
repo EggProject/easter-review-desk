@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
+import { config as shared } from "../../src/config.ts"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
@@ -6,12 +7,11 @@ import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts
 
 const productUrl = new URL("../../../../apps/extension/", import.meta.url)
 const product = fileURLToPath(productUrl)
-const extensionUrl = new URL(".output/chrome-mv3/", productUrl)
+const extensionUrl = new URL(shared.extensionBuild + "/", productUrl)
 const extension = fileURLToPath(extensionUrl)
 
 test.beforeAll(() => {
-  const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (build.error) throw build.error
+  const build = prebuiltExtension(product)
   expect(build.status, "extension build exit code").toBe(0)
 })
 

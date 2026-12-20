@@ -28,8 +28,10 @@ function judge(role: Role, origin: string, report: Report): string {
 // Activates the tab of one origin, asks its page for a capture and judges the answer.
 export async function checkCapture(chrome: ChromeWindow, fixtures: Fixtures, role: Role): Promise<string> {
   await chrome.activateTab(probeTitles[role])
-  const reported = fixtures.nextReport(role)
-  await chrome.run([{ tool: "click", args: captureButton }])
-  const outcome = judge(role, fixtures.origins[role], await reported)
+  const [reported] = await Promise.all([
+    fixtures.nextReport(role),
+    chrome.run([{ tool: "click", args: captureButton }]),
+  ])
+  const outcome = judge(role, fixtures.origins[role], reported)
   return `${role} origin ${fixtures.origins[role]}: ${outcome}`
 }

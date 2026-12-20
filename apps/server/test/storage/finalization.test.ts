@@ -1,3 +1,4 @@
+import { storage } from "../../src/config.ts"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, PlatformError } from "effect"
@@ -19,10 +20,10 @@ it.effect("rolls back a reference and removes staging when finalization fails", 
     ))
     expect(result._tag).toBe("Failure")
     expect(yield* sql`SELECT * FROM fixture_items`).toEqual([])
-    expect(yield* fs.readDirectory(join(folder, "media"))).toEqual([])
+    expect(yield* fs.readDirectory(join(folder, storage.media))).toEqual([])
     const databaseFailure = yield* Effect.exit(saveMedia(folder, bytes, () => sql`INSERT INTO missing_table VALUES ('item')`))
     expect(databaseFailure._tag).toBe("Failure")
     expect(yield* sql`SELECT * FROM fixture_items`).toEqual([])
-    expect(yield* fs.readDirectory(join(folder, "media"))).toEqual([])
+    expect(yield* fs.readDirectory(join(folder, storage.media))).toEqual([])
   }))
 })))

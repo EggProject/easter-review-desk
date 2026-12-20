@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Stream } from "effect"
+import { Effect } from "effect"
 
 export interface ZipMember {
   readonly name: string | Buffer
@@ -51,7 +51,13 @@ export function* zipChunks(members: readonly ZipMember[]) {
   yield end
 }
 
-export const writeZip = Effect.fnUntraced(function* (path: string, members: readonly ZipMember[]) {
-  const fs = yield* FileSystem.FileSystem
-  yield* Stream.run(Stream.fromIterable(zipChunks(members), { chunkSize: 1 }), fs.sink(path))
-})
+export const writeChunks = (path: string, chunks: Iterable<Uint8Array>) => Effect.promise(async () => {
+  const sink = Bun.file(path).writer()
+  try {
+    for (const chunk of chunks) await sink.write(chunk)
+  } finally {
+    await sink.end()
+  }
+}).pipe(Effect.uninterruptible)
+
+export const writeZip = (path: string, members: readonly ZipMember[]) => writeChunks(path, zipChunks(members))

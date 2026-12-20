@@ -1,12 +1,13 @@
+import { seedDesk } from "../../../fixtures/prototype-parity/shell-navigation/decisions.ts"
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
 import { expect, type Page } from "@playwright/test"
 import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
-import { seedDesk } from "../../../fixtures/prototype-parity/shell-navigation/decisions.ts"
 import { footerButton } from "../../../goldens/prototype-parity/shell-navigation/queue.ts"
 import { rectangles, theme } from "../../../goldens/prototype-parity/shell-navigation/shell.ts"
 import { compareScene, queueScene, ready, report, type Scene } from "./scene.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
 
 const dark: Scene = {
@@ -21,10 +22,10 @@ const dark: Scene = {
     await page.getByRole("group", { name: "Téma" }).getByText("Sötét", { exact: true }).click()
     await expect(page.locator("html")).toHaveClass(/\bdark\b/)
     await page.mouse.move(0, 0)
-    await expect.poll(() => page.evaluate(async () => {
+    expect(await rendered(page, () => page.evaluate(async () => {
       await new Promise(requestAnimationFrame)
       return document.getAnimations().length
-    })).toBe(0)
+    }), sameValue(0))).toBe(0)
   },
 }
 
@@ -42,10 +43,7 @@ test("the dark Várakozók matches the prototype and its theme colours", async (
   const images = await compareScene({ ...dark, drive: async (page) => {
     await dark.drive(page)
     reference ??= await colors(page)
-  } }, page, browser, async (product) => {
-    await seedDesk(deskUrl)
-    await product.goto(deskUrl)
-  })
+  } }, page, browser, deskUrl)
   expect(reference).toEqual(theme.dark)
   expect(await colors(page)).toEqual(reference)
   await page.evaluate(() => { document.documentElement.classList.remove("dark") })

@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun -e \"import './package.json'\"",
-    "test": "vitest run --isolate --maxWorkers=8 --passWithNoTests test/ ci/ integration/",
+    "build": "bun ../../scripts/browser/prebuild.ts",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then PATH=\"$(dirname \"$npm_execpath\"):$PATH\" vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/test-kit.mjs\"; else PATH=\"$(dirname \"$npm_execpath\"):$PATH\" vitest run --pool=threads --passWithNoTests; fi",
     "test:harness": "vitest run --isolate test/harness",
-    "test:ci-affected": "vitest run --isolate ci/affected",
+    "test:ci-affected": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --config \"$REVIEW_DESK_TEST_CONFIGS/test-kit.mjs\"; else REVIEW_DESK_PLANNER_TESTS=1 vitest run --isolate; fi",
     "test:commits": "vitest run --isolate ci/commits",
     "test:ci-browser": "vitest run --isolate --reporter=verbose ci/browser",
     "test:release": "vitest run --isolate ci/release",
@@ -62,7 +62,6 @@
     "browser:submission-storage": "bun --cwd ../.. run browser submission-storage --update-snapshots=none",
     "browser:submission-tools": "bun --cwd ../.. run browser submission-tools --update-snapshots=none",
     "browser:submissions": "bun --cwd ../.. run browser submissions --update-snapshots=none",
-    "browser:tailnet-access": "bun --cwd ../.. run browser tailnet-access --update-snapshots=none",
     "browser:text-diff": "bun --cwd ../.. run browser text-diff --update-snapshots=none",
     "browser:video-marks": "bun --cwd ../.. run browser video-marks --update-snapshots=none"
   },

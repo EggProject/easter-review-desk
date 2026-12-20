@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import type { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
@@ -67,7 +68,7 @@ it.effect("reads both image authors in round 1 with side a, width 390, the exact
     const agentCrop = deleted.media.files.find(({ path }) => path === "agent-crop.png")
     if (agentCrop === undefined) throw new Error("Missing uploaded crop fixture")
     const fs = yield* FileSystem.FileSystem
-    expect(Buffer.from(yield* fs.readFile(join(folder, "media", agentCrop.name)))).toStrictEqual(expected)
+    expect(Buffer.from(yield* fs.readFile(join(folder, storage.media, agentCrop.name)))).toStrictEqual(expected)
   })))
 
 it.effect("reads both text authors in round 1 with before, Kosár and the exact passage offsets", () =>
@@ -142,7 +143,7 @@ it.effect("runs the prerequisite and mark migrations in order on an empty disk s
   inMarkStore((folder) => Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const fs = yield* FileSystem.FileSystem
-    expect((yield* fs.stat(join(folder, "store.sqlite"))).type).toBe("File")
+    expect((yield* fs.stat(join(folder, storage.database))).type).toBe("File")
     expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
       { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" },
     ])

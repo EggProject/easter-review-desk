@@ -1,4 +1,4 @@
-import { config } from "../../../src/config.ts"
+import { MessageChannel } from "node:worker_threads"
 import { writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -7,5 +7,5 @@ import { join } from "node:path"
 writeFileSync(join(tmpdir(), "review-desk-service-non-json.pid"), String(process.pid))
 console.log(`not JSON ${String(process.pid)}`)
 
-// the timer keeps the process alive until the launcher ends it
-setInterval(() => {}, config.fixtures.keepAliveIntervalMs)
+// Keep the event loop referenced until the launcher sends SIGTERM.
+new MessageChannel().port1.ref()

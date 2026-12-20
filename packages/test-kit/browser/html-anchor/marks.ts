@@ -1,7 +1,27 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { options } from "./config.ts"
 import { expect } from "@playwright/test"
 import type { CDPSession, Frame, Locator, Page } from "@playwright/test"
 
-export const tolerance = 0.03
+export const tolerance = options.edgeTolerancePx
+
+export function installSelectorLimits(page: Page, { minSelectorLength, maxSelectorLength }: typeof options) {
+  return page.addInitScript((limits) => {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "attachShadow")
+    const attach: unknown = descriptor?.value
+    if (typeof attach !== "function") throw new Error("Missing attachShadow")
+    Element.prototype.attachShadow = function (options) {
+      const root: unknown = Reflect.apply(attach, this, [options])
+      if (!(root instanceof ShadowRoot)) throw new Error("Missing shadow root")
+      if (this.localName === "desk-marks-layer") {
+        new MutationObserver(() => window.dispatchEvent(new Event("overlay-drawn")))
+          .observe(root, { subtree: true, childList: true, attributes: true })
+      }
+      return root
+    }
+    if (window === window.top) Object.defineProperty(window, "selectorLimits", { value: Object.freeze(limits) })
+  }, { minSelectorLength, maxSelectorLength })
+}
 
 export interface ServeLine {
   readonly url: string
@@ -150,8 +170,7 @@ export async function expectSolidBoxOn(
   selector: string,
   clip?: string
 ): Promise<void> {
-  await expect.poll(
-    async () => {
+  expect(await rendered(frame, async () => {
       const rect = await rectOf(frame, selector)
       const expected = clip === undefined ? rect : intersect(rect, await rectOf(frame, clip))
       if (expected === null) return false
@@ -159,9 +178,7 @@ export async function expectSolidBoxOn(
       const number = numbers[selector]
       const boxes = (await drawnBoxes(session)).filter((box) => !box.dashed && box.number === number)
       return (await layerVisible(frame)) && boxes.some((box) => closeEdges(box, expected))
-    },
-    { message: `a rajzolt keret nem áll a következő elemre: ${selector}` },
-  ).toBe(true)
+    }, matches(true)), `a rajzolt keret nem áll a következő elemre: ${selector}`).toBe(true)
 }
 
 export async function fixedBoxId(session: CDPSession): Promise<number> {
@@ -170,15 +187,12 @@ export async function fixedBoxId(session: CDPSession): Promise<number> {
   return fixed.backendNodeId
 }
 
-export async function expectRowClipped(session: CDPSession, previousFixedBoxId: number): Promise<void> {
-  await expect.poll(
-    async () => {
+export async function expectRowClipped(frame: Frame, session: CDPSession, previousFixedBoxId: number): Promise<void> {
+  expect(await rendered(frame, async () => {
       const boxes = await drawnBoxes(session)
       return boxes.some((box) => box.number === "2" && box.backendNodeId !== previousFixedBoxId) &&
         !boxes.some((box) => box.number === "1")
-    },
-    { message: "the fresh draw still contains the clipped row overlay or has not arrived" },
-  ).toBe(true)
+    }, matches(true)), "the fresh draw still contains the clipped row overlay or has not arrived").toBe(true)
 }
 
 export function missingBadge(page: Page, note: string): Locator {
@@ -218,7 +232,15 @@ export function recentreRow(frame: Frame, offset: number): Promise<void> {
     if (!(box instanceof HTMLElement) || !(row instanceof HTMLElement)) {
       throw new Error("no box or row")
     }
-    box.scrollTop = row.offsetTop - box.offsetTop - target
+    // Scroll after layout, when Chrome has applied anchoring for the reflowed row.
+    return new Promise<void>((resolve) => {
+      const resize = new ResizeObserver(() => {
+        resize.disconnect()
+        box.scrollTop = row.offsetTop - box.offsetTop - target
+        resolve()
+      })
+      resize.observe(row)
+    })
   }, offset)
 }
 
@@ -236,32 +258,26 @@ export function scrollRowClearOfBar(frame: Frame, margin: number): Promise<void>
   }, margin)
 }
 
-export function recentreRowInView(frame: Frame): Promise<boolean> {
-  return frame.evaluate(() => {
+export async function expectRowInView(frame: Frame, note: string): Promise<void> {
+  const stable = await frame.evaluate(async () => {
     const box = document.getElementById("doboz")
     const row = document.getElementById("sor-20")
     if (!(box instanceof HTMLElement) || !(row instanceof HTMLElement)) {
       throw new Error("no box or row")
     }
-    // a settled layout fires no event on its own, so the recentre always moves the scrollbar to keep the redraw of the engine coming
-    box.scrollTop = row.offsetTop - box.offsetTop - 9
+    const inView = () => {
+      const boxRect = box.getBoundingClientRect()
+      const rowRect = row.getBoundingClientRect()
+      return rowRect.top >= boxRect.top && rowRect.bottom <= boxRect.bottom
+    }
+    // Position once and check both consecutive frames without moving the row again.
     box.scrollTop = row.offsetTop - box.offsetTop - 8
-    const boxRect = box.getBoundingClientRect()
-    const rowRect = row.getBoundingClientRect()
-    return rowRect.top >= boxRect.top && rowRect.bottom <= boxRect.bottom
+    await new Promise(requestAnimationFrame)
+    const first = inView()
+    await new Promise(requestAnimationFrame)
+    return first && inView()
   })
-}
-
-export async function expectRowInView(frame: Frame, note: string): Promise<void> {
-  // the reflow of a zoom lands in stages, so the row counts as in view only once it stays there across consecutive reads
-  let stable = 0
-  await expect
-    .poll(async () => {
-      const inView = await recentreRowInView(frame)
-      stable = inView ? stable + 1 : 0
-      return stable >= 2
-    }, { message: note })
-    .toBe(true)
+  expect(stable, note).toBe(true)
 }
 
 interface RowGeometry {

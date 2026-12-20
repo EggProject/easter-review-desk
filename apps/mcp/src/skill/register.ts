@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises"
+import { config } from "../config.ts"
+import text from "./SKILL.md" with { type: "text" }
 import { ResourceNotFoundError } from "@modelcontextprotocol/server"
 import type { McpServer } from "@modelcontextprotocol/server"
 
-const uri = "skill://review-desk/SKILL.md"
+const uri = config.skillUri
 
-export async function register({ server }: McpServer) {
-  const text = await readFile(new URL("./SKILL.md", import.meta.url), "utf8")
+export function register({ server }: McpServer) {
   server.registerCapabilities({ resources: {} })
   server.setRequestHandler("resources/list", () => ({ resources: [] }))
   server.setRequestHandler("resources/templates/list", () => ({ resourceTemplates: [] }))

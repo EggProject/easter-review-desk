@@ -1,3 +1,4 @@
+import { ci, controller as policy } from "../config.ts"
 import { spawnSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
 import { resolve } from "node:path"
@@ -12,7 +13,7 @@ export async function mergePr(pr: string, followup?: Followup): Promise<number> 
     const check = version ? "version inspection" : "local CI"
     console.log(`PR #${pr} is MERGEABLE at ${head}; ${check} ${runId} passed. Evidence: ${evidence}`)
     const request = await ghJson(["pr", "view", pr, "--repo", repository, "--json", "title,body,headRefOid,headRefName,baseRefName,baseRefOid,mergeable"], process.env, signal)
-    if (!record(request) || request.baseRefName !== "main" || request.headRefOid !== head || request.headRefName !== branch ||
+    if (!record(request) || request.baseRefName !== policy.branch || request.headRefOid !== head || request.headRefName !== branch ||
         (version && request.baseRefOid !== target)) {
       throw new Error("PR head or target changed while reading the title; rerun local CI")
     }
@@ -26,9 +27,9 @@ export async function mergePr(pr: string, followup?: Followup): Promise<number> 
     }
     const body = `Pull request #${pr}`
     const root = resolve(import.meta.dirname, "../../..")
-    const tools = resolve(root, "packages/test-kit/node_modules")
+    const tools = resolve(root, ci.root.testKit, "node_modules")
     const lint = spawnSync(process.execPath, [resolve(tools, "@commitlint/cli/cli.js"),
-      "--config", resolve(root, "commitlint.config.mjs"), "--no-color", "--strict"], {
+      "--config", resolve(root, policy.commitlint), "--no-color", "--strict"], {
       cwd: root, env: { NODE_PATH: tools }, input: `${title}\n\n${body}\n`, stdio: ["pipe", "inherit", "inherit"],
     })
     if (lint.status !== 0) throw new Error(`commitlint failed for PR #${pr} squash message`, { cause: lint.error })
@@ -40,7 +41,7 @@ export async function mergePr(pr: string, followup?: Followup): Promise<number> 
       throw new Error("release title requires the version branch")
     }
     signal.throwIfAborted()
-    await gh(["pr", "merge", pr, "--squash", "--match-head-commit", head, "--repo", repository,
+    await gh(["pr", "merge", pr, ...policy.squash, head, "--repo", repository,
       "--subject", title, "--body", body])
     const merged = await ghJson(["pr", "view", pr, "--repo", repository, "--json", "state,mergeCommit"], process.env, signal)
     if (!record(merged) || merged.state !== "MERGED" || !record(merged.mergeCommit)) {

@@ -1,4 +1,4 @@
-import { BunRuntime } from "@effect/platform-bun"
+import { runMain } from "../../src/runtime/run-main.ts"
 import { SessionIdentity } from "@easter-review-desk-mcp/contract/http/sessions/group"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { Effect, Schema } from "effect"
@@ -9,7 +9,7 @@ import { openWorkers } from "./workers.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
 
-BunRuntime.runMain(Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
+runMain(Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
   openSessionStore(folder, Effect.gen(function* () {
     const { workers, announceWorker } = yield* openWorkers
     const sample = yield* Effect.promise(cartSubmission)

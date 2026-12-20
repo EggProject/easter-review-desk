@@ -1,3 +1,4 @@
+import { tasksRoutes } from "@easter-review-desk-mcp/contract/http/tasks/group"
 import { ClosedTask, Task, TaskParams } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
 import { MissingRequiredClientCapabilityError } from "@modelcontextprotocol/server"
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server"
@@ -11,7 +12,7 @@ import { taskMetadata } from "./metadata.ts"
 const params = Schema.toStandardSchemaV1(TaskParams)
 const decodeTask = Schema.decodeUnknownSync(Task)
 const decodeClosed = Schema.decodeUnknownSync(ClosedTask)
-const taskPath = (taskId: string) => `/api/tasks/${encodeURIComponent(taskId)}`
+const taskPath = (taskId: string) => tasksRoutes.read.replace(":taskId", encodeURIComponent(taskId))
 const unknownTask = (taskId: string) => `${taskId}: ismeretlen feladat.`
 
 function requireTasks(ctx: ServerContext) {
@@ -19,7 +20,7 @@ function requireTasks(ctx: ServerContext) {
 }
 
 async function cancelTask(taskId: string, request: ServerRequest) {
-  const response = await taskRequest(request, `${taskPath(taskId)}/cancel`, {
+  const response = await taskRequest(request, tasksRoutes.cancel.replace(":taskId", encodeURIComponent(taskId)), {
     method: "POST",
     headers: { "content-type": "application/json" },
   })

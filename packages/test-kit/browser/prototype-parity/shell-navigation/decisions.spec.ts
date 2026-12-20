@@ -6,9 +6,9 @@ import { decisions as golden, overlayFooter, rectangles } from "../../../goldens
 import { readDeskReviews } from "../../app-routes/api.ts"
 import { proveOverlayFooter } from "./footprint.ts"
 import { compareScene, openReference, removeIssueTitles, report, type Scene } from "./scene.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
 
 const rows = (page: Page) => page.locator('section[aria-label="Döntések"] table tbody tr')
@@ -74,7 +74,7 @@ async function readFiltered(page: Page) {
   return await empty.isVisible() ? [] : (await readRows(page)).map(({ id }) => id)
 }
 
-test("Döntések lists the eight sample decisions like the prototype", async ({ page, deskUrl }) => {
+test("Döntések lists the eight sample decisions like the prototype", async ({ page, deskUrl, seed }) => {
   await openReference(page)
   await openDecisions(page)
   const reference = await readRows(page)
@@ -88,7 +88,7 @@ test("Döntések lists the eight sample decisions like the prototype", async ({ 
   }
   expect(filtered).toEqual(golden.filters.map(({ expected }) => expected))
 
-  const { savedId } = await seedDesk(deskUrl)
+  const { savedId } = seed
   await page.goto(deskUrl)
   await openDecisions(page)
   expect(await readHeadings(page)).toEqual(headings)
@@ -106,19 +106,12 @@ test("Döntések lists the eight sample decisions like the prototype", async ({ 
 })
 
 test("Döntések matches the prototype", async ({ page, browser, deskUrl }) => {
-  const images = await compareScene(list, page, browser, async (product) => {
-    await seedDesk(deskUrl)
-    await product.goto(deskUrl)
-  })
+  const images = await compareScene(list, page, browser, deskUrl)
   expect(report(list, images).outside, "different pixels outside the footer button").toBe(0)
 })
 
-test("the first decision's detail matches the prototype and opens its archived round", async ({ page, browser, deskUrl }) => {
-  let saved: ((key: string) => string) | undefined
-  const images = await compareScene(detail, page, browser, async (product) => {
-    saved = (await seedDesk(deskUrl)).savedId
-    await product.goto(deskUrl)
-  })
+test("the first decision's detail matches the prototype and opens its archived round", async ({ page, browser, deskUrl, seed }) => {
+  const images = await compareScene(detail, page, browser, deskUrl)
   await proveOverlayFooter(page, images.checking)
   const counts = report(detail, images)
   const panel = sheet(page)
@@ -133,7 +126,7 @@ test("the first decision's detail matches the prototype and opens its archived r
   await request
   await expect(page.getByRole("heading", { level: 1, name: golden.detail.title, exact: true })).toBeVisible()
   const reviews = await readDeskReviews(deskUrl)
-  expect(reviews.find(({ title }) => title === golden.detail.title)?.id).toBe(saved?.("r-carousel"))
+  expect(reviews.find(({ title }) => title === golden.detail.title)?.id).toBe(seed.savedId("r-carousel"))
   await expect(panel).toBeHidden()
   await expect(page.getByRole("tab", { name: "Körök (1)", exact: true })).toBeVisible()
   await expect(page.getByRole("alert").filter({ hasText: golden.detail.note })).toContainText("Elutasítva")

@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import { SnapshotResponse, WithdrawResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { DecisionsSearchResult } from "@easter-review-desk-mcp/contract/mcp/decisions-search"
@@ -13,7 +14,7 @@ const original = {
   issueKey: "SHOP-HISTORY", sessionId: "session-two", outcome: "accepted-with-changes",
   optionId: "b", optionLabel: "b", note: "mehet, de a gombot javítsd 1280-on", at: earlier,
 } satisfies Decision
-const path = `/api/reviews/${original.reviewId}`
+const path = reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(original.reviewId))
 const decodeSnapshot = Schema.decodeUnknownSync(SnapshotResponse)
 const decodeWithdrawal = Schema.decodeUnknownSync(WithdrawResponse)
 const decodeResult = Schema.decodeUnknownSync(DecisionsSearchResult, mcpParseOptions)
@@ -31,7 +32,7 @@ it.effect("keeps decision-original searchable and preserves both rounds after a 
     ])
 
     const reason = "Replaced by another proposal"
-    const withdrawal = yield* request(`${path}/withdrawal`, {
+    const withdrawal = yield* request(reviewsRoutes.withdraw.replace(":reviewId", encodeURIComponent(original.reviewId)), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ reason }),

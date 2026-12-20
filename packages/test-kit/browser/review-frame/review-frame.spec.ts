@@ -1,3 +1,5 @@
+import { config as shared } from "../../src/config.ts"
+import { suite as scenario } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -6,7 +8,7 @@ import { loadReferenceGolden } from "../app-routes/reference-golden.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-37/", import.meta.url)
+  new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 )
 
 interface ServeLine {
@@ -44,11 +46,9 @@ async function openReview(page: Page, reviewId: string): Promise<void> {
   page.on("console", (msg) => {
     if (msg.type() === "error") console.error("CONSOLE ERROR:", msg.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
   await page.goto(`${baseUrl}/?review=${encodeURIComponent(reviewId)}`)
-  await page.waitForSelector(`[data-testid="fixture-screen"][data-review-id="${reviewId}"]`, {
-    timeout: 5000,
-  })
+  await page.waitForSelector(`[data-testid="fixture-screen"][data-review-id="${reviewId}"]`)
 }
 
 test("renders session badge s-w27 and disables boundary waiting buttons", async ({ page }) => {
@@ -73,7 +73,7 @@ test("renders session badge s-w27 and disables boundary waiting buttons", async 
 })
 
 test("toggles full window view with button and Esc while preserving mark draft", async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openReview(page, "r-price")
 
   await page.getByRole("button", { name: "Jelölőűrlap nyitása" }).click()
@@ -117,7 +117,7 @@ test("toggles full window view with button and Esc while preserving mark draft",
 
 test("wraps narrow header at 390px and 320px and places decision panel below viewer", async ({ page }) => {
   for (const width of [390, 320]) {
-    await page.setViewportSize({ width, height: 844 })
+    await page.setViewportSize({ width, height: scenario.narrowHeight })
     await openReview(page, "r-price")
 
     const back = page.getByRole("button", { name: backLabel, exact: true })
@@ -158,7 +158,7 @@ test("wraps narrow header at 390px and 320px and places decision panel below vie
 })
 
 test("guards half-written mark on Vissza, [, ] with Maradok, Esc, Eldobom and restores focus", async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openReview(page, "r-price")
   const prevButton = page.getByRole("button", { name: "Előző váró" })
   const nextButton = page.getByRole("button", { name: "Következő váró" })

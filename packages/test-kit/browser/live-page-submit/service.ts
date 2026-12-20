@@ -1,3 +1,5 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { suite } from "./config.ts"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -10,6 +12,24 @@ export interface DeskService {
   readonly url: string
   readonly store: string
   stop(): Promise<void>
+}
+
+// The isolated Desk and the Chrome profile are independent until configureDesk.
+export async function joinDeskAndChrome<D extends { stop(): Promise<void> }, C extends { close(): Promise<void> }>(
+  desk: Promise<D>,
+  chrome: Promise<C>,
+) {
+  const [service, browser] = await Promise.allSettled([desk, chrome])
+  if (service.status === "fulfilled" && browser.status === "fulfilled") {
+    return { service: service.value, loaded: browser.value }
+  }
+  const cleanup = await Promise.allSettled([
+    service.status === "fulfilled" && service.value.stop(),
+    browser.status === "fulfilled" && browser.value.close(),
+  ])
+  const errors = [service, browser, ...cleanup].flatMap((result): unknown[] =>
+    result.status === "rejected" ? [result.reason] : [])
+  throw new AggregateError(errors, "Desk or Chrome startup failed", { cause: errors[0] })
 }
 
 export async function startDeskService(): Promise<DeskService> {
@@ -57,7 +77,7 @@ export async function startProductionDesk() {
   }
   try {
     service = await startService("apps/server/test/runtime/live-submit.ts", [
-      "--port", "0", "--data-dir", store,
+      "--port", String(suite.servicePort), "--data-dir", store,
     ])
     const { url } = decodeLine(service.line)
     const body = new FormData()
@@ -65,7 +85,7 @@ export async function startProductionDesk() {
       kind: "text", sessionId: "s-w27", title: "Cart", question: "Price?", issueKey: "kosár árfelirat javítása",
       page: "Cart", tags: [], before: { label: "Before", text: "Old" }, after: { label: "After", text: "New" },
     }))
-    const saved = await fetch(url + "/api/reviews/", { method: "POST", headers: { "x-review-desk": "1" }, body })
+    const saved = await fetch(`${url}${reviewsRoutes.upload}/`, { method: "POST", headers: { "x-review-desk": "1" }, body })
     if (!saved.ok) throw new Error(await saved.text())
     const sample: unknown = JSON.parse(await readFile(join(parent, "sample.json"), "utf8"))
     const origins = async () => (await readFile(join(parent, "origins"), "utf8")).trimEnd().split("\n")

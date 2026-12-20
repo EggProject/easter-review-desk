@@ -1,3 +1,5 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 export function editor(page: Page) {
@@ -31,15 +33,13 @@ export async function drag(
   start = { x: 0.1, y: 0.55 },
   end = { x: 0.9, y: 0.75 }
 ) {
-  await expect
-    .poll(() =>
+  expect(await rendered(picture, () =>
       picture.evaluate(
         (img) =>
           img instanceof HTMLImageElement &&
           img.complete &&
           img.naturalWidth > 0
-      )
-    )
+      ), matches(true)))
     .toBe(true)
   await picture.scrollIntoViewIfNeeded()
   const bounds = await picture.boundingBox()
@@ -53,7 +53,7 @@ export async function drag(
     await page.mouse.move(
       bounds.x + bounds.width * end.x,
       bounds.y + bounds.height * end.y,
-      { steps: 6 }
+      { steps: shared.scenarios.dragSteps }
     )
   } finally {
     await page.mouse.up()

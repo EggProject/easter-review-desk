@@ -1,3 +1,4 @@
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { SubmissionInputRefused } from "@easter-review-desk-mcp/contract/http/submissions/responses"
@@ -17,7 +18,7 @@ export async function submitToDesk(
   request: typeof SubmitRequest.Type,
   fetchImpl: typeof fetch = fetch,
 ): Promise<SubmitOutcome> {
-  const endpoint = await deskEndpoint(storage, "/api/submissions/")
+  const endpoint = await deskEndpoint(storage, `${submissionsRoutes.submit}/`)
   if (endpoint === undefined) return { ok: false, message: unavailableDeskAddress }
 
   let response: Response

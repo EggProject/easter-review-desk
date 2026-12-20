@@ -1,3 +1,4 @@
+import { ci, controller as policy } from "../config.ts"
 import { spawn } from "node:child_process"
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -5,13 +6,16 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { mergePr } from "./merge-pr.ts"
 import { Execution } from "./local-ci-execution.ts"
 import { discoverVersion, releaseVersion, versionPrefix } from "./version-pr.ts"
-import { ghJson, record, repository, retryRead, sha } from "./local-ci-status.ts"
+import { ghJson, record, repository, sha } from "./local-ci-status.ts"
 import { mainRef, safeOrigin, withLocalCiLock } from "./local-ci.ts"
 
 const root = resolve(import.meta.dirname, "../../..")
-const version = "17.12.0"
-const releasePaths = [".github/workflows/release.yml", "_github/workflows/release.yml"] as const
-const phases = ["github-release", "release-pr"] as const
+const declaration: unknown = JSON.parse(readFileSync(join(root, ci.root.testKit, ci.planner.manifest), "utf8"))
+const version: unknown = record(declaration) && record(declaration.devDependencies)
+  ? Reflect.get(declaration.devDependencies, policy.releasePackage) : undefined
+if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/u.test(version)) throw new Error("Invalid release dependency pin")
+const releasePaths = policy.releasePaths
+const phases = policy.phases
 const controllerRoot = basename(resolve(import.meta.dirname, "../.."))
 const recoveryCommand = (workflowRoot: string) => `bun ${workflowRoot}/scripts/commits/local-ci-release.ts`
 
@@ -93,12 +97,9 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
   }
   const { REVIEW_DESK_CI_STATUS_TOKEN: _statusToken, ...controllerEnv } = process.env
   const git = async (cwd: string, ...args: string[]) => {
-    const run = async () => {
-      const result = await capture("git", ["-c", "core.hooksPath=/dev/null", ...args], cwd, controllerEnv, signal)
-      if (result.exitCode !== 0) throw new Error("git " + args[0] + " failed: " + remember(result) + " " + sanitize(result.stderr))
-      return result.stdout
-    }
-    return args[0] === "ls-remote" ? retryRead(run, signal) : run()
+    const result = await capture("git", ["-c", "core.hooksPath=/dev/null", ...args], cwd, controllerEnv, signal)
+    if (result.exitCode !== 0) throw new Error("git " + args[0] + " failed: " + remember(result) + " " + sanitize(result.stderr))
+    return result.stdout
   }
   const layout = async (cwd: string, revision: string) =>
     releaseLayout(await git(cwd, "ls-tree", "-z", revision, "--", ...releasePaths))
@@ -113,12 +114,12 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
     phase = "prepare"
     const revision = source?.landed ?? sha((await git(root, "rev-parse", "HEAD")).trim(), "controller")
     write("release-please " + version + " " + repository + " main " + revision)
-    if (!source && await git(root, "status", "--porcelain", "--untracked-files=all") !== "") {
+    if (!source && await git(root, "status", "--porcelain", policy.clean) !== "") {
       throw new Error("release recovery requires a clean controller checkout")
     }
-    const origin = source?.origin ?? (await git(root, "remote", "get-url", "origin")).trim()
+    const origin = source?.origin ?? (await git(root, "remote", "get-url", policy.remote)).trim()
     if (!safeOrigin(origin)) throw new Error("origin must refer to the Review Desk repository on GitHub")
-    if ((await git(root, "ls-remote", "--exit-code", "origin", mainRef)).trim() !== revision + "\t" + mainRef) {
+    if ((await git(root, "ls-remote", "--exit-code", policy.remote, mainRef)).trim() !== revision + "\t" + mainRef) {
       throw new Error("origin/main changed; recover from freshly fetched trusted main")
     }
 
@@ -126,8 +127,8 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
     if (source) {
       scratch = privateTemporaryDirectory()
       const history = join(scratch, "history.git")
-      await git(root, "init", "--bare", history)
-      await git(history, "fetch", "--depth=1", "--no-tags", origin, revision, source.head, source.controller)
+      await git(root, "init", policy.bare, history)
+      await git(history, "fetch", `--depth=${policy.historyDepth}`, policy.noTags, origin, revision, source.head, source.controller)
       const candidate = await layout(history, source.head)
       const landed = await layout(history, revision)
       if (candidate !== landed) throw new Error("candidate and landed release workflow layouts differ")
@@ -139,7 +140,7 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
     const terminal = source?.version ?? (subject.startsWith(versionPrefix) ? releaseVersion(subject) : undefined)
     async function published(tag: string) {
       const ref = "refs/tags/" + tag
-      const refs = (await git(root, "ls-remote", "origin", ref, ref + "^{}")).trim()
+      const refs = (await git(root, "ls-remote", policy.remote, ref, ref + "^{}")).trim()
       const lines = refs.split("\n")
       const resolved = lines.find(line => line.endsWith("\t" + ref + "^{}")) ?? lines[0]
       if (refs && resolved !== revision + "\t" + ref && resolved !== revision + "\t" + ref + "^{}") {
@@ -151,7 +152,7 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
           release(tagName: $tag) { tagName isDraft tagCommit { oid } }
         }
       }`
-      const response = await ghJson(["api", "graphql", "--hostname", "github.com", "-f", "query=" + query, "-f", "tag=" + tag], process.env, signal)
+      const response = await ghJson(["api", "graphql", policy.hostname, policy.host, "-f", "query=" + query, "-f", "tag=" + tag], process.env, signal)
       if (!record(response) || response.errors || !record(response.data) || !record(response.data.repository)) {
         throw new Error("invalid release response")
       }
@@ -161,22 +162,22 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
           !record(release.tagCommit) || release.tagCommit.oid !== revision) {
         throw new Error("cannot confirm published " + tag)
       }
-      write("Verified https://github.com/" + repository + "/releases/tag/" + tag + " at " + revision)
+      write(`Verified https://${policy.host}/` + repository + "/releases/tag/" + tag + " at " + revision)
       return true
     }
     if (terminal && await published("v" + terminal)) return "completed"
 
     phase = "resolve CLI"
-    const installed = join(root, "packages/test-kit/node_modules/release-please")
-    const pkg: unknown = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"))
-    if (!record(pkg) || pkg.version !== version || pkg.bin !== "./build/src/bin/release-please.js") {
+    const installed = join(root, ci.root.testKit, "node_modules", policy.releasePackage)
+    const pkg: unknown = JSON.parse(readFileSync(join(installed, ci.planner.manifest), "utf8"))
+    if (!record(pkg) || pkg.version !== version || pkg.bin !== policy.releaseBin) {
       throw new Error("expected the frozen release-please installation at version " + version)
     }
     const cli = join(installed, pkg.bin)
     if (!statSync(cli).isFile()) throw new Error("release-please executable is missing")
 
     phase = "authenticate"
-    const auth = await capture("gh", ["auth", "token", "--hostname", "github.com"], root, controllerEnv, signal)
+    const auth = await capture("gh", ["auth", "token", policy.hostname, policy.host], root, controllerEnv, signal)
     token = auth.stdout.trim()
     if (auth.exitCode !== 0) throw new Error("could not obtain the owner GitHub token: " + remember(auth))
     if (!token) throw new Error("owner GitHub token is empty")
@@ -189,8 +190,8 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
       exitCode = null
       childSignal = null
       write("Starting " + command)
-      const result = await capture("node", [cli, command, "--repo-url", repository, "--target-branch", "main",
-        "--config-file", "release-please-config.json", "--manifest-file", ".release-please-manifest.json",
+      const result = await capture("node", [cli, command, policy.repoUrl, repository, policy.target, policy.branch,
+        policy.configFile, policy.releaseConfig, policy.manifestFile, policy.manifest,
         "--token", tokenFile], root, { PATH: process.env.PATH }, signal)
       write(command + " exit " + remember(result) + "\n" + result.stdout + "\n" + result.stderr)
       if (result.exitCode !== 0) throw new Error(command + " did not complete successfully")
@@ -213,18 +214,18 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
     let controller = source?.controller ?? revision
     let merge = mergePr
     if (controller !== revision && await git(join(scratch, "history.git"), "diff", "--name-only",
-      controller, revision, "--", "_github/scripts", "commitlint.config.mjs", "bun.lock", "package.json", "packages/test-kit/package.json")) {
+      controller, revision, "--", policy.scripts, policy.commitlint, ci.planner.lockfile, ci.planner.manifest, join(ci.root.testKit, ci.planner.manifest))) {
       const checkout = join(scratch, "controller")
       await git(root, "init", checkout)
-      await git(checkout, "remote", "add", "origin", origin)
-      await git(checkout, "fetch", "--no-tags", "origin", mainRef)
+      await git(checkout, "remote", "add", policy.remote, origin)
+      await git(checkout, "fetch", policy.noTags, policy.remote, mainRef)
       if ((await git(checkout, "rev-parse", "FETCH_HEAD")).trim() !== revision) throw new Error("fresh main changed")
       await git(checkout, "checkout", "--detach", revision)
-      const install = await capture("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], checkout,
+      const install = await capture("bun", ["install", policy.frozen, policy.ignoreScripts], checkout,
         { PATH: process.env.PATH, HOME: scratch, TMPDIR: scratch }, signal)
       if (install.exitCode !== 0) throw new Error("fresh controller installation failed: " + remember(install))
       signal.throwIfAborted()
-      const fresh: typeof import("./merge-pr.ts") = await import(join(checkout, "_github/scripts/commits/merge-pr.ts"))
+      const fresh: typeof import("./merge-pr.ts") = await import(join(checkout, policy.scripts, "commits/merge-pr.ts"))
       merge = fresh.mergePr
       controller = revision
     }

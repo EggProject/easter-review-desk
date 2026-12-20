@@ -1,8 +1,9 @@
+import { controller as policy } from "../config.ts"
 import { isObject as record } from "effect/Predicate"
 import { spawnSync } from "node:child_process"
 import { setTimeout } from "node:timers/promises"
 
-export const repository = "EggProject/easter-review-desk-mcp"
+export const repository = policy.repository
 const shaPattern = /^[0-9a-f]{40}$/u
 
 export function sha(value: unknown, field: string): string {
@@ -28,7 +29,7 @@ function readOnly([command, action, ...args]: readonly string[]): boolean {
   if (command === "release") return action === "view"
   if (command !== "api" || !action) return false
   if (action === "graphql") {
-    const fields = args[0] === "--hostname" ? args.slice(2) : args
+    const fields = args[0] === policy.hostname ? args.slice(2) : args
     return fields[0] === "-f" && /^query=query\b/u.test(fields[1] ?? "") &&
       !/\bmutation\b/u.test(fields[1] ?? "") &&
       (fields.length === 2 || (fields.length === 4 && fields[2] === "-f" && fields[3]?.startsWith("tag=") === true))
@@ -43,8 +44,8 @@ function readOnly([command, action, ...args]: readonly string[]): boolean {
     else if (arg === "--method" || arg === "-X") {
       if (options[++index] !== "GET") return false
       get = true
-    } else if (arg === "--hostname" || arg === "-f" || arg === "-F" || arg === "--field" || arg === "--raw-field") {
-      if (arg !== "--hostname") fields = true
+    } else if (arg === policy.hostname || arg === "-f" || arg === "-F" || arg === "--field" || arg === "--raw-field") {
+      if (arg !== policy.hostname) fields = true
       if (!options[++index] || options[index]?.startsWith("-")) return false
     } else return false
   }
@@ -66,7 +67,7 @@ function transient(message: string): boolean {
 }
 
 export async function retryRead<T>(read: (attempt: number) => Promise<T>, signal?: AbortSignal): Promise<T> {
-  const delays = [5000, 15000, 30000]
+  const delays = policy.readDelaysMs
   for (let attempt = 0; ; attempt++) {
     signal?.throwIfAborted()
     try {
@@ -120,7 +121,7 @@ interface ReadOptions {
 function validatePullRequest(pr: string, data: unknown) {
   if (!record(data) || data.state !== "OPEN" ||
       data.isDraft !== false || data.isCrossRepository !== false ||
-      data.baseRefName !== "main" || typeof data.headRefName !== "string" || data.headRefName === "") {
+      data.baseRefName !== policy.branch || typeof data.headRefName !== "string" || data.headRefName === "") {
     throw new Error(`PR #${pr} must be open, non-draft, mergeable and target main in the same repository`)
   }
   const request: PullRequest = {
@@ -150,8 +151,8 @@ export async function readPullRequest(pr: string, {
     if (mergeable !== "UNKNOWN") {
       throw new Error(`PR #${pr} must be open, non-draft, mergeable and target main in the same repository`)
     }
-    if (retries === 12) throw new Error(`PR #${pr} mergeable UNKNOWN timed out after 12 retries at 5-second intervals`)
-    await sleep(5000, signal)
+    if (retries === policy.mergeRetries) throw new Error(`PR #${pr} mergeable UNKNOWN timed out after ${policy.mergeRetries} retries at ${policy.mergeDelayMs / 1000}-second intervals`)
+    await sleep(policy.mergeDelayMs, signal)
   }
 }
 
@@ -160,7 +161,7 @@ export type Status = "pending" | "success" | "failure" | "error"
 export async function publishStatus(head: string, runId: string, state: Status): Promise<void> {
   const token = process.env.REVIEW_DESK_CI_STATUS_TOKEN
   if (!token) throw new Error(`Set the repository commit-status credential with ${statusRecipe}`)
-  const env = { ...process.env, GH_TOKEN: token, GH_HOST: "github.com" }
+  const env = { ...process.env, GH_TOKEN: token, GH_HOST: policy.host }
   const context = "local-ci"
   const description = `Local CI ${state} (${runId})`
   const endpoint = `repos/${repository}/statuses/${head}`

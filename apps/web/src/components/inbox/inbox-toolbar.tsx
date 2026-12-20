@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { type RefObject } from "react"
 import { Search, X } from "lucide-react"
 import { useInboxFilter } from "@/components/inbox-filter-context"
@@ -87,7 +88,7 @@ function InboxKinds() {
       <DropdownMenuTrigger render={<Button variant="outline" />}>
         Fajta
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
+      <DropdownMenuContent {...config.popup}>
         <DropdownMenuGroup>
           {kinds.map((kind) => (
             <DropdownMenuCheckboxItem

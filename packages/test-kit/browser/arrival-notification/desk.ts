@@ -1,16 +1,14 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config } from "../../src/config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
 import { decodeArrivalReport } from "./intake.ts"
 
-export const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-43/", import.meta.url)
-)
-
-export async function openDesk(page: Page, origin: string): Promise<void> {
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.goto(`${origin}/probe/index.html?desk=arrival-notification`)
+export async function openDesk(page: Page, origin: string, probeBase: string): Promise<void> {
+  await page.emulateMedia({ colorScheme: config.rendering.colorScheme })
+  await page.goto(`${origin}${probeBase}index.html?desk=arrival-notification`)
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
 }
 
@@ -29,15 +27,16 @@ export function arrivalToast(page: Page, description: string): Locator {
     .filter({ hasText: description })
 }
 
-export async function capture(page: Page, name: string, cssWidth: number): Promise<void> {
+export async function capture(page: Page, directory: string, name: string, cssWidth: number): Promise<void> {
   expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(cssWidth)
-  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(2)
+  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(config.browser.deviceScaleFactor)
   await page.addStyleTag({
     content: "* { transition-duration: 0s !important; animation-duration: 0s !important; }",
   })
   await page.evaluate(async () => {
     await document.fonts.ready
   })
+  const evidenceFolder = fileURLToPath(new URL(`../../../../docs/evidence/${directory}`, import.meta.url))
   await mkdir(evidenceFolder, { recursive: true })
   await page.screenshot({ path: join(evidenceFolder, name) })
 }
@@ -73,7 +72,7 @@ export async function withForegroundWindow(
     await page.goto("http://foreground.invalid/")
     await page.locator("#foreground-marker").focus()
     await page.bringToFront()
-    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
+    expect(await rendered(page, () => page.evaluate(() => document.hasFocus()), matches(true))).toBe(true)
     await run(page)
   } finally {
     await context.close()

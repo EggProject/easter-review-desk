@@ -1,10 +1,11 @@
+import { config as settings } from "../config.ts"
 import { join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { readdir, stat } from "node:fs/promises"
 import { Effect, Predicate, Schema } from "effect"
 
-const bundle = new URL("../../../web/dist/", import.meta.url)
-const document = new URL("../../../../packages/contract/openapi.json", import.meta.url)
+export const bundle = new URL(settings.static.web, import.meta.url)
+export const document = new URL(settings.static.document, import.meta.url)
 
 class ArtifactLoadFailed extends Schema.TaggedError<ArtifactLoadFailed>()("ArtifactLoadFailed", {
   location: Schema.String,
@@ -35,23 +36,24 @@ const withHtmlOrigin = Effect.fnUntraced(function* (location: URL, file: Blob, h
 })
 
 export const loadStatic = Effect.fnUntraced(function* (webFolder: URL = bundle, openapiFile: URL = document, htmlOrigin?: string) {
-  const location = new URL("index.html", webFolder)
+  const location = new URL(settings.static.index, webFolder)
   const file = yield* requiredFile(location, "missing-index")
   const index = htmlOrigin === undefined ? file : yield* withHtmlOrigin(location, file, htmlOrigin)
   const openapi = yield* requiredFile(openapiFile, "missing-openapi")
   const directory = fileURLToPath(webFolder)
+  const indexFile = fileURLToPath(location)
   const assets = yield* Effect.tryPromise({
     try: () => readdir(directory, { recursive: true, withFileTypes: true }),
     catch: (cause) => new ArtifactLoadFailed({ location: directory, reason: "filesystem", cause }),
   })
   const files = new Map([
-    ["/", index], ["/index.html", index], ["/openapi.json", openapi],
+    [settings.static.rootPath, index], [settings.static.indexPath, index], [settings.static.documentPath, openapi],
   ])
   for (const asset of assets) {
     if (!asset.isFile()) continue
     const location = join(asset.parentPath, asset.name)
     const path = `/${relative(directory, location).split(sep).map(encodeURIComponent).join("/")}`
-    if (!files.has(path)) files.set(path, Bun.file(location))
+    if (location !== indexFile && !files.has(path)) files.set(path, Bun.file(location))
   }
   return (method: string, path: string) => {
     const file = files.get(path)

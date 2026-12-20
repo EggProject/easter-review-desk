@@ -1,3 +1,6 @@
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -29,7 +32,7 @@ function viteConfig(root: string, webSrc: string): string {
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
@@ -80,6 +83,7 @@ import type { Review, Shot } from "@/lib/types"
 import type { Marker, MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
 import { ReviewImageScreen } from "@/screens/review-image"
 
+const markerPath = ${JSON.stringify(reviewsRoutes.marker)}
 const DIFFERENCE_REVIEW_ID = "r-difference"
 const MEASURED_MISMATCH_REVIEW_ID = "r-measured-mismatch"
 const UPLOAD_PATH = "fixture.png"
@@ -397,9 +401,9 @@ async function createMeasuredMismatchReview(): Promise<ImageReview> {
   body.set("meta", JSON.stringify(meta))
   body.append("file", new Blob([archive], { type: "application/zip" }), "mismatch.zip")
   const uploaded = readUpload(
-    await requestJson("/api/reviews/", {
+    await requestJson(${JSON.stringify(reviewsRoutes.upload + "/")}, {
       method: "POST",
-      headers: { "X-Review-Desk": "1" },
+      headers: ${JSON.stringify({ [uploadHeader.name]: uploadHeader.value })},
       body,
     })
   )
@@ -414,7 +418,7 @@ async function createMeasuredMismatchReview(): Promise<ImageReview> {
     if (!file || !picture) throw new Error("missing stored file or picture for " + path)
     return {
       id,
-      src: "/api/media/" + encodeURIComponent(file.name),
+      src: ${JSON.stringify(mediaPrefix)} + encodeURIComponent(file.name),
       width: labelledWidth,
       measuredWidth: picture.measuredWidth,
       height: picture.height,
@@ -492,9 +496,9 @@ async function createServerReview(review: ImageReview): Promise<{ reviewId: stri
   body.set("meta", JSON.stringify(meta))
   body.append("file", await makePngPicture(UPLOAD_WIDTH, UPLOAD_HEIGHT, "#0d9488"), UPLOAD_PATH)
   const uploaded = readUpload(
-    await requestJson("/api/reviews/", {
+    await requestJson(${JSON.stringify(reviewsRoutes.upload + "/")}, {
       method: "POST",
-      headers: { "X-Review-Desk": "1" },
+      headers: ${JSON.stringify({ [uploadHeader.name]: uploadHeader.value })},
       body,
     })
   )
@@ -541,7 +545,7 @@ function FixtureReview() {
       void (async () => {
         try {
           await requestJson(
-            "/api/reviews/" + encodeURIComponent(id) + "/markers/" + encodeURIComponent(markerId),
+            markerPath.replace(":reviewId", encodeURIComponent(id)).replace(":markerId", encodeURIComponent(markerId)),
             {
               method: "PATCH",
               headers: { "content-type": "application/json" },
@@ -622,7 +626,7 @@ export function FixtureRoot() {
             params.set("review", created.reviewId)
           }
           if (!active) return
-          const response = await fetch("/api/events", {
+          const response = await fetch(${JSON.stringify(eventsRoutes.stream)}, {
             method: "PUT",
             body: JSON.stringify({ kind: "snapshot", state: { ...snapshot, reviews } }),
           })
@@ -667,10 +671,11 @@ export function FixtureRoot() {
 
 export async function writeFixtureProject(
   tmpRoot: string,
-  webFolder: string
+  webFolder: string,
+  directory: string
 ): Promise<string> {
   const webSrc = join(webFolder, "src")
-  const outDir = join(tmpRoot, "dist")
+  const outDir = join(tmpRoot, directory)
   await mkdir(tmpRoot, { recursive: true })
   await symlink(join(webFolder, "node_modules"), join(tmpRoot, "node_modules"))
   await writeFile(join(tmpRoot, "index.html"), indexHtml(), "utf8")

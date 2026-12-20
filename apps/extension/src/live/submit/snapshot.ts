@@ -1,3 +1,5 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { config } from "../../config/settings.ts"
 import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { Effect, Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
@@ -19,7 +21,7 @@ export async function watchDeskChoices(
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  const endpoint = await deskEndpoint(storage, "/api/events")
+  const endpoint = await deskEndpoint(storage, eventsRoutes.stream)
   if (endpoint === undefined) {
     if (!signal.aborted) callbacks.onError(unavailableDeskAddress)
     return
@@ -32,7 +34,7 @@ export async function watchDeskChoices(
     } catch (error) {
       if (signal.aborted) return
       callbacks.onError(error instanceof Error ? error.message : String(error))
-      await Effect.runPromiseExit(Effect.sleep(500), { signal })
+      await Effect.runPromiseExit(Effect.sleep(config.reconnectMs), { signal })
     }
   }
 }

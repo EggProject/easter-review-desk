@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { expect, test } from "@playwright/test"
 import { Predicate, Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
-import { buildProbe } from "./bundle.ts"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 
 const probeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const input = Schema.decodeUnknownSync(Schema.Struct({
@@ -26,7 +26,7 @@ test.use({ viewport: { width: 1440, height: 900 } })
 test("streams reassignment of a committed cart submission and restores the new targets after reconnect", async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), "submission-browser-"))
   try {
-    const dist = await buildProbe(folder)
+    const dist = await receivePage("submission-storage", folder)
     const service = await startService("apps/server/test/submissions/serve.ts")
     try {
       const { url } = probeLine(service.line)

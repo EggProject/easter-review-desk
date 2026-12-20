@@ -1,3 +1,4 @@
+import { desktop, parity, scale } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { basename } from "node:path"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
@@ -17,7 +18,7 @@ const masks = [mask]
 const demo = "Új tétel érkezése (demó)"
 const notification = "Értesítések engedélyezése"
 const css = (box: { x: number; y: number; width: number; height: number }) => ({
-  x: box.x / 2, y: box.y / 2, width: box.width / 2, height: box.height / 2,
+  x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale,
 })
 const png = (source: string) => basename(source, ".svg") + ".png"
 
@@ -55,10 +56,14 @@ async function act(page: Page, scene: VariantScene): Promise<Drag | undefined> {
   const dialog = page.getByRole("dialog", { name: scene.enlarge })
   await expect(dialog).toBeVisible()
   // The dialog zooms in, so the measured boxes and the drag points wait for the finite animations to end.
-  await page.waitForFunction(() => document.getAnimations().every((animation) =>
-    !Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity) ||
-    (!animation.pending && animation.playState === "finished")
-  ), undefined, { polling: "raf", timeout: 5000 })
+  await page.evaluate(async () => {
+    const finite = () => document.getAnimations().filter(animation =>
+      Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity) &&
+      (animation.pending || animation.playState !== "finished"))
+    for (let active = finite(); active.length; active = finite()) {
+      await Promise.allSettled(active.map(animation => animation.finished))
+    }
+  })
   await settle(page)
   await expect(dialog).toBeVisible()
   if (scene.draw === undefined) return undefined
@@ -69,7 +74,7 @@ async function act(page: Page, scene: VariantScene): Promise<Drag | undefined> {
   if (!from || !to) throw new Error("Missing drag points")
   await page.mouse.move(...from)
   await page.mouse.down()
-  await page.mouse.move(...to, { steps: 5 })
+  await page.mouse.move(...to, { steps: parity.steps.variant })
   await page.mouse.up()
   await dialog.getByRole("textbox").fill(scene.draw.note)
   return { start: from, end: to, box }
@@ -150,7 +155,7 @@ export async function variantScene({ page, browser, deskUrl }: Fixtures, scene: 
   const sources = replacements.map(({ data }) => "data:image/png;base64," + data)
   const ids = [review.sessionId]
   expect(ids).toEqual(Object.keys(viewers.sessions))
-  const view = { viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme } as const
+  const view = { viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme } as const
   const pictures = (target: Page): Locator => target.locator("img")
 
   // The original prototype capture stays untouched.
@@ -159,11 +164,11 @@ export async function variantScene({ page, browser, deskUrl }: Fixtures, scene: 
   expect(await act(page, scene) !== undefined).toBe(scene.draw !== undefined)
   await settle(page)
   expect(page.viewportSize()).toEqual(queue.viewport)
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
   await prove(page, scene, optionLabels)
   expect(await readArtwork(pictures(page))).toEqual(originals)
   const original = pixels(await capture(page, "ordinary-viewers", "reference", scene.filename))
-  expect([original.width, original.height]).toEqual([2880, 1800])
+  expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
   const badges = page.locator(badgeSelector)
   const names = await labels(badges)
   expect(names.map(({ text }) => text)).toEqual(Object.values(viewers.sessions))
@@ -190,7 +195,7 @@ export async function variantScene({ page, browser, deskUrl }: Fixtures, scene: 
   expect(await boxes(images)).toEqual(svgBoxes)
   const expected = await labels(probe.locator(badgeSelector))
   expect(expected.map(({ text }) => text)).toEqual(ids)
-  const shot = () => probe.screenshot({ animations: "disabled" }).then(pixels)
+  const shot = () => probe.screenshot({ animations: parity.screenshot.animations }).then(pixels)
   const checking = await shot()
   const frame = drag ? await draftFrame(probe, drag) : undefined
   if (frame) expect(frame.actual).toEqual(frame.expected)

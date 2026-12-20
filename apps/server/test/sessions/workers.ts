@@ -1,12 +1,12 @@
+import { fileURLToPath } from "node:url"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
-import { bundleStdioFeature } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { Effect } from "effect"
 
-const feature = new URL("../../../mcp/src/session/register.ts", import.meta.url)
-
 export const openWorkers = Effect.gen(function* () {
-  const { entryPath, featurePath } = yield* bundleStdioFeature(feature)
+  const bundle = new URL("../../dist/runtime/worker/", import.meta.url)
+  const entryPath = fileURLToPath(new URL("packages/test-kit/src/stdio/feature-entry.js", bundle))
+  const featurePath = fileURLToPath(new URL("apps/mcp/src/session/register.js", bundle))
   const workers = yield* Effect.forEach(["worker-22", "worker-27"] as const, (id) =>
     Effect.map(tempFolder, (cwd) => ({ id, cwd })))
   return {

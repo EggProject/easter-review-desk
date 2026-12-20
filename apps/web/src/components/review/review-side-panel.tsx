@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import type { ReactNode } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Review } from "@/lib/types"
@@ -12,7 +13,7 @@ export function ReviewSidePanel({
   decisionSlot?: ReactNode
 }) {
   return (
-    <Tabs defaultValue="decision" className="min-w-0 p-4">
+    <Tabs defaultValue={config.reviewTab} className="min-w-0 p-4">
       <TabsList className="max-w-full flex-wrap group-data-horizontal/tabs:h-auto">
         <TabsTrigger value="decision">Döntés</TabsTrigger>
         <TabsTrigger value="comments">

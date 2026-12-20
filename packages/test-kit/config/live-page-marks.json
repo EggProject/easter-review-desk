@@ -1,1 +1,10 @@
-{}
+{
+  "evidenceIssue": 64,
+  "width": 1400,
+  "height": 900,
+  "panelWidth": 360,
+  "scale": 1,
+  "markDigits": 0,
+  "headerDigits": 1,
+  "dragSteps": 8
+}

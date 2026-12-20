@@ -1,23 +1,28 @@
+import { config as web } from "../../../../apps/web/src/config.ts"
+import { rendered, withRelease } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
+import { mediaPrefix, mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidencePath, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import {
   expect,
-  test,
+  test as baseTest,
   type Locator,
   type Page,
   type Route,
 } from "@playwright/test"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService } from "../../src/browser/service.ts"
 import {
   goldenFile,
   isVideoMarksGolden,
   type VideoMarksGolden,
 } from "./golden.ts"
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-49/", import.meta.url)
-)
+const buttonStep = 1 / web.video.framesPerSecond
+const allMarkerRequests = new RegExp(reviewsRoutes.saveMark.replace(":reviewId", ".+"), "u")
+const evidenceFolder = evidencePath(suite.evidence)
 
 interface ServeLine {
   readonly url: string
@@ -41,7 +46,6 @@ interface StoredState {
   readonly markers: ReadonlyArray<StoredMark>
 }
 
-let service: StartedService | undefined
 let baseUrl = ""
 let golden: VideoMarksGolden
 
@@ -120,30 +124,24 @@ function parseState(value: unknown): StoredState {
   return { markers: markers.map(parseMark) }
 }
 
-async function startSuiteService(): Promise<void> {
-  service = await startService(
-    "packages/test-kit/browser/video-marks/serve.ts"
-  )
-  if (!isServeLine(service.line)) {
-    throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
-  }
-  baseUrl = service.line.url
-  const value: unknown = JSON.parse(await readFile(goldenFile, "utf8"))
-  if (!isVideoMarksGolden(value)) {
-    throw new Error("the video marks golden is invalid")
-  }
-  golden = value
-  await mkdir(evidenceFolder, { recursive: true })
-}
-
-// Each test gets its own service, its own store and its own temporary folder, and leaves nothing behind.
-test.beforeEach(async () => {
-  await startSuiteService()
-})
-
-test.afterEach(async () => {
-  await service?.stop()
-  service = undefined
+// Start before the page fixture so Playwright disposes the context before the proxy.
+const test = baseTest.extend<{ videoService: undefined }>({
+  videoService: [async ({}, use) => {
+    const service = await startService("packages/test-kit/browser/video-marks/serve.ts")
+    try {
+      if (!isServeLine(service.line)) {
+        throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
+      }
+      baseUrl = service.line.url
+      const value: unknown = JSON.parse(await readFile(goldenFile, "utf8"))
+      if (!isVideoMarksGolden(value)) throw new Error("the video marks golden is invalid")
+      golden = value
+      await mkdir(evidenceFolder, { recursive: true })
+      await use(undefined)
+    } finally {
+      await service.stop()
+    }
+  }, { auto: true }],
 })
 
 async function openWorkspace(page: Page, query = ""): Promise<void> {
@@ -153,15 +151,13 @@ async function openWorkspace(page: Page, query = ""): Promise<void> {
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
   await page.goto(`${baseUrl}/?review=r-skeleton-video${query}`)
-  await page.waitForSelector('[data-testid="video-workspace"]', {
-    timeout: 20000,
-  })
+  await page.waitForSelector('[data-testid="video-workspace"]')
 }
 
 async function waitForRecording(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return (
       video !== null &&
@@ -169,7 +165,7 @@ async function waitForRecording(page: Page): Promise<void> {
       Number.isFinite(video.duration) &&
       video.duration > 0
     )
-  })
+  }), Boolean)
 }
 
 async function openVideo(page: Page, query = ""): Promise<void> {
@@ -202,16 +198,10 @@ async function videoState(page: Page): Promise<{
 }
 
 async function waitForSeek(page: Page, expectedTime: number): Promise<void> {
-  await expect
-    .poll(async () => (await videoState(page)).currentTime, {
-      message: `waiting for video currentTime near ${String(expectedTime)}`,
-    })
-    .toBeCloseTo(expectedTime, 3)
-  // The seek settles before anything is drawn or captured on the target frame.
-  await page.waitForFunction(() => {
-    const video = document.querySelector("video")
-    return video !== null && !video.seeking
-  })
+  const state = await rendered(page, () => videoState(page), value =>
+    !value.seeking && Math.abs(value.currentTime - expectedTime) < 0.5 * 10 ** -shared.scenarios.seekDigits)
+  expect(state.currentTime, `waiting for video currentTime near ${String(expectedTime)}`).toBeCloseTo(expectedTime, shared.scenarios.seekDigits)
+  expect(state.seeking).toBe(false)
 }
 
 async function storedState(page: Page): Promise<StoredState> {
@@ -254,7 +244,7 @@ async function holdVideoRequests(page: Page): Promise<{
   release: () => Promise<void>
 }> {
   const held: Route[] = []
-  await page.route("**/api/media/**", (route) => {
+  await page.route(`**${mediaPrefix}**`, (route) => {
     if (route.request().headers()["x-fixture-prefetch"] !== undefined) {
       void route.continue()
       return
@@ -267,7 +257,7 @@ async function holdVideoRequests(page: Page): Promise<{
         await route.continue()
       }
       held.length = 0
-      await page.unroute("**/api/media/**")
+      await page.unroute(`**${mediaPrefix}**`)
     },
   }
 }
@@ -277,7 +267,7 @@ async function holdMarkWrites(page: Page): Promise<{
   release: () => Promise<void>
 }> {
   const held: Route[] = []
-  await page.route(/\/api\/reviews\/.+\/markers/, (route) => {
+  await page.route(allMarkerRequests, (route) => {
     if (route.request().method() === "GET") {
       void route.continue()
       return
@@ -290,21 +280,22 @@ async function holdMarkWrites(page: Page): Promise<{
         await route.continue()
       }
       held.length = 0
-      await page.unroute(/\/api\/reviews\/.+\/markers/)
+      await page.unroute(allMarkerRequests)
     },
   }
 }
 
 /** Holds the answer of a mark save after the server stored it, so a refresh can overtake it. */
 async function holdMarkPostResponse(page: Page): Promise<{
-  pending: () => number
+  pending: () => Promise<number>
   release: () => Promise<void>
 }> {
+  const received = Promise.withResolvers<undefined>()
   const held: Array<{
     route: Route
     response: Awaited<ReturnType<Route["fetch"]>>
   }> = []
-  const pattern = /\/api\/reviews\/[^/]+\/markers$/
+  const pattern = new RegExp(reviewsRoutes.saveMark.replace(":reviewId", "[^/]+") + "$", "u")
   await page.route(pattern, async (route) => {
     if (route.request().method() !== "POST") {
       await route.continue()
@@ -312,9 +303,13 @@ async function holdMarkPostResponse(page: Page): Promise<{
     }
     const response = await route.fetch()
     held.push({ route, response })
+    received.resolve(undefined)
   })
   return {
-    pending: () => held.length,
+    pending: async () => {
+      await received.promise
+      return held.length
+    },
     release: async () => {
       const pending = held.splice(0)
       for (const { route, response } of pending) {
@@ -350,7 +345,7 @@ async function holdMedia(
 }
 
 async function waitForMetadata(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return (
       video !== null &&
@@ -358,7 +353,7 @@ async function waitForMetadata(page: Page): Promise<void> {
       Number.isFinite(video.duration) &&
       video.duration > 0
     )
-  })
+  }), Boolean)
 }
 
 interface PresentedFrame {
@@ -384,6 +379,7 @@ async function trackPresentedFrames(page: Page): Promise<{
         if (presented !== undefined) {
           presented.count += 1
           presented.mediaTime = frame.mediaTime
+          window.dispatchEvent(new Event("frame-presented"))
         }
         watch()
       })
@@ -399,22 +395,7 @@ async function trackPresentedFrames(page: Page): Promise<{
     })
   return {
     latest,
-    waitForNext: async (previous) => {
-      await page.waitForFunction(
-        (count) => {
-          const state = window as unknown as {
-            presentedFrame?: { count: number }
-          }
-          return (
-            state.presentedFrame !== undefined &&
-            state.presentedFrame.count > count
-          )
-        },
-        previous.count,
-        { timeout: 5000 }
-      )
-      return latest()
-    },
+    waitForNext: (previous) => rendered(page, latest, value => value.count > previous.count),
   }
 }
 
@@ -431,7 +412,7 @@ declare global {
 
 /** Lets a test delay the compositor's report of a chosen picture past the seeked event. */
 async function installPresentationHold(page: Page): Promise<void> {
-  await page.evaluate(() => {
+  await page.evaluate((tolerance) => {
     const video = document.querySelector("video")
     if (video === null) throw new Error("missing video element")
     const original = video.requestVideoFrameCallback.bind(video)
@@ -441,16 +422,17 @@ async function installPresentationHold(page: Page): Promise<void> {
       original((now, metadata) => {
         if (
           hold.target !== null &&
-          Math.abs(metadata.mediaTime - hold.target) < 0.005
+          Math.abs(metadata.mediaTime - hold.target) < tolerance
         ) {
           hold.held.push(() => {
             callback(now, metadata)
           })
+          window.dispatchEvent(new Event("frame-presented"))
           return
         }
         callback(now, metadata)
       })
-  })
+  }, suite.frameToleranceSeconds)
 }
 
 async function holdPresentationAt(page: Page, mediaTime: number): Promise<void> {
@@ -462,7 +444,7 @@ async function holdPresentationAt(page: Page, mediaTime: number): Promise<void> 
 }
 
 async function waitForHeldPresentation(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.videoPresentationHold?.held.length)
+  await rendered(page, () => page.evaluate(() => window.videoPresentationHold?.held.length), Boolean)
 }
 
 async function releasePresentations(page: Page): Promise<void> {
@@ -587,8 +569,8 @@ async function dragOnVideo(
   }
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
-  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 })
-  await page.mouse.move(to.x, to.y, { steps: 4 })
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: shared.scenarios.interactionSteps })
+  await page.mouse.move(to.x, to.y, { steps: shared.scenarios.interactionSteps })
   await page.mouse.up()
 }
 
@@ -637,7 +619,7 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
   const state = await videoState(page)
   await expect(page.locator("video")).toHaveJSProperty(
     "currentSrc",
-    new URL("/api/media/recording.mp4", baseUrl).href
+    new URL(mediaRoutes.read.replace(":key", "recording.mp4"), baseUrl).href
   )
   expect(state.paused).toBe(true)
   expect(state.seeking).toBe(false)
@@ -667,12 +649,12 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
   // The paused sample frame with the player timeline, against the committed reference.
   const player = page.locator('[data-slot="media-player"]')
   await player.hover()
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const controls = document.querySelector(
       '[data-slot="media-player-controls"]'
     )
     return controls !== null && controls.hasAttribute("data-visible")
-  })
+  }), Boolean)
   await expect(player.locator('[data-slot="media-player-controls"]')).toHaveCSS(
     "opacity",
     "1"
@@ -693,7 +675,7 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
     if (box === null) throw new Error("missing track button box")
     const center = box.x + box.width / 2 - trackBox.x
     // Pixel tolerance: each label sits at its time's place on the timeline.
-    expect(Math.abs(center - (trackBox.width * expected.time) / state.duration)).toBeLessThanOrEqual(2)
+    expect(Math.abs(center - (trackBox.width * expected.time) / state.duration)).toBeLessThanOrEqual(suite.tickTolerancePx)
     lefts.push(center)
 
     const row = markList(page)
@@ -711,14 +693,14 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
   await expect(track).toHaveScreenshot("video-timeline.png")
 })
 
-test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 0 and file length", async ({
+test("jumps to 2.5s and 3s on agent marks and steps by the configured interval clamping at 0 and file length", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page)
   await installPresentationHold(page)
   const presented = await trackPresentedFrames(page)
-  expect(await page.evaluate(() => window.innerWidth)).toBe(1400)
+  expect(await page.evaluate(() => window.innerWidth)).toBe(shared.scenarios.desktopWidth)
 
   const list = markList(page)
   const firstRow = list
@@ -734,9 +716,8 @@ test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 
 
   await firstRow.click()
   await waitForSeek(page, 2.5)
-  await expect
-    .poll(async () => (await presented.latest()).mediaTime, { timeout: 5000 })
-    .toBeCloseTo(2.5, 2)
+  expect((await rendered(page, presented.latest, value =>
+      Math.abs(value.mediaTime - 2.5) < 0.5 * 10 ** -suite.timeDigits)).mediaTime).toBeCloseTo(2.5, suite.timeDigits)
   expect((await videoState(page)).paused).toBe(true)
   await expect(currentTimeLabel(page)).toHaveText("Aktuális idő: 0:02,5")
   await expect(firstRow).toHaveAttribute("aria-current", "true")
@@ -745,16 +726,15 @@ test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 
   await secondRow.click()
   await waitForSeek(page, 3)
   await waitForHeldPresentation(page)
-  expect((await presented.latest()).mediaTime).toBeCloseTo(2.5, 2)
+  expect((await presented.latest()).mediaTime).toBeCloseTo(2.5, suite.timeDigits)
   expect((await videoState(page)).paused).toBe(true)
   await expect(currentTimeLabel(page)).toHaveText("Aktuális idő: 0:03,0")
   await expect(secondRow).toHaveAttribute("aria-current", "true")
 
   const capture = async () => {
-    await expect
-      .poll(async () => (await presented.latest()).mediaTime)
-      .toBeCloseTo(3, 2)
-    expect((await presented.latest()).mediaTime).toBeCloseTo(3, 2)
+    expect((await rendered(page, presented.latest, value =>
+      Math.abs(value.mediaTime - 3) < 0.5 * 10 ** -suite.timeDigits)).mediaTime).toBeCloseTo(3, suite.timeDigits)
+    expect((await presented.latest()).mediaTime).toBeCloseTo(3, suite.timeDigits)
     await page.screenshot({ path: join(evidenceFolder, "video-time.png") })
   }
   // Keep the 3 s report held until the capture has started checking for it.
@@ -770,7 +750,7 @@ test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 
   await expect(currentTimeLabel(page)).toHaveText("Aktuális idő: 0:03,0")
 
   await nextFrameButton(page).click()
-  await waitForSeek(page, 3 + 1 / 30)
+  await waitForSeek(page, 3 + buttonStep)
 
   await prevFrameButton(page).click()
   await waitForSeek(page, 3)
@@ -791,13 +771,13 @@ test("jumps to 2.5s and 3s on agent marks and steps 1/30s per frame clamping at 
   }, duration)
   await waitForSeek(page, duration)
   await nextFrameButton(page).click()
-  expect((await videoState(page)).currentTime).toBeCloseTo(duration, 4)
+  expect((await videoState(page)).currentTime).toBeCloseTo(duration, suite.endDigits)
 })
 
 test("steps one frame back and forward on comma and period in Media Player while paused", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page)
 
   // The player steps on its own clock, which a frame presentation updates. The loading
@@ -812,27 +792,27 @@ test("steps one frame back and forward on comma and period in Media Player while
   await thirdSecond.click()
   await waitForSeek(page, 3)
   before = await frames.waitForNext(before)
-  expect(before.mediaTime).toBeCloseTo(3, 2)
+  expect(before.mediaTime).toBeCloseTo(3, suite.timeDigits)
 
   await playerPlay.focus()
   await expect(playerPlay).toBeFocused()
 
-  await page.keyboard.press(".")
+  await page.keyboard.press(web.clock.next)
   const forward = await frames.waitForNext(before)
-  expect(forward.mediaTime).toBeCloseTo(before.mediaTime + frameDuration, 2)
+  expect(forward.mediaTime).toBeCloseTo(before.mediaTime + frameDuration, suite.timeDigits)
 
   // Back on the settled moment, so the backward step starts from the same clean state.
   const beforeReset = await frames.latest()
   await thirdSecond.click()
   await waitForSeek(page, 3)
   const atThree = await frames.waitForNext(beforeReset)
-  expect(atThree.mediaTime).toBeCloseTo(3, 2)
+  expect(atThree.mediaTime).toBeCloseTo(3, suite.timeDigits)
   await playerPlay.focus()
 
   // The backward step lands on the frame just before the one it stepped from.
-  await page.keyboard.press(",")
+  await page.keyboard.press(web.clock.previous)
   const backward = await frames.waitForNext(atThree)
-  expect(backward.mediaTime).toBeCloseTo(atThree.mediaTime - frameDuration, 2)
+  expect(backward.mediaTime).toBeCloseTo(atThree.mediaTime - frameDuration, suite.timeDigits)
   expect((await videoState(page)).paused).toBe(true)
 })
 
@@ -869,6 +849,7 @@ async function observeSteps(page: Page) {
     }, { ...options, capture: true })
     const record: VideoFrameRequestCallback = (_, frame) => {
       mediaTime = frame.mediaTime
+      window.dispatchEvent(new Event("frame-presented"))
       const { presentedFrames } = frame
       events.push({ type: "frame", ...snapshot(), mediaTime, presentedFrames })
       handle = video.requestVideoFrameCallback(record)
@@ -892,82 +873,100 @@ async function observeSteps(page: Page) {
 }
 
 for (const { key, direction } of [
-  { key: ",", direction: -1 },
-  { key: ".", direction: 1 },
+  { key: web.clock.previous, direction: -1 },
+  { key: web.clock.next, direction: 1 },
 ]) {
   test(`steps through individual and queued ${key} presses on a recording that has never played`, async ({
     page,
   }, testInfo) => {
     await openVideo(page)
     const observer = await observeSteps(page)
-    const nextFrame = async (action: () => Promise<void>) => {
-      const previous = await observer.evaluate((state) => state.begin())
+    const play = page.locator('[data-slot="media-player-play"]')
+    const step = direction / 24 // The recording fixture contains 24 pictures per second.
+    const check = async (count: number, expected: number, action: () => Promise<unknown>, queued = false) => {
+      const previous = await observer.evaluate(state => state.begin())
       await action()
-      await expect.poll(() =>
-        observer.evaluate((state, before) => state.presented(before) !== undefined, previous)
-      ).toBe(true)
-      const time = await observer.evaluate((state, before) => state.presented(before), previous)
-      if (time === undefined) throw new Error("missing presented frame")
-      return time
+      const displayed = await rendered(page,
+        () => observer.evaluate((state, before) => state.presented(before), previous),
+        value => value !== undefined && (!queued || Math.abs(value - expected) < 0.5 * 10 ** -suite.timeDigits)
+      )
+      expect(displayed).toBeCloseTo(expected, suite.timeDigits)
+      const state = await observer.evaluate(({ snapshot, keys }) => ({
+        ...snapshot(), keys: keys.map(event => [event.key, event.defaultPrevented]),
+      }))
+      expect(state).toMatchObject({ paused: true, played: 0, seeking: false })
+      expect(state.keys).toEqual(Array.from({ length: count }, () => [key, true]))
+      return displayed
     }
-    try {
-      const mark = timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" })
-      const mediaTime = await nextFrame(() => mark.click())
-      expect(mediaTime).toBeCloseTo(3, 2)
-      const play = page.locator('[data-slot="media-player-play"]')
-      await play.focus()
-      await expect(play).toBeFocused()
-      let last = mediaTime
-      for (let step = 1; step <= 4; step++) {
-        last = await nextFrame(() => page.keyboard.press(key))
-        expect(await observer.evaluate(({ keys }) => keys.map((event) => event.defaultPrevented)))
-          .toEqual(Array<boolean>(step).fill(true))
-        expect(last).toBeCloseTo(mediaTime + (step * direction) / 24, 2)
-      }
-      // Deliver four presses in one task so no seek can finish between presses.
-      const previous = await observer.evaluate((state) => state.begin())
-      await play.evaluate((button, pressedKey) => {
-        for (let index = 0; index < 4; index++) {
-          button.dispatchEvent(new KeyboardEvent("keydown", {
-            key: pressedKey, bubbles: true, cancelable: true,
-          }))
+    await withRelease(async () => {
+      try {
+        const mark = timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" })
+        const start = await check(0, 3, () => mark.click())
+        if (start === undefined) throw new Error("Missing mark frame")
+        await play.focus()
+        await expect(play).toBeFocused()
+        let last = start
+        for (let count = 1; count <= 4; count++) {
+          const frame = await check(count, start + count * step, () => page.keyboard.press(key))
+          if (frame === undefined) throw new Error("Missing stepped frame")
+          last = frame
         }
-      }, key)
-      await expect.poll(() =>
-        observer.evaluate((state, before) => state.presented(before) ?? -1, previous)
-      ).toBeCloseTo(last + (4 * direction) / 24, 2)
-      expect(await observer.evaluate(({ keys }) => keys.map((event) => event.defaultPrevented)))
-        .toEqual(Array<boolean>(8).fill(true))
-      expect(await observer.evaluate(({ snapshot }) => snapshot())).toMatchObject({
-        paused: true, played: 0, seeking: false,
-      })
-    } catch (error) {
-      const body = await observer.evaluate(({ events }) => JSON.stringify(events, null, 2))
-      console.error(body)
-      await testInfo.attach("frame-events.json", {
-        body,
-        contentType: "application/json",
-      })
-      throw error
-    } finally {
-      await observer.evaluate((state) => { state.stop() })
-      await observer.dispose()
-    }
+        // Dispatch in a single task so no seek can finish between these presses.
+        await check(8, last + 4 * step, () => play.evaluate((button, pressed) => {
+          for (let i = 0; i < 4; i++) {
+            button.dispatchEvent(new KeyboardEvent("keydown", { key: pressed, bubbles: true, cancelable: true }))
+          }
+        }, key), true)
+      } catch (error) {
+        if (!page.isClosed()) {
+          const body = await observer.evaluate(({ events }) => JSON.stringify(events, null, 2))
+          await testInfo.attach("frame-events.json", { body, contentType: "application/json" })
+        }
+        throw error
+      }
+    }, async () => {
+      if (!page.isClosed()) {
+        await withRelease(() => observer.evaluate(state => { state.stop() }), () => observer.dispose())
+      }
+    })
   })
 }
+
+test("shares one video upload and reads state only for the active StrictMode effect", async ({ page }) => {
+  const uploads: string[] = []
+  const reads: string[] = []
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith("/fixture/state/")) reads.push(path)
+    if (request.method() === "POST" && path === reviewsRoutes.upload + "/") {
+      uploads.push(request.url())
+    }
+  })
+  await openVideo(page, "&marks=server")
+  expect(uploads).toHaveLength(1)
+  const id = await page.getByTestId("review-marks").getAttribute("data-review-id")
+  if (!id) throw new Error("Missing uploaded review")
+  const statePath = "/fixture/state/" + encodeURIComponent(id)
+  expect(reads).toEqual([statePath])
+  reads.length = 0
+  await page.reload()
+  await expect(page.getByTestId("review-marks")).toHaveAttribute("data-review-id", id)
+  expect(reads).toEqual([statePath])
+  expect(uploads).toHaveLength(1)
+})
 
 test("pauses on Jelölés ide, focuses note, keeps focus after drag, shows colour and shape controls, and closes on Esc returning focus", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server")
   const writes = trackMarkWrites(page)
 
   await page.locator('[data-slot="media-player-play"]').click()
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return video !== null && !video.paused && video.currentTime > 0
-  })
+  }), Boolean)
 
   await markHereButton(page).click()
   expect((await videoState(page)).paused).toBe(true)
@@ -1004,10 +1003,38 @@ test("pauses on Jelölés ide, focuses note, keeps focus after drag, shows colou
   expect(writes).toEqual([])
 })
 
+test("opens a focused note when playback pauses during play event delivery", async ({ page }) => {
+  await openVideo(page, "&marks=server")
+  await page.locator("video").evaluate((video: HTMLVideoElement) => {
+    document.addEventListener("play", () => {
+      video.pause()
+      video.dataset.pausedDuringPlay = String(video.paused)
+    }, { capture: true, once: true })
+  })
+  await page.locator('[data-slot="media-player-play"]').click()
+  await expect(page.locator("video")).toHaveAttribute("data-paused-during-play", "true")
+  await markHereButton(page).click()
+  await expect(noteField(page)).toBeFocused()
+  expect((await videoState(page)).paused).toBe(true)
+})
+
+test("opens a focused note on a picture paused before marking", async ({ page }) => {
+  await openVideo(page, "&marks=server")
+  await page.locator('[data-slot="media-player-play"]').click()
+  await rendered(page, () => videoState(page), state => !state.paused && state.currentTime > 0)
+  await page.locator("video").evaluate((video: HTMLVideoElement) => {
+    video.pause()
+  })
+  expect((await videoState(page)).paused).toBe(true)
+  await markHereButton(page).click()
+  await expect(noteField(page)).toBeFocused()
+  expect((await videoState(page)).paused).toBe(true)
+})
+
 test("keeps the draft's own time when stepping or selecting a marker while the draft is open", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server")
 
   await timeline(page)
@@ -1019,8 +1046,11 @@ test("keeps the draft's own time when stepping or selecting a marker while the d
   await expect(note).toBeFocused()
 
   await nextFrameButton(page).click()
-  await waitForSeek(page, 3 + 1 / 30)
-  await expect(currentTimeLabel(page)).toHaveText("Aktuális idő: 0:03,0")
+  await waitForSeek(page, 3 + buttonStep)
+  const tenths = Math.floor((3 + buttonStep) * 10)
+  await expect(currentTimeLabel(page)).toHaveText(
+    `Aktuális idő: 0:0${String(Math.floor(tenths / 10))},${String(tenths % 10)}`
+  )
 
   await timeline(page)
     .getByRole("button", { name: "1. jelölés, 0:02,5" })
@@ -1031,7 +1061,7 @@ test("keeps the draft's own time when stepping or selecting a marker while the d
 
   const noteText = "A piszkozat azon a pillanaton marad, amelyiknél nyílt."
   await note.fill(noteText)
-  await saveButton(page).click()
+  await commitMark(page, saveButton(page))
   await expect(note).toHaveCount(0)
 
   const state = await storedState(page)
@@ -1043,7 +1073,7 @@ test("keeps the draft's own time when stepping or selecting a marker while the d
 test("a save that outlives its draft leaves the reopened draft open and stores exactly one mark", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   const writes = await holdMarkWrites(page)
   await openVideo(page, "&marks=server")
 
@@ -1086,7 +1116,7 @@ test("a save that outlives its draft leaves the reopened draft open and stores e
 test("keeps one row and one frame when a refresh brings the saved mark before its save answer arrives", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   const pending = await holdMarkPostResponse(page)
   await openVideo(page, "&marks=server")
 
@@ -1102,7 +1132,7 @@ test("keeps one row and one frame when a refresh brings the saved mark before it
   const noteText = "A mentés válasza előtt frissített jelölés."
   await note.fill(noteText)
   await saveButton(page).click()
-  await expect.poll(() => pending.pending()).toBe(1)
+  expect(await pending.pending()).toBe(1)
 
   const draft = page.locator("[data-mark-draft]")
   await expect(draft).toBeVisible()
@@ -1159,7 +1189,7 @@ test("keeps one row and one frame when a refresh brings the saved mark before it
 test("keeps a deleted mark gone when its late save answer arrives", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   const pending = await holdMarkPostResponse(page)
   await openVideo(page, "&marks=server")
 
@@ -1175,7 +1205,7 @@ test("keeps a deleted mark gone when its late save answer arrives", async ({
   const noteText = "A válasz előtt törölt jelölés."
   await note.fill(noteText)
   await saveButton(page).click()
-  await expect.poll(() => pending.pending()).toBe(1)
+  expect(await pending.pending()).toBe(1)
 
   const savedRow = markList(page)
     .getByRole("listitem")
@@ -1211,7 +1241,7 @@ test("keeps a deleted mark gone when its late save answer arrives", async ({
 test("retains a saved video mark through a pre-save refresh until a refresh carries it", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server")
   await timeline(page).getByRole("button", { name: "2. jelölés, 0:03,0" }).click()
   await waitForSeek(page, 3)
@@ -1236,7 +1266,7 @@ test("retains a saved video mark through a pre-save refresh until a refresh carr
   try {
     await refreshFixture(page)
     await read.promise
-    await saveButton(page).click()
+    await commitMark(page, saveButton(page))
     await expect(noteField(page)).toHaveCount(0)
     await expect(row).toHaveCount(1)
     await expect(frames).toHaveCount(1)
@@ -1254,7 +1284,7 @@ test("retains a saved video mark through a pre-save refresh until a refresh carr
   const saved = (await storedState(page)).markers.find((marker) => marker.note === note)
   if (saved === undefined) throw new Error("missing the saved mark")
   const deletion = await page.request.delete(
-    `${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers/${encodeURIComponent(saved.id)}`,
+    baseUrl + reviewsRoutes.marker.replace(":reviewId", encodeURIComponent(reviewId)).replace(":markerId", encodeURIComponent(saved.id)),
     { headers: { "content-type": "application/json" } }
   )
   expect(deletion.ok()).toBe(true)
@@ -1267,7 +1297,7 @@ test("retains a saved video mark through a pre-save refresh until a refresh carr
 test("shows the refused save in a red toast with the server message, keeps the frame and note, and saves on the next press", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server")
 
   await timeline(page)
@@ -1306,7 +1336,7 @@ test("shows the refused save in a red toast with the server message, keeps the f
   await expect(saveButton(page)).toBeEnabled()
   expect(await storedState(page)).toEqual(before)
 
-  await saveButton(page).click()
+  await commitMark(page, saveButton(page))
   await expect(note).toHaveCount(0)
   await expect(draft).toHaveCount(0)
   await expect(
@@ -1321,16 +1351,16 @@ test("shows the refused save in a red toast with the server message, keeps the f
   expect(saved.time).toBe(3)
   expect(saved.color).toBe("blue")
   expect(saved.shape).toBe("rect")
-  expect(saved.x).toBeCloseTo(0.2, 2)
-  expect(saved.y).toBeCloseTo(0.3, 2)
-  expect(saved.w).toBeCloseTo(0.35, 2)
-  expect(saved.h).toBeCloseTo(0.4, 2)
+  expect(saved.x).toBeCloseTo(0.2, shared.scenarios.coordinateDigits)
+  expect(saved.y).toBeCloseTo(0.3, shared.scenarios.coordinateDigits)
+  expect(saved.w).toBeCloseTo(0.35, shared.scenarios.coordinateDigits)
+  expect(saved.h).toBeCloseTo(0.4, shared.scenarios.coordinateDigits)
 })
 
 test("draws no frame and highlights no row until the browser knows the recording's length", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   const media = await holdVideoRequests(page)
   await openWorkspace(page, "&marks=server&zero=1")
 
@@ -1357,14 +1387,14 @@ test("draws no frame and highlights no row until the browser knows the recording
 test("keeps the shown picture's time during a pending seek and opens the editor on the target picture after release", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
-  const media = await holdMedia(page, 65536)
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
+  const media = await holdMedia(page, suite.prefixBytes)
   await openWorkspace(page, "&marks=server&zero=1")
   await waitForMetadata(page)
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return video !== null && video.readyState >= 2
-  })
+  }), Boolean)
   await expect(visibleFrames(page)).toHaveCount(1)
   const frames = await trackPresentedFrames(page)
   const beforeSeek = await frames.latest()
@@ -1373,10 +1403,10 @@ test("keeps the shown picture's time during a pending seek and opens the editor 
   await timeline(page)
     .getByRole("button", { name: "2. jelölés, 0:03,0" })
     .click()
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return video !== null && video.seeking
-  })
+  }), Boolean)
   // A playback update queued before the seek publishes the target time while the old picture is still shown.
   await page.evaluate(() => {
     const video = document.querySelector("video")
@@ -1402,42 +1432,41 @@ test("keeps the shown picture's time during a pending seek and opens the editor 
 
   const state = await videoState(page)
   expect(state.readyState).toBeGreaterThanOrEqual(2)
-  expect(state.currentTime).toBeCloseTo(3, 2)
+  expect(state.currentTime).toBeCloseTo(3, suite.timeDigits)
   expect(state.paused).toBe(true)
   // The editor opened only once the target picture was presented.
   const opened = await noteOpening(page)
   expect(opened.count).toBeGreaterThan(beforeSeek.count)
-  expect(opened.mediaTime).toBeCloseTo(3, 2)
+  expect(opened.mediaTime).toBeCloseTo(3, suite.timeDigits)
 })
 
 test("does not open the editor on a moving picture when playback resumes during a held seek", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
-  const media = await holdMedia(page, 65536)
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
+  const media = await holdMedia(page, suite.prefixBytes)
   await openWorkspace(page, "&marks=server&zero=1")
   await waitForMetadata(page)
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return video !== null && video.readyState >= 2
-  })
+  }), Boolean)
 
   await timeline(page)
     .getByRole("button", { name: "2. jelölés, 0:03,0" })
     .click()
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return video !== null && video.seeking
-  })
+  }), Boolean)
   await markHereButton(page).click()
   await expect(noteField(page)).toHaveCount(0)
   await page.locator('[data-slot="media-player-play"]').click()
-  await expect.poll(async () => (await videoState(page)).paused).toBe(false)
+  expect((await rendered(page, () => videoState(page), state => !state.paused)).paused).toBe(false)
 
   await media.release()
-  await expect
-    .poll(async () => (await videoState(page)).currentTime, { timeout: 5000 })
-    .toBeGreaterThan(3.05)
+  expect((await rendered(page, () => videoState(page), state => state.currentTime > suite.resumedSeconds)).currentTime)
+    .toBeGreaterThan(suite.resumedSeconds)
   await expect(noteField(page)).toHaveCount(0)
   expect((await videoState(page)).paused).toBe(false)
 })
@@ -1445,7 +1474,7 @@ test("does not open the editor on a moving picture when playback resumes during 
 test("does not open the editor on the adjacent cached frame shown before the target picture arrives after seeked", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server")
   const frames = await trackPresentedFrames(page)
   await installPresentationHold(page)
@@ -1457,23 +1486,23 @@ test("does not open the editor on the adjacent cached frame shown before the tar
   await thirdSecond.click()
   await waitForSeek(page, 3)
   const atThree = await frames.waitForNext(before)
-  expect(atThree.mediaTime).toBeCloseTo(3, 2)
+  expect(atThree.mediaTime).toBeCloseTo(3, suite.timeDigits)
   await page.locator('[data-slot="media-player-play"]').click()
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate((threshold) => {
     const video = document.querySelector("video")
-    return video !== null && !video.paused && video.currentTime > 3.3
-  })
+    return video !== null && !video.paused && video.currentTime > threshold
+  }, suite.pauseSeconds), Boolean)
   await page.evaluate(() => {
     const video = document.querySelector("video")
     if (!video) throw new Error("missing video element")
     video.pause()
   })
-  await page.waitForFunction(() => {
+  await rendered(page, () => page.evaluate(() => {
     const video = document.querySelector("video")
     return video !== null && video.paused
-  })
+  }), Boolean)
   const played = await frames.latest()
-  expect(played.mediaTime).toBeGreaterThan(3.2)
+  expect(played.mediaTime).toBeGreaterThan(suite.playedSeconds)
 
   // Stand on the frame just before 3 s, whose cached picture the old tolerance accepted for a seek to 3 s.
   const adjacentTime = 71 / 24
@@ -1485,7 +1514,7 @@ test("does not open the editor on the adjacent cached frame shown before the tar
   }, adjacentTime)
   await waitForSeek(page, adjacentTime)
   const adjacent = await frames.waitForNext(before)
-  expect(adjacent.mediaTime).toBeCloseTo(adjacentTime, 2)
+  expect(adjacent.mediaTime).toBeCloseTo(adjacentTime, suite.timeDigits)
 
   // Hold the target picture's report past seeked, then ask for a mark on the settled target time.
   await holdPresentationAt(page, 3)
@@ -1511,235 +1540,174 @@ test("does not open the editor on the adjacent cached frame shown before the tar
   await expect(note).toBeVisible()
   await expect(note).toBeFocused()
   const opened = await noteOpening(page)
-  expect(opened.mediaTime).toBeCloseTo(3, 2)
+  expect(opened.mediaTime).toBeCloseTo(3, suite.timeDigits)
 })
 
-test("saves red rectangle at 3s, hides frame two frames later, edits to green ellipse leaving one row and one frame, and saves circle and frameless marks through the same path", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+async function commitMark(page: Page, action: Locator, change?: {
+  method: "PATCH" | "DELETE"
+  marker: StoredMark
+}) {
+  const review = await page.getByTestId("review-marks").getAttribute("data-review-id")
+  if (!review) throw new Error("Missing review for mark write")
+  const path = change
+    ? reviewsRoutes.marker.replace(":markerId", encodeURIComponent(change.marker.id))
+    : reviewsRoutes.saveMark
+  const url = baseUrl + path.replace(":reviewId", encodeURIComponent(review))
+  const [response] = await Promise.all([
+    page.waitForResponse((result) =>
+      result.url() === url && result.request().method() === (change?.method ?? "POST")),
+    action.click(),
+  ])
+  expect(response.status()).toBe(200)
+  expect(await response.finished()).toBeNull()
+}
+
+test("saves red rectangle at 3s, hides frame two frames later, edits to green ellipse leaving one row and one frame, and saves circle and frameless marks through the same path", async ({ page }) => {
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server")
-  // The loading recording has 24 frames per second.
-  expect(await page.evaluate(() => window.innerWidth)).toBe(1400)
-  const frameDuration = 1 / 24
-  const presented = await trackPresentedFrames(page)
-  const beforeThree = await presented.latest()
-
-  await timeline(page)
-    .getByRole("button", { name: "2. jelölés, 0:03,0" })
-    .click()
-  await waitForSeek(page, 3)
-  const atThree = await presented.waitForNext(beforeThree)
-  expect(atThree.mediaTime).toBeCloseTo(3, 2)
-
-  await markHereButton(page).click()
+  expect(await page.evaluate(() => window.innerWidth)).toBe(shared.scenarios.desktopWidth)
+  const initial = await storedState(page)
+  const pictures = await trackPresentedFrames(page)
+  const frames = visibleFrames(page)
+  const stage = page.locator("[data-video-stage]")
   const note = noteField(page)
-  await expect(note).toBeFocused()
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  const row = (text: string) => markList(page).getByRole("listitem").filter({ hasText: text })
+  const three = "2. jelölés, 0:03,0"
+  async function save(text: string) {
+    await note.fill(text)
+    await commitMark(page, saveButton(page))
+    await expect(note).toHaveCount(0)
+    const matches = (await storedState(page)).markers.filter((mark) => mark.note === text)
+    const [saved] = matches
+    if (!saved) throw new Error("Missing saved mark " + text)
+    expect(matches).toEqual([saved])
+    expect(saved.author).toBe("user")
+    expect(saved.note).toBe(text)
+    return saved
+  }
+  async function frame(style: string) {
+    await expect(frames).toHaveCount(1)
+    await expect(frames.first()).toBeVisible()
+    await expect(frames.first()).toContainClass(style)
+  }
+  async function capture(name: string) {
+    await stage.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(evidenceFolder, name) })
+  }
+  async function edit(mark: StoredMark) {
+    await row(mark.note).getByRole("button", { name: `${String(mark.n)}. jelölés szerkesztése` }).click()
+    const editor = page.getByRole("textbox", { name: `A ${String(mark.n)}. jelölés szövege` })
+    await expect(editor).toBeFocused()
+    return editor
+  }
 
-  await page.getByRole("button", { name: "Piros", exact: true }).click()
-  await page.getByRole("button", { name: "Téglalap", exact: true }).click()
+  const before = await pictures.latest()
+  await timeline(page).getByRole("button", { name: three }).click()
+  await waitForSeek(page, 3)
+  const target = await pictures.waitForNext(before)
+  expect(target.mediaTime).toBeCloseTo(3, suite.timeDigits)
+  await markHereButton(page).click()
+  await expect(note).toBeFocused()
+  await button("Piros").click()
+  await button("Téglalap").click()
   await expectActiveOnly(page, "A jelölés színe", "Piros")
   await expectActiveOnly(page, "A jelölés alakja", "Téglalap")
-
   await dragOnVideo(page, 0.2, 0.3, 0.55, 0.7)
   await expect(note).toBeFocused()
-  const framedNote = "Piros téglalap a harmadik másodpercnél."
-  await note.fill(framedNote)
-  await saveButton(page).click()
-  await expect(note).toHaveCount(0)
-
-  const frames = visibleFrames(page)
-  await expect(frames).toHaveCount(1)
-  await expect(frames.first()).toBeVisible()
-  await expect(frames.first()).toContainClass("outline-mark-red")
+  const red = await save("Piros téglalap a harmadik másodpercnél.")
+  expect(red).toMatchObject({ time: 3, color: "red", shape: "rect" })
+  expect(red.x).toBeCloseTo(0.2)
+  expect(red.y).toBeCloseTo(0.3)
+  expect(red.w).toBeCloseTo(0.35)
+  expect(red.h).toBeCloseTo(0.4)
+  await frame("outline-mark-red")
   await expect(frames.first()).not.toContainClass("rounded-[50%]")
+  await capture("video-framed.png")
 
-  const stateAfterFramed = await storedState(page)
-  const savedFramed = stateAfterFramed.markers.find(
-    (mark) => mark.author === "user"
-  )
-  if (savedFramed === undefined) throw new Error("missing saved framed mark")
-  expect(savedFramed.color).toBe("red")
-  expect(savedFramed.shape).toBe("rect")
-  expect(savedFramed.time).toBe(3)
-  expect(savedFramed.x).toBeCloseTo(0.2, 2)
-  expect(savedFramed.y).toBeCloseTo(0.3, 2)
-  expect(savedFramed.w).toBeCloseTo(0.35, 2)
-  expect(savedFramed.h).toBeCloseTo(0.4, 2)
-  expect(savedFramed.note).toBe(framedNote)
-
-  await page.locator("[data-video-stage]").scrollIntoViewIfNeeded()
-  await page.screenshot({ path: join(evidenceFolder, "video-framed.png") })
-
-  const beforeLater = await presented.latest()
-  const laterTime = atThree.mediaTime + 2.5 * frameDuration
-  await page.evaluate((time) => {
-    const video = document.querySelector("video")
-    if (!video) throw new Error("missing video element")
-    video.currentTime = time
-  }, laterTime)
-  await waitForSeek(page, laterTime)
-  const later = await presented.waitForNext(beforeLater)
-  expect(later.mediaTime).toBeCloseTo(atThree.mediaTime + 2 * frameDuration, 2)
-
-  await expect(visibleFrames(page)).toHaveCount(0)
-  const framedRow = markList(page)
-    .getByRole("listitem")
-    .filter({ hasText: framedNote })
-  await expect(framedRow).toHaveCount(1)
-  await expect(framedRow).toContainText("Te")
-  await expect(framedRow).toContainText("0:03,0")
-  await expect(framedRow).toContainText("kerettel")
-
-  await page.locator("[data-video-stage]").scrollIntoViewIfNeeded()
-  await page.screenshot({ path: join(evidenceFolder, "video-later.png") })
-
-  for (const agentNote of [
+  const previous = await pictures.latest()
+  const later = target.mediaTime + 2.5 / 24
+  await page.locator("video").evaluate((video: HTMLVideoElement, time) => { video.currentTime = time }, later)
+  await waitForSeek(page, later)
+  expect((await pictures.waitForNext(previous)).mediaTime).toBeCloseTo(target.mediaTime + 2 / 24, suite.timeDigits)
+  await expect(frames).toHaveCount(0)
+  const rectangle = row(red.note)
+  await expect(rectangle).toHaveCount(1)
+  await expect(rectangle).toContainText("Te")
+  await expect(rectangle).toContainText("0:03,0")
+  await expect(rectangle).toContainText("kerettel")
+  await capture("video-later.png")
+  for (const text of [
     "A három szürke kocka nem követi a kártyák alakját.",
     "Itt ugrik a tartalom: a kártya magasabb lesz, mint a helyőrző.",
   ]) {
-    const agentRow = markList(page)
-      .getByRole("listitem")
-      .filter({ hasText: agentNote })
-    await expect(
-      agentRow.getByRole("button", { name: /szerkesztése|törlése/ })
-    ).toHaveCount(0)
+    await expect(row(text)).toHaveCount(1)
+    await expect(row(text).getByRole("button", { name: /szerkesztése|törlése/ })).toHaveCount(0)
   }
 
-  await framedRow
-    .getByRole("button", { name: `${String(savedFramed.n)}. jelölés szerkesztése` })
-    .click()
-  const editor = page.getByRole("textbox", {
-    name: `A ${String(savedFramed.n)}. jelölés szövege`,
-  })
-  await expect(editor).toBeFocused()
+  const editor = await edit(red)
   await expectActiveOnly(page, "A jelölés színe", "Piros")
   await expectActiveOnly(page, "A jelölés alakja", "Téglalap")
-
-  await page.getByRole("button", { name: "Zöld", exact: true }).click()
-  await page.getByRole("button", { name: "Kör", exact: true }).click()
-  await saveButton(page).click()
+  await button("Zöld").click()
+  await button("Kör").click()
+  await commitMark(page, saveButton(page), { method: "PATCH", marker: red })
   await expect(editor).toHaveCount(0)
-
-  const stateAfterEdit = await storedState(page)
-  const editedFramed = stateAfterEdit.markers.find(
-    (mark) => mark.id === savedFramed.id
-  )
-  if (editedFramed === undefined) throw new Error("missing edited framed mark")
-  expect(editedFramed.color).toBe("green")
-  expect(editedFramed.shape).toBe("ellipse")
-  expect(editedFramed.time).toBe(savedFramed.time)
-  expect(editedFramed.note).toBe(framedNote)
-  expect(editedFramed.x).toBe(savedFramed.x)
-  expect(editedFramed.y).toBe(savedFramed.y)
-  expect(editedFramed.w).toBe(savedFramed.w)
-  expect(editedFramed.h).toBe(savedFramed.h)
-
-  await timeline(page)
-    .getByRole("button", { name: "2. jelölés, 0:03,0" })
-    .click()
+  const green = { ...red, color: "green", shape: "ellipse" }
+  expect((await storedState(page)).markers.filter((mark) => mark.id === red.id)).toEqual([green])
+  await timeline(page).getByRole("button", { name: three }).click()
   await waitForSeek(page, 3)
-  // One collection: the edit left exactly one row and one frame behind.
-  await expect(framedRow).toHaveCount(1)
-  await expect(visibleFrames(page)).toHaveCount(1)
-  await expect(visibleFrames(page).first()).toBeVisible()
-  await expect(visibleFrames(page).first()).toContainClass("outline-mark-green rounded-[50%]")
+  await expect(rectangle).toHaveCount(1)
+  await frame("outline-mark-green rounded-[50%]")
 
-  await timeline(page)
-    .getByRole("button", { name: "1. jelölés, 0:02,5" })
-    .click()
+  await timeline(page).getByRole("button", { name: "1. jelölés, 0:02,5" }).click()
   await waitForSeek(page, 2.5)
   await markHereButton(page).click()
-  const framelessNote = "Keret nélküli időpont-jelölés 2,5 másodpercnél."
-  await noteField(page).fill(framelessNote)
-  await saveButton(page).click()
-  await expect(noteField(page)).toHaveCount(0)
-  // A mark of a moment draws no frame, not even at its own timestamp.
-  await expect(visibleFrames(page)).toHaveCount(0)
-
-  const stateAfterFrameless = await storedState(page)
-  const savedFrameless = stateAfterFrameless.markers.find(
-    (mark) => mark.note === framelessNote
-  )
-  if (savedFrameless === undefined) {
-    throw new Error("missing saved frameless mark")
-  }
-  expect(savedFrameless.time).toBe(2.5)
-  expect(savedFrameless.note).toBe(framelessNote)
-  expect(savedFrameless.color).toBeUndefined()
-  expect(savedFrameless.shape).toBeUndefined()
-  expect(savedFrameless.x).toBe(0)
-  expect(savedFrameless.y).toBe(0)
-  expect(savedFrameless.w).toBe(0)
-  expect(savedFrameless.h).toBe(0)
-
-  const framelessRow = markList(page)
-    .getByRole("listitem")
-    .filter({ hasText: framelessNote })
-  await expect(framelessRow).toHaveCount(1)
-  await expect(framelessRow).toContainText("Te")
-  await expect(framelessRow).toContainText("0:02,5")
-  await expect(framelessRow).not.toContainText("kerettel")
-
-  await framelessRow
-    .getByRole("button", {
-      name: `${String(savedFrameless.n)}. jelölés szerkesztése`,
-    })
-    .click()
-  await expect(
-    page.getByRole("textbox", {
-      name: `A ${String(savedFrameless.n)}. jelölés szövege`,
-    })
-  ).toBeFocused()
+  const moment = await save("Keret nélküli időpont-jelölés 2,5 másodpercnél.")
+  expect(moment).toMatchObject({ time: 2.5, x: 0, y: 0, w: 0, h: 0 })
+  expect(moment.color).toBeUndefined()
+  expect(moment.shape).toBeUndefined()
+  await expect(frames).toHaveCount(0)
+  const unframed = row(moment.note)
+  await expect(unframed).toHaveCount(1)
+  await expect(unframed).toContainText("Te")
+  await expect(unframed).toContainText("0:02,5")
+  await expect(unframed).not.toContainText("kerettel")
+  await edit(moment)
   await expect(page.locator('[aria-label="A jelölés színe"]')).toHaveCount(0)
   await expect(page.locator('[aria-label="A jelölés alakja"]')).toHaveCount(0)
   await cancelButton(page).click()
 
+  const stepped = 2.5 + buttonStep
   await nextFrameButton(page).click()
-  await waitForSeek(page, 2.5 + 1 / 30)
+  await waitForSeek(page, stepped)
   await markHereButton(page).click()
-  await page.getByRole("button", { name: "Kör", exact: true }).click()
+  await button("Kör").click()
   await expectActiveOnly(page, "A jelölés alakja", "Kör")
   await dragOnVideo(page, 0.25, 0.35, 0.6, 0.75)
-  const circleNote = "Kék kör az egy kockával lépett pillanatnál."
-  await noteField(page).fill(circleNote)
-  await saveButton(page).click()
-  await expect(noteField(page)).toHaveCount(0)
+  const circle = await save("Kék kör az egy kockával lépett pillanatnál.")
+  await frame("outline-mark-blue rounded-[50%]")
+  expect(circle).toMatchObject({ color: "blue", shape: "ellipse" })
+  expect(circle.time).toBeCloseTo(stepped, suite.savedTimeDigits)
+  expect(circle.x).toBeCloseTo(0.25)
+  expect(circle.y).toBeCloseTo(0.35)
+  expect(circle.w).toBeCloseTo(0.35)
+  expect(circle.h).toBeCloseTo(0.4)
 
-  await expect(visibleFrames(page)).toHaveCount(1)
-  await expect(visibleFrames(page).first()).toBeVisible()
-  await expect(visibleFrames(page).first()).toContainClass("outline-mark-blue rounded-[50%]")
-
-  const stateAfterCircle = await storedState(page)
-  const savedCircle = stateAfterCircle.markers.find(
-    (mark) => mark.note === circleNote
-  )
-  if (savedCircle === undefined) throw new Error("missing saved circle mark")
-  expect(savedCircle.shape).toBe("ellipse")
-  expect(savedCircle.color).toBe("blue")
-  expect(savedCircle.time).toBeCloseTo(2.5 + 1 / 30, 5)
-  expect(savedCircle.x).toBeCloseTo(0.25, 2)
-  expect(savedCircle.y).toBeCloseTo(0.35, 2)
-  expect(savedCircle.w).toBeCloseTo(0.35, 2)
-  expect(savedCircle.h).toBeCloseTo(0.4, 2)
-
-  await framelessRow
-    .getByRole("button", {
-      name: `${String(savedFrameless.n)}. jelölés törlése`,
-    })
-    .click()
-  await expect(framelessRow).toHaveCount(0)
-  const stateAfterDelete = await storedState(page)
-  expect(
-    stateAfterDelete.markers.filter((mark) => mark.note === framelessNote)
-  ).toHaveLength(0)
-  expect(stateAfterDelete.markers).toHaveLength(4)
+  await commitMark(page, unframed.getByRole("button", {
+    name: `${String(moment.n)}. jelölés törlése`,
+  }), { method: "DELETE", marker: moment })
+  await expect(unframed).toHaveCount(0)
+  const remaining = (await storedState(page)).markers
+  expect(remaining.some((mark) => mark.note === moment.note)).toBe(false)
+  const expected = [...initial.markers, green, circle]
+  expect(remaining).toHaveLength(expected.length)
+  expect(remaining).toEqual(expect.arrayContaining(expected))
 })
 
 test("closed item keeps its marks, seeks on them and refuses new ones", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await openVideo(page, "&marks=server&closed=1")
 
   await expect(markHereButton(page)).toBeDisabled()

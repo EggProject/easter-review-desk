@@ -1,3 +1,4 @@
+import { parity, pngSize } from "../../../browser/prototype-parity/config.ts"
 import type { Review } from "@easter-review-desk-mcp/contract/domain/review"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { file, sha256, type UploadFile } from "../../../browser/app-routes/api.ts"
@@ -9,7 +10,7 @@ export const firstDecision = { option: "Elfogadom az újat", note: "Az első kö
 export const secondQuestion = "Elfogadod a második kör kosár oldalát?"
 export const secondUploadAt = "2026-12-11T20:35:00.000Z"
 // Advisor run117: the 70vh panes need this height for both stacked states to share one viewport picture.
-export const stackedScene = { viewport: { width: 1440, height: 1560 }, png: { width: 2880, height: 3120 } } as const
+export const stackedScene = { viewport: parity.stacked, png: pngSize(parity.stacked) } as const
 
 export interface Round {
   readonly meta: UploadMeta

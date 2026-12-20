@@ -2,6 +2,7 @@ import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { Schema } from "effect"
 import { describeFailure, InstallError } from "../cli/install-error.ts"
+import { installation } from "../settings.ts"
 
 const execute = promisify(execFile)
 
@@ -81,7 +82,7 @@ export function createCuaDriver(binary: string): CuaDriver {
   async function call(tool: string, args: object): Promise<unknown> {
     let stdout: string
     try {
-      stdout = (await execute(binary, ["call", tool, JSON.stringify(args)], { maxBuffer: 64 * 1024 * 1024 })).stdout
+      stdout = (await execute(binary, ["call", tool, JSON.stringify(args)], { maxBuffer: installation.driver.maxBufferBytes })).stdout
     } catch (cause) {
       const output = cause instanceof Error && "stdout" in cause && typeof cause.stdout === "string" ? cause.stdout.trim() : ""
       throw new InstallError(`cua-driver ${tool} failed: ${output === "" ? describeFailure(cause) : output}`, { cause })
@@ -94,17 +95,17 @@ export function createCuaDriver(binary: string): CuaDriver {
     async windows(pid) {
       const { windows } = decodeWindows(await call("list_windows", { pid }))
       // A closed panel or bubble stays in the list for a while with is_on_screen false.
-      return windows.filter((window) => window.layer === 0 && window.is_on_screen).map((window) => ({ id: window.window_id, title: window.title }))
+      return windows.filter((window) => window.layer === installation.driver.layer && window.is_on_screen).map((window) => ({ id: window.window_id, title: window.title }))
     },
     async elements(pid, windowId, query) {
       const { elements } = decodeElements(
         await call("get_window_state", {
           pid,
           window_id: windowId,
-          include_screenshot: false,
+          include_screenshot: installation.driver.includeScreenshot,
           tree_format: "elements",
           query,
-          max_elements: 50,
+          max_elements: installation.driver.maxElements,
         }),
       )
       return elements.map(({ role, label, value }) => ({ role, label, value: value === undefined ? undefined : String(value) }))
@@ -119,7 +120,7 @@ export function createCuaDriver(binary: string): CuaDriver {
           pid,
           window_id: windowId,
           include_accessibility_tree: false,
-          max_image_dimension: 0,
+          max_image_dimension: installation.driver.maxImageDimension,
           screenshot_out_file: file,
         }),
       )

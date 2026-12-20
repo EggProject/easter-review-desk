@@ -1,3 +1,4 @@
+import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
 import { SubmissionsGroup } from "@easter-review-desk-mcp/contract/http/submissions/group"
@@ -29,7 +30,7 @@ export const openSubmissionHttp = Effect.fnUntraced(function* (folder: string) {
     ))),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(application.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)

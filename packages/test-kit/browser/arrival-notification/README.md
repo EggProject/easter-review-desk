@@ -8,7 +8,9 @@ case, and that the open screen, the selection and the foreground window stay.
 bun run browser arrival-notification
 ```
 
-The suite runs in the pinned Chrome container and writes `unchanged-view.png`,
+The pinned Chrome run uses [arrival-notification.json](../../config/arrival-notification.json).
+Its `probeBase` also sets the live-state bundle path.
+By default it writes `unchanged-view.png`,
 `counter-only.png` and `notification-open.png` into `docs/evidence/issue-43/`.
 
 The owner checks the operating system notification on the live app.

@@ -1,7 +1,11 @@
+import { checks, controller, planner } from "../../../../_github/scripts/config.ts"
 import { existsSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { localCiFixture, run, scripts, withProcessFixture } from "./process-fixture.ts"
+
+const suites = ["ci-browser-smoke", "html-anchor", "image-pair", "inbox", "video-marks"]
+const groupCount = Math.min(suites.length, planner.maxBrowserGroups)
 
 for (const entrypoint of ["local-ci", "merge-pr"]) {
   it.effect.each([
@@ -38,9 +42,9 @@ it.effect("validates ordinary commits without installing when the plan needs no 
     expect(fixture.calls()).not.toContain('["bun","install"')
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls()).toContain('"--plan"')
-  }), 25_000)
+  }))
 
-it.effect("runs root-only checks and browser integration without affected Turbo tasks", () =>
+it.effect("runs root-only checks without browser integration or affected Turbo tasks", () =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, "root-only")
     const result = fixture.merge()
@@ -49,23 +53,10 @@ it.effect("runs root-only checks and browser integration without affected Turbo 
     expect(fixture.calls()).not.toContain('["bun","run","browser"')
     expect(fixture.calls()).not.toContain('["docker"')
     expect(fixture.calls().split("\n").filter((line) => line.includes("check/run.ts"))).toEqual([
-      JSON.stringify(["bun", "run", "_github/scripts/check/run.ts", "ci-affected"]),
+      JSON.stringify(["bun", "run", "_github/scripts/check/run.ts", checks.affected]),
     ])
-    expect(fixture.calls().match(/test:ci-browser/gu)).toHaveLength(1)
-  }), 25_000)
-
-it.effect("runs every group and a full headed smoke invocation with the workflow options", () =>
-  withProcessFixture((root) => {
-    const fixture = localCiFixture(root, "", "_github")
-    const result = fixture.merge()
-    const calls = fixture.calls()
-    expect(result.status, result.stderr).toBe(0)
-    expect(calls).toContain(JSON.stringify(["bun", "run", "_github/scripts/affected/browser-plan.ts", fixture.comparison, fixture.head]))
-    expect(calls.match(/\["bunx","turbo","run","@scope\/web#build","--only","--cache=local:w","--summarize"\]/gu)).toHaveLength(1)
-    expect(calls).toContain('["bun","run","browser","ci-browser-smoke","browser/video-marks/","--update-snapshots=none","--trace","retain-on-failure","--output","/repo/browser-results/raw","--grep-invert"')
-    expect(calls).toContain('["bun","run","browser","image-pair","--update-snapshots=none"')
-    expect(calls).toContain('["bun","run","browser","ci-browser-smoke","--update-snapshots=none","--trace","retain-on-failure","--output","/repo/browser-results/raw","--reporter=list,json"]')
-  }), 25_000)
+    expect(fixture.calls()).not.toContain("test:ci-browser")
+  }))
 
 it.effect("rejects a missing local script without trying the retired root", () =>
   withProcessFixture((root) => {
@@ -76,18 +67,18 @@ it.effect("rejects a missing local script without trying the retired root", () =
     expect(fixture.calls()).not.toContain(".github/scripts/")
     expect(fixture.calls()).not.toContain("state=success")
     expect(fixture.calls()).not.toContain('["gh","pr","merge"')
-  }), 25_000)
+  }))
 
 it.effect("leaves integration to the selected test-kit test", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "test-kit")
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.calls()).toContain(JSON.stringify(["bunx", "turbo", "run", "@easter-review-desk-mcp/test-kit#test",
-    "--only", "--cache=local:w", "--summarize", "--concurrency=1"]))
+    "--only", "--cache=local:w", "--summarize"]))
   expect(fixture.calls()).not.toContain("test:ci-browser")
   expect(fixture.calls()).not.toContain("check/run.ts")
-  expect(fixture.report()).toContain('"coveredChecks": [\n      "ci-affected"\n    ]')
-}), 25_000)
+  expect(fixture.report()).toContain('"coveredChecks": []')
+}))
 
 it.effect("runs standalone diagnostics without authenticating for release", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "no-install", "_github")
@@ -97,23 +88,36 @@ it.effect("runs standalone diagnostics without authenticating for release", () =
   expect(fixture.calls()).not.toContain(fixture.authCall)
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
   expect(fixture.releaseProcesses()).toEqual([])
-}), 25_000)
+}))
 
 it.effect("executes exactly the planned task IDs one kind at a time and reuses the verified build in every browser job", () =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, "exact")
     const result = fixture.diagnostic()
     expect(result.status, result.stderr).toBe(0)
-    const turbo = fixture.calls().split("\n").filter((line) => line.includes('"--summarize"'))
+    const calls = fixture.calls().split("\n")
+    expect(calls).toContain(JSON.stringify(["bun", "run", "_github/scripts/affected/browser-plan.ts", fixture.comparison, fixture.head]))
+    const browser = calls.filter(line => line.startsWith('["bun","run","browser",'))
+    expect(browser).toHaveLength(groupCount + 1)
+    const options = ["--update-snapshots=none", "--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"]
+    for (const [index, first] of suites.slice(0, groupCount).entries()) {
+      const rest = suites.filter((_, n) => n > index && n % groupCount === index)
+      const group = ["bun", "run", "browser", first, ...rest.map(name => `browser/${name}/`)]
+      const prefix = JSON.stringify([...group, ...options, "--grep-invert"]).slice(0, -1) + ","
+      expect(browser.filter(line => line.startsWith(prefix))).toHaveLength(1)
+    }
+    expect(browser.at(-1)).toBe(JSON.stringify(["bun", "run", "browser", "ci-browser-smoke", ...options,
+      `--workers=${String(controller.browserWorkers.perJob)}`, "--reporter=list,json"]))
+    const turbo = calls.filter((line) => line.includes('"--summarize"'))
     expect(turbo).toEqual([
       JSON.stringify(["bunx", "turbo", "run", "@scope/server#build", "@scope/web#build", "--only", "--cache=local:w", "--summarize"]),
-      JSON.stringify(["bunx", "turbo", "run", "@scope/web#test", "--only", "--cache=local:w", "--summarize", "--concurrency=1"]),
+      JSON.stringify(["bunx", "turbo", "run", "@scope/web#test", "--only", "--cache=local:w", "--summarize"]),
     ])
     expect(fixture.calls()).not.toContain('"--affected"')
-    const { plan } = JSON.parse(fixture.report()) as { plan: { artifacts: Record<string, Record<string, number>> } }
-    expect(plan.artifacts).toEqual({
+    const report: unknown = JSON.parse(fixture.report())
+    expect(report).toHaveProperty("plan.artifacts", {
       checkout: { produced: 1, materialized: 1, rejected: 0, bypassed: 0 },
-      install: { produced: 1, materialized: 6, rejected: 0, bypassed: 0 },
+      install: { produced: 1, materialized: groupCount + 2, rejected: 0, bypassed: 0 },
       image: { produced: 1, materialized: 0, rejected: 0, bypassed: 0 },
       build: { produced: 2, materialized: 2, rejected: 0, bypassed: 0 },
     })
@@ -121,8 +125,8 @@ it.effect("executes exactly the planned task IDs one kind at a time and reuses t
     expect(fixture.calls().match(/"clone"/gu)).toHaveLength(1)
     const states = new Set(fixture.calls().split("\n").filter((line) => line.startsWith("job state "))
       .map((line) => line.split("/.jobs/")[1]))
-    expect([...states].sort()).toEqual(["browser-1", "browser-2", "browser-3", "browser-4", "checkout", "gates", "headed-smoke", "install-for-gates", "plan"])
-  }), 25_000)
+    expect([...states].sort()).toEqual([...Array.from({ length: groupCount }, (_, index) => `browser-${String(index + 1)}`), "checkout", "gates", "headed-smoke", "install-for-gates", "plan"])
+  }))
 
 it.effect.each([
   { scenario: "turbo-missing", diagnostic: "Turbo executed task set differs from the plan" },
@@ -137,7 +141,7 @@ it.effect.each([
     expect(result.stderr).toContain(diagnostic)
     expect(fixture.report()).toContain('"verdict": "error"')
     expect(fixture.workspaces()).toEqual([])
-  }), 25_000)
+  }))
 
 it.effect("reports the verified parallel workflow digest in standalone CI", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "workflow-parallel")

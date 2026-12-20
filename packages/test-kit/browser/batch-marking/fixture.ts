@@ -1,3 +1,5 @@
+import { config as shared } from "../../src/config.ts"
+import { suite as scenario } from "./config.ts"
 import { execFileSync } from "node:child_process"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -116,8 +118,8 @@ async function createBatch(page: Page, request: APIRequestContext, webUrl: strin
 
 export async function evidence(page: Page, name: string) {
   await page.screenshot({
-    path: fileURLToPath(new URL(`../../../../docs/evidence/issue-51/${name}.png`, import.meta.url)),
-    animations: "disabled",
+    path: fileURLToPath(new URL(`../../../../docs/evidence/${scenario.evidence}/${name}.png`, import.meta.url)),
+    animations: shared.rendering.animations,
   })
 }
 
@@ -131,7 +133,7 @@ export const test = base.extend<{
     } finally {
       await web.stop()
     }
-  }, { scope: "worker", timeout: 60_000 }],
+  }, { scope: "worker" }],
   batch: async ({ page, request, webUrl }, use) => {
     const dir = await mkdtemp(join(tmpdir(), "batch-marking-test-"))
     try {

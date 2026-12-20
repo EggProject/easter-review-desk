@@ -1,9 +1,9 @@
+import { evidence, options } from "./config.ts"
 import { createHash } from "node:crypto"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 
-const evidence = new URL("../../../../docs/evidence/issue-59/", import.meta.url)
 const published = new URL("../../../../docs/artifact/site/img/bovitmeny-jeloles-kep.png", import.meta.url)
 
 export async function captureReference(page: Page, rect: { x: number; y: number; width: number; height: number }) {
@@ -43,7 +43,7 @@ export async function publishedPictureSize(page: Page) {
 
 export async function recordPicture(page: Page, name: string) {
   await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: "css", animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: options.screenshotScale, animations: options.animations })
 }
 
 export async function previewBytes(img: Locator) {

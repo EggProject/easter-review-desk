@@ -1,3 +1,5 @@
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { SessionReviews } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { ReviewGetResult } from "@easter-review-desk-mcp/contract/mcp/review-get"
@@ -25,10 +27,10 @@ async function json(response: Response): Promise<unknown> {
 export async function readReviewGet(read: ReadServer, sessionId: string | undefined, { review_id }: ReviewGetInput) {
   if (review_id === undefined) {
     if (!sessionId) throw new Error("Hiányzik a CLAUDE_CODE_SESSION_ID környezeti változó.")
-    const response = await read(`/api/sessions/${encodeURIComponent(sessionId)}/reviews`)
+    const response = await read(queriesRoutes.sessionReviews.replace(":sessionId", encodeURIComponent(sessionId)))
     return decodeResult({ content: [], structuredContent: decodeList(await json(response)) })
   }
-  const response = await read(`/api/reviews/${encodeURIComponent(review_id)}`)
+  const response = await read(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(review_id)))
   if (response.status === 404) throw new Error(`${review_id}: ismeretlen tétel.`)
   const snapshot = decodeSnapshot(await json(response))
   const { decision, status, comments, kind } = snapshot

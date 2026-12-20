@@ -1,3 +1,5 @@
+import { config } from "../../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { fileURLToPath } from "node:url"
 import { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
@@ -9,10 +11,10 @@ import { inBatchStore } from "../../../../server/test/reviews/batch/store.ts"
 import { openChangesHttp, type QueryRequest } from "./http.ts"
 import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
-const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
-const feature = new URL("./feature.ts", import.meta.url).href
+const entry = fileURLToPath(new URL("../../../dist/integration/worker/packages/test-kit/src/stdio/feature-entry.js", import.meta.url))
+const feature = new URL("../../../dist/integration/worker/apps/mcp/test/tools/changes/feature.js", import.meta.url).href
 const cwd = fileURLToPath(new URL(".", import.meta.url))
-const meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
+const meta = { [PROTOCOL_VERSION_META_KEY]: config.protocolVersion, [CLIENT_CAPABILITIES_META_KEY]: {} }
 const decodeError = Schema.decodeUnknownSync(ToolError, mcpParseOptions)
 
 export interface ChangesContext {
@@ -28,8 +30,8 @@ export const withChangesServer = <A, E, R>(
   const web = yield* openChangesHttp(folder)
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
+      hostname: kit.fixtures.host,
+      port: kit.fixtures.port,
       fetch: (request) => {
         expect(request.headers.get("x-stdio-project-address")).toBe(stdioProjectAddress)
         return intercept === undefined ? web.handler(request) : intercept(request, web.handler)
@@ -44,7 +46,7 @@ export type Call = (name: string, args: Record<string, unknown>) => Promise<unkn
 
 export async function withStdio(address: string, use: (call: Call) => Promise<void>) {
   const { stderr } = await runWireProcess({
-    command: "bun",
+    command: kit.stdio.runner,
     args: [entry, "--server", stdioProjectAddress],
     cwd,
     env: {

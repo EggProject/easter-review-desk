@@ -1,3 +1,4 @@
+import { config } from "../../../src/config.ts"
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
 import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
@@ -38,7 +39,7 @@ export const openChangesHttp = Effect.fnUntraced(function* (folder: string) {
     )),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: config.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)

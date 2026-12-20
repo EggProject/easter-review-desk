@@ -1,3 +1,4 @@
+import { config } from "../config"
 import { captureReplyFrom, postCaptureRequest } from "./capture-bridge"
 import { CaptureError, captureReplyError } from "./capture-errors/reason"
 
@@ -18,7 +19,7 @@ export function requestTabCapture() {
     const timer = setTimeout(() => {
       clear()
       reject(new CaptureError("timeout"))
-    }, 3000)
+    }, config.capture.requestMs)
     window.addEventListener("message", receive)
     postCaptureRequest({ reviewDesk: "capture", id })
   })

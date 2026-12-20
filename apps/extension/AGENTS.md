@@ -76,3 +76,36 @@ suite of `packages/test-kit/browser/<feature>/` in a real Chrome browser.
 - The marking of a live page and the framed viewer share one anchoring and drawing code. It comes
   from the mark-engine package, and no copy of it is written here.
 - A Desk view is not written here, even when the extension opens it. It belongs to the web package.
+
+## Public extension settings
+
+Edit `config.json`, run `bun run build` and reload the unpacked extension and
+affected tabs. WXT and the bundled entrypoints import the same public JSON.
+Keep secrets out. `src/config/settings.ts` decodes it with Effect Schema before
+building and at startup. Every key is required. Unknown keys, unsupported
+values and conflicting settings fail decoding. The decoded object and its
+lists are frozen. Lists are nonempty and contain no duplicates.
+
+| Setting | Meaning and supported values |
+| --- | --- |
+| `browser` | Only `chrome`. WXT fixes Manifest V3 and writes `.output/chrome-mv3`. |
+| `hostPermissions` | Exactly `["<all_urls>"]` for visible-tab capture without a toolbar gesture. |
+| `permissions` | Exactly `storage`, `sidePanel` and `scripting`, in any order. |
+| `storageArea`, `addressKey` | Compatibility requires `local` and `deskServerUrl`. The user supplies the Desk address in Options. The adapter reads and writes the existing Chrome local value. A rebuild neither supplies an address nor clears one. |
+| `reconnectMs` | Integer delay after a failed choice stream, 0 to 2147483647 milliseconds inclusive. Zero requests an immediate retry. |
+| `protocols`, `matches` | Enable `http:`, `https:` or both. Use the corresponding `http://*/*` and `https://*/*` patterns, or a single `*://*/*` for both. The bridge and live registration share the same patterns. |
+| `excludedHosts` | Exact canonical ASCII hostnames in lower case without ports (up to 253 characters and 63 per label). Include `chromewebstore.google.com`. |
+| `restrictedHost`, `restrictedPath` | Keep `chrome.google.com` separate from whole-host exclusions. The case-sensitive pathname prefix must cover `/webstore`. Any nonempty prefix of that path including `/` is valid. |
+| `runAt` | Both scripts use `document_start`, `document_end` or `document_idle`. |
+| `liveScript` | WXT emits the unlisted entry as `live-content.js`. Only that file is supported. |
+| `persistAcrossSessions` | Boolean controlling whether Chrome retains the live registration across sessions. The worker updates changed registration options on startup. |
+| `openPanelOnActionClick` | Boolean enabling the toolbar action to open the side panel. |
+| `allFrames`, `matchOriginAsFallback` | Booleans for bridge injection into matching subframes and matching the initiating origin for related frames. |
+| `noScriptStartedPostMessage` | Boolean suppressing WXT's bridge startup message when true. |
+| `holdInputWhileDraft` | Boolean passed to mark-engine to hold page input during a live draft. |
+
+Keep compiler settings in `tsconfig.json`. It extends `../../tsconfig.base.json`,
+loads vite/client, chrome and node types, includes `../../scripts/quality/empty.ts`
+through `files`, and excludes node_modules, .output and .wxt. The `@/*` path
+maps to `./src/*`. The build-only `src/config/source.ts` derives WXT's source
+directory and Vitest's absolute alias target from that mapping.

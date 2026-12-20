@@ -32,7 +32,7 @@ it.effect("turns a stale manifest and lockfile pair into a difference after rege
     const diff = run("git", ["diff", "--exit-code", "--", planner.lockfile], fixture.root)
     expect(diff.status).not.toBe(0)
     expect(diff.stdout).toContain("packages/late")
-  }), 30_000)
+  }))
 
 it.effect("installs frozen on a clean checkout, builds the affected task and reuses the cache", () =>
   withFixtureEffect((fixture) => {
@@ -43,12 +43,14 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
     const frozen = run("bun", ["install", "--frozen-lockfile"], fixture.root)
     expect(frozen.status, frozen.stderr).toBe(0)
 
-    const env = {
+    const env: NodeJS.ProcessEnv = {
       ...process.env,
       [planner.baseVariable]: base,
       [planner.headVariable]: head,
       ...telemetry,
     }
+    // A forced outer validation must still exercise the nested cache hit.
+    delete env.TURBO_FORCE
     const first = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(first.status, first.stderr).toBe(0)
     expect(first.stdout).toContain("build @easter-review-desk-mcp/contract")
@@ -60,4 +62,4 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
     const tracked = run("git", ["status", "--porcelain", "--untracked-files=no"], fixture.root)
     expect(tracked.status, tracked.stderr).toBe(0)
     expect(tracked.stdout).toBe("")
-  }), 30_000)
+  }))

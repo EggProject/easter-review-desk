@@ -1,12 +1,6 @@
-import { fileURLToPath } from "node:url"
 import type { FrameBinding } from "@easter-review-desk-mcp/contract/frame/messages"
 
-const { outputs: [bootstrap] } = await Bun.build({
-  entrypoints: [fileURLToPath(new URL("frame-bootstrap.ts", import.meta.url))],
-  target: "browser",
-  format: "iife",
-})
-if (bootstrap === undefined) throw new Error("Missing browser frame bootstrap")
+const bootstrap = Bun.file(new URL("../../dist/html/frame-bootstrap.js", import.meta.url))
 const script = (await bootstrap.text())
   .replace(/<\/(script)/gi, "<\\/$1")
   .replace(/<!--/g, "<\\!--")

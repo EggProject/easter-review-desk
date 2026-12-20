@@ -1,3 +1,5 @@
+import { config } from "../../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
 import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
@@ -46,16 +48,16 @@ const openServer = Effect.fnUntraced(function* (folder: string) {
     Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(services))),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: config.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
   const server = yield* Effect.acquireRelease(
-    Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => web.handler(request) })),
+    Effect.sync(() => Bun.serve({ hostname: kit.fixtures.host, port: kit.fixtures.port, fetch: (request) => web.handler(request) })),
     (running) => Effect.promise(() => running.stop(true)),
   )
   const request = (path: string, init?: RequestInit) =>
-    Effect.promise(() => fetch(new URL(path, server.url), { ...init, redirect: "error" }))
+    Effect.promise(() => fetch(new URL(path, server.url), { ...init, redirect: config.redirect }))
   return { address: server.url.origin, request, folder }
 })
 

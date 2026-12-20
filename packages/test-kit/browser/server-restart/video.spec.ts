@@ -1,3 +1,4 @@
+import { suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
@@ -7,7 +8,7 @@ import { readDeskReviews, sha256 } from "../app-routes/api.ts"
 import { withServer } from "./server.ts"
 
 const recording = new URL("../../fixtures/prototype/media/recording.mp4", import.meta.url)
-const evidence = new URL("../../../../docs/evidence/issue-418/", import.meta.url)
+const evidence = new URL(`../../../../docs/evidence/${suite.videoDirectory}`, import.meta.url)
 const meta = {
   sessionId: "video-restart", issueKey: "VIDEO", page: "Recording", title: "Video playback after restart",
   question: "Does the recording play?", kind: "video", tags: [],

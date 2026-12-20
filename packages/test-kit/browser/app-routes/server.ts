@@ -3,8 +3,8 @@ import { startService } from "../../src/browser/service.ts"
 
 const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 
-export async function startDeskServer(bundle: string) {
-  const service = await startService("apps/server/test/app-routes/serve.ts", [bundle])
+export async function startDeskServer(bundle: string, folder?: string) {
+  const service = await startService("apps/server/test/app-routes/serve.ts", folder ? [bundle, folder] : [bundle])
   try {
     return { url: decodeLine(service.line).url, stop: () => service.stop() }
   } catch (error) {

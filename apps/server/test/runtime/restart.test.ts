@@ -9,7 +9,7 @@ import { arrivalRetentionMs } from "../../src/events/arrival.ts"
 import { base, decide, form, json, textItem, upload } from "../reviews/intake/requests.ts"
 import { openProcess, start } from "./process.ts"
 
-const entry = new URL("./clock-entry.ts", import.meta.url)
+const entry = new URL("../../dist/runtime/clock-entry.js", import.meta.url)
 const originalInstant = "2026-01-03T10:00:00.000Z"
 const restartInstant = "2027-01-03T10:00:00.000Z"
 const originalTime = DateTime.toEpochMillis(DateTime.makeUnsafe(originalInstant))

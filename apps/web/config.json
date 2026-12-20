@@ -1,1 +1,27 @@
-{}
+{
+  "build": { "logLevel": "warn", "includeDependenciesRecursively": false },
+  "clock": { "framePosition": 0.5, "previous": ",", "next": ".", "fractionDigits": 1, "secondDigits": 2 },
+  "player": { "speeds": [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2], "autoHide": false, "disabled": false, "showTooltip": true, "tooltipSideOffset": 10 },
+  "source": { "maxAutoResolution": "720p" },
+  "seek": { "showTime": false, "showChapter": false, "showTooltip": true },
+  "playbackSpeed": { "modal": false, "sideOffset": 10 },
+  "comparison": { "defaultValue": 50, "step": 1, "interaction": "drag", "orientation": "horizontal" },
+  "popup": { "sideOffset": 4, "alignOffset": 0 },
+  "select": { "alignItemWithTrigger": true },
+  "messages": { "maxIds": 200, "minWidthPx": 1, "maxWidthPx": 10000 },
+  "capture": { "availabilityMs": 1500, "requestMs": 3000 },
+  "video": { "framesPerSecond": 30, "frameEpsilonSeconds": 0.000001, "nearestSeconds": 0.25, "overlaySeconds": 0.05 },
+  "marks": { "minDrag": 0.02, "textMarginPx": 70, "imageGapPx": 16, "color": "blue" },
+  "inbox": { "firstPct": 42, "minPct": 28 },
+  "review": { "viewerPct": 68, "viewerMinPct": 28, "sideMinPx": 210 },
+  "nested": { "firstPct": 55, "minPct": 20 },
+  "time": { "msPerMinute": 60000, "showMinutesFrom": 1, "minutesPerHour": 60, "minutesPerDay": 1440 },
+  "image": { "opacityPct": 50, "zooms": ["fit", 100, 200], "zoom": "fit", "layout": "side" },
+  "thumbnails": { "list": 2, "preview": 4, "perSide": 1, "minimum": 0 },
+  "theme": "system",
+  "keys": { "accept": "a", "edit": "x", "palette": "k", "cancel": "Escape" },
+  "batchWidth": "all",
+  "htmlWidth": "fit",
+  "reviewTab": "decision",
+  "test": { "dragDecimals": 12 }
+}

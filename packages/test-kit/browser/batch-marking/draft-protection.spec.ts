@@ -1,8 +1,9 @@
+import { config as shared } from "../../src/config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { drag, editor, overlayGeometry, saveMark, saveNote } from "./editor.ts"
 import { firstId, markText, nextId, noteText, test } from "./fixture.ts"
 
-test.use({ viewport: { width: 1400, height: 900 } })
+test.use({ viewport: { width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight } })
 
 async function clickWithMouse(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded()

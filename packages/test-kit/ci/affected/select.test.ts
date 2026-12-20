@@ -5,10 +5,12 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { afterEach, vi } from "vitest"
 import * as importedConfig from "../../../../_github/scripts/affected/turbo-inputs.ts"
+import { readSelection } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+import { isRootCheckId, type RootCheckId, rootChecks } from "../../../../_github/scripts/affected/root-checks.ts"
 import { main } from "../../../../_github/scripts/affected/select.ts"
-import { affectedTasks } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { affectedTasks, selectedTasks } from "../../../../_github/scripts/affected/turbo-tasks.ts"
 import { affected } from "../browser/mock-tasks.ts"
-import { workspaceRoot } from "./fixture.ts"
+import { workspaceRoot } from "./workspace.ts"
 
 const contract = "@easter-review-desk-mcp/contract"
 const markEngine = "@easter-review-desk-mcp/mark-engine"
@@ -113,6 +115,22 @@ const kit = `${testKit}#test`
 const build = `${contract}#build`
 const base = "a".repeat(40)
 const head = "b".repeat(40)
+vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
+  const settings = await original()
+  return { ...settings, planner: {
+    ...settings.planner, noTestInputs: [...settings.planner.noTestInputs, "docs/plan/page.md", "docs/evidence/issue-1/shot.png"],
+  } }
+})
+// These cases isolate the outer Turbo graph and bootstrap decisions.
+vi.mock("../../../../_github/scripts/affected/test-plan.ts", () => ({
+  testPlan: (root: string, range: { base: string, head: string }, paths: string[]) => ({
+    tasks: selectedTasks(root, range.base, range.head),
+    files: rootChecks(paths).includes(checks.affected)
+      ? [{ file: "packages/test-kit/ci/affected/select.test.ts", owner: checks.affected, reasons: paths }]
+      : [],
+    affected: rootChecks(paths).includes(checks.affected),
+  }),
+}))
 const spawn = vi.hoisted(() => vi.fn())
 vi.mock("node:child_process", () => ({ spawnSync: spawn }))
 afterEach(() => {
@@ -145,11 +163,15 @@ function setup({ paths, before, after = [], previousConfig = config, shallow, mi
         case "diff":
           expect(args).toContain(`${base}...${head}`)
           return result(paths.join("\0"))
+        case "merge-base":
+          expect(options.cwd).toBe(workspaceRoot)
+          expect(args).toEqual(["merge-base", base, head])
+          return result("c".repeat(40) + "\n")
         case "clone":
           expect(args.slice(1)).toEqual([...planner.cloneFlags, "--", workspaceRoot, options.cwd])
           return result("")
         case "checkout":
-          expect(args).toEqual(["checkout", "--detach", base])
+          expect(args).toEqual(["checkout", "--detach", "c".repeat(40)])
           writeFileSync(join(options.cwd, planner.graph), previousConfig)
           return result("")
         default: throw new Error("unexpected Git command")
@@ -167,12 +189,12 @@ function setup({ paths, before, after = [], previousConfig = config, shallow, mi
   })
 }
 
-function select(plan = false, status = 0) {
+async function select(plan = false, status = 0, detailed = false) {
   const output: string[] = []
   const errors: string[] = []
   vi.spyOn(console, "log").mockImplementation((line: string) => { output.push(line) })
   vi.spyOn(console, "error").mockImplementation((line: string) => { errors.push(line) })
-  expect(main(plan ? [planner.planFlag, base, head] : [base, head]), errors.join("\n")).toBe(status)
+  expect(await main(plan ? [planner.planFlag, base, head] : detailed ? [planner.selectionFlag, base, head] : [base, head]), errors.join("\n")).toBe(status)
   return { output, errors }
 }
 
@@ -193,19 +215,19 @@ const cases = [
 ]
 
 it.effect.each(cases)("plans the complete SHA range for $path", ({ path, second, ids, checks = [], install = true }) =>
-  Effect.sync(() => {
+  Effect.promise(async () => {
     setup({ paths: second ? [path, second] : [path], after: ids.toReversed().map((id) => node(id)) })
     const roots = checks.map((id) => `check ${id}`)
-    expect(select(true).output).toEqual([`install ${String(install)}`, ...roots])
-    expect(select().output).toEqual([...ids.map((id) => `task ${id}`), ...roots])
+    expect((await select(true)).output).toEqual([`install ${String(install)}`, ...roots])
+    expect((await select()).output).toEqual([...ids.map((id) => `task ${id}`), ...roots])
   }))
 
 it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-ci-execution", "local-ci"])(
-  "selects test-kit for the controller input %s", (file) => Effect.sync(() => {
+  "selects test-kit for the controller input %s", (file) => Effect.promise(async () => {
     const paths = [`_github/scripts/commits/${file}.ts`]
     const selected = affected([kit], paths, true)
     setup({ paths, after: selected.map(({ taskId }) => node(taskId, [build])).concat(node(build)) })
-    expect(select().output).toEqual([`task ${build}`, `task ${kit}`, `check ${checks.affected}`])
+    expect((await select()).output).toEqual([`task ${build}`, `task ${kit}`, `check ${checks.affected}`])
   }))
 
 const lint = node(`${web}#lint`)
@@ -230,21 +252,27 @@ const edits = [
   { label: "mixed edits", before: graph, after: [source, node(consumer.taskId, [build], { shared: "1" }), end, lint],
     ids: chain, paths: ["shared"] },
   { label: "global", before: full, after: updated, ids: allTasks, previousConfig: '{"tasks":{},"globalEnv":["CI"]}' },
-  { label: "empty definition", before: full.map((task) => task.taskId === kit ? { ...task, resolvedTaskDefinition: {} } : task), after: full, ids: allTasks },
-  { label: "omitted registered base", before: full.filter((task) => task.taskId !== kit), after: full, ids: allTasks },
+  { label: "empty definition", before: full.map((task) => task.taskId === kit ? { ...task, resolvedTaskDefinition: {} } : task), after: full, invalid: true as const },
+  { label: "omitted registered base", before: full.filter((task) => task.taskId !== kit), after: full, invalid: true as const },
   { label: "unchanged", before: full, after: full, ids: [] },
-  { label: "uncertain", before: graph, after: [{ ...source, inputs: undefined }, consumer, end, lint], ids: [...chain, lint.taskId] },
+  { label: "uncertain", before: graph, after: [{ ...source, inputs: undefined }, consumer, end, lint], invalid: true as const },
 ]
 
 it.effect.each(edits)("compares resolved graphs for $label", (edit) =>
-  Effect.sync(() => {
+  Effect.promise(async () => {
     if (edit.after.length < allTasks.length) {
       vi.spyOn(importedConfig, "turboConfig").mockImplementation((root) => ({
         tasks: Object.fromEntries((root === workspaceRoot ? edit.after : edit.before).map(({ taskId }) => [taskId, {}] as const)),
       }))
     }
     setup({ ...edit, paths: [planner.graph, ...edit.paths ?? []] })
-    expect(select().output).toEqual([...tasks(...edit.ids).map((id) => `task ${id}`), `check ${checks.affected}`])
+    if (edit.invalid) {
+      const result = await select(false, 2)
+      expect(result.errors).toEqual(["affected: incomplete Turbo comparison"])
+      expect(result.output).toEqual([])
+      return
+    }
+    expect((await select()).output).toEqual([...tasks(...edit.ids).map((id) => `task ${id}`), `check ${checks.affected}`])
   }))
 
 it.effect("keeps browser file selection narrow and follows changed prerequisite definitions", () =>
@@ -259,7 +287,7 @@ it.effect("keeps browser file selection narrow and follows changed prerequisite 
     setup({ paths, before, previousConfig, after: [changed, ...suites] })
     expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual(suites)
     setup({ paths, previousConfig, before: before.slice(0, 2), after: before })
-    expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual(suites)
+    expect(() => affectedTasks(workspaceRoot, base, head, names, true)).toThrow("incomplete Turbo comparison")
     setup({ paths, previousConfig: previousConfig.replace(`,"${names[1]}":{}`, ""), before: before.slice(0, 2), after: before })
     expect(affectedTasks(workspaceRoot, base, head, names, true)).toEqual(suites.slice(1))
   }))
@@ -273,9 +301,9 @@ it.effect.each([
   { after: [node(build, [build])], reason: "invalid Turbo dependency" },
   { after: [{}], reason: "task list" },
 ])("rejects $reason before emitting tasks", (scenario) =>
-  Effect.sync(() => {
+  Effect.promise(async () => {
     setup({ ...scenario, paths: [planner.graph], before: graph })
-    const result = select(false, 2)
+    const result = await select(false, 2)
     expect(result.output).toEqual([])
     expect(result.errors.join(" ")).toContain(scenario.reason)
   }))
@@ -289,4 +317,57 @@ it.effect.each(["custom-turbo", "", undefined])("resolves the Turbo override %# 
     affectedTasks(workspaceRoot, base, head, ["build"], true)
     expect(spawn).toHaveBeenLastCalledWith(override || join(workspaceRoot, planner.localTurbo),
       ["run", "build", planner.affectedFlag, planner.onlyFlag, "--dry=json"], expect.anything())
+  }))
+
+// Frozen protocol fixture from 0f3ce1c1, _github/scripts/commits/local-ci-plan.ts.
+const taskId = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
+interface Plan {
+  readonly install: boolean
+  readonly checks: readonly RootCheckId[]
+}
+function unique(values: readonly unknown[]): boolean {
+  return new Set(values).size === values.length
+}
+
+function lines(output: string): string[] {
+  return output.trimEnd() === "" ? [] : output.trimEnd().split("\n")
+}
+
+function isTaskId(value: unknown): value is string {
+  return typeof value === "string" && taskId.test(value)
+}
+
+function readPlan(output: string): Plan {
+  const [install, ...rest] = lines(output)
+  const checks = rest.map((line) => line.startsWith("check ") ? line.slice(6) : "")
+  if ((install !== "install true" && install !== "install false") || !checks.every(isRootCheckId) ||
+      !unique(checks) || (install === "install false" && checks.length !== 0)) {
+    throw new Error("invalid affected install or root-check plan")
+  }
+  return { install: install === "install true", checks }
+}
+
+function readTasks(output: string, checks: readonly RootCheckId[]): readonly string[] {
+  const entries = lines(output)
+  const tasks = entries.filter((entry) => entry.startsWith("task ")).map((entry) => entry.slice(5))
+  if (!unique(tasks) || !tasks.every(isTaskId) ||
+      JSON.stringify(entries) !== JSON.stringify([
+        ...tasks.map((id) => `task ${id}`), ...checks.map((id) => `check ${id}`),
+      ])) {
+    throw new Error("invalid affected task plan or inconsistent root checks")
+  }
+  return tasks
+}
+
+it.effect("serves ordered legacy checks and supplies file ownership only on request", () =>
+  Effect.promise(async () => {
+    setup({ paths: ["_github/workflows/ci.yml", ci.root.prototype + "/src/index.ts"], after: [] })
+    const plan = readPlan((await select(true)).output.join("\n"))
+    expect(plan.checks).toEqual([checks.affected, checks.prototype])
+    const legacy = (await select()).output.join("\n")
+    expect(readTasks(legacy, plan.checks)).toEqual([])
+    expect(() => readSelection(legacy, plan.checks, base, head)).toThrow("Missing test selection")
+    expect(() => readSelection("selection {}", plan.checks, base, head)).toThrow("Invalid test selection")
+    const detailed = (await select(false, 0, true)).output.join("\n")
+    expect(readSelection(detailed, plan.checks, base, head).tasks).toEqual([])
   }))

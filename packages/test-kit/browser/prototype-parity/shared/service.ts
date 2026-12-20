@@ -1,25 +1,23 @@
-import { existsSync } from "node:fs"
-import { cp, mkdir, rm } from "node:fs/promises"
+import { member } from "../../../../../apps/server/test/reviews/intake/assets.ts"
+import { zipChunks } from "../../../../../apps/server/test/uploads/archive/zip-writer.ts"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { cp, mkdtemp, rm } from "node:fs/promises"
+import { buildAppBundle } from "../../app-routes/bundle.ts"
 import { expect, test as base } from "@playwright/test"
 import type { Review } from "@easter-review-desk-mcp/contract/domain/review"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { postDecision, readDeskReviews, uploadReview, type UploadFile } from "../../app-routes/api.ts"
-import { buildAppBundle } from "../../app-routes/bundle.ts"
+import { file, setClock, postDecision, readDeskReviews, uploadReview, type UploadFile } from "../../app-routes/api.ts"
 import { startDeskServer } from "../../app-routes/server.ts"
 
 const parity = base.extend<{ deskUrl: string }, { bundle: string }>({
-  bundle: [async ({}, use, { project }) => {
-    // The extension fixtures can restart the single worker. Playwright cleans outputDir once per run.
-    const bundle = join(project.outputDir, "parity-web")
-    if (!existsSync(bundle)) {
-      await mkdir(project.outputDir, { recursive: true })
-      // The build lands in the OS temp dir, which is another filesystem than outputDir in the CI container, so rename fails with EXDEV.
-      const built = await buildAppBundle()
-      await cp(built, bundle, { recursive: true })
-      await rm(built, { recursive: true, force: true })
+  bundle: [async ({}, use) => {
+    const folder = await buildAppBundle()
+    try {
+      await use(folder)
+    } finally {
+      await rm(folder, { recursive: true, force: true })
     }
-    await use(bundle)
   }, { scope: "worker" }],
   deskUrl: async ({ bundle }, use) => {
     const server = await startDeskServer(bundle)
@@ -35,18 +33,60 @@ export function deskTest() {
   return parity
 }
 
+// Replay the sample through the real API once per worker. Only copy a
+// closed store, including media and SQLite sidecars, into a private desk.
+export function seededTest<A>(populate: (url: string) => Promise<A>, clock: string) {
+  return parity.extend<{ seed: A }, { template: { folder: string; data: A } }>({
+    template: [async ({ bundle }, use) => {
+      const folder = await mkdtemp(join(tmpdir(), "desk-template-"))
+      try {
+        const server = await startDeskServer(bundle, folder)
+        const data = await populate(server.url).finally(server.stop)
+        await use({ folder, data })
+      } finally {
+        await rm(folder, { recursive: true, force: true })
+      }
+    }, { scope: "worker" }],
+    seed: async ({ template }, use) => { await use(template.data) },
+    deskUrl: async ({ bundle, template }, use) => {
+      const folder = await mkdtemp(join(tmpdir(), "desk-copy-"))
+      try {
+        await cp(template.folder, folder, { recursive: true })
+        const server = await startDeskServer(bundle, folder)
+        try {
+          await setClock(server.url, clock)
+          await use(server.url)
+        } finally {
+          await server.stop()
+        }
+      } finally {
+        await rm(folder, { recursive: true, force: true })
+      }
+    },
+  })
+}
+
 interface SampleUpload {
   readonly review: Review
   readonly meta: UploadMeta
   readonly files: readonly UploadFile[]
 }
 
+// All rounds of one sample send the same files. Build the multipart attachment
+// once without launching a separate Bun process for each upload.
+export function sampleFiles(files: readonly UploadFile[]): readonly UploadFile[] {
+  if (files.length < 2) return files
+  const chunks = zipChunks(files.map(({ name, bytes }) => member(name, bytes)))
+  return [file("upload.zip", Buffer.concat([...chunks]), "application/zip")]
+}
+
 export async function seedReviews(url: string, uploads: readonly SampleUpload[]) {
   const ids = new Map<string, string>()
   for (const { review, meta, files } of uploads) {
+    const attachments = sampleFiles(files)
     let reviewId: string | undefined
     for (const { n, at, summary, outcome, note } of review.rounds) {
-      const saved = await uploadReview(url, { ...meta, reviewId, summary }, files, at)
+      const saved = await uploadReview(url, { ...meta, reviewId, summary }, attachments, at)
       expect(saved.round).toBe(n)
       reviewId = saved.reviewId
       if (outcome) await postDecision(url, reviewId, { outcome, note: note ?? "" }, at)

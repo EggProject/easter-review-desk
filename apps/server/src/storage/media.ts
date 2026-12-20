@@ -1,3 +1,4 @@
+import { storage } from "../config.ts"
 import { randomUUID } from "node:crypto"
 import { join, resolve } from "node:path"
 import { Context, Effect, FileSystem, Layer } from "effect"
@@ -22,7 +23,7 @@ export const saveMedia = Effect.fn("storage.saveMedia")(function* <A, E, R>(
   const sql = yield* SqlClient.SqlClient
   const finalizer = yield* MediaFinalizer
   const name = randomUUID()
-  const folder = join(resolve(dataFolder), "media")
+  const folder = join(resolve(dataFolder), storage.media)
   const staged = join(folder, `.${name}.tmp`)
   const final = join(folder, name)
   const operation = Effect.gen(function* () {

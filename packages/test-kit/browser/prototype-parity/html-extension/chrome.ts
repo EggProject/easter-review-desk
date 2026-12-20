@@ -1,10 +1,14 @@
-import { spawnSync } from "node:child_process"
+import { seedDesk } from "../../../fixtures/prototype-parity/html-extension/uploads.ts"
+import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
+import { prebuiltExtension } from "../../../../../scripts/browser/extension.ts"
+import { config as shared } from "../../../src/config.ts"
+import { parity, scale, scaleArgument } from "../config.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, expect, type BrowserContext, type Page } from "@playwright/test"
 import { scene } from "../../../goldens/prototype-parity/html-extension/scenes.ts"
 import { configureDesk } from "../../live-page-submit/harness.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 import { servePrototype } from "./reference.ts"
 
 const product = fileURLToPath(new URL("../../../../../apps/extension/", import.meta.url))
@@ -19,10 +23,10 @@ export interface BridgeChrome {
 async function launch(extension: string): Promise<BridgeChrome> {
   // Native scale 2 under the emulated 2: an emulated scale alone halves every out-of-process frame document.
   const context = await chromium.launchPersistentContext("", {
-    headless: false, viewport: scene.viewport, deviceScaleFactor: 2, colorScheme: scene.colorScheme,
-    locale: "hu-HU", timezoneId: "Europe/Budapest",
-    ignoreDefaultArgs: ["--disable-extensions"],
-    args: ["--enable-unsafe-extension-debugging", "--force-device-scale-factor=2"],
+    headless: parity.headless, viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme,
+    locale: parity.locale, timezoneId: parity.timezoneId,
+    ignoreDefaultArgs: [parity.chrome.ignore],
+    args: [parity.chrome.debugging, scaleArgument],
   })
   try {
     const session = await context.browser()?.newBrowserCDPSession()
@@ -46,22 +50,24 @@ async function launch(extension: string): Promise<BridgeChrome> {
   }
 }
 
+async function useChrome({ extension }: { extension: string }, use: (chrome: BridgeChrome) => Promise<void>) {
+  const chrome = await launch(extension)
+  try {
+    await use(chrome)
+  } finally {
+    await chrome.context.close()
+  }
+}
+
 export function bridgeTest() {
-  return deskTest().extend<{ chrome: BridgeChrome; prototypeOrigin: string }, { extension: string }>({
+  return seededTest(seedDesk, queue.clock).extend<{ chrome: BridgeChrome; referenceChrome: BridgeChrome; prototypeOrigin: string }, { extension: string }>({
     extension: [async ({}, use) => {
-      const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-      if (build.error) throw build.error
+      const build = prebuiltExtension(product)
       expect(build.status, "extension build exit code").toBe(0)
-      await use(join(product, ".output", "chrome-mv3"))
+      await use(join(product, shared.extensionBuild))
     }, { scope: "worker" }],
-    chrome: async ({ extension }, use) => {
-      const chrome = await launch(extension)
-      try {
-        await use(chrome)
-      } finally {
-        await chrome.context.close()
-      }
-    },
+    chrome: useChrome,
+    referenceChrome: useChrome,
     prototypeOrigin: async ({}, use) => {
       const server = await servePrototype()
       try {

@@ -1,1 +1,2 @@
-export const stdioProjectAddress = "http://127.0.0.1:0"
+import { config } from "../../src/config.ts"
+export const stdioProjectAddress = config.projectAddress

@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { mkdir, readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { Effect } from "effect"
@@ -7,7 +8,7 @@ import { openBatchStore } from "../../../../apps/server/test/reviews/batch/store
 import { member, picture, zipFile } from "../../../../apps/server/test/reviews/intake/assets.ts"
 import { base, form, json, upload } from "../../../../apps/server/test/reviews/intake/requests.ts"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
-import { buildFixture } from "./bundle.ts"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { annotateCase, withdrawCase } from "./cases.ts"
 
 const seed = Effect.fnUntraced(function* (
@@ -87,7 +88,7 @@ try {
     const webFolder = join(tmpRoot, "web")
     const dataFolder = join(tmpRoot, "data")
     yield* Effect.promise(() => Promise.all([mkdir(webFolder), mkdir(dataFolder)]))
-    const dist = yield* Effect.promise(() => buildFixture(webFolder))
+    const dist = yield* Effect.promise(() => receivePage("review-changes", webFolder))
     const index = Bun.file(join(dist, "index.html"))
     const assetFolder = join(dist, "assets")
     const names = yield* Effect.promise(() => readdir(assetFolder))
@@ -97,8 +98,8 @@ try {
       yield* seed(web.request, dataFolder)
       const running = yield* Effect.acquireRelease(
         Effect.sync(() => Bun.serve({
-          hostname: "127.0.0.1",
-          port: 0,
+          hostname: config.fixtures.host,
+          port: config.fixtures.port,
           idleTimeout: 0,
           fetch(request) {
             const url = new URL(request.url)

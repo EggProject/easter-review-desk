@@ -1,55 +1,16 @@
-import { execFileSync } from "node:child_process"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
+import { config } from "../../src/config.ts"
 import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { startService } from "../../src/browser/service.ts"
-import { writeFixtureProject } from "./fixture-source.ts"
-
-const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
-const tmpRoot = await mkdtemp(join(tmpdir(), "image-marks-fixture-"))
-const outDir = await writeFixtureProject(tmpRoot, webFolder)
-const marks = await startService("apps/server/test/reviews/marks/serve.ts")
-
-let stopped = false
-function stop() {
-  if (stopped) return
-  stopped = true
-  void marks.stop()
-  rmSync(tmpRoot, { recursive: true, force: true })
-}
-process.on("exit", stop)
-process.on("SIGTERM", () => {
-  stop()
-  process.exit(0)
-})
-process.on("SIGINT", () => {
-  stop()
-  process.exit(0)
-})
+import { startService, type StartedService } from "../../src/browser/service.ts"
 
 function isServeLine(value: unknown): value is { url: string } {
   if (typeof value !== "object" || value === null) return false
   return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
 }
-
-if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
-const marksUrl = marks.line.url
-
-execFileSync(
-  process.execPath,
-  [
-    join(webFolder, "node_modules/vite/bin/vite.js"),
-    "build",
-    "--config",
-    join(tmpRoot, "vite.config.mts"),
-    "--outDir",
-    outDir,
-    "--emptyOutDir",
-  ],
-  { cwd: webFolder, stdio: ["ignore", 2, 2] }
-)
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })
@@ -64,6 +25,7 @@ async function fileRoutes(folder: string, prefix: string) {
   )
 }
 
+let marksUrl = ""
 async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url)
   const target = new URL(url.pathname + url.search, marksUrl)
@@ -77,21 +39,45 @@ async function proxy(request: Request): Promise<Response> {
   })
 }
 
-const index = Bun.file(join(outDir, "index.html"))
-const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
-  routes: {
-    "/": { GET: () => new Response(index) },
-    ...(await fileRoutes(join(outDir, "assets"), "/assets")),
-  },
-  fetch: (request) => {
-    const url = new URL(request.url)
-    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
-      return proxy(request)
-    }
-    return new Response(null, { status: 404 })
-  },
-})
-
-console.log(JSON.stringify({ url: server.url.origin }))
+const shutdown = Promise.withResolvers<undefined>()
+process.once("SIGTERM", () => { shutdown.resolve(undefined) })
+process.once("SIGINT", () => { shutdown.resolve(undefined) })
+const tmpRoot = await mkdtemp(join(tmpdir(), "image-marks-fixture-"))
+let marks: StartedService | undefined
+try {
+  const outDir = await receivePage("image-marks", tmpRoot)
+  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
+  marksUrl = marks.line.url
+  const index = Bun.file(join(outDir, "index.html"))
+  const server = Bun.serve({
+    hostname: config.fixtures.host,
+    port: config.fixtures.port,
+    routes: {
+      "/": { GET: () => new Response(index) },
+      "/favicon.ico": { GET: () => new Response(null, { status: 204 }) },
+      // The fixture supplies initial state and its own mark actions, with no live updates.
+      [eventsRoutes.stream]: { GET: () => new Response(null, { status: 204 }) },
+      ...(await fileRoutes(join(outDir, "assets"), "/assets")),
+    },
+    fetch: (request) => {
+      const url = new URL(request.url)
+      if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
+        return proxy(request)
+      }
+      return new Response(null, { status: 404 })
+    },
+  })
+  try {
+    console.log(JSON.stringify({ url: server.url.origin }))
+    await shutdown.promise
+  } finally {
+    await server.stop(true)
+  }
+} finally {
+  try {
+    await marks?.stop()
+  } finally {
+    rmSync(tmpRoot, { recursive: true, force: true })
+  }
+}

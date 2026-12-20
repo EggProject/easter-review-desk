@@ -1,3 +1,4 @@
+import { evidenceRoot, parity } from "../config.ts"
 import { join } from "node:path"
 import type { Page } from "@playwright/test"
 
@@ -7,7 +8,7 @@ export async function capture(page: Page, branch: string, side: "reference" | "r
     await Promise.all([...document.images].filter((image) => image.currentSrc !== "").map((image) => image.decode()))
   })
   return page.screenshot({
-    path: join(import.meta.dirname, "../../../../../docs/evidence/issue-83", branch, side, name),
-    animations: "disabled", scale: "device",
+    path: join(evidenceRoot, branch, side, name),
+    ...parity.screenshot,
   })
 }

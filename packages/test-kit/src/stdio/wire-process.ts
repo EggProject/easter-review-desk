@@ -1,4 +1,5 @@
 import { config } from "../config.ts"
+import { basename } from "node:path"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
@@ -15,7 +16,8 @@ interface Launch {
 type Request = (method: string, params: JSONRPCRequest["params"]) => Promise<JSONRPCResponse>
 
 export async function runWireProcess({ command, args, cwd, env }: Launch, test: (request: Request) => Promise<void>) {
-  const child = spawn(command, args, { cwd, env, stdio: "pipe", timeout: config.stdio.childTimeoutMs, killSignal: config.stdio.killSignal })
+  const runner = command === config.stdio.runner && basename(process.execPath) === command ? process.execPath : command
+  const child = spawn(runner, args, { cwd, env, stdio: "pipe" })
   let stdout = ""
   let stderr = ""
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk })
@@ -35,11 +37,14 @@ export async function runWireProcess({ command, args, cwd, env }: Launch, test: 
       }
       return response
     })
+  } catch (error) {
+    if (child.exitCode === null && child.signalCode === null) child.kill(config.stdio.killSignal)
+    throw error
   } finally {
     child.stdin.end()
     await closed
-    if (child.exitCode !== 0) throw new Error(`Child failed: ${stderr}`)
   }
+  if (child.exitCode !== 0) throw new Error(`Child failed: ${stderr}`)
   if (!stdout.endsWith("\n")) throw new Error("Expected newline-terminated stdout")
   const frames = stdout.slice(0, -1).split("\n").map(deserializeMessage)
   if (frames.length !== id) throw new Error(`Expected ${String(id)} frames, got ${String(frames.length)}`)

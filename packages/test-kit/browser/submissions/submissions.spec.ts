@@ -1,3 +1,5 @@
+import { assignmentUrl } from "./assignment.ts"
+import { suite, viewport, evidenceUrl } from "./config.ts"
 import { createHash } from "node:crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { Schema } from "effect"
@@ -6,7 +8,7 @@ import { evidence, test } from "./fixture.ts"
 
 const decodeSubmission = Schema.decodeUnknownSync(Submission)
 
-test.use({ viewport: { width: 1400, height: 1600 }, colorScheme: "light" })
+test.use({ viewport, colorScheme: suite.colorScheme })
 
 function screen(page: Page) {
   const unassigned = page.getByRole("region", { name: "Nem hozzárendelt", exact: true })
@@ -54,12 +56,12 @@ test("shows three cards and assigns the cart and checkout with exact focus and p
   const cart = card(ui.unassigned, "Kosár")
   await expect(cart.getByText("Kosár", { exact: true })).toBeVisible()
   await expect(cart.getByText("https://shop.example/kosar", { exact: true })).toBeVisible()
-  await expect(cart.getByText("Beküldve: 25 perce", { exact: true })).toBeVisible()
+  await expect(cart.getByText(`Beküldve: ${String(suite.ageMinutes)} perce`, { exact: true })).toBeVisible()
   await expect(cart.getByText("A termék ára nehezen olvasható.", { exact: true })).toBeVisible()
   await expect(cart.getByRole("img", { name: "Kosár, 1. jelölés képe" })).toHaveJSProperty("naturalWidth", 390)
   await expect(cart.locator('figure [aria-hidden="true"]')).toBeVisible()
   await expect(ui.assigned.getByRole("heading")).toBeInViewport()
-  await evidence(page, "submissions-groups")
+  await evidence(evidenceUrl, page, "submissions-groups")
 
   const opener = assign(ui.unassigned, "Kosár")
   await opener.click()
@@ -67,7 +69,7 @@ test("shows three cards and assigns the cart and checkout with exact focus and p
   await expect(selected(ui.dialog.getByRole("combobox", { name: "Issue" }))).toHaveText("Nincs megadva")
   await expect(ui.dialog.locator("[data-placeholder]")).toHaveCount(0)
   await expect(ui.save).toBeDisabled()
-  await evidence(page, "submissions-dialog")
+  await evidence(evidenceUrl, page, "submissions-dialog")
   await ui.cancel.click()
   await expect(opener).toBeFocused()
 
@@ -87,7 +89,7 @@ test("shows three cards and assigns the cart and checkout with exact focus and p
   await expect(ui.assigned.getByRole("button", { name: /^Hozzárendelés/ })).toHaveCount(0)
   await expect(card(ui.assigned, "Kosár").getByRole("img")).toBeInViewport()
   await expect(card(ui.assigned, "Pénztár").getByRole("img")).toBeInViewport()
-  await evidence(page, "submissions-assigned")
+  await evidence(evidenceUrl, page, "submissions-assigned")
 
   await page.reload()
   await expect(ui.counter).toHaveText("1")
@@ -156,7 +158,7 @@ test("shows Nincs megadva as a chosen value, blocks saving two empty targets and
   await expect(targets(card(ui.assigned, "Pénztár"))).toHaveText(["s-w27"])
 
   // A session and an issue really named "none" are targets like any other. The choices come from the loaded snapshot.
-  const checkout = `${submissions.url}/api/submissions/${submissions.checkout.id}/assignment`
+  const checkout = assignmentUrl(submissions.url, submissions.checkout.id)
   expect((await request.patch(checkout, { data: { sessionId: "none", issueKey: "none" } })).status()).toBe(200)
   await page.reload()
   await expect(targets(card(ui.assigned, "Pénztár"))).toHaveText(["none", "none"])
@@ -206,10 +208,10 @@ test.describe("two captures", () => {
       const shot = await image.boundingBox()
       const mark = await frame.boundingBox()
       if (!shot || !mark) throw new Error("Missing image or mark bounds")
-      expect(Math.abs(mark.x - shot.x - shot.width * picture.x)).toBeLessThan(1)
-      expect(Math.abs(mark.y - shot.y - shot.height * picture.y)).toBeLessThan(1)
-      expect(Math.abs(mark.width - shot.width * picture.w)).toBeLessThan(1)
-      expect(Math.abs(mark.height - shot.height * picture.h)).toBeLessThan(1)
+      expect(Math.abs(mark.x - shot.x - shot.width * picture.x)).toBeLessThan(suite.maxErrorPx)
+      expect(Math.abs(mark.y - shot.y - shot.height * picture.y)).toBeLessThan(suite.maxErrorPx)
+      expect(Math.abs(mark.width - shot.width * picture.w)).toBeLessThan(suite.maxErrorPx)
+      expect(Math.abs(mark.height - shot.height * picture.h)).toBeLessThan(suite.maxErrorPx)
       const source = await image.evaluate((img) => img instanceof HTMLImageElement ? img.currentSrc : "")
       const original = Buffer.from(picture.src.split(",")[1] ?? "", "base64")
       const stored = await request.get(source)
@@ -222,13 +224,13 @@ test.describe("two captures", () => {
 
 test("locks pending controls and retains choices with one Hungarian toast for a missing submission", async ({ page, submissions }) => {
   const ui = screen(page)
-  const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
+  const assignment = assignmentUrl(submissions.url, submissions.cart.id)
   const started = Promise.withResolvers<undefined>()
   const release = Promise.withResolvers<undefined>()
   await page.route(assignment, async (route) => {
     started.resolve(undefined)
     await release.promise
-    const response = await route.fetch({ url: `${submissions.url}/api/submissions/missing/assignment` })
+    const response = await route.fetch({ url: assignmentUrl(submissions.url, "missing") })
     expect(response.status()).toBe(404)
     await route.fulfill({ response })
   }, { times: 1 })
@@ -261,12 +263,12 @@ test("locks pending controls and retains choices with one Hungarian toast for a 
 
 test("shows live target changes and saves the open dialog after another assignment", async ({ page, request, submissions }) => {
   const ui = screen(page)
-  const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
+  const assignment = assignmentUrl(submissions.url, submissions.cart.id)
   const navigations: string[] = []
   page.on("framenavigated", (frame) => {
     if (frame === page.mainFrame()) navigations.push(frame.url())
   })
-  const checkoutAssignment = `${submissions.url}/api/submissions/${submissions.checkout.id}/assignment`
+  const checkoutAssignment = assignmentUrl(submissions.url, submissions.checkout.id)
   const checkoutTargets = targets(card(ui.assigned, "Pénztár"))
   expect((await request.patch(checkoutAssignment, { data: { issueKey: "SHOP-101" } })).status()).toBe(200)
   await expect(checkoutTargets).toHaveText(["SHOP-101"])
@@ -290,7 +292,7 @@ test("shows live target changes and saves the open dialog after another assignme
 
 test("keeps both choices and shows one Hungarian toast after an HTTP 500", async ({ page, submissions }) => {
   const ui = screen(page)
-  const assignment = `${submissions.url}/api/submissions/${submissions.cart.id}/assignment`
+  const assignment = assignmentUrl(submissions.url, submissions.cart.id)
   await page.route(assignment, (route) => route.fulfill({
     status: 500,
     json: { message: "Internal server error" },

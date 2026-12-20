@@ -1,3 +1,5 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config } from "../../src/config.ts"
 import { readFile } from "node:fs/promises"
 import { expect, type Locator, type Page } from "@playwright/test"
 import {
@@ -12,7 +14,7 @@ import {
 import { test } from "./fixture.ts"
 import { decodeGolden, goldenFile } from "./golden.ts"
 
-test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
+test.use({ viewport: config.browser.viewport, colorScheme: config.rendering.colorScheme })
 
 const draftText = "Félkész jegyzet."
 const initialMarkText = "Első mentett jelölés."
@@ -296,9 +298,7 @@ test("preserves saved picture notes and verdicts across a comments-only update",
   await ui.restOk.click()
   await expect(page.getByText("0 kép vár átnézésre")).toBeVisible()
   await ui.close.click()
-  await expect
-    .poll(async () => (await batch.read()).decisions.length)
-    .toBe(1)
+  expect(await rendered(page, async () => (await batch.read()).decisions.length, matches(1))).toBe(1)
   const stored = await batch.read()
   expect(stored.decisions[0]?.optionLabel).toBe(
     "25 rendben, 1 változtatás kell"
@@ -494,9 +494,7 @@ test("allows leaving during pending close without a dialog and finishes in backg
     releaseFinish?.()
   }
 
-  await expect
-    .poll(async () => (await batch.read()).decisions.length)
-    .toBe(1)
+  expect(await rendered(page, async () => (await batch.read()).decisions.length, matches(1))).toBe(1)
   await expect(
     page.locator('[data-slot="toast"]').getByText("Döntés rögzítve")
   ).toBeVisible()
@@ -554,9 +552,7 @@ test("navigates after pending close succeeds when the reviewer returned to the s
   await expect(
     page.locator('[data-slot="toast"]').getByText("Döntés rögzítve")
   ).toBeVisible()
-  await expect
-    .poll(async () => (await batch.read()).decisions.length)
-    .toBe(1)
+  expect(await rendered(page, async () => (await batch.read()).decisions.length, matches(1))).toBe(1)
 })
 
 test("navigates after pending close succeeds when the decision event arrives before the response", async ({
@@ -611,9 +607,7 @@ test("navigates after pending close succeeds when the decision event arrives bef
   // The order captured at Close keeps the next waiting neighbour as the destination.
   await expect(page.locator('[data-fixture-peer="peer-2"]')).toBeVisible()
   await expect(ui.frame).toHaveCount(0)
-  await expect
-    .poll(async () => (await batch.read()).decisions.length)
-    .toBe(1)
+  expect(await rendered(page, async () => (await batch.read()).decisions.length, matches(1))).toBe(1)
 })
 
 test("removes picture editing controls when a mounted series receives a decision update", async ({

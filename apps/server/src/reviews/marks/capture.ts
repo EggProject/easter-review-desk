@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { join } from "node:path"
 import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import { Effect, FileSystem } from "effect"
@@ -30,7 +31,7 @@ export const saveSelection = <A, E, R>(
 export const saveCrop = Effect.fnUntraced(function* (folder: string, source: string, area: PixelArea) {
   const fs = yield* FileSystem.FileSystem
   const images = yield* ImageService
-  const bytes = yield* fs.readFile(join(folder, "media", source)).pipe(Effect.orDie)
+  const bytes = yield* fs.readFile(join(folder, storage.media, source)).pipe(Effect.orDie)
   const { name, width, height } = yield* images.crop(folder, bytes, area).pipe(Effect.orDie)
   return { name, picture: { src: pictureSource(name), width, height, x: 0, y: 0, w: 1, h: 1 } }
 })

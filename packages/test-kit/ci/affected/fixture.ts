@@ -1,12 +1,15 @@
 import { ci, planner, telemetry } from "../../../../_github/scripts/config.ts"
-import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { execFile, execFileSync, spawnSync } from "node:child_process"
+import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join } from "node:path"
+import { beforeAll } from "vitest"
 import { Effect } from "effect"
 
-export const workspaceRoot = resolve(import.meta.dirname, "../../../..")
-export const turboBin = join(workspaceRoot, planner.localTurbo)
+import { workspaceRoot } from "./workspace.ts"
+
+export { workspaceRoot }
+export let turboBin: string
 const selectScript = join(workspaceRoot, "_github", "scripts", "affected", "select.ts")
 
 const gitIdentity = [
@@ -139,9 +142,26 @@ function gitIn(root: string, args: readonly string[]): string {
   return result.stdout.trim()
 }
 
-function createFixture(): Fixture {
-  const root = mkdtempSync(join(tmpdir(), "affected-"))
+// Build the immutable workspace history once. Each test still edits and
+// compares its own repository, including its own index and Turbo cache.
+let seed: string
+let seedHead: string
+beforeAll(() => {
+  turboBin = execFileSync(join(workspaceRoot, planner.localTurbo), ["bin"], {
+    cwd: workspaceRoot, encoding: "utf8", env: { ...process.env, ...telemetry },
+  }).trim()
+  seed = mkdtempSync(join(tmpdir(), "affected-seed-"))
+  try {
+    initialize(seed)
+    seedHead = gitIn(seed, ["rev-parse", "HEAD"])
+  } catch (error) {
+    rmSync(seed, { recursive: true, force: true })
+    throw error
+  }
+  return () => { rmSync(seed, { recursive: true, force: true }) }
+})
 
+function initialize(root: string) {
   writeFile(root, ".gitignore", "node_modules/\n.turbo/\n")
   writeFile(
     root,
@@ -173,8 +193,6 @@ function createFixture(): Fixture {
   writeFile(root, "_github/workflows/ci.yml", "name: CI\n")
 
   gitIn(root, ["init", "-q"])
-  gitIn(root, [...gitIdentity, "add", "-A"])
-  gitIn(root, [...gitIdentity, "commit", "-m", "setup"])
 
   const lock = run("bun", ["install", "--lockfile-only"], root)
   if (lock.status !== 0) {
@@ -182,7 +200,11 @@ function createFixture(): Fixture {
   }
   gitIn(root, [...gitIdentity, "add", "-A"])
   gitIn(root, [...gitIdentity, "commit", "-m", "lock"])
+}
 
+function createFixture(): Fixture {
+  const root = mkdtempSync(join(tmpdir(), "affected-"))
+  cpSync(seed, root, { recursive: true, mode: constants.COPYFILE_FICLONE })
   const commit = (message: string): string => {
     gitIn(root, [...gitIdentity, "add", "-A"])
     gitIn(root, [...gitIdentity, "commit", "-m", message])
@@ -191,7 +213,7 @@ function createFixture(): Fixture {
 
   return {
     root,
-    head: gitIn(root, ["rev-parse", "HEAD"]),
+    head: seedHead,
     write: (path, content) => { writeFile(root, path, content) },
     append: (path, content) => {
       writeFileSync(join(root, path), `${readFileSync(join(root, path), "utf8")}${content}`)
@@ -214,12 +236,17 @@ function linesOf(output: string): string[] {
   return output.split("\n").filter((line) => line !== "")
 }
 
-export function select(root: string, args: readonly string[]): SelectionRun {
+export function select(root: string, args: readonly string[], temp = process.env.TMPDIR): SelectionRun {
   const result = run("bun", [selectScript, ...args], root, {
     ...process.env,
+    TMPDIR: temp,
     [planner.turboOverride]: turboBin,
     ...telemetry,
   })
+  return selection(result)
+}
+
+function selection(result: CommandResult): SelectionRun {
   const lines = linesOf(result.stdout)
   return {
     ...result,
@@ -229,17 +256,35 @@ export function select(root: string, args: readonly string[]): SelectionRun {
   }
 }
 
-function withFixture(use: (fixture: Fixture) => void): void {
-  const fixture = createFixture()
-  try {
-    use(fixture)
-  } finally {
-    fixture.remove()
-  }
+// Each invocation settles on process exit, including failures, before fixture cleanup.
+function invoke(root: string, script: string, ...args: string[]) {
+  return new Promise<CommandResult>((resolve) => {
+    execFile("bun", [script, ...args], {
+      cwd: root, env: { ...process.env, [planner.turboOverride]: turboBin, ...telemetry },
+    }, (error, stdout, stderr) => {
+      const status = error === null ? 0 : typeof error.code === "number" ? error.code : 1
+      resolve({ status, stdout, stderr: stderr || error?.message || "" })
+    })
+  })
 }
 
-export function withFixtureEffect(use: (fixture: Fixture) => void): Effect.Effect<void> {
-  return Effect.sync(() => {
-    withFixture(use)
-  })
+export function selectAsync(root: string, base: string, head: string) {
+  return invoke(root, selectScript, planner.selectionFlag, base, head).then(selection)
+}
+
+export function planConsumers(root: string, base: string, head: string) {
+  return Promise.all([
+    invoke(root, selectScript, planner.planFlag, base, head).then(selection),
+    selectAsync(root, base, head),
+    invoke(root, join(dirname(selectScript), "browser-plan.ts"), base, head),
+  ])
+}
+
+export const scopedFixture = Effect.acquireRelease(
+  Effect.sync(createFixture),
+  fixture => Effect.sync(() => { fixture.remove() }),
+)
+
+export function withFixtureEffect(use: (fixture: Fixture) => void | Promise<void>): Effect.Effect<void> {
+  return Effect.scoped(Effect.flatMap(scopedFixture, fixture => Effect.promise(async () => use(fixture))))
 }

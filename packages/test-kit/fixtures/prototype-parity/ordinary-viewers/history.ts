@@ -1,3 +1,4 @@
+import { parity } from "../../../browser/prototype-parity/config.ts"
 import { crc32, deflateSync } from "node:zlib"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { sha256, type UploadFile } from "../../../browser/app-routes/api.ts"
@@ -36,7 +37,7 @@ export const history = {
   button: "Elfogadom",
   decidedAt: "2026-12-11T20:31:00.000Z",
   uploadedAt: ["2026-12-11T19:00:00.000Z", "2026-12-11T20:40:00.000Z"],
-  viewport: { width: 1440, height: 1560 },
+  viewport: parity.stacked,
   picture: { width: 390, height: 900 },
   rounds: [
     { question: "Elfogadod az első kör képpárját?", colors: [[200, 90, 140], [210, 90, 140]] },

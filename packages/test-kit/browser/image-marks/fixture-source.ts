@@ -1,3 +1,4 @@
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -29,7 +30,7 @@ function viteConfig(root: string, webSrc: string): string {
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
@@ -80,6 +81,9 @@ import { defaultMarkColor } from "@/lib/mark-colors"
 import { draftAfterDrag } from "@/lib/mark-view-drag"
 import { markControls, pictureMarks } from "@/lib/mark-view"
 import type { Marker, MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
+
+const markerPath = ${JSON.stringify(reviewsRoutes.marker)}
+const saveMarkPath = ${JSON.stringify(reviewsRoutes.saveMark)}
 
 const REVIEW_KEY = "image-marks-review-v1"
 const IMAGE_WIDTH = 390
@@ -268,9 +272,9 @@ async function ensureReview(blob: Blob): Promise<string> {
   }
   body.set("meta", JSON.stringify(meta))
   body.append("file", blob, IMAGE_NAME)
-  const value = await requestJson("/api/reviews/", {
+  const value = await requestJson(${JSON.stringify(reviewsRoutes.upload + "/")}, {
     method: "POST",
-    headers: { "X-Review-Desk": "1" },
+    headers: ${JSON.stringify({ [uploadHeader.name]: uploadHeader.value })},
     body,
   })
   const { reviewId } = readUpload(value)
@@ -382,7 +386,7 @@ function MarksFixture() {
   async function saveDraft() {
     if (reviewId === undefined || !canDraw || !drawing || !draft || !draft.note.trim()) return
     try {
-      await requestJson("/api/reviews/" + encodeURIComponent(reviewId) + "/markers", {
+      await requestJson(saveMarkPath.replace(":reviewId", encodeURIComponent(reviewId)), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -411,7 +415,7 @@ function MarksFixture() {
       void (async () => {
         try {
           await requestJson(
-            "/api/reviews/" + encodeURIComponent(id) + "/markers/" + encodeURIComponent(markerId),
+            markerPath.replace(":reviewId", encodeURIComponent(id)).replace(":markerId", encodeURIComponent(markerId)),
             {
               method: "PATCH",
               headers: { "content-type": "application/json" },
@@ -428,7 +432,7 @@ function MarksFixture() {
       void (async () => {
         try {
           await requestJson(
-            "/api/reviews/" + encodeURIComponent(id) + "/markers/" + encodeURIComponent(markerId),
+            markerPath.replace(":reviewId", encodeURIComponent(id)).replace(":markerId", encodeURIComponent(markerId)),
             {
               method: "DELETE",
               headers: { "content-type": "application/json" },

@@ -1,1 +1,45 @@
-{}
+{
+  "installation": {
+    "paths": {
+      "chrome": "Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "cuaDriver": ".local/bin/cua-driver",
+      "fixtures": "browser/extension-install/serve.ts"
+    },
+    "waits": {
+      "stopTimeoutMs": 10000,
+      "reportTimeoutMs": 15000
+    },
+    "chrome": {
+      "width": 1400,
+      "height": 1000,
+      "noFirstRun": true,
+      "noDefaultBrowserCheck": true,
+      "mockKeychain": true,
+      "basicPasswordStore": true,
+      "disableTranslate": true
+    },
+    "profile": {
+      "prefix": "review-desk-install-",
+      "directory": "Default",
+      "preferences": "Preferences",
+      "securePreferences": "Secure Preferences",
+      "unpackedLocation": 4,
+      "maxRetries": 10,
+      "retryDelayMs": 200
+    },
+    "driver": {
+      "swift": "/usr/bin/swift",
+      "maxBufferBytes": 67108864,
+      "maxElements": 50,
+      "maxImageDimension": 0,
+      "layer": 0,
+      "includeScreenshot": false
+    },
+    "linux": {
+      "python": "python3",
+      "commandFlag": "-c",
+      "desktop": 0,
+      "nameLine": 0
+    }
+  }
+}

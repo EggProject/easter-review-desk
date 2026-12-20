@@ -1,3 +1,5 @@
+import { config as shared } from "../../src/config.ts"
+import { suite as scenario } from "./config.ts"
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -315,75 +317,53 @@ async function createBatch(
           expect(response.ok(), await response.text()).toBe(true)
         }
       }
-      for (const prefix of ["api", "fixture"]) {
-        await page.route(`${webUrl}/${prefix}/**`, async (route) => {
-          const target = new URL(route.request().url())
-          if (target.pathname === "/api/events") {
-            await route.continue()
-            return
-          }
-          const response = await route.fetch({
-            url: `${url}${target.pathname}${target.search}`,
-          })
-          await route.fulfill({ response })
-        })
-      }
       const peers = options?.peers ? `&peers=${String(options.peers)}` : ""
       await page.goto(`${webUrl}/?review=${encodeURIComponent(id)}${peers}`)
-      await page.waitForSelector("[data-batch-detail] [data-frame-id]", {
-        timeout: 15000,
-      })
+      await page.waitForSelector("[data-batch-detail] [data-frame-id]")
     },
   }
 }
 
 export async function evidence(page: Page, name: string) {
   const folder = fileURLToPath(
-    new URL("../../../../docs/evidence/issue-52/", import.meta.url)
+    new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
   )
   await mkdir(folder, { recursive: true })
   await page.screenshot({
     path: join(folder, `${name}.png`),
-    animations: "disabled",
+    animations: shared.rendering.animations,
   })
 }
 
 export const test = base.extend<
   { batch: Awaited<ReturnType<typeof createBatch>> },
-  { webUrl: string; bundle: BatchSeedBundle }
+  { bundle: BatchSeedBundle }
 >({
-  webUrl: [
-    async ({}, use) => {
-      const web = await startService(
-        fileURLToPath(new URL("serve.ts", import.meta.url))
-      )
-      try {
-        await use(serviceUrl(web.line).url)
-      } finally {
-        await web.stop()
-      }
-    },
-    { scope: "worker", timeout: 60_000 },
-  ],
   bundle: [
     async ({ browser }, use) => {
       const bundle = await buildBundle(browser)
       await use(bundle)
     },
-    { scope: "worker", timeout: 60_000 },
+    { scope: "worker" },
   ],
-  batch: async ({ page, request, webUrl, bundle }, use) => {
+  batch: async ({ page, request, bundle }, use) => {
     const server = await startService("apps/server/test/reviews/batch/serve.ts")
     try {
-      await use(
-        await createBatch(
-          page,
-          request,
-          webUrl,
-          serviceUrl(server.line).url,
-          bundle
-        )
-      )
+      const api = serviceUrl(server.line).url
+      const web = await startService(fileURLToPath(new URL("serve.ts", import.meta.url)), [api])
+      try {
+        await use(await createBatch(page, request, serviceUrl(web.line).url, api, bundle))
+      } finally {
+        try {
+          await page.unrouteAll({ behavior: "wait" })
+        } finally {
+          try {
+            await page.close()
+          } finally {
+            await web.stop()
+          }
+        }
+      }
     } finally {
       await server.stop()
     }

@@ -1,3 +1,5 @@
+import { probeBase } from "./config.ts"
+import { config } from "../../src/config.ts"
 import { readFile } from "node:fs/promises"
 import { createServer, request } from "node:http"
 import { basename, extname, join } from "node:path"
@@ -23,7 +25,12 @@ export async function startDeskOrigin(dist: string, serviceUrl: string): Promise
       incoming.pipe(forward)
       return
     }
-    const file = target.pathname === "/probe/index.html"
+    const index = target.pathname === `${probeBase}index.html`
+    if (!index && !target.pathname.startsWith(`${probeBase}assets/`)) {
+      outgoing.writeHead(404).end()
+      return
+    }
+    const file = index
       ? join(dist, "index.html")
       : join(dist, "assets", basename(target.pathname))
     readFile(file).then(
@@ -31,7 +38,10 @@ export async function startDeskOrigin(dist: string, serviceUrl: string): Promise
       () => outgoing.writeHead(404).end(),
     )
   })
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject)
+    server.listen(config.fixtures.port, config.fixtures.host, resolve)
+  })
   const address = server.address()
   if (address === null || typeof address === "string") throw new Error("the desk origin has no port")
   return {

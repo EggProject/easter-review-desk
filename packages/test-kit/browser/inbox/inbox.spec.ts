@@ -1,3 +1,9 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { screenshotAnimations } from "../../playwright.config.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { config } from "../../src/config.ts"
+import { evidenceUrl, suite } from "./config.ts"
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -6,7 +12,7 @@ import type { Locator, Page } from "@playwright/test"
 import { Predicate } from "effect"
 import { startService } from "../../src/browser/service.ts"
 import type { StartedService } from "../../src/browser/service.ts"
-import { buildInboxBundle } from "./bundle.ts"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import {
   ALL_BY_ISSUE_OLDEST,
   ALL_BY_KIND_OLDEST,
@@ -47,7 +53,7 @@ import {
 } from "./read.ts"
 
 const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-38/", import.meta.url)
+  evidenceUrl(suite.inboxEvidence)
 )
 const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.url)
 
@@ -65,9 +71,8 @@ let deskUrl = ""
 let instant = ""
 
 test.beforeAll(async () => {
-  bundleDirectory = await mkdtemp(fileURLToPath(new URL("./.bundle-", import.meta.url)))
-  buildInboxBundle(bundleDirectory)
-  process.env.INBOX_BROWSER_BUNDLE = bundleDirectory
+  bundleDirectory = await mkdtemp(fileURLToPath(new URL(suite.bundlePrefix, import.meta.url)))
+  process.env.INBOX_BROWSER_BUNDLE = await receivePage("web", bundleDirectory)
   try {
     service = await startService("packages/test-kit/browser/inbox/serve.ts")
   } finally {
@@ -90,8 +95,8 @@ test.afterAll(async () => {
 })
 
 async function openDesk(page: Page, options?: { readonly empty?: boolean }): Promise<void> {
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.emulateMedia({ colorScheme: config.rendering.colorScheme })
+  await page.setViewportSize({ width: config.scenarios.desktopWidth, height: config.scenarios.desktopHeight })
   if (options?.empty) {
     await page.context().addCookies([{ name: "inbox-store", value: "empty", url: deskUrl }])
   }
@@ -111,14 +116,14 @@ function expectedReview(id: string): ExpectedReview {
 }
 
 async function expectList(page: Page, expected: readonly ExpectedGroup[]): Promise<void> {
-  await expect.poll(async () => readGroups(page), { message: "Ordered review IDs under each group heading" })
+  expect(await rendered(page, async () => readGroups(page), matches(expected)), "Ordered review IDs under each group heading")
     .toEqual(expected)
-  await expect.poll(async () => readRowIds(page), { message: "All visible review IDs in list order" })
+  expect(await rendered(page, async () => readRowIds(page), matches(expected.flatMap(({ ids }) => ids))), "All visible review IDs in list order")
     .toEqual(expected.flatMap(({ ids }) => ids))
 }
 
 async function expectSelected(page: Page, id: string): Promise<void> {
-  await expect.poll(async () => readSelectedId(page)).toBe(id)
+  expect(await rendered(page, async () => readSelectedId(page), matches(id))).toBe(id)
 }
 
 function expectOpenButton(preview: Awaited<ReturnType<typeof readPreview>>): void {
@@ -139,7 +144,7 @@ function expectOpenButton(preview: Awaited<ReturnType<typeof readPreview>>): voi
 
 async function expectPreview(page: Page, id: string): Promise<void> {
   const expected = expectedReview(id)
-  await expect.poll(async () => (await readPreview(page)).title).toBe(expected.title)
+  expect(await rendered(page, async () => (await readPreview(page)).title, matches(expected.title))).toBe(expected.title)
   const preview = await readPreview(page)
   expect(preview.question).toBe(expected.question)
   expect(preview.badges).toEqual([...expected.badges])
@@ -204,8 +209,8 @@ function sidebarIssueButton(page: Page, key: string): Locator {
 }
 
 async function capture(page: Page, name: string, folder = evidenceFolder): Promise<void> {
-  expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(1400)
-  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(2)
+  expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(config.scenarios.desktopWidth)
+  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(config.browser.deviceScaleFactor)
   await mkdir(folder, { recursive: true })
   await page.addStyleTag({
     content: "* { transition-duration: 0s !important; animation-duration: 0s !important; }",
@@ -217,7 +222,7 @@ async function capture(page: Page, name: string, folder = evidenceFolder): Promi
 }
 
 test("switches the inbox and an HTML pair from narrow at 899px to wide at 900px", async ({ page }) => {
-  const folder = fileURLToPath(new URL("../../../../docs/evidence/issue-490/", import.meta.url))
+  const folder = fileURLToPath(evidenceUrl(suite.layoutEvidence))
   const review = {
     id: "html-pair", kind: "html", title: "Terméklap", question: "Melyik elrendezés jobb?",
     issueKey: "SHOP-101", sessionId: "s-w27", page: "Terméklap", tags: [],
@@ -228,7 +233,7 @@ test("switches the inbox and an HTML pair from narrow at 899px to wide at 900px"
       id, label: id === "a" ? "Régi" : "Új",
       bundle: {
         id, flavor: "mockup", entry: "index.html", widths: [390],
-        files: { "index.html": `/api/media/html-pair%2F${id}%2Findex.html` },
+        files: { "index.html": `${mediaPrefix}${encodeURIComponent(`html-pair/${id}/index.html`)}` },
       },
     })),
   }
@@ -237,7 +242,7 @@ test("switches the inbox and an HTML pair from narrow at 899px to wide at 900px"
     issues: [{ key: review.issueKey, title: review.title }],
     sessions: [{ id: review.sessionId, folder: "/work/s-w27" }],
   }
-  await page.route("**/api/events", async (route) => {
+  await page.route(`**${eventsRoutes.stream}`, async (route) => {
     await route.fulfill({
       contentType: "text/event-stream",
       body: `event: message\ndata: ${JSON.stringify({ kind: "snapshot", state })}\n\n`,
@@ -251,27 +256,27 @@ test("switches the inbox and an HTML pair from narrow at 899px to wide at 900px"
   await openDesk(page)
   await mkdir(folder, { recursive: true })
   for (const width of [899, 900]) {
-    await page.setViewportSize({ width, height: 900 })
+    await page.setViewportSize({ width, height: config.scenarios.desktopHeight })
     await expect(page.locator("#inbox-row-html-pair")).toBeVisible()
     await expect(page.locator(PREVIEW_SELECTOR)).toHaveCount(width === 900 ? 1 : 0)
     if (width === 900) await expect(page.locator(PREVIEW_SELECTOR)).toBeVisible()
-    await page.screenshot({ path: join(folder, `web-inbox-${String(width)}.png`), animations: "disabled" })
+    await page.screenshot({ path: join(folder, `web-inbox-${String(width)}.png`), animations: screenshotAnimations })
   }
   await page.keyboard.press("Enter")
   const panes = page.getByTestId("html-panes")
   for (const width of [899, 900]) {
-    await page.setViewportSize({ width, height: 900 })
+    await page.setViewportSize({ width, height: config.scenarios.desktopHeight })
     await expect(panes).toHaveAttribute("data-layout", width === 900 ? "side" : "stack")
     for (const pane of review.panes) {
       await expect(page.frameLocator(`iframe[title="${pane.label}"]`).getByRole("heading")).toHaveText(pane.label)
     }
-    await expect.poll(() => panes.locator("[data-html-pane]").evaluateAll(([first, second]) => {
+    expect(await rendered(page, () => panes.locator("[data-html-pane]").evaluateAll(([first, second]) => {
       const a = first?.getBoundingClientRect()
       const b = second?.getBoundingClientRect()
       if (!a || !b) return undefined
       return b.left >= a.right ? "side" : b.top >= a.bottom ? "stack" : "overlap"
-    })).toBe(width === 900 ? "side" : "stack")
-    await page.screenshot({ path: join(folder, `web-html-${String(width)}.png`), animations: "disabled" })
+    }), matches(width === 900 ? "side" : "stack"))).toBe(width === 900 ? "side" : "stack")
+    await page.screenshot({ path: join(folder, `web-html-${String(width)}.png`), animations: screenshotAnimations })
   }
 })
 
@@ -299,7 +304,7 @@ test("orders only the waiting-user rows by issue, oldest first, with matching si
 
   const label = sidebarIssueButton(page, "SHOP-101").locator("span")
   expect(await label.textContent()).toBe("SHOP-101 Termékkártya és terméklista")
-  await page.route("**/api/events", async (route) => {
+  await page.route(`**${eventsRoutes.stream}`, async (route) => {
     const response = await route.fetch()
     await expect(response).toBeOK()
     const event = await response.text()
@@ -312,7 +317,7 @@ test("orders only the waiting-user rows by issue, oldest first, with matching si
   expect(await label.textContent()).toBe("SHOP-101")
   expect(await page.getByRole("heading", { name: "SHOP-101 (1)", exact: true }).textContent()).toBe("SHOP-101 (1)")
   await capture(page, "inbox-group.png", fileURLToPath(
-    new URL("../../../../docs/evidence/issue-314/", import.meta.url)
+    evidenceUrl(suite.factsEvidence)
   ))
 })
 
@@ -401,7 +406,7 @@ test("searches title, question, page name, issue key and tag and keeps exactly t
   ] as const
   for (const { field, query, row } of queries) {
     await page.locator("#inbox-query").fill(query)
-    await expect.poll(async () => readRowIds(page), { message: `Matches for ${field} search "${query}"` })
+    expect(await rendered(page, async () => readRowIds(page), matches([row])), `Matches for ${field} search "${query}"`)
       .toEqual([row])
     await expectPreview(page, row)
     await expectRow(page, row)
@@ -410,7 +415,7 @@ test("searches title, question, page name, issue key and tag and keeps exactly t
   }
 
   await page.locator("#inbox-query").fill("nincsilyen")
-  await expect.poll(async () => readRowIds(page)).toEqual([])
+  expect(await rendered(page, async () => readRowIds(page), matches([]))).toEqual([])
   await expect(page.locator('[data-slot="empty-title"]')).toHaveText(
     "Nincs a szűrésnek megfelelő tétel"
   )
@@ -431,7 +436,7 @@ test("finds Ár by ar and AR beside two non-matching controls in the s-w27 sessi
 
   for (const query of ["ar", "AR"]) {
     await page.locator("#inbox-query").fill(query)
-    await expect.poll(async () => readRowIds(page), { message: `Title matches for "${query}"` })
+    expect(await rendered(page, async () => readRowIds(page), matches(["r-price"])), `Title matches for "${query}"`)
       .toEqual(["r-price"])
     await expectPreview(page, "r-price")
     await expectRow(page, "r-price")
@@ -450,7 +455,7 @@ test("resets from a non-matching filter to the starting order and focuses the se
   await expectList(page, SESSION_W27_BY_ISSUE_NEWEST)
 
   await page.locator("#inbox-query").fill("nincsilyen")
-  await expect.poll(async () => readRowIds(page)).toEqual([])
+  expect(await rendered(page, async () => readRowIds(page), matches([]))).toEqual([])
   await expect(page.locator('[data-slot="empty-title"]')).toHaveText(
     "Nincs a szűrésnek megfelelő tétel"
   )
@@ -505,7 +510,7 @@ test("steps the selection and preview with J, K and the arrow keys before openin
   await stepKey(page, "ArrowDown", "r-price")
   await expect(page.locator(LIST_SELECTOR)).toBeVisible()
   await page.keyboard.press("Enter")
-  await expect.poll(async () => readBreadcrumbPage(page)).toBe(expectedReview("r-price").title)
+  expect(await rendered(page, async () => readBreadcrumbPage(page), matches(expectedReview("r-price").title))).toBe(expectedReview("r-price").title)
   await expect(page.locator(LIST_SELECTOR)).toHaveCount(0)
   await expect(page.locator(PREVIEW_SELECTOR)).toHaveCount(0)
 })
@@ -515,7 +520,7 @@ test("opens the oldest selected review with Enter on a fresh inbox before any ro
   await expectSelected(page, "r-checkout1")
   await expect(page.locator(`${LIST_SELECTOR} [id^="inbox-row-"]:focus`)).toHaveCount(0)
   await page.keyboard.press("Enter")
-  await expect.poll(async () => readBreadcrumbPage(page)).toBe(expectedReview("r-checkout1").title)
+  expect(await rendered(page, async () => readBreadcrumbPage(page), matches(expectedReview("r-checkout1").title))).toBe(expectedReview("r-checkout1").title)
   await expect(page.locator(LIST_SELECTOR)).toHaveCount(0)
 })
 
@@ -541,7 +546,7 @@ test("reads the saved price row, selects it on click and opens it on double clic
   expect(await readBreadcrumbPage(page)).toBe("Várakozók")
 
   await page.locator("#inbox-row-r-price").dblclick()
-  await expect.poll(async () => readBreadcrumbPage(page)).toBe(expected.title)
+  expect(await rendered(page, async () => readBreadcrumbPage(page), matches(expected.title))).toBe(expected.title)
   await expect(page.locator(LIST_SELECTOR)).toHaveCount(0)
 })
 
@@ -628,7 +633,7 @@ test("filters the waiting list from the r-price view by the issue row and restor
   expect(await readFilterChips(page)).toEqual({ issue: "SHOP-101" })
   await expectSelected(page, "r-price")
   await page.locator("#inbox-row-r-price").dblclick()
-  await expect.poll(async () => readBreadcrumbPage(page)).toBe(expectedReview("r-price").title)
+  expect(await rendered(page, async () => readBreadcrumbPage(page), matches(expectedReview("r-price").title))).toBe(expectedReview("r-price").title)
 
   await issueButton.click()
   await expectList(page, ISSUE_SHOP_101_OLDEST)

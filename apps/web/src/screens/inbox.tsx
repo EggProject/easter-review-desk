@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useState, type ReactNode } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { InboxList } from "@/components/inbox/inbox-list"
@@ -101,14 +102,14 @@ function InboxSplit({
   return (
     <div className="h-[calc(100dvh-3.5rem)] min-w-0">
       <ResizablePanelGroup orientation="horizontal">
-        <ResizablePanel defaultSize="42%" minSize="28%">
+        <ResizablePanel defaultSize={`${String(config.inbox.firstPct)}%`} minSize={`${String(config.inbox.minPct)}%`}>
           {list}
         </ResizablePanel>
         <ResizableHandle
           withHandle
           aria-label="A lista és az előnézet méretezése"
         />
-        <ResizablePanel defaultSize="58%" minSize="28%">
+        <ResizablePanel defaultSize={`${String(100 - config.inbox.firstPct)}%`} minSize={`${String(config.inbox.minPct)}%`}>
           {preview}
         </ResizablePanel>
       </ResizablePanelGroup>

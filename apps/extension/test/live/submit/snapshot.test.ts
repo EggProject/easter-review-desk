@@ -1,3 +1,5 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { config } from "@/config/settings.ts"
 import { expect, it, vi } from "@effect/vitest"
 import { saveServerAddress } from "@/config/server-address.ts"
 import { watchDeskChoices } from "@/live/submit/snapshot.ts"
@@ -57,6 +59,7 @@ it("reads choices across chunks and refreshes the snapshot after a committed ass
     sessions: ["s-new"],
     issues: ["SHOP-101", "kosár árfelirat javítása"],
   })
+  expect(fetchImpl.mock.calls[0]?.[0]).toBe(`http://127.0.0.1:4100${eventsRoutes.stream}`)
   expect(fetchImpl.mock.calls[0]?.[0]).toBe("http://127.0.0.1:4100/api/events")
   expect(fetchImpl.mock.calls[0]?.[1]?.headers).toStrictEqual({ accept: "text/event-stream" })
   expect(fetchImpl.mock.calls[0]?.[1]?.redirect).toBe("error")
@@ -126,7 +129,8 @@ it("reports failed connections, unreadable bodies and ended streams before deliv
     .mockResolvedValueOnce(new Response(streamOf([frame])))
     .mockResolvedValueOnce(new Response(streamOf([frame], { open: true })))
   const events: string[] = []
-  await watchDeskChoices(storage, {
+  vi.useFakeTimers()
+  const watching = watchDeskChoices(storage, {
     onChoices() {
       events.push("snapshot")
       if (events.length === 8) controller.abort()
@@ -135,6 +139,22 @@ it("reports failed connections, unreadable bodies and ended streams before deliv
       events.push(message)
     },
   }, controller.signal, fetchImpl)
+  try {
+    if (config.reconnectMs === 0) {
+      await vi.runAllTimersAsync()
+    } else {
+      for (let attempt = 1; attempt <= 6; attempt++) {
+        await vi.advanceTimersByTimeAsync(config.reconnectMs - 1)
+        expect(fetchImpl).toHaveBeenCalledTimes(attempt)
+        await vi.advanceTimersByTimeAsync(1)
+      }
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(7)
+    await watching
+  } finally {
+    controller.abort()
+    vi.useRealTimers()
+  }
   expect(events).toEqual([
     "A Desk eseményfolyama nem érhető el.",
     "A Desk kiszolgáló nem válaszolt (HTTP 503).",

@@ -1,3 +1,4 @@
+import { parity } from "../config.ts"
 import { isDeepStrictEqual } from "node:util"
 import { execFileSync } from "node:child_process"
 
@@ -8,6 +9,12 @@ export interface Rectangle {
   readonly height: number
 }
 
+export function comparisonBuffer(width: number, height: number) {
+  const bytes = width * height * Uint32Array.BYTES_PER_ELEMENT + parity.bufferExtraBytes
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || !Number.isSafeInteger(bytes)) throw new RangeError("Invalid PNG size")
+  return bytes
+}
+
 export function pixels(png: Buffer) {
   const width = png.readUInt32BE(16)
   const height = png.readUInt32BE(20)
@@ -15,8 +22,8 @@ export function pixels(png: Buffer) {
     import sharp from "sharp"
     const image = sharp(await Bun.stdin.arrayBuffer()).ensureAlpha()
     await Bun.write(Bun.stdout, await image.raw().toBuffer())
-  `], { cwd: new URL("../../../../../apps/server/", import.meta.url), input: png, maxBuffer: width * height * 4 + 1 })
-  if (raw.length !== width * height * 4) throw new Error("Unexpected RGBA length")
+  `], { cwd: new URL("../../../../../apps/server/", import.meta.url), input: png, maxBuffer: comparisonBuffer(width, height) })
+  if (raw.length !== width * height * Uint32Array.BYTES_PER_ELEMENT) throw new Error("Unexpected RGBA length")
   return { width, height, data: new Uint32Array(raw.buffer, raw.byteOffset, width * height) }
 }
 

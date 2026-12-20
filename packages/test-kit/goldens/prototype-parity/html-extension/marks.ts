@@ -1,7 +1,8 @@
+import { parity, pngSize } from "../../../browser/prototype-parity/config.ts"
 // Issue lines 464 and 466: both HTML marking scenes are 1440 x 1560 CSS pixels at DPR 2.
 export const markScene = {
-  viewport: { width: 1440, height: 1560 },
-  png: { width: 2880, height: 3120 },
+  viewport: parity.stacked,
+  png: pngSize(parity.stacked),
   session: "s-w27",
 } as const
 

@@ -1,3 +1,7 @@
+import { rendered } from "../../src/browser/rendered.ts"
+import { regionalOptions } from "../../playwright.config.ts"
+import { config, fixtureAddress } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { createServer } from "node:http"
 import type { Server } from "node:http"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
@@ -34,7 +38,7 @@ function startServer(html: Buffer): Promise<Server> {
     response.end(html)
   })
   return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(config.fixtures.port, config.fixtures.host, () => {
       resolve(server)
     })
   })
@@ -43,7 +47,7 @@ function startServer(html: Buffer): Promise<Server> {
 function serverUrl(server: Server): string {
   const address = server.address()
   if (address === null || typeof address === "string") throw new Error("no server address")
-  return `http://127.0.0.1:${String(address.port)}`
+  return `${fixtureAddress}:${String(address.port)}`
 }
 
 async function record(): Promise<PrototypeGolden> {
@@ -52,13 +56,11 @@ async function record(): Promise<PrototypeGolden> {
   const browser = await chromium.launch()
   try {
     const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      deviceScaleFactor: 2,
-      locale: "hu-HU",
-      timezoneId: "Europe/Budapest",
+      ...config.browser,
+      ...regionalOptions,
     })
     const page = await context.newPage()
-    await page.emulateMedia({ colorScheme: "dark" })
+    await page.emulateMedia({ colorScheme: suite.darkScheme })
     await page.goto(serverUrl(server))
     await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
     await chooseTheme(page, "Világos")
@@ -87,7 +89,7 @@ async function record(): Promise<PrototypeGolden> {
     await focusMenuButtonByKeyboard(page)
     const expandedFocusTooltipCount = await page.locator('[data-slot="tooltip-content"]').count()
 
-    await page.emulateMedia({ colorScheme: "light" })
+    await page.emulateMedia({ colorScheme: suite.lightScheme })
     await page.reload()
     await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
     await chooseTheme(page, "Sötét")
@@ -102,17 +104,17 @@ async function record(): Promise<PrototypeGolden> {
 
     await chooseTheme(page, "Sötét")
     await chooseTheme(page, "Rendszer")
-    await page.emulateMedia({ colorScheme: "dark" })
-    await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
+    await page.emulateMedia({ colorScheme: suite.darkScheme })
+    await rendered(page, () => page.evaluate(() => document.documentElement.classList.contains("dark")), Boolean)
     const darkTokensFromSystem = await readThemeTokens(page)
-    await page.emulateMedia({ colorScheme: "light" })
-    await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
+    await page.emulateMedia({ colorScheme: suite.lightScheme })
+    await rendered(page, () => page.evaluate(() => !document.documentElement.classList.contains("dark")), Boolean)
     const lightTokensFromSystem = await readThemeTokens(page)
     await context.close()
 
     return {
       recordedWith: command,
-      viewport: { width: 1440, height: 900, deviceScaleFactor: 2 },
+      viewport: { ...config.browser.viewport, deviceScaleFactor: config.browser.deviceScaleFactor },
       light: { firstRow, groupLabels, selectedAfterJ, preview, tokens: lightTokens },
       dark: { firstRow: darkFirstRow, preview: darkPreview, tokens: darkTokens },
       system: { darkTokens: darkTokensFromSystem, lightTokens: lightTokensFromSystem },

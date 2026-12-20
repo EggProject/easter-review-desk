@@ -1,3 +1,7 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as defaults } from "../../src/config.ts"
+import { config } from "./config.ts"
+import { config as frameConfig } from "../frame-messages/config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
@@ -5,10 +9,9 @@ import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts
 import { openReview } from "../html-mark-capture/fixture.ts"
 import { savedMarkers, test, viewport } from "./fixture.ts"
 
-test.use({ viewport, deviceScaleFactor: 1, colorScheme: "light" })
-test.setTimeout(90000)
+test.use({ viewport, deviceScaleFactor: frameConfig.deviceScaleFactor, colorScheme: frameConfig.colorScheme })
 
-const evidence = new URL("../../../../docs/evidence/issue-285/", import.meta.url)
+const evidence = new URL(config.errorsDirectory, import.meta.url)
 const numbers = ["1", "2", "3", "4", "5"]
 const draw = (page: Page) => page.getByRole("button", { name: "Jelölés rajzolása", exact: true })
 const visibility = (page: Page) => page.getByRole("switch", { name: "Jelölések", exact: true })
@@ -19,7 +22,7 @@ async function showSavedMarks(page: Page, url: string) {
   await observeFrames(page)
   await page.goto(url)
   await page.getByRole("button", { name: "390 px", exact: true }).click()
-  await expect.poll(() => markNumbers(pane(page).contentFrame().locator("html"))).toEqual(numbers)
+  expect(await rendered(pane(page).contentFrame().locator("html"), () => markNumbers(pane(page).contentFrame().locator("html")), matches(numbers))).toEqual(numbers)
   await expect(page.getByText("Lila agentjelölés", { exact: true })).toBeVisible()
 }
 
@@ -35,10 +38,10 @@ test("keeps earlier HTML marks visible and disables drawing in Chrome without th
   await showSavedMarks(page, `${desk.origin}/?review=${desk.ids.scroll}`)
   await expect(draw(page)).toBeDisabled()
   await expect(page.getByRole("alert").filter({ hasText: "A jelöléshez bővítmény kell" })).toBeVisible()
-  await expect.poll(() => markNumbers(pane(page).contentFrame().locator("html"))).toEqual(numbers)
+  expect(await rendered(pane(page).contentFrame().locator("html"), () => markNumbers(pane(page).contentFrame().locator("html")), matches(numbers))).toEqual(numbers)
   expect(await page.evaluate(() => innerWidth)).toBe(viewport.width)
   await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL("capture-disabled.png", evidence)), scale: "css" })
+  await page.screenshot({ path: fileURLToPath(new URL("capture-disabled.png", evidence)), scale: defaults.rendering.cssScale })
 })
 
 test("keeps earlier HTML marks visible when the installed extension refuses the address", async ({ refusedPage: page, desk }) => {
@@ -46,7 +49,7 @@ test("keeps earlier HTML marks visible when the installed extension refuses the 
   const alert = page.getByRole("alert").filter({ hasText: "A bővítmény ezt a címet nem szolgálja ki" })
   await expect(alert).toContainText("Indítsd a prototípust a docs/extension mappában az npm run open paranccsal.")
   await expect(draw(page)).toBeDisabled()
-  await expect.poll(() => markNumbers(pane(page).contentFrame().locator("html"))).toEqual(numbers)
+  expect(await rendered(pane(page).contentFrame().locator("html"), () => markNumbers(pane(page).contentFrame().locator("html")), matches(numbers))).toEqual(numbers)
 })
 
 test("enforces the marks switch lock and keeps earlier drawings visible after a successful new mark", async ({ chromePage: page, desk }) => {
@@ -59,9 +62,9 @@ test("enforces the marks switch lock and keeps earlier drawings visible after a 
   await visibility(page).click()
   await expect(visibility(page)).not.toBeChecked()
   await expect(draw(page)).toBeDisabled()
-  await expect.poll(() => markNumbers(root)).toEqual([])
+  expect(await rendered(root, () => markNumbers(root), matches([]))).toEqual([])
   await visibility(page).click()
-  await expect.poll(() => markNumbers(root)).toEqual(numbers)
+  expect(await rendered(root, () => markNumbers(root), matches(numbers))).toEqual(numbers)
   await draw(page).click()
   await expect(root).toHaveCSS("touch-action", "none")
   await expect(visibility(page)).toBeDisabled()
@@ -73,7 +76,7 @@ test("enforces the marks switch lock and keeps earlier drawings visible after a 
   await page.getByRole("button", { name: "Mentés", exact: true }).click()
   await expect(note(page)).toHaveCount(0)
   await expect(visibility(page)).toBeEnabled()
-  await expect.poll(() => markNumbers(root)).toEqual([...numbers, "6"])
+  expect(await rendered(root, () => markNumbers(root), matches([...numbers, "6"]))).toEqual([...numbers, "6"])
   const current = await savedMarkers(page, desk.ids.scroll)
   expect(current).toHaveLength(old.length + 1)
   expect(current.slice(0, old.length)).toEqual(old)
@@ -101,7 +104,7 @@ test("keeps arrow scrolling inside the focused iframe and Escape on the same rev
   const outerBefore = await outerScroll()
   const innerBefore = await innerScroll()
   await page.keyboard.press("ArrowDown")
-  await expect.poll(innerScroll).toBeGreaterThan(innerBefore)
+  expect(await rendered(root, innerScroll, value => value > innerBefore)).toBeGreaterThan(innerBefore)
   expect(await outerScroll()).toEqual(outerBefore)
   await page.keyboard.press("Escape")
   await expect(draw(page)).toBeFocused()
@@ -138,8 +141,8 @@ for (const gesture of ["outside release and buttonless return", "browser pointer
     if (gesture === "outside release and buttonless return") {
       await page.mouse.move(x, y)
       await page.mouse.down()
-      await expect.poll(() => root.evaluate(() => window.captureTrace.down)).toBeDefined()
-      await page.mouse.move(bounds.x - 12, y, { steps: 8 })
+      expect(await rendered(root, () => root.evaluate(() => window.captureTrace.down), value => value !== undefined)).toBeDefined()
+      await page.mouse.move(bounds.x - 12, y, { steps: frameConfig.pointerSteps })
       await expect(root).toHaveAttribute("data-pointer-buttons", "1")
       await page.mouse.up()
       await page.mouse.move(x, y)
@@ -150,7 +153,7 @@ for (const gesture of ["outside release and buttonless return", "browser pointer
         await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
         await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 40, y: y + 30 }] })
         await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] })
-        await expect.poll(() => root.evaluate(() => window.captureTrace.cancellations)).toBe(1)
+        expect(await rendered(root, () => root.evaluate(() => window.captureTrace.cancellations), matches(1))).toBe(1)
       } finally {
         await session.detach()
       }

@@ -1,11 +1,11 @@
-import { createLogger, type BuildOptions, type ConfigEnv, type PluginOption, type UserConfig } from "vite"
-import { viteWarningPolicy } from "../../../scripts/warnings/vite.mts"
+import { config } from "./config.ts"
+import type { BuildOptions } from "vite"
 
-const webBuild = {
+export const webBuild = {
   rolldownOptions: {
     output: {
       codeSplitting: {
-        includeDependenciesRecursively: false,
+        includeDependenciesRecursively: config.build.includeDependenciesRecursively,
         groups: [
           { name: "effect", test: /[\\/]node_modules[\\/]effect[\\/]/ },
           { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
@@ -18,24 +18,3 @@ const webBuild = {
     },
   },
 } satisfies BuildOptions
-
-export function webBuildConfig(command: ConfigEnv["command"], ...plugins: PluginOption[]): UserConfig {
-  if (command !== "build") return { build: webBuild, plugins }
-
-  const warningLogger = createLogger("warn")
-  const policy = viteWarningPolicy(warningLogger.warn.bind(warningLogger))
-  return {
-    build: { rolldownOptions: { ...webBuild.rolldownOptions, onLog: policy.onLog } },
-    customLogger: policy.logger(createLogger("warn")),
-    plugins: [{
-      name: "build-warning-logger",
-      enforce: "pre",
-      configResolved({ build }) {
-        policy.usePluginWarnings(build.rolldownOptions)
-      },
-      config({ logLevel, clearScreen }) {
-        return { customLogger: policy.logger(createLogger(logLevel, { allowClearScreen: clearScreen })) }
-      },
-    }, ...plugins],
-  }
-}

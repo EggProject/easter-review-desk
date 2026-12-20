@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -83,7 +84,7 @@ it.effect("OA4 r-live gives concurrent callers the same working task and commits
       yield* client.send(sentAt, "r-live")
       const [first, second] = yield* Effect.all([
         client.follow("r-live", followedAt), client.follow("r-live", followedAt),
-      ], { concurrency: "unbounded" })
+      ], { concurrency: config.tests.fanoutConcurrency })
       expectWorking(first, "r-live:1", followedAt, "r-live first")
       expect(second, "r-live second").toStrictEqual(first)
       expect(rows(folder, "SELECT task_id, status, created_at, last_updated_at FROM follow_task"), "r-live persisted row")

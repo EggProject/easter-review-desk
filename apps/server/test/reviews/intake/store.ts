@@ -5,7 +5,7 @@ import { ImageService } from "../../../src/media/images/service.ts"
 import { intakeMigration } from "../../../src/reviews/intake/migrations/intake.ts"
 import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
 import { lifecycleMigration } from "../../../src/reviews/lifecycle/migrations/lifecycle.ts"
-import { MediaFinalizer } from "../../../src/storage/media.ts"
+import { checkedPublication } from "../../storage/publication.ts"
 import { reviewMigration } from "../../../src/storage/migrations/review.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
 import { storeLayer } from "../../../src/storage/store.ts"
@@ -21,7 +21,7 @@ export const inIntakeStore = <A, E, R>(use: (folder: string) => Effect.Effect<A,
     const folder = yield* tempFolder
     const services = Layer.mergeAll(
       storeLayer(folder),
-      MediaFinalizer.layer,
+      checkedPublication,
       ImageService.layer,
       Layer.succeed(IntakeFolder, folder),
     ).pipe(Layer.provideMerge(BunFileSystem.layer))

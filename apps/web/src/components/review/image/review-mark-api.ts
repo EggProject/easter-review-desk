@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { Schema } from "effect"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type {
@@ -23,7 +24,9 @@ async function requestMarker(
 }
 
 function markerPath(reviewId: string, markerId: string): string {
-  return `/api/reviews/${encodeURIComponent(reviewId)}/markers/${encodeURIComponent(markerId)}`
+  return reviewsRoutes.marker
+    .replace(":reviewId", encodeURIComponent(reviewId))
+    .replace(":markerId", encodeURIComponent(markerId))
 }
 
 export async function saveReviewMark(
@@ -31,7 +34,7 @@ export async function saveReviewMark(
   request: SaveMarkRequest
 ): Promise<Marker> {
   return requestMarker(
-    `/api/reviews/${encodeURIComponent(reviewId)}/markers`,
+    reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId)),
     {
       method: "POST",
       headers: { "content-type": "application/json" },

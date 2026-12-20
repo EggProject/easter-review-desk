@@ -1,3 +1,5 @@
+import { suite as scenario } from "./config.ts"
+import { config } from "../../src/config.ts"
 import { readFile } from "node:fs/promises"
 import { expect, type Locator } from "@playwright/test"
 import {
@@ -12,7 +14,7 @@ import {
 import { test } from "./fixture.ts"
 import { decodeGolden, goldenFile } from "./golden.ts"
 
-test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
+test.use({ viewport: config.browser.viewport, colorScheme: config.rendering.colorScheme })
 
 async function expectZeroScrollOffsets(locator: Locator) {
   const ancestorOffsets = await locator.evaluate((element) => {
@@ -81,7 +83,7 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
 
   await page.screenshot({
     path: testInfo.outputPath("sorozat.png"),
-    animations: "disabled",
+    animations: config.rendering.animations,
   })
 
   // Reopen the review preserving state, click the first Vissza a szerkesztőbe, and scroll to top.
@@ -159,7 +161,7 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
   await expectZeroScrollOffsets(ui.detail)
   await page.screenshot({
     path: testInfo.outputPath("jeloles-sorozat.png"),
-    animations: "disabled",
+    animations: config.rendering.animations,
   })
 })
 
@@ -217,10 +219,10 @@ test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independe
     shape: "ellipse",
   })
   const ellipseRect = golden.scenes.sorozatAtnezett.rect
-  expect(storedEllipse.x).toBeCloseTo(ellipseRect.x, 3)
-  expect(storedEllipse.y).toBeCloseTo(ellipseRect.y, 3)
-  expect(storedEllipse.w).toBeCloseTo(ellipseRect.w, 3)
-  expect(storedEllipse.h).toBeCloseTo(ellipseRect.h, 3)
+  expect(storedEllipse.x).toBeCloseTo(ellipseRect.x, scenario.ellipseDigits)
+  expect(storedEllipse.y).toBeCloseTo(ellipseRect.y, scenario.ellipseDigits)
+  expect(storedEllipse.w).toBeCloseTo(ellipseRect.w, scenario.ellipseDigits)
+  expect(storedEllipse.h).toBeCloseTo(ellipseRect.h, scenario.ellipseDigits)
   const renderedEllipse = await overlayGeometry(savedMarker)
   expect(Number.parseFloat(renderedEllipse.left)).toBeCloseTo(
     ellipseRect.x * 100,
@@ -241,7 +243,7 @@ test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independe
 
   await page.screenshot({
     path: testInfo.outputPath("sorozat-atnezett.png"),
-    animations: "disabled",
+    animations: config.rendering.animations,
   })
 })
 
@@ -279,7 +281,7 @@ test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note prese
 
   await page.screenshot({
     path: testInfo.outputPath("sorozat-rendben-kerdes.png"),
-    animations: "disabled",
+    animations: config.rendering.animations,
   })
 
   await dialog
@@ -302,6 +304,6 @@ test("matches 1440 x 900 DPR 2 sorozat-rendben-kerdes and full-screen note prese
 
   await page.screenshot({
     path: testInfo.outputPath("sorozat-teljes.png"),
-    animations: "disabled",
+    animations: config.rendering.animations,
   })
 })

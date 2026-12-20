@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useId, type ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -13,7 +14,14 @@ import { viewShowsMarks, type ImageView } from "@/lib/image-view"
 import type { ImageMarks } from "./use-image-marks"
 
 export type { ImageView }
-export type ImageSize = "fit" | "100" | "200"
+export type ImageSize = typeof config.image.zoom
+
+function zoomHint(zoom: ImageSize): string {
+  if (zoom === "fit") return "A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb."
+  if (zoom === 100) return "A kép az eredeti méretében látszik."
+  if (zoom === 200) return "A kép kétszeres méretben látszik."
+  return `A kép az eredeti méret ${String(zoom)}%-ában látszik.`
+}
 
 type ToolbarProps = {
   widths: number[]
@@ -45,7 +53,7 @@ function Option({
       <TooltipTrigger render={<ToggleGroupItem value={value} />}>
         {children}
       </TooltipTrigger>
-      <TooltipContent>{hint}</TooltipContent>
+      <TooltipContent {...config.popup}>{hint}</TooltipContent>
     </Tooltip>
   )
 }
@@ -66,7 +74,7 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
               />
             }
           />
-          <TooltipContent>
+          <TooltipContent {...config.popup}>
             Megmutatja vagy elrejti a képre rajzolt jelöléseket. Rajzolni csak
             látható jelölések mellett lehet.
           </TooltipContent>
@@ -93,7 +101,7 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
         >
           Jelölés rajzolása
         </TooltipTrigger>
-        <TooltipContent>
+        <TooltipContent {...config.popup}>
           Húzz keretet a képre, és írd mellé, mit látsz ott.
         </TooltipContent>
       </Tooltip>
@@ -199,26 +207,19 @@ export function ImageToolbar({
       )}
       <ToggleGroup
         aria-label="Méret"
-        value={[size]}
+        value={[String(size)]}
         onValueChange={(values) => {
-          if (values[0] === "fit" || values[0] === "100" || values[0] === "200")
-            setSize(values[0])
+          const choice = config.image.zooms.find((zoom) => String(zoom) === values[0])
+          if (choice !== undefined) setSize(choice)
         }}
         variant="outline"
         className="flex-wrap"
       >
-        <Option
-          value="fit"
-          hint="A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb."
-        >
-          Illesztés
-        </Option>
-        <Option value="100" hint="A kép az eredeti méretében látszik.">
-          100%
-        </Option>
-        <Option value="200" hint="A kép kétszeres méretben látszik.">
-          200%
-        </Option>
+        {config.image.zooms.map((zoom) => (
+          <Option key={zoom} value={String(zoom)} hint={zoomHint(zoom)}>
+            {zoom === "fit" ? "Illesztés" : `${String(zoom)}%`}
+          </Option>
+        ))}
       </ToggleGroup>
       <MarkControls view={view} marks={marks} />
     </div>

@@ -1,3 +1,5 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as settings } from "../../src/config.ts"
 import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -23,10 +25,10 @@ const fixture = Effect.scoped(Effect.gen(function* () {
   let api: ((request: Request) => Promise<Response>) | undefined
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
+      hostname: kit.fixtures.host,
+      port: kit.fixtures.port,
       routes: {
-        "/": () => new Response(Bun.file(join(dist, "index.html"))),
+        [settings.static.rootPath]: () => new Response(Bun.file(join(dist, settings.static.index))),
         "/favicon.ico": () => new Response(null, { status: 204 }),
         ...Object.fromEntries(files.map((file) => [
           `/assets/${file}`, () => new Response(Bun.file(join(dist, "assets", file))),

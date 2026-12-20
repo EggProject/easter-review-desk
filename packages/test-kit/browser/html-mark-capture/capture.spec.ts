@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { options } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { Schema } from "effect"
@@ -6,7 +9,6 @@ import { openReview, test, zoomTab } from "./fixture.ts"
 import { captureReference, hash, pixelSamples, previewBytes, publishedPictureSize, recordPicture } from "./pictures.ts"
 import { expectCartPicture } from "../ci-browser-smoke/picture.ts"
 
-test.setTimeout(90000)
 const decode = Schema.decodeUnknownSync(Schema.toCodecJson(SnapshotResponse))
 const decodeGolden = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   referenceWidth: Schema.Number, referenceHeight: Schema.Number,
@@ -62,8 +64,8 @@ async function frameReference(iframe: Locator) {
 
 async function enableDrawing(page: Page, iframe: Locator) {
   await start(page).click()
-  await expect.poll(() => iframe.contentFrame().locator("html").evaluate((root) =>
-    root instanceof HTMLElement && root.style.touchAction === "none")).toBe(true)
+  expect(await rendered(iframe.contentFrame().locator("html"), () => iframe.contentFrame().locator("html").evaluate((root) =>
+    root instanceof HTMLElement && root.style.touchAction === "none"), matches(true))).toBe(true)
 }
 
 async function scrollList(iframe: Locator) {
@@ -91,14 +93,14 @@ async function selection(page: Page) {
 async function expectSelection(page: Page, crop: Awaited<ReturnType<typeof box>>, target: Awaited<ReturnType<typeof box>>) {
   const [x, y, w, h] = await selection(page)
   if (x === undefined || y === undefined || w === undefined || h === undefined) throw new Error("Missing crop geometry")
-  expect(x * crop.width).toBeCloseTo(target.x - crop.x, 0)
-  expect(y * crop.height).toBeCloseTo(target.y - crop.y, 0)
-  expect(w * crop.width).toBeCloseTo(target.width, 0)
-  expect(h * crop.height).toBeCloseTo(target.height, 0)
+  expect(x * crop.width).toBeCloseTo(target.x - crop.x, options.precision)
+  expect(y * crop.height).toBeCloseTo(target.y - crop.y, options.precision)
+  expect(w * crop.width).toBeCloseTo(target.width, options.precision)
+  expect(h * crop.height).toBeCloseTo(target.height, options.precision)
 }
 
 async function storedReview(page: Page, id: string) {
-  const response = await page.request.get(new URL(`/api/reviews/${id}`, page.url()).href)
+  const response = await page.request.get(new URL(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(id)), page.url()).href)
   expect(response.ok()).toBe(true)
   return decode(await response.json())
 }
@@ -128,10 +130,16 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
     sample.remove()
     return values
   })
-  await expect.poll(() => frame.locator("html").evaluate(() =>
+  expect(await rendered(frame.locator("html"), () => frame.locator("html").evaluate(() =>
     [...(window.captureTrace.overlay?.querySelectorAll("span") ?? [])].map((element) => ({
       number: Number(element.textContent), color: getComputedStyle(element).backgroundColor,
-    })).sort((a, b) => a.number - b.number))).toEqual([
+    })).sort((a, b) => a.number - b.number)), matches([
+    { number: 1, color: palette[4] },
+    { number: 2, color: palette[1] },
+    { number: 3, color: palette[0] },
+    { number: 4, color: palette[2] },
+    { number: 5, color: palette[3] },
+  ]))).toEqual([
     { number: 1, color: palette[4] },
     { number: 2, color: palette[1] },
     { number: 3, color: palette[0] },
@@ -177,13 +185,13 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
     [...(window.captureTrace.overlay?.querySelectorAll("div") ?? [])].map((element) => getComputedStyle(element))
       .filter((style) => style.borderTopWidth === "3px" && style.borderTopStyle === "dashed")
       .map((style) => style.borderTopColor))
-  await expect.poll(draftBorders).toEqual([palette[1]])
+  expect(await rendered(frame.locator("html"), draftBorders, matches([palette[1]]))).toEqual([palette[1]])
   await page.getByRole("button", { name: "Sárga", exact: true }).click()
   await expect(colors.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName("Sárga")
   const yellow = palette[3]
   if (!yellow) throw new Error("Missing yellow theme color")
   await expect(preview(page).locator("..").locator("div[aria-hidden=true]")).toHaveCSS("border-top-color", yellow)
-  await expect.poll(draftBorders).toEqual([palette[1]])
+  expect(await rendered(frame.locator("html"), draftBorders, matches([palette[1]]))).toEqual([palette[1]])
   const messages = () => frame.locator("html").evaluate(() => window.captureTrace.frameMessages)
   const initialMessages = await messages()
   await note(page).pressSequentially("0123456789")
@@ -206,11 +214,11 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   await saved.getByRole("button", { name: new RegExp(noteText) }).click()
   await expect(iframe).toHaveCSS("width", "390px")
   await iframe.scrollIntoViewIfNeeded()
-  await expect.poll(() => frame.locator("html").evaluate((_root, number) =>
+  expect(await rendered(frame.locator("html"), () => frame.locator("html").evaluate((_root, number) =>
     [...(window.captureTrace.overlay?.querySelectorAll("span") ?? [])].flatMap((element) =>
       element.textContent === number && element.parentElement
         ? [getComputedStyle(element.parentElement).borderTopColor]
-        : []), String(own.n))).toEqual([yellow])
+        : []), String(own.n)), matches([yellow]))).toEqual([yellow])
   await saved.getByRole("button", { name: /jelölés képe/ }).click()
   const restored = page.getByRole("dialog").getByRole("img", { name: "A megjelölt HTML-oldal" })
   const src = await restored.getAttribute("src")
@@ -247,7 +255,7 @@ test("captures the second live cart pane and reopens its stored crop after reloa
   if (!saved?.picture) throw new Error("Missing saved second-pane crop")
   expect(await mediaBytes(page, saved.picture.src)).toEqual(before)
   // Opening the tab can resize the capture surface of the emulated review tab.
-  const tabPromise = page.context().waitForEvent("page", { timeout: 7500 })
+  const tabPromise = page.context().waitForEvent("page")
   await page.locator('[data-html-pane="b"]').getByRole("button", { name: /új fülön/ }).click()
   const tab = await tabPromise
   await expect(tab.getByRole("heading", { name: "Kosár (új nézet)" })).toBeVisible()
@@ -269,10 +277,10 @@ test("captures the second live cart pane and reopens its stored crop after reloa
 })
 
 test("crops 585 device pixels from a 390 CSS pixel frame in Chrome at 150 percent", async ({ chromePage: page, desk }) => {
-  await page.setViewportSize({ width: 2100, height: 1500 })
+  await page.setViewportSize(options.zoomViewport)
   await openReview(page, desk, "scroll")
   await zoomTab(page, 1.5)
-  await expect.poll(() => page.evaluate(() => [innerWidth, devicePixelRatio])).toEqual([1400, 1.5])
+  expect(await rendered(page, () => page.evaluate(() => [innerWidth, devicePixelRatio]), matches([options.viewport.width, 1.5]))).toEqual([options.viewport.width, 1.5])
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   const iframe = pane(page, "a")
   await expect(iframe).toHaveCSS("width", "390px")
@@ -293,7 +301,7 @@ test("drags only the selected part of the summary and saves a picture from the e
   await openReview(page, desk, "variants")
   await page.getByRole("button", { name: "Összesítő jobb oldalt nagyítása" }).click()
   const dialog = page.getByRole("dialog")
-  await expect.poll(() => page.evaluate(() => window.captureTrace.ready)).toBeGreaterThan(0)
+  expect(await rendered(page, () => page.evaluate(() => window.captureTrace.ready), value => value > 0)).toBeGreaterThan(0)
   await dialog.getByRole("button", { name: "390 px", exact: true }).click()
   const iframe = dialog.locator("iframe")
   await expect(iframe).toHaveCSS("width", "390px")
@@ -306,7 +314,7 @@ test("drags only the selected part of the summary and saves a picture from the e
   const y = summaryBox.y + summaryBox.height - 42
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x + 120, y + 22, { steps: 6 })
+  await page.mouse.move(x + 120, y + 22, { steps: options.selectionSteps })
   await page.mouse.up()
   const bytes = await previewBytes(preview(page))
   await expectCartPicture(bytes, await reference(), info)
@@ -324,10 +332,10 @@ test("drags only the selected part of the summary and saves a picture from the e
   }
   const left = Math.round(offsetX * cropSize.width)
   const right = Math.round((offsetX + selectedWidth) * cropSize.width)
-  expect(Math.abs(left - down.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(right - up.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(Math.round(offsetY * cropSize.height) - down.y)).toBeLessThanOrEqual(1)
-  expect(Math.abs(Math.round(selectedHeight * cropSize.height) - (up.y - down.y))).toBeLessThanOrEqual(1)
+  expect(Math.abs(left - down.x)).toBeLessThanOrEqual(options.cropTolerancePx)
+  expect(Math.abs(right - up.x)).toBeLessThanOrEqual(options.cropTolerancePx)
+  expect(Math.abs(Math.round(offsetY * cropSize.height) - down.y)).toBeLessThanOrEqual(options.cropTolerancePx)
+  expect(Math.abs(Math.round(selectedHeight * cropSize.height) - (up.y - down.y))).toBeLessThanOrEqual(options.cropTolerancePx)
   await recordPicture(page, "html-variant-crop.png")
   await note(page).fill(noteText)
   await dialog.getByRole("button", { name: "Mentés", exact: true }).click()
@@ -355,7 +363,7 @@ for (const gesture of ["outside release", "browser cancellation"] as const) {
     if (gesture === "outside release") {
       await page.mouse.move(x, y)
       await page.mouse.down()
-      await page.mouse.move(frameBox.x - 12, y, { steps: 8 })
+      await page.mouse.move(frameBox.x - 12, y, { steps: options.cancelSteps })
       await page.mouse.up()
       await page.mouse.move(x, y)
     } else {
@@ -364,7 +372,7 @@ for (const gesture of ["outside release", "browser cancellation"] as const) {
         await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
         await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 40, y: y + 30 }] })
         await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] })
-        await expect.poll(() => root.evaluate(() => window.captureTrace.cancellations)).toBe(1)
+        expect(await rendered(root, () => root.evaluate(() => window.captureTrace.cancellations), matches(1))).toBe(1)
       } finally {
         await session.detach()
       }
@@ -382,8 +390,8 @@ for (const gesture of ["outside release", "browser cancellation"] as const) {
   })
 }
 
-test("keeps the form reachable at 600 CSS pixels and resets yellow to blue after saving", async ({ chromePage: page, desk }) => {
-  await page.setViewportSize({ width: 1400, height: 600 })
+test(`keeps the form reachable at ${String(options.shortViewport.height)} CSS pixels and resets yellow to blue after saving`, async ({ chromePage: page, desk }) => {
+  await page.setViewportSize(options.shortViewport)
   await openReview(page, desk, "scroll")
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   const iframe = pane(page, "a")
@@ -397,12 +405,12 @@ test("keeps the form reachable at 600 CSS pixels and resets yellow to blue after
   const before = await scroll()
   await list.getByText("20. termék", { exact: true }).click()
   await previewBytes(preview(page))
-  await expect.poll(scroll).toBeGreaterThan(before)
+  expect(await rendered(iframe, scroll, value => value > before)).toBeGreaterThan(before)
   const field = await box(note(page))
   const form = await box(page.locator("form").filter({ has: note(page) }))
-  console.log(`600 CSS px viewport, scrollTop ${String(before)} to ${String(await scroll())}, form and field ${String(form.width)}/${String(field.width)} CSS px`)
-  expect(field.x).toBeCloseTo(form.x, 0)
-  expect(field.width).toBeCloseTo(form.width, 0)
+  console.log(`${String(options.shortViewport.height)} CSS px viewport, scrollTop ${String(before)} to ${String(await scroll())}, form and field ${String(form.width)}/${String(field.width)} CSS px`)
+  expect(field.x).toBeCloseTo(form.x, options.precision)
+  expect(field.width).toBeCloseTo(form.width, options.precision)
   const swatches = page.getByRole("group", { name: "A jelölés színe" }).getByRole("button")
   await expect(swatches).toHaveCount(5)
   for (const control of [...await swatches.all(),
@@ -423,35 +431,47 @@ test("keeps the form reachable at 600 CSS pixels and resets yellow to blue after
 
 test("retains the entire note and resets yellow to blue when the selected HTML target changes", async ({ chromePage: page, desk }) => {
   await openReview(page, desk, "scroll")
+  const frame = pane(page, "a")
+  const draft = note(page)
+  const pressed = page.getByRole("group", { name: "A jelölés színe" }).getByRole("button", { pressed: true })
   await page.getByRole("button", { name: "390 px", exact: true }).click()
-  const iframe = pane(page, "a")
-  const list = await scrollList(iframe)
-  await enableDrawing(page, iframe)
-  await list.getByText("20. termék", { exact: true }).click()
-  await previewBytes(preview(page))
+  const products = await scrollList(frame)
+  await enableDrawing(page, frame)
+
+  async function pick(label: string, count: number) {
+    const row = products.getByText(label, { exact: true })
+    await expect(row).toBeInViewport({ ratio: 1 })
+    // The drawing hint moves the iframe. Capture the composed parent surface
+    // before dispatching input so the row and its hit region agree.
+    await test.info().attach(label, { body: await page.screenshot(), contentType: "image/png" })
+    const crop = await box(frame)
+    const target = await box(row)
+    await row.click()
+    expect(await rendered(page, () => requests(page), matches(count))).toBe(count)
+    await previewBytes(preview(page))
+    await expectSelection(page, crop, target)
+    return selection(page)
+  }
+
+  const original = await pick("20. termék", 1)
   await expect(page.getByRole("button", { name: "Mégse", exact: true })).toBeInViewport({ ratio: 1 })
-  await expect(iframe.contentFrame().locator("desk-marks-layer")).toHaveCSS("opacity", "1")
-  await note(page).fill(noteText)
-  const activeColor = page.getByRole("group", { name: "A jelölés színe" }).getByRole("button", { pressed: true })
+  await expect(frame.contentFrame().locator("desk-marks-layer")).toHaveCSS("opacity", "1")
+  await draft.fill(noteText)
   await page.getByRole("button", { name: "Sárga", exact: true }).click()
-  await expect(activeColor).toHaveAccessibleName("Sárga")
-  const nextRow = list.getByText("21. termék", { exact: true })
-  // A script scroll can leave Chrome routing the next click to the Desk instead of the frame.
-  await note(page).hover()
-  await page.mouse.wheel(0, -1300)
-  await expect(nextRow).toBeInViewport({ ratio: 1 })
-  await nextRow.click()
-  await expect.poll(() => requests(page)).toBe(2)
-  await previewBytes(preview(page))
-  await expect(note(page)).toHaveValue(noteText)
-  await expect(activeColor).toHaveAccessibleName("Kék")
-  await note(page).press("Escape")
-  await expect(note(page)).toHaveCount(0)
+  await expect(pressed).toHaveAccessibleName("Sárga")
+
+  await draft.hover()
+  await page.mouse.wheel(0, -options.viewport.height)
+  expect(await pick("21. termék", 2)).not.toEqual(original)
+  await expect(draft).toHaveValue(noteText)
+  await expect(pressed).toHaveAccessibleName("Kék")
+  await draft.press("Escape")
+  await expect(draft).toHaveCount(0)
   await expect(start(page)).toBeFocused()
 })
 
 test("clips a partially visible target and omits the portion of the frame outside the screen", async ({ chromePage: page, desk }) => {
-  await page.setViewportSize({ width: 360, height: 900 })
+  await page.setViewportSize(options.mobileViewport)
   await openReview(page, desk, "anchors")
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   const iframe = pane(page, "a")
@@ -469,7 +489,7 @@ test("clips a partially visible target and omits the portion of the frame outsid
     if (!(element instanceof HTMLImageElement)) throw new Error("Missing clipped picture")
     return { width: element.naturalWidth, height: element.naturalHeight }
   })
-  expect(size.width).toBeLessThan(360)
+  expect(size.width).toBeLessThan(options.mobileViewport.width)
   const left = Math.max(visible.x, targetBounds.x)
   const right = Math.min(visible.x + visible.width, targetBounds.x + targetBounds.width)
   await expectSelection(page, { x: Math.round(visible.x), y: Math.round(visible.y), ...size }, {

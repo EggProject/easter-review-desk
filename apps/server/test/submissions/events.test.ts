@@ -1,3 +1,4 @@
+import { storage } from "../../src/config.ts"
 import type { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
@@ -42,7 +43,7 @@ it.effect("streams one committed event per creation, assignment and reassignment
     expect(yield* readSubmission(saved.id)).toStrictEqual(saved)
 
     const beforeRows = yield* sql`SELECT * FROM submission`
-    const mediaFolder = join(folder, "media")
+    const mediaFolder = join(folder, storage.media)
     const beforeMedia = (yield* fs.readDirectory(mediaFolder, { recursive: true })).sort()
     yield* expectRefusal(yield* write(request, "POST", "", {
       ...sample,
@@ -62,7 +63,7 @@ it.effect("streams one committed event per creation, assignment and reassignment
     })
     expect(yield* sql`SELECT * FROM submission`).toStrictEqual(beforeRows)
     expect((yield* fs.readDirectory(mediaFolder, { recursive: true })).sort()).toStrictEqual(beforeMedia)
-    expect((yield* fs.readDirectory(folder)).some((name) => name.startsWith(".submission-"))).toBe(false)
+    expect((yield* fs.readDirectory(folder)).some((name) => name.startsWith(storage.submissionPrefix))).toBe(false)
 
     const patching = yield* Effect.forkScoped(write(request, "PATCH", path, cartTargets))
     const assignment = yield* next

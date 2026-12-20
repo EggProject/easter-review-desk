@@ -1,3 +1,5 @@
+import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -30,7 +32,7 @@ function viteConfig(root: string, webSrc: string): string {
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
@@ -69,7 +71,7 @@ function fixtureAppTsx(): string {
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
+import { DeskProvider } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
@@ -81,6 +83,9 @@ import type {
   Marker,
   MarkShape,
 } from "@easter-review-desk-mcp/contract/domain/mark"
+
+const decidePath = ${JSON.stringify(reviewsRoutes.decide)}
+const readPath = ${JSON.stringify(mediaRoutes.read)}
 
 const REVIEW_KEY = "video-marks-review-v1"
 
@@ -153,7 +158,7 @@ function readMediaSrc(value: Record<string, unknown>): string | undefined {
   const first: unknown = media.files[0]
   if (!isRecord(first)) return undefined
   const name = first.name
-  return typeof name === "string" ? "/api/media/" + encodeURIComponent(name) : undefined
+  return typeof name === "string" ? readPath.replace(":key", encodeURIComponent(name)) : undefined
 }
 
 function readStatus(value: Record<string, unknown>): ReviewStatus {
@@ -269,7 +274,7 @@ async function ensureServerReview(
   body.set("meta", JSON.stringify(meta))
   body.append("file", videoBlob, "recording.mp4")
   const uploaded = readUpload(
-    await requestJson("/api/reviews/", {
+    await requestJson(${JSON.stringify(reviewsRoutes.upload + "/")}, {
       method: "POST",
       headers: { "X-Review-Desk": "1" },
       body,
@@ -277,7 +282,7 @@ async function ensureServerReview(
   )
   if (options.closed) {
     await requestJson(
-      "/api/reviews/" + encodeURIComponent(uploaded.reviewId) + "/decisions",
+      decidePath.replace(":reviewId", encodeURIComponent(uploaded.reviewId)),
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -289,16 +294,14 @@ async function ensureServerReview(
   return uploaded.reviewId
 }
 
-function FixtureReview() {
-  const { state } = useDesk()
+// StrictMode can start a second effect before the first upload reaches session storage.
+let reviewUpload: Promise<string> | undefined
+
+function FixtureReview({ baseReview }: { baseReview: VideoReview }) {
   const params = new URLSearchParams(window.location.search)
   const serverMode = params.get("marks") === "server"
   const zeroFrame = params.get("zero") === "1"
   const closed = params.get("closed") === "1"
-  const snapshot = state.reviews.find(
-    (candidate) => candidate.id === "r-skeleton-video"
-  )
-  const baseReview = snapshot?.kind === "video" ? snapshot : undefined
   const [serverReview, setServerReview] = useState<VideoReview>()
   const [refreshCount, setRefreshCount] = useState(0)
   const [failure, setFailure] = useState<string>()
@@ -334,10 +337,12 @@ function FixtureReview() {
   }, [refresh, serverReview?.id])
 
   useEffect(() => {
-    if (!serverMode || baseReview === undefined) return
+    if (!serverMode) return
     let active = true
     async function load(source: VideoReview) {
-      const reviewId = await ensureServerReview(source, { zeroFrame, closed })
+      reviewUpload ??= ensureServerReview(source, { zeroFrame, closed })
+      const reviewId = await reviewUpload
+      if (!active) return
       const next = readState(
         await requestJson("/fixture/state/" + encodeURIComponent(reviewId))
       )
@@ -386,13 +391,17 @@ export function FixtureRoot() {
   }, [])
 
   if (!initialState) return null
+  // Replayed desk snapshots contain the prototype, not the uploaded marks.
+  // Only an explicit fixture refresh should replace the loaded server state.
+  const baseReview = initialState.reviews.find((candidate) => candidate.id === "r-skeleton-video")
+  if (baseReview?.kind !== "video") throw new Error("Missing prototype video")
   return (
     <DeskProvider initialState={initialState}>
       <TooltipProvider>
         <Toaster>
           <LeaveGuardProvider>
             <div data-testid="video-fixture">
-              <FixtureReview />
+              <FixtureReview baseReview={baseReview} />
             </div>
           </LeaveGuardProvider>
         </Toaster>

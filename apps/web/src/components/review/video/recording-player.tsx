@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { createI18n } from "@videojs/react/i18n"
 import hungarian from "@videojs/react/i18n/locales/hu"
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent } from "react"
@@ -28,7 +29,7 @@ export class FrameClock {
   mediaTime: number | null = null
   frameDuration: number | null = null
   previous: { mediaTime: number; presentedFrames: number } | null = null
-  private readonly pendingSteps: Array<1 | -1> = []
+  private readonly pendingSteps: number[] = []
   private stepTarget: {
     time: number
     offset: number
@@ -36,8 +37,30 @@ export class FrameClock {
   } | null = null
 
   step(video: StepVideo, direction: 1 | -1) {
-    this.pendingSteps.push(direction)
+    this.enqueue(direction)
     this.advance(video)
+  }
+
+  keyStep(video: StepVideo, direction: 1 | -1) {
+    if (this.frameDuration === null) {
+      this.step(video, direction)
+      return
+    }
+    // Dispatches in one task form a single seek, including the first key.
+    const first = this.pendingSteps.length === 0
+    this.enqueue(direction)
+    if (first) queueMicrotask(() => { this.advance(video) })
+  }
+
+  private enqueue(direction: 1 | -1) {
+    // A rapid series of seeks can drop the final compositor callback. Combine
+    // adjacent presses only once a real frame interval has been measured.
+    const queued = this.pendingSteps.at(-1)
+    if (this.frameDuration !== null && queued !== undefined && Math.sign(queued) === direction) {
+      this.pendingSteps[this.pendingSteps.length - 1] = queued + direction
+    } else {
+      this.pendingSteps.push(direction)
+    }
   }
 
   cancel() {
@@ -87,21 +110,22 @@ export class FrameClock {
   private advance(video: StepVideo) {
     const { mediaTime } = this
     if (mediaTime === null || this.stepTarget?.settled === false || video.seeking) return
-    let direction = this.pendingSteps.shift()
-    while (direction !== undefined) {
+    let run = this.pendingSteps.shift()
+    while (run !== undefined) {
       const frameDuration = this.frameDuration ?? FALLBACK_FRAME_DURATION
       const currentTime = video.currentTime
       // Aim inside the adjacent picture so timestamp rounding cannot pick the preceding one.
-      const offset = (this.stepTarget?.offset ?? 0) + direction
-      const time = mediaTime + frameDuration * (offset + 0.5)
-      // A clamped seek on the same boundary frame would count a phantom step
-      // and swallow the first press in the opposite direction.
-      if (time > 0 && time < video.duration && time !== currentTime) {
+      const direction = Math.sign(run)
+      for (let distance = run; distance !== 0; distance -= direction) {
+        const offset = (this.stepTarget?.offset ?? 0) + distance
+        const time = mediaTime + frameDuration * (offset + config.clock.framePosition)
+        if (time <= 0 || time >= video.duration) continue
+        if (time === currentTime) break
         video.currentTime = time
         this.stepTarget = { time: video.currentTime, offset, settled: false }
         return
       }
-      direction = this.pendingSteps.shift()
+      run = this.pendingSteps.shift()
     }
   }
 }
@@ -191,7 +215,7 @@ export function RecordingPlayer({
   }, [])
 
   function stepFrame(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "," && event.key !== ".") return
+    if (event.key !== config.clock.previous && event.key !== config.clock.next) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const target = event.target
     if (
@@ -214,7 +238,7 @@ export function RecordingPlayer({
     }
     event.preventDefault()
     event.stopPropagation()
-    clockRef.current?.step(video, event.key === "." ? 1 : -1)
+    clockRef.current?.keyStep(video, event.key === config.clock.next ? 1 : -1)
   }
 
   return (
@@ -224,8 +248,9 @@ export function RecordingPlayer({
         className="aspect-video w-full"
         onKeyDownCapture={stepFrame}
       >
-        <MediaPlayer label="Felvétel lejátszása">
+        <MediaPlayer {...config.player} speeds={[...config.player.speeds]} label="Felvétel lejátszása">
           <MediaPlayerVideo
+            {...config.source}
             {...props}
             className="size-full"
             fallback={null}
@@ -235,10 +260,10 @@ export function RecordingPlayer({
           />
           <MediaPlayerControls className="grid grid-cols-[auto_1fr_auto_auto]">
             <MediaPlayerControlsOverlay />
-            <MediaPlayerSeek className="col-span-full" showChapter={false} />
+            <MediaPlayerSeek className="col-span-full" {...config.seek} />
             <MediaPlayerPlay />
             <MediaPlayerTime />
-            <MediaPlayerPlaybackSpeed />
+            <MediaPlayerPlaybackSpeed {...config.playbackSpeed} />
             <MediaPlayerFullscreen />
           </MediaPlayerControls>
         </MediaPlayer>

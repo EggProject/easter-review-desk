@@ -2,7 +2,8 @@ import { Buffer } from "node:buffer"
 import type { BrowserContext, CDPSession } from "@playwright/test"
 import { isObject } from "effect/Predicate"
 import { Schema } from "effect"
-import { waitForTarget } from "../live-page-marks/panel.ts"
+import { rendered } from "../../src/browser/rendered.ts"
+import { panelReady, waitForTarget } from "../live-page-marks/panel.ts"
 
 interface PanelEvent {
   method: string
@@ -89,7 +90,6 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
     resolve(value: unknown): void
     reject(reason: Error): void
     method: string
-    timer: ReturnType<typeof setTimeout>
   }>()
   const eventListeners = new Set<(event: PanelEvent) => void>()
 
@@ -100,7 +100,6 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
       const waiting = pending.get(message.id)
       if (!waiting) return
       pending.delete(message.id)
-      clearTimeout(waiting.timer)
       if (message.error) waiting.reject(new Error(`${waiting.method}: ${JSON.stringify(message.error)}`))
       else waiting.resolve(message.result)
       return
@@ -115,21 +114,15 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
   async function call<Method extends keyof Result>(method: Method, params: Record<string, unknown> = {}): Promise<Result[Method]> {
     const result = await new Promise<unknown>((resolve, reject) => {
       const id = nextId++
-      const timer = setTimeout(() => {
-        pending.delete(id)
-        reject(new Error(`no answer for ${method}`))
-      }, 15000)
       pending.set(id, {
         resolve,
         reject,
         method,
-        timer,
       })
       void session.send("Target.sendMessageToTarget", {
         sessionId,
         message: JSON.stringify({ id, method, params }),
       }).catch((error: unknown) => {
-        clearTimeout(timer)
         pending.delete(id)
         reject(error instanceof Error ? error : new Error(String(error)))
       })
@@ -147,10 +140,23 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
     return result.result.value
   }
 
-  async function point(expression: string): Promise<{ x: number; y: number }> {
-    const found = await evaluate(expression)
-    if (!found) throw new Error("element not found in the panel")
-    return decodePoint(found)
+  async function clickTarget(expression: string): Promise<void> {
+    // A docked panel can render text before its viewport opens. Dispatch
+    // only when the selector actually receives events at the click point.
+    const found = decodePoint(await rendered({ evaluate }, () => evaluate(`(() => {
+      const target = ${expression}
+      if (!target) return null
+      target.scrollIntoView({ block: "center", behavior: "instant" })
+      const box = target.getBoundingClientRect()
+      const x = box.left + box.width / 2
+      const y = box.top + box.height / 2
+      const hit = document.elementFromPoint(x, y)
+      // A disabled submission button ignores pointer events. A negative
+      // click still has to land in its own container at the button center.
+      const disabled = target.matches(":disabled") && hit?.contains(target)
+      return target.contains(hit) || disabled ? { x, y } : null
+    })()`), value => value !== null))
+    await clickPoint(found.x, found.y)
   }
 
   async function movePoint(x: number, y: number): Promise<void> {
@@ -179,25 +185,11 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
     },
     movePoint,
     clickPoint,
-    async clickText(text: string) {
-      const found = await point(`(() => {
-        const target = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === ${JSON.stringify(text)})
-        if (!target) return null
-        target.scrollIntoView({ block: "center" })
-        const box = target.getBoundingClientRect()
-        return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-      })()`)
-      await clickPoint(found.x, found.y)
+    clickText(text: string) {
+      return clickTarget(`[...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === ${JSON.stringify(text)})`)
     },
-    async clickSelector(selector: string) {
-      const found = await point(`(() => {
-        const target = document.querySelector(${JSON.stringify(selector)})
-        if (!(target instanceof Element)) return null
-        target.scrollIntoView({ block: "center" })
-        const box = target.getBoundingClientRect()
-        return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-      })()`)
-      await clickPoint(found.x, found.y)
+    clickSelector(selector: string) {
+      return clickTarget(`document.querySelector(${JSON.stringify(selector)})`)
     },
     async typeInto(selector: string, text: string) {
       await evaluate(`(() => {
@@ -216,17 +208,11 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
     waitForResponse(endsWith: string): Promise<NetworkResponse> {
       return new Promise<NetworkResponse>((resolve, reject) => {
         const responses = new Map<string, { url: string; status: number }>()
-        const timer = setTimeout(() => {
-          eventListeners.delete(listener)
-          reject(new Error(`no response for ${endsWith}`))
-        }, 15000)
         function finish(value: NetworkResponse) {
-          clearTimeout(timer)
           eventListeners.delete(listener)
           resolve(value)
         }
         function fail(error: Error) {
-          clearTimeout(timer)
           eventListeners.delete(listener)
           reject(error)
         }
@@ -273,7 +259,6 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
     async detach() {
       eventListeners.clear()
       pending.forEach((waiting) => {
-        clearTimeout(waiting.timer)
         waiting.reject(new Error("panel detached"))
       })
       pending.clear()
@@ -309,6 +294,7 @@ export async function openPanel(
     await opener.click("#open-review-desk-panel")
     const target = await waitForTarget(session, `chrome-extension://${extensionId}/sidepanel.html`)
     const panel = await attachPanel(session, target.targetId)
+    await panel.evaluate(panelReady)
     return {
       panel,
       async close() {

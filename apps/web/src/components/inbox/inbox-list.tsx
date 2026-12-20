@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useRef, type RefObject } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppWindow, FileText, Image, Video } from "lucide-react"
@@ -32,7 +33,7 @@ type RowActions = {
 }
 
 function RowMedia({ review }: { review: Review }) {
-  const shots = reviewThumbs(review, 2)
+  const shots = reviewThumbs(review, config.thumbnails.list)
   if (shots.length)
     return (
       <ItemMedia>

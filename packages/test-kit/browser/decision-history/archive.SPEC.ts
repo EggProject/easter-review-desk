@@ -1,3 +1,5 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { expect, type APIRequestContext } from "@playwright/test"
@@ -24,7 +26,7 @@ const ArchivedMedia = Schema.Struct({
 const decodeDetail = Schema.decodeUnknownSync(ArchivedMedia)
 
 async function archived(request: APIRequestContext, origin: string, id: string) {
-  const response = await request.get(`${origin}/api/decisions/${id}`)
+  const response = await request.get(`${origin}${queriesRoutes.decisionDetail.replace(":decisionId", encodeURIComponent(id))}`)
   await expect(response).toBeOK()
   return decodeDetail(await response.json())
 }
@@ -78,7 +80,7 @@ for (const kind of ["picture", "html"] as const) {
     if (kind === "picture") {
       const shot = panel.getByRole("img")
       await expect(shot).toBeVisible()
-      await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(390)
+      expect(await rendered(shot, () => shot.evaluate((img: HTMLImageElement) => img.naturalWidth), matches(390))).toBe(390)
       const originalFirst = new URL(`../../fixtures/prototype/media/${prototypePictures[0]}`, import.meta.url)
       const originalHash = digest(await readFile(originalFirst))
       const displayed = await shot.evaluate(async (img: HTMLImageElement) => {

@@ -1,3 +1,5 @@
+import { suite as screenSettings } from "../submissions/config.ts"
+import { viewport, evidenceUrl } from "./config.ts"
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -9,9 +11,9 @@ import { toolBody, withWire } from "../../../../apps/mcp/test/tools/submissions/
 import { startService } from "../../src/browser/service.ts"
 import { buildScreen, openScreen } from "../submissions/fixture.ts"
 
-test.use({ viewport: { width: 1440, height: 1100 }, colorScheme: "light" })
+test.use({ viewport, colorScheme: screenSettings.colorScheme })
 
-const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-76/", import.meta.url))
+const evidence = fileURLToPath(evidenceUrl)
 const entry = fileURLToPath(new URL("../../../../apps/mcp/test/tools/submissions/serve.ts", import.meta.url))
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const decodeList = Schema.decodeUnknownSync(tools.submissions_list.result, mcpParseOptions)
@@ -48,7 +50,7 @@ async function showAssignment(page: Page, filename: string) {
   await expect(moved).toBeInViewport()
   await expect(counter).toHaveText("2")
   await expect(counter).toBeInViewport()
-  await page.screenshot({ path: join(evidence, filename), animations: "disabled" })
+  await page.screenshot({ path: join(evidence, filename), animations: screenSettings.animations })
 }
 
 test("moves sub-a through stdio in Chrome and preserves its assigned card, note and local picture after restart", async ({ page }) => {

@@ -1,0 +1,256 @@
+import { execFileSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, matchesGlob, relative } from "node:path"
+import { checks, ci, decodeConfig, planner, plannerTest, testDirectories } from "../config.ts"
+import inputs from "../test-inputs.json" with { type: "json" }
+import { rootChecks } from "./root-checks.ts"
+import { turboConfig } from "./turbo-inputs.ts"
+import type { CommitRange } from "./git-range.mts"
+
+export interface Selection {
+  owner: string
+  file: string
+  reasons: string[]
+}
+
+export function declaredInput(path: string) {
+  return Object.values(inputs).some(patterns => patterns.some(pattern => matchesGlob(path, pattern)))
+}
+
+const settings = "_github/scripts/config.json"
+const ledger = "_github/scripts/test-inputs.json"
+
+function readInputs(text: string | undefined) {
+  if (text === undefined) return inputs
+  const value: unknown = JSON.parse(text)
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid " + ledger)
+  const result = new Map<string, string[]>()
+  for (const [pattern, files] of Object.entries(value)) {
+    if (!pattern || !Array.isArray(files) || !files.length || new Set(files).size !== files.length ||
+      !files.every((file: unknown): file is string => typeof file === "string" && !!file && !file.includes(".."))) {
+      throw new Error("Invalid inputs for " + pattern)
+    }
+    result.set(pattern, files)
+  }
+  return Object.fromEntries(result)
+}
+
+// Read both graphs from the object database. Untracked output, ignored caches and
+// edits to the checkout must never participate in module resolution.
+function snapshot(root: string, revision: string) {
+  const git = (args: string[], input?: string) => execFileSync("git", args, {
+    cwd: root, input, maxBuffer: planner.maxBufferBytes,
+  })
+  const paths = new Set(git(["ls-tree", "-rz", "--name-only", revision]).toString().split("\0").filter(Boolean))
+  const sources = [...paths].filter(path => path === settings || path === ledger || /^(apps|packages|scripts|_github|docs\/prototype)\/.*\.[cm]?[jt]sx?$/.test(path)
+    || /^(apps|packages)\/[^/]+\/package.json$/.test(path))
+  const bytes = git(["cat-file", "--batch"], sources.map(path => revision + ":" + path + "\n").join(""))
+  const code = new Map<string, string>()
+  let offset = 0
+  for (const path of sources) {
+    const end = bytes.indexOf(10, offset)
+    const size = Number(bytes.toString("utf8", offset, end).match(/ blob (\d+)$/)?.[1])
+    if (!Number.isSafeInteger(size)) throw new Error("Cannot read dependency " + path)
+    offset = end + size + 2
+    code.set(path, bytes.toString("utf8", end + 1, offset - 1))
+  }
+  return { paths, code }
+}
+
+// Vite resolves against a private tree containing only tracked module names.
+// No source from either commit needs to be evaluated to find its imports.
+async function resolver(directory: string, code: Map<string, string>, packages: Map<string, string>) {
+  for (const [file, text] of code) {
+    const path = join(directory, file)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, file.endsWith("package.json") ? text : "")
+  }
+  for (const [name, folder] of packages) {
+    const link = join(directory, "node_modules", name)
+    mkdirSync(dirname(link), { recursive: true })
+    symlinkSync(join(directory, folder), link)
+  }
+  const kit = join(import.meta.dirname, "../../../packages/test-kit")
+  const vite: typeof import("../../../apps/web/node_modules/vite/dist/node/index.js") =
+    await import(Bun.resolveSync("vite", Bun.resolveSync("vitest", kit)))
+  const server = await vite.createServer({
+    root: directory, configFile: false, envDir: false, logLevel: "silent",
+    server: { middlewareMode: true, watch: null, hmr: false },
+    optimizeDeps: { noDiscovery: true }, ssr: { noExternal: true },
+  })
+  return {
+    close: () => server.close(),
+    resolve: async (id: string, importer: string) => {
+      const result = await server.environments.ssr?.pluginContainer.resolveId(id, join(directory, importer))
+      return result && relative(directory, result.id)
+    },
+  }
+}
+
+async function graph(root: string, revision: string, directory: string, historical: boolean) {
+  const { paths, code } = snapshot(root, revision)
+  const configuration = code.get(settings)
+  // Older revisions predate configurable discovery.
+  const rules = configuration && (!historical || configuration.includes('"discovery"'))
+    ? decodeConfig(configuration).planner : planner
+  const { discovery } = rules
+  const declared = readInputs(code.get(ledger))
+  if (!historical && configuration && code.has(ledger)) {
+    for (const [consumer, patterns] of Object.entries(declared)) {
+      for (const pattern of [consumer, ...patterns]) {
+        if (!pattern.endsWith("/**") && ![...paths].some(path => matchesGlob(path, pattern))) throw new Error("Stale test input: " + pattern)
+      }
+    }
+  }
+  const tests = new Map<string, string>()
+  const packages = new Map<string, string>()
+  const reverse = new Map<string, Set<string>>()
+  const edge = (consumer: string, input: string) => {
+    const dependents = reverse.get(input) ?? new Set<string>()
+    dependents.add(consumer)
+    reverse.set(input, dependents)
+  }
+  for (const [file, text] of code) {
+    if (!file.endsWith("/package.json")) continue
+    const manifest: unknown = JSON.parse(text)
+    if (!manifest || typeof manifest !== "object" || !("name" in manifest) || typeof manifest.name !== "string") {
+      throw new Error("Invalid workspace " + file)
+    }
+    if (!/^@easter-review-desk-mcp\/[a-z-]+$/.test(manifest.name)) throw new Error("Invalid workspace " + manifest.name)
+    packages.set(manifest.name, dirname(file))
+  }
+  const pending = new Set<string>()
+  for (const [name, folder] of packages) {
+    const config = ["vitest.config.ts", "vite.config.ts"].map(path => join(folder, path)).find(path => paths.has(path))
+    for (const file of code.keys()) {
+      if (!file.startsWith(folder + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/.test(file)) continue
+      const local = file.slice(folder.length + 1)
+      const directories = testDirectories(folder, discovery)
+      if (directories && !directories.some(dir => local.startsWith(dir + "/"))) continue
+      if (!discovery.optIn.includes(file)) tests.set(file, name + "#test")
+      pending.add(file)
+      for (const input of ["bun.lock", folder + "/package.json", config]) {
+        if (input) edge(file, input)
+      }
+    }
+    if (config) pending.add(config)
+  }
+  if (!historical && configuration && code.has(ledger)) {
+    for (const file of discovery.optIn) {
+      if (!pending.has(file)) throw new Error("Stale opt-in test: " + file)
+    }
+    for (const [folder, directories] of [
+      ["apps/extension", discovery.extension], [ci.root.testKit, [discovery.affected, ...discovery.testKit]],
+    ] as const) {
+      for (const dir of directories) {
+        const prefix = folder + "/" + dir + "/"
+        if (![...tests.keys()].some(path => path.startsWith(prefix))) throw new Error("Stale test directory: " + prefix)
+      }
+    }
+  }
+  const scanner = new Bun.Transpiler({ loader: "ts" })
+  const jsx = new Bun.Transpiler({ loader: "tsx" })
+  const declarations = Object.entries(declared).map(([pattern, patterns]) => ({
+    pattern, patterns, files: [...paths].filter(path => patterns.some(input => matchesGlob(path, input))),
+  }))
+  let vite: Awaited<ReturnType<typeof resolver>> | undefined
+  try {
+    for (const file of pending) {
+      const source = code.get(file)
+      if (source === undefined || file.endsWith(".json")) continue
+      const add = (input: string) => {
+        edge(file, input)
+        pending.add(input)
+      }
+      for (const { pattern, patterns, files } of declarations) {
+        if (matchesGlob(file, pattern)) for (const input of files) {
+          // Browser globs inventory source text. A named entry point runs its imports.
+          const inventory = input.startsWith("packages/test-kit/browser/") && !patterns.includes(input)
+          if (inventory || input.startsWith("docs/")) edge(file, input)
+          else add(input)
+        }
+      }
+      for (const { path } of (file.endsWith("x") ? jsx : scanner).scan(source).imports) {
+        let target = path
+        if (path.startsWith("@/")) target = join(directory, file.split("/").slice(0, 2).join("/"), "src", path.slice(2))
+        else if (path.startsWith("@easter-review-desk-mcp/")) {
+          const name = path.split("/").slice(0, 2).join("/")
+          const folder = packages.get(name)
+          if (!folder) throw new Error("Unknown workspace " + name)
+          edge(file, folder + "/package.json")
+        } else if (!path.startsWith(".")) {
+          try {
+            Bun.resolveSync(path, join(import.meta.dirname, "../../..", dirname(file)))
+          } catch (cause) {
+            throw new Error("Unresolved dependency " + path + " in " + file + " at " + revision, { cause })
+          }
+          continue
+        }
+        const direct = join(dirname(file), path)
+        if (path.startsWith(".") && paths.has(direct)) {
+          add(direct)
+          continue
+        }
+        vite ??= await resolver(directory, code, packages)
+        const resolved = await vite.resolve(target, file)
+        if (!resolved || !paths.has(resolved)) throw new Error("Unresolved dependency " + path + " in " + file + " at " + revision)
+        add(resolved)
+      }
+    }
+  } finally {
+    await vite?.close()
+  }
+  return { tests, reverse, declared, rules }
+}
+
+function otherInputs(root: string) {
+  const browser = Object.entries(turboConfig(root).tasks)
+    .filter(([id]) => id.includes("#browser:"))
+    .flatMap(([, task]) => task.inputs ?? [])
+    .map(input => input.startsWith("$TURBO_ROOT$/") ? input.slice("$TURBO_ROOT$/".length) : ci.root.testKit + "/" + input)
+  return (path: string) => rootChecks([path]).some(id => id !== checks.affected) ||
+    browser.some(pattern => matchesGlob(path, pattern))
+}
+
+async function readGraph(root: string, revision: string, historical = false) {
+  const directory = mkdtempSync(join(tmpdir(), "modules-"))
+  try {
+    return await graph(root, revision, realpathSync(directory), historical)
+  } finally {
+    rmSync(directory, { force: true, recursive: true })
+  }
+}
+
+export async function selectedFiles(root: string, range: CommitRange, changed: string[], separatePlanner: boolean): Promise<Selection[]> {
+  const head = await readGraph(root, range.head)
+  const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
+  const base = await readGraph(root, ancestor, true)
+  const covered = otherInputs(root)
+  const reasons = new Map<string, string[]>()
+  for (const path of changed) {
+    const known = [head, base].some(tree => tree.tests.has(path) || tree.rules.discovery.optIn.includes(path) || tree.reverse.has(path) ||
+      Object.values(tree.declared).some(patterns => patterns.some(pattern => matchesGlob(path, pattern))))
+    const classified = known || covered(path)
+    if (classified && head.rules.noTestInputs.includes(path)) throw new Error("Consumed test input cannot be exempt: " + path)
+    if (!classified && !head.rules.noTestInputs.includes(path)) {
+      throw new Error("Unclassified test input " + path + ". Declare its consumer in " + ledger)
+    }
+    for (const { reverse } of [head, base]) {
+      const reached = new Set([path])
+      for (const file of reached) {
+        for (const consumer of reverse.get(file) ?? []) reached.add(consumer)
+        if (!head.tests.has(file)) continue
+        const list = reasons.get(file) ?? []
+        if (!list.includes(path)) list.push(path)
+        reasons.set(file, list)
+      }
+    }
+  }
+  return [...head.tests].flatMap(([file, task]) => {
+    // The trusted controller only schedules package tasks from the file selection.
+    const owner = separatePlanner && plannerTest(file, head.rules.discovery) ? checks.affected : task
+    const causes = reasons.get(file)
+    return causes ? [{ file, owner, reasons: causes }] : []
+  })
+}

@@ -1,3 +1,9 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { deskConditions } from "../../src/config.ts"
+import { config as defaults } from "../../src/config.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidenceUrl, suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
@@ -41,157 +47,163 @@ async function expectCommentsTab(page: Page, title: string, comment: string): Pr
   ).toBeVisible()
 }
 
-test("keeps two Chrome contexts synchronized through real panel writes, reconnect, reload and a refused change", async ({
-  browser,
-  deskUrl,
-}) => {
-  const first = await openBrowserPage(browser)
-  const second = await openBrowserPage(browser)
-  try {
-    const itemA = await pairItem({
-      title: "Szinkron képpár",
-      question: "Rendben van a képpár?",
-      sessionId: "s-sync-a",
-      issueKey: "SYNC-A",
-      colors: [10, 30],
-      choices: [acceptOption],
-    })
-    const itemB = textItem({
-      title: "Szinkron szöveg",
-      question: "Rendben van a szöveg?",
-      sessionId: "s-sync-b",
-      issueKey: "SYNC-B",
-      choices: [acceptOption],
-    })
-    await openDeskPage(first.page, `${deskUrl}/`)
-    await openDeskPage(second.page, `${deskUrl}/`)
-    await expectScreen(first.page, "Várakozók")
-    await expectScreen(second.page, "Várakozók")
-
-    const uploadedA = await uploadReview(deskUrl, itemA.meta, itemA.files, "2026-12-11T19:00:00.000Z")
-    const uploadedB = await uploadReview(deskUrl, itemB.meta, itemB.files, "2026-12-11T19:01:00.000Z")
-    const serverRows = await readDeskReviews(deskUrl)
-    expect(serverRows.filter(({ id }) => id === uploadedA.reviewId || id === uploadedB.reviewId).map(({ id, sessionId }) => ({ id, sessionId })).sort((left, right) => left.id.localeCompare(right.id))).toEqual([
-      { id: uploadedA.reviewId, sessionId: "s-sync-a" },
-      { id: uploadedB.reviewId, sessionId: "s-sync-b" },
-    ].sort((left, right) => left.id.localeCompare(right.id)))
-    const waitingIds = [uploadedA.reviewId, uploadedB.reviewId]
-    await waitForInboxRows(first.page, waitingIds)
-    await waitForInboxRows(second.page, waitingIds)
-
-    const commentA = "A képpár megjegyzése az első ablakból."
-    const noteA = "Az első ablak döntése."
-    const commentB = "A szöveg megjegyzése a második ablakból."
-    const noteB = "A második ablak döntése."
-
-    await openReviewFromInbox(first.page, uploadedA.reviewId)
-    await expectScreen(first.page, itemA.meta.title)
-    await saveCommentThroughPanel(first.page, commentA)
-    await first.page.getByRole("tab", { name: "Döntés", exact: true }).click()
-    await setClock(deskUrl, "2026-12-11T20:31:00.000Z")
-    const decisionA = await saveDecisionThroughPanel(first.page, {
-      option: "Rendben van",
-      note: noteA,
-      button: "Elfogadom",
-    })
-    expect(decisionA).toMatchObject({ reviewId: uploadedA.reviewId, outcome: "accepted", optionLabel: "Rendben van", note: noteA })
-
-    await waitForInboxRows(second.page, [uploadedB.reviewId])
-    await openReviewFromInbox(second.page, uploadedB.reviewId)
-    await expectScreen(second.page, itemB.meta.title)
-    await saveCommentThroughPanel(second.page, commentB)
-    await second.page.getByRole("tab", { name: "Döntés", exact: true }).click()
-    await setClock(deskUrl, "2026-12-11T20:32:00.000Z")
-    const decisionB = await saveDecisionThroughPanel(second.page, {
-      option: "Rendben van",
-      note: noteB,
-      button: "Elfogadom változtatással",
-    })
-    expect(decisionB).toMatchObject({
-      reviewId: uploadedB.reviewId,
-      outcome: "accepted-with-changes",
-      optionLabel: "Rendben van",
-      note: noteB,
-    })
-
-    for (const page of [first.page, second.page]) {
-      await clickMenuLabel(page, "Döntések")
-      await expectScreen(page, "Döntések")
-      const rows = await waitForDecisionRows(page, [decisionB.id, decisionA.id])
-      expect(pairs(rows)).toEqual([
-        { id: decisionB.id, note: noteB },
-        { id: decisionA.id, note: noteA },
-      ])
-      expect(rows[0]).toMatchObject({
-        outcome: "Elfogadva változtatással",
-        option: "Rendben van",
-        reviewTitle: itemB.meta.title,
+for (const { scenario, reconnect } of [
+  { scenario: "live comments and paired screenshots", reconnect: false },
+  { scenario: "reconnect, reload and a refused change", reconnect: true },
+]) {
+  test(`keeps two Chrome contexts synchronized through real panel writes: ${scenario}`, async ({ browser, deskUrl }) => {
+    const [first, second] = await Promise.all([
+      openBrowserPage(browser, deskConditions), openBrowserPage(browser, deskConditions),
+    ])
+    try {
+      const itemA = await pairItem({
+        title: "Szinkron képpár",
+        question: "Rendben van a képpár?",
+        sessionId: "s-sync-a",
+        issueKey: "SYNC-A",
+        colors: [10, 30],
+        choices: [acceptOption],
       })
-      expect(rows[1]).toMatchObject({
-        outcome: "Elfogadva",
-        option: "Rendben van",
-        reviewTitle: itemA.meta.title,
+      const itemB = textItem({
+        title: "Szinkron szöveg",
+        question: "Rendben van a szöveg?",
+        sessionId: "s-sync-b",
+        issueKey: "SYNC-B",
+        choices: [acceptOption],
       })
-    }
-    for (const page of [first.page, second.page]) {
-      await expectCommentsTab(page, itemA.meta.title, commentA)
-      await expectCommentsTab(page, itemB.meta.title, commentB)
-      await clickMenuLabel(page, "Döntések")
-      await expectScreen(page, "Döntések")
-      await waitForDecisionRows(page, [decisionB.id, decisionA.id])
-    }
-    await captureSynchronized(first.page, second.page, "synchronized-app-screens.png")
+      const pages = [first.page, second.page]
+      await Promise.all(pages.map(async (page) => {
+        await openDeskPage(page, `${deskUrl}/`, deskConditions)
+        await expectScreen(page, "Várakozók")
+      }))
 
-    await reconnectAfterOffline(second.page, second.context)
-    for (const page of [first.page, second.page]) {
-      const rows = await waitForDecisionRows(page, [decisionB.id, decisionA.id])
-      expect(rows[0]?.outcome).toBe("Elfogadva változtatással")
-      expect(rows[1]?.outcome).toBe("Elfogadva")
-    }
+      const uploadedA = await uploadReview(deskUrl, itemA.meta, itemA.files, "2026-12-11T19:00:00.000Z")
+      const uploadedB = await uploadReview(deskUrl, itemB.meta, itemB.files, "2026-12-11T19:01:00.000Z")
+      const serverRows = await readDeskReviews(deskUrl)
+      expect(serverRows.filter(({ id }) => id === uploadedA.reviewId || id === uploadedB.reviewId).map(({ id, sessionId }) => ({ id, sessionId })).sort((left, right) => left.id.localeCompare(right.id))).toEqual([
+        { id: uploadedA.reviewId, sessionId: "s-sync-a" },
+        { id: uploadedB.reviewId, sessionId: "s-sync-b" },
+      ].sort((left, right) => left.id.localeCompare(right.id)))
+      const waitingIds = [uploadedA.reviewId, uploadedB.reviewId]
+      await waitForInboxRows(first.page, waitingIds)
+      await waitForInboxRows(second.page, waitingIds)
 
-    await second.page.reload()
-    await expectScreen(second.page, "Várakozók")
-    await clickMenuLabel(second.page, "Döntések")
-    await expectScreen(second.page, "Döntések")
-    await waitForDecisionRows(second.page, [decisionB.id, decisionA.id])
-    await expectCommentsTab(second.page, itemA.meta.title, commentA)
-    await expectCommentsTab(second.page, itemB.meta.title, commentB)
-    await clickMenuLabel(second.page, "Döntések")
-    await expectScreen(second.page, "Döntések")
-    await waitForDecisionRows(second.page, [decisionB.id, decisionA.id])
+      const commentA = "A képpár megjegyzése az első ablakból."
+      const noteA = "Az első ablak döntése."
+      const commentB = "A szöveg megjegyzése a második ablakból."
+      const noteB = "A második ablak döntése."
 
-    const refused = await attemptDecision(deskUrl, uploadedB.reviewId, {
-      outcome: "rejected",
-      note: "Ez az elutasított módosítás nem írhat felül semmit.",
-    })
-    expect(refused.status).toBe(409)
-    expect(refused.body).toContain("status")
+      await openReviewFromInbox(first.page, uploadedA.reviewId)
+      await expectScreen(first.page, itemA.meta.title)
+      await saveCommentThroughPanel(first.page, commentA)
+      await first.page.getByRole("tab", { name: "Döntés", exact: true }).click()
+      await setClock(deskUrl, "2026-12-11T20:31:00.000Z")
+      const decisionA = await saveDecisionThroughPanel(first.page, {
+        option: "Rendben van",
+        note: noteA,
+        button: "Elfogadom",
+      })
+      expect(decisionA).toMatchObject({ reviewId: uploadedA.reviewId, outcome: "accepted", optionLabel: "Rendben van", note: noteA })
 
-    for (const page of [first.page, second.page]) {
-      const rows = await waitForDecisionRows(page, [decisionB.id, decisionA.id])
-      expect(pairs(rows)).toEqual([
-        { id: decisionB.id, note: noteB },
-        { id: decisionA.id, note: noteA },
-      ])
-      expect(rows[0]?.outcome).toBe("Elfogadva változtatással")
-      expect(rows[1]?.outcome).toBe("Elfogadva")
+      await waitForInboxRows(second.page, [uploadedB.reviewId])
+      await openReviewFromInbox(second.page, uploadedB.reviewId)
+      await expectScreen(second.page, itemB.meta.title)
+      await saveCommentThroughPanel(second.page, commentB)
+      await second.page.getByRole("tab", { name: "Döntés", exact: true }).click()
+      await setClock(deskUrl, "2026-12-11T20:32:00.000Z")
+      const decisionB = await saveDecisionThroughPanel(second.page, {
+        option: "Rendben van",
+        note: noteB,
+        button: "Elfogadom változtatással",
+      })
+      expect(decisionB).toMatchObject({
+        reviewId: uploadedB.reviewId,
+        outcome: "accepted-with-changes",
+        optionLabel: "Rendben van",
+        note: noteB,
+      })
+
+      await Promise.all(pages.map(async (page) => {
+        await clickMenuLabel(page, "Döntések")
+        await expectScreen(page, "Döntések")
+        const rows = await waitForDecisionRows(page, [decisionB.id, decisionA.id])
+        expect(pairs(rows)).toEqual([
+          { id: decisionB.id, note: noteB },
+          { id: decisionA.id, note: noteA },
+        ])
+        expect(rows[0]).toMatchObject({
+          outcome: "Elfogadva változtatással",
+          option: "Rendben van",
+          reviewTitle: itemB.meta.title,
+        })
+        expect(rows[1]).toMatchObject({
+          outcome: "Elfogadva",
+          option: "Rendben van",
+          reviewTitle: itemA.meta.title,
+        })
+      }))
+      if (!reconnect) {
+        await Promise.all(pages.map(async (page) => {
+          await expectCommentsTab(page, itemA.meta.title, commentA)
+          await expectCommentsTab(page, itemB.meta.title, commentB)
+          await clickMenuLabel(page, "Döntések")
+          await expectScreen(page, "Döntések")
+          await waitForDecisionRows(page, [decisionB.id, decisionA.id])
+        }))
+        await captureSynchronized(first.page, second.page, "synchronized-app-screens.png", deskConditions, fileURLToPath(evidenceUrl(suite.deskEvidence)))
+        return
+      }
+
+      await reconnectAfterOffline(second.page, second.context)
+      await Promise.all(pages.map(async (page) => {
+        const rows = await waitForDecisionRows(page, [decisionB.id, decisionA.id])
+        expect(rows[0]?.outcome).toBe("Elfogadva változtatással")
+        expect(rows[1]?.outcome).toBe("Elfogadva")
+      }))
+
+      await second.page.reload()
+      await expectScreen(second.page, "Várakozók")
+      await clickMenuLabel(second.page, "Döntések")
+      await expectScreen(second.page, "Döntések")
+      await waitForDecisionRows(second.page, [decisionB.id, decisionA.id])
+      await expectCommentsTab(second.page, itemA.meta.title, commentA)
+      await expectCommentsTab(second.page, itemB.meta.title, commentB)
+      await clickMenuLabel(second.page, "Döntések")
+      await expectScreen(second.page, "Döntések")
+      await waitForDecisionRows(second.page, [decisionB.id, decisionA.id])
+
+      const refused = await attemptDecision(deskUrl, uploadedB.reviewId, {
+        outcome: "rejected",
+        note: "Ez az elutasított módosítás nem írhat felül semmit.",
+      })
+      expect(refused.status).toBe(409)
+      expect(refused.body).toContain("status")
+
+      await Promise.all(pages.map(async (page) => {
+        const rows = await waitForDecisionRows(page, [decisionB.id, decisionA.id])
+        expect(pairs(rows)).toEqual([
+          { id: decisionB.id, note: noteB },
+          { id: decisionA.id, note: noteA },
+        ])
+        expect(rows[0]?.outcome).toBe("Elfogadva változtatással")
+        expect(rows[1]?.outcome).toBe("Elfogadva")
+      }))
+      await Promise.all(pages.map(async (page) => {
+        await expectCommentsTab(page, itemA.meta.title, commentA)
+        await expectCommentsTab(page, itemB.meta.title, commentB)
+      }))
+    } finally {
+      await Promise.all([first.context.close(), second.context.close()])
     }
-    for (const page of [first.page, second.page]) {
-      await expectCommentsTab(page, itemA.meta.title, commentA)
-      await expectCommentsTab(page, itemB.meta.title, commentB)
-    }
-  } finally {
-    await first.context.close()
-    await second.context.close()
-  }
-})
+  })
+}
 
 test("shows the oldest-first waiting order and newest-first saved decisions across live update, reconnect and reload", async ({
   browser,
   deskUrl,
 }) => {
-  const first = await openBrowserPage(browser)
-  const second = await openBrowserPage(browser)
+  const first = await openBrowserPage(browser, deskConditions)
+  const second = await openBrowserPage(browser, deskConditions)
   try {
     const textMeta = textItem({
       title: "Szöveges tétel a listában",
@@ -207,8 +219,8 @@ test("shows the oldest-first waiting order and newest-first saved decisions acro
       colors: [11, 22],
       choices: [acceptOption],
     })
-    await openDeskPage(first.page, `${deskUrl}/`)
-    await openDeskPage(second.page, `${deskUrl}/`)
+    await openDeskPage(first.page, `${deskUrl}/`, deskConditions)
+    await openDeskPage(second.page, `${deskUrl}/`, deskConditions)
     await expectScreen(first.page, "Várakozók")
     await expectScreen(second.page, "Várakozók")
 
@@ -284,10 +296,10 @@ test("shows the oldest-first waiting order and newest-first saved decisions acro
       expect(pairs(await waitForDecisionRows(page, [imageDecision.id, textDecision.id]))).toEqual(expectedPairs)
     }
     const pictureFolder = fileURLToPath(
-      new URL("../../../../docs/evidence/issue-290/", import.meta.url)
+      evidenceUrl(suite.syncEvidence)
     )
-    await captureSynchronized(first.page, second.page, "synchronized-app-screens.png", pictureFolder)
-    await capture(first.page, "app-decisions.png", pictureFolder)
+    await captureSynchronized(first.page, second.page, "synchronized-app-screens.png", deskConditions, pictureFolder)
+    await capture(first.page, "app-decisions.png", defaults.scenarios.desktopWidth, pictureFolder)
   } finally {
     await first.context.close()
     await second.context.close()
@@ -298,7 +310,7 @@ test("filters the waiting list to the clicked sidebar issue and back to the full
   browser,
   deskUrl,
 }) => {
-  const view = await openBrowserPage(browser)
+  const view = await openBrowserPage(browser, deskConditions)
   try {
     const textMeta = textItem({
       title: "Issue szűrő szöveg",
@@ -316,7 +328,7 @@ test("filters the waiting list to the clicked sidebar issue and back to the full
     const uploadedText = await uploadReview(deskUrl, textMeta.meta, textMeta.files, "2026-12-11T19:00:00.000Z")
     const uploadedImage = await uploadReview(deskUrl, imageMeta.meta, imageMeta.files, "2026-12-11T19:01:00.000Z")
     const waitingIds = [uploadedText.reviewId, uploadedImage.reviewId]
-    await openDeskPage(view.page, `${deskUrl}/`)
+    await openDeskPage(view.page, `${deskUrl}/`, deskConditions)
     await expectScreen(view.page, "Várakozók")
     await waitForInboxRows(view.page, waitingIds)
 
@@ -379,14 +391,14 @@ function batchEditor(page: Page) {
 async function drawMark(page: Page, text: string) {
   const ui = batchEditor(page)
   await ui.change.click()
-  await expect.poll(() => ui.picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true)
+  expect(await rendered(ui.picture, () => ui.picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0), matches(true))).toBe(true)
   await ui.picture.scrollIntoViewIfNeeded()
   const bounds = await ui.picture.boundingBox()
   if (!bounds) throw new Error("Missing the picture bounds")
   await page.mouse.move(bounds.x + bounds.width * 0.1, bounds.y + bounds.height * 0.55)
   await page.mouse.down()
   try {
-    await page.mouse.move(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.75, { steps: 6 })
+    await page.mouse.move(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.75, { steps: defaults.scenarios.dragSteps })
   } finally {
     await page.mouse.up()
   }
@@ -396,7 +408,7 @@ async function drawMark(page: Page, text: string) {
 function collectMarkPosts(page: Page, reviewId: string): string[] {
   const posts: string[] = []
   page.on("request", (request) => {
-    if (request.method() === "POST" && new URL(request.url()).pathname === `/api/reviews/${encodeURIComponent(reviewId)}/markers`) {
+    if (request.method() === "POST" && new URL(request.url()).pathname === reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId))) {
       posts.push(request.url())
     }
   })
@@ -465,14 +477,14 @@ async function expectReopenEditDelete(page: Page, deskUrl: string, reviewId: str
 }
 
 test("shows one batch mark when its live event arrives before the POST response", async ({ browser, deskUrl }) => {
-  const view = await openBrowserPage(browser)
+  const view = await openBrowserPage(browser, deskConditions)
   const { page } = view
   try {
     const { reviewId, title } = await seedBatch(deskUrl)
     const [agent, ...others] = await storedMarkers(deskUrl, reviewId)
     if (agent === undefined || others.length > 0) throw new Error("Expected exactly the seeded agent marker")
     const posts = collectMarkPosts(page, reviewId)
-    await openDeskPage(page, `${deskUrl}/`)
+    await openDeskPage(page, `${deskUrl}/`, deskConditions)
     await waitForInboxRows(page, [reviewId])
     await openReviewFromInbox(page, reviewId)
     await expectCleanViewer(page, title)
@@ -482,7 +494,7 @@ test("shows one batch mark when its live event arrives before the POST response"
 
     const requested = Promise.withResolvers<boolean>()
     const release = Promise.withResolvers<undefined>()
-    await page.route(`**/api/reviews/${encodeURIComponent(reviewId)}/markers`, async (route) => {
+    await page.route(`**${reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId))}`, async (route) => {
       try {
         expect(route.request().method()).toBe("POST")
         const response = await route.fetch()
@@ -517,13 +529,13 @@ test("shows one batch mark when its live event arrives before the POST response"
 })
 
 test("shows one batch mark when the POST response arrives before its live event", async ({ browser, deskUrl }) => {
-  const view = await openBrowserPage(browser)
+  const view = await openBrowserPage(browser, deskConditions)
   const { page } = view
   try {
     const { reviewId, title } = await seedBatch(deskUrl)
     const [agent, ...others] = await storedMarkers(deskUrl, reviewId)
     if (agent === undefined || others.length > 0) throw new Error("Expected exactly the seeded agent marker")
-    await page.addInitScript(({ reviewId: target, frameId }) => {
+    await page.addInitScript(({ reviewId: target, frameId, stream }) => {
       const isHeldMark = (data: unknown): boolean => {
         if (typeof data !== "string") return false
         const event: unknown = JSON.parse(data)
@@ -546,7 +558,7 @@ test("shows one batch mark when the POST response arrives before its live event"
           return super.onmessage
         }
         override set onmessage(handler: ((this: EventSource, event: MessageEvent) => unknown) | null) {
-          if (handler === null || new URL(this.url).pathname !== "/api/events") {
+          if (handler === null || new URL(this.url).pathname !== stream) {
             super.onmessage = handler
             return
           }
@@ -561,9 +573,9 @@ test("shows one batch mark when the POST response arrives before its live event"
         }
       }
       window.EventSource = GatedEventSource
-    }, { reviewId, frameId: agentMarker.frameId })
+    }, { reviewId, frameId: agentMarker.frameId, stream: eventsRoutes.stream })
     const posts = collectMarkPosts(page, reviewId)
-    await openDeskPage(page, `${deskUrl}/`)
+    await openDeskPage(page, `${deskUrl}/`, deskConditions)
     await waitForInboxRows(page, [reviewId])
     await openReviewFromInbox(page, reviewId)
     await expectCleanViewer(page, title)

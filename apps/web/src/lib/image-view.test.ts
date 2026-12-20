@@ -1,3 +1,4 @@
+import { config } from "../config"
 import { expect, it } from "vitest"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
@@ -93,18 +94,19 @@ it("filters markers by side and width and sorts by number", () => {
 it("normalises and clamps a drag and rejects either dimension below the minimum", () => {
   const start = { x: 2, y: 0.75 }
   const end = { x: 0.25, y: -1 }
-  const rect = { x: 0.25, y: 0, w: 0.75, h: 0.75 }
+  const { minDrag } = config.marks
+  const rect = minDrag > 0.75 + Number.EPSILON ? null : { x: 0.25, y: 0, w: 0.75, h: 0.75 }
   expect(rectFromDrag(start, end)).toEqual(rect)
   expect(rectFromDrag(end, start)).toEqual(rect)
-  expect(rectFromDrag({ x: 0, y: 0 }, { x: 0.02, y: 0.02 })).toEqual({
+  expect(rectFromDrag({ x: 0, y: 0 }, { x: minDrag, y: minDrag })).toEqual({
     x: 0,
     y: 0,
-    w: 0.02,
-    h: 0.02,
+    w: minDrag,
+    h: minDrag,
   })
-  expect(rectFromDrag({ x: 0.28, y: 0 }, { x: 0.3, y: 1 })?.w).toBeCloseTo(0.02)
-  expect(rectFromDrag({ x: 0, y: 0 }, { x: 0.01, y: 1 })).toBeNull()
-  expect(rectFromDrag({ x: 0, y: -1 }, { x: 1, y: 0.01 })).toBeNull()
+  expect(rectFromDrag({ x: 1 - minDrag, y: 0 }, { x: 1, y: 1 })?.w).toBeCloseTo(minDrag, config.test.dragDecimals)
+  expect(rectFromDrag({ x: 0, y: 0 }, { x: Math.max(0, minDrag / 2 - Number.EPSILON), y: 1 })).toBeNull()
+  expect(rectFromDrag({ x: 0, y: -1 }, { x: 1, y: Math.max(0, minDrag / 2 - Number.EPSILON) })).toBeNull()
   expect(rectFromDrag(start, start)).toBeNull()
 })
 
@@ -119,12 +121,12 @@ it("preserves a draft and its note across drags", () => {
 })
 
 it("slides a frame the form would cover to just under the form", () => {
-  expect(frameUncoverShift({ frameTop: 158, formBottom: 331 })).toBe(189)
+  expect(frameUncoverShift({ frameTop: 158, formBottom: 331 })).toBe(173 + config.marks.imageGapPx)
 })
 
 it("leaves a frame that already stands under the form where it is", () => {
-  expect(frameUncoverShift({ frameTop: 347, formBottom: 331 })).toBe(0)
-  expect(frameUncoverShift({ frameTop: 405, formBottom: 331 })).toBe(0)
+  expect(frameUncoverShift({ frameTop: 331 + config.marks.imageGapPx, formBottom: 331 })).toBe(0)
+  expect(frameUncoverShift({ frameTop: 389 + config.marks.imageGapPx, formBottom: 331 })).toBe(0)
 })
 
 it("scrolls by the room of the form while what stands above it is on screen", () => {

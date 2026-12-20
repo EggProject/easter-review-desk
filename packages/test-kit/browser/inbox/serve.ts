@@ -1,3 +1,6 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { config } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -46,19 +49,19 @@ async function fileRoutes(folder: URL, prefix: string) {
 
 const index = Bun.file(dist)
 const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
+  hostname: config.fixtures.host,
+  port: config.fixtures.port,
   routes: {
     "/": { GET: () => new Response(index) },
-    "/api/events": {
+    [eventsRoutes.stream]: {
       GET: (request) =>
         new Response(isEmptyStore(request) ? emptyEvent : fullEvent, {
           headers: { "content-type": "text/event-stream" },
         }),
     },
     ...(await fileRoutes(new URL("assets/", dist), "/assets")),
-    ...(await fileRoutes(media, "/api/media")),
-    "/api/media/picture-13.svg": {
+    ...(await fileRoutes(media, mediaPrefix.slice(0, -1))),
+    [`${mediaPrefix}picture-13.svg`]: {
       GET: () => new Response(widthMismatchSvg, { headers: { "content-type": "image/svg+xml" } }),
     },
   },

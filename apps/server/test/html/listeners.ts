@@ -1,3 +1,5 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
@@ -11,10 +13,11 @@ export const withHtmlListeners = <A, E, R>(
   HttpServer.addressFormattedWith((desk) =>
     HttpServer.addressFormattedWith((html) => use(folder, desk, html)).pipe(
       Effect.provide(HttpRouter.serve(htmlRoutes(folder, new URL(desk)), {
-        disableListenLog: true,
-        disableLogger: true,
-      }).pipe(Layer.provideMerge(htmlListener))),
+        disableListenLog: settings.tests.disableListenLog,
+        disableLogger: settings.tests.disableLogger,
+      }).pipe(Layer.provide(fixtureLogs), Layer.provideMerge(htmlListener))),
     ),
   ).pipe(Effect.provide(intakeServer)))
 
-const htmlListener = BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })
+// The second listener must always bind a distinct ephemeral port.
+const htmlListener = BunHttpServer.layer({ hostname: kit.fixtures.host, port: 0, gracefulShutdownTimeout: settings.tests.shutdownMs })

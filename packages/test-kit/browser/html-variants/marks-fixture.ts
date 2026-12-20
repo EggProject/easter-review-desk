@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { expect, test as base } from "@playwright/test"
 import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
@@ -31,7 +32,7 @@ export const test = base.extend<{ desk: VariantMarksDesk }>({
           await expect(page.getByRole("button", { name: /nagyítása$/ })).toHaveCount(3)
         },
         readReview: async () => {
-          const response = await request.get(new URL(`/api/reviews/${encodeURIComponent(reviewId)}`, origin).href)
+          const response = await request.get(new URL(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(reviewId)), origin).href)
           expect(response.ok()).toBe(true)
           return decodeReview(await response.json())
         },

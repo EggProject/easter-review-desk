@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { join } from "node:path"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
@@ -18,6 +19,6 @@ export const withMarkTransaction = Effect.fnUntraced(function* <A, E, R>(
   // A failed commit may have persisted the rows that refer to these captures.
   return yield* sql.withTransaction(write({ folder, record: (name) => { names.push(name) } }).pipe(
     Effect.onError(() => Effect.forEach(names,
-      (name) => fs.remove(join(folder, "media", name), { force: true }).pipe(Effect.orDie), { discard: true })),
+      (name) => fs.remove(join(folder, storage.media, name), { force: true }).pipe(Effect.orDie), { discard: true })),
   )).pipe(Effect.uninterruptible)
 })

@@ -1,4 +1,4 @@
-import { BunRuntime } from "@effect/platform-bun"
+import { runMain } from "../../src/runtime/run-main.ts"
 import { Clock, Effect, Exit } from "effect"
 import { TestClock } from "effect/testing"
 import { inBatchStore } from "../reviews/batch/store.ts"
@@ -25,7 +25,7 @@ const openTimedHttp = Effect.gen(function* () {
   }).pipe(Effect.provideService(Clock.Clock, clock))
 })
 
-BunRuntime.runMain(inBatchStore(() => Effect.gen(function* () {
+runMain(inBatchStore(() => Effect.gen(function* () {
   const web = yield* (process.argv.includes("--test-clock") ? openTimedHttp : openEventHttp)
   yield* Effect.sync(() => { console.log(JSON.stringify({ url: web.url })) })
   return yield* Effect.never

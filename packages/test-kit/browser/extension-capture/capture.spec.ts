@@ -1,10 +1,16 @@
-import { spawnSync } from "node:child_process"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
+import { config as shared } from "../../src/config.ts"
+import { config } from "./config.ts"
+import { viewport } from "../frame-messages/config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
+import { startService } from "../../src/browser/service.ts"
+import { decodeReport } from "../extension-install/report.ts"
+import { Schema } from "effect"
 import { request } from "./messages.ts"
 
 declare const chrome: {
@@ -20,15 +26,13 @@ declare global {
   var __tabsGetHook: { calls: number; original: typeof chrome.tabs.get } | undefined
 }
 
-const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
+const extension = fileURLToPath(new URL(shared.extensionBuild + "/", new URL("../../../../apps/extension/", import.meta.url)))
 const fixtures = fileURLToPath(new URL(".", import.meta.url))
-const evidence = new URL("../../../../docs/evidence/issue-58/", import.meta.url)
+const evidence = new URL(config.evidenceDirectory, import.meta.url)
 
-test.setTimeout(90000)
 test.beforeAll(() => {
   const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
-  const result = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (result.error) throw result.error
+  const result = prebuiltExtension(product)
   expect(result.status, "extension build exit code").toBe(0)
 })
 
@@ -78,7 +82,7 @@ test("captures the configured origin and refuses other origins and frames", asyn
   const loaded = await launchChromeWithExtension(extension)
   try {
     const page = await loaded.context.newPage()
-    await page.setViewportSize({ width: 1400, height: 1300 })
+    await page.setViewportSize(viewport)
     await configure(page, loaded.extensionId, app.url)
     await page.goto(app.url)
     await page.bringToFront()
@@ -117,7 +121,7 @@ test("captures the configured origin and refuses other origins and frames", asyn
       function colour(x: number, y: number) { return Array.from(drawing.getImageData(Math.floor(x * image.naturalWidth / innerWidth), Math.floor(y * image.naturalHeight / innerHeight), 1, 1).data).slice(0, 3) }
       return { width: image.naturalWidth, height: image.naturalHeight, row: colour(row.right - 40, row.top + 10), marker: colour(row.right - 2, row.top + 10), list: colour(list.right - 8, list.top + 200), page: colour(innerWidth - 8, 200) }
     }, dataUrl)
-    expect(samples).toEqual({ width: 1400, height: 1300, row: [240, 173, 55], marker: [240, 173, 55], list: [21, 73, 183], page: [177, 41, 128] })
+    expect(samples).toEqual({ ...viewport, row: [240, 173, 55], marker: [240, 173, 55], list: [21, 73, 183], page: [177, 41, 128] })
     await evidencePage(page, "capture-scrollbars.png", "A látható lap képe", "A 20. sor és mindkét görgetősáv a visszakapott képen.", dataUrl)
     await evidencePage(page, "capture-allowed-origin.png", "Engedélyezett cím", `Mentett cím: ${app.url}. A kérés azonosítója: app-capture. Érvényes PNG érkezett.`, dataUrl)
     const refusals: string[] = []
@@ -157,7 +161,7 @@ test("refuses an inactive tab at each of the three checks", async () => {
   const loaded = await launchChromeWithExtension(extension)
   try {
     const page = await loaded.context.newPage()
-    await page.setViewportSize({ width: 1400, height: 1300 })
+    await page.setViewportSize(viewport)
     await configure(page, loaded.extensionId, server.url)
     await page.goto(server.url)
     const other = await loaded.context.newPage()
@@ -201,7 +205,7 @@ test("refuses an inactive tab at each of the three checks", async () => {
       expect(hookState).toEqual({ calls: check, restored: true })
       replies.push(reply)
     }
-    await other.setViewportSize({ width: 1400, height: 1300 })
+    await other.setViewportSize(viewport)
     await other.bringToFront()
     await evidencePage(other, "capture-inactive.png", "Inaktív lap", `${replies.map((reply) => JSON.stringify(reply)).join("; ")}. Képadat: 0 bájt.`)
   } finally {
@@ -215,7 +219,7 @@ test("maps the Chrome quota error and permits two subsequent native captures", a
   const loaded = await launchChromeWithExtension(extension)
   try {
     const page = await loaded.context.newPage()
-    await page.setViewportSize({ width: 1400, height: 1300 })
+    await page.setViewportSize(viewport)
     await configure(page, loaded.extensionId, server.url)
     await page.goto(server.url)
     await page.bringToFront()
@@ -269,5 +273,39 @@ test("Chrome rejects one of three concurrent native captures at its quota", asyn
   } finally {
     await loaded.close()
     await server.close()
+  }
+})
+
+test("the installation probe reports the matching capture or refusal on all three origins", async () => {
+  const fixtures = await startService("packages/test-kit/browser/extension-install/serve.ts")
+  try {
+    const { origins } = Schema.decodeUnknownSync(Schema.Struct({
+      origins: Schema.Struct({ app: Schema.String, content: Schema.String, unrelated: Schema.String }),
+    }))(fixtures.line)
+    const loaded = await launchChromeWithExtension(extension)
+    try {
+      const page = await loaded.context.newPage()
+      await configure(page, loaded.extensionId, origins.app)
+      for (const [role, origin] of Object.entries(origins)) {
+        await page.goto(origin)
+        const response = page.waitForResponse(origin + "/report")
+        await page.getByRole("button", { name: "Request capture" }).click()
+        const received = await response
+        expect(received.status()).toBe(204)
+        const report = decodeReport(received.request().postData() ?? "")
+        if (role === "app") {
+          expect(report.reply).toBe("captured")
+          expect(report.image?.bytes).toBeGreaterThan(0)
+          expect(report.image?.width).toBeGreaterThan(0)
+          expect(report.image?.height).toBeGreaterThan(0)
+        } else {
+          expect(report).toMatchObject({ reply: "refused", image: null })
+        }
+      }
+    } finally {
+      await loaded.close()
+    }
+  } finally {
+    await fixtures.stop()
   }
 })

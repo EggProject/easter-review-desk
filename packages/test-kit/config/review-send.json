@@ -1,1 +1,5 @@
-{}
+{
+  "evidence": "issue-70",
+  "insecureHost": "review-desk.invalid",
+  "resolver": "--host-resolver-rules=MAP"
+}

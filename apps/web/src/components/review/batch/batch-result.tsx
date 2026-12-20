@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import {
   useEffect,
   useLayoutEffect,
@@ -131,7 +132,9 @@ export function BatchDecision({
     try {
       const payload: BatchResultRequest = { verdict: "ok" }
       for (const frame of remaining) {
-        const path = `/api/reviews/${encodeURIComponent(review.id)}/frames/${encodeURIComponent(frame.id)}`
+        const path = reviewsRoutes.setFrameResult
+          .replace(":reviewId", encodeURIComponent(review.id))
+          .replace(":frameId", encodeURIComponent(frame.id))
         const saved = decodeFrame(await write(path, "PATCH", "decision", payload))
         if (!pending.isCurrent()) {
           // The snapshot already accounts for writes acknowledged before the reconnect.
@@ -167,7 +170,7 @@ export function BatchDecision({
     try {
       const decision = decodeDecision(
         await write(
-          `/api/reviews/${encodeURIComponent(review.id)}/frames/finish`,
+          reviewsRoutes.finishBatch.replace(":reviewId", encodeURIComponent(review.id)),
           "POST",
           "decision"
         )

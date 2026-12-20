@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process"
-import { cp, mkdir, mkdtemp, rm, symlink } from "node:fs/promises"
-import { tmpdir } from "node:os"
+import { rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
+import { options } from "./config.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test as base, type Page } from "@playwright/test"
@@ -35,45 +35,39 @@ declare global {
 }
 
 export const test = base.extend<{
+  getDesk: () => Promise<ReturnType<typeof decodeService>>
   desk: ReturnType<typeof decodeService>
   chromePage: Page
 }, { buildExtension: string }>({
   buildExtension: [async ({}, use) => {
-    const folder = await mkdtemp(join(tmpdir(), "desk-capture-extension-"))
-    const project = join(folder, extensionPath)
-    try {
-      await mkdir(project, { recursive: true })
-      await Promise.all([
-        symlink(join(repository, "node_modules"), join(folder, "node_modules"), "dir"),
-        symlink(join(repository, "scripts"), join(folder, "scripts"), "dir"),
-        symlink(join(product, "node_modules"), join(project, "node_modules"), "dir"),
-        cp(join(repository, "tsconfig.base.json"), join(folder, "tsconfig.base.json")),
-        ...["src", "config.json", "package.json", "tsconfig.json", "wxt.config.ts"].map((item) =>
-          cp(join(product, item), join(project, item), { recursive: true })),
-      ])
-      execFileSync("bun", ["run", "build"], { cwd: project, stdio: ["ignore", "pipe", "pipe"] })
-      await use(join(project, ".output", "chrome-mv3"))
-    } finally {
-      await rm(folder, { recursive: true, force: true })
-    }
+    await use(join(product, shared.extensionBuild))
   }, { scope: "worker" }],
-  desk: async ({}, use) => {
-    const service = await startService(fileURLToPath(new URL("serve.ts", import.meta.url)))
+  // Start the isolated server before launching Chrome. Only the options form needs its URL.
+  getDesk: async ({}, use) => {
+    const startup = Promise.allSettled([startService(fileURLToPath(new URL("serve.ts", import.meta.url)))])
     try {
-      await use(decodeService(service.line))
+      await use(async () => {
+        const [result] = await startup
+        if (result.status === "rejected") throw result.reason
+        return decodeService(result.value.line)
+      })
     } finally {
-      await service.stop()
+      const [result] = await startup
+      if (result.status === "fulfilled") await result.value.stop()
     }
   },
-  chromePage: async ({ desk, buildExtension }, use) => {
-    const loaded = await launchChromeWithExtension(buildExtension, 1)
+  desk: async ({ getDesk }, use) => {
+    await use(await getDesk())
+  },
+  chromePage: async ({ getDesk, buildExtension }, use) => {
+    const loaded = await launchChromeWithExtension(buildExtension, options.deviceScaleFactor)
     try {
       const page = await loaded.context.newPage()
       page.on("pageerror", (error) => { console.error(error) })
-      page.setDefaultTimeout(7500)
-      await page.emulateMedia({ colorScheme: "light" })
-      await page.setViewportSize({ width: 1400, height: 1300 })
+      await page.emulateMedia({ colorScheme: options.colorScheme })
+      await page.setViewportSize(options.viewport)
       await page.goto(`chrome-extension://${loaded.extensionId}/options.html`)
+      const desk = await getDesk()
       await page.getByLabel("A Desk szerver címe").fill(desk.origin)
       await page.getByRole("button", { name: "Mentés" }).click()
       await page.reload()
@@ -117,7 +111,7 @@ export const test = base.extend<{
 export async function openReview(page: Page, desk: ReturnType<typeof decodeService>, key: keyof typeof desk.ids) {
   await page.goto(`${desk.origin}/?review=${desk.ids[key]}`)
   await page.bringToFront()
-  if (key !== "variants") await expect.poll(() => page.evaluate(() => window.captureTrace.ready)).toBeGreaterThan(0)
+  if (key !== "variants") expect(await rendered(page, () => page.evaluate(() => window.captureTrace.ready), value => value > 0)).toBeGreaterThan(0)
 }
 
 export async function zoomTab(page: Page, factor: number) {

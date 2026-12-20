@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useCallback, useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
 import { useReportDraft } from "@/components/review/leave-guard"
@@ -53,7 +54,7 @@ export function EditMarkButton({
       >
         <Pencil data-icon="inline-start" />
       </TooltipTrigger>
-      <TooltipContent>Szerkesztés</TooltipContent>
+      <TooltipContent {...config.popup}>Szerkesztés</TooltipContent>
     </Tooltip>
   )
 }
@@ -86,7 +87,7 @@ export function DeleteMarkButton({
       >
         <Trash2 data-icon="inline-start" />
       </TooltipTrigger>
-      <TooltipContent>Törlés</TooltipContent>
+      <TooltipContent {...config.popup}>Törlés</TooltipContent>
     </Tooltip>
   )
 }

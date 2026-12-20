@@ -1,3 +1,4 @@
+import { storage } from "../../src/config.ts"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
@@ -36,6 +37,6 @@ it.effect("preserves old item, decision and media after one year", () => Effect.
     expect(loadedItem.id).toBe(originalItem.id)
     expect(loadedDecision.id).toBe(originalDecision.id)
     expect(loadedDecision.note).toBe(originalDecision.note)
-    expect(createHash("sha256").update(yield* fs.readFile(join(folder, "media", path))).digest("hex")).toBe(createHash("sha256").update(bytes).digest("hex"))
+    expect(createHash("sha256").update(yield* fs.readFile(join(folder, storage.media, path))).digest("hex")).toBe(createHash("sha256").update(bytes).digest("hex"))
   }))
 })))

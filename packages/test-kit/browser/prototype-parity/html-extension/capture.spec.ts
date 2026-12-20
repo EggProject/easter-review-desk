@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { htmlEvidence, parity } from "../config.ts"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, type Locator, type Page } from "@playwright/test"
@@ -10,13 +12,14 @@ import { differences, pixels, type Raster } from "../shared/compare.ts"
 import { bridgeReady, drawButton } from "./chrome.ts"
 
 const test = captureTest.extend({
-  chromePage: async ({ desk, buildExtension }, use) => {
+  chromePage: async ({ getDesk, buildExtension }, use) => {
     const chrome = await launchChromeWithExtension(buildExtension, 1)
     try {
+      const desk = await getDesk()
       await configureDesk(chrome.context, chrome.extensionId, desk.origin)
       const page = await chrome.context.newPage()
-      await page.emulateMedia({ colorScheme: "light" })
-      await page.setViewportSize({ width: 1400, height: 1300 })
+      await page.emulateMedia({ colorScheme: parity.colorScheme })
+      await page.setViewportSize(parity.capture)
       await use(page)
     } finally {
       await chrome.close()
@@ -24,7 +27,7 @@ const test = captureTest.extend({
   },
 })
 
-const evidence = join(import.meta.dirname, "../../../../../docs/evidence/issue-83/html-extension")
+const evidence = htmlEvidence
 const published = join(import.meta.dirname, "../../../../../", rawCapture.published)
 
 const word = ([r, g, b, a]: Rgba) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0
@@ -138,7 +141,7 @@ async function prepareRow(page: Page) {
   await expect(iframe).toHaveCSS("width", "390px")
   await bridgeReady(page)
   const frame = iframe.contentFrame()
-  await expect.poll(() => frame.locator("html").evaluate(() => [innerWidth, devicePixelRatio])).toEqual([390, 1])
+  expect(await rendered(frame.locator("html"), () => frame.locator("html").evaluate(() => [innerWidth, devicePixelRatio]), sameValue([390, 1]))).toEqual([390, 1])
   const list = frame.locator(".product-list")
   await list.evaluate((element, top) => { element.scrollTop = top }, rawScene.listScrollTop)
   await expect(list).toHaveJSProperty("scrollTop", rawScene.listScrollTop)
@@ -230,8 +233,8 @@ test(`${rawCapture.filename}: the raw capture of row twenty matches the prototyp
   const layer = frame.locator("desk-marks-layer")
   await expect(layer).toHaveCSS("visibility", "visible")
   await drawButton(page).click()
-  await expect.poll(() => frame.locator("html").evaluate((root) =>
-    root instanceof HTMLElement && root.style.touchAction === "none")).toBe(true)
+  expect(await rendered(frame.locator("html"), () => frame.locator("html").evaluate((root) =>
+    root instanceof HTMLElement && root.style.touchAction === "none"), sameValue(true))).toBe(true)
   await row.click()
   const before = await previewBytes(preview(page))
   const raw = pixels(before)

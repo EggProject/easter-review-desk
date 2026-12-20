@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun -e \"import './package.json'\"",
-    "test": "vitest run --isolate --passWithNoTests",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/contract.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
     "test:domain": "vitest run --isolate test/domain",
     "test:review-contract": "vitest run --isolate test/http/reviews",
     "test:live-contract": "vitest run --isolate test/http/events test/http/submissions test/http/tasks test/http/sessions",

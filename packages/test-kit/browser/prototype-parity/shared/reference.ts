@@ -1,3 +1,4 @@
+import { parity, scale } from "../config.ts"
 import type { Locator, Page } from "@playwright/test"
 import { pixels, type Raster } from "./compare.ts"
 
@@ -51,19 +52,19 @@ export async function glyphBounds(
       throw new Error(`Session ID probe moved or changed at index ${String(index)}`)
     }
   }
-  const alternate = pixels(await page.screenshot({ animations: "disabled" }))
+  const alternate = pixels(await page.screenshot({ animations: parity.screenshot.animations }))
   await badges.evaluateAll((elements) => {
     for (const element of elements) element.textContent = ""
   })
-  const blank = pixels(await page.screenshot({ animations: "disabled" }))
+  const blank = pixels(await page.screenshot({ animations: parity.screenshot.animations }))
   const { width, height } = original
   return names.flatMap(({ box }) => {
     let x = width
     let y = height
     let right = -1
     let bottom = -1
-    for (let row = Math.max(0, Math.floor(box.y * 2)); row < Math.min(height, (box.y + box.height) * 2); row++) {
-      for (let col = Math.max(0, Math.floor(box.x * 2)); col < Math.min(width, (box.x + box.width) * 2); col++) {
+    for (let row = Math.max(0, Math.floor(box.y * scale)); row < Math.min(height, (box.y + box.height) * scale); row++) {
+      for (let col = Math.max(0, Math.floor(box.x * scale)); col < Math.min(width, (box.x + box.width) * scale); col++) {
         const i = row * width + col
         if (original.data[i] === blank.data[i] && alternate.data[i] === blank.data[i]) continue
         x = Math.min(x, col)

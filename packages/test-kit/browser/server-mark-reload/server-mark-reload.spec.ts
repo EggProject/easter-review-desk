@@ -1,3 +1,5 @@
+import { config as shared } from "../../src/config.ts"
+import { rendered } from "../../src/browser/rendered.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { uploadReview } from "../app-routes/api.ts"
 import { batchItem, nineKindFixtures, pairItem, textItem, type FixtureItem } from "../app-routes/fixtures.ts"
@@ -42,10 +44,10 @@ async function expectRectangle(target: Locator, frame: Locator, rect: { x: numbe
   await expect(frame).toBeVisible()
   const picture = await bounds(target)
   const box = await bounds(frame)
-  expect((box.x - picture.x) / picture.width).toBeCloseTo(rect.x, 2)
-  expect((box.y - picture.y) / picture.height).toBeCloseTo(rect.y, 2)
-  expect(box.width / picture.width).toBeCloseTo(rect.w, 2)
-  expect(box.height / picture.height).toBeCloseTo(rect.h, 2)
+  expect((box.x - picture.x) / picture.width).toBeCloseTo(rect.x, shared.scenarios.coordinateDigits)
+  expect((box.y - picture.y) / picture.height).toBeCloseTo(rect.y, shared.scenarios.coordinateDigits)
+  expect(box.width / picture.width).toBeCloseTo(rect.w, shared.scenarios.coordinateDigits)
+  expect(box.height / picture.height).toBeCloseTo(rect.h, shared.scenarios.coordinateDigits)
 }
 
 test("picture pair restores the box on the after image and the exact own note", async ({ deskUrl, page }) => {
@@ -125,7 +127,7 @@ test("video restores the mark at three seconds and the exact own note", async ({
   const time = 3
   const label = "0:03,0"
   const rect = { x: 0.2, y: 0.3, w: 0.35, h: 0.4 }
-  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThanOrEqual(2)
+  expect(await rendered(video, () => video.evaluate((element: HTMLVideoElement) => element.readyState), value => value >= 2)).toBeGreaterThanOrEqual(2)
   await video.evaluate((element: HTMLVideoElement, seconds) => { element.currentTime = seconds }, time)
   await expect(page.getByTestId("video-current-time")).toHaveText(`Aktuális idő: ${label}`)
   await page.getByRole("button", { name: "Jelölés ide", exact: true }).click()
@@ -142,7 +144,7 @@ test("video restores the mark at three seconds and the exact own note", async ({
   await expect(frame).toHaveCount(0)
   await page.getByRole("group", { name: "Idővonal" })
     .getByRole("button", { name: `1. jelölés, ${label}`, exact: true }).click()
-  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeCloseTo(time, 3)
+  expect(await rendered(video, () => video.evaluate((element: HTMLVideoElement) => element.currentTime), value => typeof value === "number" && Math.abs(value - time) < 0.5 * 10 ** -shared.scenarios.seekDigits)).toBeCloseTo(time, shared.scenarios.seekDigits)
   await expectRectangle(stage, frame, rect)
 })
 

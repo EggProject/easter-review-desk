@@ -52,3 +52,50 @@ it.effect.each([-1, 1] as const)("reverses immediately after stepping past bound
     assert.strictEqual(Math.floor(video.currentTime * 24), frame - direction)
   })
 )
+
+it.effect.each([-1, 1] as const)("combines measured steps waiting behind an active seek in direction %i", direction =>
+  Effect.sync(() => {
+    const clock = new FrameClock()
+    const video = { currentTime: 3, duration: 8, seeking: false, paused: true }
+    clock.presented(video, 3)
+    clock.frameDuration = 1 / 24
+    for (let press = 0; press < 4; press++) clock.step(video, direction)
+    assert.strictEqual(Math.floor(video.currentTime * 24), 72 + direction)
+    clock.seeked(video)
+    assert.strictEqual(Math.floor(video.currentTime * 24), 72 + 4 * direction)
+    clock.presented(video, 3 + 4 * direction / 24)
+    clock.seeked(video)
+    clock.step(video, direction === 1 ? -1 : 1)
+    assert.strictEqual(Math.floor(video.currentTime * 24), 72 + 3 * direction)
+  })
+)
+
+it.effect("stops a queued run at the last frame and keeps the following reverse step", () =>
+  Effect.sync(() => {
+    const clock = new FrameClock()
+    const video = { currentTime: 21 / 24, duration: 1, seeking: false, paused: true }
+    clock.presented(video, video.currentTime)
+    clock.frameDuration = 1 / 24
+    for (let press = 0; press < 4; press++) clock.step(video, 1)
+    clock.step(video, -1)
+    clock.seeked(video)
+    assert.strictEqual(Math.floor(video.currentTime * 24), 23)
+    clock.seeked(video)
+    assert.strictEqual(Math.floor(video.currentTime * 24), 22)
+  })
+)
+
+it.effect.each([-1, 1] as const)("issues one calibrated seek per same-task key burst in direction %i", direction =>
+  Effect.promise(async () => {
+    const clock = new FrameClock()
+    const video = { currentTime: 3, duration: 8, seeking: false, paused: true }
+    clock.presented(video, 3)
+    clock.frameDuration = 1 / 24
+    for (let press = 0; press < 4; press++) clock.keyStep(video, direction)
+    assert.strictEqual(video.currentTime, 3)
+    await Promise.resolve()
+    assert.strictEqual(Math.floor(video.currentTime * 24), 72 + 4 * direction)
+    clock.seeked(video)
+    assert.strictEqual(Math.floor(video.currentTime * 24), 72 + 4 * direction)
+  })
+)

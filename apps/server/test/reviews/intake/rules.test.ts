@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { UploadRefused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
@@ -10,6 +11,13 @@ import { base, form, json, upload, uploadHeaders } from "./requests.ts"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
+// Compare the entire payload natively instead of enumerating millions of numeric keys.
+expect.addEqualityTesters([(actual: unknown, expected: unknown) =>
+  actual instanceof Uint8Array && Buffer.isBuffer(expected)
+    ? expected.equals(actual)
+    : undefined,
+])
+
 const video = { ...base, kind: "video", src: "card.mp4" } as const
 const single = { ...base, kind: "single", sides: [{
   id: "a", label: "Card", images: [{ path: "card.png", width: 390, commit: "c1" }],
@@ -21,7 +29,7 @@ const counts = Effect.fnUntraced(function* (folder: string) {
   return {
     items: (yield* sql`SELECT id FROM review_identity`).length,
     rounds: (yield* sql`SELECT n FROM review_round`).length,
-    media: (yield* fs.readDirectory(join(folder, "media"))).length,
+    media: (yield* fs.readDirectory(join(folder, storage.media))).length,
   }
 })
 
@@ -63,7 +71,7 @@ it.effect.each([4_999_999, 5_000_000])("accepts %i raw bytes and refuses 5,000,0
       expect(error, label).toMatchObject({ reason: "zip", message: "The upload must be a ZIP." })
       expect(yield* counts(folder), label).toStrictEqual({ items: 1, rounds: 1, media: 1 })
     }
-  })), 30_000)
+  })))
 
 it.effect("names a bad archive before missing media, returns 404 for an unknown review and rejects a wrong question type", () =>
   inIntakeStore((folder) => Effect.gen(function* () {

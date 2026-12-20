@@ -1,3 +1,5 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { configureServer } from "../../../src/config/server.ts"
@@ -6,8 +8,8 @@ import { readServer } from "../../../src/tools/review-get/server.ts"
 it.live("resolves the route and forwards the method, headers and body over HTTP", () =>
   Effect.promise(async () => {
     const server = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
+      hostname: kit.fixtures.host,
+      port: kit.fixtures.port,
       async fetch(request) {
         const { pathname, search } = new URL(request.url)
         return Response.json({
@@ -21,7 +23,7 @@ it.live("resolves the route and forwards the method, headers and body over HTTP"
     try {
       const body = '{"screen":"inbox"}'
       const request = configureServer(["--server", new URL("/base", server.url).href])
-      const response = await readServer("/api/reviews/r1/withdrawal?source=desk", {
+      const response = await readServer(reviewsRoutes.withdraw.replace(":reviewId", "r1") + "?source=desk", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body,

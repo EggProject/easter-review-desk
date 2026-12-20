@@ -1,5 +1,6 @@
-import { readFile, rm } from "node:fs/promises"
-import { isAbsolute, join } from "node:path"
+import { removePicture } from "../remove-picture.ts"
+import { readFile } from "node:fs/promises"
+import { isAbsolute } from "node:path"
 import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/tools"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -116,7 +117,7 @@ it.live("stores single targets, replaces an existing assignment and refuses empt
 it.live("fails the entire list when a stored picture is missing", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) =>
     withSubmissionServer(folder, "unassigned", (address) => Effect.promise(async () => {
-      await rm(join(folder, "media", "sub-c", "2.png"))
+      await removePicture(folder, "sub-c/2.png")
       await withWire(address, folder, async (call) => {
         expect(decodeError(await toolBody(call, "submissions_list", {}))).toEqual({
           content: [{ type: "text", text: "/api/media/sub-c%2F2.png: a kivágott kép nem olvasható. HTTP 404." }],

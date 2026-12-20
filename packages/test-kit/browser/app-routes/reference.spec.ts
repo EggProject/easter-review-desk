@@ -1,7 +1,12 @@
-import { expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test"
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { regionalOptions } from "../../playwright.config.ts"
+import { config } from "../../src/config.ts"
+import { expect, test as base, type Page, type TestInfo } from "@playwright/test"
 import { postDecision, submitSample, uploadReview } from "./api.ts"
 import { acceptOption, png, singleItem, textItem } from "./fixtures.ts"
-import { deskTest } from "./harness.ts"
+import { rm } from "node:fs/promises"
+import { buildAppBundle } from "./bundle.ts"
+import { startDeskServer } from "./server.ts"
 import { LIST_SELECTOR, readPreview, readRow, readSelectedId } from "../inbox/read.ts"
 import {
   expectScreen,
@@ -13,7 +18,31 @@ import {
 } from "./reads.ts"
 import { loadReferenceGolden, type ReferenceGolden } from "./reference-golden.ts"
 
-const test = deskTest()
+interface Reference {
+  deskUrl: string
+  golden: ReferenceGolden
+  waitingIds: readonly string[]
+}
+
+// The three screens read the same records. Each gets a new browser context.
+const test = base.extend<object, { reference: Reference }>({
+  reference: [async ({}, use) => {
+    const bundle = await buildAppBundle()
+    try {
+      const server = await startDeskServer(bundle)
+      try {
+        const golden = await loadReferenceGolden()
+        const state = await seedReferenceState(server.url, golden)
+        await use({ deskUrl: server.url, golden, ...state })
+      } finally {
+        await server.stop()
+      }
+    } finally {
+      await rm(bundle, { recursive: true, force: true })
+    }
+  }, { scope: "worker" }],
+})
+test.use({ ...config.browser, colorScheme: config.rendering.colorScheme, ...regionalOptions })
 
 async function seedReferenceState(deskUrl: string, golden: ReferenceGolden): Promise<{ readonly waitingIds: readonly string[] }> {
   const waitingIds: string[] = []
@@ -81,9 +110,9 @@ async function seedReferenceState(deskUrl: string, golden: ReferenceGolden): Pro
   return { waitingIds }
 }
 
-async function openReferencePage(page: Page, url: string, golden: ReferenceGolden): Promise<void> {
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.setViewportSize({ width: golden.viewport.width, height: golden.viewport.height })
+async function openReferencePage(page: Page, url: string): Promise<void> {
+  await page.emulateMedia({ colorScheme: config.rendering.colorScheme })
+  await page.setViewportSize(config.browser.viewport)
   await page.goto(url)
 }
 
@@ -106,68 +135,57 @@ async function expectShell(page: Page, golden: ReferenceGolden, screen: "inbox" 
   expect((await readMenuLabels(page)).slice(0, golden.shell.menuLabels.length)).toEqual(golden.shell.menuLabels)
 }
 
-test("reference: checks the shell, inbox J preview, decisions and submissions layout at the reference viewport", async ({
-  browser,
-  deskUrl,
-}, testInfo) => {
-  const golden = await loadReferenceGolden()
-  const { waitingIds } = await seedReferenceState(deskUrl, golden)
-  const context: BrowserContext = await browser.newContext({
-    viewport: { width: golden.viewport.width, height: golden.viewport.height },
-    deviceScaleFactor: golden.viewport.deviceScaleFactor,
-    colorScheme: "light",
-    locale: "hu-HU",
-    timezoneId: "Europe/Budapest",
-  })
-  const page = await context.newPage()
-  try {
-    await openReferencePage(page, `${deskUrl}/`, golden)
-    await expectShell(page, golden, "inbox")
-    await waitForInboxRows(page, waitingIds)
-    await expect.poll(() => readSelectedId(page)).toBe(waitingIds[0])
-    await page.keyboard.press("j")
-    await expect.poll(() => readSelectedId(page)).toBe(waitingIds[1])
-    expect(waitingIds.indexOf(await readSelectedId(page) ?? "")).toBe(golden.inbox.selectedIndexAfterJ)
-    const selectedRow = await readRow(page, waitingIds[1] ?? "")
-    expect({ title: selectedRow.title, question: selectedRow.question }).toEqual(golden.inbox.selectedAfterJ)
-    const preview = await readPreview(page)
-    expect({ title: preview.title, question: preview.question }).toEqual(golden.inbox.preview)
-    const listBox = await page.locator(LIST_SELECTOR).boundingBox()
-    const previewBox = await page.locator('section[aria-label="Előnézet"]').boundingBox()
-    expect(listBox).not.toBeNull()
-    expect(previewBox).not.toBeNull()
-    if (listBox !== null && previewBox !== null) {
-      expect(previewBox.x).toBeGreaterThan(listBox.x)
-      expect(previewBox.width).toBeGreaterThan(0)
-    }
-    await expect(page.locator('[data-slot="resizable-panel"]')).toHaveCount(2)
-    await expect(page.getByLabel("A lista és az előnézet méretezése")).toBeVisible()
-    await captureReference(page, testInfo, "app-inbox.png", golden)
-
-    await openReferencePage(page, `${deskUrl}/?screen=decisions`, golden)
-    await expectShell(page, golden, "decisions")
-    await expect(page.getByRole("region", { name: golden.decisions.sectionLabel })).toBeVisible()
-    expect(await readColumnLabels(page)).toEqual(golden.decisions.columns)
-    await expect.poll(async () => (await readDecisionRows(page)).length).toBe(golden.decisions.rowCount)
-    await expect(page.getByPlaceholder(golden.decisions.toolbar.searchPlaceholder)).toBeVisible()
-    await expect(page.getByLabel(golden.decisions.toolbar.issueLabel)).toBeVisible()
-    const outcomeGroup = page.getByRole("group", { name: golden.decisions.toolbar.outcomeGroup })
-    await expect(outcomeGroup).toBeVisible()
-    for (const label of golden.decisions.toolbar.outcomes) {
-      await expect(outcomeGroup.getByText(label, { exact: true })).toBeVisible()
-    }
-    await captureReference(page, testInfo, "app-decisions.png", golden)
-
-    await openReferencePage(page, `${deskUrl}/?screen=submissions`, golden)
-    await expectShell(page, golden, "submissions")
-    const submissions = page.getByRole("region", { name: golden.submissions.heading })
-    await expect(submissions).toBeVisible()
-    await expect(submissions.getByRole("heading", { level: 1, name: golden.submissions.heading, exact: true })).toBeVisible()
-    expect(await submissions.locator("h2").allInnerTexts()).toEqual(golden.submissions.groupHeadings)
-    await expect(submissions.locator('[data-slot="card"]')).toHaveCount(golden.submissions.cardCount)
-    await captureReference(page, testInfo, "app-submissions.png", golden)
-  } finally {
-    await page.close()
-    await context.close()
+test("reference: shell and inbox J preview at the reference viewport", async ({ page, reference }, testInfo) => {
+  const { deskUrl, golden, waitingIds } = reference
+  await openReferencePage(page, `${deskUrl}/`)
+  await expectShell(page, golden, "inbox")
+  await waitForInboxRows(page, waitingIds)
+  expect(await rendered(page, () => readSelectedId(page), matches(waitingIds[0]))).toBe(waitingIds[0])
+  await page.keyboard.press("j")
+  expect(await rendered(page, () => readSelectedId(page), matches(waitingIds[1]))).toBe(waitingIds[1])
+  expect(waitingIds.indexOf(await readSelectedId(page) ?? "")).toBe(golden.inbox.selectedIndexAfterJ)
+  const selectedRow = await readRow(page, waitingIds[1] ?? "")
+  expect({ title: selectedRow.title, question: selectedRow.question }).toEqual(golden.inbox.selectedAfterJ)
+  const preview = await readPreview(page)
+  expect({ title: preview.title, question: preview.question }).toEqual(golden.inbox.preview)
+  const listBox = await page.locator(LIST_SELECTOR).boundingBox()
+  const previewBox = await page.locator('section[aria-label="Előnézet"]').boundingBox()
+  expect(listBox).not.toBeNull()
+  expect(previewBox).not.toBeNull()
+  if (listBox !== null && previewBox !== null) {
+    expect(previewBox.x).toBeGreaterThan(listBox.x)
+    expect(previewBox.width).toBeGreaterThan(0)
   }
+  await expect(page.locator('[data-slot="resizable-panel"]')).toHaveCount(2)
+  await expect(page.getByLabel("A lista és az előnézet méretezése")).toBeVisible()
+  await captureReference(page, testInfo, "app-inbox.png", golden)
+})
+
+test("reference: decisions layout and toolbar at the reference viewport", async ({ page, reference }, testInfo) => {
+  const { deskUrl, golden } = reference
+  await openReferencePage(page, `${deskUrl}/?screen=decisions`)
+  await expectShell(page, golden, "decisions")
+  await expect(page.getByRole("region", { name: golden.decisions.sectionLabel })).toBeVisible()
+  expect(await readColumnLabels(page)).toEqual(golden.decisions.columns)
+  expect(await rendered(page, async () => (await readDecisionRows(page)).length, matches(golden.decisions.rowCount))).toBe(golden.decisions.rowCount)
+  await expect(page.getByPlaceholder(golden.decisions.toolbar.searchPlaceholder)).toBeVisible()
+  await expect(page.getByLabel(golden.decisions.toolbar.issueLabel)).toBeVisible()
+  const outcomeGroup = page.getByRole("group", { name: golden.decisions.toolbar.outcomeGroup })
+  await expect(outcomeGroup).toBeVisible()
+  for (const label of golden.decisions.toolbar.outcomes) {
+    await expect(outcomeGroup.getByText(label, { exact: true })).toBeVisible()
+  }
+  await captureReference(page, testInfo, "app-decisions.png", golden)
+})
+
+test("reference: submission groups and cards at the reference viewport", async ({ page, reference }, testInfo) => {
+  const { deskUrl, golden } = reference
+  await openReferencePage(page, `${deskUrl}/?screen=submissions`)
+  await expectShell(page, golden, "submissions")
+  const submissions = page.getByRole("region", { name: golden.submissions.heading })
+  await expect(submissions).toBeVisible()
+  await expect(submissions.getByRole("heading", { level: 1, name: golden.submissions.heading, exact: true })).toBeVisible()
+  expect(await submissions.locator("h2").allInnerTexts()).toEqual(golden.submissions.groupHeadings)
+  await expect(submissions.locator('[data-slot="card"]')).toHaveCount(golden.submissions.cardCount)
+  await captureReference(page, testInfo, "app-submissions.png", golden)
 })

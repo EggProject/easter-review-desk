@@ -1,6 +1,9 @@
+import { config } from "../../../src/config.ts"
+import { availableParallelism } from "node:os"
+import { memfs } from "memfs"
 import { assertGoldenHash } from "@easter-review-desk-mcp/test-kit/effect/golden-hash"
 import { expect, it } from "@effect/vitest"
-import { Effect, FileSystem, Result, Stream } from "effect"
+import { Effect, FileSystem, Result, Schema, Stream } from "effect"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { crc32 } from "node:zlib"
@@ -20,7 +23,7 @@ it.effect("extracts both upload sides, a zero-byte member and a large deflated m
       { name: "regi/390.png", bytes: Buffer.from([137, 80, 78, 71, 0, 1]) },
       { name: "uj/390.png", bytes: Buffer.from([137, 80, 78, 71, 0, 2]) },
       { name: "empty.png", bytes: Buffer.alloc(0) },
-      { name: "large.png", bytes: Buffer.alloc(1024 * 1024, 0xa5) },
+      { name: "large.png", bytes: Buffer.alloc(config.tests.blockBytes, 0xa5) },
     ]
     const expected = files.map(({ name, bytes }) => ({ name, bytes, hash: sha256(bytes) }))
     yield* writeZip(zip, files.map(({ name, bytes }) => member(name, bytes, bytes.length > 0 ? 8 : 0)))
@@ -110,15 +113,15 @@ rejects("names the corrupt stored header and the size mismatch", () => {
   return { entry, name, rule: "damaged-archive", detail: /size mismatch/ }
 })
 
-it.effect("extracts exactly one 135266304-byte stored member with the source SHA-256", () =>
+it.effect(`extracts exactly one ${String(config.tests.recordingBytes)}-byte stored member with the source SHA-256`, () =>
   withArchiveFolder(({ zip, target }) => Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
     const name = "large.png"
-    const size = 135266304
-    const block = Buffer.alloc(1024 * 1024)
+    const size = config.tests.recordingBytes
+    const block = Buffer.alloc(config.tests.blockBytes)
     for (let index = 0; index < block.length; index++) block[index] = (index * 31 + (index >>> 9)) & 0xff
     const blocks = function* () {
-      for (let index = 0; index < 129; index++) yield block
+      for (let index = 0; index < size / block.length; index++) yield block
     }
     const sourceHash = createHash("sha256")
     let checksum = 0
@@ -131,30 +134,77 @@ it.effect("extracts exactly one 135266304-byte stored member with the source SHA
     yield* checkAndExtractArchive(zip, [name], target)
     expect(yield* fs.readDirectory(target)).toEqual([name])
     const path = join(target, name)
-    expect((yield* fs.stat(path)).size).toBe(135266304n)
+    expect((yield* fs.stat(path)).size).toBe(BigInt(size))
     const actual = createHash("sha256")
-    yield* Stream.runForEach(fs.stream(path, { chunkSize: 4_194_304 }), (bytes) => Effect.sync(() => { actual.update(bytes) }))
+    yield* Stream.runForEach(fs.stream(path, { chunkSize: config.tests.archiveReadBytes }), (bytes) => Effect.sync(() => { actual.update(bytes) }))
     expect(actual.digest("hex")).toBe(expected)
-  })), 30_000)
+  })))
+
+// Keep the ZIP reader on disk. A fresh volume isolates high-cardinality output
+// from unrelated package installs while still enforcing exclusive creates and rename.
+function volumeOutput(host: FileSystem.FileSystem, folder: string): FileSystem.FileSystem {
+  const { fs } = memfs()
+  fs.mkdirSync(folder, { recursive: true })
+  return {
+    ...host,
+    makeTempDirectoryScoped: (options) => Effect.acquireRelease(
+      Effect.sync(() => Schema.decodeUnknownSync(Schema.String)(fs.mkdtempSync(join(folder, options?.prefix ?? "")))),
+      (directory) => Effect.sync(() => { fs.rmSync(directory, { recursive: true, force: true }) }),
+    ),
+    writeFile: (path, data, options) => Effect.promise(() => fs.promises.writeFile(path, data, { flag: options?.flag })),
+    rename: (from, to) => Effect.sync(() => { fs.renameSync(from, to) }),
+    readDirectory: (directory) => Effect.sync(() => Schema.decodeUnknownSync(Schema.mutable(Schema.Array(Schema.String)))(fs.readdirSync(directory))),
+    readFile: (path) => Effect.sync(() => {
+      const bytes = fs.readFileSync(path)
+      if (typeof bytes === "string") throw new Error("Expected binary archive output")
+      return bytes
+    }),
+  }
+}
+
+function verifyMembers(count: number, output: "native" | "volume") {
+  return withArchiveFolder(({ folder, zip, target }) => Effect.gen(function* () {
+    const host = yield* FileSystem.FileSystem
+    const fs = output === "native" ? host : volumeOutput(host, folder)
+    const members = Array.from({ length: count }, (_, index) => {
+      const name = `picture-${String(index).padStart(4, "0")}.png`
+      const data = Buffer.from(`sample media ${String(index)}`)
+      return { name, size: data.length, digest: sha256(data), entry: member(name, data) }
+    })
+    const names = members.map(({ name }) => name)
+    yield* writeZip(zip, members.map(({ entry }) => entry))
+
+    let active = 0
+    let peak = 0
+    const observed: FileSystem.FileSystem = {
+      ...fs,
+      writeFile: (path, data, options) => Effect.gen(function* () {
+        expect(options?.flag).toBe("wx")
+        active++
+        peak = Math.max(peak, active)
+        yield* fs.writeFile(path, data, options)
+        active--
+      }),
+    }
+    yield* checkAndExtractArchive(zip, names, target).pipe(Effect.provideService(FileSystem.FileSystem, observed))
+    expect(active).toBe(0)
+    expect(peak).toBeGreaterThan(0)
+    expect(peak).toBeLessThanOrEqual(config.archiveWriteConcurrency)
+    const published = yield* fs.readDirectory(target)
+    expect(published).toHaveLength(count)
+    expect(published.sort()).toEqual(names.toSorted())
+    for (const { name, size, digest } of members) {
+      const bytes = yield* fs.readFile(join(target, name))
+      expect(bytes, name).toHaveLength(size)
+      assertGoldenHash(bytes, digest)
+    }
+  }))
+}
 
 it.effect("extracts exactly the 4096 named members with their source sizes and SHA-256 values", () =>
-  withArchiveFolder(({ zip, target }) => Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem
-    const names = Array.from({ length: 4096 }, (_, index) => `picture-${String(index).padStart(4, "0")}.png`)
-    const files = names.map((name, index) => {
-      const bytes = Buffer.from(`sample media ${String(index)}`)
-      return { name, bytes, hash: sha256(bytes) }
-    })
-    yield* writeZip(zip, files.map(({ name, bytes }) => member(name, bytes)))
-    yield* checkAndExtractArchive(zip, names, target)
-    const actual = yield* fs.readDirectory(target)
-    expect(actual).toHaveLength(4096)
-    expect(actual.sort()).toEqual(names)
-    for (const { name, bytes, hash } of files) {
-      const extracted = yield* fs.readFile(join(target, name))
-      expect(extracted, name).toHaveLength(bytes.length)
-      assertGoldenHash(extracted, hash)
-    }
-  })), 30_000)
+  verifyMembers(4096, "volume"))
+
+it.effect("publishes consecutive full batches and the final partial batch on the native filesystem", () =>
+  verifyMembers(availableParallelism() * 2 + 1, "native"))
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")

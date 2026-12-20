@@ -1,3 +1,4 @@
+import { tasksRoutes } from "@easter-review-desk-mcp/contract/http/tasks/group"
 import { FollowResponse } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
 import { tools } from "@easter-review-desk-mcp/contract/mcp/tools"
 import type { McpServer } from "@modelcontextprotocol/server"
@@ -28,7 +29,7 @@ export function registerReviewFollow(mcp: McpServer, serverRequest: ServerReques
     if (request.params?.name !== "review_follow" || !acceptsTasks(ctx)) return next(request, ctx)
     try {
       const { review_id } = decodeInput(request.params.arguments)
-      const response = await taskRequest(serverRequest, "/api/tasks", {
+      const response = await taskRequest(serverRequest, tasksRoutes.follow, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reviewId: review_id }),

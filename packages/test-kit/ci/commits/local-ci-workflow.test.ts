@@ -1,3 +1,5 @@
+import { vi } from "vitest"
+import { checks, controller } from "../../../../_github/scripts/config.ts"
 import { createHash } from "node:crypto"
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -12,6 +14,12 @@ import {
 import { readBrowserResults } from "../../../../_github/scripts/commits/local-ci-plan.ts"
 import { run, scripts, withProcessFixture } from "./process-fixture.ts"
 
+// These fixtures exercise a four-group matrix, including its overflow boundary.
+vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
+  const settings = await original()
+  return { ...settings, planner: { ...settings.planner, maxBrowserGroups: 4 } }
+})
+
 const bytes = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url))
 const contents = bytes.toString("utf8")
 const hostedPath = ".github/workflows/ci.yml"
@@ -21,7 +29,8 @@ const entry = (path: string, mode = "100644 blob") => [mode + " " + oid, path].j
 
 it.effect("matches the current literal pin and six local script prefixes", () => Effect.sync(() => {
   expect(Buffer.from(contents)).toEqual(bytes)
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe("cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278")
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe("062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36")
+  expect(contents).toMatch(/^ +bunx turbo run test --affected$/mu)
   expect(contents.match(/_github\/scripts\//gu)).toHaveLength(6)
   expect(contents).not.toContain(".github/scripts/")
   expect(verifyWorkflow(selectWorkflow(entry(reviewedWorkflow.path)), contents)).toEqual(reviewedWorkflow)
@@ -33,13 +42,17 @@ it.effect("matches the current literal pin and six local script prefixes", () =>
   }
 }))
 
-it.effect("accepts the reviewed parallel workflow and rejects the command-only edit", () => Effect.sync(() => {
-  const commandOnly = contents.replace("bunx turbo run test --affected --concurrency=1", "bunx turbo run test --affected")
-  const parallel = commandOnly.replace(/^        # One task kind at a time.*\n.*\n.*\n/mu, "")
-  const digest = "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36"
-  expect(createHash("sha256").update(parallel).digest("hex")).toBe(digest)
-  expect(verifyWorkflow(reviewedWorkflow, parallel).sha256).toBe(digest)
-  expect(() => verifyWorkflow(reviewedWorkflow, commandOnly)).toThrow("differs from the reviewed workflow")
+it.effect("rejects the retired workflow and its command-only edit", () => Effect.sync(() => {
+  const comments = `        # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
+        # One test package at a time too: next to the server and test-kit tests the archived image case of the stdio MCP tests took 3163 ms instead of 1149 ms (median of 5),
+        # and the slowest case reached 4993 ms of the 5000 ms limit. One package at a time the case took 1224 ms (issue 328).
+`
+  const commandOnly = contents.replace("        run: |\n          bunx turbo run build", comments + "        run: |\n          bunx turbo run build")
+  const serial = commandOnly.replace("bunx turbo run test --affected", "bunx turbo run test --affected --concurrency=1")
+  expect(createHash("sha256").update(serial).digest("hex")).toBe("cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278")
+  for (const candidate of [serial, commandOnly]) {
+    expect(() => verifyWorkflow(reviewedWorkflow, candidate)).toThrow("differs from the reviewed workflow")
+  }
 }))
 
 it.effect("rejects hosted, missing, non-regular and malformed tree results", () => Effect.sync(() => {
@@ -89,7 +102,7 @@ it.effect("verifies the local-only head and rejects a mixed head in real bare Gi
 
   const affected = join(verified.scripts, "affected")
   cpSync(join(scripts, "../affected"), join(root, affected), { recursive: true })
-  for (const file of ["config.ts", "config.json"]) {
+  for (const file of ["config.ts", "config.json", "test-inputs.json"]) {
     cpSync(join(scripts, "..", file), join(root, verified.scripts, file))
   }
   writeFileSync(join(root, "package.json"), '{"workspaces":[]}')
@@ -111,7 +124,7 @@ const builds: Record<string, readonly string[]> = {
 }
 const matrix = { include: [
   { id: 1, suites: "alpha ci-browser-smoke", prerequisites: "@scope/extension#build @scope/web#build" },
-  { id: 2, suites: "beta", prerequisites: "" },
+  { id: 2, suites: "beta prototype-parity", prerequisites: "" },
   { id: 3, suites: "bravo", prerequisites: "" },
   { id: 4, suites: "bz", prerequisites: "" },
 ] }
@@ -148,8 +161,14 @@ class FakeExecution extends Execution {
   readonly parallel = deferred()
   readonly third = deferred()
   readonly fourth = deferred()
+  readonly refill = deferred()
+  webOnly = false
+  holdChecks = false
+  includeParity = false
   readonly smoke = deferred()
   releaseImmediately = false
+  parityOnly = false
+  wrongBranch = false
   empty = false
   invalidImage = false
   active = 0
@@ -160,19 +179,33 @@ class FakeExecution extends Execution {
     options: { readonly job?: Job; readonly env?: Readonly<Record<string, string>>; readonly cleanup?: boolean; readonly validation?: boolean } = {}) {
     if (!options.cleanup) this.signal.throwIfAborted()
     this.calls.push({ step, cwd, argv, home: options.job?.environment().HOME, env: options.env ?? {} })
-    const stdout = await this.answer(step, cwd, argv)
+    const stdout = await this.answer(step, cwd, argv, options.env)
     if (step.endsWith(" tests")) {
       const file = options.env?.PLAYWRIGHT_JSON_OUTPUT_FILE
       if (!file || !argv.includes("--reporter=list,json")) throw new Error("missing reporter")
       const names = step === "headed-smoke tests" ? ["ci-browser-smoke", "headed"]
-        : matrix.include.find(({ id }) => step === `browser-${String(id)} tests`)?.suites.split(" ") ?? []
-      writeFileSync(join(cwd, file.slice(6)), JSON.stringify(reportFor(names)))
+        : [argv[3] ?? "", ...argv.slice(4).filter((arg) => arg.startsWith("browser/")).map((arg) => arg.split("/")[1] ?? "")]
+      const shard = argv.find((arg) => arg.startsWith("--shard="))
+      const branches = ["batch", "ordinary-viewers", "html-extension", "shell-navigation"]
+      if (shard?.startsWith("--shard=1/")) branches.unshift("manifest")
+      const report = reportFor(shard ? branches.map((branch) => "prototype-parity/" + branch + "/" + step) : names)
+      Object.assign(report.config, { workers: Number(argv.find(arg => arg.startsWith("--workers="))?.split("=")[1]) })
+      if (shard) {
+        const [current, total] = shard.slice("--shard=".length).split("/").map(Number)
+        if (current === 1) {
+          const spec = report.suites[0]?.suites[0]?.specs[0]
+          if (!spec) throw new Error("Missing parity spec")
+          spec.file = this.wrongBranch ? "other/sample.spec.ts" : "prototype-parity/scene-manifest.spec.ts"
+        }
+        Object.assign(report.config, { shard: { current, total } })
+      }
+      writeFileSync(join(cwd, file.slice(6)), JSON.stringify(report))
     }
     this.results.push({ step, cwd, args: argv, exitCode: 0, signal: null })
     return stdout
   }
 
-  private async answer(step: string, cwd: string, argv: readonly string[]): Promise<string> {
+  private async answer(step: string, cwd: string, argv: readonly string[], env?: Readonly<Record<string, string>>): Promise<string> {
     const [command, ...args] = argv
     const text = args.join(" ")
     if (command === "git" && args[0] === "clone") {
@@ -191,9 +224,35 @@ class FakeExecution extends Execution {
       mkdirSync(join(cwd, "node_modules/tool"), { recursive: true })
       writeFileSync(join(cwd, "node_modules/tool/index.js"), "tool")
     }
-    if (text.includes("--plan")) return "install true\ncheck ci-affected\n"
-    if (text.includes("browser-plan.ts")) return JSON.stringify(this.empty ? { include: [] } : matrix)
-    if (text.includes("affected/select.ts")) return "check ci-affected\n"
+    if (step === "root checks" && this.holdChecks) await this.fourth.promise
+    if (text.includes("--plan")) return "install true\ncheck " + checks.affected + "\n"
+    if (text.includes("browser-plan.ts") && this.parityOnly) {
+      return JSON.stringify({ include: [{ id: 1, suites: "prototype-parity", prerequisites: "" }] })
+    }
+    if (text.includes("browser-plan.ts")) {
+      if (this.empty) return JSON.stringify({ include: [] })
+      if (this.webOnly) return JSON.stringify({ include: [
+        { id: 1, suites: "ci-browser-smoke video-marks", prerequisites: "@scope/web#build" },
+        { id: 2, suites: "html-anchor", prerequisites: "" },
+        { id: 3, suites: "image-pair", prerequisites: "" },
+        { id: 4, suites: "inbox", prerequisites: "" },
+      ] })
+      return JSON.stringify(this.includeParity ? matrix : {
+        include: matrix.include.map((group) => ({ ...group, suites: group.suites.replace(" prototype-parity", "") })),
+      })
+    }
+    if (text.includes("affected/select.ts")) return "selection " + JSON.stringify({
+      base: comparison, head, files: [{ owner: checks.affected, file: "packages/test-kit/ci/affected/check.test.ts", reasons: ["test"] }],
+    }) + "\ncheck " + checks.affected + "\n"
+    if (step === "root checks") {
+      const folder = join(cwd, "packages/test-kit")
+      const config = readFileSync(join(env?.REVIEW_DESK_TEST_CONFIGS ?? "", "test-kit.mjs"), "utf8")
+      const output = config.match(/"json":"([^"]+)"/)?.[1]
+      if (!output) throw new Error("Missing reporter")
+      writeFileSync(output, JSON.stringify({ success: true, testResults: [
+        { name: join(folder, "ci/affected/check.test.ts"), status: "passed", assertionResults: [{ status: "passed" }] },
+      ] }))
+    }
     if (command === "docker" && args[0] === "info") return "linux\n"
     if (command === "docker" && args[0] === "image") return `sha256:${"7".repeat(64)} linux/${this.invalidImage ? "386" : process.arch === "arm64" ? "arm64" : "amd64"}\n`
     if (command === "bun" && args[0] === "-e") return `sha256:${"7".repeat(64)}\n`
@@ -204,11 +263,12 @@ class FakeExecution extends Execution {
       this.gates.set(step, gate)
       this.active++
       this.peak = Math.max(this.peak, this.active)
+      if (step.startsWith("parity-")) this.refill.resolve()
       if (this.active === 2) this.parallel.resolve()
       if (this.gates.size === 3) this.third.resolve()
       if (this.gates.size === 4) this.fourth.resolve()
       if (step === "headed-smoke tests") this.smoke.resolve()
-      if (this.releaseImmediately) gate.resolve()
+      if (this.releaseImmediately || step.startsWith("parity-")) gate.resolve()
       try {
         await gate.promise
       } finally {
@@ -221,14 +281,15 @@ class FakeExecution extends Execution {
   }
 
   private turbo(cwd: string, args: readonly string[]): string {
+    const graph: typeof builds = this.webOnly ? { [browser("ci-browser-smoke")]: ["@scope/web#build"] } : builds
     const ids = args.slice(2).filter((arg) => !arg.startsWith("--"))
     const node = (taskId: string) => ({ taskId, hash: "0123456789abcdef", directory: `apps/${taskId.split("/")[1]?.split("#")[0] ?? ""}`,
-      outputs: taskId.endsWith("#build") ? ["dist/**"] : [], dependencies: builds[taskId] ?? [] })
+      outputs: taskId.endsWith("#build") ? ["dist/**"] : [], dependencies: graph[taskId] ?? [] })
     const closed = new Set<string>()
     const visit = (id: string): void => {
       if (closed.has(id)) return
       closed.add(id)
-      for (const dependency of builds[id] ?? []) visit(dependency)
+      for (const dependency of graph[id] ?? []) visit(dependency)
     }
     ids.forEach(visit)
     if (args.includes("--dry=json")) return JSON.stringify({ turboVersion: "2.11.10", tasks: [...closed].map(node) })
@@ -243,19 +304,88 @@ class FakeExecution extends Execution {
   }
 }
 
-function workflow(root: string, signal = new AbortController().signal) {
+function workflow(root: string, signal = new AbortController().signal, browserSlots?: number, parityShards?: number) {
   mkdirSync(join(root, "evidence"))
   const execution = new FakeExecution(join(root, "evidence"), signal)
   const inputs = { head, target: "b".repeat(40), main, comparison, workflow: reviewedWorkflow }
-  const promise = executeWorkflow(execution, new Worker(join(root, "worker")), join(root, "history.bundle"), inputs)
+  const promise = executeWorkflow(execution, new Worker(join(root, "worker")), join(root, "history.bundle"), inputs, undefined, browserSlots, parityShards)
   promise.catch(() => undefined)
   return { execution, promise }
 }
 
+it.effect("runs every group and a full headed smoke invocation with the workflow options", () =>
+  withProcessFixture(async (root) => {
+    const { execution, promise } = workflow(root)
+    execution.webOnly = true
+    execution.releaseImmediately = true
+    await promise
+    const commands = execution.calls.map(({ argv }) => argv)
+    expect(commands).toContainEqual(["bun", "run", "_github/scripts/affected/browser-plan.ts", comparison, head])
+    const build = ["bunx", "turbo", "run", "@scope/web#build", "--only", "--cache=local:w", "--summarize"]
+    expect(commands.filter(args => args.includes("--summarize"))).toEqual([build])
+    const launches = commands.filter(args => args[2] === "browser")
+    const options = ["--update-snapshots=none", "--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"]
+    const excluded = "(^| )ci-browser-smoke/extension\\.SPEC\\.ts the headed MV3 worker captures the reference colours and returns the request ID$"
+    const groups = [["ci-browser-smoke", "browser/video-marks/"], ["html-anchor"], ["image-pair"], ["inbox"]]
+    expect(launches).toHaveLength(groups.length + 1)
+    for (const group of groups) {
+      expect(launches).toContainEqual(["bun", "run", "browser", ...group, ...options, "--grep-invert", excluded,
+        expect.stringMatching(/^--workers=[1-9]\d*$/u), "--reporter=list,json"])
+    }
+    expect(launches.at(-1)).toEqual(["bun", "run", "browser", "ci-browser-smoke", ...options,
+      `--workers=${String(controller.browserWorkers.perJob)}`, "--reporter=list,json"])
+  }))
+
+it.effect("rejects a launcher that ignores its worker allocation", () => Effect.sync(() => {
+  const report = reportFor(["ci-browser-smoke"])
+  Object.assign(report.config, { workers: 5 })
+  expect(() => readBrowserResults(report, ["ci-browser-smoke"], false, 0, undefined, 2)).toThrow("worker count")
+}))
+
+const matrixSteps = matrix.include.map(({ id }) => `browser-${String(id)} tests`)
 const tests = (execution: FakeExecution) => execution.calls.filter(({ step }) => step.endsWith(" tests")).map(({ step }) => step)
 
+it.effect.each([1, 2, 4])("runs all four browser groups at once and keeps the smoke for after the matrix with %i shards", (count) => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root, undefined, undefined, count)
+  execution.includeParity = true
+  execution.holdChecks = true
+  await execution.fourth.promise
+  expect(execution.active).toBe(4)
+  expect(tests(execution).toSorted()).toEqual(matrixSteps)
+  for (const call of execution.calls.filter(call => call.step.endsWith(" tests"))) {
+    expect(call.argv).toContain("--workers=2")
+  }
+  execution.gates.get("browser-2 tests")?.resolve()
+  await execution.refill.promise
+  if (count === 1) expect(execution.calls.find(call => call.step === "parity-1 tests")?.argv).toContain("--workers=4")
+  expect(tests(execution)[4]).toBe(`parity-${String(count)} tests`)
+  execution.gates.get("browser-1 tests")?.resolve()
+  execution.gates.get("browser-3 tests")?.resolve()
+  execution.gates.get("browser-4 tests")?.resolve()
+  await execution.smoke.promise
+  expect(execution.active).toBe(1)
+  execution.gates.get("headed-smoke tests")?.resolve()
+  const result = await promise
+  expect(execution.peak).toBe(4)
+  const shards = execution.calls.filter(({ step }) => step.startsWith("parity-") && step.endsWith(" tests"))
+  expect(shards.map(({ argv }) => argv.find((arg) => arg.startsWith("--shard="))).sort())
+    .toEqual(count === 1 ? ["--shard=1/1"] : count === 2 ? ["--shard=1/2", "--shard=2/2"] : ["--shard=1/4", "--shard=2/4", "--shard=3/4", "--shard=4/4"])
+  for (const { argv } of shards) expect(argv).toEqual(expect.arrayContaining(["prototype-parity", "--fully-parallel"]))
+  expect(result.groups.map(({ id }) => id)).toEqual([1, 2, 3, 4])
+  const homes = new Set(execution.calls.filter(({ step }) => step.endsWith(" tests")).map(({ home }) => home))
+  expect(homes.size).toBe(5 + count)
+  expect(result.artifacts.install).toEqual({ produced: 1, materialized: 6 + count, rejected: 0, bypassed: 0 })
+  expect(result.artifacts.build).toEqual({ produced: 3, materialized: 1, rejected: 0, bypassed: 0 })
+  const builds = execution.calls.filter(({ step }) => step.endsWith(" prerequisites")).map(({ step, argv }) => [step, ...argv.slice(3)])
+  expect(builds).toEqual([["browser-1 prerequisites", "@scope/contract#build", "@scope/extension#build", "@scope/web#build",
+    "--only", "--cache=local:w", "--summarize"]])
+  expect(existsSync(join(root, "worker/headed-smoke/apps/extension/dist/index.js"))).toBe(true)
+  expect(existsSync(join(root, "worker/headed-smoke/apps/web/dist"))).toBe(false)
+  expect(execution.calls.find(({ step }) => step === "root checks")?.argv.at(-1)).toBe(checks.affected)
+}))
+
 it.effect("runs two browser groups at once, refills a freed slot and keeps the smoke for after the matrix", () => withProcessFixture(async (root) => {
-  const { execution, promise } = workflow(root)
+  const { execution, promise } = workflow(root, undefined, 2)
   await execution.parallel.promise
   expect(tests(execution).toSorted()).toEqual(["browser-1 tests", "browser-2 tests"])
   execution.gates.get("browser-2 tests")?.resolve()
@@ -281,11 +411,11 @@ it.effect("runs two browser groups at once, refills a freed slot and keeps the s
     "--only", "--cache=local:w", "--summarize"]])
   expect(existsSync(join(root, "worker/headed-smoke/apps/extension/dist/index.js"))).toBe(true)
   expect(existsSync(join(root, "worker/headed-smoke/apps/web/dist"))).toBe(false)
-  expect(execution.calls.find(({ step }) => step === "root checks")?.argv.at(-1)).toBe("ci-affected")
+  expect(execution.calls.find(({ step }) => step === "root checks")?.argv.at(-1)).toBe(checks.affected)
 }))
 
 it.effect("drains every group after a failure and keeps the failing verdict", () => withProcessFixture(async (root) => {
-  const { execution, promise } = workflow(root)
+  const { execution, promise } = workflow(root, undefined, 2)
   execution.failing = "browser-1 tests"
   await execution.parallel.promise
   for (const step of ["browser-1 tests", "browser-2 tests"]) execution.gates.get(step)?.resolve()
@@ -301,7 +431,7 @@ it.effect("drains every group after a failure and keeps the failing verdict", ()
 
 it.effect("starts no queued group or smoke after cancellation", () => withProcessFixture(async (root) => {
   const controller = new AbortController()
-  const { execution, promise } = workflow(root, controller.signal)
+  const { execution, promise } = workflow(root, controller.signal, 2)
   await execution.parallel.promise
   controller.abort(new Error("local CI interrupted"))
   for (const gate of execution.gates.values()) gate.resolve()
@@ -326,10 +456,12 @@ it.effect("produces once per key, reuses a verified entry and reproduces a corru
   let productions = 0
   const produce = () => Promise.resolve(`value ${String(++productions)}`)
   const [first, second] = await Promise.all([
-    registry.use("install", { lock: 1 }, produce, (value) => Promise.resolve(value)),
-    registry.use("install", { lock: 1 }, produce, (value) => Promise.resolve(value)),
+    registry.use("install", { lock: 1 }, produce, (value, fresh) => Promise.resolve({ value, fresh })),
+    registry.use("install", { lock: 1 }, produce, (value, fresh) => Promise.resolve({ value, fresh })),
   ])
-  expect([first, second, productions]).toEqual(["value 1", "value 1", 1])
+  expect(first).toEqual({ value: "value 1", fresh: true })
+  expect(second).toEqual({ value: "value 1", fresh: false })
+  expect(productions).toBe(1)
   const parent = registry.key("install", { lock: 1 })
   await registry.use("build", { task: "web" }, produce, (value) => Promise.resolve(value), [parent])
   expect(await registry.use("install", { lock: 2 }, produce, (value) => Promise.resolve(value))).toBe("value 3")
@@ -376,6 +508,11 @@ it.effect("rejects incomplete, extra, repeated and unsuccessful Playwright evide
   const planned = ["alpha", "beta"]
   const report = reportFor(planned)
   expect(readBrowserResults(report, planned, false)).toEqual(planned)
+  const prior = { current: 1, total: 4, ids: new Set<string>() }
+  const split = { ...report, config: { ...report.config, workers: 1, shard: { current: 1, total: 4 } } }
+  expect(() => readBrowserResults(split, planned, false, 0, { ...prior, current: 2 })).toThrow("shard")
+  expect(readBrowserResults(split, planned, false, 0, prior)).toEqual(planned)
+  expect(() => readBrowserResults(split, planned, false, 0, prior)).toThrow("duplicate")
   expect(() => readBrowserResults(report, planned, false, Date.parse(report.stats.startTime) + 1)).toThrow()
   for (const invalid of [null, {}, reportFor(["alpha"]), reportFor([...planned, "extra"]), reportFor([...planned, "alpha"]),
     { ...report, errors: [{}] }, { ...report, suites: [null] }]) {
@@ -404,4 +541,30 @@ it.effect("rejects an incompatible image before launching any suite", () => with
   execution.invalidImage = true
   await expect(promise).rejects.toThrow("platform differs")
   expect(tests(execution)).toEqual([])
+}))
+
+it.effect.each([1, 2, 4])("partitions only selected parity tests across %i isolated jobs", (count) => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root, undefined, undefined, count)
+  execution.parityOnly = true
+  execution.releaseImmediately = true
+  const result = await promise
+  expect(result.observed).toEqual(["prototype-parity"])
+  const calls = execution.calls.filter(({ step }) => step.endsWith(" tests"))
+  expect(new Set(calls.map(({ cwd }) => cwd)).size).toBe(count)
+  for (const { argv } of calls) {
+    expect(argv.slice(0, 4)).toEqual(["bun", "run", "browser", "prototype-parity"])
+    expect(argv).toContain("--fully-parallel")
+    expect(argv).not.toContain("--workers=1")
+    const limits = calls.map(call => Number(call.argv.find(arg => arg.startsWith("--workers="))?.split("=")[1]))
+    expect(limits.every(limit => limit > 0 && limit <= 5)).toBe(true)
+    if (count <= 2) expect(argv).toContain("--workers=5")
+  }
+}))
+
+it.effect("rejects a passing parity report from another suite", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  execution.parityOnly = true
+  execution.wrongBranch = true
+  execution.releaseImmediately = true
+  await expect(promise).rejects.toThrow("foreign Playwright file")
 }))

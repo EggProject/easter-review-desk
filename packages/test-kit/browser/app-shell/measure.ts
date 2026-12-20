@@ -1,3 +1,5 @@
+import { rendered } from "../../src/browser/rendered.ts"
+import { suite } from "./config.ts"
 import type { Locator, Page } from "@playwright/test"
 
 // The shared shadcn theme token names both themes define. The suite reads their computed
@@ -149,13 +151,13 @@ export async function readGroupLabels(page: Page): Promise<string[]> {
 }
 
 async function waitForSidebarWidth(page: Page, collapsed: boolean): Promise<void> {
-  await page.waitForFunction((expected: boolean) => {
+  await rendered(page, () => page.evaluate((expected: boolean) => {
     const sidebar = document.querySelector('[data-slot="sidebar"]')
     const container = document.querySelector('[data-slot="sidebar-container"]')
     if (!(sidebar instanceof HTMLElement) || !(container instanceof HTMLElement)) return false
     const width = expected ? 48 : 256
     return sidebar.dataset.collapsible === (expected ? "icon" : "") && container.getBoundingClientRect().width === width
-  }, collapsed)
+  }, collapsed), Boolean)
 }
 
 export async function collapseSidebar(page: Page): Promise<void> {
@@ -205,7 +207,7 @@ export async function hoverTooltip(page: Page, button: Locator): Promise<string>
 export async function focusMenuButtonByKeyboard(page: Page): Promise<void> {
   // Tab keeps its sequential starting point after a blur, so the check tabs until it reaches
   // a menu button, wrapping around the end of the focus order like a keyboard user would.
-  for (let tab = 0; tab < 40; tab++) {
+  for (let tab = 0; tab < suite.focusTabs; tab++) {
     await page.keyboard.press("Tab")
     const focused = await page.evaluate(
       () => document.activeElement?.matches('[data-sidebar="menu-button"]') ?? false
@@ -237,10 +239,10 @@ export async function wheelQueue(page: Page, selector: string): Promise<void> {
   await page.evaluate(async () => { await document.fonts.ready })
   await page.mouse.move(500, 450)
   await page.mouse.wheel(0, 400)
-  await page.waitForFunction((target) => {
+  await rendered(page, () => page.evaluate((target) => {
     const viewport = document.querySelector(target)
     return viewport instanceof HTMLElement && viewport.scrollTop === 400
-  }, selector)
+  }, selector), Boolean)
 }
 
 export async function readScrollGeometry(page: Page, selector: string): Promise<ScrollGeometry> {
@@ -267,18 +269,18 @@ export async function readScrollGeometry(page: Page, selector: string): Promise<
 }
 
 export async function waitForSelection(page: Page, before: string): Promise<void> {
-  await page.waitForFunction((previous: string) => {
+  await rendered(page, () => page.evaluate((previous: string) => {
     const row = document.querySelector('section[aria-label="Várakozók"] [aria-current="true"]')
     return row instanceof HTMLElement && row.id !== `inbox-row-${previous}`
-  }, before)
+  }, before), Boolean)
 }
 
 export async function chooseTheme(page: Page, label: "Világos" | "Sötét" | "Rendszer"): Promise<void> {
   await page.getByRole("button", { name: label, exact: true }).click()
   const dark = label === "Sötét"
-  await page.waitForFunction((expected: boolean) => {
+  await rendered(page, () => page.evaluate((expected: boolean) => {
     return document.documentElement.classList.contains("dark") === expected
-  }, dark)
+  }, dark), Boolean)
 }
 
 export async function readViewportOverflow(page: Page, selector: string): Promise<ViewportOverflow> {

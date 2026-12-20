@@ -40,3 +40,11 @@ it("refuses hello and capture when the address is absent or unreadable", async (
     })
   }
 })
+
+it("uses the existing Chrome local address without resetting it", async () => {
+  const storage = fakeStorage()
+  await storage.set({ deskServerUrl: "https://existing.example" })
+  expect(await readServerAddress(storage)).toBe("https://existing.example")
+  await saveServerAddress(storage, "https://changed.example")
+  expect(await storage.get("deskServerUrl")).toEqual({ deskServerUrl: "https://changed.example" })
+})

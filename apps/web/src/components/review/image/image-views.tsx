@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useState } from "react"
 import { cn } from "cn"
 import {
@@ -28,7 +29,7 @@ function MissingImage() {
 
 function imageWidth(width: number, size: ImageSize) {
   if (size === "fit") return { width: "100%", maxWidth: width }
-  return { width: width * (size === "200" ? 2 : 1) }
+  return { width: width * (size / 100) }
 }
 
 function comparisonStageDimensions(shotA: Shot, shotB: Shot, size: ImageSize) {
@@ -162,6 +163,7 @@ function DragComparison({
   )
   return (
     <CompareSlider
+      {...config.comparison}
       data-testid="image-drag-comparison"
       aria-label={`${a.label} és ${b.label} összehasonlítása`}
       style={dimensions}
@@ -205,8 +207,8 @@ type ComparisonProps = {
 }
 
 function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
-  const [opacity, setOpacity] = useState([50])
-  const opacityValue = opacity[0] ?? 50
+  const [opacity, setOpacity] = useState([config.image.opacityPct])
+  const opacityValue = opacity[0] ?? config.image.opacityPct
   const { stageWidth, stageHeight, dimensions } = comparisonStageDimensions(
     shotA,
     shotB,

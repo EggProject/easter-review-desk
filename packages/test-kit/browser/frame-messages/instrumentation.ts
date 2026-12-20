@@ -1,3 +1,4 @@
+import { rendered } from "../../src/browser/rendered.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 type FrameTrace = {
@@ -28,7 +29,7 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
       window.deskPageshows = pageshows
       window.addEventListener("pageshow", (event) => { pageshows.push(event.persisted) })
       // Queue redraws behind the original report until the sandbox has replayed them in order.
-      const pending = new WeakMap<Window, { reports: unknown[]; replaying: boolean; released: boolean }>()
+      const pending = new WeakMap<Window, { reports: { status: unknown; ordinal: number }[]; delivered: number; replaying: boolean; released: boolean }>()
       window.addEventListener("message", (event: MessageEvent<unknown>) => {
         const frame = Array.from(document.querySelectorAll("iframe"))
           .find((iframe) => iframe.contentWindow === event.source)
@@ -37,13 +38,15 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
         const data = event.data
         if (hold && source && event.isTrusted && event.origin === "null" &&
           typeof data === "object" && data !== null && "desk" in data) {
-          const state = pending.get(source) ?? { reports: new Array<unknown>(), replaying: false, released: false }
-          if (data.desk === "status" && !state.replaying && (!state.released || state.reports.length)) {
+          const state = pending.get(source) ?? { reports: [], delivered: 0, replaying: false, released: false }
+          // Only queue spontaneous redraws. Numbered messages are explicit test inputs.
+          if (data.desk === "status" && !("sequence" in data) && !state.replaying && (!state.released || state.reports.length)) {
             event.stopImmediatePropagation()
             const first = state.reports.length === 0
-            state.reports.push(data)
+            const report = { status: data, ordinal: state.reports.length + state.delivered }
+            state.reports.push(report)
             pending.set(source, state)
-            messages.push({ side, data: { desk: first ? "fixture-held" : "fixture-queued", status: data } })
+            messages.push({ side, data: { desk: first ? "fixture-held" : "fixture-queued", ...report } })
             if (first) source.postMessage({ desk: "fixture-held" }, "*")
             return
           }
@@ -52,13 +55,14 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
           if (data.desk === "fixture-delivered") {
             state.replaying = false
             state.reports.shift()
+            state.delivered += 1
             send = state.reports.length > 0
           } else if (!state.released && state.reports.length &&
             data.desk === (hold === "manual" ? "fixture-release" : "fixture-marks-observed")) {
             state.released = true
             send = true
           }
-          if (send) source.postMessage({ desk: "fixture-replay", status: state.reports[0] }, "*")
+          if (send) source.postMessage({ desk: "fixture-replay", ...state.reports[0] }, "*")
         }
         messages.push({ side, data })
       }, { capture: true })
@@ -94,10 +98,10 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
       if (event.source !== parent || !event.isTrusted) return
       // Repost from the sandbox so Chrome supplies the original source and opaque origin.
       if (hold && typeof event.data === "object" && event.data !== null &&
-        "desk" in event.data && event.data.desk === "fixture-replay" && "status" in event.data) {
-        parent.postMessage({ desk: "fixture-replaying" }, event.origin)
+        "desk" in event.data && event.data.desk === "fixture-replay" && "status" in event.data && "ordinal" in event.data) {
+        parent.postMessage({ desk: "fixture-replaying", ordinal: event.data.ordinal }, event.origin)
         parent.postMessage(event.data.status, event.origin)
-        parent.postMessage({ desk: "fixture-delivered" }, event.origin)
+        parent.postMessage({ desk: "fixture-delivered", ordinal: event.data.ordinal }, event.origin)
         return
       }
       const kind = typeof event.data === "object" && event.data !== null && "desk" in event.data ? event.data.desk : undefined
@@ -116,7 +120,8 @@ export async function observeFrames(page: Page, holdStatus: boolean | "manual" =
 }
 
 export async function markNumbers(document: Locator) {
-  return document.evaluate((element) => {
+  // The initial about:blank document already has an html element, but no marks layer.
+  return document.locator("desk-marks-layer").evaluate((element) => {
     const layer = element.ownerDocument.defaultView?.frameTrace?.layer
     return Array.from(layer?.querySelectorAll("span") ?? [], (badge) => badge.textContent)
   })
@@ -159,8 +164,8 @@ export async function sendFrameMessages(
     if (!frame || !deskOrigin) throw new Error("Missing frame response")
     for (const payload of payloads) frame.parent.postMessage(payload, deskOrigin)
   }, messages)
-  await page.waitForFunction((sent) => sent.every((sequence) => window.deskTrace?.some(({ data }) =>
-    typeof data === "object" && data !== null && "sequence" in data && data.sequence === sequence)), sequences)
+  await rendered(page, () => page.evaluate((sent) => sent.every((sequence) => window.deskTrace?.some(({ data }) =>
+    typeof data === "object" && data !== null && "sequence" in data && data.sequence === sequence)), sequences), Boolean)
 }
 
 export async function sendFrameMessage(

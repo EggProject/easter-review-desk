@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidence, options } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -20,15 +23,13 @@ declare global {
   }
 }
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-56/", import.meta.url)
-)
+const evidenceFolder = fileURLToPath(evidence)
 
 // Chromium 159 halves the viewport of an out-of-process iframe at deviceScaleFactor 2.
 test.use({
-  viewport: { width: 1400, height: 1300 },
-  deviceScaleFactor: 1,
-  colorScheme: "light",
+  viewport: options.viewport,
+  deviceScaleFactor: options.deviceScaleFactor,
+  colorScheme: options.colorScheme,
 })
 
 const decodeDecidedReview = Schema.decodeUnknownSync(
@@ -52,15 +53,18 @@ function dialog(page: Page): Locator {
 }
 
 async function waitForFrameReady(
-  iframe: Locator
+  iframe: Locator, expectedUrl: string
 ): Promise<{ iframe: Locator; frame: FrameLocator }> {
   await expect(iframe).toBeVisible()
   await expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
+  await expect(iframe).toHaveAttribute("src", expectedUrl)
+  const documentFrame = await (await iframe.elementHandle()).contentFrame()
+  if (!documentFrame) throw new Error(`Missing frame for ${expectedUrl}`)
+  await documentFrame.waitForURL(expectedUrl, { waitUntil: "load" })
   const frame = iframe.contentFrame()
   const body = frame.locator("body")
   await expect(body).toBeVisible()
-  await expect
-    .poll(() => body.evaluate((element) => element.ownerDocument.readyState))
+  expect(await body.evaluate((element) => element.ownerDocument.readyState))
     .toBe("complete")
   return { iframe, frame }
 }
@@ -169,15 +173,13 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
     }
 
     const iframe = card.locator(`iframe[title="${variant.label}"]`)
-    const { frame } = await waitForFrameReady(iframe)
+    const { frame } = await waitForFrameReady(iframe, fixture.bundleUrl(variant.id))
     const expectedUrl = fixture.bundleUrl(variant.id)
     await expect(iframe).toHaveAttribute("src", expectedUrl)
-    await expect
-      .poll(() =>
+    expect(await rendered(frame.locator("body"), () =>
         frame
           .locator("body")
-          .evaluate((element) => element.ownerDocument.location.href)
-      )
+          .evaluate((element) => element.ownerDocument.location.href), matches(expectedUrl)))
       .toBe(expectedUrl)
 
     await expect(iframe).toHaveAttribute("tabindex", "-1")
@@ -201,14 +203,14 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
     .contentFrame()
     .locator("html")
 
-  await expect.poll(() => markNumbers(cardADoc)).toEqual(["1"])
-  await expect.poll(() => markIntersectsVisibleFrame(cardADoc, "1")).toBe(true)
-  await expect.poll(() => markNumbers(cardBDoc)).toEqual([])
-  await expect.poll(() => markNumbers(cardCDoc)).toEqual([])
+  expect(await rendered(cardADoc, () => markNumbers(cardADoc), matches(["1"]))).toEqual(["1"])
+  expect(await rendered(cardADoc, () => markIntersectsVisibleFrame(cardADoc, "1"), matches(true))).toBe(true)
+  expect(await rendered(cardBDoc, () => markNumbers(cardBDoc), matches([]))).toEqual([])
+  expect(await rendered(cardCDoc, () => markNumbers(cardCDoc), matches([]))).toEqual([])
 
   await page.screenshot({
     path: join(evidenceFolder, "html-variant-cards.png"),
-    scale: "css",
+    scale: options.screenshotScale,
   })
 
   // Verify the three layout positions (right, below, sticky) at wide frame width.
@@ -219,7 +221,7 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
   await expect(enlarged).toBeVisible()
 
   await enlarged.getByRole("button", { name: "768 px" }).click()
-  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"), fixture.bundleUrl("a"))
   const aItems = await requireBox(aEnlarged.frame.locator(".cart-items"), "A items")
   const aSummary = await requireBox(aEnlarged.frame.locator("#summary"), "A summary")
   expect(aSummary.x).toBeGreaterThanOrEqual(aItems.x + aItems.width)
@@ -229,7 +231,7 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
     .getByRole("button", { name: CART_VARIANTS[1].label })
     .click()
   await enlarged.getByRole("button", { name: "768 px" }).click()
-  const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"), fixture.bundleUrl("b"))
   const bItems = await requireBox(bEnlarged.frame.locator(".cart-items"), "B items")
   const bSummary = await requireBox(bEnlarged.frame.locator("#summary"), "B summary")
   expect(bSummary.y).toBeGreaterThanOrEqual(bItems.y + bItems.height)
@@ -240,14 +242,14 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
     .getByRole("button", { name: CART_VARIANTS[2].label })
     .click()
   await enlarged.getByRole("button", { name: "768 px" }).click()
-  const cEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const cEnlarged = await waitForFrameReady(enlarged.locator("iframe"), fixture.bundleUrl("c"))
   await expect(cEnlarged.frame.locator("#summary")).toHaveCSS("position", "fixed")
   const cFrameHeight = await cEnlarged.frame
     .locator("html")
     .evaluate((el) => el.ownerDocument.defaultView?.innerHeight ?? 0)
   const cIframeBox = await requireBox(cEnlarged.iframe, "C iframe")
   const cSummaryBox = await requireBox(cEnlarged.frame.locator("#summary"), "C summary")
-  expect(Math.abs(cSummaryBox.y + cSummaryBox.height - (cIframeBox.y + cFrameHeight))).toBeLessThanOrEqual(2)
+  expect(Math.abs(cSummaryBox.y + cSummaryBox.height - (cIframeBox.y + cFrameHeight))).toBeLessThanOrEqual(options.summaryTolerancePx)
 })
 
 test("opens enlarged B with width toggle and Ezt választom, shows read-only marks, and updates cart totals at 390 px", async ({
@@ -291,39 +293,34 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
   await expect(drawToggle).toBeFocused()
 
   // Verify the initial enlarged B frame source and cart at 390 px before switching variants.
-  const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const bEnlarged = await waitForFrameReady(enlarged.locator("iframe"), fixture.bundleUrl("b"))
   const expectedBUrl = fixture.bundleUrl("b")
   await expect(bEnlarged.iframe).toHaveAttribute("src", expectedBUrl)
-  await expect
-    .poll(() =>
+  expect(await rendered(bEnlarged.frame.locator("body"), () =>
       bEnlarged.frame
         .locator("body")
-        .evaluate((element) => element.ownerDocument.location.href)
-    )
+        .evaluate((element) => element.ownerDocument.location.href), matches(expectedBUrl)))
     .toBe(expectedBUrl)
   await expect(bEnlarged.frame.locator("body")).toHaveClass(/summary-below/)
   await expect(
     enlarged.getByRole("region", { name: "Jelölések" })
   ).toContainText("Nincs jelölés")
-  await expect
-    .poll(() => markNumbers(bEnlarged.frame.locator("html")))
+  expect(await rendered(bEnlarged.frame.locator("html"), () => markNumbers(bEnlarged.frame.locator("html")), matches([])))
     .toEqual([])
 
   const width390 = widthGroup.getByRole("button", { name: "390 px" })
   await width390.click()
   await expect(width390).toHaveAttribute("aria-pressed", "true")
   await expect(bEnlarged.iframe).toHaveCSS("width", "390px")
-  await expect
-    .poll(() =>
+  expect(await rendered(bEnlarged.frame.locator("html"), () =>
       bEnlarged.frame
         .locator("html")
-        .evaluate((el) => el.ownerDocument.defaultView?.innerWidth ?? 0)
-    )
+        .evaluate((el) => el.ownerDocument.defaultView?.innerWidth ?? 0), matches(390)))
     .toBe(390)
 
   await page.screenshot({
     path: join(evidenceFolder, "html-variant-enlarged.png"),
-    scale: "css",
+    scale: options.screenshotScale,
   })
 
   await expect(bEnlarged.frame.locator("#row-mug [data-quantity]")).toHaveText("1")
@@ -347,10 +344,9 @@ test("opens enlarged B with width toggle and Ezt választom, shows read-only mar
     .getByRole("group", { name: "Változatok" })
     .getByRole("button", { name: CART_VARIANTS[0].label })
     .click()
-  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"))
+  const aEnlarged = await waitForFrameReady(enlarged.locator("iframe"), fixture.bundleUrl("a"))
   await expect(aEnlarged.iframe).toHaveAttribute("src", fixture.bundleUrl("a"))
-  await expect
-    .poll(() => markNumbers(aEnlarged.frame.locator("html")))
+  expect(await rendered(aEnlarged.frame.locator("html"), () => markNumbers(aEnlarged.frame.locator("html")), matches(["1"])))
     .toEqual(["1"])
   await expect(
     enlarged
@@ -386,7 +382,7 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
   ).toBeChecked()
   expect(fixture.writes).toEqual([])
 
-  const decisionPath = `/api/reviews/${encodeURIComponent(fixture.reviewId)}/decisions`
+  const decisionPath = reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(fixture.reviewId))
   const decideResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
@@ -401,7 +397,7 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
   expect(readback.decision.outcome).toBe("accepted")
   expect(readback.decision.optionId).toBe("b")
   expect(readback.decision.optionLabel).toBe("Összesítő a sorok alatt")
-  expect(fixture.writes).toEqual([`POST ${decisionPath}`])
+  expect(fixture.writes).toEqual([`POST /api/reviews/${encodeURIComponent(fixture.reviewId)}/decisions`])
 
   // Reloading from the server snapshot confirms the decided state and option label in the UI.
   await fixture.open()
@@ -410,7 +406,7 @@ test("selects B into the shared draft with zero writes on Ezt választom, then r
   await expect(
     page.getByRole("button", { name: `${CART_VARIANTS[1].label}: Ezt választom` })
   ).toBeDisabled()
-  expect(fixture.writes).toEqual([`POST ${decisionPath}`])
+  expect(fixture.writes).toEqual([`POST /api/reviews/${encodeURIComponent(fixture.reviewId)}/decisions`])
 })
 
 test.describe("isolated close checks", () => {

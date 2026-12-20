@@ -1,3 +1,4 @@
+import { config } from "../config"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Shot, Side } from "@easter-review-desk-mcp/contract/domain/media"
 import type { Review } from "./types"
@@ -62,5 +63,5 @@ export function frameUncoverShift(tops: {
   frameTop: number
   formBottom: number
 }): number {
-  return Math.max(0, tops.formBottom + 16 - tops.frameTop)
+  return Math.max(0, tops.formBottom + config.marks.imageGapPx - tops.frameTop)
 }

@@ -1,3 +1,4 @@
+import { config } from "../../config/settings.ts"
 import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import { anchorCore } from "@easter-review-desk-mcp/mark-engine/anchor"
@@ -30,7 +31,7 @@ export function createLiveOverlay(options: OverlayOptions): LiveOverlay {
   let accepted: PageMark[] = []
   let pending: PendingMark | null = null
   const engine = pageMarks(anchorCore(), {
-    holdInputWhileDraft: true,
+    holdInputWhileDraft: config.holdInputWhileDraft,
     onDraft(draft: PickedDraft) {
       const id = crypto.randomUUID()
       const mark: LiveMark = {

@@ -1,3 +1,4 @@
+import { config } from "../config"
 import { describe, expect, it } from "vitest"
 import { wordDiff } from "./text-view"
 import {
@@ -89,26 +90,27 @@ describe("trimmed passage", () => {
 })
 
 describe("mark button place", () => {
-  const host = { left: 100, top: 200, width: 600 }
+  const margin = config.marks.textMarginPx
+  const host = { left: 100, top: 200, width: 600 + 2 * margin }
 
   it("centres the button over the selection, measured from the host", () => {
-    expect(markButtonPlace({ left: 300, top: 260, width: 100 }, host)).toEqual({
-      left: 250,
+    expect(markButtonPlace({ left: 300 + margin, top: 260, width: 100 }, host)).toEqual({
+      left: 250 + margin,
       top: 60,
     })
   })
 
   it("keeps the button inside the host at both edges", () => {
-    expect(markButtonPlace({ left: 100, top: 260, width: 20 }, host).left).toBe(70)
-    expect(markButtonPlace({ left: 690, top: 260, width: 10 }, host).left).toBe(
-      530
+    expect(markButtonPlace({ left: 80, top: 260, width: 20 }, host).left).toBe(margin)
+    expect(markButtonPlace({ left: host.left + host.width, top: 260, width: 10 }, host).left).toBe(
+      host.width - margin
     )
   })
 
   it("stays at the margin in a host narrower than two margins", () => {
     expect(
-      markButtonPlace({ left: 0, top: 0, width: 10 }, { ...host, width: 100 })
+      markButtonPlace({ left: 0, top: 0, width: 10 }, { ...host, width: margin })
         .left
-    ).toBe(70)
+    ).toBe(margin)
   })
 })

@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
@@ -183,7 +184,7 @@ function ReviewHeader({
         >
           <Maximize2 data-icon="inline-start" />
         </TooltipTrigger>
-        <TooltipContent>
+        <TooltipContent {...config.popup}>
           Teljes képernyő: csak a tétel látszik, a teljes ablakban.
         </TooltipContent>
       </Tooltip>
@@ -348,8 +349,8 @@ function ReviewLayout({
         )}
       >
         <ResizablePanel
-          defaultSize="68%"
-          minSize="28%"
+          defaultSize={`${String(config.review.viewerPct)}%`}
+          minSize={`${String(config.review.viewerMinPct)}%`}
           className={cn(!wide && "w-full flex-none! overflow-visible!")}
         >
           {/* Fixed and not moved in the tree: a viewer that is made anew loses a half-written mark. */}
@@ -378,8 +379,8 @@ function ReviewLayout({
           aria-label="A nézet és a döntési panel méretezése"
         />
         <ResizablePanel
-          defaultSize="32%"
-          minSize="210px"
+          defaultSize={`${String(100 - config.review.viewerPct)}%`}
+          minSize={`${String(config.review.sideMinPx)}px`}
           inert={maximized !== undefined}
           aria-hidden={maximized !== undefined || undefined}
           className={cn(
@@ -396,8 +397,8 @@ function ReviewLayout({
               )}
             >
               <ResizablePanel
-                defaultSize="55%"
-                minSize="20%"
+                defaultSize={`${String(config.nested.firstPct)}%`}
+                minSize={`${String(config.nested.minPct)}%`}
                 className={cn(!wide && "overflow-visible!")}
               >
                 {upper}
@@ -408,8 +409,8 @@ function ReviewLayout({
                 aria-label="A döntési panel és a jelölések listájának méretezése"
               />
               <ResizablePanel
-                defaultSize="45%"
-                minSize="20%"
+                defaultSize={`${String(100 - config.nested.firstPct)}%`}
+                minSize={`${String(config.nested.minPct)}%`}
                 className={cn(!wide && "hidden")}
               >
                 <ScrollArea className="h-full">

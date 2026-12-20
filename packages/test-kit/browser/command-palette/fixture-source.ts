@@ -1,3 +1,4 @@
+import { suite } from "./config.ts"
 import { symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -115,7 +116,7 @@ function viteConfig(root: string, webSrc: string): string {
   return `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
@@ -136,5 +137,5 @@ export async function writeFixtureProject(tmpRoot: string, webFolder: string): P
     writeFile(join(tmpRoot, "fixture.css"), `@import "${join(webSrc, "index.css")}";\n@source "${webSrc}";\n`),
     writeFile(join(tmpRoot, "vite.config.mts"), viteConfig(tmpRoot, webSrc)),
   ])
-  return join(tmpRoot, "dist")
+  return join(tmpRoot, suite.outputDirectory)
 }

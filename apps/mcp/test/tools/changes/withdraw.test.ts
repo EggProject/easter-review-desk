@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
 import { ReviewWithdrawResult } from "@easter-review-desk-mcp/contract/mcp/review-withdraw"
 import { expect, it } from "@effect/vitest"
@@ -19,7 +20,7 @@ const readStoredHistory = Effect.fnUntraced(function* (id: string) {
 })
 
 const seedMark = Effect.fnUntraced(function* (request: QueryRequest, id: string, note: string) {
-  const response = yield* request(`/api/reviews/${id}/markers`, {
+  const response = yield* request(reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(id)), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

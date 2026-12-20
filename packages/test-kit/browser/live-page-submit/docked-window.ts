@@ -1,18 +1,22 @@
+import { suite } from "./config.ts"
+import { config } from "../../src/config.ts"
 import { execFileSync, spawn } from "node:child_process"
 import { once } from "node:events"
 import { mkdir } from "node:fs/promises"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { chromium, type BrowserContext } from "@playwright/test"
 import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { evidenceFolder } from "./evidence.ts"
+import { evidenceRoot } from "./evidence.ts"
 
 export async function launchDockedWindow(
   folder: string, extension: string, width: number, height: number, dpr: number,
-): Promise<ChromeWithExtension & { capture(filename: string): Promise<void> }> {
-  const display = spawn("Xvfb", ["-displayfd", "1", "-nolisten", "tcp", "-screen", "0",
-    `${String(width * dpr)}x${String(height * dpr)}x24`], { stdio: ["ignore", "pipe", "inherit"] })
+): Promise<ChromeWithExtension & { capture(filename: string | URL): Promise<void> }> {
+  const display = spawn(suite.xvfb, [
+    suite.displayArg, String(suite.displayFd), suite.noListenArg, suite.disableTransport,
+    suite.screenArg, String(suite.screen),
+    `${String(width * dpr)}x${String(height * dpr)}x${String(suite.depth)}`], { stdio: ["ignore", "pipe", "inherit"] })
   const exited = new Promise<void>((resolve) => {
     display.once("close", () => { resolve() })
   })
@@ -33,12 +37,12 @@ export async function launchDockedWindow(
       exited.then(() => { throw new Error("Xvfb exited before opening a display") }),
     ])
     if (typeof number !== "string" || !/^\d+$/.test(number)) throw new Error("Invalid Xvfb display number")
-    const env = { ...process.env, DISPLAY: `:${number}` }
-    context = await chromium.launchPersistentContext(join(folder, "chrome"), {
-      env, headless: false, viewport: null, deviceScaleFactor: undefined,
-      ignoreDefaultArgs: ["--disable-extensions"],
-      args: ["--enable-unsafe-extension-debugging", "--window-position=0,0",
-        `--window-size=${String(width)},${String(height)}`, `--force-device-scale-factor=${String(dpr)}`],
+    const env = { ...process.env, [suite.displayVariable]: `:${number}` }
+    context = await chromium.launchPersistentContext(join(folder, suite.profile), {
+      env, headless: suite.headless, viewport: suite.viewport, deviceScaleFactor: undefined,
+      ignoreDefaultArgs: [suite.ignoreArg],
+      args: [suite.debugArg, `${suite.positionArg}=${suite.position}`,
+        `${suite.sizeArg}=${String(width)},${String(height)}`, `${suite.scaleArg}=${String(dpr)}`],
     })
     const session = await context.browser()?.newBrowserCDPSession()
     if (!session) throw new Error("The headed Chrome has no browser session")
@@ -47,10 +51,14 @@ export async function launchDockedWindow(
     return {
       context, extensionId: id, close,
       async capture(filename) {
-        await mkdir(evidenceFolder, { recursive: true })
-        execFileSync("bun", [
+        // Other suites supply a sibling path relative to this suite's evidence directory.
+        const output = typeof filename === "string"
+          ? new URL(filename, new URL(`${basename(import.meta.dirname)}/`, evidenceRoot))
+          : filename
+        await mkdir(new URL(".", output), { recursive: true })
+        execFileSync(config.stdio.runner, [
           fileURLToPath(new URL("capture-window.ts", import.meta.url)),
-          String(width * dpr), String(height * dpr), fileURLToPath(new URL(filename, evidenceFolder)),
+          String(width * dpr), String(height * dpr), fileURLToPath(output),
         ], { env, stdio: "inherit" })
       },
     }

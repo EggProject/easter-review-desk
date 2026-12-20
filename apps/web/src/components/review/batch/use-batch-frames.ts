@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useState } from "react"
 import { openFrames, selectedFrame, visibleFrames } from "@/lib/batch-view"
 import type { BatchReview } from "@/lib/batch-view"
@@ -10,7 +11,9 @@ import type { BatchReview } from "@/lib/batch-view"
 export type BatchEditorDraft = { frameId: string } | null
 
 export function useBatchFrames(review: BatchReview, draft: BatchEditorDraft) {
-  const [width, setWidth] = useState<number | "all">("all")
+  const [width, setWidth] = useState<number | "all">(() =>
+    review.frames.some(({ shot }) => shot.width === config.batchWidth) ? config.batchWidth : "all"
+  )
   const [selectedId, setSelectedId] = useState<string>()
   const frames = visibleFrames(review, width)
   const selected = selectedFrame(frames, draft?.frameId ?? selectedId)

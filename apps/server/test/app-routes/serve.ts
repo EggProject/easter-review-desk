@@ -1,9 +1,11 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { frameBindingPath, htmlPrefix } from "@easter-review-desk-mcp/contract/frame/messages"
+import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
-import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
-import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { QueriesGroup, queriesPrefix } from "@easter-review-desk-mcp/contract/http/queries/group"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { SubmissionsGroup } from "@easter-review-desk-mcp/contract/http/submissions/group"
 import { Clock, Context, DateTime, Effect, FileSystem, Layer, Option } from "effect"
@@ -26,11 +28,11 @@ import { MediaFinalizer } from "../../src/storage/media.ts"
 import { migrate } from "../../src/storage/migrator.ts"
 import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
 import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
-import { inBatchStore } from "../reviews/batch/store.ts"
+import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 
 const bundleFolder = process.argv[2]
 if (!bundleFolder) throw new Error("Expected the built application's directory")
-const indexFile = Bun.file(join(bundleFolder, "index.html"))
+const indexFile = Bun.file(join(bundleFolder, settings.static.index))
 const assetFolder = join(bundleFolder, "assets")
 const assetNames = await readdir(assetFolder)
 const assets = new Map(assetNames.map((name) => [`/assets/${name}`, Bun.file(join(assetFolder, name))]))
@@ -45,7 +47,7 @@ process.on("SIGTERM", terminate)
 process.on("SIGINT", terminate)
 
 try {
-  await Effect.runPromise(inBatchStore((dataFolder) => Effect.gen(function* () {
+  const serve = (dataFolder: string) => Effect.gen(function* () {
     yield* migrate([tasksMigration, submissionsMigration])
     const services = yield* Effect.context<
       FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
@@ -61,7 +63,7 @@ try {
       ))
     )
     const web = yield* Effect.acquireRelease(
-      Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+      Effect.sync(() => HttpRouter.toWebHandler(application.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
       ({ dispose }) => Effect.promise(dispose)
     )
     yield* Effect.promise(web.ready)
@@ -69,9 +71,9 @@ try {
     const routing: { handler: ((request: Request) => Response | Promise<Response>) | undefined } = { handler: undefined }
     const server = yield* Effect.acquireRelease(
       Effect.sync(() => Bun.serve({
-        hostname: "127.0.0.1",
-        port: 0,
-        idleTimeout: 0,
+        hostname: kit.fixtures.host,
+        port: kit.fixtures.port,
+        idleTimeout: settings.idleSeconds,
         fetch: (request) => routing.handler?.(request) ?? new Response(null, { status: 503 }),
       })),
       (running) => Effect.promise(() => running.stop(true))
@@ -84,7 +86,7 @@ try {
       ))
     )
     const html = yield* Effect.acquireRelease(
-      Effect.sync(() => HttpRouter.toWebHandler(htmlApplication, { disableLogger: true })),
+      Effect.sync(() => HttpRouter.toWebHandler(htmlApplication.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
       ({ dispose }) => Effect.promise(dispose)
     )
     yield* Effect.promise(html.ready)
@@ -98,18 +100,20 @@ try {
         await Effect.runPromise(clock.setTime(DateTime.toEpochMillis(parsed.value)))
       }
       if (url.pathname === "/fixture/clock") return new Response(null, { status: 204 })
-      if (url.pathname.startsWith("/api/")) return web.handler(request)
-      if (url.pathname.startsWith("/html/") || url.pathname === frameBindingPath) {
+      if (url.pathname.startsWith(`${queriesPrefix}/`)) return web.handler(request)
+      if (url.pathname.startsWith(htmlPrefix) || url.pathname === frameBindingPath) {
         return html.handler(request)
       }
-      if (url.pathname === "/" || url.pathname === "/index.html") return new Response(indexFile)
+      if (url.pathname === settings.static.rootPath || url.pathname === settings.static.indexPath) return new Response(indexFile)
       if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 })
       const asset = assets.get(url.pathname)
       return asset === undefined ? new Response(null, { status: 404 }) : new Response(asset)
     }
     yield* Effect.sync(() => { console.log(JSON.stringify({ url: origin })) })
     return yield* Effect.promise(() => termination.promise)
-  })))
+  })
+  const folder = process.argv[3]
+  await Effect.runPromise(folder ? openBatchStore(folder, serve(folder)) : inBatchStore(serve))
 } finally {
   process.off("SIGTERM", terminate)
   process.off("SIGINT", terminate)

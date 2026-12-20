@@ -1,10 +1,13 @@
 import { spawn } from "node:child_process"
 import { once } from "node:events"
+import { installation } from "../settings.ts"
 
 async function runDesktop(signal: AbortSignal, script: string, argument: string) {
   signal.throwIfAborted()
   // Keep xdotool in the helper's process group so cancellation also stops a pending search.
-  const child = spawn("python3", ["-c", desktop + script, argument], { detached: true, stdio: "inherit" })
+  const { python, commandFlag, desktop: index, nameLine } = installation.linux
+  const args = [commandFlag, desktop + script, argument, String(index), String(nameLine)]
+  const child = spawn(python, args, { detached: true, stdio: "inherit" })
   const stop = () => {
     if (child.pid && child.exitCode === null && child.signalCode === null) {
       try {
@@ -28,7 +31,8 @@ const desktop = `
 import pyatspi as ax, re, sys
 from gi.repository import GLib
 
-root = ax.Registry.getDesktop(0)
+root = ax.Registry.getDesktop(int(sys.argv[2]))
+name_line = int(sys.argv[3])
 # AT-SPI can dispatch events during a synchronous accessibility query.
 changed = False
 def invalidate(event):
@@ -143,7 +147,7 @@ def enabled(n):
     return has(n, ax.STATE_SHOWING) and has(n, ax.STATE_ENABLED)
 
 def named(n, name):
-    return name_of(n).splitlines()[:1] == [name] and has(n, ax.STATE_SHOWING)
+    return name_of(n).splitlines()[name_line:name_line + 1] == [name] and has(n, ax.STATE_SHOWING)
 
 def eligible(n, name):
     return named(n, name) and has(n, ax.STATE_ENABLED)

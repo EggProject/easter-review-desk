@@ -1,3 +1,4 @@
+import { parity } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
 import { footerButton } from "../../../goldens/prototype-parity/shell-navigation/queue.ts"
 import { footer, overlayFooter } from "../../../goldens/prototype-parity/shell-navigation/shell.ts"
@@ -31,7 +32,7 @@ export function enclosing(rectangle: Rectangle, points: readonly Point[]): Recta
 // Renders the open overlay of the product twice, then once more with only the footer artwork changed to the
 // prototype's button label. The differing pixels outside the footer button are the footprint of the overlay's blur.
 export async function proveOverlayFooter(page: Page, checking: Raster) {
-  const shoot = async () => pixels(await page.screenshot({ animations: "disabled", scale: "device" }))
+  const shoot = async () => pixels(await page.screenshot(parity.screenshot))
   const before = await shoot()
   expect(changedPixels(before, await shoot(), []), "the overlay renders the same twice").toEqual([])
   const button = await page.getByText(footer.product, { exact: true }).elementHandle()

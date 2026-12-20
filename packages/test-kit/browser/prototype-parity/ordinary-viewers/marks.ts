@@ -1,3 +1,5 @@
+import { rendered } from "../../../src/browser/rendered.ts"
+import { parity, scale } from "../config.ts"
 import { Struct } from "effect"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
@@ -34,7 +36,7 @@ interface Medium {
 
 const markWrite = /^\/api\/reviews\/[^/]+\/markers(\/[^/]+)?$/u
 const frames = '[class*="outline-mark-"][style]:not([data-mark-draft]):not([data-mark-preview])'
-const view = { viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme } as const
+const view = { viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme } as const
 
 /** The user mark that a save added: exactly one record whose ID was unknown before, and owned by the user. */
 export function newUserMark(before: readonly Marker[], after: readonly Marker[]): Marker {
@@ -142,7 +144,7 @@ async function drawOn(page: Page, scope: Locator, from: Point, to: Point): Promi
   const end = pixel(to)
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
-  await page.mouse.move(end.x, end.y, { steps: 8 })
+  await page.mouse.move(end.x, end.y, { steps: parity.steps.mark })
   await page.mouse.up()
   const x = (start.x - box.left) / box.width
   const y = (start.y - box.top) / box.height
@@ -228,7 +230,7 @@ function textMedium(page: Page, quote: keyof typeof golden.passages): Medium {
 
 async function pauseAt(page: Page, time: number) {
   const video = page.locator("[data-video-stage] video")
-  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThanOrEqual(2)
+  expect(await rendered(page, () => video.evaluate((element: HTMLVideoElement) => element.readyState), value => value >= 2)).toBeGreaterThanOrEqual(2)
   await video.evaluate(async (element: HTMLVideoElement, seconds) => {
     element.pause()
     const seeked = new Promise((resolve) => { element.addEventListener("seeked", resolve, { once: true }) })
@@ -311,7 +313,7 @@ async function runLifecycle(page: Page, deskUrl: string, id: string, agents: rea
   const created = checkSaved(agents, await markersOf(deskUrl, id), target, notes.created, shape)
   if (medium.frame) await expectFrame(medium.frame(created.n), golden.looks[shape])
   else await expect(page.locator(`mark[data-mark-ids~="${created.id}"]`)).toHaveText(golden.passages[lifecycle.text.quote].quote)
-  await expect.poll(medium.visuals).toHaveLength(empty.length + 1)
+  expect(await rendered(page, medium.visuals, value => value.length === empty.length + 1)).toHaveLength(empty.length + 1)
   await expectOwnership(medium, agents, created)
 
   await medium.list.getByRole("button", { name: `${String(created.n)}. jelölés szerkesztése`, exact: true }).click()
@@ -372,7 +374,7 @@ export async function videoLifecycle({ page, deskUrl }: Fixtures, shape: Shape =
 
 /** A context made by Playwright's browser.newPage is not persistent, and only a persistent one loads an extension. */
 async function openWithoutExtension(browser: Browser, deskUrl: string, id: string) {
-  const page = await browser.newPage({ ...view, locale: "hu-HU", timezoneId: "Europe/Budapest" })
+  const page = await browser.newPage({ ...view, locale: parity.locale, timezoneId: parity.timezoneId })
   expect(page.context().serviceWorkers().filter((worker) => worker.url().startsWith("chrome-extension://"))).toEqual([])
   await openProduct(page, deskUrl, id)
   return page
@@ -500,7 +502,7 @@ export async function variantClosed({ page, deskUrl }: Fixtures) {
   }
   await expect(medium.list.getByRole("button", { name: /szerkesztése|törlése/u })).toHaveCount(0)
   await expect(page.getByRole("dialog").getByRole("button", { name: "Jelölés rajzolása", exact: true })).toBeDisabled()
-  await expect.poll(medium.visuals).toHaveLength(agents.length)
+  expect(await rendered(page, medium.visuals, value => value.length === agents.length)).toHaveLength(agents.length)
   agentsUnchanged(agents, await markersOf(deskUrl, id))
 }
 

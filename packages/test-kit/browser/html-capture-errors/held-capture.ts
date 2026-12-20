@@ -2,12 +2,15 @@ import type { Page } from "@playwright/test"
 
 declare global {
   interface Window {
+    captureHeld: Promise<void>
     releaseHeldCapture?: (replacement?: string) => Promise<void>
   }
 }
 
 export async function holdCaptureReply(page: Page) {
   await page.evaluate(() => {
+    const held = Promise.withResolvers<undefined>()
+    window.captureHeld = held.promise
     // Hold the real extension reply at the page boundary so the test controls when it arrives.
     function hold(event: MessageEvent<unknown>) {
       const { source, origin, data } = event
@@ -35,6 +38,7 @@ export async function holdCaptureReply(page: Page) {
           window.postMessage(replacement === undefined ? data : { ...data, dataUrl: replacement }, origin)
         })
       }
+      held.resolve(undefined)
     }
 
     window.addEventListener("message", hold, true)
@@ -42,7 +46,7 @@ export async function holdCaptureReply(page: Page) {
 }
 
 export async function waitForHeldCapture(page: Page) {
-  await page.waitForFunction(() => window.releaseHeldCapture !== undefined)
+  await page.evaluate(() => window.captureHeld)
 }
 
 export async function releaseCaptureReply(page: Page, replacement?: string) {

@@ -1,4 +1,5 @@
-import { join } from "node:path"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { snapshot } from "../../../../server/test/reviews/batch/snapshot.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
@@ -8,13 +9,12 @@ import { decide } from "./seed.ts"
 import { uploadPair } from "./uploads.ts"
 
 const id = "review-pair"
-const base = `/api/reviews/${id}`
+const base = reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(id))
 const mark = { n: 7, note: "Itt nézd.", sideId: "a", width: 390, x: 0.1, y: 0.2, w: 0.3, h: 0.4 }
 const comment = "A felirat rövidebb."
 
 const stored = Effect.fnUntraced(function* (folder: string) {
-  const fs = yield* FileSystem.FileSystem
-  const files = (yield* fs.readDirectory(join(folder, "media"), { recursive: true })).sort()
+  const { files } = yield* snapshot(folder)
   return { review: yield* readFixtureState(id), files }
 })
 
@@ -59,7 +59,7 @@ it.live("refuses a stale annotation after a new round opens between the read and
   }), async (request, handle) => {
     const { pathname } = new URL(request.url)
     requests.push(`${request.method} ${pathname}`)
-    if (request.method === "POST" && pathname === `${base}/annotation`) beforeWrite = await openRound?.()
+    if (request.method === "POST" && pathname === reviewsRoutes.saveAnnotation.replace(":reviewId", encodeURIComponent(id))) beforeWrite = await openRound?.()
     return handle(request)
   })
 })

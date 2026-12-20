@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { expect, test } from "@playwright/test"
 import { withServer } from "./server.ts"
 
@@ -11,7 +12,7 @@ test("accepts a Desk write and refuses a form submitted from another origin", as
     expect(status).toBe(200)
     expect(await (await page.request.get(`${endpoint}/local`)).json()).toEqual({ id: "local" })
 
-    const foreign = origin.replace("127.0.0.1", "localhost")
+    const foreign = origin.replace(config.fixtures.host, "localhost")
     await page.goto(foreign)
     const response = page.waitForResponse(endpoint)
     await page.evaluate((url) => {

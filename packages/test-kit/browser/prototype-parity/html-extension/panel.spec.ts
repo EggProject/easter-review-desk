@@ -1,9 +1,12 @@
-import { spawnSync } from "node:child_process"
+import { rendered, contains, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { prebuiltExtension } from "../../../../../scripts/browser/extension.ts"
+import { config as shared } from "../../../src/config.ts"
+import { htmlEvidence, parity } from "../config.ts"
 import { createHash } from "node:crypto"
 import { copyFile, cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { chromium, expect, type Page } from "@playwright/test"
 import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { Schema } from "effect"
@@ -22,18 +25,16 @@ import { deskTest } from "../shared/service.ts"
 
 const root = fileURLToPath(new URL("../../../../../", import.meta.url))
 const product = join(root, "apps/extension/")
-const extension = join(product, ".output/chrome-mv3/")
+const extension = join(product, shared.extensionBuild)
 const geistPackage = join(product, "node_modules/@fontsource-variable/geist/")
 const fixtures = fileURLToPath(new URL("../../live-page-marks/", import.meta.url))
-const evidence = join(root, "docs/evidence/issue-83/html-extension/")
+const evidence = htmlEvidence
 const resultName = "bovitmeny-elo-oldal.png"
 
 const test = deskTest()
-test.setTimeout(5000)
 
 test.beforeAll(() => {
-  const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (build.error) throw build.error
+  const build = prebuiltExtension(product)
   expect(build.status, "extension build exit code").toBe(0)
 })
 
@@ -54,7 +55,7 @@ const distance = (word: number) => 765 - (word & 255) - ((word >> 8) & 255) - ((
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
 // Rows closer than this belong to one band: the accents of a text line sit apart from its letters.
-const mergeRows = 4
+const mergeRows = parity.mergeRows
 // Compare lengths at the physical resolution of the pinned raster.
 const physical = (css: number) => Math.round(css * panelScene.dpr)
 // The mockup panel runs from its left column to the right edge of the PNG.
@@ -228,6 +229,15 @@ async function openMockupPage(loaded: ChromeWithExtension) {
     .then(Schema.decodeUnknownSync(Schema.UndefinedOr(Schema.Number)))
   if (tabId === undefined) throw new Error(`no tab for ${address.href}`)
   return { page, tabId }
+}
+
+// Chrome can expose the panel before the tab has resized. The content script
+// normalizes the mark against the viewport at click time, before tab capture.
+async function waitForDock(page: Page, panel: OpenedPanel["panel"]) {
+  const { width } = await rendered(panel, () => panel.size(), size => size.width > 0)
+  expect(width).toBeGreaterThan(0)
+  const inset = await rendered(page, () => page.evaluate(() => outerWidth - innerWidth), value => value >= width)
+  expect(inset).toBeGreaterThanOrEqual(width)
 }
 
 // Every face the panel uses is loaded before a pixel is read: font-display swap paints the fallback first.
@@ -511,21 +521,35 @@ const linesOf = (selectors: readonly string[]) => `((selectors) => selectors.map
 const readLines = (target: { evaluate(script: string): Promise<unknown> }, selectors: readonly string[]) =>
   target.evaluate(linesOf(selectors)).then(decodeLines)
 
+const controlDocument = '<!doctype html><link rel="stylesheet" href="https://fonts.test/wght.css"><body>'
 const serveFonts = (page: Page) => page.route("https://fonts.test/**", (route) =>
   route.fulfill({ path: join(geistPackage, new URL(route.request().url()).pathname) }))
 
 // Draws each text in its box on a blank white page, in the given family over the Geist 5.3.1 files of the prototype
 // release, and returns the lines Chrome laid out and the ink bands of the page clipped to the given size.
 async function drawControls(page: Page, size: { width: number; height: number }, texts: readonly ControlText[], family: string) {
-  await serveFonts(page)
-  await page.setContent('<!doctype html><link rel="stylesheet" href="https://fonts.test/wght.css"><body style="margin:0;background:#fff">')
   const fonts = texts.map(({ style }) => `${style.weight} ${style.size}/${style.lineHeight} ${family}`)
   await page.evaluate(`(async () => {
+    // Keep the routed stylesheet and its font faces across control draws.
+    document.body.replaceChildren()
+    document.body.style.cssText = "margin:0;background:#fff"
     const texts = ${JSON.stringify(texts)}
     const fonts = ${JSON.stringify(fonts)}
+    for (const [index, font] of fonts.entries()) await document.fonts.load(font, texts[index].text)
+    // Font availability and layout can precede the first painted glyph.
+    const painted = new Promise(resolve => {
+      const observer = new PerformanceObserver(entries => {
+        if (entries.getEntries().some(entry => entry.element === document.getElementById("control-0"))) {
+          observer.disconnect()
+          resolve()
+        }
+      })
+      observer.observe({ type: "element" })
+    })
     texts.forEach(({ roles, text, color, box }, index) => {
       const element = document.createElement(roles[0] === "title" ? "h1" : roles[0] === "url" ? "p" : "div")
       element.id = "control-" + index
+      if (index === 0) element.setAttribute("elementtiming", "title")
       element.textContent = text
       element.style.cssText = "position:absolute;margin:0;padding:0;left:" + box.left + "px;top:" + box.top + "px;width:" + box.width + "px;color:" + color
       element.style.font = fonts[index]
@@ -533,8 +557,7 @@ async function drawControls(page: Page, size: { width: number; height: number },
       if (box.scrolling) element.style.transform = "translateZ(0)"
       document.body.append(element)
     })
-    for (const [index, font] of fonts.entries()) await document.fonts.load(font, texts[index].text)
-    await document.fonts.ready
+    await Promise.all([document.fonts.ready, painted])
   })()`)
   const geist = await page.evaluate(() =>
     [...document.fonts].filter((face) => face.status === "loaded" && face.family.includes("Geist Variable")).length)
@@ -557,39 +580,46 @@ const family = `"${panelScene.family}", sans-serif`
 // are logged to show whether hinting explains the mockup. Every difference is a glyph field: the colour and the band
 // of each text are the mockup's.
 test("the typography controls against the mockup ink", async ({ page }) => {
-  const reference = await readReference()
-  const mockup = matchBands(measureBands(reference.raster, referenceFile.panelLeft, referenceFile.gutter)).matched
+  const viewport = { width: mockupPanelWidth, height: parity.sampleHeight }
+  const texts = declaredControls(glyphControls.map((_, index) => ({
+    left: textInset, top: 20 + index * 80, width: viewport.width - 2 * textInset,
+  })))
+  const roles = texts.flatMap(control => control.roles)
+  const render = async (target: Page) => {
+    await serveFonts(target)
+    await target.setContent(controlDocument)
+    const result = await drawControls(target, viewport, texts, family)
+    await expect(target.locator("h1 + p")).toHaveText(panelScene.pageUrl)
+    expect(result.geist, "loaded Geist faces").toBeGreaterThan(0)
+    expect(result.bands.length, "one band per line").toBe(roles.length)
+    return result.bands
+  }
   for (const [name, hash] of Object.entries(geistFaces)) {
     expect(sha256(await readFile(join(geistPackage, "files", `${name}.woff2`))), `${name} bytes`).toBe(hash)
   }
-  const viewport = { width: mockupPanelWidth, height: 700 }
-  const boxes = glyphControls.map((_, index) => ({ left: textInset, top: 20 + index * 80, width: mockupPanelWidth - 2 * textInset }))
-  const texts = declaredControls(boxes)
-  const roles = texts.flatMap(({ roles: names }) => names)
+  const reference = await readReference()
+  const mockup = matchBands(measureBands(reference.raster, referenceFile.panelLeft, referenceFile.gutter)).matched
   await page.setViewportSize(viewport)
-  const drawn = await drawControls(page, viewport, texts, family)
-  await expect(page.locator("h1 + p")).toHaveText(panelScene.pageUrl)
-  expect(drawn.geist, "loaded Geist faces").toBeGreaterThan(0)
-  expect(drawn.bands.length, "one band per line").toBe(roles.length)
+  const bands = await render(page)
   const differences = roles.map((role, index) => {
     const want = mockup[referenceBands.findIndex((band) => band.role === role)]
-    const got = drawn.bands[index]
+    const got = bands[index]
     if (!want || !got) throw new Error(`no band ${role}`)
     return { role, fields: (["height", "left", "width", "ink"] as const).filter((field) => got[field] !== want[field])
       .map((field) => `${field} ${String(got[field])}, mockup ${String(want[field])}`) }
   })
   console.log("CONTROLS AGAINST THE MOCKUP", JSON.stringify(differences))
-  for (const args of [["--font-render-hinting=none"], ["--font-render-hinting=slight"], ["--font-render-hinting=full"], ["--disable-lcd-text"]]) {
-    const browser = await chromium.launch({ args })
+  for (const { role, fields } of differences) {
+    expect.soft(fields.filter((field) => field.startsWith("ink ")), `${role} colour against the mockup`).toEqual([])
+  }
+  for (const flag of parity.chrome.hinting) {
+    const browser = await chromium.launch({ args: [flag] })
     try {
       const hinted = await browser.newPage({ viewport, deviceScaleFactor: panelScene.dpr })
-      console.log("CONTROLS", args.join(" "), JSON.stringify((await drawControls(hinted, viewport, texts, family)).bands))
+      console.log("CONTROLS", flag, JSON.stringify(await render(hinted)))
     } finally {
       await browser.close()
     }
-  }
-  for (const { role, fields } of differences) {
-    expect.soft(fields.filter((field) => field.startsWith("ink ")), `${role} colour against the mockup`).toEqual([])
   }
 })
 
@@ -597,13 +627,13 @@ test("the typography controls against the mockup ink", async ({ page }) => {
 // A blank image at the fixture aspect ratio retains Chrome's fractional layout at the preview height limit.
 async function drawPanelControls(page: Page, width: number) {
   const { size, weight, lineHeight } = declaredText.toggle
-  await page.setContent(`<!doctype html><link rel="stylesheet" href="https://fonts.test/wght.css">
+  await page.setContent(`${controlDocument}
     <button style='position:absolute;left:${String(textInset)}px;top:80px;display:flex;align-items:center;gap:6px;
       box-sizing:border-box;min-width:151px;height:32px;padding:0 10px 0 8px;border:1px solid transparent;
       background:color-mix(in oklab,${primary} 80%,transparent) padding-box;color:white;
       font:${weight} ${size}/${lineHeight} ${family}'><span style="width:16px"></span>${drawLabel}</button>
     <div style="visibility:hidden;display:flex;width:${String(width - 2 * (textInset + 12 + 1))}px">
-      <div style="max-width:100%"><img style="display:block;max-width:100%;max-height:158px"></div>
+      <div style="max-width:100%"><img style="display:block;max-width:100%;max-height:${String(parity.pictureHeight)}px"></div>
     </div>`)
   await page.locator("img").evaluate(async (img: HTMLImageElement) => {
     const canvas = document.createElement("canvas")
@@ -634,7 +664,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
   const reference = await readReference()
   await copyFile(join(root, referenceFile.path), join(evidence, "reference", resultName))
   const folder = await mkdtemp(join(tmpdir(), "parity-panel-"))
-  let loaded: (ChromeWithExtension & { capture(filename: string): Promise<void> }) | undefined
+  let loaded: (ChromeWithExtension & { capture(filename: string | URL): Promise<void> }) | undefined
   let opened: OpenedPanel | undefined
   try {
     loaded = await launchDockedWindow(folder, extension, panelScene.viewport.width, panelScene.viewport.height, panelScene.dpr)
@@ -643,15 +673,20 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     const panel = opened.panel
     await page.bringToFront()
-    await expect.poll(() => panel.evaluate("document.body.innerText")).toContain(panelScene.pageUrl)
+    expect(await rendered(panel, () => panel.evaluate("document.body.innerText"), contains(panelScene.pageUrl))).toContain(panelScene.pageUrl)
+    await waitForDock(page, panel)
     await panel.clickText(drawLabel)
     await markElement(page, panel, panelScene.markSelector, 1)
     await typeNote(panel, 0, panelScene.note)
-    await expect.poll(() => readState(panel).then(({ submit }) => submit.disabled)).toBe(false)
+    expect(await rendered(panel, () => readState(panel).then(({ submit }) => submit.disabled), sameValue(false))).toBe(false)
     // Enabling submit starts a fade that can still be in progress at the panel screenshot.
-    await expect.poll(() => panel.evaluate(`getComputedStyle(document.querySelector('[data-slot="assignment"] > button')).opacity`))
+    expect(await panel.evaluate(`(async () => {
+      const button = document.querySelector('[data-slot="assignment"] > button')
+      await Promise.all(button.getAnimations().map(animation => animation.finished))
+      return getComputedStyle(button).opacity
+    })()`))
       .toBe("1")
-    await expect.poll(() => loadedFamilies(panel), { message: "loaded font faces" }).toContain(panelScene.family)
+    expect(await rendered(panel, () => loadedFamilies(panel), contains(panelScene.family)), "loaded font faces").toContain(panelScene.family)
     await panel.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
 
     const state = await readState(panel)
@@ -669,7 +704,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
 
     const shot = pixels(await panel.screenshot())
     const measured = matchBands(measureBands(shot, 0, referenceFile.gutter))
-    await loaded.capture(`../issue-83/html-extension/result/${resultName}`)
+    await loaded.capture(pathToFileURL(join(evidence, "result", resultName)))
     const outer = await page.evaluate(() => ({ width: outerWidth, height: outerHeight, dpr: devicePixelRatio }))
     console.log("PANEL", JSON.stringify({ frame, counter, outer, preview }))
     console.log("TYPOGRAPHY", JSON.stringify({
@@ -703,12 +738,12 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     // The mockup preview is 160 CSS pixels with its two borders. The whole picture keeps its ratio, centred, and the
     // frame is the share of the drawn picture that the mark covers.
     const drawnWidth = preview.image.height * preview.natural.width / preview.natural.height
-    expect.soft(preview.box.height, "bordered preview height").toBeLessThanOrEqual(160)
-    expect.soft(preview.image.height, "picture height").toBeLessThanOrEqual(158)
+    expect.soft(preview.box.height, "bordered preview height").toBeLessThanOrEqual(parity.previewHeight)
+    expect.soft(preview.image.height, "picture height").toBeLessThanOrEqual(parity.pictureHeight)
     expect.soft(physical(preview.image.width), "picture ratio").toBe(physical(drawnWidth))
     expect.soft(physical(preview.image.left), "picture centred").toBe(physical((preview.box.width - preview.image.width) / 2))
     expect.soft(preview.box.height, "picture fills the preview height").toBe(preview.image.height + 2)
-    expect.soft(physical(preview.box.height), "mockup preview height").toBe(physical(160))
+    expect.soft(physical(preview.box.height), "mockup preview height").toBe(physical(parity.previewHeight))
     for (const side of ["left", "top", "width", "height"] as const) {
       const extent = side === "left" || side === "width" ? preview.image.width : preview.image.height
       expect.soft(physical(preview.overlay[side] * extent), `frame ${side} on the picture`)
@@ -737,7 +772,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     const { expected, fill, controlTops } = await drawPanelControls(blank, state.width)
     expect.soft(state.drawing).toEqual({ text: drawLabel, fill, hovered: true })
     expect.soft(state.header).toMatchObject({ color: "Kék", top: cardTop + 12, height: colorHeight, right: textInset + 12, centered: true })
-    expect.soft(state.header.gap).toBeGreaterThanOrEqual(8)
+    expect.soft(state.header.gap).toBeGreaterThanOrEqual(parity.headerGap)
     expect.soft(preview.box.top).toBe(cardTop + 12 + colorHeight + 12)
     const boxes = controlTops.map((top) => ({ left: textInset, top, width: viewport.width - 2 * textInset, scrolling: top > cardTop }))
     const control = await drawControls(blank, viewport, declaredControls(boxes), family)
@@ -831,14 +866,13 @@ async function submitToNoneSession(extensionFolder: string, deskUrl: string) {
     opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     const panel = opened.panel
     await page.bringToFront()
-    await expect.poll(() => panel.evaluate("document.body.innerText")).toContain(panelScene.pageUrl)
+    expect(await rendered(panel, () => panel.evaluate("document.body.innerText"), contains(panelScene.pageUrl))).toContain(panelScene.pageUrl)
 
     await panel.clickSelector("#session-select")
     const options = '[data-slot="select-content"][data-open] [role="option"]'
-    await expect.poll(() => panel.evaluate(`[...document.querySelectorAll('${options}')].map(item => item.textContent.trim())`))
-      .toEqual([panelScene.unset, noneSession])
+    expect(await rendered(panel, () => panel.evaluate(`[...document.querySelectorAll('${options}')].map(item => item.textContent.trim())`), sameValue([panelScene.unset, noneSession]))).toEqual([panelScene.unset, noneSession])
     await panel.clickSelector(`${options}:last-child`)
-    await expect.poll(() => panel.evaluate('document.querySelector("#session-select").getAttribute("aria-expanded")')).toBe("false")
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector("#session-select").getAttribute("aria-expanded")'), sameValue("false"))).toBe("false")
     const first = await shownSession(panel)
     if (first !== noneSession) return { shown: [first] }
     const shown: string[] = [first]
@@ -846,6 +880,7 @@ async function submitToNoneSession(extensionFolder: string, deskUrl: string) {
       await chooseTarget(panel, sessionLabel, option)
       shown.push(await shownSession(panel))
     }
+    await waitForDock(page, panel)
     await panel.clickText(drawLabel)
     await markElement(page, panel, panelScene.markSelector, 1)
     await typeNote(panel, 0, panelScene.note)
@@ -878,7 +913,7 @@ test("the none session flow rejects a panel whose choice values collide with the
     const [bundle, ...others] = (await readdir(chunks)).filter((name) => name.startsWith("sidepanel-") && name.endsWith(".js"))
     if (bundle === undefined || others.length > 0) throw new Error("expected one side panel bundle")
     const source = await readFile(join(chunks, bundle), "utf8")
-    const prefix = /(=`none`,\w+=)`id:`/g
+    const prefix = /(=`none`,[$\w]+=)`id:`/g
     expect(source.match(prefix), "one choice prefix in the side panel bundle").toHaveLength(1)
     await writeFile(join(chunks, bundle), source.replace(prefix, "$1``"))
     const { shown } = await submitToNoneSession(broken, deskUrl)

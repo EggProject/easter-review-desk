@@ -1,3 +1,5 @@
+import { rendered } from "../../src/browser/rendered.ts"
+import { Schema } from "effect"
 import { mkdir } from "node:fs/promises"
 import { Buffer } from "node:buffer"
 import { fileURLToPath } from "node:url"
@@ -21,8 +23,6 @@ declare const chrome: {
   }
 }
 
-export const evidence = new URL("../../../../docs/evidence/issue-64/", import.meta.url)
-
 export function workerUrl(extensionId: string): string {
   return `chrome-extension://${extensionId}/background.js`
 }
@@ -44,14 +44,29 @@ export async function tabIdFor(worker: Worker, url: string): Promise<number> {
 }
 
 export async function waitForLiveContent(worker: Worker): Promise<void> {
-  await expect
-    .poll(() =>
-      worker.evaluate(async () => {
-        const scripts = await chrome.scripting.getRegisteredContentScripts()
-        return scripts.some((script) => script.id === "review-desk-live-content")
-      }),
-    )
-    .toBe(true)
+  const registered = await worker.evaluate(async () => {
+    const { registration } = globalThis as typeof globalThis & { registration: ServiceWorkerRegistration }
+    if (!registration.installing && !registration.waiting && !registration.active) {
+      await new Promise<void>((resolve) => {
+        registration.addEventListener("updatefound", () => { resolve() }, { once: true })
+      })
+    }
+    const current = registration.installing ?? registration.waiting ?? registration.active
+    if (!current) throw new Error("Missing extension worker")
+    if (current.state !== "activated") await new Promise<void>((resolve, reject) => {
+      const changed = () => {
+        if (current.state === "activated") resolve()
+        else if (current.state === "redundant") reject(new Error("Extension worker replaced"))
+        else return
+        current.removeEventListener("statechange", changed)
+      }
+      current.addEventListener("statechange", changed)
+      changed()
+    })
+    const scripts = await chrome.scripting.getRegisteredContentScripts()
+    return scripts.some((script) => script.id === "review-desk-live-content")
+  })
+  expect(registered).toBe(true)
 }
 
 export async function countCaptures(context: BrowserContext, extensionId: string): Promise<() => Promise<number>> {
@@ -74,21 +89,23 @@ export async function countCaptures(context: BrowserContext, extensionId: string
   }
 }
 
-export interface MarksPanel {
-  id: string
-  kind: string
-  note: string
-  image: boolean
-  naturalWidth: number
-  naturalHeight: number
-  left: string
-  top: string
-  width: string
-  height: string
-}
+const panelMarks = Schema.Array(Schema.Struct({
+  id: Schema.String,
+  kind: Schema.String,
+  note: Schema.String,
+  image: Schema.Boolean,
+  naturalWidth: Schema.Number,
+  naturalHeight: Schema.Number,
+  left: Schema.String,
+  top: Schema.String,
+  width: Schema.String,
+  height: Schema.String,
+  src: Schema.String,
+}))
+const decodeMarks = Schema.decodeUnknownSync(panelMarks)
 
-export async function readMarks(panel: Panel): Promise<MarksPanel[]> {
-  return panel.evaluate<MarksPanel[]>(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
+export async function readMarks(panel: Pick<Panel, "evaluate">): Promise<typeof panelMarks.Type> {
+  return decodeMarks(await panel.evaluate(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
     const picture = card.querySelector("img")
     const overlay = card.querySelector('[data-slot="mark-preview"] [aria-hidden="true"]')
     const note = card.querySelector("textarea")
@@ -103,49 +120,44 @@ export async function readMarks(panel: Panel): Promise<MarksPanel[]> {
       top: overlay?.style.top ?? "",
       width: overlay?.style.width ?? "",
       height: overlay?.style.height ?? "",
+      src: picture?.src ?? "",
     }
+  })`))
+}
+
+export async function waitForMark(panel: { evaluate(expression: string): Promise<unknown> }, expected: number) {
+  return panel.evaluate(`new Promise((resolve) => {
+    const observer = new MutationObserver(check)
+    function check() {
+      const count = document.querySelectorAll('[data-slot="mark"]').length
+      if (count < ${String(expected)}) return
+      observer.disconnect()
+      resolve(count === ${String(expected)})
+    }
+    observer.observe(document.body, { childList: true, subtree: true })
+    check()
   })`)
 }
 
-export async function prepareMarkingWindow(page: Page, panel: Panel, tabId: number): Promise<void> {
-  const view = () => page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
-  const captured = (): Promise<{ width: number; height: number } | null> =>
-    panel.evaluate<{ width: number; height: number } | null>(`(async () => {
-      let reply
-      try {
-        reply = await chrome.runtime.sendMessage({ live: "capture", id: crypto.randomUUID(), tabId: ${String(tabId)} })
-      } catch {
-        return null
-      }
-      if (!reply || reply.live !== "captured") return null
-      const image = new Image()
-      image.src = reply.dataUrl
-      try {
-        await image.decode()
-      } catch {
-        return null
-      }
-      return { width: image.naturalWidth, height: image.naturalHeight }
-    })()`)
+// Chrome can load the panel document before it allocates the docked viewport.
+export async function dockedWidth(panel: Pick<Panel, "evaluate" | "size">) {
+  const size = await rendered(panel, () => panel.size(), value => value.width > 0)
+  return size.width
+}
 
-  const docked: { width: number; height: number }[] = []
-  await expect
-    .poll(
-      async () => {
-        const size = await captured()
-        if (size === null) return false
-        const current = await view()
-        if (size.width === current.width && size.height === current.height) return false
-        docked.push(size)
-        return true
-      },
-      { intervals: [300], timeout: 20000 },
-    )
-    .toBe(true)
-  const size = docked[0]
-  if (!size) throw new Error("the docked tab size is missing")
+export async function waitForDock(page: Page, fullWidth: number, panelWidth: number) {
+  const size = await page.evaluate((width) => new Promise<{ width: number; height: number }>((resolve) => {
+    function check() {
+      if (innerWidth > width) return
+      window.removeEventListener("resize", check)
+      resolve({ width: innerWidth, height: innerHeight })
+    }
+    window.addEventListener("resize", check)
+    check()
+  }), fullWidth - panelWidth)
+  expect(size.width < fullWidth).toBe(true)
   await page.setViewportSize(size)
-  await expect.poll(view).toEqual(size)
+  expect(await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))).toEqual(size)
 }
 
 export async function startFixturePage(
@@ -220,6 +232,8 @@ export interface PanelCrop {
 }
 
 export async function composeEvidence(
+  evidence: URL,
+  viewport: { width: number; height: number },
   context: BrowserContext,
   shots: EvidenceShots,
   panelWidth: number,
@@ -228,14 +242,14 @@ export async function composeEvidence(
 ): Promise<Buffer> {
   const composer = await context.newPage()
   try {
-    await composer.setViewportSize({ width: 1400, height: 900 })
+    await composer.setViewportSize(viewport)
     await composer.setContent(
-      "<style>html,body{margin:0;background:#dfe4ea;overflow:hidden}body{display:flex;align-items:flex-start;width:1400px;height:900px}" +
+      "<style>html,body{margin:0;background:#dfe4ea;overflow:hidden}body{display:flex;align-items:flex-start;width:100vw;height:100vh}" +
         "img{display:block;height:auto}#panel-crop{position:relative;overflow:hidden}</style>" +
         '<img id="page"><div id="panel-crop"><img id="panel"></div>',
     )
     await composer.evaluate(
-      ({ pageSource, panelSource, width, panel, crop }) => {
+      ({ pageSource, panelSource, width, height, panel, crop }) => {
         const pageImage = document.querySelector<HTMLImageElement>("#page")
         const panelImage = document.querySelector<HTMLImageElement>("#panel")
         const panelBox = document.querySelector<HTMLDivElement>("#panel-crop")
@@ -244,27 +258,28 @@ export async function composeEvidence(
         panelImage.src = panelSource
         pageImage.style.width = `${String(width - panel)}px`
         panelBox.style.width = `${String(panel)}px`
-        panelBox.style.height = `${String(crop ? crop.height : 900)}px`
+        panelBox.style.height = `${String(crop ? crop.height : height)}px`
         panelImage.style.width = `${String(panel)}px`
         if (crop) {
           panelImage.style.position = "absolute"
           panelImage.style.left = "0"
           panelImage.style.top = `${String(-crop.y)}px`
         } else {
-          panelImage.style.height = "900px"
+          panelImage.style.height = `${String(height)}px`
         }
       },
       {
         pageSource: dataUrl(shots.page),
         panelSource: dataUrl(shots.panel),
         panel: panelWidth,
-        width: 1400,
+        ...viewport,
         crop: panelCrop ?? null,
       },
     )
-    await composer.waitForFunction(() =>
-      [...document.images].every((image) => image.complete && image.naturalWidth > 0),
-    )
+    await composer.evaluate(async () => {
+      await Promise.all([...document.images].map(image => image.decode()))
+      if (![...document.images].every(image => image.complete && image.naturalWidth > 0)) throw new Error("Incomplete image")
+    })
     await mkdir(fileURLToPath(evidence), { recursive: true })
     return await composer.screenshot({ path: fileURLToPath(new URL(filename, evidence)) })
   } finally {

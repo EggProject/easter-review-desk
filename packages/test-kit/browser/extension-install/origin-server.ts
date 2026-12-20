@@ -1,3 +1,4 @@
+import { config as shared } from "../../src/config.ts"
 import { decodeReport } from "./report.ts"
 import type { Report } from "./report.ts"
 
@@ -9,12 +10,11 @@ const titles = {
   unrelated: "Unrelated page",
 } as const satisfies Record<Role, string>
 
-const page = Bun.file(new URL("probe.html", import.meta.url))
-const script = Bun.file(new URL("probe.js", import.meta.url))
-
 export function startOrigin(role: Role, onReport: (role: Role, report: Report) => void) {
+  const page = Bun.file(new URL("probe.html", import.meta.url))
+  const script = Bun.file(new URL("probe.js", import.meta.url))
   return Bun.serve({
-    hostname: "127.0.0.1",
+    hostname: shared.fixtures.host,
     port: 0,
     routes: {
       "/": {

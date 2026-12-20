@@ -57,7 +57,7 @@ Run the package commands below from `apps/server`.
 - The whole test suite: `bun run test`.
 - Single test scripts:
   - `bun run test:storage`
-  - `bun run test:zip`
+  - `bun run test:zip` checks all 4096 names, sizes and hashes on an isolated memfs volume. A separate native filesystem case checks two full write batches and the following member. Both read a real ZIP and require exclusive creation.
   - `bun run test:images`
   - `bun run test:intake`
   - `bun run test:lifecycle`
@@ -110,3 +110,41 @@ and frame binding. Both listeners share one process and data folder. See the
 
 A `chrome-extension://` origin with a 32-letter (a–p) ID is allowed on `POST /api/submissions/`
 only. No flag names the extension.
+
+## Server settings
+
+Edit [config.json](config.json) and restart the process. The server decodes the JSON
+with Effect Schema in [src/config.ts](src/config.ts). Every field is required.
+Use null for an unset optional listener value. Unknown keys fail startup. Explicit
+CLI flags override their matching listener values once. The data directory is
+always required on the command line. From this package, run
+`bun src/main.ts --data-dir ./data --port 0` for an available port.
+
+| Field | Default and constraints |
+| --- | --- |
+| `listener.host`, `listener.port` | `127.0.0.1`, 3000. Use a DNS hostname or IP address without a scope ID. Ports are integers from 0 to 65535. |
+| `listener.deskOrigin`, `listener.htmlOrigin`, `listener.htmlPort` | All null. The address and port rules above apply both to the file and to the final CLI values. |
+| `protocols` | Both `http:` and `https:`. A nonempty subset restricts published origins. Use canonical origins and omit default ports. |
+| `aliases`, `wildcardDestination` | The three local aliases above and `127.0.0.1`. The destination must be one of the selected aliases. Lists reject duplicates. |
+| `wildcards` | Both `0.0.0.0` and `[::]` in URL notation. Neither can be a published origin or a trusted destination. |
+| `version` | CLI semantic version `0.0.0`. |
+| `idleSeconds` | Bun connection idle timeout in whole seconds from 0 to 255. Zero disables it. |
+| `storage.database`, `storage.media` | Database filename (`store.sqlite`) and media directory (`media`) under the data directory. Use a single alphanumeric, underscore or hyphen name with a `.sqlite` suffix for the database. Directory names start with a letter or digit. Changing names selects different paths and does not migrate existing data. |
+| `storage.intakePrefix`, `storage.archivePrefix`, `storage.submissionPrefix` | Staging directories use `.intake-`, `.archive-` and `.submission-`. Prefixes start with a dot, contain letters, digits, underscores or hyphens and end with a hyphen. |
+| `storage.payload`, `storage.singleFile`, `storage.pictures` | Staged names default to `payload`, `file` and `pictures`. They follow the media directory naming rule. Intake and submission directories are hidden siblings of their destinations under the media directory. Each prefix and its payload or pictures label together may occupy up to 248 characters, leaving space for a hyphen and six random characters. |
+| `storage.pictureExtension`, `storage.noFollow` | Stored submission keys require `.png` and media reads require `true` for symlink protection. |
+| `archiveWriteConcurrency` | Positive integer limiting simultaneous exclusive writes of buffered ZIP members. Defaults to 4, capped by the available parallelism. |
+| `archiveBatchChunks` | Streamed ZIP writes group 1 through 64 chunks. The default 64 preserves the original upper bound on buffered chunks. |
+| `maxRequestBytes` | Positive safe integer, initially 9007199254740991 bytes. This transport limit must accommodate multipart overhead and ZIP files. The contract still requires ZIP above 5,000,000 bytes. |
+| `extension.origin`, `extension.method`, `extension.submissionSuffix` | `chrome-extension://` allows valid Chrome IDs. Append one valid ID to restrict access to that extension. Only POST and the slash suffix on the contract submission route are accepted. |
+| `frame.keyBytes`, `frame.tokenBytes` | Random HMAC key of 32 bytes (32 to 64) and independent random identifier of 16 bytes. The identifier must pass the contract FrameToken schema before listeners start. |
+| `frame.cacheControl`, `frame.sandbox`, `frame.contentTypeOptions` | `no-store`, `sandbox allow-scripts`, `nosniff`. Cache control can add `, private`. The sandbox can add `; object-src 'none'`. Binding replies use the same cache rule. |
+| `static.web`, `static.document`, `static.index` | Relative to src/runtime/static.ts, use `../../../web/dist/` and `../../../../packages/contract/openapi.json`. Both output names allow lowercase alphanumeric suffixes separated by hyphens. The index is `index.html`, a single HTML filename under the web output. Build the matching artifacts first. |
+| `static.rootPath`, `static.indexPath`, `static.documentPath` | `/`, `/index.html`, `/openapi.json`. Use distinct single-segment paths excluding the frame binding route. Only rootPath can be the root. |
+| `tests.pairConcurrency`, `tests.fanoutConcurrency` | Paired operations run with at least two slots. Fan-out tests start all competing operations with `unbounded`. |
+| `tests.bunBodyLimit`, `tests.intakeBodyLimit` | The Bun baseline is 134217728 bytes. The intake fixture accepts 268435456 bytes by default. |
+| `tests.recordingBytes`, `tests.blockBytes` | The 135266304-byte recording uses complete 1048576-byte blocks. Keep the recording above the baseline and below its multipart size. |
+| `tests.recordingCrc32`, `tests.recordingSha256`, `tests.multipartBytes` | Expected CRC-32, SHA-256 and exact multipart length for the fixture filled with byte 37. Update these together if the recording size changes. The multipart length must fit below the intake limit. |
+| `tests.archiveReadBytes` | Verification read size in bytes from 1 through 2147483647, initially 4194304. |
+| `tests.disableLogger` | Disable HTTP request logging by default. Set false for fixture request logs on stderr. |
+| `tests.shutdownMs`, `tests.disableListenLog` | Fixture shutdown grace in integer milliseconds from 0 (immediate) to 2147483647. Listen logging is disabled by default (true). Set false for addresses on stderr. Read the one JSON readiness line from stdout. |

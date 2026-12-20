@@ -1,1 +1,8 @@
-{}
+{
+  "probeBase": "/probe/",
+  "remoteHost": "review-desk.remote",
+  "evidenceDirectory": "issue-43/",
+  "unchangedView": "unchanged-view.png",
+  "counterOnly": "counter-only.png",
+  "notificationOpen": "notification-open.png"
+}

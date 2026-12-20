@@ -6,13 +6,48 @@ import settings from "../config/shared.json" with { type: "json" }
 const positiveInt = Schema.Number.check(Schema.isInt32(), Schema.isGreaterThan(0))
 const directory = Schema.String.check(Schema.isPattern(/^[\w-](?:[\w.-]*[\w-])?$/))
 const configSchema = Schema.Struct({
+  vitestWorkers: positiveInt.check(Schema.isGreaterThan(1)),
+  profileRetries: Schema.Number.check(Schema.isInt32(), Schema.isGreaterThanOrEqualTo(0)),
+  display: Schema.Struct({
+    executable: Schema.String.check(Schema.isPattern(/^(?:\/(?:[\w-]+\/)+)?Xvfb$/)),
+    geometry: Schema.String.check(Schema.isPattern(/^[1-9]\d*x[1-9]\d*x[1-9]\d*$/)),
+  }),
+  rendering: Schema.Struct({
+    browserName: Schema.Literal("chromium"),
+    headless: Schema.Literal(false),
+    locale: Schema.String.check(Schema.makeFilter((value) => {
+      try { return Intl.DateTimeFormat.supportedLocalesOf([value]).length === 1 }
+      catch { return false }
+    })),
+    timezoneId: Schema.String.check(Schema.makeFilter((timeZone) => {
+      try { new Intl.DateTimeFormat(undefined, { timeZone }).resolvedOptions(); return true }
+      catch { return false }
+    })),
+    animations: Schema.Literal("disabled"),
+    scale: Schema.Literal("device"),
+    cssScale: Schema.Literal("css"),
+    threshold: Schema.Literal(0),
+    maxDiffPixels: Schema.Literal(0),
+    colorScheme: Schema.Literals(["light", "dark"]),
+  }),
+  extensionBuild: Schema.String.check(Schema.isPattern(/^\.?[\w-][\w.-]*(?:\/[\w-][\w.-]*)*$/)),
+  scenarios: Schema.Struct({
+    coordinateDigits: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+    seekDigits: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+    interactionSteps: positiveInt,
+    desktopWidth: positiveInt,
+    desktopHeight: positiveInt,
+    tallHeight: positiveInt,
+    dragSteps: positiveInt,
+  }),
+  caret: Schema.Literals(["hide", "initial"]),
   playwright: Schema.Struct({
     testDir: Schema.String.check(Schema.isPattern(/^\.\/[\w-](?:[\w.-]*[\w-])?(?:\/[\w-](?:[\w.-]*[\w-])?)*$/)),
     outputDirectoryName: directory,
     snapshotPathTemplate: Schema.String.check(Schema.isPattern(/^(?:[\w-](?:[\w.-]*[\w-])?\/)+\{testFileDir\}\/\{arg\}\{ext\}$/)),
     // The controller verifies one attempt per test.
     retries: Schema.Literal(0),
-    workers: positiveInt,
+    workers: Schema.optionalKey(positiveInt),
     reporter: Schema.Literals(["list", "line", "dot"]),
   }),
   browser: Schema.Struct({
@@ -23,13 +58,11 @@ const configSchema = Schema.Struct({
     scheme: Schema.Literal("http"),
     host: Schema.String.check(Schema.makeFilter((host) =>
       isIPv4(host) && host.startsWith("127.") || "Expected an IPv4 loopback address")),
+    assetPort: Schema.Literal(0),
     port: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 65535 })),
-    keepAliveIntervalMs: positiveInt,
   }),
   stdio: Schema.Struct({
-    childTimeoutMs: positiveInt,
     killSignal: Schema.Literals(["SIGKILL", "SIGTERM"]),
-    probeTimeoutMs: positiveInt,
     runner: Schema.String.check(Schema.makeFilter((runner) =>
       runner === "bun" || (runner.endsWith("/bun") && posix.isAbsolute(runner)
         && posix.normalize(runner) === runner && !runner.includes("\0"))
@@ -57,3 +90,9 @@ Object.freeze(decoded.stdio.bundle)
 for (const section of Object.values(decoded)) Object.freeze(section)
 export const config = Object.freeze(decoded)
 export const fixtureAddress = `${config.fixtures.scheme}://${config.fixtures.host}`
+
+export const deskConditions = Object.freeze({
+  width: config.scenarios.desktopWidth,
+  height: config.scenarios.desktopHeight,
+  colorScheme: config.rendering.colorScheme,
+})

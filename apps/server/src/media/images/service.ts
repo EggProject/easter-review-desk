@@ -1,6 +1,5 @@
 import { Context, Effect, FileSystem, Layer, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import sharp from "sharp"
 import { MediaFinalizer, saveMedia } from "../../storage/media.ts"
 import type { PixelArea, PictureSize } from "./area.ts"
 import { CropAreaError, validateArea } from "./area.ts"
@@ -25,7 +24,10 @@ const decodeError = (cause: unknown) => new ImageDecodeError({ message: describe
 
 const measure = Effect.fn("images.measure")(function* (bytes: Uint8Array) {
   const { info } = yield* Effect.tryPromise({
-    try: () => sharp(bytes).autoOrient().raw().toBuffer({ resolveWithObject: true }),
+    try: async () => {
+      const { default: sharp } = await import("sharp")
+      return sharp(bytes).autoOrient().raw().toBuffer({ resolveWithObject: true })
+    },
     catch: decodeError,
   })
   return { width: info.width, height: info.height }
@@ -33,7 +35,10 @@ const measure = Effect.fn("images.measure")(function* (bytes: Uint8Array) {
 
 const encodeCrop = (bytes: Uint8Array, area: PixelArea) =>
   Effect.tryPromise({
-    try: () => sharp(bytes).autoOrient().extract(area).png().toBuffer(),
+    try: async () => {
+      const { default: sharp } = await import("sharp")
+      return sharp(bytes).autoOrient().extract(area).png().toBuffer()
+    },
     catch: decodeError,
   })
 

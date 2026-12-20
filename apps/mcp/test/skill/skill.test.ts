@@ -1,3 +1,5 @@
+import { config } from "../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { Buffer } from "node:buffer"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
@@ -7,8 +9,8 @@ import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-proc
 import { Schema } from "effect"
 import { startHttpFixture } from "../stdio/http-fixture.ts"
 
-const uri = "skill://review-desk/SKILL.md"
-const envelope = { _meta: { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} } }
+const uri = config.skillUri
+const envelope = { _meta: { [PROTOCOL_VERSION_META_KEY]: config.protocolVersion, [CLIENT_CAPABILITIES_META_KEY]: {} } }
 const readParams = { ...envelope, uri }
 const decodeRead = Schema.decodeUnknownSync(Schema.Struct({
   result: Schema.Struct({
@@ -31,12 +33,12 @@ async function withSkill(test: Parameters<typeof runWireProcess>[1]) {
   const address = server.url.href
   try {
     await runWireProcess({
-      command: "bun",
-      args: ["run", "../../../../packages/test-kit/src/stdio/feature-entry.ts", "--server", address],
+      command: kit.stdio.runner,
+      args: ["run", "../../dist/integration/worker/packages/test-kit/src/stdio/feature-entry.js", "--server", address],
       cwd: fileURLToPath(new URL(".", import.meta.url)),
       env: {
         PATH: process.env.PATH,
-        STDIO_FEATURE_MODULE: new URL("../../src/skill/register.ts", import.meta.url).href,
+        STDIO_FEATURE_MODULE: new URL("../../dist/integration/worker/apps/mcp/src/skill/register.js", import.meta.url).href,
         STDIO_PROJECT_ADDRESS: address,
         STDIO_FIXTURE_ADDRESS: address,
       },
@@ -80,7 +82,7 @@ it("keeps all of step 8 on picture freshness and disclosure in the question", as
 })
 
 it("names an unknown resource address and tells the reader to stop and report why", async () => {
-  const unknownUri = "skill://review-desk/missing.md"
+  const unknownUri = `${uri}.missing`
   await withSkill(async (request) => {
     expect(await request("resources/read", { ...envelope, uri: unknownUri })).toMatchObject({
       error: { message: `Resource not found: ${unknownUri}`, data: { uri: unknownUri } },

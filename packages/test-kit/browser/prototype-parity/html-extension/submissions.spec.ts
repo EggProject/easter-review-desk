@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { parity, scale } from "../config.ts"
 import { expect, type JSHandle, type Locator, type Page } from "@playwright/test"
 import { seedDesk, submissionPictures } from "../../../fixtures/prototype-parity/html-extension/uploads.ts"
 import { samples } from "../../../fixtures/prototype-parity/shell-navigation/uploads.ts"
@@ -17,7 +19,7 @@ import { checkFooter, productDialog, productScreen, productText, reflow, substit
 const test = deskTest()
 test.use({ viewport: submissionsScene.viewport, colorScheme: scene.colorScheme })
 
-const settings = { viewport: submissionsScene.viewport, deviceScaleFactor: 2, colorScheme: scene.colorScheme }
+const settings = { viewport: submissionsScene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme }
 const emptyDialog: DialogRead = { title: assignDialog.title, description: assignDialog.description, ...assignDialog.empty }
 const filledDialog: DialogRead = { title: assignDialog.title, description: assignDialog.description, ...assignDialog.populated }
 
@@ -28,7 +30,7 @@ async function read(page: Page) {
   return { screen: await readScreen(page), dialog: await readDialog(page) }
 }
 
-const footerMask = (({ x, y, width, height }) => ({ x: x / 2, y: y / 2, width: width / 2, height: height / 2 }))(submissionsScene.footerButton)
+const footerMask = (({ x, y, width, height }) => ({ x: x / scale, y: y / scale, width: width / scale, height: height / scale }))(submissionsScene.footerButton)
 const resize = (target: Locator, width: string) => target.evaluate((element, width) => {
   if (element instanceof HTMLElement) element.style.width = width
 }, width)
@@ -164,7 +166,7 @@ async function settlePrototypeShell(page: Page) {
   })
   expect(focused).toBe(true)
   expect(after).toEqual(before)
-  await expect.poll(() => viewport.evaluate((element) => {
+  expect(await rendered(page, () => viewport.evaluate((element) => {
     const track = element.parentElement?.querySelector(':scope > [data-slot="scroll-area-scrollbar"][data-orientation="vertical"]')
     const thumb = track?.querySelector('[data-slot="scroll-area-thumb"]')
     if (!(track instanceof HTMLElement && thumb instanceof HTMLElement)) return "missing vertical scrollbar"
@@ -186,7 +188,7 @@ async function settlePrototypeShell(page: Page) {
       topError: box.top - (rail.top + paddingTop + marginTop),
       heightError: thumb.offsetHeight - Math.round(height),
     }
-  })).toEqual({ overflow: true, contained: true, topError: 0, heightError: 0 })
+  }), sameValue({ overflow: true, contained: true, topError: 0, heightError: 0 }))).toEqual({ overflow: true, contained: true, topError: 0, heightError: 0 })
 }
 
 for (const { filename, dialog: withDialog, rectangles, mask } of submissionScenes) {
@@ -240,19 +242,19 @@ for (const { filename, dialog: withDialog, rectangles, mask } of submissionScene
     if (withDialog) expect(dialogProblems(expected.dialog, emptyDialog)).toEqual([])
     else expect(expected.dialog).toBeNull()
     const expectedLabels = await labels(sessionBadges(probe, ids))
-    const checking = pixels(await probe.screenshot({ animations: "disabled", scale: "device" }))
+    const checking = pixels(await probe.screenshot(parity.screenshot))
     for (const [fault, inject] of Object.entries({ ...faults, ...(withDialog ? dialogFaults : {}) })) {
       const restore = await inject(probe)
-      const changed = pixels(await probe.screenshot({ animations: "disabled", scale: "device" }))
+      const changed = pixels(await probe.screenshot(parity.screenshot))
       expect(differences(checking, changed, masks), fault).toBeGreaterThan(0)
       await restore.evaluate((reset) => { reset() })
     }
-    expect(differences(checking, pixels(await probe.screenshot({ animations: "disabled", scale: "device" })), masks)).toBe(0)
+    expect(differences(checking, pixels(await probe.screenshot(parity.screenshot)), masks)).toBe(0)
     // Independently account for the blur beyond the ordinary button box.
     let notification: Raster | undefined
     if (withDialog) {
       const restore = await retext(demo, "Értesítések engedélyezése")
-      notification = pixels(await probe.screenshot({ animations: "disabled", scale: "device" }))
+      notification = pixels(await probe.screenshot(parity.screenshot))
       expect(differences(checking, notification, [submissionsScene.footerButton])).toBe(51)
       expect(differences(checking, notification, masks)).toBe(0)
       await restore.evaluate((reset) => { reset() })

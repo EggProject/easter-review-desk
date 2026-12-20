@@ -1,27 +1,24 @@
-import { execFileSync } from "node:child_process"
-import { rmSync } from "node:fs"
-import { mkdtemp, readdir } from "node:fs/promises"
+import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { staticRoutes } from "../../../../scripts/browser/assets.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { mediaPrefix, mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { suite } from "./config.ts"
+import { config } from "../../src/config.ts"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService } from "../../src/browser/service.ts"
-import { writeFixtureProject } from "./fixture-source.ts"
 
-const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
+const savePath = new RegExp("^" + reviewsRoutes.saveMark.replace(":reviewId", "[^/]+") + "$", "u")
+const shutdown = Promise.withResolvers<undefined>()
+process.once("SIGTERM", () => { shutdown.resolve(undefined) })
+process.once("SIGINT", () => { shutdown.resolve(undefined) })
 const tmpRoot = await mkdtemp(join(tmpdir(), "video-marks-fixture-"))
 let marks: Awaited<ReturnType<typeof startService>> | undefined
-let startingMarks: ReturnType<typeof startService> | undefined
-// The cleanup is registered the moment the folder exists, so a later failed setup still removes it.
-let stopped = false
-function stopSync() {
-  if (stopped) return
-  stopped = true
-  void marks?.stop()
-  rmSync(tmpRoot, { recursive: true, force: true })
-}
-process.on("exit", stopSync)
+
 
 function isServeLine(value: unknown): value is { url: string } {
   if (typeof value !== "object" || value === null) return false
@@ -30,29 +27,11 @@ function isServeLine(value: unknown): value is { url: string } {
   )
 }
 
-let outDir = ""
 let marksUrl = ""
 
 const recordingPath = fileURLToPath(
   new URL("../../fixtures/prototype/media/recording.mp4", import.meta.url)
 )
-
-async function stop() {
-  // The process group can interrupt the service before it has announced its URL.
-  const service = marks ?? await startingMarks?.catch(() => undefined)
-  await service?.stop()
-  stopSync()
-}
-process.on("SIGTERM", () => {
-  void stop().then(() => {
-    process.exit(0)
-  })
-})
-process.on("SIGINT", () => {
-  void stop().then(() => {
-    process.exit(0)
-  })
-})
 
 interface MediaHold {
   readonly prefix: number
@@ -116,7 +95,7 @@ function shiftChunkOffsets(bytes: Uint8Array, limit: number, delta: number): voi
  */
 async function holdRecordingResponse(hold: MediaHold): Promise<Response> {
   const original = new Uint8Array(await Bun.file(recordingPath).arrayBuffer())
-  const padding = 61000
+  const padding = suite.paddingBytes
   const mdat = mdatOffset(original)
   const bytes = new Uint8Array(original.length + padding)
   bytes.set(original.subarray(0, mdat), 0)
@@ -183,19 +162,6 @@ function serveRecording(request: Request): Response {
   })
 }
 
-async function fileRoutes(folder: string, prefix: string) {
-  const files = await readdir(folder, { withFileTypes: true })
-  return Object.fromEntries(
-    files
-      .filter((entry) => entry.isFile())
-      .map(({ name }) => {
-        const path = encodeURIComponent(name)
-        const file = Bun.file(join(folder, name))
-        return [`${prefix}/${path}`, { GET: () => new Response(file) }]
-      })
-  )
-}
-
 type RefusalReason = Refused["reason"]
 const isRefusalReason = Schema.is(Refused.fields.reason)
 
@@ -242,44 +208,28 @@ async function saveMark(request: Request): Promise<Response> {
 }
 
 try {
-  outDir = await writeFixtureProject(tmpRoot, webFolder)
-  startingMarks = startService("apps/server/test/reviews/marks/serve.ts")
-  marks = await startingMarks
+  marks = await startService("apps/server/test/reviews/marks/serve.ts")
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
-  execFileSync(
-    process.execPath,
-    [
-      join(webFolder, "node_modules/vite/bin/vite.js"),
-      "build",
-      "--config",
-      join(tmpRoot, "vite.config.mts"),
-      "--outDir",
-      outDir,
-      "--emptyOutDir",
-    ],
-    { cwd: webFolder, stdio: ["ignore", 2, 2] }
-  )
   const snapshot = await Bun.file(
     new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
   ).text()
   const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
   const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
-  const index = Bun.file(join(outDir, "index.html"))
   const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
+    hostname: config.fixtures.host,
+    port: config.fixtures.port,
     routes: {
-      "/": { GET: () => new Response(index) },
+      ...staticRoutes("video-marks"),
       "/favicon.ico": { GET: () => new Response(null, { status: 204 }) },
-      "/api/events": {
+      [eventsRoutes.stream]: {
         GET: () =>
           new Response(event, {
             headers: { "content-type": "text/event-stream" },
           }),
       },
-      "/api/media/recording.mp4": {
-        GET: (request) => serveRecording(request),
+      [mediaRoutes.read.replace(":key", "recording.mp4")]: {
+        GET: serveRecording,
       },
       "/fixture/refuse-next-mark": {
         POST: async (request) => {
@@ -305,19 +255,18 @@ try {
           return new Response(null, { status: 204 })
         },
       },
-      ...(await fileRoutes(join(outDir, "assets"), "/assets")),
     },
     fetch: (request) => {
       const url = new URL(request.url)
       if (
         request.method === "POST" &&
-        /^\/api\/reviews\/[^/]+\/markers$/.test(url.pathname)
+        savePath.test(url.pathname)
       ) {
         return saveMark(request)
       }
       if (
         request.method === "GET" &&
-        url.pathname.startsWith("/api/media/") &&
+        url.pathname.startsWith(mediaPrefix) &&
         mediaHold !== undefined
       ) {
         return holdRecordingResponse(mediaHold)
@@ -328,9 +277,17 @@ try {
       return new Response(null, { status: 404 })
     },
   })
-  console.log(JSON.stringify({ url: server.url.origin }))
-} catch (error) {
-  await marks?.stop()
-  stopSync()
-  throw error
+  try {
+    console.log(JSON.stringify({ url: server.url.origin }))
+    await shutdown.promise
+  } finally {
+    releaseMedia()
+    await server.stop()
+  }
+} finally {
+  try {
+    await marks?.stop()
+  } finally {
+    await rm(tmpRoot, { recursive: true, force: true })
+  }
 }

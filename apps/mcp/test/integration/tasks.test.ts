@@ -98,7 +98,7 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
 it.live("r-live shares one durable working task between simultaneous callers", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { address, settle } = yield* start(folder)
+    const { address, settle } = yield* start(folder, 0, entries.server)
     yield* Effect.promise(() => mcpCall(address, folder, async (rpc) => {
       const id = await send(rpc, settle)
       await withMcp(address, folder, "other", async (other) => {
@@ -106,6 +106,6 @@ it.live("r-live shares one durable working task between simultaneous callers", (
         const [first, second] = await Promise.all([follow(rpc, id, afterSend(0)), follow(other, id, afterSend(0))])
         expect(second).toStrictEqual(first)
         expect(rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: first.taskId }])
-      })
-    }))
+      }, entries.mcp)
+    }, entries.mcp))
   })))

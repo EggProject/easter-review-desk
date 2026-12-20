@@ -4,12 +4,11 @@ import { Effect } from "effect"
 import { cancelled, completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
 import { answer, correction, note, question, reply, stimuli, waiting } from "./stimuli.ts"
-import { bundledWire, call, cancel, expectCancel, expectResult, poll } from "./wire.ts"
+import { call, cancel, expectCancel, expectResult, poll, wire } from "./wire.ts"
 
 it.effect.each(["r-comment", "r-stop", "r-round"] as const)("%s preserves both task IDs and closure results across Bun and stdio restarts", (id) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const wire = yield* bundledWire
     const { oldId, oldGolden, nextTask } = yield* Effect.scoped(Effect.gen(function* () {
       const address = yield* startServer(folder, id)
       const fixture = stimuli(address, id)

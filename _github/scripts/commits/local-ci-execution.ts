@@ -325,7 +325,7 @@ export function treeManifest(root: string, paths: readonly string[], contents: b
       lines.push(`${relative}\tdir\t${mode}`)
       for (const name of readdirSync(absolute).sort()) visit(join(relative, name))
     } else if (stat.isFile()) {
-      lines.push(`${relative}\tfile\t${mode}\t${contents ? digest(readFileSync(absolute).toString("base64")) : stat.size}`)
+      lines.push(`${relative}\tfile\t${mode}\t${contents ? createHash("sha256").update(readFileSync(absolute)).digest("hex") : stat.size}`)
     } else {
       throw new VerificationFailed(`unsupported file type at ${relative}`)
     }

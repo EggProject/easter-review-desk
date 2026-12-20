@@ -1,3 +1,4 @@
+import { storage } from "../../src/config.ts"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
@@ -25,7 +26,7 @@ it.effect("reopens a saved record and media with the same hash", () => Effect.sc
     const row = rows[0]
     if (row === undefined) throw new Error("The reopened record is missing")
     expect(createHash("sha256").update(JSON.stringify(row)).digest("hex")).toBe(saved.hash)
-    const data = yield* fs.readFile(join(folder, "media", saved.path))
+    const data = yield* fs.readFile(join(folder, storage.media, saved.path))
     expect(createHash("sha256").update(data).digest("hex")).toBe(createHash("sha256").update(bytes).digest("hex"))
   }))
 })))

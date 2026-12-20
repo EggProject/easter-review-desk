@@ -1,9 +1,9 @@
+import { bundlePath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
 import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
 import type { VariantHtmlEntries, VariantHtmlEntry } from "@/components/review/html/variant-html"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { HtmlPaneEntries, HtmlReview } from "@/screens/review-html"
-
-const mediaPrefix = "/api/media/"
 
 export function htmlOrigin(page: Pick<ParentNode, "querySelector">, location: Pick<Location, "origin">): string {
   return page.querySelector<HTMLMetaElement>('meta[name="review-desk-html-origin"]')?.content ?? location.origin
@@ -34,13 +34,9 @@ function buildEntries<Id extends string>(
     if (item.bundle === undefined || !Object.hasOwn(item.bundle.files, item.bundle.entry)) continue
     const path = storedPath(item.bundle.files[item.bundle.entry])
     if (path === undefined) continue
-    const encoded = path.split("/").map(encodeURIComponent).join("/")
     entries[item.id] = {
       path,
-      url: new URL(
-        `/html/${encodeURIComponent(review.id)}/${String(round)}/${encoded}`,
-        origin
-      ).href,
+      url: new URL(bundlePath(review.id, round, path), origin).href,
     }
   }
   return entries

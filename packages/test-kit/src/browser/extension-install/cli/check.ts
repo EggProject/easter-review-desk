@@ -13,13 +13,10 @@ import { loadUnpacked } from "../macos/extensions-page.ts"
 import { startFixtures } from "../checks/fixtures.ts"
 import { describeFailure, InstallError } from "./install-error.ts"
 import { saveDeskUrl } from "../checks/options-page.ts"
-import { createProfile, describeState, readProfileState, removeProfile } from "../chrome/profile.ts"
+import { createProfile, describeState, readProfileState, removeProfile, waitForProfile } from "../chrome/profile.ts"
 import { openSidePanel } from "../checks/side-panel.ts"
-import { waitUntil } from "../chrome/wait.ts"
 
 type Log = (line: string) => void
-
-const profileWriteTimeoutMs = 30000
 
 // A missing build stops the check before Chrome starts, and the profile state proves nothing was touched.
 async function checkBuild(folder: string, profile: string, log: Log): Promise<BuiltExtension> {
@@ -78,8 +75,12 @@ export async function runInstallCheck(config: InstallConfig, log: Log): Promise<
     const { app, content, unrelated } = fixtures.origins
     log(`fixture origins: app ${app}, content ${content}, unrelated ${unrelated}`)
 
-    const chromeProcess = await launchChrome(config.chrome, profile)
-    releases.push(() => chromeProcess.stop())
+    const launching = launchChrome(config.chrome, profile)
+    releases.push(async () => {
+      const chrome = await launching.catch(() => undefined)
+      await chrome?.stop()
+    })
+    const chromeProcess = await launching
     const chrome = await openChromeWindow(createCuaDriver(config.cuaDriver), chromeProcess.pid)
     log(`Chrome for Testing pid ${String(chrome.pid)}, window ${String(chrome.id)}`)
 
@@ -100,11 +101,7 @@ export async function runInstallCheck(config: InstallConfig, log: Log): Promise<
     for (const role of ["app", "content", "unrelated"] as const) {
       log(`V15 ${await checkCapture(chrome, fixtures, role)}`)
     }
-    // Chrome writes the settings to the profile a few seconds after the change, so this waits for them.
-    const installed = await waitUntil("Chrome to write the loaded extension to the profile", async () => {
-      const state = await readProfileState(profile)
-      return state.developerMode && state.extensions.includes(extensionId) ? state : undefined
-    }, profileWriteTimeoutMs)
+    const installed = await waitForProfile(profile, extensionId)
     log(`profile ${profile} after the install: ${describeState(installed)}`)
     log("install-check passed")
   } finally {

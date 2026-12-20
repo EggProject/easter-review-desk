@@ -1,3 +1,4 @@
+import { bundlePath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { useImperativeHandle, type Ref } from "react"
 import { cn } from "cn"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -29,8 +30,7 @@ export function resolveHtmlEntryUrl({
       return undefined
     }
 
-    const path = entryPath.split("/").map(encodeURIComponent).join("/")
-    const canonical = `${origin.origin}/html/${encodeURIComponent(reviewId)}/${String(round)}/${path}`
+    const canonical = origin.origin + bundlePath(reviewId, round, entryPath)
     return entryUrl === canonical ? canonical : undefined
   } catch {
     return undefined

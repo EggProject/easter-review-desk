@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { parity } from "../config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 export interface Point {
@@ -53,7 +55,7 @@ export function geometryMismatches(prescribed: Prescribed, drawn: Drawn, stored:
 }
 
 export async function drawRegion(page: Page, picture: Locator, { start, end }: Prescribed): Promise<Drawn> {
-  await expect.poll(() => picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true)
+  expect(await rendered(picture, () => picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0), sameValue(true))).toBe(true)
   await picture.scrollIntoViewIfNeeded()
   const bounds = await picture.evaluate((element) => {
     const { left, top, width, height } = element.getBoundingClientRect()
@@ -71,7 +73,7 @@ export async function drawRegion(page: Page, picture: Locator, { start, end }: P
   await page.mouse.move(bounds.left + bounds.width * start.x, bounds.top + bounds.height * start.y)
   await page.mouse.down()
   try {
-    await page.mouse.move(bounds.left + bounds.width * end.x, bounds.top + bounds.height * end.y, { steps: 6 })
+    await page.mouse.move(bounds.left + bounds.width * end.x, bounds.top + bounds.height * end.y, { steps: parity.steps.batch })
   } finally {
     await page.mouse.up()
   }

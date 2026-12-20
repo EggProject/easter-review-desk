@@ -1,15 +1,19 @@
 import { fixtureAddress } from "../../src/config.ts"
 import { deepStrictEqual, ok, rejects } from "node:assert/strict"
-import { access } from "node:fs/promises"
-import { extname, isAbsolute, relative, sep } from "node:path"
-import { bundleStdioFeature } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
+import { access, cp } from "node:fs/promises"
+import { extname, isAbsolute, join, relative, sep } from "node:path"
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/client"
 import { Effect } from "effect"
 
 const success = Effect.gen(function* () {
   const directory = yield* Effect.scoped(Effect.gen(function* () {
-    const { directory, entryPath, featurePath } = yield* bundleStdioFeature(new URL("./probe-feature.ts", import.meta.url))
+    const directory = yield* tempFolder
+    const source = new URL("../../../../apps/mcp/dist/integration/probe/", import.meta.url)
+    yield* Effect.promise(() => cp(source, directory, { recursive: true }))
+    const entryPath = join(directory, yield* Effect.promise(() => Bun.file(new URL("entry.txt", source)).text()))
+    const featurePath = join(directory, yield* Effect.promise(() => Bun.file(new URL("feature.txt", source)).text()))
     for (const path of [entryPath, featurePath]) {
       const output = relative(directory, path)
       ok(extname(output) === ".js" && !isAbsolute(output) && !output.startsWith(`..${sep}`),

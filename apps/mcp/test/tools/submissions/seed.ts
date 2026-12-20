@@ -3,6 +3,7 @@ import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { stagePictures } from "../../../../server/src/submissions/media.ts"
 import { encodeMarks } from "../../../../server/src/submissions/rows.ts"
+import { expectSiblings } from "../../../../server/test/storage/publication.ts"
 import { cartSubmission } from "../../../../server/test/submissions/cart.ts"
 
 export const targets = { session_id: "worker-27", issue: "SHOP-101" }
@@ -29,6 +30,7 @@ export const seedSubmissions = Effect.fnUntraced(function* (folder: string, cont
   const fs = yield* FileSystem.FileSystem
   for (const { id, pageTitle, pageUrl, sentAt, marks, sessionId, issueKey } of initial) {
     const stored = yield* stagePictures(folder, id, marks)
+    expectSiblings(stored.staged, stored.destination)
     yield* fs.rename(stored.staged, stored.destination)
     yield* sql`
       INSERT INTO submission (id, page_title, page_url, sent_at, marks, session_id, issue_key)

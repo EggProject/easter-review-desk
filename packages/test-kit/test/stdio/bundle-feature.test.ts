@@ -1,3 +1,4 @@
+import { probeRunner } from "./probe-runner.ts"
 import { config } from "../../src/config.ts"
 import { rejects } from "node:assert/strict"
 import { execFile } from "node:child_process"
@@ -11,7 +12,6 @@ import { Effect, Result } from "effect"
 import { afterEach, vi } from "vitest"
 
 const run = promisify(execFile)
-const probe = fileURLToPath(new URL("./bundle-probe.ts", import.meta.url))
 const entry = fileURLToPath(new URL("../../src/stdio/feature-entry.ts", import.meta.url))
 const feature = new URL("./probe-feature.ts", import.meta.url)
 
@@ -65,26 +65,16 @@ it.effect("returns build diagnostics and removes the folder before the caller sc
     yield* Effect.promise(() => rejects(access(error.directory), { code: "ENOENT" }))
   }))
 
-it.effect("starts a real stdio child with the bundled feature and removes the bundle", () => Effect.promise(async () => {
-  const bun = probeRunner(process.env.npm_execpath)
-  const { stderr } = await run(bun, [probe], { timeout: config.stdio.probeTimeoutMs })
-  expect(stderr).toBe("")
-}))
-
-function probeRunner(runner: string | undefined) {
-  return runner && basename(runner) === basename(config.stdio.runner) ? runner : config.stdio.runner
-}
-
 it.effect("uses only a Bun runner override", () => Effect.sync(() => {
   const override = join("/custom", basename(config.stdio.runner))
   expect(probeRunner(override)).toBe(override)
   for (const other of [undefined, "", "/custom/npm"]) expect(probeRunner(other)).toBe(config.stdio.runner)
 }))
 
-it.effect("rejects foreign fixture endpoints before importing the feature", () => Effect.promise(async () => {
+it.effect("rejects foreign fixture endpoints before importing the feature", () => Effect.promise(async (signal) => {
   for (const address of ["http://example.org", "https://localhost", "invalid"]) {
     await rejects(run(probeRunner(process.env.npm_execpath), [entry], {
-      timeout: config.stdio.probeTimeoutMs,
+      signal,
       env: {
         PATH: process.env.PATH,
         STDIO_FEATURE_MODULE: fileURLToPath(feature),

@@ -1,3 +1,6 @@
+import { storage } from "../../../../apps/server/src/config.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { options } from "../../browser/product-docs/config.ts"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -22,7 +25,7 @@ const media = Schema.fromJsonString(Schema.Struct({
 const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex")
 
 async function upload(folder: string, url: string) {
-  const response = await fetch(url + "/api/reviews/", {
+  const response = await fetch(url + reviewsRoutes.upload + "/", {
     method: "POST", headers: { "x-review-desk": "1" }, body: await multipart(folder),
   })
   const raw: unknown = await response.json()
@@ -34,7 +37,7 @@ async function upload(folder: string, url: string) {
   return reviewId
 }
 
-if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", ({ signal }) =>
+it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
   Effect.scoped(Effect.gen(function* () {
     const browser = yield* Effect.promise(() => import("../../browser/product-docs/walkthrough.ts"))
     const { openEvents } = yield* Effect.promise(() => import("../../browser/live-page-submit/event-log.ts"))
@@ -46,23 +49,23 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", ({ signal }
     if (!page) throw new Error("Missing browser page")
     const id = yield* Effect.promise(() => browser.install(page, profile, signal))
     const args = ["--data-dir", folder]
-    const server = yield* Effect.acquireRelease(Effect.promise(() => startService("apps/server/src/main.ts", args)),
+    const server = yield* Effect.acquireRelease(Effect.promise(() => startService("apps/server/dist/runtime/main.js", args)),
       service => Effect.promise(() => service.stop()))
     const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.Literal("http://127.0.0.1:3000") }))(server.line)
-    console.log("bun apps/server/src/main.ts", ...args, url)
+    console.log("bun apps/server/dist/runtime/main.js", ...args, url)
     const log = yield* Effect.acquireRelease(Effect.promise(() => openEvents(url)), stream => Effect.promise(() => stream.close()))
     const reviewId = yield* Effect.promise(() => upload(folder, url))
-    const db = yield* Effect.acquireRelease(Effect.sync(() => new DatabaseSync(join(folder, "store.sqlite"), { readOnly: true })),
+    const db = yield* Effect.acquireRelease(Effect.sync(() => new DatabaseSync(join(folder, storage.database), { readOnly: true })),
       connection => Effect.sync(() => { connection.close() }))
     const intake = () => db.prepare("SELECT media, decision_id FROM review_intake WHERE review_id = ? AND n = 1").get(reviewId)
     const { files: [file] } = Schema.decodeUnknownSync(media)(intake()?.media)
     expect(file.path).toBe(member)
-    const persisted = yield* Effect.promise(() => readFile(join(folder, "media", file.name)))
+    const persisted = yield* Effect.promise(() => readFile(join(folder, storage.media, file.name)))
     expect(file.hash).toBe(sha(html))
     expect(sha(persisted)).toBe(file.hash)
     console.log("storage SHA-256", { member: sha(html), stored: file.hash, persisted: sha(persisted) })
     yield* Effect.promise(() => withMcp(url, folder, meta.sessionId, async rpc => {
-      console.log("bun", join(process.cwd(), "../../apps/mcp/src/main.ts"), "--server", url)
+      console.log("bun", join(process.cwd(), "../../apps/mcp/dist/integration/default/main.js"), "--server", url)
       body(await rpc("server/discover"))
       const names: string[] = []
       let cursor: string | undefined
@@ -80,7 +83,7 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", ({ signal }
       console.log("review_get", reviewId, item.structuredContent)
       const { taskId } = Schema.decodeUnknownSync(WorkingTask)(await call("review_follow"))
       const tab = await browser.review(page, url, id, reviewId)
-      const decision = await page.request.post(url + "/api/reviews/" + reviewId + "/decisions", {
+      const decision = await page.request.post(url + reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(reviewId)), {
         data: { outcome: "accepted-with-changes", note: "A gomb feliratát pontosítsuk." },
       })
       expect(decision.status()).toBe(200)
@@ -100,4 +103,4 @@ if (process.env.REVIEW_DESK_DOCS_RUN === "1") it.live("walkthrough", ({ signal }
       await browser.submissions(page, tab, url, id, signal)
       console.log("/api/events", log.events.map(event => event.kind))
     }))
-  })), 180000)
+  })))

@@ -1,3 +1,4 @@
+import { parity } from "../../../browser/prototype-parity/config.ts"
 export type Point = { readonly x: number; readonly y: number }
 
 export interface ModeScene {
@@ -18,7 +19,7 @@ export const kulonbseg: ModeScene = { filename: "keppar-kulonbseg.png", sample: 
 export const figyelmeztetes: ModeScene = { filename: "figyelmeztetes.png", sample: "r-checkout1", width: 390, views: [] }
 
 export const mobil: ModeScene = {
-  filename: "keppar-mobil.png", sample: "r-price", views: [], viewport: { width: 390, height: 844 },
+  filename: "keppar-mobil.png", sample: "r-price", views: [], viewport: parity.mobile,
 }
 
 export const szin: ModeScene = {

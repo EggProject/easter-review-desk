@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -17,7 +18,7 @@ const refusal = (folder: string, bytes: Uint8Array, area: PixelArea) =>
     const fs = yield* FileSystem.FileSystem
     const images = yield* ImageService
     const error = yield* Effect.flip(images.crop(folder, bytes, area))
-    const entries = yield* fs.readDirectory(join(folder, "media"))
+    const entries = yield* fs.readDirectory(join(folder, storage.media))
     return { error, entries }
   }).pipe(Effect.provide(ImageService.layer)))
 

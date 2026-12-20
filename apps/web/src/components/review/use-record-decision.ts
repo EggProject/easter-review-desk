@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { useEffect, useId, useRef, useState } from "react"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
@@ -16,7 +17,7 @@ async function postDecision(
   request: DecisionRequest
 ): Promise<Decision> {
   const response = await fetch(
-    `/api/reviews/${encodeURIComponent(reviewId)}/decisions`,
+    reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(reviewId)),
     {
       method: "POST",
       headers: { "content-type": "application/json" },

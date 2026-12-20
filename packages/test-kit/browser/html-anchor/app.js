@@ -97,8 +97,8 @@ function parseFrameMessage(data) {
     if (
       !isRecord(data.anchor) ||
       typeof data.anchor.selector !== "string" ||
-      data.anchor.selector.length < 1 ||
-      data.anchor.selector.length > 4000 ||
+      data.anchor.selector.length < window.selectorLimits.minSelectorLength ||
+      data.anchor.selector.length > window.selectorLimits.maxSelectorLength ||
       typeof data.anchor.text !== "string" ||
       typeof data.width !== "number" ||
       !Number.isInteger(data.width) ||

@@ -43,9 +43,64 @@ const command: Guard<readonly string[]> = (value): value is readonly string[] =>
 const prototypeStep: Guard<readonly string[]> = (value): value is readonly string[] =>
   command(value) && (value[0] !== "run" || script(value[1]))
 
+function fixed<const T extends string | readonly string[]>(expected: T): Guard<T> {
+  return (value): value is T => JSON.stringify(value) === JSON.stringify(expected) && Object.isFrozen(Object.freeze(value))
+}
+
+const delay: Guard<number> = (value): value is number => positive(value) && value <= 2 ** 31 - 1
+const count: Guard<number> = (value): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 2 ** 31 - 1
+
 const valid = object({
+  controller: object({
+    repository: matches(/^[A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w.-]*$/u),
+    host: fixed("github.com"),
+    branch: fixed("main"),
+    remote: name,
+    state: path,
+    lock: path,
+    guard: path,
+    approval: path,
+    bootstrap: matches(/^[0-9a-f]{40}$/u),
+    readDelaysMs: list(delay),
+    mergeRetries: count,
+    mergeDelayMs: delay,
+    historyDepth: count,
+    browserSlots: positive,
+    paritySlots: positive,
+    browserWorkers: object({ host: positive, docker: positive, perJob: positive }),
+    parityBranches: list(matches(/^(?:html-extension|ordinary-viewers|shell-navigation|batch)$/u)),
+    workflow: fixed("_github/workflows/ci.yml"),
+    legacyWorkflow: fixed(".github/workflows/ci.yml"),
+    scripts: fixed("_github/scripts"),
+    releasePaths: fixed([".github/workflows/release.yml", "_github/workflows/release.yml"]),
+    phases: fixed(["github-release", "release-pr"]),
+    manifest: fixed(".release-please-manifest.json"),
+    releaseConfig: fixed("release-please-config.json"),
+    changelog: fixed("CHANGELOG.md"),
+    pendingLabel: matches(/^[\w-]+: [\w-]+$/u),
+    releasePackage: fixed("release-please"),
+    releaseBin: fixed("./build/src/bin/release-please.js"),
+    commitlint: fixed("commitlint.config.mjs"),
+    selection: fixed(["--reverse", "--no-merges"]),
+    inspection: fixed(["--no-renames", "--no-show-signature", "--no-notes", "-s", "--format=%B"]),
+    squash: fixed(["--squash", "--match-head-commit"]),
+    clean: fixed("--untracked-files=all"),
+    frozen: fixed("--frozen-lockfile"),
+    ignoreScripts: fixed("--ignore-scripts"),
+    bare: fixed("--bare"),
+    noTags: fixed("--no-tags"),
+    hostname: fixed("--hostname"),
+    repoUrl: fixed("--repo-url"),
+    target: fixed("--target-branch"),
+    configFile: fixed("--config-file"),
+    manifestFile: fixed("--manifest-file"),
+    head: fixed("--head"),
+  }),
   planner: object({
-    maxBrowserGroups: positive, maxBufferBytes: positive, planFlag: matches(/^--plan$/u),
+    noTestInputs: list(path),
+    discovery: object({ optIn: list(path), extension: list(path), testKit: list(path), optionalTestKit: list(path), affected: path }),
+    maxBrowserGroups: positive, parityShards: positive, maxBufferBytes: positive, selectionFlag: matches(/^--selection$/u), planFlag: matches(/^--plan$/u),
     manifest: path, lockfile: path, graph: path, additionalGlobals: list(path),
     // These names are public environment interfaces. Never redirect process lookups to arbitrary variables.
     turboOverride: matches(/^TURBO_BIN$/u), localTurbo: path, turboPackage: name,
@@ -72,6 +127,21 @@ export function decodeConfig(source: string) {
   const value: unknown = JSON.parse(source)
   if (!valid(value)) throw new Error("Invalid CI configuration")
   const { planner: p, root, checks } = value
+  const c = value.controller
+  // Lock recovery removes its staging paths. SQLite owns the guard's sidecar files.
+  const stateFiles = [c.lock, c.lock + ".next", c.lock + ".retired", c.approval,
+    c.guard, c.guard + "-journal", c.guard + "-wal", c.guard + "-shm"]
+  distinct(stateFiles)
+  if (stateFiles.some(file => stateFiles.some(other => other.startsWith(file + "/")))) {
+    throw new Error("Conflicting controller state paths")
+  }
+  distinct(c.parityBranches)
+  if (c.paritySlots > 4 || c.browserSlots > 4 || c.historyDepth === 0 ||
+    !Number.isSafeInteger(c.mergeRetries * c.mergeDelayMs)) throw new Error("Invalid controller limits")
+  const { host, docker, perJob } = c.browserWorkers
+  if (Math.min(host, docker) < Math.max(c.browserSlots, c.paritySlots, perJob)) {
+    throw new Error("Insufficient browser worker capacity")
+  }
   distinct(Object.values(checks))
   const quality = `${root.scripts}/${root.qualityDir}`
   const globals = [p.graph, p.manifest, p.lockfile, ...p.additionalGlobals]
@@ -82,6 +152,22 @@ export function decodeConfig(source: string) {
   if (files.some((file) => directories.includes(file) || paths.some((entry) => entry.startsWith(`${file}/`)))) {
     throw new Error("Conflicting CI file and directory paths")
   }
+  const { extension, testKit, affected } = p.discovery
+  for (const folders of [extension, [...testKit, ...p.discovery.optionalTestKit]]) {
+    distinct(folders)
+    if (folders.some(dir => folders.some(other => other.startsWith(dir + "/")))) {
+      throw new Error("Overlapping test directories")
+    }
+  }
+  if (!testKit.some(dir => affected.startsWith(dir + "/"))) throw new Error("Unowned planner tests")
+  distinct(p.discovery.optIn)
+  for (const file of p.discovery.optIn) {
+    if (!testKit.some(dir => file.startsWith(root.testKit + "/" + dir + "/")) ||
+      file.startsWith(root.testKit + "/" + affected + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/u.test(file)) {
+      throw new Error("Invalid opt-in test: " + file)
+    }
+  }
+  distinct(p.noTestInputs)
   distinct(p.cloneFlags)
   distinct(root.ciDirs)
   distinct(root.qualityFiles)
@@ -89,5 +175,19 @@ export function decodeConfig(source: string) {
 }
 
 export const ci = decodeConfig(readFileSync(new URL("./config.json", import.meta.url), "utf8"))
-export const { planner, checks } = ci
+export const { controller, planner, checks } = ci
 export const { telemetry } = planner
+
+export function testDirectories(folder: string, discovery = planner.discovery) {
+  if (folder === ci.root.testKit) return [...discovery.testKit, ...discovery.optionalTestKit]
+  if (folder === "apps/extension") return discovery.extension
+  return undefined
+}
+
+export function testIncludes(folder: string) {
+  return testDirectories(folder)?.map(dir => dir + "/**/*.{test,spec}.?(c|m)[jt]s?(x)")
+}
+
+export function plannerTest(file: string, discovery = planner.discovery) {
+  return file.startsWith(ci.root.testKit + "/" + discovery.affected + "/")
+}

@@ -1,1 +1,79 @@
-{}
+{
+  "evidenceDirectory": "../../../../docs/evidence/issue-46/",
+  "colorScheme": "light",
+  "build": {
+    "outputFlag": "--outDir",
+    "directory": "dist",
+    "cleanFlag": "--emptyOutDir"
+  },
+  "viewport": {
+    "height": 900,
+    "wide": 2000,
+    "desktop": 1400,
+    "wrapped": 920,
+    "warning": 700,
+    "mobile": 390
+  },
+  "drag": {
+    "segmentSteps": 4,
+    "insetPx": 4,
+    "centeredSteps": 5,
+    "dividerMinPercent": 60,
+    "dividerMaxPercent": 90,
+    "handlePx": 4,
+    "draftRatio": 0.005,
+    "savedRatio": 0.005,
+    "frameRatio": 0.005
+  },
+  "fade": {
+    "greenOverRed": 40,
+    "greenOverBlue": 100,
+    "whiteMin": 250
+  },
+  "layout": {
+    "sideTop": 1,
+    "stackLeft": 1,
+    "sideOrder": 1,
+    "stackOrder": 1,
+    "warningOverlap": 1,
+    "imageWidth": 0.5,
+    "fitWidth": 0.5,
+    "fitGap": 0.5,
+    "differenceWidth": 0.5,
+    "headerOverlap": 1,
+    "toolbarOverflow": 1,
+    "panelOverlap": 1
+  },
+  "scroll": {
+    "overflow": 1,
+    "pictureY": 100,
+    "pictureX": 200,
+    "parentY": 200,
+    "parentMin": 150,
+    "shiftMin": 150
+  },
+  "centered": {
+    "heightError": 1,
+    "scrollError": 1,
+    "imageDrift": 1,
+    "cardOffset": 1
+  },
+  "sticky": {
+    "drawableMin": 30,
+    "cardOffset": 1.5,
+    "imageDrift": 1.5,
+    "bottomGap": 1.5,
+    "cardOverflow": 1.5,
+    "frameGapError": 1,
+    "coveredShiftMin": 2,
+    "sideShiftMin": 5,
+    "scrollY": 300,
+    "resizeScrollY": 500,
+    "navigationScrollY": 300,
+    "stepCount": 4,
+    "stepY": 15,
+    "stepShiftMin": 12,
+    "edgeInset": 20,
+    "drawStart": 300
+  }
+}

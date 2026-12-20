@@ -12,40 +12,37 @@ it.live.each(fixtures)("%s rejects a build warning before readiness", (fixture) 
   Effect.promise(async () => {
     const folder = await mkdtemp(join(tmpdir(), "fixture-warning-"))
     try {
-      const entry = fileURLToPath(new URL(`../../browser/${fixture}/${fixture === "arrival-notification" ? "bundle" : "serve"}.ts`, import.meta.url))
+      const entry = fileURLToPath(new URL("../../../../scripts/browser/prebuild.ts", import.meta.url))
       const launcher = join(folder, "launch.mts")
       const preload = join(folder, "probe.mts")
-      if (fixture === "arrival-notification") {
-        await writeFile(launcher, `import { buildProbe } from ${JSON.stringify(entry)}
-await buildProbe(import.meta.dirname)
+      await writeFile(launcher, `import { buildPage } from ${JSON.stringify(entry)}
+await buildPage(${JSON.stringify(fixture)}, import.meta.dirname)
 console.log("ready")
 `)
-      }
-      // Inject at the Vite call so the launcher still builds and handles its real child process.
+      // Exercise the generated configuration in the launcher’s child. The fake
+      // bundler emits its warning at the same onLog boundary as Rolldown.
+      const probe = `const { default: configure } = await import(process.argv.at(-1))
+const config = await configure({ command: "build", mode: "production" })
+config.build.rolldownOptions.onLog("warn", {
+  plugin: "fixture-warning-probe", message: "Actionable fixture warning probe",
+}, () => {})
+`
       await writeFile(preload, `import { execFileSync } from "node:child_process"
-import { renameSync, writeFileSync } from "node:fs"
-import { basename } from "node:path"
 import { mock } from "bun:test"
 
-const runBuild = execFileSync
+const run = execFileSync
 mock.module("node:child_process", () => ({
   execFileSync(command, args, options) {
     const config = args[args.indexOf("--config") + 1]
     if (!args[0].endsWith("/vite/bin/vite.js") || args[args.indexOf("--logLevel") + 1] !== "warn") {
       throw new Error("Expected the fixture's warning-level Vite build")
     }
-    const original = config + ".original.mts"
-    renameSync(config, original)
-    writeFileSync(config, 'import base from ' + JSON.stringify("./" + basename(original)) + '\\n' +
-      'export default (env) => { const config = base(env); return { ...config, plugins: [...config.plugins, {' +
-      'name: "fixture-warning-probe", buildStart() { this.warn("Actionable fixture warning probe") }' +
-      '}] } }')
-    return runBuild(command, args, options)
+    return run(command, ["-e", ${JSON.stringify(probe)}, config], options)
   },
 }))
 `)
       const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-        const child = spawn("bun", ["--preload", preload, fixture === "arrival-notification" ? launcher : entry], {
+        const child = spawn("bun", ["--preload", preload, launcher], {
           stdio: ["ignore", "pipe", "pipe"],
         })
         let stdout = ""

@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { parity, scale } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
 
 export interface FrameRead {
@@ -39,17 +41,17 @@ export function widthProblems(reads: readonly FrameRead[], expected: number | "f
   const problems = reads.length === frames ? [] : [`${String(reads.length)} frames, expected ${String(frames)}`]
   reads.forEach(({ width, dpr, frameWidth, overflow, client }, index) => {
     const at = `frame ${String(index)}`
-    if (dpr !== 2) problems.push(`${at}: document DPR ${String(dpr)}`)
-    if (Math.abs(width - frameWidth) >= 1) problems.push(`${at}: document ${String(width)} in a ${String(frameWidth)} frame`)
-    if (expected === "fit" ? overflow > 0 : Math.abs(frameWidth - expected) >= 1 || width !== expected) {
+    if (dpr !== scale) problems.push(`${at}: document DPR ${String(dpr)}`)
+    if (Math.abs(width - frameWidth) >= parity.frameTolerance) problems.push(`${at}: document ${String(width)} in a ${String(frameWidth)} frame`)
+    if (expected === "fit" ? overflow > 0 : Math.abs(frameWidth - expected) >= parity.frameTolerance || width !== expected) {
       problems.push(`${at}: width ${String(width)}, frame ${String(frameWidth)}, overflow ${String(overflow)} for ${String(expected)}`)
     }
     // The frame sits in a one pixel border on both sides: whatever does not fit the pane is scrolled sideways.
-    if (expected === "fit" && Math.abs(frameWidth + 2 - client) >= 1) {
+    if (expected === "fit" && Math.abs(frameWidth + 2 - client) >= parity.frameTolerance) {
       problems.push(`${at}: frame ${String(frameWidth)} does not fill its ${String(client)} px pane`)
     }
     const scrolled = Math.max(0, frameWidth + 2 - client)
-    if (Math.abs(overflow - scrolled) >= 1) problems.push(`${at}: scrolls ${String(overflow)} px sideways, expected ${String(scrolled)}`)
+    if (Math.abs(overflow - scrolled) >= parity.frameTolerance) problems.push(`${at}: scrolls ${String(overflow)} px sideways, expected ${String(scrolled)}`)
   })
   return problems
 }
@@ -81,10 +83,10 @@ export function newTabProblems(tab: NewTab, title: string, text: string) {
 // The iframe box can resize before the embedded document receives the new width.
 export async function settledFrames(page: Page, expected: number | "fit", frames: number) {
   let reads: FrameRead[] = []
-  await expect.poll(async () => {
+  expect(await rendered(page, async () => {
     reads = await readFrames(page)
     return widthProblems(reads, expected, frames)
-  }).toEqual([])
+  }, sameValue([]))).toEqual([])
   return reads
 }
 

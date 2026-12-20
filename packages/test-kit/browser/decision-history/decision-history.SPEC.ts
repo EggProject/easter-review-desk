@@ -1,3 +1,8 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as defaults } from "../../src/config.ts"
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { screenshotAnimations } from "../../playwright.config.ts"
+import { evidenceUrl, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
@@ -8,7 +13,7 @@ import { historyNotes, restartNotes, waitingIds } from "./cases.ts"
 import { history } from "./read-fixture.ts"
 
 const descending = ["D-0004", "D-0003", "D-0002", "D-0001"]
-const evidence = new URL("../../../../docs/evidence/issue-40/", import.meta.url)
+const evidence = evidenceUrl(suite.historyEvidence)
 const detail = (page: Page) => page.getByRole("dialog", { name: "Döntés részletei" })
 const opener = (page: Page, id: string) => page.getByRole("button", { name: `${id} részletei`, exact: true })
 const row = (page: Page, id: string) => page.getByRole("row").filter({ has: opener(page, id) })
@@ -21,7 +26,7 @@ test("lists four saved decisions and two waiting reviews across both sessions in
   const { saved } = history(await seed(request, deskUrl, "history"))
   expect(saved.map(({ id }) => id).reverse()).toEqual(descending)
   expect(saved.map(({ note }) => note)).toEqual(historyNotes)
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
   await page.goto(`${deskUrl}/?screen=decisions`)
   await expect(ids(page)).toHaveText(descending)
   await expect(row(page, "D-0004").getByRole("cell").nth(4)).toHaveText("s-w27")
@@ -30,7 +35,7 @@ test("lists four saved decisions and two waiting reviews across both sessions in
     await expect(row(page, id).getByRole("cell").last()).toHaveText(note)
   }
   await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL("decision-table.png", evidence)), animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL("decision-table.png", evidence)), animations: screenshotAnimations })
 
   await page.getByRole("button", { name: "Várakozók", exact: true }).click()
   const inbox = page.getByRole("region", { name: "Várakozók" })
@@ -40,7 +45,7 @@ test("lists four saved decisions and two waiting reviews across both sessions in
 
 test("searches the four fields and filters by exact outcome and issue IDs", async ({ deskUrl, page, request }) => {
   await seed(request, deskUrl, "history")
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
   await page.goto(`${deskUrl}/?screen=decisions`)
   for (const [term, id] of [
     ["D-0001", "D-0001"],
@@ -73,8 +78,8 @@ test("searches the four fields and filters by exact outcome and issue IDs", asyn
   await issue.click()
   const option = page.getByRole("option", { name: "SHOP-101", exact: true })
   await expect(option).toBeVisible()
-  await capture(page, "decision-filter.png", fileURLToPath(
-    new URL("../../../../docs/evidence/issue-314/", import.meta.url)
+  await capture(page, "decision-filter.png", defaults.scenarios.desktopWidth, fileURLToPath(
+    evidenceUrl(suite.filterEvidence)
   ))
   await option.click()
   await expect(ids(page)).toHaveText(["D-0004", "D-0003", "D-0001"])
@@ -101,7 +106,7 @@ test("opens detail by click, Enter and Space, restores focus, and passes both na
   deskUrl, page, request,
 }) => {
   const { pair: { reviewId } } = history(await seed(request, deskUrl, "history"))
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
   await page.goto(`${deskUrl}/?screen=decisions`)
   const open = opener(page, "D-0004")
   for (const action of ["click", "Enter", "Space"]) {
@@ -115,10 +120,10 @@ test("opens detail by click, Enter and Space, restores focus, and passes both na
       await expect(panel.getByText(expected, { exact: true })).toBeVisible()
     }
     const image = panel.getByRole("img", { name: "390 px széles képernyőkép" })
-    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(390)
+    expect(await rendered(image, () => image.evaluate((img: HTMLImageElement) => img.naturalWidth), matches(390))).toBe(390)
     if (action === "click") {
       await mkdir(evidence, { recursive: true })
-      await page.screenshot({ path: fileURLToPath(new URL("decision-detail.png", evidence)), animations: "disabled" })
+      await page.screenshot({ path: fileURLToPath(new URL("decision-detail.png", evidence)), animations: screenshotAnimations })
     }
     await panel.getByRole("button", { name: "Bezárás" }).click()
     await expect(panel).toBeHidden()
@@ -151,7 +156,7 @@ test("reports the server message in an error toast and preserves typed search", 
   await seed(request, deskUrl, "history")
   await page.goto(`${deskUrl}/?screen=decisions`)
   await expect(ids(page)).toHaveText(descending)
-  await page.route(/\/api\/decisions\?text=/, (route) => route.fulfill({
+  await page.route((url) => url.pathname === queriesRoutes.searchDecisions && url.search.startsWith("?text="), (route) => route.fulfill({
     status: 503,
     json: { message: "A döntések most nem érhetők el." },
   }))

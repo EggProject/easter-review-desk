@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { suite as scenario } from "./config.ts"
+import { config } from "../../src/config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/client"
@@ -9,7 +12,7 @@ import { annotateCase, withdrawCase } from "./cases.ts"
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url))
 const entry = fileURLToPath(new URL("../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
 const feature = new URL("../../../../apps/mcp/test/tools/changes/feature.ts", import.meta.url).href
-const evidence = new URL("../../../../docs/evidence/issue-72/", import.meta.url)
+const evidence = new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 const meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
 
 interface ServeLine {
@@ -27,7 +30,7 @@ let deskUrl = ""
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   let body: unknown
   const { stderr } = await runWireProcess({
-    command: "bun",
+    command: config.stdio.runner,
     args: [entry, "--server", deskUrl],
     cwd: repoRoot,
     env: {
@@ -61,12 +64,12 @@ test.afterEach(async () => {
 })
 
 test("adds the agent mark and comment to the open picture pair without changing the round count", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.setViewportSize(config.browser.viewport)
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(annotateCase.id)}`)
   await expect(page.getByRole("heading", { level: 1, name: annotateCase.title })).toBeVisible()
   await expect(page.getByTestId("image-shot")).toHaveCount(2)
-  await expect.poll(() => page.getByTestId("image-shot").evaluateAll((images) =>
-    images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0))).toBe(true)
+  expect(await rendered(page, () => page.getByTestId("image-shot").evaluateAll((images) =>
+    images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0)), matches(true))).toBe(true)
   const roundsTab = page.getByRole("tab", { name: /^Körök \(/ })
   await expect(roundsTab).toHaveText("Körök (1)")
   await expect(page.getByRole("button", { name: /jelölés,/ })).toHaveCount(0)
@@ -104,15 +107,15 @@ test("adds the agent mark and comment to the open picture pair without changing 
   await expect(page.getByText(annotateCase.summary, { exact: true })).toBeVisible()
 
   await page.getByRole("tab", { name: "Döntés", exact: true }).click()
-  await page.screenshot({ path: fileURLToPath(new URL("agent-annotation.png", evidence)), animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL("agent-annotation.png", evidence)), animations: config.rendering.animations })
 })
 
 test("withdraws the waiting review and keeps its decision and rounds readable in Chrome", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.setViewportSize(config.browser.viewport)
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(withdrawCase.id)}`)
   await expect(page.getByRole("heading", { level: 1, name: withdrawCase.title })).toBeVisible()
-  await expect.poll(() => page.getByTestId("image-shot").first()
-    .evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(480)
+  expect(await rendered(page, () => page.getByTestId("image-shot").first()
+    .evaluate((image: HTMLImageElement) => image.naturalWidth), matches(480))).toBe(480)
   await expect(page.getByRole("tab", { name: "Körök (2)", exact: true })).toBeVisible()
   await page.getByRole("tab", { name: "Körök (2)", exact: true }).click()
   await expect(page.getByText("1. kör", { exact: true })).toBeVisible()
@@ -147,7 +150,7 @@ test("withdraws the waiting review and keeps its decision and rounds readable in
   await expect(detail.getByText(withdrawCase.round2Question, { exact: true })).toHaveCount(0)
   const archived = detail.getByRole("img", { name: "390 px széles képernyőkép" })
   await expect(archived).toBeVisible()
-  await expect.poll(() => archived.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(390)
+  expect(await rendered(archived, () => archived.evaluate((image: HTMLImageElement) => image.naturalWidth), matches(390))).toBe(390)
 
   await detail.getByRole("button", { name: "Tétel megnyitása" }).click()
   await expect(page.getByRole("heading", { level: 1, name: withdrawCase.title })).toBeVisible()
@@ -162,5 +165,5 @@ test("withdraws the waiting review and keeps its decision and rounds readable in
   }
   await expect(second.getByText(withdrawCase.round2Summary, { exact: true })).toBeVisible()
   await expect(second.getByText(withdrawCase.decisionNote, { exact: true })).toHaveCount(0)
-  await page.screenshot({ path: fileURLToPath(new URL("withdrawn-history.png", evidence)), animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL("withdrawn-history.png", evidence)), animations: config.rendering.animations })
 })

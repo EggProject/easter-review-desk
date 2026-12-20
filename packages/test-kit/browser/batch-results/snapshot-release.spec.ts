@@ -1,8 +1,9 @@
+import { config } from "../../src/config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { editor } from "./editor.ts"
 import { test } from "./fixture.ts"
 
-test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
+test.use({ viewport: config.browser.viewport, colorScheme: config.rendering.colorScheme })
 
 async function expectDestructiveToastIndicator(page: Page, toast: Locator) {
   const destructive = await page.evaluate(() => {

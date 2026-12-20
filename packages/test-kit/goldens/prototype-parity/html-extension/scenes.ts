@@ -1,8 +1,9 @@
+import { desktop, parity, pngSize, viewport } from "../../../browser/prototype-parity/config.ts"
 export const scene = {
   clock: "2026-12-11T21:30:00+01:00",
-  colorScheme: "light",
-  viewport: { width: 1440, height: 900 },
-  png: { width: 2880, height: 1800 },
+  colorScheme: parity.colorScheme,
+  viewport: viewport,
+  png: desktop,
 } as const
 
 export const sessions = { "s-coord": "koordinátor", "s-w22": "munkás 22", "s-w27": "munkás 27", "s-w30": "munkás 30" }
@@ -26,8 +27,8 @@ export const viewers = [
 
 // bekuldesek.png and bekuldesek-hozzarendeles.png: issue lines 472, 474, 515 and 516.
 export const submissionsScene = {
-  viewport: { width: 1440, height: 1100 },
-  png: { width: 2880, height: 2200 },
+  viewport: parity.submissions,
+  png: pngSize(parity.submissions),
   footerButton: { x: 16, y: 2120, width: 478, height: 64 },
 } as const
 

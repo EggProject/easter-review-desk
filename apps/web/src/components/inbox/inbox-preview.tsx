@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -18,7 +19,7 @@ export function InboxPreview({
   onOpen: () => void
 }) {
   const { state } = useDesk()
-  const shots = reviewThumbs(review, 4)
+  const shots = reviewThumbs(review, config.thumbnails.preview)
   const newest = review.comments.at(-1)
   return (
     <ScrollArea

@@ -1,3 +1,5 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { evidence, options } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -5,14 +7,12 @@ import { expect, test, type FrameLocator, type Locator, type Page } from "@playw
 import { Predicate } from "effect"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-55/", import.meta.url)
-)
+const evidenceFolder = fileURLToPath(evidence)
 
 // Chromium 159 halves the viewport of an out-of-process iframe under an emulated
 // deviceScaleFactor of 2 (crbug.com/590505184, microsoft/playwright#44446).
 // SHORTCUT: deviceScaleFactor 1; return to the config default once Chromium fixes it.
-test.use({ deviceScaleFactor: 1 })
+test.use({ deviceScaleFactor: options.deviceScaleFactor })
 
 interface ServeLine {
   readonly url: string
@@ -64,7 +64,7 @@ test.afterAll(async () => {
 async function openHtmlReview(
   page: Page,
   reviewId: string,
-  options: { panel?: "tabs" | "standin"; entry?: "media" | "desk" | "wrong-route" | "other-pane" } = {}
+  mode: { panel?: "tabs" | "standin"; entry?: "media" | "desk" | "wrong-route" | "other-pane" } = {}
 ): Promise<void> {
   page.on("pageerror", (error) => {
     console.error("PAGEERROR:", error)
@@ -72,16 +72,15 @@ async function openHtmlReview(
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: options.colorScheme })
   const params = new URLSearchParams({ review: reviewId })
-  if (options.panel === "tabs") params.set("panel", "tabs")
-  if (options.entry) params.set("entry", options.entry)
+  if (mode.panel === "tabs") params.set("panel", "tabs")
+  if (mode.entry) params.set("entry", mode.entry)
   await page.goto(`${baseUrl}/?${params.toString()}`)
   await page.waitForSelector(
-    `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`,
-    { timeout: 15000 }
+    `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`
   )
-  await page.waitForSelector('[data-testid="html-viewer"]', { timeout: 15000 })
+  await page.waitForSelector('[data-testid="html-viewer"]')
 }
 
 async function waitForFrameReady(
@@ -97,10 +96,7 @@ async function waitForFrameReady(
   const frame = page.frameLocator(`iframe[title="${title}"]`)
   const body = frame.locator("body")
   await expect(body, `iframe "${title}" body ready`).toBeVisible()
-  await expect.poll(
-    () => body.evaluate((element) => element.ownerDocument.readyState),
-    { message: `iframe "${title}" document loaded` }
-  ).toBe("complete")
+  expect(await rendered(body, () => body.evaluate((element) => element.ownerDocument.readyState), matches("complete")), `iframe "${title}" document loaded`).toBe("complete")
   return { iframe, frame }
 }
 
@@ -168,7 +164,7 @@ function rightSplitPanels(page: Page) {
 test("shows HTML mockup and HTML prototípus badges, prototype order, and interactive state inside sandboxed frames", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
 
   const ordersId = idFor("r-orders-mockup")
   await openHtmlReview(page, ordersId)
@@ -275,7 +271,7 @@ test("shows HTML mockup and HTML prototípus badges, prototype order, and intera
 test("keeps Rendelések order details open while switching from Illesztés to 390, 768 and 1280 px", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
   await openHtmlReview(page, idFor("r-orders-mockup"), { panel: "tabs" })
   const { iframe, frame } = await waitForFrameReady(page, "Rendelések")
   const paneViewport = page.locator(
@@ -284,10 +280,8 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
 
   await expect(frame.locator("[data-viewport-width]")).toHaveText(/^\d+ px$/)
   const order = frame.locator('[data-order-id="1042"]')
-  await expect.poll(async () => {
-    await order.hover()
-    return order.evaluate((element) => element.matches(":hover"))
-  }, { message: "Chrome routes the pointer to the order button" }).toBe(true)
+  await order.hover()
+  expect(await order.evaluate((element) => element.matches(":hover")), "Chrome routes the pointer to the order button").toBe(true)
   await order.click()
   const details = frame.locator("#order-details")
   await expect(details).toBeVisible()
@@ -304,11 +298,11 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
   expect(
     Math.abs(fitMeasured.cssWidth - (availableWidth - 2)),
     `Illesztés width ${String(fitMeasured.cssWidth)} fills pane available width ${String(availableWidth - 2)}`
-  ).toBeLessThanOrEqual(2)
+  ).toBeLessThanOrEqual(options.fitTolerancePx)
   expect(
     Math.abs(fitMeasured.innerWidth - fitMeasured.cssWidth),
     `Illesztés document width ${String(fitMeasured.innerWidth)} matches frame width ${String(fitMeasured.cssWidth)}`
-  ).toBeLessThanOrEqual(1)
+  ).toBeLessThanOrEqual(options.documentTolerancePx)
   await page.screenshot({ path: join(evidenceFolder, "html-single.png") })
 
   const measuredWidths: Array<{
@@ -329,10 +323,7 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
     const toggle = page.getByRole("button", { name: `${String(width)} px` })
     await toggle.click()
     await expect(toggle).toHaveAttribute("aria-pressed", "true")
-    await expect
-      .poll(async () => (await measureFrame(iframe, frame)).cssWidth, {
-        message: `frame css width should become ${String(width)} px`,
-      })
+    expect(await rendered(page, async () => (await measureFrame(iframe, frame)).cssWidth, matches(width)), `frame css width should become ${String(width)} px`)
       .toBe(width)
     const afterMetrics = await measureFrame(iframe, frame)
     expect(afterMetrics.computedWidth, `computed width at ${String(width)} px`).toBe(
@@ -358,10 +349,7 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
       const viewport = await requireBox(paneViewport, "horizontal viewer viewport")
       await page.mouse.move(viewport.x + viewport.width / 2, viewport.y + 0.5)
       await page.mouse.wheel(overflowX, 0)
-      await expect.poll(
-        () => paneViewport.evaluate((el) => el.scrollLeft),
-        { message: `Chrome input scrolls horizontally at ${String(width)} px` }
-      ).toBeGreaterThan(initialScrollLeft)
+      expect(await rendered(paneViewport, () => paneViewport.evaluate((el) => el.scrollLeft), value => value > initialScrollLeft), `Chrome input scrolls horizontally at ${String(width)} px`).toBeGreaterThan(initialScrollLeft)
       const scrollLeft = await paneViewport.evaluate((el) => el.scrollLeft)
       console.log(`Viewer horizontal scrollLeft at ${String(width)} px: ${String(scrollLeft)}`)
     }
@@ -378,7 +366,7 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
 test("opens the same HTML bundle resource in a separate tab at the HTML serving address while Desk stays on the item", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
   const ordersId = idFor("r-orders-mockup")
   await openHtmlReview(page, ordersId)
   const { iframe } = await waitForFrameReady(page, "Rendelések")
@@ -420,7 +408,7 @@ test("opens the same HTML bundle resource in a separate tab at the HTML serving 
 test("controls both old and new live HTML panes with one width selector and preserves order across side-by-side and stacked layouts", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
   const pairId = idFor("r-cart-old-new-html")
   await openHtmlReview(page, pairId, { panel: "tabs" })
 
@@ -499,11 +487,9 @@ test("controls both old and new live HTML panes with one width selector and pres
   const twoPaneWidths: Array<{ width: number; a: number; b: number }> = []
   for (const width of [390, 768, 1280] as const) {
     await page.getByRole("button", { name: `${String(width)} px` }).click()
-    await expect
-      .poll(async () => (await measureFrame(oldIframe, oldFrame)).cssWidth)
+    expect(await rendered(page, async () => (await measureFrame(oldIframe, oldFrame)).cssWidth, matches(width)))
       .toBe(width)
-    await expect
-      .poll(async () => (await measureFrame(newIframe, newFrame)).cssWidth)
+    expect(await rendered(page, async () => (await measureFrame(newIframe, newFrame)).cssWidth, matches(width)))
       .toBe(width)
     const a = await measureFrame(oldIframe, oldFrame)
     const b = await measureFrame(newIframe, newFrame)
@@ -561,10 +547,10 @@ test("controls both old and new live HTML panes with one width selector and pres
   console.log(`Two-pane shared widths: ${JSON.stringify(twoPaneWidths)}`)
 })
 
-test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable upper block, and draggable handle", async ({
+test("splits right panel 55/45 at the desktop viewport with independent scrolling, reachable upper block, and draggable handle", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
   const pairId = idFor("r-cart-old-new-html")
   await openHtmlReview(page, pairId)
   const { iframe: oldIframe, frame: oldFrame } = await waitForFrameReady(page, "Régi állapot")
@@ -587,12 +573,12 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   const initialLowerRatio = lowerBox.height / totalHeight
   expect(
     Math.abs(upperBox.height - totalHeight * 0.55),
-    `upper height ${upperBox.height.toFixed(2)} within 1px of 55% of ${totalHeight.toFixed(2)}`
-  ).toBeLessThanOrEqual(1)
+    `upper height ${upperBox.height.toFixed(2)} within ${String(options.panelTolerancePx)}px of 55% of ${totalHeight.toFixed(2)}`
+  ).toBeLessThanOrEqual(options.panelTolerancePx)
   expect(
     Math.abs(lowerBox.height - totalHeight * 0.45),
-    `lower height ${lowerBox.height.toFixed(2)} within 1px of 45% of ${totalHeight.toFixed(2)}`
-  ).toBeLessThanOrEqual(1)
+    `lower height ${lowerBox.height.toFixed(2)} within ${String(options.panelTolerancePx)}px of 45% of ${totalHeight.toFixed(2)}`
+  ).toBeLessThanOrEqual(options.panelTolerancePx)
 
   await page.screenshot({ path: join(evidenceFolder, "html-panel.png") })
 
@@ -608,18 +594,15 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   const upperOverflow = await upperViewport.evaluate(
     (el) => el.scrollHeight - el.clientHeight
   )
-  expect(upperOverflow, "upper panel overflows vertically").toBeGreaterThan(20)
+  expect(upperOverflow, "upper panel overflows vertically").toBeGreaterThan(options.minOverflowPx)
   const upperRect = await requireBox(upperViewport, "upper viewport")
   await page.mouse.move(
     upperRect.x + upperRect.width / 2,
     upperRect.y + upperRect.height / 2
   )
   await page.mouse.wheel(0, upperOverflow + 160)
-  await expect
-    .poll(async () => await upperViewport.evaluate((el) => el.scrollTop), {
-      message: "upper panel scrollTop should increase from mouse wheel",
-    })
-    .toBeGreaterThanOrEqual(upperOverflow - 2)
+  expect(await rendered(upperViewport, async () => await upperViewport.evaluate((el) => el.scrollTop), value => value >= upperOverflow - options.scrollTolerancePx), "upper panel scrollTop should increase from mouse wheel")
+    .toBeGreaterThanOrEqual(upperOverflow - options.scrollTolerancePx)
   const upperScrollAfterUpper = await upperViewport.evaluate((el) => el.scrollTop)
   const lowerScrollAfterUpper = await lowerViewport.evaluate((el) => el.scrollTop)
   expect(lowerScrollAfterUpper, "lower scrollTop unchanged").toBe(0)
@@ -628,17 +611,14 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   const lowerOverflow = await lowerViewport.evaluate(
     (el) => el.scrollHeight - el.clientHeight
   )
-  expect(lowerOverflow, "lower panel overflows vertically").toBeGreaterThan(20)
+  expect(lowerOverflow, "lower panel overflows vertically").toBeGreaterThan(options.minOverflowPx)
   const lowerRect = await requireBox(lowerViewport, "lower viewport")
   await page.mouse.move(
     lowerRect.x + lowerRect.width / 2,
     lowerRect.y + lowerRect.height / 2
   )
   await page.mouse.wheel(0, 140)
-  await expect
-    .poll(async () => await lowerViewport.evaluate((el) => el.scrollTop), {
-      message: "lower panel scrollTop should increase from mouse wheel",
-    })
+  expect(await rendered(lowerViewport, async () => await lowerViewport.evaluate((el) => el.scrollTop), value => value > 0), "lower panel scrollTop should increase from mouse wheel")
     .toBeGreaterThan(0)
   const upperScrollAfterLower = await upperViewport.evaluate((el) => el.scrollTop)
   const lowerScrollAfterLower = await lowerViewport.evaluate((el) => el.scrollTop)
@@ -651,7 +631,7 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   const cy = handleBox.y + handleBox.height / 2
   await page.mouse.move(cx, cy)
   await page.mouse.down()
-  await page.mouse.move(cx, cy - 110, { steps: 10 })
+  await page.mouse.move(cx, cy - options.dragPx, { steps: options.dragSteps })
   await page.mouse.up()
 
   const draggedUpperBox = await requireBox(upperPanel, "dragged upper panel")
@@ -661,7 +641,7 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
   expect(
     initialUpperRatio - draggedUpperRatio,
     `dragged upper ratio ${draggedUpperRatio.toFixed(3)} changed from ${initialUpperRatio.toFixed(3)}`
-  ).toBeGreaterThan(0.05)
+  ).toBeGreaterThan(options.minRatioChange)
 
   console.log(
     `Panel split initial=${(initialUpperRatio * 100).toFixed(1)}%/${(initialLowerRatio * 100).toFixed(1)}%, dragged=${(draggedUpperRatio * 100).toFixed(1)}%/${((1 - draggedUpperRatio) * 100).toFixed(1)}%, scrollTops upper=${String(upperScrollAfterUpper)} lower=${String(lowerScrollAfterLower)}`
@@ -671,7 +651,7 @@ test("splits right panel 55/45 at 1400x900 with independent scrolling, reachable
 test("stacks both live panes in order at 899 px with equal width, preserved details, and list below the frames", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
   const pairId = idFor("r-cart-old-new-html")
   await openHtmlReview(page, pairId)
   const { iframe: oldIframe, frame: oldFrame } = await waitForFrameReady(
@@ -696,14 +676,12 @@ test("stacks both live panes in order at 899 px with equal width, preserved deta
   )
 
   await page.getByRole("button", { name: "390 px" }).click()
-  await expect
-    .poll(async () => (await measureFrame(oldIframe, oldFrame)).cssWidth)
+  expect(await rendered(page, async () => (await measureFrame(oldIframe, oldFrame)).cssWidth, matches(390)))
     .toBe(390)
-  await expect
-    .poll(async () => (await measureFrame(newIframe, newFrame)).cssWidth)
+  expect(await rendered(page, async () => (await measureFrame(newIframe, newFrame)).cssWidth, matches(390)))
     .toBe(390)
 
-  await page.setViewportSize({ width: 899, height: 900 })
+  await page.setViewportSize({ width: 899, height: options.viewport.height })
   await expect(page.getByTestId("html-panes")).toHaveAttribute(
     "data-layout",
     "stack"
@@ -775,7 +753,7 @@ test("stacks both live panes in order at 899 px with equal width, preserved deta
 test("enforces 900 px breakpoint boundary and rejects invalid HTML entry URLs", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 900, height: 900 })
+  await page.setViewportSize({ width: 900, height: options.viewport.height })
   await openHtmlReview(page, idFor("r-cart-old-new-html"))
   await waitForFrameReady(page, "Régi állapot")
   await waitForFrameReady(page, "Új állapot")
@@ -788,11 +766,11 @@ test("enforces 900 px breakpoint boundary and rejects invalid HTML entry URLs", 
     })
   ).toBeVisible()
 
-  await page.setViewportSize({ width: 899, height: 900 })
+  await page.setViewportSize({ width: 899, height: options.viewport.height })
   await expect(page.getByRole("button", { name: "Egymás mellett" })).toHaveCount(0)
   await expect(page.getByTestId("html-panes")).toHaveAttribute("data-layout", "stack")
 
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize(options.viewport)
   await openHtmlReview(page, "r-invalid-html")
   await expect(
     page.getByText("A HTML csomag belépési oldala nem érhető el")

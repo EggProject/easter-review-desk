@@ -1,4 +1,7 @@
-import { spawnSync } from "node:child_process"
+import { contains, matches, rendered } from "../../src/browser/rendered.ts"
+import { startStore, storeHost } from "./store.ts"
+import { product, extension, suite } from "./config.ts"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { BrowserContext, Page, Worker } from "@playwright/test"
@@ -14,16 +17,12 @@ declare const chrome: {
   }
 }
 
-const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
-const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL(".", import.meta.url))
 const otherExtension = fileURLToPath(new URL("./other-extension/", import.meta.url))
 
-test.setTimeout(120000)
 
 test.beforeAll(() => {
-  const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (build.error) throw build.error
+  const build = prebuiltExtension(product)
   expect(build.status, "extension build exit code").toBe(0)
 })
 
@@ -39,8 +38,7 @@ async function activeTabId(worker: Worker): Promise<number> {
 async function activate(opened: OpenedPanel, worker: Worker, page: Page): Promise<number> {
   await page.bringToFront()
   const id = await activeTabId(worker)
-  await expect
-    .poll(() => opened.panel.evaluate('document.querySelector(\'[data-slot="live-panel"]\')?.dataset.tabId ?? ""'))
+  expect(await rendered(opened.panel, () => opened.panel.evaluate('document.querySelector(\'[data-slot="live-panel"]\')?.dataset.tabId ?? ""'), matches(String(id))))
     .toBe(String(id))
   return id
 }
@@ -53,13 +51,13 @@ async function captureProbe(opened: OpenedPanel, tabId: number): Promise<unknown
 
 test("starts no picture and no mark on the Kosár fixture without a panel action", async () => {
   const server = await startStaticServer(fixtures)
-  const loaded = await launchChromeWithExtension(extension, 1)
+  const loaded = await launchChromeWithExtension(extension, suite.scale)
   try {
     const { page, tabId } = await startFixturePage(loaded, server)
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     try {
       await page.bringToFront()
-      await expect.poll(() => opened.panel.evaluate("document.body.innerText")).toContain(server.url)
+      expect(await rendered(opened.panel, () => opened.panel.evaluate("document.body.innerText"), contains(server.url))).toContain(server.url)
       const captures = await countCaptures(loaded.context, loaded.extensionId)
 
       await page.locator("#cart-count").click()
@@ -68,7 +66,7 @@ test("starts no picture and no mark on the Kosár fixture without a panel action
       if (!row) throw new Error("the apple row is missing")
       await page.mouse.move(row.x + 24, row.y + 12)
       await page.mouse.down()
-      await page.mouse.move(row.x + row.width - 24, row.y + row.height - 12, { steps: 8 })
+      await page.mouse.move(row.x + row.width - 24, row.y + row.height - 12, { steps: suite.dragSteps })
       await page.mouse.up()
 
       expect(await readMarks(opened.panel)).toEqual([])
@@ -87,14 +85,15 @@ test("starts no picture and no mark on the Kosár fixture without a panel action
 })
 
 test("gives zero pictures on a Chrome page, the Chrome Web Store and another extension's page", async () => {
+  await using store = await startStore()
   const server = await startStaticServer(fixtures)
-  const loaded = await launchChromeWithExtension(extension, 1)
+  const loaded = await launchChromeWithExtension(extension, suite.scale, store.args)
   try {
     const { page, worker, tabId } = await startFixturePage(loaded, server)
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     try {
       await page.bringToFront()
-      await expect.poll(() => opened.panel.evaluate("document.body.innerText")).toContain(server.url)
+      expect(await rendered(opened.panel, () => opened.panel.evaluate("document.body.innerText"), contains(server.url))).toContain(server.url)
       const captures = await countCaptures(loaded.context, loaded.extensionId)
 
       const cases: Array<{ name: string; expectUrl: RegExp; open(pages: BrowserContext): Promise<Page> }> = [
@@ -103,19 +102,10 @@ test("gives zero pictures on a Chrome page, the Chrome Web Store and another ext
           expectUrl: /^https:\/\/chromewebstore\.google\.com\//,
           async open(context) {
             const tab = await context.newPage()
-            await tab.goto("https://chromewebstore.google.com/detail/review-desk/abc", { waitUntil: "domcontentloaded" })
-            if (new URL(tab.url()).hostname === "consent.google.com") {
-              await tab.getByRole("button", { name: /elfogad|accept all/i }).first().click()
-            }
-            await expect
-              .poll(() => {
-                try {
-                  return new URL(tab.url()).hostname
-                } catch {
-                  return ""
-                }
-              })
-              .toBe("chromewebstore.google.com")
+            const url = `https://${storeHost}/detail/review-desk/abc`
+            await tab.goto(url, { waitUntil: "domcontentloaded" })
+            expect(await tab.title()).toBe("Review Desk fixture")
+            expect(new URL(tab.url()).hostname).toBe("chromewebstore.google.com")
             return tab
           },
         },

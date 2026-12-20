@@ -1,3 +1,6 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -29,7 +32,7 @@ function viteConfig(root: string, webSrc: string): string {
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(root)},
@@ -72,6 +75,8 @@ import { decodeLiveEvent } from "@/lib/snapshot-stream"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import { ReviewVariantsScreen } from "@/screens/review-variants"
+
+const readPath = ${JSON.stringify(mediaRoutes.read)}
 
 const UPLOAD_KEY = "image-variants-review-v1"
 const PICTURE_PATH = "picture-18.svg"
@@ -165,7 +170,7 @@ async function requestJson(path: string, init?: RequestInit): Promise<unknown> {
 async function ensureReview(baseReview: VariantsReview): Promise<string> {
   const saved = sessionStorage.getItem(UPLOAD_KEY)
   if (saved !== null) return saved
-  const pictureResponse = await fetch("/api/media/" + PICTURE_PATH)
+  const pictureResponse = await fetch(readPath.replace(":key", encodeURIComponent(PICTURE_PATH)))
   if (!pictureResponse.ok) throw new Error("Could not load the upload picture")
   const picture = await pictureResponse.blob()
   const image = { path: PICTURE_PATH, width: PICTURE_WIDTH, commit: PICTURE_COMMIT }
@@ -201,9 +206,9 @@ async function ensureReview(baseReview: VariantsReview): Promise<string> {
   const body = new FormData()
   body.set("meta", JSON.stringify(meta))
   body.append("file", picture, PICTURE_PATH)
-  const uploaded = await requestJson("/api/reviews/", {
+  const uploaded = await requestJson(${JSON.stringify(reviewsRoutes.upload + "/")}, {
     method: "POST",
-    headers: { "X-Review-Desk": "1" },
+    headers: ${JSON.stringify({ [uploadHeader.name]: uploadHeader.value })},
     body,
   })
   const reviewId = readString(uploaded, "reviewId")
@@ -226,7 +231,7 @@ async function publishStoredReview() {
   const reviews = event.state.reviews.map((candidate) =>
     candidate.id === base.id ? { ...base, ...stored } : candidate
   )
-  const published = await fetch("/api/events", {
+  const published = await fetch(${JSON.stringify(eventsRoutes.stream)}, {
     method: "PUT",
     body: JSON.stringify({ kind: "snapshot", state: { ...event.state, reviews } }),
   })

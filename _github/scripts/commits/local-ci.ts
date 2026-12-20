@@ -1,10 +1,11 @@
+import { controller as policy } from "../config.ts"
 import { Database } from "bun:sqlite"
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { dirname, join, resolve, sep } from "node:path"
 import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution.ts"
 import { discoverWorkflow, executeWorkflow, verifyWorkflow } from "./local-ci-workflow.ts"
-import { prNumber, publishStatus, readPullRequest, repository, retryRead, sha, type Status } from "./local-ci-status.ts"
+import { prNumber, publishStatus, readPullRequest, repository, sha, type Status } from "./local-ci-status.ts"
 import { checkVersion, inspectVersion, versionBranch, type VersionRequest } from "./version-pr.ts"
 
 export interface Followup {
@@ -29,7 +30,7 @@ interface LocalResult {
 }
 
 type Finish<T> = (result: LocalResult, signal: AbortSignal) => Promise<T> | T
-export const mainRef = "refs/heads/main"
+export const mainRef = `refs/heads/${policy.branch}`
 
 export function safeOrigin(url: string): boolean {
   const [, name] = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^/]+\/[^/]+)$/u.exec(url) ?? []
@@ -59,10 +60,10 @@ function publishOwner(lock: string, owner: string): void {
   // Only private staging paths can be incomplete after interruption.
   const next = lock + ".next"
   const retired = lock + ".retired"
+  rmSync(retired, { recursive: true, force: true })
   rmSync(next, { force: true })
   writeFileSync(next, owner, { flag: "wx", mode: 0o600 })
   if (previous?.isDirectory()) {
-    rmSync(retired, { recursive: true, force: true })
     renameSync(lock, retired)
     rmSync(retired, { recursive: true })
   }
@@ -72,14 +73,18 @@ function publishOwner(lock: string, owner: string): void {
 export async function withLocalCiLock<T>(
   root: string, use: (state: string, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
-  const state = resolve(homedir(), ".local/state/review-desk/local-ci")
+  const state = resolve(homedir(), policy.state)
   if (state === root || state.startsWith(root + sep)) throw new Error("local CI evidence must be outside the repository")
   mkdirSync(state, { recursive: true, mode: 0o700 })
   if ((statSync(state).mode & 0o077) !== 0) throw new Error("local CI evidence directory must be private")
-  const lock = join(state, "merge.lock")
+  const lock = join(state, policy.lock)
+  const guardPath = join(state, policy.guard)
+  for (const parent of new Set([dirname(lock), dirname(guardPath)])) {
+    if (parent !== state) mkdirSync(parent, { recursive: true, mode: 0o700 })
+  }
   const owner = String(process.pid)
   // SQLite's OS lock serializes stale-owner checks and is released even on SIGKILL.
-  const guard = new Database(join(state, "merge.sqlite"))
+  const guard = new Database(guardPath)
   try {
     guard.run("PRAGMA busy_timeout = 0")
     guard.run("BEGIN EXCLUSIVE")
@@ -143,8 +148,7 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
 
     async function recheck(label: string): Promise<void> {
       const current = await readPullRequest(pr, { expected: request, signal, versionBranch })
-      const remote = (await retryRead(attempt =>
-        git(attempt ? `${label} retry ${attempt}` : label, root, "ls-remote", "--exit-code", "origin", mainRef), signal)).trim()
+      const remote = (await git(label, root, "ls-remote", "--exit-code", policy.remote, mainRef)).trim()
       const [remoteSha, ref] = remote.split("\t")
       if (ref !== mainRef) throw new Error("unexpected origin/main reference")
       const latest = sha(remoteSha, "origin/main")
@@ -160,24 +164,24 @@ export async function localCi<T>(pr: string, finish: Finish<T>, followup?: Follo
         pending = true
       }
       execution.log(`Run ${runId} for PR ${pr}, CI=${!version}, H=${request.head}, B=${request.target}\n`)
-      origin = (await git("origin", root, "remote", "get-url", "origin")).trim()
+      origin = (await git(policy.remote, root, "remote", "get-url", policy.remote)).trim()
       if (!safeOrigin(origin)) throw new Error("origin must refer to the Review Desk repository on GitHub")
       controller = sha((await git("controller revision", root, "rev-parse", "HEAD")).trim(), "controller")
-      if (await git("controller cleanliness", root, "status", "--porcelain", "--untracked-files=all") !== "") {
+      if (await git("controller cleanliness", root, "status", "--porcelain", policy.clean) !== "") {
         throw new Error("local CI requires a clean controller checkout")
       }
       if (!version) platform = (await execution.run("platform", root, ["uname", "-srm"])).trim()
       temporary = mkdtempSync(join(tmpdir(), "review-desk-ci-"))
       const staging = join(temporary, "history.git")
-      await git("initialize history", root, "init", "--bare", staging)
-      await git("fetch main and pull request", staging, "fetch", "--no-tags", origin,
+      await git("initialize history", root, "init", policy.bare, staging)
+      await git("fetch main and pull request", staging, "fetch", policy.noTags, origin,
         `+${mainRef}:${mainRef}`, `+refs/pull/${pr}/head:refs/heads/candidate`)
       main = sha((await git("fetched main", staging, "rev-parse", mainRef)).trim(), "origin/main")
       if (followup) {
         if (controller !== followup.controller) throw new Error("trusted controller revision changed")
       } else if (controller !== main && (version || controller !== request.initialTarget)) {
-        const authorization = join(state, "approved-controller")
-        if (version || main !== "249aa1a7b073b249cd8f3177f568111eea1daddb" || controller !== request.head ||
+        const authorization = join(state, policy.approval)
+        if (version || main !== policy.bootstrap || controller !== request.head ||
             readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {
           throw new Error("use fetched main or the approved bootstrap controller for this exact PR and head")
         }

@@ -1,3 +1,6 @@
+import { config as defaults } from "../../src/config.ts"
+import { config } from "./config.ts"
+import { config as frameConfig } from "../frame-messages/config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
@@ -5,10 +8,9 @@ import { openReview } from "../html-mark-capture/fixture.ts"
 import { savedMarkers, test, viewport } from "./fixture.ts"
 import { holdCaptureReply, releaseCaptureReply, waitForHeldCapture } from "./held-capture.ts"
 
-test.use({ viewport, deviceScaleFactor: 1, colorScheme: "light" })
-test.setTimeout(90000)
+test.use({ viewport, deviceScaleFactor: frameConfig.deviceScaleFactor, colorScheme: frameConfig.colorScheme })
 
-const evidence = new URL("../../../../docs/evidence/issue-286/", import.meta.url)
+const evidence = new URL(config.pendingDirectory, import.meta.url)
 const draw = (page: Page) => page.getByRole("button", { name: "Jelölés rajzolása", exact: true })
 const note = (page: Page) => page.getByRole("textbox", { name: "Mit látsz itt?" })
 const form = (page: Page) => page.locator("form").filter({ has: note(page) })
@@ -49,6 +51,7 @@ async function expectMarkControls(scope: Page | Locator, rowCount: number, disab
 }
 
 test("locks the HTML draft while the picture is pending and restores the leave control on Stay", async ({ chromePage: page, desk }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") })
   await openReview(page, desk, "scroll")
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   const iframe = mainFrame(page)
@@ -62,7 +65,16 @@ test("locks the HTML draft while the picture is pending and restores the leave c
   const widthCount = await widths.count()
   expect(widthCount).toBeGreaterThan(1)
 
-  await beginCapture(page, iframe)
+  // Keep the extension response pending through the screenshot and leave
+  // dialog. The deadline itself is exercised in capture-reasons.spec.ts.
+  await holdCaptureReply(page)
+  await draw(page).click()
+  const frame = iframe.contentFrame()
+  await expect(frame.locator("html")).toHaveCSS("touch-action", "none")
+  await page.clock.pauseAt(new Date("2026-01-01T00:05:00Z"))
+  await frame.locator("#row-mug").click()
+  await page.clock.runFor(32)
+  await waitForHeldCapture(page)
   const skeleton = form(page).locator('[data-slot="skeleton"]')
   await expect(skeleton).toBeVisible()
   await expect(skeleton).toHaveCSS("height", "192px")
@@ -78,12 +90,12 @@ test("locks the HTML draft while the picture is pending and restores the leave c
     await expect(control).toBeDisabled()
   }
 
-  expect(await page.evaluate(() => innerWidth)).toBe(1400)
+  expect(await page.evaluate(() => innerWidth)).toBe(viewport.width)
   await save(page).scrollIntoViewIfNeeded()
   await expect(skeleton).toBeInViewport()
   await expect(save(page)).toBeInViewport()
   await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL("capture-pending.png", evidence)), scale: "css", animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL("capture-pending.png", evidence)), scale: defaults.rendering.cssScale, animations: defaults.rendering.animations })
 
   const back = page.getByRole("button", { name: "Vissza", exact: true })
   await back.click()
@@ -91,6 +103,7 @@ test("locks the HTML draft while the picture is pending and restores the leave c
   await expect(guard).toHaveAccessibleDescription("A beírt megjegyzés és a jelölés nem mentődik.")
   await expect(guard.getByRole("button", { name: "Eldobom" })).toBeVisible()
   await guard.getByRole("button", { name: "Maradok" }).click()
+  await page.clock.resume()
   await expect(guard).toBeHidden()
   await expect(back).toBeFocused()
   await expect(skeleton).toBeVisible()

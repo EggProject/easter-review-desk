@@ -1,17 +1,13 @@
+import { staticRoutes } from "../../../../scripts/browser/assets.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { config } from "../../src/config.ts"
 // The fixture view of the decision panel suite: it seeds the fixture items through the real intake
 // and lifecycle handlers, serves the built web app, and hands the page the snapshot of the item set
 // it asks for. Writes from the page are forwarded to the same real handlers.
 
-import { execFileSync } from "node:child_process"
-import { rmSync } from "node:fs"
-import { mkdtemp, readdir } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { writeFixtureProject } from "./fixture-source.ts"
 import {
   AGENT_COMMENT,
-  CLOCK,
   IMAGE,
   ITEMS,
   ROUND_NOTE,
@@ -22,12 +18,11 @@ import {
 } from "./fixture-data.ts"
 import { readStoredState, snapshotFrom, type SnapshotEntry, type StoredState } from "./snapshot.ts"
 
-const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 const intakeUrl = process.env["REVIEW_DESK_INTAKE_URL"]
 if (intakeUrl === undefined) throw new Error("REVIEW_DESK_INTAKE_URL is missing")
 
 const ids = new Map<string, string>()
-const seededComments = new Map<string, ReadonlyArray<unknown>>()
+const commentsByReview = new Map<string, ReadonlyArray<unknown>>()
 
 function itemId(name: string): string {
   const id = ids.get(name)
@@ -46,7 +41,7 @@ async function upload(meta: UploadMeta, withPicture: boolean): Promise<string> {
   const form = new FormData()
   form.set("meta", JSON.stringify(meta))
   if (withPicture) form.set("file", new Blob([imageBytes()], { type: "image/png" }), IMAGE)
-  const response = await fetch(new URL("/api/reviews/", intakeUrl).href, {
+  const response = await fetch(new URL(`${reviewsRoutes.upload}/`, intakeUrl).href, {
     method: "POST",
     headers: { "X-Review-Desk": "1" },
     body: form,
@@ -71,56 +66,23 @@ for (const item of ITEMS) {
   ids.set(item.name, await upload(item.meta, item.meta.kind === "variants"))
 }
 
-await postJson(`/api/reviews/${encodeURIComponent(itemId("r-rounds"))}/decisions`, {
+await postJson(reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(itemId("r-rounds"))), {
   outcome: "accepted-with-changes",
   note: ROUND_NOTE,
 })
-const agentComment = await postJson(`/api/reviews/${encodeURIComponent(itemId("r-comment"))}/comments`, {
+const agentComment = await postJson(reviewsRoutes.comment.replace(":reviewId", encodeURIComponent(itemId("r-comment"))), {
   author: "agent",
   text: AGENT_COMMENT,
 })
 // The read path this suite reaches carries no comments, so the seeded answer is kept here.
-seededComments.set("r-comment", [agentComment])
+commentsByReview.set(itemId("r-comment"), [agentComment])
 
-const tmpRoot = await mkdtemp(join(tmpdir(), "decision-panel-fixture-"))
-function cleanup(): void {
-  rmSync(tmpRoot, { recursive: true, force: true })
-}
-process.on("exit", cleanup)
 process.once("SIGTERM", () => {
   process.exit(0)
 })
 process.once("SIGINT", () => {
   process.exit(0)
 })
-const outDir = await writeFixtureProject(tmpRoot, webFolder, CLOCK)
-
-execFileSync(
-  process.execPath,
-  [
-    join(webFolder, "node_modules/vite/bin/vite.js"),
-    "build",
-    "--config",
-    join(tmpRoot, "vite.config.mts"),
-    "--outDir",
-    outDir,
-    "--emptyOutDir",
-  ],
-  { cwd: webFolder, stdio: ["ignore", 2, 2] }
-)
-
-async function fileRoutes(folder: string, prefix: string) {
-  const files = await readdir(folder, { withFileTypes: true })
-  return Object.fromEntries(
-    files
-      .filter((entry) => entry.isFile())
-      .map(({ name }) => {
-        const path = encodeURIComponent(name)
-        const file = Bun.file(join(folder, name))
-        return [`${prefix}/${path}`, { GET: () => new Response(file) }]
-      })
-  )
-}
 
 async function storedState(name: string): Promise<StoredState> {
   const response = await fetch(
@@ -146,7 +108,7 @@ async function serveSnapshot(request: Request): Promise<Response> {
     entries.push({
       item: itemNamed(name),
       state: await storedState(name),
-      comments: seededComments.get(name) ?? [],
+      comments: commentsByReview.get(itemId(name)) ?? [],
     })
   }
   const event = `{"kind":"snapshot","state":${JSON.stringify(snapshotFrom(entries))}}`
@@ -173,9 +135,11 @@ const refusedCommentIds = new Set<string>()
 const refusedHeldDecisionIds = new Set<string>()
 const unreadableDecisionIds = new Set<string>()
 const unreadableCommentIds = new Set<string>()
+const commentHeld = Promise.withResolvers<undefined>()
 let heldCommentReleased = false
 let heldCommentPending = 0
 let heldCommentResolvers: Array<() => void> = []
+const decisionHeld = Promise.withResolvers<undefined>()
 let heldDecisionReleased = false
 let heldDecisionPending = 0
 let heldDecisionResolvers: Array<() => void> = []
@@ -189,6 +153,7 @@ function refuseOnce(seen: Set<string>, reviewId: string, refusal: () => Response
 async function holdComment(): Promise<void> {
   if (heldCommentReleased) return
   heldCommentPending += 1
+  commentHeld.resolve(undefined)
   await new Promise<void>((resolve) => {
     heldCommentResolvers.push(resolve)
   })
@@ -204,6 +169,7 @@ function releaseHeldComment(): void {
 async function holdDecision(): Promise<void> {
   if (heldDecisionReleased) return
   heldDecisionPending += 1
+  decisionHeld.resolve(undefined)
   await new Promise<void>((resolve) => {
     heldDecisionResolvers.push(resolve)
   })
@@ -219,6 +185,7 @@ function releaseHeldDecision(): void {
 async function handleFetch(request: Request): Promise<Response> {
   const url = new URL(request.url)
   if (url.pathname === "/fixture/comment-gate" && request.method === "GET") {
+    if (url.searchParams.has("wait")) await commentHeld.promise
     return new Response(heldCommentPending > 0 ? "held" : "idle")
   }
   if (url.pathname === "/fixture/comment-gate/release" && request.method === "POST") {
@@ -226,6 +193,7 @@ async function handleFetch(request: Request): Promise<Response> {
     return new Response("released")
   }
   if (url.pathname === "/fixture/decision-gate" && request.method === "GET") {
+    if (url.searchParams.has("wait")) await decisionHeld.promise
     return new Response(heldDecisionPending > 0 ? "held" : "idle")
   }
   if (url.pathname === "/fixture/decision-gate/release" && request.method === "POST") {
@@ -270,19 +238,24 @@ async function handleFetch(request: Request): Promise<Response> {
         if (refusal !== undefined) return refusal
       }
       if (reviewId === itemId("r-held-comment")) await holdComment()
+      const response = await forward(request)
+      if (response.ok) {
+        // EventSource reconnects after each finite snapshot. Include acknowledged writes.
+        const saved: unknown = await response.clone().json()
+        commentsByReview.set(reviewId, [...commentsByReview.get(reviewId) ?? [], saved])
+      }
+      return response
     }
   }
   return forward(request)
 }
 
-const index = Bun.file(join(outDir, "index.html"))
 const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
+  hostname: config.fixtures.host,
+  port: config.fixtures.port,
   routes: {
-    "/": { GET: () => new Response(index) },
-    "/api/events": { GET: (request) => serveSnapshot(request) },
-    ...(await fileRoutes(join(outDir, "assets"), "/assets")),
+    ...staticRoutes("decision-panel"),
+    [eventsRoutes.stream]: { GET: (request) => serveSnapshot(request) },
   },
   fetch: (request) => handleFetch(request),
 })

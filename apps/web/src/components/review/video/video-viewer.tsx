@@ -5,14 +5,10 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from "react"
-import { Schema } from "effect"
-import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
-import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
-import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
+import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
-import { refusalError } from "@/components/review/refusal-error"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { toast } from "@/components/ui/toast"
@@ -20,6 +16,7 @@ import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import {
   FALLBACK_FRAME_DURATION,
+  frameTolerance,
   formatTime,
   framesAt,
   nearestTimeMarker,
@@ -35,32 +32,7 @@ import {
 } from "./video-marker-editor"
 import { VideoMarkerList, VideoMarkerTrack } from "./video-markers"
 
-const decodeMarker = Schema.decodeUnknownSync(Marker)
-
-async function postVideoMarker(
-  reviewId: string,
-  marker: NewVideoMarker
-): Promise<Marker> {
-  const request: SaveMarkRequest = {
-    kind: "video",
-    author: "user",
-    ...marker,
-  }
-  const response = await fetch(
-    `/api/reviews/${encodeURIComponent(reviewId)}/markers`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
-    }
-  )
-  if (!response.ok) throw await refusalError("mark", response)
-  const body: unknown = await response.json()
-  return decodeMarker(body)
-}
-
 const HAVE_CURRENT_DATA = 2
-const FRAME_TIME_EPSILON = 1e-6
 
 function isDrawable(video: HTMLVideoElement): boolean {
   return !video.seeking && video.readyState >= HAVE_CURRENT_DATA
@@ -91,6 +63,7 @@ function useRecording() {
   const [duration, setDuration] = useState(0)
   const presentedFrame = useRef<PresentedFrame | null>(null)
   const confirmedPause = useRef<number | null>(null)
+  const playedSinceSeek = useRef(false)
   const frameWaiters = useRef(new Set<() => void>())
 
   function onPresentedFrame(frame: PresentedFrame) {
@@ -108,19 +81,20 @@ function useRecording() {
       if (frame === null) return false
       const offset = target - frame.mediaTime
       const { frameDuration } = frame
+      const tolerance = frameTolerance(frameDuration)
       if (confirmedPause.current === target) return true
       if (afterPlayback) {
-        return Math.abs(offset) < (frameDuration ?? FALLBACK_FRAME_DURATION) + FRAME_TIME_EPSILON
+        return Math.abs(offset) < (frameDuration ?? FALLBACK_FRAME_DURATION) + tolerance
       }
-      if (offset < -FRAME_TIME_EPSILON) return false
-      if (frameDuration === null) {
-        // Until playback gives us a frame interval, trust a report at the same seek position.
-        return offset <= FRAME_TIME_EPSILON || frame.playbackTime === target
-      }
+      if (offset < -tolerance) return false
+      // Dropped pictures can inflate the measured interval. A cached picture
+      // from another position cannot establish that a seek has settled.
+      if (offset > tolerance && frame.playbackTime !== target) return false
+      if (frameDuration === null) return true
       // The next picture owns the boundary, even when Chrome rounds its timestamp.
       return (
-        offset < frameDuration - FRAME_TIME_EPSILON ||
-        (target === video.duration && offset <= frameDuration + FRAME_TIME_EPSILON)
+        offset < frameDuration - tolerance ||
+        (target === video.duration && offset <= frameDuration + tolerance)
       )
     }
     const aborted = () =>
@@ -158,8 +132,10 @@ function useRecording() {
     }
   }
 
-  function forgetPause() {
+  function forgetPause(event: SyntheticEvent<HTMLVideoElement>) {
     confirmedPause.current = null
+    // A pause can arrive before the queued play event reaches React.
+    playedSinceSeek.current = event.type === "play" || !event.currentTarget.paused
   }
 
   function updateTime(event: SyntheticEvent<HTMLVideoElement>) {
@@ -190,8 +166,20 @@ function useRecording() {
   async function pauseAtCurrentTime(): Promise<number | undefined> {
     const video = videoRef.current
     if (!video) return undefined
-    const afterPlayback = !video.paused && !video.seeking
+    const afterPlayback =
+      !video.seeking && (!video.paused || playedSinceSeek.current)
     video.pause()
+    // Under load the playback clock can run past the last displayed picture.
+    // Freeze that picture instead of waiting for playback to deliver another.
+    const frame = presentedFrame.current
+    if (
+      afterPlayback &&
+      frame &&
+      video.currentTime - frame.mediaTime >=
+        (frame.frameDuration ?? FALLBACK_FRAME_DURATION) + frameTolerance(frame.frameDuration)
+    ) {
+      video.currentTime = frame.mediaTime
+    }
     const target = video.currentTime
     const isPausedAtTarget = () =>
       video.paused && !video.seeking && video.currentTime === target
@@ -334,7 +322,7 @@ export function VideoViewer({ review }: { review: VideoReview }) {
     setSavingDraftToken(submitted)
     try {
       const startedAt = startSave()
-      const saved = await postVideoMarker(review.id, marker)
+      const saved = await saveReviewMark(review.id, { kind: "video", author: "user", ...marker })
       acknowledge(saved, startedAt)
       if (openDraftToken.current === submitted) closeMarker()
     } finally {

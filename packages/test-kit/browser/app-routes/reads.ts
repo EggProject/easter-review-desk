@@ -1,17 +1,17 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { deskConditions } from "../../src/config.ts"
+import { regionalOptions, screenshotAnimations } from "../../playwright.config.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { config } from "../../src/config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test"
 import { readBreadcrumbPage, readRowIds, readSelectedId } from "../inbox/read.ts"
 import { decodeSavedDecision, type SavedDecision } from "./api.ts"
 
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-44/", import.meta.url)
-)
-
 export async function expectScreen(page: Page, title: string): Promise<void> {
   await page.locator('header [data-slot="breadcrumb-page"]').waitFor({ state: "visible" })
-  await expect.poll(async () => readBreadcrumbPage(page)).toBe(title)
+  expect(await rendered(page, async () => readBreadcrumbPage(page), matches(title))).toBe(title)
 }
 
 export async function readActiveMenuLabels(page: Page): Promise<string[]> {
@@ -77,7 +77,7 @@ export async function readDecisionRows(page: Page): Promise<DecisionRow[]> {
 }
 
 export async function waitForDecisionRows(page: Page, ids: readonly string[]): Promise<DecisionRow[]> {
-  await expect.poll(async () => (await readDecisionRows(page)).map(({ id }) => id)).toEqual([...ids])
+  expect(await rendered(page, async () => (await readDecisionRows(page)).map(({ id }) => id), matches([...ids]))).toEqual([...ids])
   return readDecisionRows(page)
 }
 
@@ -97,9 +97,9 @@ export async function expectCleanViewer(page: Page, title: string): Promise<void
   }
 }
 
-export async function capture(page: Page, name: string, folder: string = evidenceFolder): Promise<void> {
-  expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(1400)
-  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(2)
+export async function capture(page: Page, name: string, width: number, folder: string): Promise<void> {
+  expect(page.viewportSize()?.width, "Screenshot width in CSS pixels").toBe(width)
+  expect(await page.evaluate(() => window.devicePixelRatio), "Screenshot device pixel ratio").toBe(config.browser.deviceScaleFactor)
   await mkdir(folder, { recursive: true })
   await page.addStyleTag({
     content: "* { transition-duration: 0s !important; animation-duration: 0s !important; }",
@@ -110,33 +110,44 @@ export async function capture(page: Page, name: string, folder: string = evidenc
   await page.screenshot({ path: join(folder, name) })
 }
 
-export async function openDeskPage(page: Page, url: string): Promise<void> {
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.setViewportSize({ width: 1400, height: 900 })
+interface DeskConditions {
+  readonly width: number
+  readonly height: number
+  readonly colorScheme: "light" | "dark"
+}
+
+export async function openDeskPage(
+  page: Page,
+  url: string,
+  conditions: DeskConditions = deskConditions
+): Promise<void> {
+  const { width, height, colorScheme } = conditions
+  await page.emulateMedia({ colorScheme })
+  await page.setViewportSize({ width, height })
   await page.goto(url)
 }
 
 export async function waitForInboxRows(page: Page, ids: readonly string[]): Promise<void> {
-  await expect.poll(async () => readRowIds(page)).toEqual([...ids])
+  expect(await rendered(page, async () => readRowIds(page), matches([...ids]))).toEqual([...ids])
 }
 
 export async function openReviewFromInbox(page: Page, reviewId: string): Promise<void> {
   const row = page.locator(`#inbox-row-${reviewId}`)
   await row.click()
-  await expect.poll(async () => readSelectedId(page)).toBe(reviewId)
+  expect(await rendered(page, async () => readSelectedId(page), matches(reviewId))).toBe(reviewId)
   await page.locator('section[aria-label="Előnézet"]').getByRole("button", { name: /Megnyitás/ }).click()
 }
 
 export async function waitForImages(page: Page, selector: string, count: number): Promise<void> {
   await expect(page.locator(selector)).toHaveCount(count)
-  await expect.poll(async () => page.locator(selector).evaluateAll(async (images) => {
+  expect(await rendered(page, async () => page.locator(selector).evaluateAll(async (images) => {
     for (const image of images) {
       if (!(image instanceof HTMLImageElement)) return false
       await image.decode()
       if (!image.complete || image.naturalWidth === 0) return false
     }
     return images.length > 0
-  })).toBe(true)
+  }), matches(true))).toBe(true)
 }
 
 export async function imageHash(locator: Locator): Promise<string> {
@@ -157,18 +168,25 @@ export async function expectFrameReady(page: Page, title: string): Promise<strin
   await expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
   const body = page.frameLocator(`iframe[title="${title}"]`).locator("body")
   await expect(body).toBeVisible()
-  await expect.poll(() => body.evaluate((element) => element.ownerDocument.readyState)).toBe("complete")
-  await expect.poll(() => body.evaluate((element) => element.getAttribute("data-action-ready"))).toBe("true")
+  const readyState = await body.evaluate((element) => {
+    const doc = element.ownerDocument
+    if (doc.readyState === "complete") return doc.readyState
+    return new Promise<DocumentReadyState>((resolve) => {
+      doc.defaultView?.addEventListener("load", () => { resolve(doc.readyState) }, { once: true })
+    })
+  })
+  expect(readyState).toBe("complete")
+  await expect(body).toHaveAttribute("data-action-ready", "true")
+  expect(await body.getAttribute("data-action-ready")).toBe("true")
   return body.innerText()
 }
 
-export async function openBrowserPage(browser: Browser): Promise<{ readonly context: BrowserContext; readonly page: Page }> {
+export async function openBrowserPage(browser: Browser, conditions: DeskConditions): Promise<{ readonly context: BrowserContext; readonly page: Page }> {
   const context = await browser.newContext({
-    viewport: { width: 1400, height: 900 },
-    deviceScaleFactor: 2,
-    colorScheme: "light",
-    locale: "hu-HU",
-    timezoneId: "Europe/Budapest",
+    viewport: { width: conditions.width, height: conditions.height },
+    deviceScaleFactor: config.browser.deviceScaleFactor,
+    colorScheme: conditions.colorScheme,
+    ...regionalOptions,
   })
   const page = await context.newPage()
   return { context, page }
@@ -219,35 +237,36 @@ export async function saveCommentThroughPanel(page: Page, text: string): Promise
 
 export async function reconnectAfterOffline(page: Page, context: BrowserContext): Promise<void> {
   const disconnected = page.waitForEvent("requestfailed", {
-    predicate: (request) => new URL(request.url()).pathname === "/api/events",
+    predicate: (request) => new URL(request.url()).pathname === eventsRoutes.stream,
   })
   await context.setOffline(true)
   await disconnected
   const stream = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/events" && response.status() === 200
+    new URL(response.url()).pathname === eventsRoutes.stream && response.status() === 200
   )
   await context.setOffline(false)
   await stream
-  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true)
+  expect(await rendered(page, () => page.evaluate(() => navigator.onLine), matches(true))).toBe(true)
 }
 
 export async function captureSynchronized(
   first: Page,
   second: Page,
   name: string,
-  folder: string = evidenceFolder
+  viewport: { width: number; height: number },
+  folder: string
 ): Promise<void> {
   for (const page of [first, second]) {
-    expect(page.viewportSize()?.width, "Synchronized window width in CSS pixels").toBe(1400)
-    expect(await page.evaluate(() => window.devicePixelRatio), "Synchronized device pixel ratio").toBe(2)
+    expect(page.viewportSize()?.width, "Synchronized window width in CSS pixels").toBe(viewport.width)
+    expect(await page.evaluate(() => window.devicePixelRatio), "Synchronized device pixel ratio").toBe(config.browser.deviceScaleFactor)
   }
   await mkdir(folder, { recursive: true })
   const captures = await Promise.all([first, second].map((page) =>
-    page.screenshot({ animations: "disabled" })
+    page.screenshot({ animations: screenshotAnimations })
   ))
   const proof = await first.context().newPage()
   try {
-    await proof.setViewportSize({ width: 1400, height: 1800 })
+    await proof.setViewportSize({ width: viewport.width, height: viewport.height * captures.length })
     await proof.setContent(`<body style="margin:0;background:#fff">${captures.map((buffer) =>
       `<img style="display:block;width:100%" alt="" src="data:image/png;base64,${buffer.toString("base64")}">`
     ).join("")}</body>`)

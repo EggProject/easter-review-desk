@@ -1,3 +1,5 @@
+import { config } from "../../src/config.ts"
+import { config as kit, fixtureAddress } from "@easter-review-desk-mcp/test-kit/config"
 import { once } from "node:events"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:net"
@@ -16,7 +18,7 @@ const decodeProject = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Stru
   mcpServers: Schema.Struct({ first: launch, second: launch }),
 })))
 const readProject = async () => decodeProject(await readFile(new URL("./.mcp.json", import.meta.url), "utf8")).mcpServers
-const version = "2026-07-28"
+const version = config.protocolVersion
 const envelope = (revision: string) => ({
   [PROTOCOL_VERSION_META_KEY]: revision,
   [CLIENT_CAPABILITIES_META_KEY]: {},
@@ -64,7 +66,7 @@ it("rejects other revisions and returns distinct named address errors with zero 
   const { stderr } = await runWireProcess({
     ...first,
     cwd,
-    env: fixtureEnv("https://desk.example.com", new URL("http://127.0.0.1:1"), "version-check"),
+    env: fixtureEnv("https://desk.example.com", new URL(`${fixtureAddress}:1`), "version-check"),
   }, async (request) => {
     for (const [method, params, requested] of [
       ["initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "wire", version: "1" } }, "2025-11-25"],
@@ -92,12 +94,12 @@ it("rejects other revisions and returns distinct named address errors with zero 
     connectionAttempts += 1
     socket.destroy()
   })
-  closedConnection.listen(0, "127.0.0.1")
+  closedConnection.listen(kit.fixtures.port, kit.fixtures.host)
   await once(closedConnection, "listening")
   onTestFinished(() => { closedConnection.close() })
   const socket = closedConnection.address()
   if (socket === null || typeof socket === "string") throw new Error("Expected a loopback port")
-  const unreachable = new URL(`http://127.0.0.1:${String(socket.port)}`)
+  const unreachable = new URL(`${kit.fixtures.scheme}://${kit.fixtures.host}:${String(socket.port)}`)
 
   await Promise.all([
     { options: [], reason: "ServerAddressMissing: Hiányzik a szerver címe." },

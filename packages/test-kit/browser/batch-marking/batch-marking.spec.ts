@@ -1,11 +1,13 @@
+import { config as shared } from "../../src/config.ts"
+import { suite as scenario } from "./config.ts"
 import { expect } from "@playwright/test"
 import { colorNames, drag, editor, insideViewport, sampleRect, saveMark, saveNote } from "./editor.ts"
 import { agentText, evidence, firstId, markText, nextId, noteText, test } from "./fixture.ts"
 
-test.use({ viewport: { width: 1400, height: 900 }, colorScheme: "light" })
+test.use({ viewport: { width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight }, colorScheme: shared.rendering.colorScheme })
 
 test("X and the inline actions expose the complete form at 600 CSS pixels", async ({ page, batch }) => {
-  await page.setViewportSize({ width: 1400, height: 600 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: scenario.shortHeight })
   await batch.open()
   const ui = editor(page)
   let writes = 0
@@ -36,7 +38,7 @@ test("X and the inline actions expose the complete form at 600 CSS pixels", asyn
 })
 
 test("draws a yellow circle, saves its text and saves an independent whole-picture note", async ({ page, batch }) => {
-  await page.setViewportSize({ width: 1400, height: 1050 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: scenario.expandedHeight })
   await batch.open()
   const ui = editor(page)
   await ui.change.click()
@@ -55,7 +57,7 @@ test("draws a yellow circle, saves its text and saves an independent whole-pictu
     for (const name of colorNames) await insideViewport(ui.colors.getByRole("button", { name }))
     await evidence(page, "batch-form")
   })
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await expect(ui.save).toBeDisabled()
   await ui.mark.fill("   ")
   await expect(ui.save).toBeDisabled()

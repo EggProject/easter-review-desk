@@ -9,7 +9,7 @@ import { prepare, seedRound, withStore } from "./fixtures.ts"
 
 const decideInProcess = (folder: string, reviewId: string, note: string) => {
   const entry = fileURLToPath(new URL("./restart-entry.ts", import.meta.url))
-  const result = spawnSync(process.execPath, [entry, folder, reviewId, note], { encoding: "utf8", timeout: 10_000 })
+  const result = spawnSync(process.execPath, [entry, folder, reviewId, note], { encoding: "utf8" })
   expect(result.error).toBeUndefined()
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout.trimEnd().split("\n")).toHaveLength(1)

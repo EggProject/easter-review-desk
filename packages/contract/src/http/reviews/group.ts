@@ -26,6 +26,7 @@ import {
   WithdrawResponse,
 } from "./responses.ts"
 
+export const uploadHeader = Object.freeze({ name: "x-review-desk", value: "1" })
 export const reviewsPrefix = "/api/reviews"
 export const reviewsRoutes = Object.freeze({
   snapshot: `${reviewsPrefix}/:reviewId`,

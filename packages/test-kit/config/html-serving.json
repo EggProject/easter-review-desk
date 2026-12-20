@@ -1,1 +1,8 @@
-{}
+{
+  "evidenceDirectory": "issue-54",
+  "deviceScaleFactor": 1,
+  "viewport": {
+    "width": 1400,
+    "height": 1300
+  }
+}

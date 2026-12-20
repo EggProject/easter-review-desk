@@ -1,11 +1,12 @@
+import { config } from "../config/settings.ts"
 import { Effect, Option } from "effect"
 import { defineContentScript } from "wxt/utils/define-content-script"
 import { decodePanelMessage, livePanelPort, type LiveMark, type PageMessage } from "../live/capture/messages.ts"
 import { createLiveOverlay } from "../live/capture/overlay.ts"
 
 export default defineContentScript({
-  matches: ["*://*/*"],
-  runAt: "document_start",
+  matches: [...config.matches],
+  runAt: config.runAt,
   main() {
     async function send(mark: LiveMark) {
       const message: PageMessage = { live: "mark", mark }

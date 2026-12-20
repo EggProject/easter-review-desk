@@ -1,3 +1,4 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
 import { expect, type Page } from "@playwright/test"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
 import { openReview } from "../html-mark-capture/fixture.ts"
@@ -27,7 +28,7 @@ export async function beginReview(page: Page, desk: Parameters<typeof openReview
   })
 
   async function expectOverlays() {
-    await expect.poll(() => markNumbers(root)).toEqual(["1", "2", "3", "4", "5"])
+    expect(await rendered(root, () => markNumbers(root), matches(["1", "2", "3", "4", "5"]))).toEqual(["1", "2", "3", "4", "5"])
     await expect(root.locator("desk-marks-layer")).toHaveCSS("opacity", "1")
   }
 

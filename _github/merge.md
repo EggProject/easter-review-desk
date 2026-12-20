@@ -54,7 +54,7 @@ review of that evidence. The orchestrator then runs the merge command, which
 executes the entire gate again including selected smoke. If any input changes,
 stop and repeat the diagnostic and review with the new inputs.
 
-The controller retries read-only GitHub CLI queries and Git remote ref reads
+Git reference reads use the result of a single Git command. The controller retries read-only GitHub CLI queries
 after 5, 15 and 30 seconds for the GraphQL server error
 `Something went wrong while executing your query`, HTTP 5xx or connection
 failures. Other errors stop the read immediately. The controller never
@@ -122,11 +122,7 @@ no merge authorization.
 
 The trusted controller inspects the exact fetched PR head in bare Git
 history. It requires `_github/workflows/ci.yml` as a tracked regular file
-with one of two reviewed SHA-256 digests.
-
-- `cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278` runs package tests serially with `--concurrency=1`.
-- `062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36` allows parallel package tests by omitting `--concurrency=1`.
-
+with SHA-256 `062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36`.
 A candidate that contains the hosted CI path `.github/workflows/ci.yml`
 fails, including when both workflow files exist. The controller verifies
 the workflow before executing candidate scripts under `_github/scripts`.
@@ -229,6 +225,25 @@ code 2.
 Each runnable suite has a `browser:<suite>` task in `turbo.json` and a matching
 test-kit script. Register new suites with their measured inputs and build
 prerequisites. The workflow groups checks from the affected task graph.
-The local runner executes every selected group in order, preserving failed
+For candidates with `scripts/browser/prebuild.ts`, the controller passes the distinct
+suite names to one prebuild after verifying the selected builds. It uses
+`--built-web` and `REVIEW_DESK_EXTENSION_EXIT=0` only for products already built
+by those gates. Each browser job verifies its copies of `apps/web/dist`,
+`apps/extension/.output` and `dist/browser` before setting `REVIEW_DESK_PREBUILT=1`.
+The controller runs the remaining gates
+alongside browser jobs. Package tests run concurrently. The final selection lists
+exact test files and their changed inputs. Check the per-owner Vitest reports
+against this list. Missing, duplicate or unexpected files fail the run.
+The separate `ci-affected` check owns selected planner files. Build inputs
+exclude unit test files. The test-kit build also excludes its
+CI, integration and unit test directories so changing those files alone does not trigger
+downstream package tests.
+
+All selected browser groups run together, up to four groups. When a slot opens, the runner starts
+`prototype-parity`, if selected, in one Docker job with Playwright fully parallel. It checks every report and rejects duplicate test IDs across shards.
+Other suites and the separate headed smoke use the shared Playwright settings.
+Set `planner.parityShards` in the trusted `_github/scripts/config.json` to a
+positive integer. The runner waits for
+the matrix before headed smoke and keeps failed
 traces and picture differences by group and suite beside the run report.
 An empty browser selection starts no browser jobs.

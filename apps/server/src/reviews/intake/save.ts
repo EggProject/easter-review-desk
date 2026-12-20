@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { randomUUID } from "node:crypto"
 import { join } from "node:path"
 import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
@@ -49,7 +50,7 @@ export const saveUpload = Effect.fnUntraced(function* (input: UploadMeta, files:
     yield* openRound(reviewId, { ...meta, options: meta.options ?? [] })
     const decisions = yield* earlierDecisions(issueKey, page)
     // Keep all members of a round together and stage on the store's filesystem.
-    if (publish !== undefined) yield* finalizer.finalize(publish.staged, join(folder, "media", publish.directory))
+    if (publish !== undefined) yield* finalizer.finalize(publish.staged, join(folder, storage.media, publish.directory))
     return { reviewId, round, ...(summary === undefined ? {} : { summary }), warnings, earlierDecisions: decisions }
   }))
 }, Effect.scoped)

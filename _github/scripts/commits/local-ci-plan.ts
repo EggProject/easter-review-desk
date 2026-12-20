@@ -1,9 +1,10 @@
+import { checks as ids, planner, plannerTest } from "../config.ts"
 import { isObject } from "effect/Predicate"
 import { isRootCheckId, type RootCheckId } from "../affected/root-checks.ts"
 
 const taskId = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
 const suiteName = /^[a-z0-9][a-z0-9-]*$/u
-export const maxBrowserGroups = 4
+export const { maxBrowserGroups } = planner
 
 export interface Plan {
   readonly install: boolean
@@ -191,7 +192,9 @@ function record(value: unknown): value is Record<string, unknown> {
   return isObject(value) && !Array.isArray(value)
 }
 
-export function readBrowserResults(report: unknown, planned: readonly string[], headed: boolean, started = 0): string[] {
+export function readBrowserResults(report: unknown, planned: readonly string[], headed: boolean, started = 0,
+  shard?: { readonly current: number; readonly total: number; readonly ids: Set<string>; readonly files?: Set<string> },
+  workers?: number): string[] {
   const root = "/repo/packages/test-kit/browser"
   if (!record(report) || !record(report.config) || report.config.rootDir !== root ||
       !Array.isArray(report.config.projects) || report.config.projects.length !== 1 ||
@@ -199,6 +202,13 @@ export function readBrowserResults(report: unknown, planned: readonly string[], 
       typeof report.stats.startTime !== "string" || !(Date.parse(report.stats.startTime) >= started) ||
       report.stats.skipped !== 0 || report.stats.flaky !== 0 || report.stats.unexpected !== 0) {
     throw new Error("invalid Playwright report or unsuccessful run")
+  }
+  if (workers !== undefined && report.config.workers !== workers) {
+    throw new Error("Playwright worker count differs from plan")
+  }
+  if (shard && (!record(report.config.shard) || report.config.shard.current !== shard.current ||
+      report.config.shard.total !== shard.total)) {
+    throw new Error("Playwright shard differs from plan")
   }
   const project: unknown = report.config.projects[0]
   if (!record(project) || project.testDir !== root || project.repeatEach !== 1 || project.retries !== 0) {
@@ -213,7 +223,7 @@ export function readBrowserResults(report: unknown, planned: readonly string[], 
       if (!record(suite) || !Array.isArray(suite.specs)) throw new Error("invalid Playwright suite")
       if (suite.suites !== undefined) visit(suite.suites)
       for (const spec of suite.specs) {
-        if (!record(spec) || typeof spec.id !== "string" || !spec.id || ids.has(spec.id) ||
+        if (!record(spec) || typeof spec.id !== "string" || !spec.id || ids.has(spec.id) || shard?.ids.has(spec.id) ||
             typeof spec.file !== "string" || !spec.file.endsWith(".ts") || spec.file.includes("\\") ||
             typeof spec.title !== "string" || !spec.title || spec.ok !== true ||
             !Array.isArray(spec.tests) || spec.tests.length !== 1) throw new Error("invalid or duplicate Playwright spec")
@@ -229,6 +239,7 @@ export function readBrowserResults(report: unknown, planned: readonly string[], 
             !Array.isArray(result.errors) || result.errors.length) throw new Error("missing passing Playwright result")
         if (spec.file === "ci-browser-smoke/extension.SPEC.ts" &&
             spec.title === "the headed MV3 worker captures the reference colours and returns the request ID") capture = true
+        shard?.files?.add(spec.file)
         ids.add(spec.id)
         observed.add(owner)
       }
@@ -238,5 +249,59 @@ export function readBrowserResults(report: unknown, planned: readonly string[], 
   if (report.stats.expected !== ids.size || capture !== headed || observed.size !== planned.length) {
     throw new Error("Playwright execution differs from the plan")
   }
+  if (shard) for (const id of ids) shard.ids.add(id)
   return [...observed].sort()
+}
+
+export interface TestFile {
+  readonly file: string
+  readonly owner: string
+  readonly reasons: readonly string[]
+}
+
+export function readSelection(output: string, initial: readonly RootCheckId[], base: string, head: string) {
+  const [first, ...rest] = lines(output)
+  if (!first?.startsWith("selection ")) throw new Error("Missing test selection")
+  const data: unknown = JSON.parse(first.slice(10))
+  if (!record(data) || data.base !== base || data.head !== head || !Array.isArray(data.files)) {
+    throw new Error("Invalid test selection revisions")
+  }
+  const files = data.files.map((item: unknown): TestFile => {
+    if (!record(item) || typeof item.file !== "string" ||
+      !/^(?:apps|packages)\/[\w-]+\/(?:[\w.-]+\/)*[\w.-]+\.(test|spec)\.[cm]?[jt]sx?$/u.test(item.file) ||
+      item.file.split("/").some(part => part === "." || part === "..") ||
+      !strings(item.reasons) || !item.reasons.length || typeof item.owner !== "string" ||
+      (plannerTest(item.file) ? item.owner !== ids.affected
+        : !isTaskId(item.owner) || item.owner.split("/").at(-1) !== item.file.split("/")[1] + "#test")) {
+      throw new Error("Invalid test selection entry")
+    }
+    return { file: item.file, owner: item.owner, reasons: item.reasons }
+  })
+  const owners = new Set(files.map(item => item.owner))
+  const checks: RootCheckId[] = initial.filter(check => check !== ids.affected)
+  if (owners.delete(ids.affected)) checks.push(ids.affected)
+  const tasks = readTasks(rest.join("\n"), checks)
+  if (!unique(files.map(item => item.file)) ||
+    !isSameSet([...owners], tasks.filter(id => taskKind(id) === "test"))) throw new Error("Inconsistent test owners")
+  return { tasks, checks, files }
+}
+
+function isSameSet(a: readonly string[], b: readonly string[]) {
+  return unique(a) && unique(b) && a.length === b.length && a.every(item => b.includes(item))
+}
+
+export function verifyTests(report: unknown, root: string, expected: readonly string[]): string[] {
+  if (!record(report) || report.success !== true || !Array.isArray(report.testResults) || !expected.length) {
+    throw new Error("Missing successful Vitest report")
+  }
+  const actual = report.testResults.map((item: unknown) => {
+    if (!record(item) || typeof item.name !== "string" || !item.name.startsWith(root + "/") ||
+      item.status !== "passed" || !Array.isArray(item.assertionResults) || !item.assertionResults.length ||
+      !item.assertionResults.every((assertion: unknown) => record(assertion) && assertion.status === "passed")) {
+      throw new Error("Invalid Vitest file result")
+    }
+    return item.name.slice(root.length + 1)
+  })
+  if (!isSameSet(actual, expected)) throw new Error("Vitest execution differs from plan: " + JSON.stringify({ expected, actual }))
+  return actual
 }

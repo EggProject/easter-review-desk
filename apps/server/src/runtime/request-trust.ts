@@ -1,6 +1,13 @@
-import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { htmlPrefix, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { queriesPrefix } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { config as settings, isExtensionOrigin } from "../config.ts"
 import { Schema } from "effect"
 import type { ServerConfig } from "./config.ts"
+
+export const apiPrefix = `${queriesPrefix}/`
+const extension = settings.extension
+export const submissionPath = submissionsRoutes.submit + extension.submissionSuffix
 
 export class ConflictingAuthority extends Schema.TaggedError<ConflictingAuthority>()("ConflictingAuthority", {
   authority: Schema.String,
@@ -15,10 +22,10 @@ export const requestTrust = (config: ServerConfig, port: number) => {
   const targets = new Map<string, URL>()
   const local = (name: string) => new URL(`http://${name}:${String(port)}`)
   const listener = local(config.host.includes(":") ? `[${config.host}]` : config.host)
-  const wildcard = listener.hostname === "0.0.0.0" || listener.hostname === "[::]"
-  const desk = config.deskOrigin ? new URL(config.deskOrigin) : wildcard ? local("127.0.0.1") : listener
+  const wildcard = settings.wildcards.some((name) => name === listener.hostname)
+  const desk = config.deskOrigin ? new URL(config.deskOrigin) : wildcard ? local(settings.wildcardDestination) : listener
   const html = config.htmlOrigin && new URL(config.htmlOrigin)
-  const addresses = ["localhost", "127.0.0.1", "[::1]"].map(local)
+  const addresses = settings.aliases.map(local)
   if (!wildcard) addresses.push(listener)
   if (config.deskOrigin) addresses.push(desk)
   if (html) addresses.push(html)
@@ -39,12 +46,13 @@ export const requestTrust = (config: ServerConfig, port: number) => {
     if (!target || (role !== "shared" && (target === html) !== (role === "html"))) return refuse("UntrustedHost")
     const { pathname } = new URL(request.url)
     const binding = pathname === frameBindingPath
-    if (html && (target === html) !== (binding || pathname.startsWith("/html/"))) return refuse("UntrustedHost")
+    if (html && (target === html) !== (binding || pathname.startsWith(htmlPrefix))) return refuse("UntrustedHost")
     if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return pathname
     const origin = request.headers.get("origin")
     if (binding) return origin === desk.origin ? pathname : refuse("UntrustedOrigin")
     if (origin === null || origin === target.origin) return pathname
-    if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && request.method === "POST" && pathname === "/api/submissions/") return pathname
+    if (request.method === extension.method && pathname === submissionPath &&
+      origin.startsWith(extension.origin) && isExtensionOrigin(origin)) return pathname
     return refuse("UntrustedOrigin")
   }
   return { desk, check }

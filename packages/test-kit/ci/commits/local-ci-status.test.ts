@@ -32,7 +32,7 @@ it.effect.each([
   expect(fixture.calls()).not.toContain("state=success")
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
   expect(fixture.report()).toContain(`"verdict": "${state}"`)
-}), 25_000)
+}))
 
 const request = { head: "a".repeat(40), target: "b".repeat(40), branch: "feature" }
 const eligible = { state: "OPEN", mergeable: "UNKNOWN", isDraft: false, isCrossRepository: false,
@@ -147,7 +147,7 @@ it.effect.each(["api-error", "invalid-json"])("protects GitHub credentials on %s
     expect(result.stderr).toContain(scenario === "api-error" ? "request failed" : "invalid JSON")
     expect(result.stderr + result.stdout + fixture.calls()).not.toContain(fixture.credentials.GH_TOKEN)
     expect(fixture.calls().trim().split("\n")).toHaveLength(1)
-  }), 25_000)
+  }))
 
 vi.mock("node:timers/promises", async importOriginal => ({
   ...await importOriginal<typeof import("node:timers/promises")>(),

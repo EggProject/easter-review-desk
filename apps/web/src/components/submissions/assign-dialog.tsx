@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useId, useRef, useState, type RefObject } from "react"
 import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { Button } from "@/components/ui/button"
@@ -39,7 +40,7 @@ function AssignmentSelect({
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent {...config.popup} {...config.select}>
           <SelectGroup>
             {items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
           </SelectGroup>

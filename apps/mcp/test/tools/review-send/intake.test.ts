@@ -1,3 +1,6 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { rawUploadLimit } from "@easter-review-desk-mcp/contract/http/reviews/upload-limit"
 import { join } from "node:path"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
@@ -27,7 +30,7 @@ const decodeTools = Schema.decodeUnknownSync(Schema.Struct({
 const openSendHttp = Effect.gen(function* () {
   const clock = yield* TestClock.make()
   return yield* makeEventHttp((request, _arrival, forward) => {
-    if (!new URL(request.url).pathname.startsWith("/api/events/arrival/")) return undefined
+    if (!new URL(request.url).pathname.startsWith(eventsRoutes.getArrivalOutcome.replace(":reviewId", ""))) return undefined
     return Effect.runPromise(clock.adjust(arrivalDeadlineMs)).then(() => forward(request))
   }).pipe(Effect.provideService(Clock.Clock, clock))
 })
@@ -78,7 +81,7 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
     ])
     const state = yield* readState(result.id)
     expect(state).toMatchObject({ id: result.id, question, status: "waiting-user", tags: input.tags })
-    const snapshot = decodeSnapshot(yield* json(yield* web.request(`/api/reviews/${result.id}`)))
+    const snapshot = decodeSnapshot(yield* json(yield* web.request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(result.id)))))
     expect(snapshot).toMatchObject({ options, markers, issueKey: input.issue, page: input.page })
     expect(state.media.files).toHaveLength(10)
     expect(state.sides).toStrictEqual(pairManifest.map(({ id, label, images }) => ({
@@ -117,7 +120,7 @@ it.live("keeps reversed HTML panes and their marks associated by id through stdi
     const nextMedia = yield* readMedia(folder, state.media.files, "next/start.html")
     expect(currentMedia.bytes).toEqual(Buffer.from(current))
     expect(nextMedia.bytes).toEqual(Buffer.from(next))
-    const snapshot = decodeSnapshot(yield* json(yield* web.request(`/api/reviews/${saved.id}`)))
+    const snapshot = decodeSnapshot(yield* json(yield* web.request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(saved.id)))))
     expect(snapshot).toMatchObject({
       markers,
       panes: [
@@ -158,7 +161,7 @@ it.live("persists supplied options and marks and reports the separate 320 versus
     const options = [{ id: "plain", label: "Marad", description: "A gomb marad a helyén.", recommended: true }]
     const saved = yield* send(web.url, folder, { ...input, options })
     expect(saved.warnings).toContain(widthWarning)
-    const snapshot = decodeSnapshot(yield* json(yield* web.request(`/api/reviews/${saved.id}`)))
+    const snapshot = decodeSnapshot(yield* json(yield* web.request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(saved.id)))))
     expect(snapshot).toMatchObject({
       id: saved.id, title: input.title, issueKey: input.issue, page: input.page, question,
       options, markers: input.markers?.map((mark) => ({ ...mark, author: "agent" })),
@@ -187,7 +190,7 @@ it.live("saves two text versions through stdio without an upload and lists the p
     expect(stored.media.files).toEqual([])
   })))
 
-it.live.each([4_999_999, 5_000_000])("uploads an unchanged single PNG of %i bytes from outside the project", (size) =>
+it.live.each([rawUploadLimit - 1, rawUploadLimit])("uploads an unchanged single PNG of %i bytes from outside the project", (size) =>
   inBatchStore((folder) => Effect.gen(function* () {
     const web = yield* openSendHttp
     const path = join(folder, "outside.png")
@@ -208,7 +211,7 @@ it.live("requires a ZIP for 5,000,001 bytes, HTML panes and HTML options without
     const sql = yield* SqlClient.SqlClient
     const large = join(folder, "outside.png")
     const html = join(folder, "index.html")
-    yield* Effect.promise(() => Bun.write(large, Buffer.alloc(5_000_001)))
+    yield* Effect.promise(() => Bun.write(large, Buffer.alloc(rawUploadLimit + 1)))
     yield* Effect.promise(() => Bun.write(html, "<p>Card</p>"))
     yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
       for (const [name, path] of [
@@ -294,7 +297,7 @@ it.live("reads the exact video bytes from the declared src archive member", () =
     expect(Buffer.from(bytes).equals(savedMedia.bytes)).toBe(true)
   })))
 
-it.live("keeps local and archived video bytes across valid and refused stdio corrections", () =>
+it.live.each(["local", "archive"])("keeps %s video bytes across valid and refused stdio corrections", (sourceKind) =>
   inBatchStore((folder) => Effect.gen(function* () {
     const web = yield* openSendHttp
     const sql = yield* SqlClient.SqlClient
@@ -319,23 +322,22 @@ it.live("keeps local and archived video bytes across valid and refused stdio cor
       expect((yield* readMedia(folder, state.media.files, name)).bytes).toStrictEqual(bytes)
       return state
     })
-    for (const [first, second] of [[raw, zip], [zip, raw]] as const) {
-      const created = yield* send(web.url, folder, first)
-      expect(created.round).toBe(1)
-      const isRaw = first.upload === rawPath
-      const previous = yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)
-      const rows = yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`
-      const correction = { review_id: created.id, summary: "Replace the recording." }
-      yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
-        for (const { input, message } of failures) {
-          expect(decodeError(await callSend(wire, input)).content[0].text).toContain(message)
-          expect(decodeError(await callSend(wire, { ...input, ...correction })).content[0].text).toContain(message)
-        }
-      }))
-      expect(yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`).toStrictEqual(rows)
-      expect(yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)).toStrictEqual(previous)
-      const corrected = yield* send(web.url, folder, { ...second, ...correction })
-      expect(corrected).toMatchObject({ id: created.id, round: 2 })
-      yield* verify(created.id, isRaw ? source : "local.mp4", isRaw ? archived : original)
-    }
+    const [first, second] = sourceKind === "local" ? [raw, zip] as const : [zip, raw] as const
+    const created = yield* send(web.url, folder, first)
+    expect(created.round).toBe(1)
+    const isRaw = first.upload === rawPath
+    const previous = yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)
+    const rows = yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`
+    const correction = { review_id: created.id, summary: "Replace the recording." }
+    yield* Effect.promise(() => withSendWire(web.url, async (wire) => {
+      for (const { input, message } of failures) {
+        expect(decodeError(await callSend(wire, input)).content[0].text).toContain(message)
+        expect(decodeError(await callSend(wire, { ...input, ...correction })).content[0].text).toContain(message)
+      }
+    }))
+    expect(yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`).toStrictEqual(rows)
+    expect(yield* verify(created.id, isRaw ? "local.mp4" : source, isRaw ? original : archived)).toStrictEqual(previous)
+    const corrected = yield* send(web.url, folder, { ...second, ...correction })
+    expect(corrected).toMatchObject({ id: created.id, round: 2 })
+    yield* verify(created.id, isRaw ? source : "local.mp4", isRaw ? archived : original)
   })))

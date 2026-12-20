@@ -1,3 +1,4 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { execFileSync } from "node:child_process"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -59,7 +60,7 @@ export function pairSample(folder: string, mismatch = false) {
   const pictures = sides.flatMap(({ id, shots }) => shots.map(({ src, width }, index) => ({
     src, width, color: (id === "a" ? 65 : 165) + index, mismatched: mismatch && id === "a" && width === 320,
   })))
-  const encoded = decodePictures(JSON.parse(execFileSync("bun", ["-e", renderPictures(pictures)], {
+  const encoded = decodePictures(JSON.parse(execFileSync(kit.stdio.runner, ["-e", renderPictures(pictures)], {
     cwd: serverFolder, encoding: "utf8",
   })))
   const files = pictures.map(({ src }, index) => {

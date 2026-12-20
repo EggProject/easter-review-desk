@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import type { ReviewAnnotateInput } from "@easter-review-desk-mcp/contract/mcp/review-annotate"
 import { ReviewAnnotateResult } from "@easter-review-desk-mcp/contract/mcp/review-annotate"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
@@ -29,7 +30,7 @@ async function requireOk(response: Response, reviewId: string, route: string) {
 
 export async function annotateReview(request: ReviewChangeRequest, input: ReviewAnnotateInput) {
   const id = input.review_id
-  const base = `/api/reviews/${encodeURIComponent(id)}`
+  const base = reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(id))
   const snapshotResponse = await request(base, { method: "GET" })
   await requireOk(snapshotResponse, id, "snapshot")
   const snapshot = decodeTarget(await snapshotResponse.json())
@@ -38,7 +39,7 @@ export async function annotateReview(request: ReviewChangeRequest, input: Review
     marks: (input.markers ?? []).map((marker) => annotationMark(snapshot, marker)),
     ...(input.comment === undefined ? {} : { comment: input.comment }),
   }
-  const response = await request(`${base}/annotation`, {
+  const response = await request(reviewsRoutes.saveAnnotation.replace(":reviewId", encodeURIComponent(id)), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(annotation),

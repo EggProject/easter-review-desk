@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun -e \"import './package.json'\"",
-    "test": "vitest run --isolate --passWithNoTests",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/mark-engine.mjs\"; else vitest run --pool=threads --passWithNoTests; fi",
     "test:mark-engine": "vitest run --isolate test",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"

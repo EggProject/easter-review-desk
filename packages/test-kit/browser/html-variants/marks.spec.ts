@@ -1,3 +1,6 @@
+import { contains, rendered, matches } from "../../src/browser/rendered.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { options } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { provideCaptureHandshake } from "../frame-messages/capture-handshake.ts"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
@@ -5,7 +8,7 @@ import { test, type VariantMarksDesk } from "./marks-fixture.ts"
 import { CART_VARIANTS } from "./samples.ts"
 
 // Chromium 159 halves the viewport of an out-of-process iframe at deviceScaleFactor 2.
-test.use({ viewport: { width: 1400, height: 1300 }, deviceScaleFactor: 1, colorScheme: "light" })
+test.use({ viewport: options.viewport, deviceScaleFactor: options.deviceScaleFactor, colorScheme: options.colorScheme })
 
 const ownNote = "A cím túl közel van a fejléchez."
 const rewrittenNote = "A cím a fejléc alatt is túl közel van."
@@ -39,10 +42,13 @@ async function openEnlargedA(page: Page) {
   await page.getByRole("button", { name: `${CART_VARIANTS[0].label} nagyítása` }).click()
   const enlarged = page.getByRole("dialog")
   await expect(enlarged).toBeVisible()
+  await enlarged.evaluate(async dialog => {
+    await Promise.all(dialog.getAnimations().map(animation => animation.finished))
+  })
   const frame = enlarged.locator("iframe").contentFrame()
   const document = frame.locator("html")
   await expect(frame.locator("h1")).toBeVisible()
-  await expect.poll(() => markNumbers(document)).toContain("1")
+  expect(await rendered(document, () => markNumbers(document), contains("1"))).toContain("1")
   return { enlarged, frame, document, region: enlarged.getByRole("region", { name: "Jelölések" }) }
 }
 
@@ -52,12 +58,24 @@ async function markEnlargedHeading(page: Page) {
   const { enlarged, frame, document, region } = opened
   await enlarged.getByRole("button", { name: "Jelölés rajzolása" }).click()
   await expect(document).toHaveCSS("touch-action", "none")
-  await frame.locator("h1").click()
+  // The drawing hint moves the iframe. Confirm Chrome is targeting the heading.
+  const heading = frame.locator("h1")
+  await enlarged.locator("iframe").scrollIntoViewIfNeeded()
+  await heading.hover()
+  await expect(frame.locator("h1:hover")).toBeVisible()
+  await heading.click()
   await expect(enlarged.locator("form").getByRole("img", { name: "A megjelölt HTML-oldal" })).toBeVisible()
+  const anchor = await page.evaluate(() => {
+    for (const { data } of window.deskTrace ?? []) {
+      if (typeof data === "object" && data && "desk" in data && data.desk === "draft" && "anchor" in data) return data.anchor
+    }
+    return undefined
+  })
+  expect(anchor).toMatchObject({ text: await heading.innerText() })
   await enlarged.getByRole("textbox", { name: "Mit látsz itt?" }).fill(ownNote)
   await enlarged.getByRole("button", { name: "Mentés", exact: true }).press("Enter")
   await expect(region.getByRole("listitem").filter({ hasText: ownNote })).toHaveCount(1)
-  await expect.poll(() => markNumbers(document)).toEqual(["1", "2"])
+  expect(await rendered(document, () => markNumbers(document), matches(["1", "2"]))).toEqual(["1", "2"])
   return opened
 }
 
@@ -67,38 +85,62 @@ test.beforeEach(async ({ page, desk }) => {
   await desk.open()
 })
 
-test("rewrites and deletes an own mark in the enlarged HTML variant at once while the agent mark stays", async ({ page, desk }) => {
+test("edits and deletes only the selected HTML variant mark by keyboard", async ({ page, desk }) => {
   const { enlarged, document, region } = await markEnlargedHeading(page)
+  const rows = region.getByRole("listitem")
+  const original = await storedMarks(desk)
+  const own = original.find(marker => marker.author === "user")
+  const agents = original.filter(marker => marker.author === "agent")
+  if (!own) throw new Error("Missing saved user mark")
+  expect(own.picture).toBeDefined()
+  expect(own.anchor).toBeDefined()
   expect(await readMarkRows(region)).toEqual([agentRow, ownRow(true)])
-  const before = await storedMarks(desk)
-  const own = before.find(({ author }) => author === "user")
-  expect(own?.picture).toBeDefined()
-  expect(own?.anchor).toBeDefined()
-  const agent = before.filter(({ author }) => author === "agent")
-  await expect.poll(() => overlayColor(document, "2")).toBe("oklch(0.546 0.245 262.881)")
+  const checkColor = async (color: string) => {
+    expect(await rendered(document, () => overlayColor(document, "2"), matches(color))).toBe(color)
+  }
+  await checkColor("oklch(0.546 0.245 262.881)")
 
-  await region.getByRole("button", { name: "2. jelölés szerkesztése" }).press("Enter")
+  const activate = async (name: string) => {
+    const button = region.getByRole("button", { name, exact: true })
+    await expect(button).toBeEnabled()
+    await button.focus()
+    await expect(button).toBeFocused()
+    await page.keyboard.press("Enter")
+  }
+  const marks = `/api/reviews/${encodeURIComponent(desk.reviewId)}/markers`
+  const marker = reviewsRoutes.marker.replace(":reviewId", encodeURIComponent(desk.reviewId))
+    .replace(":markerId", encodeURIComponent(own.id))
+  const write = async (method: "PATCH" | "DELETE", name: string) => {
+    const response = page.waitForResponse(result =>
+      result.request().method() === method && new URL(result.url()).pathname === marker)
+    await activate(name)
+    expect((await response).ok()).toBe(true)
+  }
+  await activate("2. jelölés szerkesztése")
   await region.getByRole("textbox", { name: "A 2. jelölés szövege" }).fill(rewrittenNote)
-  await region.getByRole("button", { name: "Zöld", exact: true }).press("Enter")
-  await region.getByRole("button", { name: "Mentés", exact: true }).press("Enter")
-  await expect(region.getByRole("listitem").filter({ hasText: rewrittenNote })).toHaveCount(1)
+  await activate("Zöld")
+  await write("PATCH", "Mentés")
+  await expect(rows.filter({ hasText: rewrittenNote })).toHaveCount(1)
   await expect(enlarged).toBeVisible()
-  await expect.poll(() => overlayColor(document, "2")).toBe("oklch(0.627 0.194 149.214)")
+  await checkColor("oklch(0.627 0.194 149.214)")
   expect(await readMarkRows(region)).toEqual([agentRow, ownRow(true)])
-  const after = await storedMarks(desk)
-  expect(after.find(({ author }) => author === "user")).toEqual({ ...own, note: rewrittenNote, color: "green" })
-  expect(after.filter(({ author }) => author === "agent")).toEqual(agent)
+  const edited = await storedMarks(desk)
+  expect(edited.find(marker => marker.author === "user")).toEqual({ ...own, note: rewrittenNote, color: "green" })
+  expect(edited.filter(marker => marker.author === "agent")).toEqual(agents)
 
-  await region.getByRole("button", { name: "2. jelölés törlése" }).press("Enter")
-  await expect(region.getByRole("listitem")).toHaveCount(1)
-  await expect.poll(() => markNumbers(document)).toEqual(["1"])
+  // Base UI restores popup focus again on the next frame when the editor unmounts.
+  await expect(enlarged).toBeFocused()
+  await enlarged.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => { resolve() })))
+  await expect(enlarged).toBeFocused()
+  await write("DELETE", "2. jelölés törlése")
+  await expect(rows).toHaveCount(1)
+  expect(await rendered(document, () => markNumbers(document), matches(["1"]))).toEqual(["1"])
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(enlarged).toBeVisible()
   expect(await readMarkRows(region)).toEqual([agentRow])
-  expect(await storedMarks(desk)).toEqual(agent)
-  const marks = `/api/reviews/${encodeURIComponent(desk.reviewId)}/markers`
-  expect(desk.writes.map((write) => write.replace(/\/markers\/[^/]+$/, "/markers/:id"))).toEqual([
-    `POST ${marks}`, `PATCH ${marks}/:id`, `DELETE ${marks}/:id`,
+  expect(await storedMarks(desk)).toEqual(agents)
+  expect(desk.writes).toEqual([
+    `POST ${marks}`, `PATCH ${marks}/${encodeURIComponent(own.id)}`, `DELETE ${marks}/${encodeURIComponent(own.id)}`,
   ])
 })
 
@@ -107,8 +149,9 @@ test("a decided variants review shows the own enlarged HTML mark without edit or
   expect(await readMarkRows(region)).toEqual([agentRow, ownRow(true)])
   await enlarged.getByRole("button", { name: "Ezt választom" }).press("Enter")
   await expect(enlarged).toHaveCount(0)
+  const decision = reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(desk.reviewId))
   const decided = page.waitForResponse((response) =>
-    response.request().method() === "POST" && response.url().endsWith("/decisions"))
+    response.request().method() === "POST" && new URL(response.url()).pathname === decision)
   await page.getByRole("button", { name: "Elfogadom", exact: true }).click()
   expect((await decided).status()).toBe(200)
   expect((await desk.readReview()).status).toBe("decided")

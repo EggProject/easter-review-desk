@@ -1,3 +1,4 @@
+import { config, storage } from "../../src/config.ts"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -18,7 +19,7 @@ it.effect("keeps parallel transaction IDs and equal media paths distinct after r
       if (row === undefined) throw new Error("The inserted row is missing")
       return { id: row.id, media }
     }))
-    const results = yield* Effect.all([save(), save()], { concurrency: 2 })
+    const results = yield* Effect.all([save(), save()], { concurrency: config.tests.pairConcurrency })
     expect(results[0].id).not.toBe(results[1].id)
     expect(results[0].media).not.toBe(results[1].media)
     return results
@@ -27,6 +28,6 @@ it.effect("keeps parallel transaction IDs and equal media paths distinct after r
     const sql = yield* SqlClient.SqlClient
     const fs = yield* FileSystem.FileSystem
     expect(yield* sql<{ id: number; media: string }>`SELECT id, media FROM fixture_writes ORDER BY id`).toEqual([...results].sort((a, b) => a.id - b.id))
-    for (const result of results) expect(Array.from(yield* fs.readFile(join(folder, "media", result.media)))).toEqual(Array.from(bytes))
+    for (const result of results) expect(Array.from(yield* fs.readFile(join(folder, storage.media, result.media)))).toEqual(Array.from(bytes))
   }))
 })))

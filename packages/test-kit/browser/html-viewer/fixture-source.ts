@@ -1,3 +1,4 @@
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
 import { writeHtmlProject } from "./project.ts"
 
 export function fixtureAppSource(viewSource: string): string {
@@ -207,7 +208,7 @@ function entriesForMode(
     return { a: { ...entry, url: window.location.origin + new URL(entry.url).pathname } }
   }
   if (mode === "wrong-route") {
-    return { a: { ...entry, url: new URL("/api/media/" + bundle.entry, entry.url).href } }
+    return { a: { ...entry, url: new URL(${JSON.stringify(mediaPrefix)} + encodeURIComponent(bundle.entry), entry.url).href } }
   }
   if (mode === "other-pane" && configured.b) {
     return { ...configured, a: { ...entry, url: configured.b.url } }
@@ -239,6 +240,6 @@ function reviewContent(review: FixtureReview | undefined, config: FixtureConfig)
 `)
 }
 
-export function writeFixtureProject(tmpRoot: string, webFolder: string): Promise<string> {
-  return writeHtmlProject(tmpRoot, webFolder, fixtureAppTsx(), "Review Desk HTML Fixture")
+export function writeFixtureProject(tmpRoot: string, webFolder: string, app = fixtureAppTsx()): Promise<string> {
+  return writeHtmlProject(tmpRoot, webFolder, app, "Review Desk HTML Fixture")
 }

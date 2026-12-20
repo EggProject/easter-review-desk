@@ -1,3 +1,4 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { video } from "../../../fixtures/prototype-parity/ordinary-viewers/video.ts"
 import * as golden from "../../../goldens/prototype-parity/ordinary-viewers/video.ts"
@@ -84,7 +85,7 @@ export async function videoScene(fixtures: Fixtures) {
   await parityScene(fixtures, {
     filename: video.filename, sample: video.sample, sessions: golden.sessions, rectangles: golden.rectangles[video.filename],
     ready: async (page) => {
-      await expect.poll(() => frameFacts(page)).toEqual(frame)
+      expect(await rendered(page, () => frameFacts(page), sameValue(frame))).toEqual(frame)
       await expect(page.getByRole("group", { name: "Idővonal" }).getByRole("button")).toHaveCount(video.timestamps.length)
     },
     act: () => Promise.resolve(),
@@ -106,9 +107,9 @@ export async function videoScene(fixtures: Fixtures) {
   await page.getByRole("slider").press("Home")
   await expect(recording).toHaveJSProperty("currentTime", 0)
   await page.locator('[data-slot="media-player-play"]').click()
-  await expect.poll(() => recording.evaluate((node) =>
+  expect(await rendered(page, () => recording.evaluate((node) =>
     node instanceof HTMLVideoElement && !node.paused && node.currentTime > 0
-  )).toBe(true)
+  ), sameValue(true))).toBe(true)
   await page.getByRole("button", { name: "Jelölés ide", exact: true }).click()
   await expect(recording).toHaveJSProperty("paused", true)
 }

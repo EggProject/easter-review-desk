@@ -1,9 +1,10 @@
-import { execFileSync } from "node:child_process"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
+import { probeBase } from "./config.ts"
 import { copyFile, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export async function buildProbe(folder: string): Promise<string> {
+export async function writeProject(folder: string): Promise<string> {
   const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))
   const source = join(web, "src")
   const config = join(folder, "vite.config.mts")
@@ -19,16 +20,17 @@ export async function buildProbe(folder: string): Promise<string> {
     writeFile(config, `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwind from "@tailwindcss/vite"
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwind()),
-  base: "/probe/",
+  base: ${JSON.stringify(probeBase)},
   resolve: { alias: { "@": ${JSON.stringify(source)} } },
 }))
 `),
   ])
-  execFileSync(process.execPath, [
-    join(web, "node_modules/vite/bin/vite.js"), "build", folder, "--config", config, "--logLevel", "warn",
-  ], { cwd: web, stdio: ["ignore", 2, 2] })
   return join(folder, "dist")
+}
+
+export function buildProbe(folder: string) {
+  return receivePage("arrival-notification", folder)
 }

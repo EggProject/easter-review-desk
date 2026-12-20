@@ -2,10 +2,11 @@ import { spawn } from "node:child_process"
 import { createInterface } from "node:readline"
 import { Schema } from "effect"
 import { describeFailure, InstallError } from "../cli/install-error.ts"
+import { installation } from "../settings.ts"
 
 export type Role = "app" | "content" | "unrelated"
 
-const reportTimeoutMs = 15000
+const { reportTimeoutMs } = installation.waits
 
 const report = Schema.Struct({
   id: Schema.NonEmptyString,
@@ -38,17 +39,17 @@ interface Waiter {
 
 export function startFixtures(runtime: string, entry: string): Promise<Fixtures> {
   const child = spawn(runtime, [entry], { stdio: ["ignore", "pipe", "inherit"] })
-  const exited = new Promise<void>((done) => {
-    child.once("exit", () => { done() })
-  })
+  const exited = Promise.withResolvers<undefined>()
+  let ended: InstallError | undefined
   const waiters = new Set<Waiter>()
 
   function stop() {
     if (child.exitCode === null && child.signalCode === null) child.kill()
-    return exited
+    return exited.promise
   }
 
   function nextReport(role: Role) {
+    if (ended) return Promise.reject(ended)
     return new Promise<Report>((resolveReport, rejectReport) => {
       const waiter: Waiter = {
         role,
@@ -96,8 +97,12 @@ export function startFixtures(runtime: string, entry: string): Promise<Fixtures>
     child.once("error", (cause) => {
       rejectFixtures(new InstallError(`cannot start the fixture origins with ${runtime}: ${cause.message}`, { cause }))
     })
-    child.once("exit", () => {
-      if (!started) rejectFixtures(new InstallError("the fixture origins ended before they reported their ports"))
+    // Drain any last report buffered on stdout before rejecting unanswered requests.
+    child.once("close", () => {
+      ended = new InstallError(started ? "the fixture origins stopped" : "the fixture origins ended before they reported their ports")
+      if (!started) rejectFixtures(ended)
+      for (const waiter of waiters) waiter.reject(ended)
+      exited.resolve(undefined)
     })
   })
 }

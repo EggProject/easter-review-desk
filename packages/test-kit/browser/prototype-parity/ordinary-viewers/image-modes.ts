@@ -1,3 +1,5 @@
+import { rendered, matches } from "../../../src/browser/rendered.ts"
+import { parity, scale } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { basename } from "node:path"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
@@ -27,7 +29,7 @@ type Rgb = readonly [number, number, number]
 const demo = "Új tétel érkezése (demó)"
 const notification = "Értesítések engedélyezése"
 const sessions: Record<string, string> = { ...viewers.sessions, "s-w22": "munkás 22" }
-const css = (box: Box) => ({ x: box.x / 2, y: box.y / 2, width: box.width / 2, height: box.height / 2 })
+const css = (box: Box) => ({ x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale })
 const alts = (names: readonly string[]) => names.map((name) => `img[alt="${name}"]`).join(", ")
 const png = (bytes: Uint8Array): { width: number; height: number } => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -96,7 +98,7 @@ type Scrollbar = Awaited<ReturnType<typeof scrollbar>>
 export function thumbProblems({ track, thumb, clientHeight, scrollHeight }: Scrollbar) {
   if (!track || !thumb) return ["no scrollbar"]
   const expected = ((track.height - 2) * clientHeight) / scrollHeight
-  return Math.abs(thumb.height - expected) < 0.05 ? [] : [`thumb ${String(thumb.height)}, content says ${String(expected)}`]
+  return Math.abs(thumb.height - expected) < parity.thumbTolerance ? [] : [`thumb ${String(thumb.height)}, content says ${String(expected)}`]
 }
 
 async function press(page: Page, name: string) {
@@ -119,7 +121,7 @@ async function draw(page: Page, label: string, pen: NonNullable<fixture.ModeScen
   })
   await page.mouse.move(bounds.x + pen.from.x * bounds.width, bounds.y + pen.from.y * bounds.height)
   await page.mouse.down()
-  await page.mouse.move(bounds.x + pen.to.x * bounds.width, bounds.y + pen.to.y * bounds.height, { steps: 5 })
+  await page.mouse.move(bounds.x + pen.to.x * bounds.width, bounds.y + pen.to.y * bounds.height, { steps: parity.steps.image })
   await page.mouse.up()
   const frame = page.locator("[data-mark-draft]")
   await expect(frame).toHaveCount(1)
@@ -186,7 +188,7 @@ export async function compareScene({ page, browser, deskUrl }: Fixtures, scene: 
   const pictures = alts(names)
   const id = review.sessionId
   const mask = scene.viewport ? [] : [viewers.footerButton]
-  const view = { viewport: scene.viewport ?? queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme } as const
+  const view = { viewport: scene.viewport ?? queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme } as const
   await page.setViewportSize(view.viewport)
 
   // The original prototype capture stays untouched.
@@ -194,10 +196,10 @@ export async function compareScene({ page, browser, deskUrl }: Fixtures, scene: 
   await settle(page)
   await perform(page, scene, drawn)
   await settle(page)
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
   expect(await readArtwork(page.locator(pictures))).toEqual(art.map(({ original }) => original))
   const original = pixels(await capture(page, "ordinary-viewers", "reference", scene.filename))
-  expect([original.width, original.height]).toEqual([view.viewport.width * 2, view.viewport.height * 2])
+  expect([original.width, original.height]).toEqual([view.viewport.width * scale, view.viewport.height * scale])
   const badges = page.locator(badgeSelector)
   const shown = await labels(badges)
   expect(shown.map(({ text }) => text)).toEqual([sessions[id]])
@@ -225,7 +227,7 @@ export async function compareScene({ page, browser, deskUrl }: Fixtures, scene: 
   const reference = await scrollbar(probe, pictures)
   const expected = await labels(probe.locator(badgeSelector))
   expect(expected.map(({ text }) => text)).toEqual([id])
-  const checking = pixels(await probe.screenshot({ animations: "disabled" }))
+  const checking = pixels(await probe.screenshot({ animations: parity.screenshot.animations }))
   if (drawing) {
     expect(draftProblems({ ...drawing, left: "11%" }, golden.draft)).not.toEqual([])
     expect(draftProblems({ ...drawing, height: "9%" }, golden.draft)).not.toEqual([])
@@ -236,7 +238,7 @@ export async function compareScene({ page, browser, deskUrl }: Fixtures, scene: 
   const inside = mask[0] ?? { x: 0, y: 0 }
   expect(differences(checking, flipped(checking, outside.x, outside.y), mask)).toBe(1)
   expect(differences(checking, flipped(checking, inside.x + 1, inside.y + 1), mask)).toBe(mask.length === 0 ? 1 : 0)
-  const shot = () => probe.screenshot({ animations: "disabled" }).then(pixels)
+  const shot = () => probe.screenshot({ animations: parity.screenshot.animations }).then(pixels)
   const badge = probe.locator(badgeSelector)
   await badge.evaluate((element) => { element.textContent = "s-w28" })
   expect(compareLabels(expected, await labels(badge)).map(({ index }) => index)).toEqual([0])
@@ -257,9 +259,8 @@ export async function compareScene({ page, browser, deskUrl }: Fixtures, scene: 
   await settle(page)
   await perform(page, scene, drawn)
   await settle(page)
-  await expect.configure({ soft: true }).poll(() => scrollbar(page, pictures).then(({ thumb }) => thumb?.height), {
-    message: "the thumb of the product settles on the reference size without a scroll",
-  }).toBe(reference.thumb?.height)
+  expect.soft(await rendered(page, () => scrollbar(page, pictures).then(({ thumb }) => thumb?.height),
+    matches(reference.thumb?.height)), "the thumb of the product settles on the reference size without a scroll").toBe(reference.thumb?.height)
   expect(await page.evaluate(() => Notification.permission)).toBe("default")
   const productImages = page.locator(pictures)
   expect(await readArtwork(productImages)).toEqual(art.map(({ replacement }) => replacement))
@@ -313,7 +314,7 @@ export function probes(a: Raster, b: Raster, count: number, shown: (probe: { x: 
       }
       if (sameRgb(probe.a, probe.b)) {
         if (probe.flatA && probe.flatB) found.same.push(probe)
-      } else if (gap(probe.a, probe.b) >= 120 && (both ? probe.flatA && probe.flatB : probe.flatA || probe.flatB)) found.changed.push(probe)
+      } else if (gap(probe.a, probe.b) >= parity.changedRgbDistance && (both ? probe.flatA && probe.flatB : probe.flatA || probe.flatB)) found.changed.push(probe)
     }
   }
   const spread = (list: Probe[]) => list.filter((_, index) => index % Math.max(1, Math.floor(list.length / count)) === 0).slice(0, count)
@@ -321,8 +322,8 @@ export function probes(a: Raster, b: Raster, count: number, shown: (probe: { x: 
 }
 
 const device = (box: Box, source: Raster, probe: { x: number; y: number }) => ({
-  x: Math.floor((box.x + ((probe.x + 0.5) * box.width) / source.width) * 2),
-  y: Math.floor((box.y + ((probe.y + 0.5) * box.height) / source.height) * 2),
+  x: Math.floor((box.x + ((probe.x + 0.5) * box.width) / source.width) * scale),
+  y: Math.floor((box.y + ((probe.y + 0.5) * box.height) / source.height) * scale),
 })
 /** The part of the picture the scroll viewport shows: points outside it are not on the screen, with a margin for the edges. */
 export async function visible(images: Locator, box: Box, source: Raster) {
@@ -336,7 +337,7 @@ export async function visible(images: Locator, box: Box, source: Raster) {
   })
   return (probe: { x: number; y: number }) => {
     const { x, y } = device(box, source, probe)
-    return x > clip.x * 2 + 8 && x < (clip.x + clip.width) * 2 - 24 && y > clip.y * 2 + 8 && y < (clip.y + clip.height) * 2 - 8
+    return x > clip.x * scale + 8 && x < (clip.x + clip.width) * scale - 24 && y > clip.y * scale + 8 && y < (clip.y + clip.height) * scale - 8
   }
 }
 
@@ -344,12 +345,12 @@ const at = (shot: Raster, x: number, y: number) => rgb(shot.data[y * shot.width 
 
 /** Left of the divider the first picture shows, right of it the second. Points near the divider and its handle are skipped. */
 export function sliderProblems(shot: Raster, first: Raster, box: Box, percent: number, points: readonly Probe[]) {
-  const edge = (box.x + (box.width * percent) / 100) * 2
+  const edge = (box.x + (box.width * percent) / 100) * scale
   const problems: { x: number; y: number; expected: Rgb; actual: Rgb }[] = []
   const sides = { left: 0, right: 0 }
   for (const probe of points) {
     const { x, y } = device(box, first, probe)
-    if (Math.abs(x - edge) < 40) continue
+    if (Math.abs(x - edge) < parity.dividerDistance) continue
     const left = x < edge
     if (!(left ? probe.flatA : probe.flatB)) continue
     sides[left ? "left" : "right"]++
@@ -386,9 +387,9 @@ export async function sliderChecks({ page, images, prepared }: Parameters<Measur
   const points = probes(first, second, 60, await visible(images, box, first), false).changed
   const slider = page.getByRole("slider", { name: `${a.alt} és ${b.alt} összehasonlítása` })
   await expect(slider).toHaveAttribute("aria-valuenow", String(golden.slider.midpoint))
-  const middle = sliderProblems(pixels(await page.screenshot({ animations: "disabled" })), first, box, golden.slider.midpoint, points)
+  const middle = sliderProblems(pixels(await page.screenshot({ animations: parity.screenshot.animations })), first, box, golden.slider.midpoint, points)
   expect(middle.problems).toEqual([])
-  expect(Math.min(middle.left, middle.right)).toBeGreaterThanOrEqual(3)
+  expect(Math.min(middle.left, middle.right)).toBeGreaterThanOrEqual(parity.sliderHits)
 
   // The divider moves with the pointer: the expected value follows from the float32 pointer position.
   const root = await slider.evaluate((element) => {
@@ -399,23 +400,23 @@ export async function sliderChecks({ page, images, prepared }: Parameters<Measur
   const row = root.y + 200
   await page.mouse.move(root.x + root.width / 2, row)
   await page.mouse.down()
-  await page.mouse.move(target, row, { steps: 5 })
+  await page.mouse.move(target, row, { steps: parity.steps.image })
   await page.mouse.up()
   const value = Number(await slider.getAttribute("aria-valuenow"))
   expect(value).toBe(((target - root.x) / root.width) * 100)
-  const moved = sliderProblems(pixels(await page.screenshot({ animations: "disabled" })), first, box, value, points)
+  const moved = sliderProblems(pixels(await page.screenshot({ animations: parity.screenshot.animations })), first, box, value, points)
   expect(moved.problems).toEqual([])
-  expect(Math.min(moved.left, moved.right)).toBeGreaterThanOrEqual(3)
+  expect(Math.min(moved.left, moved.right)).toBeGreaterThanOrEqual(parity.sliderHits)
 
   // Negative controls: a divider claimed at the far end, swapped sources and one altered pixel are all reported.
-  const shot = pixels(await page.screenshot({ animations: "disabled" }))
+  const shot = pixels(await page.screenshot({ animations: parity.screenshot.animations }))
   expect(sliderProblems(shot, first, box, 100, points).problems).not.toEqual([])
   const swapped = points.map((probe) => ({ ...probe, a: probe.b, b: probe.a }))
   expect(sliderProblems(shot, first, box, value, swapped).problems).not.toEqual([])
-  const edge = (box.x + (box.width * value) / 100) * 2
+  const edge = (box.x + (box.width * value) / 100) * scale
   const far = points.find((probe) => {
     const x = device(box, first, probe).x
-    return Math.abs(x - edge) >= 40 && (x < edge ? probe.flatA : probe.flatB)
+    return Math.abs(x - edge) >= parity.dividerDistance && (x < edge ? probe.flatA : probe.flatB)
   })
   if (!far) throw new Error("No probe away from the divider")
   const place = device(box, first, far)
@@ -433,7 +434,7 @@ export async function differenceChecks({ actual, images, prepared }: Parameters<
   const points = probes(first, second, 12, shown, true)
   const result = differenceProblems(actual, first, box, points)
   expect(result.problems).toEqual([])
-  expect(Math.min(result.same, result.changed)).toBeGreaterThanOrEqual(3)
+  expect(Math.min(result.same, result.changed)).toBeGreaterThanOrEqual(parity.differenceHits)
 
   // Negative controls: the same picture on both sides, a mismatched sample and one altered pixel are reported.
   expect(differenceProblems(actual, first, box, probes(first, first, 12, shown, true)).changed).toBe(0)

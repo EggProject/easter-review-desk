@@ -1,3 +1,4 @@
+import { config } from "@/config/settings.ts"
 import { expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 
@@ -19,6 +20,7 @@ it("clears the accepted marks when the panel goes away", async () => {
   const { createLiveOverlay } = await import("@/live/capture/overlay.ts")
   const marks: string[] = []
   const overlay = createLiveOverlay({ onMark: (mark) => { marks.push(mark.id) } })
+  expect(engine.options).toMatchObject({ holdInputWhileDraft: config.holdInputWhileDraft })
   engine.options?.onDraft({
     kind: "box",
     anchor: { selector: "#pay", text: "Pay" },

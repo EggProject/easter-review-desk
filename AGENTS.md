@@ -22,17 +22,47 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
 - `bun run build` runs the `build` script of every package through Turborepo. A package's script is a placeholder until the issue that builds that package replaces it.
-- `bun run test` runs the tests of every package through Turborepo, one package at a time (issue 328).
+- `bun run test` runs the tests of every package through Turborepo in parallel.
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
 - `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
-- The local CI controller checks the candidate's reviewed `_github/workflows/ci.yml` and plans affected work with `_github/scripts/affected/select.ts`. Affected checks use the merge base of fetched `origin/main` and the candidate head. Commit validation uses the PR target. The controller runs `bun install --frozen-lockfile` when the plan requires it, checks commit messages, selects affected task IDs, runs their explicit closure with `turbo run --only` for `build`, `test`, `typecheck` and `lint`, and verifies actual execution against Turbo summaries. Package tests use `--concurrency=1`. Within one run, isolated jobs reuse verified checkout, frozen install, build outputs and a platform-checked Docker image. Up to four balanced browser groups run two at a time. The controller checks Playwright JSON results against the matrix and verifies headed smoke separately. It runs affected root checks with `_github/scripts/check/run.ts` (the typecheck, lint and quality test of the root `scripts`, the CI planner tests, and the prototype's own gates) and executes the browser groups selected by the Turborepo affected task graph. A changed root file that a task lists among its `turbo.json` inputs as `$TURBO_ROOT$/...`, such as `release-please-config.json` or `bun.lock` for the `test-kit` tests, selects that task. The controller inspects release-please version PRs without running CI or publishing a status.
+- The local CI controller checks the candidate's reviewed `_github/workflows/ci.yml` and plans affected work with `_github/scripts/affected/select.ts`. Affected checks use the merge base of fetched `origin/main` and the candidate head. Commit validation uses the PR target. The controller runs `bun install --frozen-lockfile` when the plan requires it, checks commit messages, selects affected task IDs and exact test files, runs their explicit closure with `turbo run --only` for `build`, `test`, `typecheck` and `lint`, and verifies actual execution against Turbo summaries. Package gates run alongside browser jobs after build verification. Package tests run concurrently. MCP, server and test-kit each use two Vitest workers on the measured 24-way host, configured by `vitestWorkers` in `packages/test-kit/config/shared.json`. Within one run, isolated jobs reuse verified checkout, frozen install, build outputs and a platform-checked Docker image. When the candidate provides the browser prebuild script, the controller prepares the selected suites once and verifies the copied outputs in each job. Up to four browser groups run concurrently. As slots open, prototype parity runs fully parallel in one Playwright job on a separate Docker display. The controller checks Playwright JSON results against the matrix and verifies headed smoke separately. It runs affected root checks with `_github/scripts/check/run.ts` (the typecheck, lint and quality test of the root `scripts`, the CI planner tests, and the prototype's own gates) and executes the browser groups selected by the Turborepo affected task graph. A changed root file that a task lists among its `turbo.json` inputs as `$TURBO_ROOT$/...`, selects that task subject to the test dependency graph. The controller inspects release-please version PRs without running CI or publishing a status.
+
+### Controller configuration
+
+The trusted checkout reads `controller` in `_github/scripts/config.json` before
+installation. Retry delays are positive integer milliseconds. Merge retries
+may be zero, history depth must be positive and browser slots range from one
+through four. Lock, SQLite guard and approval paths must be distinct beneath
+the state directory. The decoder pins command options that enforce the merge
+and release contract. Node follows the reviewed workflow and release-please
+follows the exact test-kit dependency. The isolated merge scenarios run in
+separate Vitest files within the existing worker limit.
+
+Set `controller.browserWorkers` for the machine running the controller. The
+`host` allowance is 18 on the measured 24-way host after allowing for six
+native Vitest workers. The `docker` allowance is 10 on the ten-CPU VM.
+Both must cover the slot counts and the `perJob` limit of five. All three are
+positive safe integers. Each run divides the smaller allowance by the number
+of concurrent jobs, rounding down. Four groups start with two workers each.
+The last launch can use remaining capacity up to the per-job limit, including
+capacity released by completed jobs. Headed smoke runs separately. The
+controller verifies the requested worker count in each Playwright report.
 
 ### CI planning and root checks
 
-Run `bun _github/scripts/affected/select.ts [--plan] <base> <head>` from the checkout.
-The plan reports installation and checks before dependencies exist. Without the flag it
-reports Turbo tasks and checks. Run `bun _github/scripts/affected/browser-plan.ts <base> <head>`
+Run `bun _github/scripts/affected/select.ts [--plan|--selection] <base> <head>` from the checkout.
+The plan reports installation and checks before dependencies exist. Without flags it lists tasks followed by the same ordered checks as the plan. With `--selection` it
+reports a selection record with revisions, files, owners and changed inputs, followed by Turbo tasks and final checks.
+The planner resolves modules with Vite under a physical temporary root for each Git tree.
+The extension and test-kit use the disjoint directory lists in `planner.discovery`.
+The `optIn` list names manual runs that require an explicit request outside CI.
+Its `affected` directory belongs to test-kit and has a separate CI owner.
+List a reviewed path without consumers in `planner.noTestInputs` by exact name.
+Unclassified changes fail planning. Check Turbo browser inputs before exempting documentation.
+Declare additional runtime inputs in `_github/scripts/test-inputs.json`, keyed by consumer path or glob.
+The controller checks each Vitest JSON report against its owner’s files.
+Only `ci-affected` runs the selected planner files. Other test-kit files run in the package task. Run `bun _github/scripts/affected/browser-plan.ts <base> <head>`
 for the browser matrix and `bun _github/scripts/check/run.ts <check> [check...]` for named checks.
 
 Edit [the CI settings](_github/scripts/config.json) beside the decoder. All keys are
@@ -46,8 +76,8 @@ The first token of `compiler` and each `prototypeSteps` entry must be a command
 name. An npm `run` step requires a script name. The trusted controller validates
 check names using its own checkout's settings. Keep secrets out of this file.
 
-- In `planner`, `maxBrowserGroups` counts groups and `maxBufferBytes` limits dry-run
-  output in bytes. Both are positive safe integers. Coordinate changes to the group
+- In `planner`, `maxBrowserGroups` counts groups, `parityShards` counts isolated parity jobs and `maxBufferBytes` limits dry-run
+  output in bytes. All three are positive safe integers. Coordinate changes to the group
   limit and check names with the trusted controller.
 - `planFlag` is the trusted controller’s fixed `--plan` option. `manifest` supplies the workspace list,
   `graph` supplies Turbo tasks, and changes to either, `lockfile` or any
@@ -184,12 +214,17 @@ When the guide does not answer a question about an API or a concept, read the so
 ## A tulajdonos szabályai a munkára (2026-12-19)
 
 - **A tulajdonos üzenete soha nem kerül szó szerint sehova.** Issue, komment, PR, commit üzenet, dokumentáció és brief a tulajdonos döntésének tartalmát semleges, saját megfogalmazásban rögzíti. Idézet, beillesztett üzenet, blockquote és a tulajdonos szavaira hivatkozó zárójel tilos.
-- **Időzítő nem takarhat el hibát.** Hibajavításként nem kerülhet a kódba vagy a tesztbe új `setTimeout`, `setInterval`, sleep, `waitForTimeout`, valós órára épülő határidő (`performance.now()`, `Date.now()`) vagy megemelt timeout. Kivétel csak ott lehet, ahol ellenőrizhető közösségi ajánlás támasztja alá, a PR-ban forrással. A kiváltott időzítő nem kerül vissza.
+- **Időzítő nem takarhat el hibát.** Időzítő a `setTimeout`, a `setInterval`, a sleep és az `Effect.sleep`, a `waitForTimeout`, a Schedule-alapú késleltetés, a polling-intervallum, a valós órára épülő határidő (`performance.now()`, `Date.now()`) és a megemelt timeout. Időzítő a kódban és a tesztben csak ott lehet, ahol forrással igazoltan indokolt: a terv vagy a prototípus magát az időzített viselkedést írja elő, vagy a #470 Javaslata „Marad” jelöléssel megtartja, vagy az eszköz hivatalos dokumentációja pont erre az esetre ajánlja, és két független közösségi forrás megerősíti. A döntés előtt webes keresés kötelező, és a forrás a PR-ba kerül. Minden más időzítő helyett arra az eseményre, jelzésre vagy kimenetre kell várni, amelyre a kód valójában vár, és ha a várakozás a termék hibáját takarja, a termék javul. A kiváltott időzítő nem kerül vissza.
 - **Beállítható érték nincs a kódban.** Minden beállítható érték a kódon kívüli konfigurációban van, területenként egy helyen, ahol nem kell keresni. A test-kit konfigurációja a `packages/test-kit/config/` mappa: a közös értékek a `shared.json`-ban, a próbák saját értékei a `<suite>.json`-ban. A #470 Javaslatában „Marad” és „Nem törlődik” jelölésű tételek változatlanok maradnak.
+- **A terhelés alatt bukó teszt hibás.** Ha egy teszt elbukik, mert mellette más munka fut, az hiba, és a gyökérokánál javul. A vizsgálat a termékkódra is kiterjed: ha a hiba a termékben van, például versenyhelyzet vagy hiányzó jelzés, a termék javul, a teszt soha nem gyengül. Párhuzamos Docker-futást vagy párhuzamos `merge-pr.ts`-futást semmilyen szabály nem korlátoz.
+- **Minden teszt hamisítja a külső függőségeit.** Valódi klaszter, adatbázis-szerver, hálózati vagy külső szolgáltatás és modell helyett hamisítvány áll: stub parancs a `PATH`-on, fake kliens vagy a rögzített verzióból felvett válasz. A tesztfuttatók, a valódi Chrome, amelyet a böngészős tesztek előírnak, és a csak ideiglenes mappát érintő helyi eszközök nem függőségek.
+- **Az e2e tesztek előre lefordított buildet kapnak.** A CI a webappot, az extensiont és a tesztek fixture-jeit egyszer fordítja le a futás elején, és a böngészős suite-ok ezt a buildet kapják egy HTTP szerverről kiszolgálva. Suite-onként nincs külön fordítás.
+- **A javítás nem kerüli meg a szabályt.** Ha egy teszt és egy tulajdonosi szabály ütközni látszik, a kód a szabályt követi, és a teszt a szabálynak megfelelő viselkedést ellenőrzi. Konfigurálható érték nem kerül vissza a kódba, időzítő nem kerül vissza, és valódi függőség nem kapcsol be azért, hogy egy teszt zöld legyen. Ha ez nem oldható meg, az blokkoló, és a felhasználó dönt.
 - **Billegő teszt nulláról íródik újra**, webes kereséssel. Előtte a gyökérokot mérés bizonyítja, és ha a hiba a termékben van, a termék javul.
 - **Nincs külön issue a munka közben talált hibára.** A talált hiba annak az issue-nak a PR-jában javul, amelyiken a munka folyik, és az issue szövege rögzíti.
 - **Nincs miniatűr PR.** Az egységeket külön ágensek, párhuzamosan és ütközés nélkül készítik, a kész, reviewzott munka biztonságosan összevonva kerül egy közös ágba, és arra fut a `merge-pr.ts`.
 - **A reviewer javít.** A review minden megállapítását a reviewer maga javítja a gyökérokánál, és újrafuttatja az érintett kapukat.
+- **Nincs mentegetőzés, és nincs megállás világos parancs mellett.** A válasz nem kezdődik beismeréssel vagy bocsánatkéréssel (például: „igazad van”), és nem magyarázza a korábbi viselkedést. Ha a parancs és a cél világos, a munka kérdezés és megállás nélkül halad a befejezésig. A válasz rövid: tények és a következő lépés.
 
 ## Köztes lépések
 

@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { join } from "node:path"
 import type { BatchResultRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Effect, FileSystem } from "effect"
@@ -26,7 +27,7 @@ export const setFrameResult = Effect.fnUntraced(function* (reviewId: string, fra
   }))
   // Keep the images available until the removal of their references commits.
   for (const { capture } of removed) {
-    if (capture !== null) yield* fs.remove(join(folder, "media", capture), { force: true }).pipe(Effect.orDie)
+    if (capture !== null) yield* fs.remove(join(folder, storage.media, capture), { force: true }).pipe(Effect.orDie)
   }
   return frame
 }, Effect.uninterruptible)

@@ -1,5 +1,10 @@
+import { bundlePath, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { submissionPath } from "../../src/runtime/request-trust.ts"
+import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { config as settings } from "../../src/config.ts"
 import { BunFileSystem } from "@effect/platform-bun"
-import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -26,22 +31,22 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
     const folder = yield* tempFolder
     const { request, url } = yield* openProcess(folder, undefined, flags)
     for (const host of [url.host, `localhost:${url.port}`, `[::1]:${url.port}`, new URL(desk).host]) {
-      expect((yield* request("/openapi.json", { headers: { host } })).status, host).toBe(200)
+      expect((yield* request(settings.static.documentPath, { headers: { host } })).status, host).toBe(200)
     }
-    for (const path of ["/", "/openapi.json", "/api/events", "/api/media/key", "/html/a/1/index.html", frameBindingPath]) {
+    for (const path of [settings.static.rootPath, settings.static.documentPath, eventsRoutes.stream, mediaRoutes.read.replace(":key", "key"), bundlePath("a", 1, "index.html"), frameBindingPath]) {
       yield* refused(yield* request(path, { headers: {
         host: "desk.tail.ts.net.other:8443", forwarded: `host="${url.host}"`, "x-forwarded-host": url.host,
         "x-forwarded-proto": "https", "x-forwarded-port": "8443",
       } }), "UntrustedHost")
     }
     for (const host of [html, "desk.tail.ts.net", `desk.tail.ts.net:${url.port}`, "localhost:0", "localhost:bad"]) {
-      yield* refused(yield* request("/", { headers: { host } }), "UntrustedHost")
+      yield* refused(yield* request(settings.static.rootPath, { headers: { host } }), "UntrustedHost")
     }
 
     const next = yield* openFrames(request)
     expect(yield* next).toMatchObject({ kind: "snapshot", state: { submissions: [] } })
     const body = JSON.stringify(yield* Effect.promise(cartSubmission))
-    const post = (origin: string, host = url.host, path = "/api/submissions/", method = "POST") =>
+    const post = (origin: string, host = url.host, path = submissionPath, method = "POST") =>
       request(path, { method, headers: { "content-type": "application/json", host, origin }, body })
     for (const origin of ["null", "invalid", desk, `${url.origin}/`, `${url.origin}, ${url.origin}`,
       `http://localhost:${url.port}`, `chrome-extension://${"q".repeat(32)}`]) {
@@ -51,8 +56,8 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
       yield* refused(yield* post("https://foreign.example", url.host, "/api/sessions", method), "UntrustedOrigin")
       yield* refused(yield* post(extension, url.host, "/api/sessions", method), "UntrustedOrigin")
     }
-    yield* refused(yield* post(extension, url.host, "/api/submissions"), "UntrustedOrigin")
-    yield* refused(yield* post(extension, url.host, "/api/submissions/", "PUT"), "UntrustedOrigin")
+    yield* refused(yield* post(extension, url.host, submissionsRoutes.submit), "UntrustedOrigin")
+    yield* refused(yield* post(extension, url.host, submissionPath, "PUT"), "UntrustedOrigin")
     yield* refused(yield* post(url.origin, new URL(desk).host), "UntrustedOrigin")
     yield* refused(yield* post(desk, html), "UntrustedHost")
     yield* refused(yield* post(extension, "foreign.example"), "UntrustedHost")
@@ -70,7 +75,7 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
     expect(yield* json(yield* request("/api/sessions/mcp"))).toStrictEqual({ id: "mcp" })
 
     const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
-    const path = `/html/${reviewId}/1/index.html`
+    const path = bundlePath(reviewId, 1, "index.html")
     yield* refused(yield* request(path), "UntrustedHost")
     const response = yield* request(path, { headers: { host: html, "sec-fetch-dest": "iframe" } })
     expect(response.status).toBe(200)

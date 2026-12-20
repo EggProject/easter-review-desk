@@ -1,8 +1,11 @@
+import { watch } from "node:fs"
+import { waitUntil } from "./wait.ts"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Schema } from "effect"
 import { describeFailure, InstallError } from "../cli/install-error.ts"
+import { installation } from "../settings.ts"
 
 const preferences = Schema.Struct({
   extensions: Schema.optional(Schema.Struct({
@@ -14,7 +17,7 @@ const preferences = Schema.Struct({
 const decodePreferences = Schema.decodeUnknownSync(Schema.fromJsonString(preferences))
 
 // Chrome's location code for an extension loaded from a folder, which keeps the built-in component extensions out of the list.
-const unpackedLocation = 4
+const { profile } = installation
 
 export interface ProfileState {
   readonly developerMode: boolean
@@ -22,12 +25,11 @@ export interface ProfileState {
 }
 
 export function createProfile(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "review-desk-install-"))
+  return mkdtemp(join(tmpdir(), profile.prefix))
 }
 
-// Chrome's helper processes can still write into the profile for a moment after the main process has exited.
 export function removeProfile(folder: string): Promise<void> {
-  return rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  return rm(folder, { recursive: true, force: true, maxRetries: profile.maxRetries, retryDelay: profile.retryDelayMs })
 }
 
 async function readPreferences(file: string) {
@@ -48,11 +50,12 @@ async function readPreferences(file: string) {
 
 // Chrome keeps the developer mode switch in Preferences and the loaded extensions in Secure Preferences.
 export async function readProfileState(folder: string): Promise<ProfileState> {
-  const files = await Promise.all(["Preferences", "Secure Preferences"].map((name) => readPreferences(join(folder, "Default", name))))
+  const files = await Promise.all([profile.preferences, profile.securePreferences].map((name) =>
+    readPreferences(join(folder, profile.directory, name))))
   const extensions = new Set<string>()
   for (const file of files) {
     for (const [id, settings] of Object.entries(file?.settings ?? {})) {
-      if (settings.location === unpackedLocation) extensions.add(id)
+      if (settings.location === profile.unpackedLocation) extensions.add(id)
     }
   }
   return {
@@ -63,4 +66,16 @@ export async function readProfileState(folder: string): Promise<ProfileState> {
 
 export function describeState(state: ProfileState): string {
   return `developer mode ${state.developerMode ? "on" : "off"}, extensions [${state.extensions.join(", ")}]`
+}
+
+export function waitForProfile(profile: string, extensionId: string) {
+  // Chrome replaces preference files atomically. Watch their parent directory.
+  return waitUntil(() => readProfileState(profile), (changed, failed) => {
+    const { directory, preferences, securePreferences } = installation.profile
+    const watcher = watch(join(profile, directory), (_, name) => {
+      if (name === null || name === preferences || name === securePreferences) changed()
+    })
+    watcher.on("error", failed)
+    return () => { watcher.close() }
+  }, state => state.developerMode && state.extensions.includes(extensionId))
 }

@@ -1,3 +1,7 @@
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { rendered } from "../../src/browser/rendered.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { evidenceUrl, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -5,7 +9,7 @@ import { expect, test } from "@playwright/test"
 import type { Page, Request } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 import type { StartedService } from "../../src/browser/service.ts"
-import { buildWeb, expectCleanBundle, readFixture } from "./bundle.ts"
+import { expectCleanBundle, readFixture } from "./bundle.ts"
 import { goldenFile, isPrototypeGolden } from "./golden.ts"
 import type { PrototypeGolden } from "./golden.ts"
 import type { ScrollGeometry } from "./measure.ts"
@@ -30,8 +34,7 @@ import {
   wheelQueue,
 } from "./measure.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
-const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-36/", import.meta.url))
+const evidenceFolder = fileURLToPath(evidenceUrl(suite.shellEvidence))
 const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.url)
 const webFolder = new URL("../../../../apps/web/", import.meta.url)
 const listViewport = 'section[aria-label="Várakozók"] [data-slot="scroll-area-viewport"]'
@@ -48,7 +51,7 @@ function isServeLine(value: unknown): value is ServeLine {
 }
 
 function isEventsRequest(request: Request): boolean {
-  return new URL(request.url()).pathname === "/api/events"
+  return new URL(request.url()).pathname === eventsRoutes.stream
 }
 
 let service: StartedService | undefined
@@ -57,7 +60,6 @@ let golden: PrototypeGolden
 let instant: string
 
 test.beforeAll(async () => {
-  buildWeb()
   service = await startService("packages/test-kit/fixtures/prototype/serve.ts")
   if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   deskUrl = service.line.url
@@ -81,7 +83,7 @@ async function openDesk(page: Page, colorScheme: "light" | "dark"): Promise<void
 
 test("loads the waiting queue from the fixture server without bundled sample data", async ({ page }) => {
   const eventsRequested = page.waitForRequest(isEventsRequest)
-  await openDesk(page, "light")
+  await openDesk(page, suite.lightScheme)
   await eventsRequested
 
   const { waitingIds, forbidden } = await readFixture()
@@ -99,7 +101,7 @@ test("loads the waiting queue from the fixture server without bundled sample dat
 })
 
 test("matches the prototype shell in light theme after one J press", async ({ page }) => {
-  await openDesk(page, "dark")
+  await openDesk(page, suite.darkScheme)
   await chooseTheme(page, "Világos")
   const tokens = await readThemeTokens(page)
   expect(tokens).toEqual(golden.light.tokens)
@@ -154,7 +156,7 @@ test("matches the prototype shell in light theme after one J press", async ({ pa
 })
 
 test("matches the prototype shell in dark theme after choosing Sötét", async ({ page }) => {
-  await openDesk(page, "light")
+  await openDesk(page, suite.lightScheme)
   await page.reload()
   await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
   await chooseTheme(page, "Sötét")
@@ -185,17 +187,17 @@ test("matches the prototype shell in dark theme after choosing Sötét", async (
 })
 
 test("switches the shared tokens with the system colour preference", async ({ page }) => {
-  await openDesk(page, "light")
+  await openDesk(page, suite.lightScheme)
   await chooseTheme(page, "Sötét")
   await chooseTheme(page, "Rendszer")
   expect(await readThemeTokens(page)).toEqual(golden.system.lightTokens)
-  await page.emulateMedia({ colorScheme: "dark" })
-  await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
+  await page.emulateMedia({ colorScheme: suite.darkScheme })
+  await rendered(page, () => page.evaluate(() => document.documentElement.classList.contains("dark")), Boolean)
   const darkTokens = await readThemeTokens(page)
   expect(darkTokens).toEqual(golden.system.darkTokens)
   expect(darkTokens).toEqual(golden.dark.tokens)
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
+  await page.emulateMedia({ colorScheme: suite.lightScheme })
+  await rendered(page, () => page.evaluate(() => !document.documentElement.classList.contains("dark")), Boolean)
   const lightTokens = await readThemeTokens(page)
   expect(lightTokens).toEqual(golden.system.lightTokens)
   expect(lightTokens).toEqual(golden.light.tokens)
@@ -212,15 +214,15 @@ function expectThumbRatio(geometry: ScrollGeometry, scene: string): void {
   expect(
     Math.abs(thumbHeight - expectedHeight),
     `${scene} thumb height: ${String(thumbHeight)}, expected ${String(expectedHeight)}`
-  ).toBeLessThanOrEqual(1)
+  ).toBeLessThanOrEqual(suite.thumbHeightTolerancePx)
   expect(
     Math.abs(thumbTop - expectedTop),
     `${scene} thumb top: ${String(thumbTop)}, expected ${String(expectedTop)}`
-  ).toBeLessThanOrEqual(1)
+  ).toBeLessThanOrEqual(suite.thumbPositionTolerancePx)
 }
 
 test("scrolls the overflowing queue inside the shadcn scroll area without moving the page", async ({ page }) => {
-  await openDesk(page, "light")
+  await openDesk(page, suite.lightScheme)
   await page.keyboard.press("j")
   await waitForSelection(page, golden.light.firstRow.id)
   expect(await readSelectedRow(page)).toEqual(golden.light.selectedAfterJ)
@@ -278,9 +280,9 @@ test("scrolls the overflowing queue inside the shadcn scroll area without moving
 })
 
 test("scrolls the framed html natively inside the frame", async ({ page }) => {
-  await page.route(`${deskUrl}/probe/**`, (route) => {
+  await page.route(`${deskUrl}/probe/**`, async (route) => {
     const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-    return route.fulfill({ path: join(suiteFolder, name) })
+    return route.fulfill({ response: await route.fetch({ url: assetUrl("app-shell", name) }) })
   })
   await page.goto(`${deskUrl}/probe/frame-host.html`)
   expect(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgba(0, 0, 0, 0)")
@@ -317,7 +319,7 @@ test("scrolls the framed html natively inside the frame", async ({ page }) => {
   const initialPaint = await page.screenshot({ clip })
   await page.mouse.move(720, 450)
   await page.mouse.wheel(0, 300)
-  await expect.poll(() => frame.locator("html").evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  expect(await rendered(frame.locator("html"), () => frame.locator("html").evaluate(() => window.scrollY), value => value > 0)).toBeGreaterThan(0)
   const scrolledPaint = await page.screenshot({ clip })
   expect(scrolledPaint.equals(initialPaint), "the native scrollbar thumb changes the painted gutter as it moves").toBe(false)
   const hostScrollTop = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)
@@ -349,7 +351,7 @@ test("binds the ui sources to the shadcn registries with one token set for both 
     console.log(`source: ${description}`)
   }
 
-  await openDesk(page, "light")
+  await openDesk(page, suite.lightScheme)
   const lightTokens = await readThemeTokens(page)
   await chooseTheme(page, "Sötét")
   const darkTokens = await readThemeTokens(page)
@@ -364,6 +366,24 @@ test.describe("shell provenance guard", () => {
   const content = "ScrollAreaPrimitive.Content"
   type Rejection = { name: string, message: RegExp, edit: SourceEdit }
   const rejects: readonly Rejection[] = [
+    ...["accept", "edit"].map((action): Rejection => ({
+      name: `a different ${action} shortcut default`,
+      message: new RegExp(`keys[.]${action} default matches the prototype batch shortcut`),
+      edit: (source, path, text) => source === "app" && path === "config.json"
+        ? text.replace(new RegExp(`"${action}"\\s*:\\s*"[a-z]"`), `"${action}": "p"`) : text,
+    })),
+    {
+      name: "a palette default that differs from the prototype",
+      message: /keys\.palette default matches the prototype search shortcut/,
+      edit: (source, path, text) => source === "app" && path === "config.json"
+        ? text.replace(/"palette"\s*:\s*"k"/, '"palette": "p"') : text,
+    },
+    {
+      name: "a different shortcut binding in the search button",
+      message: /src\/App\.tsx AppShell/,
+      edit: (source, path, text) => source === "app" && path === "src/App.tsx"
+        ? text.replace("config.keys.palette", "config.keys.edit") : text,
+    },
     ...["import type { ScrollArea", "import { type ScrollArea"].map((replacement): Rejection => ({
       name: `a type-only primitive via ${replacement}`,
       message: /imports ScrollArea as ScrollAreaPrimitive/,

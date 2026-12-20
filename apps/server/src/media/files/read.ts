@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { join } from "node:path"
 import { ByteSize, Effect, FileSystem } from "effect"
 import { HttpApiError } from "effect/http-api"
@@ -8,13 +9,13 @@ export const openMedia = Effect.fnUntraced(function* (folder: string, key: strin
     return yield* new HttpApiError.NotFound()
   }
   const fs = yield* FileSystem.FileSystem
-  let path = join(folder, "media")
+  let path = join(folder, storage.media)
   for (const segment of segments) {
     const parent = yield* fs.lstat(path)
     if (parent.type !== "Directory") return yield* new HttpApiError.NotFound()
     path = join(path, segment)
   }
-  const file = yield* fs.open(path, { noFollow: true })
+  const file = yield* fs.open(path, { noFollow: storage.noFollow })
   const info = yield* file.stat.pipe(Effect.orDie)
   if (info.type !== "File") return yield* new HttpApiError.NotFound()
   return { file, size: ByteSize.toNumberUnsafe(info.size) }

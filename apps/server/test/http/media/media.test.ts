@@ -1,3 +1,4 @@
+import { config as settings, fixtureLogs, storage } from "../../../src/config.ts"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { BunFileSystem } from "@effect/platform-bun"
@@ -18,7 +19,7 @@ const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("h
 
 const mediaRequest = Effect.fnUntraced(function* (folder: string) {
   const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(Layer.mergeAll(mediaHandlers(folder), HttpServer.layerServices, BunFileSystem.layer)))
-  const web = yield* Effect.acquireRelease(Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })), (server) => Effect.promise(() => server.dispose()))
+  const web = yield* Effect.acquireRelease(Effect.sync(() => HttpRouter.toWebHandler(routes.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })), (server) => Effect.promise(() => server.dispose()))
   return (key: string, range?: string) => web.handler(new Request(`http://localhost/api/media/${key}`, { headers: range === undefined ? {} : { range } }))
 })
 
@@ -62,8 +63,8 @@ it.effect("returns stored PNG and crop hashes and missing file answers", () => w
     expect(hash(new Uint8Array(yield* Effect.promise(() => response.arrayBuffer())))).toBe(hash(sample.bytes))
   }
   const fs = yield* FileSystem.FileSystem
-  yield* fs.writeFile(join(folder, "media", ".staged.tmp"), fixture.png.bytes)
-  yield* fs.symlink(join(folder, "media", fixture.png.key), join(folder, "media", "link"))
+  yield* fs.writeFile(join(folder, storage.media, ".staged.tmp"), fixture.png.bytes)
+  yield* fs.symlink(join(folder, storage.media, fixture.png.key), join(folder, storage.media, "link"))
   for (const key of ["unknown", "%2Fsecret", ".staged.tmp", "%00", "link"]) {
     const response = yield* Effect.promise(() => request(key))
     expect(response.status).toBe(404)
@@ -74,7 +75,7 @@ it.effect("returns stored PNG and crop hashes and missing file answers", () => w
 it.effect("answers a traversal or folder key as missing", () => withFixture((fixture, request, folder) => Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   yield* fs.writeFile(join(folder, "secret.txt"), fixture.png.bytes)
-  yield* fs.makeDirectory(join(folder, "media", "folder"))
+  yield* fs.makeDirectory(join(folder, storage.media, "folder"))
   for (const key of ["..%2Fsecret.txt", "folder"]) {
     const response = yield* Effect.promise(() => request(key))
     expect(response.status).toBe(404)
@@ -85,7 +86,7 @@ it.effect("answers a traversal or folder key as missing", () => withFixture((fix
 it.effect("refuses invalid nested keys and a linked parent directory", () => withFixture((fixture, request, folder) => Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const directory = "a1b2c3d4-1234-4321-8765-123456789abc"
-  const media = join(folder, "media")
+  const media = join(folder, storage.media)
   const outside = join(folder, "outside")
   yield* fs.makeDirectory(join(media, directory))
   yield* fs.makeDirectory(outside)

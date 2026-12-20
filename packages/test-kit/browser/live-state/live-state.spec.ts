@@ -1,10 +1,11 @@
+import { probeBase } from "../arrival-notification/config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
-import { buildProbe } from "./bundle.ts"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { captureRecovered, captureSynchronized, viewport } from "./evidence.ts"
 import { batch, copy, picture, sendReview, sendSubmission } from "./intake.ts"
 
@@ -23,17 +24,20 @@ function row(page: Page, id: string) {
 }
 
 async function openProbe(page: Page, url: string, dist: string, label: string) {
-  await page.route(`${url}/probe/index.html?*`, (route) => route.fulfill({ path: join(dist, "index.html") }))
-  await page.route(`${url}/probe/assets/*`, (route) =>
+  await page.route(`${url}${probeBase}index.html?*`, (route) => route.fulfill({ path: join(dist, "index.html") }))
+  await page.route(`${url}${probeBase}assets/*`, (route) =>
     route.fulfill({ path: join(dist, "assets", new URL(route.request().url()).pathname.split("/").at(-1) ?? "") }))
+  const both = Promise.withResolvers<undefined>()
   let eventRequests = 0
   await page.route(`${url}/api/events`, async (route) => {
     eventRequests += 1
+    if (eventRequests === 2) both.resolve(undefined)
     await route.continue()
   })
-  await page.goto(`${url}/probe/index.html?desk=${label}`)
+  await page.goto(`${url}${probeBase}index.html?desk=${label}`)
   await expect(page.getByRole("status")).toHaveText("2 reviews · 1 decision")
-  await expect.poll(() => eventRequests).toBe(2)
+  await both.promise
+  expect(eventRequests).toBe(2)
 }
 
 async function save(page: Page, button: string, path: string, text: string, status = 200): Promise<unknown> {
@@ -72,7 +76,7 @@ async function saveDecision(page: Page, url: string, path: string): Promise<unkn
 test("keeps two Chrome desks synchronized through typed writes, refusal, reload and snapshot recovery", async ({ browser }) => {
   const folder = await mkdtemp(join(tmpdir(), "live-desk-"))
   try {
-    const dist = await buildProbe(folder)
+    const dist = await receivePage("live-state", folder)
     const service = await startService("apps/server/test/events/serve.ts")
     try {
       const { url } = serviceUrl(service.line)

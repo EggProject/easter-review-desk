@@ -1,4 +1,6 @@
-import { join } from "node:path"
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { rendered, matches } from "../../src/browser/rendered.ts"
+import { decodeSettings, evidence, options } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
@@ -11,6 +13,7 @@ import {
   expectRowClearOfBar,
   expectSolidBoxOn,
   fixedBoxId,
+  installSelectorLimits,
   isServeLine,
   missingBadge,
   openMarkFrame,
@@ -21,11 +24,10 @@ import {
   scrollRowClearOfBar,
 } from "./marks.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
-const scrollShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-scroll.png", import.meta.url))
-const missingShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-missing.png", import.meta.url))
+const scrollShot = fileURLToPath(new URL("anchor-scroll.png", evidence))
+const missingShot = fileURLToPath(new URL("anchor-missing.png", evidence))
 
-test.use({ deviceScaleFactor: 1 })
+test.use({ deviceScaleFactor: options.deviceScaleFactor })
 
 test("follows the anchored twentieth row through scrolling, reflow, removal and restore", async ({ page }) => {
   const service = await startService("packages/mark-engine/test/html-anchor/serve.ts")
@@ -34,11 +36,12 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
     const { url, token } = service.line
-    await page.route(`${url}/probe/**`, (route) => {
+    await page.route(`${url}/probe/**`, async (route) => {
       const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-      return route.fulfill({ path: join(suiteFolder, name) })
+      return route.fulfill({ response: await route.fetch({ url: assetUrl("html-anchor", name) }) })
     })
-    await page.setViewportSize({ width: 1400, height: 1300 })
+    await page.setViewportSize(options.viewport)
+    await installSelectorLimits(page, options)
     await page.goto(`${url}/probe/index.html?pick=1&token=${encodeURIComponent(token)}`)
 
     const { frame, session } = await openMarkFrame(page)
@@ -83,7 +86,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
         return rowRect.bottom <= boxRect.top || rowRect.top >= boxRect.bottom
       })
       expect(outside).toBe(true)
-      await expectRowClipped(session, previousFixedBoxId)
+      await expectRowClipped(frame, session, previousFixedBoxId)
       await expect(page.locator("#lista li", { hasText: "Huszadik sor" })).toHaveCount(1)
       await expect(missingBadge(page, "Huszadik sor")).toBeHidden()
     }
@@ -103,11 +106,11 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
 
     const documentScroll = await frame.evaluate(() => window.scrollY)
     await scrollDocument(200)
-    await expect.poll(() => frame.evaluate(() => window.scrollY)).not.toBe(documentScroll)
+    expect(await rendered(frame, () => frame.evaluate(() => window.scrollY), value => value !== documentScroll)).not.toBe(documentScroll)
     await expectSolidBoxOn(frame, session, "#sor-20")
     const boxScroll = await frame.locator("#doboz").evaluate((element) => element.scrollTop)
     await scrollBox(60)
-    await expect.poll(() => frame.locator("#doboz").evaluate((element) => element.scrollTop)).not.toBe(boxScroll)
+    expect(await rendered(frame, () => frame.locator("#doboz").evaluate((element) => element.scrollTop), value => value !== boxScroll)).not.toBe(boxScroll)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expectSolidBoxOn(frame, session, "#fejlec")
     await expectSolidBoxOn(frame, session, "#ragados")
@@ -120,10 +123,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
 
     await removeRow(frame)
     await expect(missingBadge(page, "Huszadik sor")).toBeVisible()
-    await expect.poll(
-      async () => (await drawnBoxes(session)).filter((box) => !box.dashed).length,
-      { message: "az eltávolított sor rajza nem tűnt el" },
-    ).toBe(3)
+    expect(await rendered(frame, async () => (await drawnBoxes(session)).filter((box) => !box.dashed).length, matches(3)), "az eltávolított sor rajza nem tűnt el").toBe(3)
     await expectSolidBoxOn(frame, session, "#fejlec")
     await expectSolidBoxOn(frame, session, "#ragados")
     await expectSolidBoxOn(frame, session, "#kilogo", "#vago")
@@ -132,8 +132,8 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     const missingBadgeBox = await missingBadge(page, "Huszadik sor").boundingBox()
     expect(missingBadgeBox).not.toBeNull()
     if (missingBadgeBox) {
-      expect(missingBadgeBox.x + missingBadgeBox.width).toBeLessThanOrEqual(1400)
-      expect(missingBadgeBox.y + missingBadgeBox.height).toBeLessThanOrEqual(1300)
+      expect(missingBadgeBox.x + missingBadgeBox.width).toBeLessThanOrEqual(options.viewport.width)
+      expect(missingBadgeBox.y + missingBadgeBox.height).toBeLessThanOrEqual(options.viewport.height)
     }
     await page.screenshot({ path: missingShot })
     await restoreRow(frame)
@@ -144,9 +144,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await page.locator("#keret").evaluate((element, width) => {
       element.style.width = width
     }, "520px")
-    await expect.poll(async () => (await rectOf(frame, "#sor-20")).height, {
-      message: "az átrendeződés nem történt meg",
-    }).toBeGreaterThan(shortHeight)
+    expect(await rendered(frame, async () => (await rectOf(frame, "#sor-20")).height, value => value > shortHeight), "az átrendeződés nem történt meg").toBeGreaterThan(shortHeight)
     await recentreRow(frame, 120)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expectSolidBoxOn(frame, session, "#fejlec")
@@ -189,7 +187,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight)
     })
-    await expect.poll(frameOutsideHost).toBe(true)
+    expect(await rendered(page, frameOutsideHost, matches(true))).toBe(true)
     await removeRow(frame)
     const badge = missingBadge(page, "Huszadik sor")
     await expect(badge).toHaveText("Most nem látszik")
@@ -223,9 +221,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await page.mouse.move(innerStart.x, innerStart.y)
     await page.mouse.down()
     await page.mouse.move(innerEnd.x, innerEnd.y)
-    await expect.poll(() => dragHasBox(innerRect), {
-      message: "a húzás közbeni piszkozat nem rajzolódott ki",
-    }).toBe(true)
+    expect(await rendered(frame, () => dragHasBox(innerRect), matches(true)), "a húzás közbeni piszkozat nem rajzolódott ki").toBe(true)
 
     const captured = await frame.evaluate(() => {
       for (let id = 1; id <= 10; id += 1) {
@@ -239,9 +235,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     expect(captured).toBeGreaterThan(0)
     const afterCancel = { x: innerEnd.x + 2, y: innerEnd.y + 2 }
     await page.mouse.move(afterCancel.x, afterCancel.y)
-    await expect.poll(() => dragHasBox(innerRect), {
-      message: "a megszakított húzás piszkozata rajzolódva maradt",
-    }).toBe(false)
+    expect(await rendered(frame, () => dragHasBox(innerRect), matches(false)), "a megszakított húzás piszkozata rajzolódva maradt").toBe(false)
     await page.mouse.up()
     await expect(page.locator("#piszkozat")).toHaveText("nincs")
     const hoverRect = await frame.evaluate(
@@ -253,13 +247,11 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
       },
       { x: afterCancel.x - origin.x, y: afterCancel.y - origin.y },
     )
-    await expect.poll(async () => {
+    expect(await rendered(frame, async () => {
       const dashed = (await drawnBoxes(session)).filter((box) => box.dashed)
       const first = dashed[0]
       return dashed.length === 1 && first !== undefined && closeEdges(first, hoverRect)
-    }, {
-      message: "a megszakított húzás után nem csak a lebegő körvonal maradt",
-    }).toBe(true)
+    }, matches(true)), "a megszakított húzás után nem csak a lebegő körvonal maradt").toBe(true)
 
     const pressPoint = { x: Math.round(origin.x + 250), y: Math.round(origin.y + 600) }
     const insidePoint = { x: pressPoint.x - 20, y: pressPoint.y + 20 }
@@ -274,9 +266,7 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await page.mouse.down()
     // Let Chrome activate pointer capture in the child renderer before the pointer crosses into the host.
     await page.mouse.move(insidePoint.x, insidePoint.y)
-    await expect.poll(() => dragHasBox(insideRect), {
-      message: "the drag did not start inside the frame before crossing into the host",
-    }).toBe(true)
+    expect(await rendered(frame, () => dragHasBox(insideRect), matches(true)), "the drag did not start inside the frame before crossing into the host").toBe(true)
     await page.mouse.move(outsidePoint.x, outsidePoint.y)
     await page.mouse.up()
     await expect(page.locator("html"), "the host must receive the release outside the frame")
@@ -286,13 +276,11 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     const back = await centerOf("#fejlec")
     await page.mouse.move(Math.round(origin.x + back.x), Math.round(origin.y + back.y))
     const backRect = await rectOf(frame, "#fejlec")
-    await expect.poll(async () => {
+    expect(await rendered(frame, async () => {
       const dashed = (await drawnBoxes(session)).filter((box) => box.dashed)
       const first = dashed[0]
       return dashed.length === 1 && first !== undefined && closeEdges(first, backRect)
-    }, {
-      message: "gomb nélküli visszatérés után rajzolt piszkozat maradt",
-    }).toBe(true)
+    }, matches(true)), "gomb nélküli visszatérés után rajzolt piszkozat maradt").toBe(true)
     await expect(page.locator("#piszkozat")).toHaveText("nincs")
 
     await page.mouse.move(pressPoint.x, pressPoint.y)
@@ -300,12 +288,10 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
     await page.mouse.move(insidePoint.x, insidePoint.y)
     await page.mouse.up()
     await expect(page.locator("#piszkozat")).not.toHaveText("nincs")
-    await expect.poll(() => dragHasBox(insideRect)).toBe(false)
+    expect(await rendered(frame, () => dragHasBox(insideRect), matches(false))).toBe(false)
 
     await page.locator("#kijeloles").click()
-    await expect.poll(async () => (await drawnBoxes(session)).filter((box) => box.dashed).length, {
-      message: "a kijelölés kikapcsolása után körvonal maradt",
-    }).toBe(0)
+    expect(await rendered(frame, async () => (await drawnBoxes(session)).filter((box) => box.dashed).length, matches(0)), "a kijelölés kikapcsolása után körvonal maradt").toBe(0)
     await expectSolidBoxOn(frame, session, "#sor-20")
     await expectSolidBoxOn(frame, session, "#fejlec")
     await expectSolidBoxOn(frame, session, "#ragados")
@@ -313,4 +299,29 @@ test("follows the anchored twentieth row through scrolling, reflow, removal and 
   } finally {
     await service.stop()
   }
+})
+
+test("accepts only draft selectors inside the configured inclusive range", async ({ page }) => {
+  const limits = decodeSettings({ ...options, minSelectorLength: 2, maxSelectorLength: 3 })
+  await installSelectorLimits(page, limits)
+  await page.route("http://fixture.invalid/**", async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === "/keret") return route.fulfill({ body: "" })
+    return route.fulfill({ response: await route.fetch({ url: assetUrl("html-anchor", path === "/app.js" ? "app.js" : "index.html") }) })
+  })
+  await page.goto("http://fixture.invalid/index.html")
+  const drafts = await page.evaluate(() => {
+    const frame = document.querySelector("iframe")
+    const draft = document.querySelector("#piszkozat")
+    if (!frame || !draft) throw new Error("Missing draft fixture")
+    const rect = { x: 0, y: 0, w: 1, h: 1 }
+    return ["ab", "x", "abc", "abcd"].map((selector) => {
+      window.dispatchEvent(new MessageEvent("message", {
+        source: frame.contentWindow,
+        data: { desk: "draft", token: "", anchor: { selector, text: "" }, width: 1, view: rect, ...rect },
+      }))
+      return draft.textContent
+    })
+  })
+  expect(drafts).toEqual(["ab", "ab", "abc", "abc"])
 })

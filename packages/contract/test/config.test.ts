@@ -1,3 +1,5 @@
+import { bundlePath, htmlBundleRoute } from "../src/frame/messages.ts"
+import { uploadHeader } from "../src/http/reviews/group.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect, Predicate, Schema } from "effect"
 import { vi } from "vitest"
@@ -166,3 +168,9 @@ for (const [minItems, maxItems] of [[1, 2], [1, 1], [2, 2]] as const) {
     }
   }))
 }
+
+it.effect("keeps the upload header and HTML bundle wire paths stable", () => Effect.sync(() => {
+  expect(uploadHeader).toStrictEqual({ name: "x-review-desk", value: "1" })
+  expect(htmlBundleRoute).toBe("/html/:reviewId/:round/*")
+  expect(bundlePath("a/b?#", 1, "an entry/a%b.html")).toBe("/html/a%2Fb%3F%23/1/an%20entry/a%25b.html")
+}))

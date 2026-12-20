@@ -1,3 +1,5 @@
+import { storage } from "../../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -43,12 +45,12 @@ const cropResponse = async (request: Request): Promise<Response> => {
     }).pipe(Effect.result),
   )
   if (Result.isFailure(outcome)) return new Response(outcome.failure.message, { status: 400 })
-  return new Response(Bun.file(join(folder, "media", outcome.success.name)), { headers: { "content-type": "image/png" } })
+  return new Response(Bun.file(join(folder, storage.media, outcome.success.name)), { headers: { "content-type": "image/png" } })
 }
 
 const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
+  hostname: kit.fixtures.host,
+  port: kit.fixtures.port,
   fetch(request) {
     const path = new URL(request.url).pathname
     if (path === "/source.png") return new Response(new Uint8Array(source), { headers: { "content-type": "image/png" } })
@@ -67,4 +69,4 @@ const stop = async () => {
 process.once("SIGINT", () => { void stop() })
 process.once("SIGTERM", () => { void stop() })
 
-console.log(JSON.stringify({ url: `http://127.0.0.1:${String(server.port)}` }))
+console.log(JSON.stringify({ url: server.url.origin }))

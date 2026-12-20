@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as defaults } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page } from "@playwright/test"
 import { readDecisionDetail, readDeskReviews, sha256, uploadReview } from "../app-routes/api.ts"
@@ -7,7 +10,7 @@ import { withServer } from "./server.ts"
 
 const note = "mehet, de a gombot javítsd 1280-on"
 const summary = "a gomb 1280-on a kártyán belül van"
-const evidence = new URL("../../../../docs/evidence/issue-437/stories-correction.png", import.meta.url)
+const evidence = new URL(`../../../../docs/evidence/${suite.correctionScreenshot}`, import.meta.url)
 
 async function withOverflowingButton(page: Page, bytes: Uint8Array) {
   const overflow = await page.evaluate(async (data) => {
@@ -46,7 +49,7 @@ test("returns the corrected card to the live queue and preserves the first decis
     await openReviewFromInbox(page, reviewId)
     await page.getByRole("button", { name: "1280 px", exact: true }).click()
     const after = page.getByRole("img", { name: "Utána", exact: true })
-    await expect.poll(() => imageHash(after)).toBe(sha256(overflow))
+    expect(await rendered(after, () => imageHash(after), matches(sha256(overflow)))).toBe(sha256(overflow))
     const decision = await saveDecisionThroughPanel(page, {
       option: "Elfogadom az újat", note, button: "Elfogadom változtatással",
     })
@@ -77,11 +80,11 @@ test("returns the corrected card to the live queue and preserves the first decis
     await page.reload()
     await openReviewFromInbox(page, reviewId)
     await page.getByRole("button", { name: "1280 px", exact: true }).click()
-    await expect.poll(() => imageHash(after)).toBe(sha256(corrected.bytes))
+    expect(await rendered(after, () => imageHash(after), matches(sha256(corrected.bytes)))).toBe(sha256(corrected.bytes))
     await page.getByRole("tab", { name: "Körök (2)" }).click()
     const rounds = page.getByRole("tabpanel").getByRole("listitem")
     await expect(rounds.filter({ hasText: "2. kör" }).getByText(summary, { exact: true })).toBeVisible()
     await expect(rounds.filter({ hasText: "1. kör" }).getByText(note, { exact: true })).toBeVisible()
-    await page.screenshot({ path: fileURLToPath(evidence), animations: "disabled" })
+    await page.screenshot({ path: fileURLToPath(evidence), animations: defaults.rendering.animations })
   })
 })

@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import {
   createContext,
   useContext,
@@ -23,7 +24,7 @@ function snapshot() {
   return window.matchMedia(query).matches
 }
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("system")
+  const [theme, setTheme] = useState<Theme>(config.theme)
   const systemDark = useSyncExternalStore(subscribe, snapshot, () => false)
   useEffect(() => {
     document.documentElement.classList.toggle(

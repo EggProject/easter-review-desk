@@ -1,3 +1,5 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 export const colorNames = ["Piros", "Kék", "Zöld", "Sárga", "Lila"]
@@ -27,14 +29,14 @@ export async function drag(
   during?: () => Promise<void>,
   end = { x: 0.9, y: 0.75 }
 ) {
-  await expect.poll(() => picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true)
+  expect(await rendered(picture, () => picture.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0), matches(true))).toBe(true)
   await picture.scrollIntoViewIfNeeded()
   const bounds = await picture.boundingBox()
   if (!bounds) throw new Error("Missing image bounds")
   await page.mouse.move(bounds.x + bounds.width * 0.1, bounds.y + bounds.height * 0.55)
   await page.mouse.down()
   try {
-    await page.mouse.move(bounds.x + bounds.width * end.x, bounds.y + bounds.height * end.y, { steps: 6 })
+    await page.mouse.move(bounds.x + bounds.width * end.x, bounds.y + bounds.height * end.y, { steps: shared.scenarios.dragSteps })
     await during?.()
   } finally {
     await page.mouse.up()

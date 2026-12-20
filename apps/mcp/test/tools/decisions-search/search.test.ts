@@ -1,3 +1,4 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
 import { DecisionRow } from "@easter-review-desk-mcp/contract/mcp/decision-row"
 import { DecisionsSearchResult } from "@easter-review-desk-mcp/contract/mcp/decisions-search"
@@ -72,7 +73,7 @@ it.effect("returns only decision-match when all five filters are combined", () =
 it.effect("returns a Hungarian tool error without results when the server responds with HTTP 500", () =>
   Effect.gen(function* () {
     const server = yield* Effect.acquireRelease(
-      Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("Failure", { status: 500 }) })),
+      Effect.sync(() => Bun.serve({ hostname: kit.fixtures.host, port: kit.fixtures.port, fetch: () => new Response("Failure", { status: 500 }) })),
       (running) => Effect.promise(() => running.stop(true)),
     )
     yield* Effect.promise(() => withStdio(server.url.origin, async (search) => {

@@ -3,28 +3,40 @@ import { join } from "node:path"
 import { Effect } from "effect"
 import { checks, ci, decodeConfig, planner } from "../../../../_github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
-import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "./fixture.ts"
+import { planConsumers, run, withFixtureEffect, workspaceRoot } from "./fixture.ts"
+
+it.effect("reports each planner failure for an absent revision", () =>
+  withFixtureEffect(async (fixture) => {
+    const missing = "0".repeat(40)
+    const results = await planConsumers(fixture.root, missing, fixture.head)
+    expect(results).toHaveLength(3)
+    for (const result of results) {
+      expect(result.status, result.stderr).not.toBe(0)
+      expect(result.stderr).toContain(`the base commit ${missing} is not present`)
+      expect(result.stdout).toBe("")
+    }
+  }))
 
 it.effect.each(["config.json", "config.ts", "check/run.ts"])("selects the CI consumers for %s alone", (file) =>
-  withFixtureEffect((fixture) => {
+  withFixtureEffect(async (fixture) => {
     const path = `_github/scripts/${file}`
-    fixture.write(path, readFileSync(join(workspaceRoot, path), "utf8"))
+    for (const dependency of ["config.ts", "config.json", "affected/root-checks.ts", "check/run.ts"]) {
+      const input = "_github/scripts/" + dependency
+      fixture.write(input, readFileSync(join(workspaceRoot, input), "utf8"))
+    }
+    fixture.write("packages/test-kit/ci/affected/consumer.test.ts", 'import "../../../../_github/scripts/check/run.ts"')
+    const base = fixture.commit("consumer")
+    fixture.append(path, "\n")
     const head = fixture.commit(file)
-    const plan = select(fixture.root, [planner.planFlag, fixture.head, head])
+    const [plan, result, browser] = await planConsumers(fixture.root, base, head)
     expect(plan.status, plan.stderr).toBe(0)
     expect(plan.install).toBe("true")
     expect(plan.checks).toEqual([checks.affected])
-    const result = select(fixture.root, [fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
-    const browser = run("bun", [join(workspaceRoot, "_github/scripts/affected/browser-plan.ts"), fixture.head, head],
-      fixture.root, { ...process.env, [planner.turboOverride]: turboBin })
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toBe('{"include":[]}\n')
-    const expected = ["contract#build", "test-kit#test"]
-    if (file.endsWith(".ts")) {
-      expected.push("contract#typecheck", "mark-engine#typecheck", "mcp#typecheck",
-        "server#typecheck", "test-kit#typecheck", "web#typecheck")
-    }
+    const expected: string[] = []
+    if (file.endsWith(".ts")) expected.push("test-kit#typecheck")
     expect(result.tasks).toEqual(expected.sort().map((task) => `@easter-review-desk-mcp/${task}`))
   }))
 
@@ -39,9 +51,9 @@ it.effect.each([
     { testKit: planner.manifest }, { prototype: planner.graph + "/nested" },
   ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, ...change } })),
   ...[
-    { maxBrowserGroups: 0 }, { maxBrowserGroups: 1.5 }, { maxBufferBytes: -1 },
+    { parityShards: 1.5 }, { maxBrowserGroups: 0 }, { maxBrowserGroups: 1.5 }, { maxBufferBytes: -1 },
     { maxBufferBytes: Number.MAX_SAFE_INTEGER + 1 }, { maxBufferBytes: "1" },
-    { planFlag: "--other" }, { planFlag: undefined }, { extra: false }, { localTurbo: "../turbo" },
+    { selectionFlag: "--plan" }, { selectionFlag: undefined }, { planFlag: "--other" }, { planFlag: undefined }, { extra: false }, { localTurbo: "../turbo" },
     { onlyFlag: planner.affectedFlag }, { baseVariable: planner.headVariable },
     { cloneFlags: ["--bare"] }, { onlyFlag: "--help" }, { turboOverride: "PATH" },
     { cloneFlags: [null] }, { telemetry: { ...planner.telemetry, DO_NOT_TRACK: "2" } },
@@ -67,8 +79,8 @@ it.effect("freezes the decoded settings and preserves zero telemetry switches", 
 it.effect("loads the bootstrap configuration beside the scripts before install and runs the configured check", () =>
   withFixtureEffect((fixture) => {
     const folder = "isolated"
-    for (const script of ["config.ts", "affected/root-checks.ts", "affected/git-range.mts",
-      "affected/select.ts", "affected/turbo-inputs.ts", "affected/turbo-tasks.ts", "check/run.ts"]) {
+    for (const script of ["config.ts", "test-inputs.json", "affected/test-files.ts", "affected/test-plan.ts", "affected/browser-plan.ts", "affected/root-checks.ts", "affected/git-range.mts",
+      "affected/select.ts", "affected/vitest-plan.ts", "affected/turbo-inputs.ts", "affected/turbo-tasks.ts", "check/run.ts"]) {
       fixture.write(`${folder}/${script}`, readFileSync(join(workspaceRoot, "_github/scripts", script), "utf8"))
     }
     fixture.write(`${folder}/config.json`, JSON.stringify({
@@ -84,3 +96,43 @@ it.effect("loads the bootstrap configuration beside the scripts before install a
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain("ran-probe")
   }))
+
+it.effect("checks every controller field and freezes command sequences", () => Effect.sync(() => {
+  const decode = (changes: Record<string, unknown>) =>
+    decodeConfig(JSON.stringify({ ...ci, controller: { ...ci.controller, ...changes } })).controller
+  expect(decode({})).toEqual(ci.controller)
+  for (const [key, value] of Object.entries(ci.controller)) {
+    for (const invalid of [undefined, null, false, "", [], -1]) {
+      expect(() => decode({ [key]: invalid }), key).toThrow()
+    }
+    if (Array.isArray(value)) expect(Object.isFrozen(value)).toBe(true)
+  }
+  for (const change of [
+    { extra: true }, { lock: ci.controller.guard }, { bootstrap: "a".repeat(39) },
+    { guard: ci.controller.lock + ".next" }, { approval: ci.controller.lock + ".retired/file" },
+    { approval: ci.controller.guard + "/file" }, { lock: ci.controller.guard + "-journal" },
+    { lock: ci.controller.guard + "-wal" }, { approval: ci.controller.guard + "-shm" },
+    { repository: "../other" }, { state: "../state" }, { remote: "--help" },
+    { readDelaysMs: [0] }, { mergeDelayMs: 2 ** 31 }, { historyDepth: 0 },
+    { mergeRetries: 0.1 }, { browserSlots: 0 }, { browserSlots: 5 },
+    ...[{ host: 0 }, { docker: 1.5 }, { perJob: 11 }, { host: 3 }, { docker: 3 }, { extra: true },
+      { perJob: undefined }, { host: "18" }].map(change => ({ browserWorkers: { ...ci.controller.browserWorkers, ...change } })),
+    { paritySlots: 0 }, { paritySlots: 5 }, { parityBranches: ["other"] }, { parityBranches: ["batch", "batch"] },
+    { phases: [...ci.controller.phases].reverse() }, { squash: ["--merge"] },
+  ]) expect(() => decode(change)).toThrow()
+  const alternate = {
+    readDelaysMs: [1, 2 ** 31 - 1], mergeRetries: 0, mergeDelayMs: 1, historyDepth: 2, browserSlots: 1, paritySlots: 1, parityBranches: ["batch"],
+    repository: "team/project", remote: "upstream", state: ".local/alternate", lock: "owner",
+    guard: "guard.db", approval: "allowed", bootstrap: "a".repeat(40), pendingLabel: "release: ready",
+  }
+  expect(decode(alternate)).toMatchObject(alternate)
+}))
+
+it.effect("requires disjoint discovery folders and an owned planner subtree", () => Effect.sync(() => {
+  const decode = (discovery: unknown) => decodeConfig(JSON.stringify({ ...ci, planner: { ...planner, discovery } }))
+  for (const change of [{ extension: [] }, { testKit: ["ci", "ci/affected"] }, { affected: "../outside" },
+    { affected: "outside/tests" }, { extension: ["test", "test"] }]) {
+    expect(() => decode({ ...planner.discovery, ...change })).toThrow()
+  }
+  expect(() => decode(undefined)).toThrow()
+}))

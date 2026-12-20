@@ -1,3 +1,5 @@
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { config } from "../../config.ts"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -18,16 +20,18 @@ export async function withMarkPictures<A>(
 ): Promise<A> {
   let folder: string | undefined
   const download: DownloadPicture = async (src) => {
-    const key = /^\/api\/media\/([A-Za-z0-9][A-Za-z0-9._-]*(?:%2F[1-9][0-9]*\.png)?)$/.exec(src)?.[1]
+    const key = src.startsWith(mediaPrefix)
+      ? /^([A-Za-z0-9][A-Za-z0-9._-]*(?:%2F[1-9][0-9]*\.png)?)$/.exec(src.slice(mediaPrefix.length))?.[1]
+      : undefined
     try {
       if (key === undefined) throw new Error("Érvénytelen médiaútvonal.")
-      folder ??= await mkdtemp(join(tmpdir(), "review-crops-"))
-      const path = join(folder, key.endsWith(".png") ? key : `${key}.png`)
+      folder ??= await mkdtemp(join(tmpdir(), config.picturePrefix))
+      const path = join(folder, key.replace(/\.png$/, "") + config.pictureExtension)
       const response = await read(src)
       if (!response.ok) throw new Error(`HTTP ${String(response.status)}.`)
       const bytes = Buffer.from(await response.arrayBuffer())
       if (bytes.byteLength === 0) throw new Error("A kép üres.")
-      await writeFile(path, bytes, { mode: 0o600 })
+      await writeFile(path, bytes, { mode: Number.parseInt(config.pictureMode, 8) })
       return { path, bytes }
     } catch (cause) {
       throw new Error(`${src}: a kivágott kép nem olvasható. ${failureDetail(cause)}`, { cause })

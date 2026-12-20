@@ -1,3 +1,4 @@
+import { config as settings, fixtureLogs } from "../../../src/config.ts"
 import { Clock, Context, Effect, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
@@ -30,7 +31,7 @@ export const webLifecycle = Effect.gen(function* () {
     Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeed(SqlClient.SqlClient)(sql))),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(routes.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)

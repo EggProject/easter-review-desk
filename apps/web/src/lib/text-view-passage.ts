@@ -1,3 +1,4 @@
+import { config } from "../config"
 import type { Passage } from "@easter-review-desk-mcp/contract/domain/mark"
 import {
   sideParts,
@@ -78,7 +79,7 @@ export function trimmedPassage(
 export function markButtonPlace(
   selection: Box,
   host: Box,
-  margin = 70
+  margin = config.marks.textMarginPx
 ): { left: number; top: number } {
   const centre = selection.left + selection.width / 2 - host.left
   return {

@@ -1,1 +1,6 @@
-{}
+{
+  "evidence": "../../../../docs/evidence/issue-33/served-media.png",
+  "neighborMaxDb": 25,
+  "seekDigits": 3,
+  "selectedMinDb": 40
+}

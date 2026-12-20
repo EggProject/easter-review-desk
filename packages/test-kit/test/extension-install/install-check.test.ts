@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
+import { installation } from "../../src/browser/extension-install/settings.ts"
 
 const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
 
@@ -28,7 +29,7 @@ async function runCheck(env: Readonly<Record<string, string>>): Promise<Run> {
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk })
     child.stderr.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk })
     const code = await new Promise<number | null>((done) => { child.once("close", done) })
-    return { code, stdout, stderr, leftovers: (await readdir(scratch)).filter((name) => name.startsWith("review-desk-install-")) }
+    return { code, stdout, stderr, leftovers: (await readdir(scratch)).filter((name) => name.startsWith(installation.profile.prefix)) }
   } finally {
     await rm(scratch, { recursive: true, force: true })
   }
@@ -68,11 +69,12 @@ it("refuses a build that is not a Manifest V3 extension", async () => {
 })
 
 it("names the missing Chrome binary after a valid build and still removes the profile", async () => {
-  const folder = await buildFolder({ manifest_version: 3, name: "Review Desk", version: "0.1.0" })
+  const manifest = { manifest_version: 3, name: "Fixture", version: "7.8.9" }
+  const folder = await buildFolder(manifest)
   try {
     const run = await runCheck({ REVIEW_DESK_EXTENSION_BUILD: folder, REVIEW_DESK_CHROME_FOR_TESTING: unusedChrome })
     expect(run.code).toBe(1)
-    expect(run.stdout).toContain("Review Desk 0.1.0, Manifest V3")
+    expect(run.stdout).toContain(`${manifest.name} ${manifest.version}, Manifest V3`)
     expect(run.stdout).toMatch(/fixture origins: app http:\/\/127\.0\.0\.1:\d+, content http:\/\/127\.0\.0\.1:\d+, unrelated http:\/\/127\.0\.0\.1:\d+/)
     expect(run.stderr).toContain(`install-check failed: cannot start Chrome for Testing at ${unusedChrome}`)
     expect(run.leftovers).toEqual([])

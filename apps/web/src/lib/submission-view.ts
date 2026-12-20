@@ -1,3 +1,4 @@
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { Schema } from "effect"
@@ -29,7 +30,7 @@ export async function assignSubmission(
 ): Promise<Submission> {
   let message = assignmentFailed
   try {
-    const response = await fetch(`/api/submissions/${encodeURIComponent(id)}/assignment`, {
+    const response = await fetch(submissionsRoutes.assign.replace(":submissionId", encodeURIComponent(id)), {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(encodeAssignment(assignment)),

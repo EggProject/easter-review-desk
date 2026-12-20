@@ -1,7 +1,8 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
-import { htmlBundleEntry, snapshotResponse, startFixture, uploadBundle } from "../html-viewer/serve.ts"
-import { fixtureAppTsx } from "./fixture-source.ts"
+import { htmlBundleEntry, snapshotResponse, uploadBundle } from "../html-viewer/serve.ts"
+import { startFixture } from "../../scripts/browser/viewer.ts"
 import { CART_VARIANTS, cartVariantsMeta, variantBundleFiles } from "./samples.ts"
 
 const decodeSnapshotResponse = Schema.decodeUnknownSync(
@@ -14,7 +15,7 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
   )
   const reviewPath = encodeURIComponent(uploadResult.reviewId)
   const reviewResponse = await fetch(
-    new URL(`/api/reviews/${reviewPath}`, deskOrigin)
+    new URL(reviewsRoutes.snapshot.replace(":reviewId", reviewPath), deskOrigin)
   )
   const rawReview: unknown = reviewResponse.ok
     ? await reviewResponse.json()
@@ -50,7 +51,7 @@ async function uploadCartVariants(deskOrigin: string, htmlOrigin: string) {
 
 async function liveSnapshot(deskOrigin: string, reviewId: string) {
   const response = await fetch(
-    new URL(`/api/reviews/${encodeURIComponent(reviewId)}`, deskOrigin)
+    new URL(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(reviewId)), deskOrigin)
   )
   if (!response.ok) {
     throw new Error(`Failed to fetch review ${reviewId}: ${String(response.status)}`)
@@ -68,8 +69,6 @@ async function liveSnapshot(deskOrigin: string, reviewId: string) {
 
 await startFixture(
   "html-variants",
-  fixtureAppTsx(),
-  "Review Desk HTML Variants Fixture",
   async (desk, htmlOrigin) => {
     const { reviewId, entries } = await uploadCartVariants(desk, htmlOrigin)
     return {

@@ -1,10 +1,11 @@
+import { suite as screen } from "../submissions/config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import type { BrowserContext, Page } from "@playwright/test"
 import { captureEmulatedPage } from "./harness.ts"
 import type { Panel } from "./panel.ts"
 
-export const evidenceFolder = new URL("../../../../docs/evidence/issue-65/", import.meta.url)
+export const evidenceRoot = new URL("../../../../docs/evidence/", import.meta.url)
 
 function dataUrl(picture: Buffer): string {
   return `data:image/png;base64,${picture.toString("base64")}`
@@ -23,6 +24,7 @@ export async function pairShots(page: Page, panel: Panel): Promise<PairShots> {
 }
 
 export async function composeEvidence(
+  evidenceFolder: URL,
   context: BrowserContext,
   shots: PairShots,
   options: {
@@ -61,20 +63,21 @@ export async function composeEvidence(
         panelWidth: options.panelWidth,
       },
     )
-    await composer.waitForFunction(() =>
-      [...document.images].every((image) => image.complete && image.naturalWidth > 0),
-    )
+    await composer.evaluate(async () => {
+      await Promise.all([...document.images].map(image => image.decode()))
+      if (![...document.images].every(image => image.complete && image.naturalWidth > 0)) throw new Error("Incomplete image")
+    })
     await mkdir(fileURLToPath(evidenceFolder), { recursive: true })
-    await composer.screenshot({ path: fileURLToPath(new URL(options.filename, evidenceFolder)), animations: "disabled" })
+    await composer.screenshot({ path: fileURLToPath(new URL(options.filename, evidenceFolder)), animations: screen.animations })
   } finally {
     await composer.close()
   }
 }
 
-export async function savePageEvidence(page: Page, filename: string): Promise<void> {
+export async function savePageEvidence(evidenceFolder: URL, page: Page, filename: string): Promise<void> {
   await mkdir(fileURLToPath(evidenceFolder), { recursive: true })
   await page.screenshot({
     path: fileURLToPath(new URL(filename, evidenceFolder)),
-    animations: "disabled",
+    animations: screen.animations,
   })
 }

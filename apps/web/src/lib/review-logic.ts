@@ -1,3 +1,4 @@
+import { config } from "../config"
 import type {
   DeskState,
   Review,
@@ -32,16 +33,17 @@ export function statusLabel(status: ReviewStatus): string {
 }
 
 export function waitingLabel(fromIso: string, nowIso: string): string {
-  const minutes = Math.floor((Date.parse(nowIso) - Date.parse(fromIso)) / 60000)
-  if (minutes < 1) return "most"
-  if (minutes < 60) return `${String(minutes)} perce`
-  if (minutes < 1440) {
-    const hours = Math.floor(minutes / 60)
-    const remaining = minutes % 60
+  const { msPerMinute, showMinutesFrom, minutesPerHour, minutesPerDay } = config.time
+  const minutes = Math.floor((Date.parse(nowIso) - Date.parse(fromIso)) / msPerMinute)
+  if (minutes < showMinutesFrom) return "most"
+  if (minutes < minutesPerHour) return `${String(minutes)} perce`
+  if (minutes < minutesPerDay) {
+    const hours = Math.floor(minutes / minutesPerHour)
+    const remaining = minutes % minutesPerHour
     if (remaining === 0) return `${String(hours)} órája`
     return `${String(hours)} óra ${String(remaining)} perce`
   }
-  return `${String(Math.floor(minutes / 1440))} napja`
+  return `${String(Math.floor(minutes / minutesPerDay))} napja`
 }
 
 export function normalizeText(text: string): string {

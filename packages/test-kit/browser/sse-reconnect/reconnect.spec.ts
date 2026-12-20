@@ -1,8 +1,9 @@
+import { suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
-const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-34/sse-reconnect.png", import.meta.url))
+const evidence = fileURLToPath(new URL(`../../../../docs/evidence/${suite.screenshot}`, import.meta.url))
 const initial = [
   "review-checkout", "Checkout copy", "waiting-agent",
   "review-initial", "Product card", "waiting-user",
@@ -11,8 +12,6 @@ const updated = [
   "review-checkout", "Updated checkout copy", "waiting-user",
   "review-initial", "Product card", "waiting-user",
 ]
-
-test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
 
 test("reconnects one of two Chrome EventSource consumers to the same saved state without HTTP state reads", async ({ page }) => {
   const service = await startService("apps/server/test/events/serve.ts")

@@ -1,6 +1,10 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as common } from "../../src/config.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { isAboveSelection } from "./selection.ts"
+import { evidencePath, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { Schema } from "effect"
@@ -13,12 +17,8 @@ import { uploadTextFixture } from "./fixture-source.ts"
 import { goldenFile, isTextDiffGolden, type TextDiffGolden } from "./golden.ts"
 
 const appTest = deskTest()
-const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-48/", import.meta.url)
-)
-const saveEvidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-291/", import.meta.url)
-)
+const evidenceFolder = evidencePath(suite.evidence)
+const saveEvidenceFolder = evidencePath(suite.saveEvidence)
 
 interface ServeLine {
   readonly url: string
@@ -74,10 +74,10 @@ async function openText(page: Page, fixtureUrl: string): Promise<void> {
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: common.rendering.colorScheme })
   const reviewId = await uploadTextFixture(fixtureUrl, golden.reviewId)
   await page.goto(`${fixtureUrl}/?review=${encodeURIComponent(reviewId)}`)
-  await page.waitForSelector('[data-testid="text-workspace"]', { timeout: 15000 })
+  await page.waitForSelector('[data-testid="text-workspace"]')
 }
 
 async function charBox(page: Page, side: Side, index: number): Promise<CharBox> {
@@ -121,7 +121,7 @@ async function dragSelection(
   const to = await charBox(page, side, end - 1)
   await page.mouse.move(from.left + 1, (from.top + from.bottom) / 2)
   await page.mouse.down()
-  await page.mouse.move(to.right - 1, (to.top + to.bottom) / 2, { steps: 10 })
+  await page.mouse.move(to.right - 1, (to.top + to.bottom) / 2, { steps: suite.selectionSteps })
   await page.mouse.up()
 }
 
@@ -151,9 +151,7 @@ async function buttonOverSelection(page: Page): Promise<boolean> {
   const box = await markButton(page).boundingBox()
   const selection = await selectionBox(page)
   if (!box || !selection) return false
-  const centre = box.x + box.width / 2
-  const targets = (selection.left + selection.right) / 2
-  return box.y + box.height <= selection.top + 2 && Math.abs(centre - targets) <= 2
+  return isAboveSelection(box, selection, suite)
 }
 
 async function resolvedDiffColours(
@@ -376,14 +374,14 @@ fixtureTest("matches the plan picture state at 1440 x 900: two columns, red remo
   )
   await expect(button).toHaveAttribute("data-passage-quote", golden.selection.quote)
 
-  await expect.poll(() => buttonOverSelection(page)).toBe(true)
+  expect(await rendered(page, () => buttonOverSelection(page), matches(true))).toBe(true)
 })
 
 fixtureTest("shows red struck deletions and green additions inside their card at 1400 pixels, and the combined hint", async ({
   page,
   fixtureUrl,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   const colours = await resolvedDiffColours(
@@ -444,7 +442,7 @@ fixtureTest("puts the Megjelölés button over a mouse selection, follows a Shif
   page,
   fixtureUrl,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 0, 17)
@@ -452,7 +450,7 @@ fixtureTest("puts the Megjelölés button over a mouse selection, follows a Shif
   await expect(button).toBeVisible()
 
   let presses = 0
-  while (presses < 100) {
+  while (presses < suite.maxPresses) {
     const selected = await page.evaluate(
       () => document.getSelection()?.toString() ?? ""
     )
@@ -469,7 +467,7 @@ fixtureTest("puts the Megjelölés button over a mouse selection, follows a Shif
   await expect(button).toHaveAttribute("data-passage-end", "43")
   await expect(button).toHaveAttribute("data-passage-quote", golden.selection.quote)
 
-  await expect.poll(() => buttonOverSelection(page)).toBe(true)
+  expect(await rendered(page, () => buttonOverSelection(page), matches(true))).toBe(true)
 
   await page.screenshot({ path: join(evidenceFolder, "text-selection.png") })
 
@@ -493,7 +491,7 @@ fixtureTest("puts the Megjelölés button over a mouse selection, follows a Shif
 })
 
 fixtureTest("opens the mark form from the M key on a second pass", async ({ page, fixtureUrl }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 0, 43)
@@ -512,7 +510,7 @@ fixtureTest("saves the trimmed quote beside an earlier mark number without its d
   page,
   fixtureUrl,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 44, 81)
@@ -574,7 +572,7 @@ fixtureTest("offers no mark control for a keyboard-only, cross-column or empty s
   page,
   fixtureUrl,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   await page.getByTestId("text-workspace").click({ position: { x: 4, y: 4 } })
@@ -587,7 +585,7 @@ fixtureTest("offers no mark control for a keyboard-only, cross-column or empty s
   const to = await charBox(page, "after", 10)
   await page.mouse.move(from.left + 1, (from.top + from.bottom) / 2)
   await page.mouse.down()
-  await page.mouse.move(to.right - 1, (to.top + to.bottom) / 2, { steps: 10 })
+  await page.mouse.move(to.right - 1, (to.top + to.bottom) / 2, { steps: suite.selectionSteps })
   await page.mouse.up()
   await expect(markButton(page)).toHaveCount(0)
 
@@ -635,7 +633,7 @@ fixtureTest("shows the exact combined hint with a saved passage mark, without hi
   page,
   fixtureUrl,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   await dragSelection(page, "before", 0, 43)
@@ -660,7 +658,7 @@ fixtureTest("edits an own text mark to a new note and deletes it through the rea
   page,
   fixtureUrl,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: common.scenarios.desktopWidth, height: common.scenarios.desktopHeight })
   await openText(page, fixtureUrl)
 
   const list = page.getByRole("list", { name: "Jelölések" })
@@ -753,7 +751,8 @@ fixtureTest("shows the server refusal in a red toast and saves the retained draf
   await expect(save).toBeDisabled()
 
   const decodeRequest = Schema.decodeUnknownSync(SaveMarkRequest)
-  await page.route(/\/api\/reviews\/[^/]+\/markers$/u, async (route) => {
+  const savePath = new RegExp(reviewsRoutes.saveMark.replace(":reviewId", "[^/]+") + "$", "u")
+  await page.route(savePath, async (route) => {
     const request = decodeRequest(route.request().postDataJSON())
     if (!request.passage) throw new Error("Missing passage in save request")
     const response = await route.fetch({

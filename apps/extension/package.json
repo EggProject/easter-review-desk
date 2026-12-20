@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "wxt build",
-    "test": "vitest run --isolate --reporter=verbose test/capture test/config test/screens/options test/live/capture test/live/submit",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/extension.mjs\"; else vitest run --pool=threads --reporter=verbose; fi",
     "extension:install-check": "bun run ../../packages/test-kit/src/browser/extension-install/cli/index.ts",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"

@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
@@ -14,7 +15,7 @@ it.effect("requires multipart and X-Review-Desk: 1 before storing upload items o
     const { request } = yield* openEventHttp
     const next = yield* openFrames(request)
     expect((yield* next).kind).toBe("snapshot")
-    const media = join(folder, "media")
+    const media = join(folder, storage.media)
     const before = (yield* fs.readDirectory(folder)).sort()
     const body = () => form({ ...base, kind: "video", src: "card.mp4" }, ["card.mp4", new Blob(["bytes"])])
 

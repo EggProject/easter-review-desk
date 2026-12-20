@@ -1,3 +1,5 @@
+import { clampFraction } from "./mark-view-drag"
+import { config } from "../config"
 import { Predicate, Schema } from "effect"
 import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
 import {
@@ -7,7 +9,9 @@ import {
   type Rect,
 } from "@easter-review-desk-mcp/contract/frame/messages"
 
-const width = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10000 }))
+const width = Schema.Int.check(Schema.isBetween({
+  minimum: config.messages.minWidthPx, maximum: config.messages.maxWidthPx,
+}))
 const rect = { x: Schema.Finite, y: Schema.Finite, w: Schema.Finite, h: Schema.Finite }
 const anchor = Schema.Struct({
   selector: Schema.String.check(Schema.isBetweenLength(1, MARK_SELECTOR_LIMIT)),
@@ -22,8 +26,7 @@ const decodeSignal = Schema.decodeUnknownOption(Schema.Struct({ token: FrameToke
 const decodeReady = Schema.decodeUnknownOption(BoundFrameReady)
 
 function clampRect({ x, y, w, h }: Rect): Rect {
-  const clamp = (value: number) => Math.max(0, Math.min(1, value))
-  return { x: clamp(x), y: clamp(y), w: clamp(w), h: clamp(h) }
+  return { x: clampFraction(x), y: clampFraction(y), w: clampFraction(w), h: clampFraction(h) }
 }
 
 export function frameToken(data: unknown) {
@@ -51,7 +54,7 @@ export function parseFrameMessage(data: unknown, token: string): FrameMessage | 
     case "draft-cancel":
       return { desk }
     case "status": {
-      if (!Array.isArray(data.found) || data.found.length > 200) return
+      if (!Array.isArray(data.found) || data.found.length > config.messages.maxIds) return
       const status = decodeStatus(data)
       if (status._tag === "Some") return { desk, width: status.value.width, found: [...status.value.found] }
       return

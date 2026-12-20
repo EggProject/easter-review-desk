@@ -1,3 +1,4 @@
+import { config } from "../config"
 import { expect, it } from "vitest"
 import {
   defaultMarkColor,
@@ -16,9 +17,9 @@ it("lists the mark colours in order with Hungarian names", () => {
   ])
 })
 
-it("defaults a marker without a colour to blue", () => {
-  expect(defaultMarkColor).toBe("blue")
-  expect(markerColor({})).toBe("blue")
+it("defaults a marker without a colour to the configured colour", () => {
+  expect(defaultMarkColor).toBe(config.marks.color)
+  expect(markerColor({})).toBe(config.marks.color)
   expect(markerColor({ color: "red" })).toBe("red")
 })
 

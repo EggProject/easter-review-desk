@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import type { ReviewStatus } from "@easter-review-desk-mcp/contract/domain/review"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -15,7 +16,7 @@ it.live.each(statuses)("saves a comment without opening a round on a %s review",
     if (status === "waiting-agent") yield* decide(request, id, { outcome: "rejected", note: "A szöveg túl hosszú." })
     if (status === "decided") yield* decide(request, id, { outcome: "accepted", note: "" })
     if (status === "superseded") {
-      const response = yield* request(`/api/reviews/${id}/withdrawal`, {
+      const response = yield* request(reviewsRoutes.withdraw.replace(":reviewId", encodeURIComponent(id)), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason: "A terv megváltozott." }),

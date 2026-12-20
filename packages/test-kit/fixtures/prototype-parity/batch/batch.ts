@@ -1,7 +1,8 @@
+import { parity, viewport } from "../../../browser/prototype-parity/config.ts"
 export const batch = {
   clock: "2026-12-11T21:30:00+01:00",
-  colorScheme: "light",
-  viewport: { width: 1440, height: 900 },
+  colorScheme: parity.colorScheme,
+  viewport: viewport,
   review: "r-admin-batch",
   approved: ["f-dashboard-390", "f-dashboard-1440", "f-products-390", "f-products-1440"],
   first: "f-product-edit-390",

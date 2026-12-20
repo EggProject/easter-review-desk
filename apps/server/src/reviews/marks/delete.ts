@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { join } from "node:path"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
@@ -15,7 +16,7 @@ export const deleteMark = Effect.fnUntraced(function* (reviewId: string, markerI
       return row
     }))
     // Keep the capture available until its row has been durably removed.
-    if (capture !== null) yield* fs.remove(join(folder, "media", capture), { force: true }).pipe(Effect.orDie)
+    if (capture !== null) yield* fs.remove(join(folder, storage.media, capture), { force: true }).pipe(Effect.orDie)
     return marker
   }))
 })

@@ -14,7 +14,7 @@ import { registerSubmissionsList } from "../tools/submissions-list/register.ts"
 
 export const register: FeatureRegistration = async (server, request) => {
   await registerSession(server, request)
-  await registerSkill(server)
+  registerSkill(server)
   registerReviewSend(server, serverAddress(process.argv.slice(2)), request)
   registerReviewGet(server, request)
   registerReviewFollow(server, request)

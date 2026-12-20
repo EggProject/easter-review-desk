@@ -1,3 +1,5 @@
+import { config as settings, fixtureLogs } from "../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { FollowResponse } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
 import { Clock, Context, DateTime, Effect, FileSystem, Layer, Schema } from "effect"
@@ -57,17 +59,18 @@ const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
   const clock = yield* TestClock.make()
   const web = yield* Effect.acquireRelease(
     Effect.sync(() => HttpRouter.toWebHandler(routes.pipe(
+      Layer.provideMerge(fixtureLogs),
       Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(
         Context.add(services, Clock.Clock, clock),
       ))),
-    ), { disableLogger: true })),
+    ), { disableLogger: settings.tests.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
+      hostname: kit.fixtures.host,
+      port: kit.fixtures.port,
       fetch: (request) => Effect.runPromise(Effect.gen(function* () {
         const timestamp = Schema.decodeUnknownSync(Schema.String)(request.headers.get("x-test-clock"))
         yield* clock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(timestamp)))

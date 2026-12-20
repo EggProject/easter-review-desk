@@ -1,1 +1,5 @@
-{}
+{
+  "assignmentBase": "/assignment/",
+  "evidenceDirectory": "issue-67/",
+  "viewportHeight": 1100
+}

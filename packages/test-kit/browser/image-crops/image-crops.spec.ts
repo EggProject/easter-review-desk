@@ -1,14 +1,12 @@
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { evidencePath, suite } from "./config.ts"
 import { readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
 const goldenFile = fileURLToPath(new URL("../../../../apps/server/test/media/images/interior-crop.json", import.meta.url))
-const evidenceScreenshot = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-27/image-crops.png", import.meta.url),
-)
+const evidenceScreenshot = evidencePath(suite.evidence)
 
 interface ServeLine {
   readonly url: string
@@ -133,9 +131,9 @@ test("decodes the served grid and the two crops on a canvas and compares every p
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line
-    await page.route(`${url}/probe/**`, (route) => {
+    await page.route(`${url}/probe/**`, async (route) => {
       const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-      return route.fulfill({ path: join(suiteFolder, name) })
+      return route.fulfill({ response: await route.fetch({ url: assetUrl("image-crops", name) }) })
     })
     await page.goto(`${url}/probe/index.html`)
 

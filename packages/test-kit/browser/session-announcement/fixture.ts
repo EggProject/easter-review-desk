@@ -1,3 +1,5 @@
+import { config } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -23,8 +25,8 @@ export const test = base.extend<{ desk: ReturnType<typeof decodeService> }>({
         const desk = decodeService(server.line)
         const { url } = desk
         await page.route(`${url}/`, (route) => route.fulfill({ path: join(inbox, "index.html") }))
-        await page.route(`${url}/assignment/`, (route) => route.fulfill({ path: join(assignment, "index.html") }))
-        for (const [prefix, bundle] of [["/assets/", inbox], ["/assignment/assets/", assignment]] as const) {
+        await page.route(`${url}${suite.assignmentBase}`, (route) => route.fulfill({ path: join(assignment, "index.html") }))
+        for (const [prefix, bundle] of [["/assets/", inbox], [`${suite.assignmentBase}assets/`, assignment]] as const) {
           await page.route(`${url}${prefix}*`, (route) => {
             const name = new URL(route.request().url()).pathname.slice(prefix.length)
             return route.fulfill({ path: join(bundle, "assets", name) })
@@ -45,8 +47,8 @@ export const test = base.extend<{ desk: ReturnType<typeof decodeService> }>({
 })
 
 export async function evidence(page: Page, name: string) {
-  expect(await page.evaluate(() => window.devicePixelRatio)).toBe(2)
-  const folder = fileURLToPath(new URL("../../../../docs/evidence/issue-67/", import.meta.url))
+  expect(await page.evaluate(() => window.devicePixelRatio)).toBe(config.browser.deviceScaleFactor)
+  const folder = fileURLToPath(new URL(`../../../../docs/evidence/${suite.evidenceDirectory}`, import.meta.url))
   await mkdir(folder, { recursive: true })
-  await page.screenshot({ path: join(folder, name), animations: "disabled" })
+  await page.screenshot({ path: join(folder, name), animations: config.rendering.animations })
 }

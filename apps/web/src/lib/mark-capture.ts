@@ -1,3 +1,4 @@
+import { clampFraction } from "./mark-view-drag"
 import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
 import { CaptureError } from "./capture-errors/reason"
@@ -68,7 +69,7 @@ async function cropImage(
   if (!context) throw new CaptureError("image")
   context.drawImage(image, x, y, width, height, 0, 0, width, height)
   const fraction = (pixel: number, start: number, length: number) =>
-    Math.min(1, Math.max(0, (pixel * scale - start) / length))
+    clampFraction((pixel * scale - start) / length)
   const selectionX = fraction(box.left + view.x * box.width, x, width)
   const selectionY = fraction(box.top + view.y * box.height, y, height)
   const png = canvas.toDataURL("image/png")

@@ -1,3 +1,4 @@
+import { desktop, parity, scale } from "../config.ts"
 import { readFile } from "node:fs/promises"
 import { basename } from "node:path"
 import { expect, type Browser, type Locator, type Page } from "@playwright/test"
@@ -89,8 +90,8 @@ async function checkFooter(page: Page, label: string) {
   await expect(button).toHaveCount(1)
   await expect(button).toBeVisible()
   await expect(button).toHaveJSProperty("tagName", "BUTTON")
-  expect(await button.boundingBox()).toEqual({ x: footerButton.x / 2, y: footerButton.y / 2,
-    width: footerButton.width / 2, height: footerButton.height / 2 })
+  expect(await button.boundingBox()).toEqual({ x: footerButton.x / scale, y: footerButton.y / scale,
+    width: footerButton.width / scale, height: footerButton.height / scale })
 }
 
 // The sidebar's saved issues, in order, with their waiting counts.
@@ -101,19 +102,19 @@ async function readTasks(page: Page, count: number) {
 }
 
 // The original reference, the checking reference with the approved substitutions, and the product's labels and pixels.
-export async function compareScene(scene: Scene, page: Page, browser: Browser, product: (page: Page) => Promise<void>) {
-  const picture = await samplePictures()
-  const { issues } = await samples()
+const withLabels = (tasks: Awaited<ReturnType<typeof readTasks>>, labels: readonly { label: string }[]) => {
+  expect(tasks.map(({ label }) => label)).toEqual(labels.map(({ label }) => label))
+  return tasks.map(({ count }) => count)
+}
+
+async function referenceScenes(scene: Scene, page: Page, browser: Browser) {
+  const [picture, { issues }] = await Promise.all([samplePictures(), samples()])
   const titled = issues.map(({ key, title }) => ({ label: key + " " + title }))
   const keyed = issues.map(({ key }) => ({ label: key }))
-  const withLabels = (tasks: Awaited<ReturnType<typeof readTasks>>, labels: readonly { label: string }[]) => {
-    expect(tasks.map(({ label }) => label)).toEqual(labels.map(({ label }) => label))
-    return tasks.map(({ count }) => count)
-  }
   await openReference(page)
   await scene.drive(page)
   const original = pixels(await capture(page, "shell-navigation", "reference", scene.filename))
-  expect([original.width, original.height]).toEqual([2880, 1800])
+  expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
   await checkFooter(page, footer.prototype)
   const counts = withLabels(await readTasks(page, issues.length), titled)
   expect(counts).toHaveLength(issues.length)
@@ -125,7 +126,7 @@ export async function compareScene(scene: Scene, page: Page, browser: Browser, p
   })
   expect(await glyphBounds(page, scene.sessions(page), ids, original, names)).toEqual(scene.rectangles)
 
-  const probe = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme })
+  const probe = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme })
   await openReference(probe)
   await scene.drive(probe)
   expect(await labels(scene.sessions(probe))).toEqual(names)
@@ -148,10 +149,16 @@ export async function compareScene(scene: Scene, page: Page, browser: Browser, p
   }
   const expected = await labels(scene.sessions(probe))
   expect(expected.map(({ text }) => text)).toEqual(ids)
-  const checking = pixels(await probe.screenshot({ animations: "disabled" }))
+  const checking = pixels(await probe.screenshot({ animations: parity.screenshot.animations }))
   await probe.close()
 
-  await product(page)
+  return { issues, keyed, counts, ids, original, checking, measurements, expected }
+}
+
+export async function compareScene(scene: Scene, page: Page, browser: Browser, deskUrl: string) {
+  const reference = await referenceScenes(scene, page, browser)
+  const { issues, keyed, counts, ids, original, checking, measurements, expected } = reference
+  await page.goto(deskUrl)
   await scene.drive(page)
   expect((await readArtwork(scene.artwork(page))).map(({ width, height, data }) => ({ width, height, data }))).toEqual(measurements)
   const actual = pixels(await capture(page, "shell-navigation", "result", scene.filename))

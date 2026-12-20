@@ -1,3 +1,5 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as settings, fixtureLogs } from "../../../src/config.ts"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { ReviewParams } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { BunHttpServer } from "@effect/platform-bun"
@@ -54,7 +56,7 @@ export const webMarks = Effect.fnUntraced(function* (folder: string) {
     Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(services))),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(application.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
@@ -63,6 +65,6 @@ export const webMarks = Effect.fnUntraced(function* (folder: string) {
 })
 
 export const marksServer = (folder: string) => HttpRouter.serve(routes(folder), {
-  disableListenLog: true,
-  disableLogger: true,
-}).pipe(Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })))
+  disableListenLog: settings.tests.disableListenLog,
+  disableLogger: settings.tests.disableLogger,
+}).pipe(Layer.provide(fixtureLogs), Layer.provideMerge(BunHttpServer.layer({ hostname: kit.fixtures.host, port: kit.fixtures.port, gracefulShutdownTimeout: settings.tests.shutdownMs })))

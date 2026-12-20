@@ -1,8 +1,9 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { parity } from "../config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import {
   apronPlus, markDecision, markEdit, markKey, markNote, unsaved, variantKey,
 } from "../../../fixtures/prototype-parity/html-extension/marks.ts"
-import { seedDesk } from "../../../fixtures/prototype-parity/html-extension/uploads.ts"
 import { samples } from "../../../fixtures/prototype-parity/shell-navigation/uploads.ts"
 import { markScene, markScenes, ownership } from "../../../goldens/prototype-parity/html-extension/marks.ts"
 import { sessions } from "../../../goldens/prototype-parity/html-extension/scenes.ts"
@@ -24,13 +25,12 @@ const preview = (page: Page) => page.locator("form").getByRole("img", { name: "A
 const note = (page: Page) => page.getByRole("textbox", { name: "Mit látsz itt?" })
 const markRows = (page: Page) => page.getByRole("region", { name: "Jelölések" }).getByRole("listitem")
 const ownRow = (page: Page, text: string) => markRows(page).filter({ hasText: text })
-const shot = async (page: Page) => pixels(await page.screenshot({ animations: "disabled", scale: "device" }))
+const shot = async (page: Page) => pixels(await page.screenshot(parity.screenshot))
 const missing = (page: Page) => page.getByText("A jelöléshez bővítmény kell", { exact: true })
 const refused = (page: Page) => page.getByText("A bővítmény ezt a címet nem szolgálja ki", { exact: true })
 const discard = (page: Page) => page.getByRole("alertdialog")
 
-async function seededReview(deskUrl: string, key: string) {
-  const { ids } = await seedDesk(deskUrl)
+function seededReview(deskUrl: string, ids: ReadonlyMap<string, string>, key: string) {
   const id = ids.get(key)
   if (!id) throw new Error(`Missing product review for ${key}`)
   return { id, url: `${deskUrl}/?review=${id}` }
@@ -54,14 +54,18 @@ async function sourceBytes(page: Page, image: Locator) {
 
 // A click lands where the target was when Playwright measured it. A resized window moves the frame and
 // its document for a while, so the target is clicked once its box holds still between two reads.
-async function settledClick(target: Locator) {
+async function settledClick(target: Locator, hover?: Locator) {
   let last = ""
-  await expect.poll(async () => {
+  expect(await rendered(target, async () => {
     const box = JSON.stringify(await target.boundingBox())
     const still = box === last
     last = box
     return still
-  }).toBe(true)
+  }, sameValue(true))).toBe(true)
+  if (hover) {
+    await target.hover()
+    await expect(hover).toBeVisible()
+  }
   await target.click()
 }
 
@@ -195,70 +199,109 @@ async function rejectsFaults(page: Page, checking: Raster, mask: (typeof markSce
   expect(differences(checking, await shot(page), [mask]), "every fault restored").toBe(0)
 }
 
-test("jeloles-html.png and jeloles-html-kep.png match the prototype at DPR 2", async ({ chrome, prototypeOrigin, deskUrl }) => {
+async function prepareMark(page: Page, map: ReturnType<typeof substitutions>) {
+  await reflow(page, map)
+  const bytes = await markApron(page)
+  await reflow(page, map)
+  return bytes
+}
+
+test("the HTML mark preview and saved picture reveal moved outlines and changed images", async ({ chrome, prototypeOrigin }) => {
+  const map = substitutions((await samples()).issues)
+  const [marking, saved] = markScenes
+  const page = await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey))
+  await prepareMark(page, map)
+  await rejectsFaults(page, await shot(page), marking.mask)
+  await saveMark(page)
+  await openPicture(page, markNote)
+  await reflow(page, map)
+  await rejectsFaults(page, await shot(page), saved.mask)
+})
+
+test("jeloles-html.png and jeloles-html-kep.png match the prototype at DPR 2", async ({ referenceChrome, chrome, prototypeOrigin, deskUrl, seed }) => {
   const snapshot = await samples()
   const name = sessions[markScene.session]
   const map = substitutions(snapshot.issues)
   const [marking, saved] = markScenes
 
-  // The original prototype: both scenes and their OA2 rectangles.
-  const reference = await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey))
-  const referenceBytes = await markApron(reference)
-  const originals: Raster[] = []
-  const bounds = []
-  for (const { filename } of markScenes) {
-    if (filename === saved.filename) {
-      await saveMark(reference)
-      await openPicture(reference, markNote)
+  const readOriginal = async () => {
+    const reference = await referenceChrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey))
+    const referenceBytes = await markApron(reference)
+    const originals: Raster[] = []
+    const bounds = []
+    for (const { filename } of markScenes) {
+      if (filename === saved.filename) {
+        await saveMark(reference)
+        await openPicture(reference, markNote)
+      }
+      await checkFooter(reference, "reference", marking.mask)
+      const original = pixels(await capture(reference, "html-extension", "reference", filename))
+      expect([original.width, original.height]).toEqual([markScene.png.width, markScene.png.height])
+      const names = await labels(badge(reference, name))
+      bounds.push(await glyphBounds(reference, badge(reference, name), [markScene.session], original, names))
+      await restoreBadges(reference, name, original)
+      originals.push(original)
     }
-    await checkFooter(reference, "reference", marking.mask)
-    const original = pixels(await capture(reference, "html-extension", "reference", filename))
-    expect([original.width, original.height]).toEqual([markScene.png.width, markScene.png.height])
-    const names = await labels(badge(reference, name))
-    bounds.push(await glyphBounds(reference, badge(reference, name), [markScene.session], original, names))
-    await restoreBadges(reference, name, original)
-    originals.push(original)
+    return { referenceBytes, originals, bounds }
   }
 
-  // The checking prototype: the OA2 substitutions only, and the faults the comparison has to see.
-  const checking = await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey))
-  await reflow(checking, map)
-  const checkingBytes = await markApron(checking)
-  await reflow(checking, map)
-  const checkingMarking = await shot(checking)
-  await rejectsFaults(checking, checkingMarking, marking.mask)
-  const expectedLabels = await labels(badge(checking, markScene.session))
-  await saveMark(checking)
-  const checkingPicture = await openPicture(checking, markNote)
-  await reflow(checking, map)
-  const expectedDialogLabels = await labels(badge(checking, markScene.session))
-  const checkingDialog = await shot(checking)
-  await rejectsFaults(checking, checkingDialog, saved.mask)
-  // Isolate the label's blur after the unchanged checking screenshot has been taken.
-  const demo = await checkFooter(checking, "reference", marking.mask)
-  await demo.evaluate((button) => { button.textContent = "Értesítések engedélyezése" })
-  const notificationDialog = await shot(checking)
-  expect(differences(checkingDialog, notificationDialog, [marking.mask])).toBeGreaterThan(0)
-  expect(differences(checkingDialog, notificationDialog, [saved.mask])).toBe(0)
+  const readChecking = async () => {
+    // Keep the checking prototype free of injected faults.
+    const checking = await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey))
+    const checkingBytes = await prepareMark(checking, map)
+    const checkingMarking = await shot(checking)
+    const expectedLabels = await labels(badge(checking, markScene.session))
+    await saveMark(checking)
+    const checkingPicture = await openPicture(checking, markNote)
+    await reflow(checking, map)
+    const expectedDialogLabels = await labels(badge(checking, markScene.session))
+    const checkingDialog = await shot(checking)
+    // Isolate the label's blur after the unchanged checking screenshot has been taken.
+    const demo = await checkFooter(checking, "reference", marking.mask)
+    await demo.evaluate((button) => { button.textContent = "Értesítések engedélyezése" })
+    const notificationDialog = await shot(checking)
+    expect(differences(checkingDialog, notificationDialog, [marking.mask])).toBeGreaterThan(0)
+    expect(differences(checkingDialog, notificationDialog, [saved.mask])).toBe(0)
+    return { checkingBytes, checkingMarking, expectedLabels, checkingPicture,
+      expectedDialogLabels, checkingDialog, notificationDialog }
+  }
 
-  const { id, url } = await seededReview(deskUrl, markKey)
-  const product = await chrome.open(deskUrl, url)
-  const productBytes = await markApron(product)
-  await checkFooter(product, "result", marking.mask)
-  const actualMarking = pixels(await capture(product, "html-extension", "result", marking.filename))
-  const actualLabels = await labels(badge(product, markScene.session))
-  await saveMark(product)
-  const productPicture = await openPicture(product, markNote)
-  await checkFooter(product, "result", marking.mask)
-  const actualDialog = pixels(await capture(product, "html-extension", "result", saved.filename))
-  const actualDialogLabels = await labels(badge(product, markScene.session))
-  const stored = (await readDeskReviews(deskUrl)).find((review) => review.id === id)?.markers.find((marker) => marker.note === markNote)
-  if (!stored?.picture) throw new Error("Missing stored picture")
-  const storedBytes = await bytesAt(product, stored.picture.src)
-  await product.reload()
-  await bridgeReady(product)
-  const reopened = await openPicture(product, markNote)
+  const readProduct = async () => {
+    const { id, url } = seededReview(deskUrl, seed.ids, markKey)
+    const product = await chrome.open(deskUrl, url)
+    const productBytes = await markApron(product)
+    await checkFooter(product, "result", marking.mask)
+    const actualMarking = pixels(await capture(product, "html-extension", "result", marking.filename))
+    const actualLabels = await labels(badge(product, markScene.session))
+    await saveMark(product)
+    const productPicture = await openPicture(product, markNote)
+    await checkFooter(product, "result", marking.mask)
+    const actualDialog = pixels(await capture(product, "html-extension", "result", saved.filename))
+    const actualDialogLabels = await labels(badge(product, markScene.session))
+    const stored = (await readDeskReviews(deskUrl)).find((review) => review.id === id)?.markers.find((marker) => marker.note === markNote)
+    if (!stored?.picture) throw new Error("Missing stored picture")
+    const storedBytes = await bytesAt(product, stored.picture.src)
+    await product.reload()
+    await bridgeReady(product)
+    const reopened = await openPicture(product, markNote)
+    return { productBytes, actualMarking, actualLabels, productPicture,
+      actualDialog, actualDialogLabels, storedBytes, reopened }
+  }
 
+  // The unmodified prototype has its own extension origin. The other profile must
+  // finish the checking scene before it switches the extension to the product.
+  const [original, [control, observed]] = await Promise.all([
+    test.step("Original marking scenes", readOriginal),
+    (async () => [
+      await test.step("Checking scenes", readChecking),
+      await test.step("Stored and reopened scenes", readProduct),
+    ] as const)(),
+  ])
+  const { referenceBytes, originals, bounds } = original
+  const { checkingBytes, checkingMarking, expectedLabels, checkingPicture,
+    expectedDialogLabels, checkingDialog, notificationDialog } = control
+  const { productBytes, actualMarking, actualLabels, productPicture,
+    actualDialog, actualDialogLabels, storedBytes, reopened } = observed
   const [originalMarking, originalDialog] = originals
   if (!originalMarking || !originalDialog) throw new Error("Missing original HTML marking scene")
   const report = {
@@ -304,7 +347,7 @@ async function exerciseOwnMark<T>(page: Page, readStored?: () => Promise<T>) {
   await page.setViewportSize(markScene.viewport)
   await bridgeReady(page)
   await expect(page.frameLocator("iframe").locator("#summary")).toBeVisible()
-  const unmarked = pixels(await frame.screenshot({ animations: "disabled", scale: "device" }))
+  const unmarked = pixels(await frame.screenshot(parity.screenshot))
   const preview = await markApron(page)
   await saveMark(page)
   const before = await readRows(page)
@@ -333,7 +376,7 @@ async function exerciseOwnMark<T>(page: Page, readStored?: () => Promise<T>) {
   await expect(editedRow).toHaveCount(0)
   const dialogs = await discard(page).count()
   await page.mouse.move(0, 0)
-  const cleared = differences(unmarked, pixels(await frame.screenshot({ animations: "disabled", scale: "device" })), [])
+  const cleared = differences(unmarked, pixels(await frame.screenshot(parity.screenshot)), [])
   return {
     view: {
       before, after, dialogs, cleared, deleted: await readRows(page),
@@ -343,9 +386,9 @@ async function exerciseOwnMark<T>(page: Page, readStored?: () => Promise<T>) {
   }
 }
 
-test("own HTML marks: own rows are rewritten and deleted at once, agent rows stay", async ({ chrome, prototypeOrigin, deskUrl }) => {
+test("own HTML marks: own rows are rewritten and deleted at once, agent rows stay", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
   const reference = await exerciseOwnMark(await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey)))
-  const { id, url } = await seededReview(deskUrl, markKey)
+  const { id, url } = seededReview(deskUrl, seed.ids, markKey)
   const stored = async () => {
     const marks = (await readDeskReviews(deskUrl)).find((review) => review.id === id)?.markers ?? []
     return marks
@@ -373,11 +416,14 @@ async function openVariant(page: Page) {
   const dialog = page.getByRole("dialog")
   const frame = dialog.locator("iframe").contentFrame()
   await expect(frame.locator("#summary")).toBeVisible()
+  await dialog.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished))
+  })
   return { dialog, frame, root: frame.locator("html") }
 }
 
-async function savedVariant(chrome: BridgeChrome, deskUrl: string) {
-  const { id, url } = await seededReview(deskUrl, variantKey)
+async function savedVariant(chrome: BridgeChrome, deskUrl: string, ids: ReadonlyMap<string, string>) {
+  const { id, url } = seededReview(deskUrl, ids, variantKey)
   const read = async () => {
     const review = (await readDeskReviews(deskUrl)).find((item) => item.id === id)
     if (!review) throw new Error("Missing HTML variant review")
@@ -395,16 +441,18 @@ async function savedVariant(chrome: BridgeChrome, deskUrl: string) {
   })
   await observeFrames(page)
   const { dialog, frame, root } = await openVariant(page)
-  await expect.poll(() => markNumbers(root)).toEqual(["1"])
+  expect(await rendered(root, () => markNumbers(root), sameValue(["1"]))).toEqual(["1"])
   await bridgeReady(page)
   await drawButton(page).click()
   await expect(root).toHaveCSS("touch-action", "none")
-  await settledClick(frame.locator(apronPlus))
+  // The drawing hint changes the parent layout outside the frame document.
+  const plus = frame.locator(apronPlus)
+  await settledClick(plus, frame.locator(`${apronPlus}:hover`))
   await expect(preview(page)).toBeVisible()
   const bytes = await sourceBytes(page, preview(page))
   await note(page).fill(markNote)
   await saveMark(page)
-  await expect.poll(() => markNumbers(root)).toEqual(["1", "2"])
+  expect(await rendered(root, () => markNumbers(root), sameValue(["1", "2"]))).toEqual(["1", "2"])
   expect(await readRows(page)).toEqual([variantAgent, variantOwn])
   const before = (await read()).markers
   const own = before.find((mark) => mark.author === "user")
@@ -423,16 +471,16 @@ function variantColor(root: Locator) {
   })
 }
 
-test("enlarged HTML variant marks preserve the anchor and picture through editing and delete immediately", async ({ chrome, deskUrl }) => {
-  const { page, dialog, root, read, agents, own, bytes, writes, path } = await savedVariant(chrome, deskUrl)
-  await expect.poll(() => variantColor(root)).toBe("oklch(0.546 0.245 262.881)")
+test("enlarged HTML variant marks preserve the anchor and picture through editing and delete immediately", async ({ chrome, deskUrl, seed }) => {
+  const { page, dialog, root, read, agents, own, bytes, writes, path } = await savedVariant(chrome, deskUrl, seed.ids)
+  expect(await rendered(root, () => variantColor(root), sameValue("oklch(0.546 0.245 262.881)"))).toBe("oklch(0.546 0.245 262.881)")
   const region = dialog.getByRole("region", { name: "Jelölések" })
   await region.getByRole("button", { name: "2. jelölés szerkesztése" }).press("Enter")
   await region.getByRole("textbox", { name: /2\. jelölés szövege$/ }).fill(markEdit.note)
   await region.getByRole("button", { name: markEdit.color, exact: true }).press("Enter")
   await region.getByRole("button", { name: "Mentés", exact: true }).press("Enter")
   await expect(ownRow(page, markEdit.note)).toHaveCount(1)
-  await expect.poll(() => variantColor(root)).toBe("oklch(0.627 0.194 149.214)")
+  expect(await rendered(root, () => variantColor(root), sameValue("oklch(0.627 0.194 149.214)"))).toBe("oklch(0.627 0.194 149.214)")
   expect(await readRows(page)).toEqual([variantAgent, variantOwn])
   const after = (await read()).markers
   expect(after).toEqual([...agents, { ...own, note: markEdit.note, color: "green" }])
@@ -444,60 +492,63 @@ test("enlarged HTML variant marks preserve the anchor and picture through editin
   await expect(region.getByRole("listitem")).toHaveCount(1)
   await expect(discard(page)).toHaveCount(0)
   await expect(dialog).toBeVisible()
-  await expect.poll(() => markNumbers(root)).toEqual(["1"])
+  expect(await rendered(root, () => markNumbers(root), sameValue(["1"]))).toEqual(["1"])
   expect(await readRows(page)).toEqual([variantAgent])
   expect((await read()).markers).toEqual(agents)
   const target = `${path}/${encodeURIComponent(own.id)}`
   expect(writes).toEqual([`POST ${path}`, `PATCH ${target}`, `DELETE ${target}`])
 })
 
-test("decided HTML variant marks remain visible and read-only when enlarged", async ({ chrome, deskUrl }) => {
-  const { page, dialog, read, agents, own, url } = await savedVariant(chrome, deskUrl)
+test("decided HTML variant marks remain visible and read-only when enlarged", async ({ chrome, deskUrl, seed }) => {
+  const { page, dialog, read, agents, own, url } = await savedVariant(chrome, deskUrl, seed.ids)
   await dialog.getByRole("button", { name: "Ezt választom" }).press("Enter")
   await expect(dialog).toHaveCount(0)
   await page.getByRole("button", { name: markDecision.button, exact: true }).click()
-  await expect.poll(async () => (await read()).status).toBe("decided")
+  expect(await rendered(page, async () => (await read()).status, sameValue("decided"))).toBe("decided")
   await page.goto(url)
   const { root } = await openVariant(page)
-  await expect.poll(() => markNumbers(root)).toEqual(["1", "2"])
+  expect(await rendered(root, () => markNumbers(root), sameValue(["1", "2"]))).toEqual(["1", "2"])
   await expect(ownRow(page, markNote)).toHaveCount(1)
   expect(await readRows(page)).toEqual([variantAgent, { ...variantOwn, edit: false, remove: false }])
   await expect(drawButton(page)).toBeDisabled()
   expect((await read()).markers).toEqual([...agents, own])
 })
 
-async function readClosed(page: Page) {
-  await expect(markRows(page)).toHaveCount(ownership.length)
-  return {
-    rows: await readRows(page),
-    drawing: await drawButton(page).isDisabled(),
-    alerts: await missing(page).count() + await refused(page).count(),
-  }
-}
-
-// Issue line 189: a decided review shows its earlier marks and takes no new one, with a ready bridge.
-async function closeReview(page: Page) {
-  await page.setViewportSize(markScene.viewport)
-  await bridgeReady(page)
-  await markApron(page)
-  await saveMark(page)
+async function reopenDecision(page: Page) {
   await page.getByRole("radio", { name: new RegExp(markDecision.option) }).click()
   await page.getByLabel("Megjegyzés vagy kért változtatás").fill(markDecision.note)
   await page.getByRole("button", { name: markDecision.button, exact: true }).click()
+  // The save handler opens the next screen. Navigating before it runs loses the history view.
+  const confirmation = page.locator('[data-slot="toast"]').filter({ hasText: "Döntés rögzítve" })
+  await expect(confirmation).toBeVisible()
+
   await clickMenuLabel(page, "Döntések")
-  await page.getByRole("row").filter({ hasText: markDecision.note }).getByRole("button", { name: /részletei$/ }).click()
-  await page.getByRole("dialog", { name: "Döntés részletei" }).getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
+  const record = page.getByRole("row").filter({ hasText: markDecision.note })
+  await record.getByRole("button", { name: /részletei$/ }).click()
+  const details = page.getByRole("dialog", { name: "Döntés részletei" })
+  await details.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
   await expect(page.frameLocator("iframe").locator("#summary")).toBeVisible()
-  return readClosed(page)
 }
 
-test("a closed HTML review shows its marks and takes no new one while the extension is ready", async ({ chrome, prototypeOrigin, deskUrl }) => {
-  const reference = await closeReview(await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey)))
-  const { url } = await seededReview(deskUrl, markKey)
-  const result = await closeReview(await chrome.open(deskUrl, url))
-  console.log("closed", JSON.stringify({ reference, result }))
+test("a closed HTML review shows its marks and takes no new one while the extension is ready", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
+  async function observe(origin: string, url: string) {
+    const page = await chrome.open(origin, url)
+    await markApron(page)
+    await saveMark(page)
+    await reopenDecision(page)
+    await expect(markRows(page)).toHaveCount(ownership.length)
+    await expect(drawButton(page)).toBeDisabled()
+    return {
+      rows: await readRows(page),
+      drawing: await drawButton(page).isDisabled(),
+      alerts: await missing(page).count() + await refused(page).count(),
+    }
+  }
+
+  const reference = await observe(prototypeOrigin, prototypeAt(prototypeOrigin, markKey))
   expect(reference).toEqual({ rows: ownership.map((row) => ({ ...row, edit: false, remove: false })), drawing: true, alerts: 0 })
-  expect(result).toEqual(reference)
+  const { url } = seededReview(deskUrl, seed.ids, markKey)
+  expect(await observe(deskUrl, url)).toEqual(reference)
 })
 
 // Issue line 200: the iframe arrow scrolls the inner page, and Escape inside the frame leaves the drawing.
@@ -513,7 +564,7 @@ async function frameKeys(page: Page) {
   await content.locator(apronPlus).focus()
   const [before, outer] = await scrolls()
   await page.keyboard.press("ArrowDown")
-  await expect.poll(async () => (await scrolls())[0].y).toBeGreaterThan(before.y)
+  expect(await rendered(content.locator("html"), async () => (await scrolls())[0].y, value => value > before.y)).toBeGreaterThan(before.y)
   const [after, outerAfter] = await scrolls()
   await drawButton(page).click()
   await expect(drawButton(page)).toHaveAttribute("aria-pressed", "true")
@@ -526,9 +577,9 @@ async function frameKeys(page: Page) {
   }
 }
 
-test("the iframe arrow scrolls the inner page and Escape leaves the drawing", async ({ chrome, prototypeOrigin, deskUrl }) => {
+test("the iframe arrow scrolls the inner page and Escape leaves the drawing", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
   const reference = await frameKeys(await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, markKey)))
-  const { url } = await seededReview(deskUrl, markKey)
+  const { url } = seededReview(deskUrl, seed.ids, markKey)
   const result = await frameKeys(await chrome.open(deskUrl, url))
   console.log("frame keys", JSON.stringify({ reference, result }))
   expect(reference).toEqual({ room: true, scrolled: true, outerStill: true, draft: 0, dialogs: 0 })
@@ -552,7 +603,7 @@ async function enlargedNotes(page: Page) {
     await expect(window.locator("iframe").contentFrame().locator("#summary")).toBeVisible()
     const close = window.getByRole("button", { name: "Bezárás", exact: true })
     await close.press("Enter")
-    await expect.poll(async () => (await window.count()) === 0 || (await discard(page).count()) > 0).toBe(true)
+    expect(await rendered(page, async () => (await window.count()) === 0 || (await discard(page).count()) > 0, sameValue(true))).toBe(true)
     closings.push({ title, open: await window.count(), question: await discard(page).allInnerTexts() })
   }
   await page.getByRole("tab", { name: /^Megjegyzések/u }).click()
@@ -561,9 +612,9 @@ async function enlargedNotes(page: Page) {
   return { closings, kept: { ...kept, decision: await decision.inputValue() } }
 }
 
-test("the enlarged HTML variant windows keep the unsaved comment and decision text", async ({ chrome, prototypeOrigin, deskUrl }) => {
+test("the enlarged HTML variant windows keep the unsaved comment and decision text", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
   const reference = await enlargedNotes(await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, variantKey)))
-  const { url } = await seededReview(deskUrl, variantKey)
+  const { url } = seededReview(deskUrl, seed.ids, variantKey)
   const result = await enlargedNotes(await chrome.open(deskUrl, url))
   console.log("enlarged", JSON.stringify({ reference, result }))
   expect(reference.kept).toEqual(unsaved)
@@ -571,11 +622,11 @@ test("the enlarged HTML variant windows keep the unsaved comment and decision te
   expect(result).toEqual(reference)
 })
 
-test("clicking the visible close button dismisses the enlarged HTML variant without scrolling", async ({ chrome, prototypeOrigin, deskUrl }) => {
-  const { url } = await seededReview(deskUrl, variantKey)
+test("clicking the visible close button dismisses the enlarged HTML variant without scrolling", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
+  const { url } = seededReview(deskUrl, seed.ids, variantKey)
   for (const [origin, target] of [[prototypeOrigin, prototypeAt(prototypeOrigin, variantKey)], [deskUrl, url]] as const) {
     const page = await chrome.open(origin, target)
-    await page.setViewportSize({ width: 1440, height: 2400 })
+    await page.setViewportSize(parity.marks)
     await page.getByRole("button", { name: /nagyítása$/ }).first().click()
     const dialog = page.getByRole("dialog")
     await expect(dialog.locator("iframe").contentFrame().locator("#summary")).toBeVisible()

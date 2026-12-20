@@ -1,10 +1,11 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
 import { expect } from "@playwright/test"
 import type { Panel } from "./panel.ts"
 
 export async function expectTheme(
   panel: Panel, selector: string, colors: Readonly<Record<string, string>>,
 ): Promise<void> {
-  await expect.poll(() => panel.evaluate(`(() => {
+  expect(await rendered(panel, () => panel.evaluate(`(() => {
     const element = document.querySelector(${JSON.stringify(selector)})
     if (!element) return { missing: ${JSON.stringify(selector)} }
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
@@ -24,6 +25,6 @@ export async function expectTheme(
     } finally {
       probe.remove()
     }
-  })()`), { message: `Rendered theme for ${selector}` })
+  })()`), matches(Object.fromEntries(Object.keys(colors).map((property) => [property, true])))), `Rendered theme for ${selector}`)
     .toEqual(Object.fromEntries(Object.keys(colors).map((property) => [property, true])))
 }

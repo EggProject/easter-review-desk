@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { AnnotationResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
@@ -30,7 +31,7 @@ const imageReview = Effect.fnUntraced(function* (request: Effect.Success<ReturnT
 
 const stored = Effect.fnUntraced(function* (folder: string, reviewId: string) {
   const fs = yield* FileSystem.FileSystem
-  const files = (yield* fs.readDirectory(join(folder, "media"), { recursive: true })).sort()
+  const files = (yield* fs.readDirectory(join(folder, storage.media), { recursive: true })).sort()
   return { state: yield* readFixtureState(reviewId), files }
 })
 

@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { Schema } from "effect"
 import { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
@@ -10,7 +11,7 @@ export async function saveImageMark(
   request: SaveMarkRequest
 ): Promise<Marker> {
   const response = await fetch(
-    `/api/reviews/${encodeURIComponent(reviewId)}/markers`,
+    reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId)),
     {
       method: "POST",
       headers: { "content-type": "application/json" },

@@ -1,3 +1,4 @@
+import { config, storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { crc32 } from "node:zlib"
 import { expect, it } from "@effect/vitest"
@@ -14,8 +15,8 @@ it.effect("validates and commits a valid multipart ZIP larger than Bun's default
   inIntakeStore((folder) => Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
     const src = "recordings/large.mp4"
-    const size = bunDefaultBodyLimit + 1024 * 1024
-    const block = Buffer.alloc(1024 * 1024, 37)
+    const size = config.tests.recordingBytes
+    const block = Buffer.alloc(config.tests.blockBytes, 37)
     const blocks = function* () {
       for (let offset = 0; offset < size; offset += block.length) yield block
     }
@@ -42,6 +43,6 @@ it.effect("validates and commits a valid multipart ZIP larger than Bun's default
       const entry = saved.media.files[0]
       if (entry === undefined) throw new Error("Missing large archive member")
       expect(entry).toMatchObject({ path: src, hash: hasher.digest("hex") })
-      expect((yield* fs.stat(join(folder, "media", entry.name))).size).toBe(BigInt(size))
+      expect((yield* fs.stat(join(folder, storage.media, entry.name))).size).toBe(BigInt(size))
     })).pipe(Effect.provide(intakeServer))
-  })), 30_000)
+  })))

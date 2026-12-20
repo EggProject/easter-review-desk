@@ -47,3 +47,19 @@ export const bundleStdioFeature = Effect.fnUntraced(function* (feature: URL) {
     Effect.onError((cause) => Scope.close(scope, Exit.failCause(cause))),
   )
 })
+
+// Keep the stdio host and registrations in one split build so they share
+// the same module instances when the host dynamically imports a feature.
+export async function prebuildStdio(outdir: URL, features: URL[]) {
+  const options = config.stdio.bundle
+  const result = await Bun.build({
+    root: fileURLToPath(new URL("../../../../", import.meta.url)),
+    outdir: fileURLToPath(outdir),
+    entrypoints: [entrySource, ...features.map(source => fileURLToPath(source))],
+    naming: { entry: options.entry },
+    target: "bun",
+    splitting: options.splitting,
+    throw: options.throw,
+  })
+  if (!result.success) throw new AggregateError(result.logs, "Stdio fixture build failed")
+}

@@ -1,3 +1,4 @@
+import { config } from "../config"
 import type { MarkColor, Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 
 export const markColors: { color: MarkColor; name: string }[] = [
@@ -8,7 +9,7 @@ export const markColors: { color: MarkColor; name: string }[] = [
   { color: "purple", name: "Lila" },
 ]
 
-export const defaultMarkColor: MarkColor = "blue"
+export const defaultMarkColor: MarkColor = config.marks.color
 
 export function markerColor(marker: Pick<Marker, "color">): MarkColor {
   return marker.color ?? defaultMarkColor

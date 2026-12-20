@@ -1,12 +1,13 @@
+import { rendered } from "../../src/browser/rendered.ts"
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { resolveEvidence, settings } from "./config.ts"
 import { createHash } from "node:crypto"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
-const evidenceScreenshot = fileURLToPath(new URL("../../../../docs/evidence/issue-30/stored-marks.png", import.meta.url))
+const evidenceScreenshot = resolveEvidence(settings.evidence)
 
 interface ServeLine {
   readonly url: string
@@ -128,16 +129,13 @@ async function readSampleState(page: Page, sampleKey: string): Promise<StoredSta
 }
 
 async function waitUntilReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const run = document.body.dataset.run
-    return run === "ready" || (run !== undefined && run.startsWith("error"))
-  })
-  const run = await page.evaluate(() => document.body.dataset.run)
+  const run = await rendered(page, () => page.evaluate(() => document.body.dataset.run),
+    value => value === "ready" || value?.startsWith("error") === true)
   if (run !== "ready") throw new Error(`the measuring page stopped: ${run ?? "no run value"}`)
 }
 
 async function waitUntilIdle(page: Page): Promise<void> {
-  await page.waitForFunction(() => document.body.dataset.busy === "idle")
+  await expect(page.locator("body")).toHaveAttribute("data-busy", "idle")
 }
 
 async function fetchBytes(page: Page, path: string): Promise<ReadonlyArray<number>> {
@@ -155,9 +153,9 @@ test("saves, edits, reloads and deletes own marks through the real mark handlers
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line
-    await page.route(`${url}/probe/**`, (route) => {
+    await page.route(`${url}/probe/**`, async (route) => {
       const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-      return route.fulfill({ path: join(suiteFolder, name) })
+      return route.fulfill({ response: await route.fetch({ url: assetUrl("mark-storage", name) }) })
     })
 
     await page.goto(`${url}/probe/index.html`)
@@ -189,7 +187,7 @@ test("saves, edits, reloads and deletes own marks through the real mark handlers
     expect(ownCropBytesBefore.length).toBeGreaterThan(0)
     const agentCropBefore = pictureBefore.media.files.find((file) => file.path === "agent-crop.png")
     if (agentCropBefore === undefined) throw new Error("missing agent-crop.png in picture media")
-    const agentCropUrl = `${url}/api/media/${encodeURIComponent(agentCropBefore.name)}`
+    const agentCropUrl = `${url}${mediaPrefix}${encodeURIComponent(agentCropBefore.name)}`
     const agentCropBytesBefore = await fetchBytes(page, agentCropUrl)
     expect(createHash("sha256").update(Buffer.from(agentCropBytesBefore)).digest("hex")).toBe(agentCropBefore.hash)
 

@@ -1,1 +1,10 @@
-{}
+{
+  "historyExcludedArgument": "--disable-back-forward-cache",
+  "rectangleTolerancePx": 1,
+  "pointerSteps": 8,
+  "width": 1400,
+  "height": 1300,
+  "deviceScaleFactor": 1,
+  "colorScheme": "light",
+  "evidenceDirectory": "../../../../docs/evidence/issue-57/"
+}

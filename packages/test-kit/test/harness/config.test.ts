@@ -16,20 +16,43 @@ it.effect("uses shared browser conditions and temporary output with exact headed
     outputDir: join(tmpdir(), outputDirectoryName),
     reporter: [[reporter]],
     use: { ...config.browser, browserName: "chromium", headless: false, locale: "hu-HU", timezoneId: "Europe/Budapest" },
-    expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", maxDiffPixels: 0, scale: "device", threshold: 0 } },
+    expect: { toHaveScreenshot: { animations: "disabled", caret: config.caret, maxDiffPixels: 0, scale: "device", threshold: 0 } },
   })
   expect(Object.isFrozen(config.browser.viewport)).toBe(true)
   expect(Object.isFrozen(config.stdio.bundle)).toBe(true)
 }))
 
+it.effect("requires a parallel Vitest allocation and rejects unknown settings", () => Effect.sync(() => {
+  for (const vitestWorkers of [2, 2 ** 31 - 1]) {
+    expect(decodeConfig({ ...config, vitestWorkers }).vitestWorkers).toBe(vitestWorkers)
+  }
+  for (const vitestWorkers of [undefined, null, false, "4", -1, 0, 1, 1.5, 2 ** 31, Infinity, NaN, Number.MAX_SAFE_INTEGER]) {
+    expect(() => decodeConfig({ ...config, vitestWorkers })).toThrow()
+  }
+  expect(() => decodeConfig({ ...config, vitestWorker: config.vitestWorkers })).toThrow()
+}))
+
 it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync(() => {
   const invalid = (input: unknown) => { expect(() => decodeConfig(input)).toThrow() }
   invalid(null)
+  invalid({ ...config, playwright: { ...config.playwright, workers: undefined } })
+  for (const key of ["coordinateDigits", "seekDigits"]) {
+    for (const value of [-1, 1.5, 101]) invalid({ ...config, scenarios: { ...config.scenarios, [key]: value } })
+    for (const value of [0, 100]) {
+      expect(decodeConfig({ ...config, scenarios: { ...config.scenarios, [key]: value } }).scenarios).toHaveProperty(key, value)
+    }
+  }
   invalid({ ...config, extra: true })
-  for (const [section, values] of Object.entries(config)) {
+  const complete = { ...config, playwright: { ...config.playwright, workers: 2 } }
+  for (const [section, values] of Object.entries(complete)) {
+    invalid({ ...config, [section]: undefined })
+    if (typeof values !== "object") continue
     invalid({ ...config, [section]: { ...values, typo: true } })
     for (const key of Object.keys(values)) {
-      invalid({ ...config, [section]: Object.fromEntries(Object.entries(values).filter(([name]) => name !== key)) })
+      const omitted = { ...config, [section]: Object.fromEntries(Object.entries(values).filter(([name]) => name !== key)) }
+      if (section === "playwright" && key === "workers") {
+        expect(decodeConfig(omitted).playwright).not.toHaveProperty("workers")
+      } else invalid(omitted)
     }
   }
   for (const change of [
@@ -44,7 +67,7 @@ it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync
   ]) invalid({ ...config, browser: { ...config.browser, ...change } })
   for (const change of [
     { host: "0.0.0.0" }, { host: "127.1.example" }, { host: "127.0.0.256" }, { scheme: "https" },
-    { port: -1 }, { port: 65536 }, { port: 0.1 }, { keepAliveIntervalMs: 2 ** 31 },
+    { assetPort: 1 }, { port: -1 }, { port: 65536 }, { port: 0.1 }, { keepAliveIntervalMs: 2 ** 31 },
   ]) invalid({ ...config, fixtures: { ...config.fixtures, ...change } })
   for (const change of [
     { runner: "/opt/../bun" }, { runner: "/opt/\0/bun" }, { runner: "/opt/bun/" },
@@ -58,9 +81,12 @@ it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync
   }
 }))
 
-it.effect("accepts absolute Bun paths with spaces and valid timer boundaries", () => Effect.sync(() => {
-  const stdio = { ...config.stdio, runner: "/Users/Test User/.bun/bin/bun", childTimeoutMs: 1, probeTimeoutMs: 2 ** 31 - 1 }
+it.effect("accepts absolute Bun paths with spaces and rejects obsolete deadlines", () => Effect.sync(() => {
+  const stdio = { ...config.stdio, runner: "/Users/Test User/.bun/bin/bun" }
   expect(decodeConfig({ ...config, stdio }).stdio).toEqual(stdio)
+  for (const key of ["childTimeoutMs", "probeTimeoutMs"]) {
+    expect(() => decodeConfig({ ...config, stdio: { ...stdio, [key]: 1 } })).toThrow()
+  }
 }))
 
 it.effect("applies alternate JSON to both launchers and honors explicit scale", () => Effect.promise(async () => {
@@ -107,4 +133,23 @@ it.effect("serves a real loopback fixture on the assigned port", () => Effect.ge
   if (config.fixtures.port !== 0) expect(port).toBe(config.fixtures.port)
   const body = yield* Effect.promise(async () => (await fetch(server.url)).text())
   expect(body).toBe("fixture")
+}))
+
+it.effect("registers the configured viewport for batch snapshot tests", () => Effect.promise(async () => {
+  const { width, height } = config.browser.viewport
+  const viewport = { width: width === 1 ? 2 : width - 1, height: height === 1 ? 2 : height - 1 }
+  const use = vi.fn()
+  vi.resetModules()
+  vi.doMock("../../config/shared.json", () => ({
+    default: { ...config, browser: { ...config.browser, viewport } },
+  }))
+  vi.doMock("../../browser/batch-results/fixture.ts", () => ({ test: Object.assign(vi.fn(), { use }) }))
+  try {
+    await import("../../browser/batch-results/snapshot-release.spec.ts")
+    expect(use).toHaveBeenCalledWith(expect.objectContaining({ viewport }))
+  } finally {
+    vi.doUnmock("../../browser/batch-results/fixture.ts")
+    vi.doUnmock("../../config/shared.json")
+    vi.resetModules()
+  }
 }))

@@ -1,16 +1,7 @@
-import { execFileSync } from "node:child_process"
-import { rmSync } from "node:fs"
-import { mkdtemp, readdir } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { staticRoutes } from "../../../../scripts/browser/assets.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { config } from "../../src/config.ts"
 import { startService } from "../../src/browser/service.ts"
-import { writeFixtureProject } from "./fixture-source.ts"
-
-const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
-const tmpRoot = await mkdtemp(join(tmpdir(), "text-diff-fixture-"))
-const outDir = await writeFixtureProject(tmpRoot, webFolder)
-const marks = await startService("apps/server/test/reviews/marks/serve.ts")
 
 function isServeLine(value: unknown): value is { url: string } {
   if (typeof value !== "object" || value === null) return false
@@ -19,60 +10,13 @@ function isServeLine(value: unknown): value is { url: string } {
   )
 }
 
-let stopped = false
-function stop() {
-  if (stopped) return
-  stopped = true
-  void marks.stop()
-  rmSync(tmpRoot, { recursive: true, force: true })
-}
-process.on("exit", stop)
-process.on("SIGTERM", () => {
-  stop()
-  process.exit(0)
-})
-process.on("SIGINT", () => {
-  stop()
-  process.exit(0)
-})
-
-if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
-const marksUrl = marks.line.url
-
-execFileSync(
-  process.execPath,
-  [
-    join(webFolder, "node_modules/vite/bin/vite.js"),
-    "build",
-    "--config",
-    join(tmpRoot, "vite.config.mts"),
-    "--outDir",
-    outDir,
-    "--emptyOutDir",
-  ],
-  { cwd: webFolder, stdio: ["ignore", 2, 2] }
-)
-
 const snapshot = await Bun.file(
   new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
 ).text()
 const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
 const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
 
-async function fileRoutes(folder: string, prefix: string) {
-  const files = await readdir(folder, { withFileTypes: true })
-  return Object.fromEntries(
-    files
-      .filter((entry) => entry.isFile())
-      .map(({ name }) => {
-        const path = encodeURIComponent(name)
-        const file = Bun.file(join(folder, name))
-        return [`${prefix}/${path}`, { GET: () => new Response(file) }]
-      })
-  )
-}
-
-async function proxy(request: Request): Promise<Response> {
+async function proxy(request: Request, marksUrl: string): Promise<Response> {
   const url = new URL(request.url)
   const target = new URL(url.pathname + url.search, marksUrl)
   const headers = new Headers(request.headers)
@@ -85,27 +29,41 @@ async function proxy(request: Request): Promise<Response> {
   })
 }
 
-const index = Bun.file(join(outDir, "index.html"))
-const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
-  routes: {
-    "/": { GET: () => new Response(index) },
-    "/api/events": {
-      GET: () =>
-        new Response(event, {
-          headers: { "content-type": "text/event-stream" },
-        }),
-    },
-    ...(await fileRoutes(join(outDir, "assets"), "/assets")),
-  },
-  fetch: (request) => {
-    const url = new URL(request.url)
-    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
-      return proxy(request)
-    }
-    return new Response(null, { status: 404 })
-  },
-})
+const termination = Promise.withResolvers<undefined>()
+function terminate() {
+  termination.resolve(undefined)
+}
+process.on("SIGTERM", terminate)
+process.on("SIGINT", terminate)
 
-console.log(JSON.stringify({ url: server.url.origin }))
+const marks = await startService("apps/server/test/reviews/marks/serve.ts")
+try {
+  if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
+  const marksUrl = marks.line.url
+  const server = Bun.serve({
+    hostname: config.fixtures.host,
+    port: config.fixtures.port,
+    routes: {
+      ...staticRoutes("text-diff"),
+      [eventsRoutes.stream]: {
+        GET: () =>
+          new Response(event, {
+            headers: { "content-type": "text/event-stream" },
+          }),
+      },
+    },
+    fetch: (request) => {
+      const url = new URL(request.url)
+      if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fixture/")) {
+        return proxy(request, marksUrl)
+      }
+      return new Response(null, { status: 404 })
+    },
+  })
+
+  console.log(JSON.stringify({ url: server.url.origin }))
+  await termination.promise
+  await server.stop(true)
+} finally {
+  await marks.stop()
+}

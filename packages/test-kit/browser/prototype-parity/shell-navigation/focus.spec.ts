@@ -5,9 +5,9 @@ import { focus, leave } from "../../../goldens/prototype-parity/shell-navigation
 import { readFilterChips, readRowIds } from "../../inbox/read.ts"
 import { openReference } from "./scene.ts"
 import { draft, noteField, openReview, question, startDraft, title } from "./review.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
 
 const list = (page: Page) => page.locator('section[aria-label="Várakozók"]')
@@ -80,11 +80,12 @@ async function escapeDraft(page: Page, opener: Locator) {
 
 for (const target of [tabs, radios]) {
   test(`the focused ${target.name} answers arrows, Enter, Space and Escape like the prototype`, async ({ page, deskUrl }) => {
-    await openReference(page)
-    await openReview(page, leave.review)
-    const reference = await press(page, target)
-
-    await seedDesk(deskUrl)
+    const readReference = async () => {
+      await openReference(page)
+      await openReview(page, leave.review)
+      return press(page, target)
+    }
+    const reference = await readReference()
     await page.goto(deskUrl)
     await openReview(page, leave.review)
     expect(await press(page, target)).toEqual(reference)
@@ -129,7 +130,7 @@ for (const target of [tabs, radios]) {
   })
 }
 
-test("queue search Escape, session filtering and assignment options use the sample data", async ({ page, deskUrl }) => {
+test("queue search Escape, session filtering and assignment options use the sample data", async ({ page, deskUrl, seed }) => {
   const escape = async () => {
     const search = page.getByPlaceholder("Keresés a tételek között")
     await search.fill(focus.text)
@@ -139,7 +140,7 @@ test("queue search Escape, session filtering and assignment options use the samp
   }
   await openReference(page)
   const reference = await escape()
-  const { snapshot, savedId } = await seedDesk(deskUrl)
+  const { snapshot, savedId } = seed
   await page.goto(deskUrl)
   expect(await escape()).toBe(reference)
   await page.getByPlaceholder("Keresés a tételek között").clear()

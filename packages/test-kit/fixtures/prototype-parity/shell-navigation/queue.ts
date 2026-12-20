@@ -1,7 +1,8 @@
+import { parity, viewport } from "../../../browser/prototype-parity/config.ts"
 export const queue = {
   clock: "2026-12-11T21:30:00+01:00",
-  colorScheme: "light",
-  viewport: { width: 1440, height: 900 },
+  colorScheme: parity.colorScheme,
+  viewport: viewport,
   groups: [
     ["r-admin-batch"],
     ["r-cart", "r-checkout1", "r-cart-old-new-html", "r-cart-layout-html", "r-cart-html"],

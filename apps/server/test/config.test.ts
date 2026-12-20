@@ -1,0 +1,183 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { frameBindingPath, frameReceiptLimit, bundlePath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { pathToFileURL } from "node:url"
+import { contractConfig } from "@easter-review-desk-mcp/contract/config"
+import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { vi } from "vitest"
+import { config, decodeConfig } from "../src/config.ts"
+import { validateFrameSettings } from "../src/http/html/routes.ts"
+import { runServerCommand } from "../src/runtime/config.ts"
+import { ConflictingAuthority, requestTrust, submissionPath } from "../src/runtime/request-trust.ts"
+import { transport } from "../src/runtime/serve.ts"
+import { bundle, document as description, loadStatic } from "../src/runtime/static.ts"
+import { uploadBundle } from "./html/bundle.ts"
+import { withHtmlListeners } from "./html/listeners.ts"
+
+// Each worker has its own module graph. Exercise the same JSON imports as startup.
+vi.mock("../config.json", async (load) => {
+  const { default: original } = await load<{ default: typeof import("../config.json") }>()
+  return { default: {
+    ...original,
+    version: "1.2.3",
+    listener: {
+      ...original.listener, host: "localhost", port: 0,
+      deskOrigin: "https://desk.test", htmlOrigin: "https://html.test", htmlPort: 8444,
+    },
+    protocols: ["https:"],
+    aliases: ["localhost"],
+    wildcardDestination: "localhost",
+    idleSeconds: 1,
+    maxRequestBytes: 1024,
+    extension: { ...original.extension, origin: `chrome-extension://${"b".repeat(32)}` },
+    frame: { ...original.frame, keyBytes: 64, cacheControl: "no-store, private", sandbox: "sandbox allow-scripts; object-src 'none'" },
+    static: { ...original.static,
+      web: original.static.web.replace(/\/$/, "-test/"),
+      document: original.static.document.replace(".json", "-test.json"),
+      rootPath: "/home", index: "start.html", indexPath: "/app", documentPath: "/spec" },
+    archiveBatchChunks: 1,
+    tests: { ...original.tests, archiveReadBytes: 1024, shutdownMs: 1, disableListenLog: false, disableLogger: false },
+  } }
+})
+
+vi.mock(import("../../../packages/contract/config.json"), async (load) => {
+  const { default: original } = await load()
+  return { default: { ...original, frameNameBytes: 128 } }
+})
+
+it("requires every field, rejects unknown keys at each level and freezes decoded values", () => {
+  for (const [name, section] of Object.entries(config)) {
+    expect(() => decodeConfig({ ...config, [name]: undefined })).toThrow()
+    if (typeof section !== "object") continue
+    expect(Object.isFrozen(section)).toBe(true)
+  }
+  for (const name of ["listener", "extension", "frame", "static", "tests", "storage"] as const) {
+    const section = config[name]
+    expect(() => decodeConfig({ ...config, [name]: { ...section, extra: true } })).toThrow()
+    for (const key of Object.keys(section)) {
+      expect(() => decodeConfig({ ...config, [name]: { ...section, [key]: undefined } })).toThrow()
+    }
+  }
+  expect(Object.isFrozen(config)).toBe(true)
+  expect(() => decodeConfig(null)).toThrow()
+})
+
+it("refuses invalid settings before serving", () => {
+  expect(() => validateFrameSettings({ ...config, static: { ...config.static, rootPath: frameBindingPath } })).toThrow()
+  expect(() => validateFrameSettings({ ...config, frame: { ...config.frame, tokenBytes: config.frame.tokenBytes + 1 } })).toThrow()
+  for (const patch of [
+    ...[{ database: "../store.sqlite" }, { database: "store.sqlite-wal" }, { media: "." }, { media: "a/b" },
+      { intakePrefix: "../" }, { archivePrefix: "unsafe" }, { submissionPrefix: ".x/other-" },
+      { payload: "a".repeat(248) }, { pictures: "b".repeat(248) },
+      { singleFile: ".." }, { payload: "/root" }, { pictures: "" }, { noFollow: false }, { pictureExtension: ".jpg" },
+    ].map((value) => ({ storage: { ...config.storage, ...value } })),
+    { archiveWriteConcurrency: 0 }, { archiveWriteConcurrency: -1 }, { archiveWriteConcurrency: 1.5 },
+    { archiveBatchChunks: 0 }, { archiveBatchChunks: 65 }, { archiveBatchChunks: 1.5 },
+    ...[{ pairConcurrency: 1 }, { fanoutConcurrency: 1 }, { blockBytes: 0 }, { blockBytes: config.tests.recordingBytes + 1 },
+      { recordingBytes: config.tests.bunBodyLimit }, { multipartBytes: config.tests.recordingBytes },
+      { intakeBodyLimit: config.tests.multipartBytes }, { recordingCrc32: -1 }, { recordingSha256: "invalid" },
+    ].map((value) => ({ tests: { ...config.tests, ...value } })),
+    { tests: { ...config.tests, archiveReadBytes: 0 } }, { tests: { ...config.tests, archiveReadBytes: 2 ** 31 } },
+    { tests: { ...config.tests, disableLogger: 0 } },
+    { extra: true }, { version: "bad" }, { protocols: ["file:"] }, { aliases: ["desk.example"] },
+    { aliases: ["localhost", "localhost"] }, { wildcards: ["[::]"] }, { wildcardDestination: "[::1]" },
+    { idleSeconds: -1 }, { idleSeconds: 256 }, { maxRequestBytes: 0 }, { maxRequestBytes: 2 ** 53 },
+    ...[{ port: "0" }, { port: 65536 }, { host: "bad/host" }, { htmlPort: 1, deskOrigin: null }, { htmlPort: 0 },
+      { deskOrigin: "http://desk" }, { htmlOrigin: "https://[::]" },
+      { deskOrigin: "https://desk", htmlOrigin: "https://desk" },
+    ].map((value) => ({ listener: { ...config.listener, ...value } })),
+    ...[{ method: "PUT" }, { origin: "chrome-extension://x" }, { submissionSuffix: "/assign" }]
+      .map((value) => ({ extension: { ...config.extension, ...value } })),
+    ...[{ cacheControl: "public" }, { keyBytes: 31 }, { tokenBytes: 0 }, { contentTypeOptions: "" },
+      { sandbox: "sandbox allow-scripts allow-same-origin" }].map((value) => ({ frame: { ...config.frame, ...value } })),
+    ...[{ web: "/" }, { document: "file:///etc/passwd" }, { index: "../index.html" },
+      { rootPath: config.static.indexPath }, { documentPath: "/api/tasks" },
+    ].map((value) => ({ static: { ...config.static, ...value } })),
+    { tests: { ...config.tests, shutdownMs: -1 } }, { tests: { ...config.tests, disableListenLog: 0 } },
+  ]) expect(() => decodeConfig({ ...config, ...patch }), JSON.stringify(patch)).toThrow()
+})
+
+it.live("applies listener defaults, CLI overrides, published protocols and extension restrictions", () =>
+  Effect.gen(function* () {
+    yield* runServerCommand(["--data-dir=."], (input) => Effect.sync(() => {
+      expect(input).toMatchObject(config.listener)
+      const trust = requestTrust({ ...input, host: "::" }, 8123)
+      if (trust instanceof ConflictingAuthority) throw trust
+      expect(trust.desk.origin).toBe("https://desk.test")
+      const local = requestTrust({ host: "::", port: 0, dataFolder: "." }, 8123)
+      if (local instanceof ConflictingAuthority) throw local
+      expect(local.desk.origin).toBe("http://localhost:8123")
+      const check = (origin: string) => trust.check(new Request(new URL(submissionPath, trust.desk), {
+        method: "POST", headers: { origin, host: trust.desk.host },
+      }))
+      expect(check(config.extension.origin)).toBe(submissionPath)
+      expect(check(`chrome-extension://${"a".repeat(32)}`)).toMatchObject({ status: 403 })
+    }))
+    yield* runServerCommand([
+      "--data-dir=.", "--host=desk", "--port=4444", "--html-port=0",
+      "--desk-origin=https://override.test", "--html-origin=https://frame.test",
+    ], (input) => Effect.sync(() => {
+      expect(input).toMatchObject({
+        host: "desk", port: 4444, htmlPort: 0, deskOrigin: "https://override.test", htmlOrigin: "https://frame.test",
+      })
+    }))
+    yield* Effect.flip(runServerCommand(["--data-dir=.", "--desk-origin=http://desk"], () => Effect.void))
+  }))
+
+it.live("serves only the configured aliases of the generated index and description", () =>
+  Effect.scoped(Effect.gen(function* () {
+    expect(bundle.pathname.endsWith("/apps/web/dist-test/")).toBe(true)
+    expect(description.pathname.endsWith("/packages/contract/openapi-test.json")).toBe(true)
+    const folder = pathToFileURL(`${yield* tempFolder}/`)
+    const document = new URL("schema.json", folder)
+    yield* Effect.promise(() => Bun.write(new URL("start.html", folder), "app"))
+    yield* Effect.promise(() => Bun.write(document, "spec"))
+    const read = yield* loadStatic(folder, document)
+    for (const path of ["/home", "/app"]) expect(yield* Effect.promise(() => read("GET", path).text())).toBe("app")
+    expect(yield* Effect.promise(() => read("GET", "/spec").text())).toBe("spec")
+    for (const path of ["/", "/start.html", "/openapi.json"]) expect(read("GET", path).status).toBe(404)
+  })))
+
+it.live("honors the alternate contract byte budget and stricter response headers on real listeners", () =>
+  withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
+    const stored = yield* uploadBundle(folder, desk)
+    const page = new URL(bundlePath(stored.reviewId, stored.round, "index.html"), html)
+    const response = yield* Effect.promise(() => fetch(page, { headers: { "sec-fetch-dest": "iframe" } }))
+    expect(response.headers.get("content-security-policy")).toBe(config.frame.sandbox)
+    expect(response.headers.get("cache-control")).toBe(config.frame.cacheControl)
+    const receipt = /data-frame-binding="([^"]+)"/.exec(yield* Effect.promise(() => response.text()))?.[1]
+    if (!receipt) throw new Error("Missing frame receipt")
+    const body = decodeURIComponent(receipt)
+    expect(frameReceiptLimit).toBe(128 * contractConfig.frameEscapeUnits + contractConfig.frameOverheadBytes)
+    for (const extra of [0, 1]) {
+      const result = yield* Effect.promise(() => fetch(new URL(frameBindingPath, html), {
+        method: "POST", headers: { origin: new URL(desk).origin },
+        body: body + " ".repeat(frameReceiptLimit + extra - Buffer.byteLength(body)),
+      }))
+      expect(result.status).toBe(extra === 0 ? 204 : 400)
+      expect(result.headers.get("cache-control")).toBe(config.frame.cacheControl)
+    }
+  })))
+
+it("encodes identifiers and individual member segments without changing separators", () => {
+  expect(bundlePath("a/b?#", 1, "an entry/a%b.html")).toBe("/html/a%2Fb%3F%23/1/an%20entry/a%25b.html")
+})
+
+it.live("applies the configured transport ceiling before dispatch", () =>
+  Effect.scoped(Effect.gen(function* () {
+    expect(transport.idleTimeout).toBe(config.idleSeconds)
+    const server = yield* Effect.acquireRelease(
+      Effect.sync(() => Bun.serve({
+        ...transport, hostname: kit.fixtures.host, port: kit.fixtures.port,
+        fetch: () => new Response(null, { status: 204 }),
+      })),
+      (bound) => Effect.promise(() => bound.stop(true)),
+    )
+    for (const extra of [0, 1]) {
+      const result = yield* Effect.promise(() => fetch(server.url, {
+        method: "POST", body: "a".repeat(config.maxRequestBytes + extra),
+      }))
+      expect(result.status).toBe(extra === 0 ? 204 : 413)
+    }
+  })))

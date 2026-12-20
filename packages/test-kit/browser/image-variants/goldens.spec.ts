@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { readFile } from "node:fs/promises"
 import { expect, test, type Page } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
@@ -46,11 +49,10 @@ async function openGrid(page: Page): Promise<void> {
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
   await page.goto(`${baseUrl}/?review=r-carousel`)
   await page.waitForSelector(
-    '[data-testid="variants-fixture"][data-ready="true"]',
-    { timeout: 20000 }
+    '[data-testid="variants-fixture"][data-ready="true"]'
   )
   await expect(
     page.getByRole("button", { name: "Nyilak a cím sorában: Ezt választom" })
@@ -127,22 +129,20 @@ test("matches the golden B enlargement with marking: one markable image and the 
   const standalone = window.locator("img")
   await expect(standalone).toHaveCount(golden.mark.images)
   await expect(standalone).toHaveAttribute("src", golden.mark.src)
-  await expect
-    .poll(() =>
+  expect(await rendered(standalone, () =>
       standalone.evaluate(
         (image) =>
           image instanceof HTMLImageElement &&
           image.complete &&
           image.naturalWidth > 0
-      )
-    )
+      ), matches(true)))
     .toBe(true)
   const box = await standalone.boundingBox()
   if (box === null) throw new Error("missing the B variant picture")
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.3)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.7, {
-    steps: 5,
+    steps: suite.drawSteps,
   })
   await page.mouse.up()
 

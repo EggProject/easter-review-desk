@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { createHash } from "node:crypto"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { tools, mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/tools"
@@ -7,7 +8,7 @@ import { openProcess } from "../../../server/test/runtime/process.ts"
 import matrix from "../../../../packages/contract/test/mcp/matrix.json" with { type: "json" }
 import { body, extensions, withMcp } from "./wire.ts"
 
-const uri = "skill://review-desk/SKILL.md"
+const uri = config.skillUri
 const readSkill = Schema.decodeUnknownSync(Schema.Struct({
   contents: Schema.Tuple([Schema.Struct({ uri: Schema.String, mimeType: Schema.String, text: Schema.String })]),
 }))

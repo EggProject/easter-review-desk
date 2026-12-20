@@ -1,1 +1,10 @@
-{}
+{
+  "evidenceIssue": 63,
+  "width": 1400,
+  "height": 1600,
+  "maxErrorPx": 1,
+  "ageMinutes": 25,
+  "screenBase": "/screen/",
+  "colorScheme": "light",
+  "animations": "disabled"
+}

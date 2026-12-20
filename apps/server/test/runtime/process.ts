@@ -1,8 +1,9 @@
+import { config as settings } from "../../src/config.ts"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
 
 const readyLine = Schema.fromJsonString(Schema.Struct({ url: Schema.URLFromString }))
-const main = new URL("../../src/main.ts", import.meta.url)
+const main = new URL("../../dist/runtime/main.js", import.meta.url)
 
 class ProcessOutputFailed extends Schema.TaggedError<ProcessOutputFailed>()("ProcessOutputFailed", {
   reason: Schema.Literals(["malformed-readiness", "premature-exit", "stdout"]),
@@ -75,7 +76,7 @@ export const openProcess = Effect.fnUntraced(function* (
 ) {
   const { child, output } = yield* Effect.acquireRelease(
     Effect.sync(() => {
-      const child = spawnEntry(folder, ["--host", "127.0.0.1", "--port", "0", "--data-dir", folder, ...args], entry, ipc)
+      const child = spawnEntry(folder, ["--host", settings.listener.host, "--port", "0", "--data-dir", folder, ...args], entry, ipc)
       const output = observeOutput(child.stdout, child.exited, (chunk) => { process.stdout.write(chunk) })
       return { child, output }
     }),

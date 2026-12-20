@@ -1,3 +1,4 @@
+import { suite } from "./config.ts"
 import { dlopen, ptr } from "bun:ffi"
 
 const [, , rawWidth, rawHeight, filename] = process.argv
@@ -7,14 +8,14 @@ if (!Number.isSafeInteger(width) || width <= 0 || !Number.isSafeInteger(height) 
   throw new Error("Expected the display width, height and PNG path")
 }
 
-const { symbols: x11 } = dlopen("libX11.so.6", {
+const { symbols: x11 } = dlopen(suite.x11, {
   XOpenDisplay: { args: ["ptr"], returns: "ptr" },
   XDefaultScreen: { args: ["ptr"], returns: "i32" },
   XDefaultVisual: { args: ["ptr", "i32"], returns: "ptr" },
   XRootWindow: { args: ["ptr", "i32"], returns: "u64" },
   XCloseDisplay: { args: ["ptr"], returns: "i32" },
 })
-const { symbols: cairo } = dlopen("libcairo.so.2", {
+const { symbols: cairo } = dlopen(suite.cairo, {
   cairo_xlib_surface_create: { args: ["ptr", "u64", "ptr", "i32", "i32"], returns: "ptr" },
   cairo_surface_write_to_png: { args: ["ptr", "ptr"], returns: "i32" },
   cairo_surface_destroy: { args: ["ptr"] },

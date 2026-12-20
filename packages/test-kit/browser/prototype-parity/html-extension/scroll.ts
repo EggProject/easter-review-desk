@@ -1,3 +1,5 @@
+import { rendered } from "../../../src/browser/rendered.ts"
+import { parity } from "../config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 export interface Scrolls {
@@ -37,14 +39,14 @@ async function wheel(page: Page, view: Locator, done: () => Promise<boolean>) {
   const box = await view.boundingBox()
   if (!box) throw new Error("Missing scroll panel")
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  for (let step = 0; step < 20 && !(await done()); step++) {
+  for (let step = 0; step < parity.wheel.steps && !(await done()); step++) {
     const { top, bottom } = await view.evaluate((element) => ({
       top: element.scrollTop, bottom: element.scrollHeight - element.clientHeight,
     }))
     if (top >= bottom) return
-    const target = Math.min(top + 40, bottom)
-    await page.mouse.wheel(0, 40)
-    await expect.poll(() => view.evaluate((element) => element.scrollTop)).toBeGreaterThanOrEqual(target)
+    const target = Math.min(top + parity.wheel.deltaY, bottom)
+    await page.mouse.wheel(0, parity.wheel.deltaY)
+    expect(await rendered(view, () => view.evaluate((element) => element.scrollTop), value => value >= target)).toBeGreaterThanOrEqual(target)
   }
 }
 
@@ -60,9 +62,9 @@ export async function squeezeLower(page: Page, found: Panels, overflow: number) 
   const y = box.y + box.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x, y + client - content + overflow, { steps: 8 })
+  await page.mouse.move(x, y + client - content + overflow, { steps: parity.steps.scroll })
   await page.mouse.up()
-  await expect.poll(async () => found.lower.evaluate(({ clientHeight, scrollHeight }) => scrollHeight - clientHeight)).toBeGreaterThan(0)
+  expect(await rendered(found.lower, async () => found.lower.evaluate(({ clientHeight, scrollHeight }) => scrollHeight - clientHeight), value => value > 0)).toBeGreaterThan(0)
 }
 
 export async function scrollToDecision(page: Page, found: Panels, decide: Locator): Promise<Operation> {
@@ -78,6 +80,6 @@ export async function scrollToDecision(page: Page, found: Panels, decide: Locato
 
 export async function scrollList(page: Page, found: Panels): Promise<Operation> {
   const before = await readScrolls(found)
-  await wheel(page, found.lower, async () => (await readScrolls(found)).lower >= before.lower + 40)
+  await wheel(page, found.lower, async () => (await readScrolls(found)).lower >= before.lower + parity.wheel.deltaY)
   return { before, after: await readScrolls(found) }
 }

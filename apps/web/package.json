@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "test": "vitest run --isolate --passWithNoTests",
+    "build": "bun test/build.ts && bun test/prebuild.ts",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/web.mjs\"; else vitest run --pool=threads --passWithNoTests; fi",
     "test:text": "vitest run --isolate src/lib/text-view*",
     "test:frame-messages": "vitest run --isolate src/lib/html-marks*",
     "typecheck": "tsc --project tsconfig.json",

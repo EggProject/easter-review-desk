@@ -1,6 +1,8 @@
-import { spawnSync } from "node:child_process"
-import { existsSync, statSync } from "node:fs"
-import { resolve } from "node:path"
+import { once } from "node:events"
+import { tmpdir } from "node:os"
+import { execFileSync, spawn, spawnSync } from "node:child_process"
+import { existsSync, lstatSync, statSync, realpathSync, mkdtempSync, renameSync, rmSync } from "node:fs"
+import { join, resolve } from "node:path"
 
 const browserImage =
   "mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b"
@@ -84,24 +86,64 @@ if (import.meta.main) {
     console.error("usage: bun run browser <feature>")
     process.exitCode = 1
   } else {
-    process.exitCode = launch(playwrightArgs(feature, process.argv.slice(3)), process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+    const filters = playwrightArgs(feature, process.argv.slice(3))
+    const suites = filters.flatMap((filter) => filter.startsWith("browser/") ? [filter.split("/")[1] ?? ""] : [])
+    if (process.env.REVIEW_DESK_VERIFIED_INSTALL !== undefined) {
+      if (process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) throw new Error("Invalid browser installation")
+      const { consume } = await import("./prebuild.ts")
+      await consume(suites)
+      process.exitCode = launch(filters, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+    } else if (process.env.REVIEW_DESK_STANDALONE === repositoryRoot) {
+      const { produce, consume } = await import("./prebuild.ts")
+      await produce(suites, null)
+      await consume(suites, true)
+      process.exitCode = launch(filters, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+    } else {
+      process.exitCode = await standalone(process.argv.slice(2))
+    }
+  }
+}
+
+async function standalone(args: string[]) {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "review-browser-")))
+  try {
+    // The index still lists paths removed by an unstaged move.
+    const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+      { cwd: repositoryRoot, encoding: "utf8" }).split("\0")
+      .filter(name => name && lstatSync(join(repositoryRoot, name), { throwIfNoEntry: false }))
+    const archive = join(folder, "source.tar")
+    execFileSync("tar", ["-cf", archive, "--null", "-T", "-"], { cwd: repositoryRoot, input: files.join("\0") + "\0" })
+    execFileSync("tar", ["-xf", archive], { cwd: folder })
+    const install = spawnSync("bun", ["install", "--frozen-lockfile", "--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64"],
+      { cwd: folder, stdio: "inherit" })
+    if (install.status !== 0) return install.status ?? 1
+    const child = spawn("bun", ["scripts/browser/index.ts", ...args], {
+      cwd: folder, stdio: "inherit", detached: true,
+      env: { ...process.env, REVIEW_DESK_STANDALONE: folder },
+    })
+    const cancel = () => {
+      if (child.pid !== undefined) process.kill(-child.pid, "SIGTERM")
+    }
+    process.once("SIGINT", cancel)
+    process.once("SIGTERM", cancel)
+    try {
+      const result: unknown[] = await once(child, "close")
+      const output = mkdtempSync(join(tmpdir(), "review-evidence-"))
+      renameSync(join(folder, "docs/evidence"), join(output, "evidence"))
+      console.log("Browser evidence", join(output, "evidence"))
+      const code = result[0]
+      return typeof code === "number" ? code : 1
+    } finally {
+      process.off("SIGINT", cancel)
+      process.off("SIGTERM", cancel)
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
   }
 }
 
 export function launch(filters: readonly string[], imageId?: string): number {
-  const { RD_HOST: host, RD_RUN: run, CI } = process.env
-  const tailnet = "browser/tailnet-access/"
-  const grouped = filters[1]?.startsWith("browser/")
-  const remote = filters[0] === tailnet && !grouped && !CI && (host !== undefined || run !== undefined)
-  if (remote && (imageId !== undefined || filters.length > 2 ||
-    (filters.length === 2 && filters[1] !== "--update-snapshots=none"))) {
-    throw new Error("Unsupported remote tailnet-access invocation")
-  }
-  if (remote && (!host || host.length > 253 || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(host)
-    || !run || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(run))) {
-    throw new Error("Expected RD_HOST and RD_RUN together for tailnet-access")
-  }
-  if (process.platform !== "linux" && process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) {
+  if (process.env.REVIEW_DESK_STANDALONE !== repositoryRoot && process.platform !== "linux" && process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) {
     const install = spawnSync("bun", [
       "install", "--frozen-lockfile", "--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64",
     ], { cwd: repositoryRoot, stdio: "inherit" })
@@ -109,20 +151,16 @@ export function launch(filters: readonly string[], imageId?: string): number {
   }
   const image = imageId === undefined ? prepareBrowserImage() : verifiedImage(imageId)
   const report = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
-  const redact = [
-    "bash", "-o", "pipefail", "-c",
-    (remote ? 'hostname="$RD_HOST"' : "hostname=desk.test") + '\n"$@" 2>&1 | sed -u "s/${hostname//./[.]}/<a gép tailnet neve>/gi"',
-    "tailnet-access",
-  ]
+  // Standalone runs already have a private checkout. The parent retains its evidence.
+  const isolated = process.env.REVIEW_DESK_STANDALONE === repositoryRoot
   const result = spawnSync("docker", [
     "run", "--platform", platform, "--rm", "--init", "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
+    ...(isolated ? [] : ["-v", `${repositoryRoot}/docs/evidence:/evidence-source:ro`, "--tmpfs", "/repo/docs/evidence"]),
     "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
-    ...(remote ? ["-e", "RD_HOST", "-e", "RD_RUN", "-e", "RD_DESK_PORT", "-e", "RD_HTML_PORT"] : []),
-    ...(!remote && filters.includes(tailnet) ? ["--add-host", "desk.test:127.0.0.1"] : []),
-    ...(report && !remote ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
-    image, ...(filters[0] === tailnet && !grouped ? redact : []),
+    ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
+    image, ...(isolated ? [] : ["sh", "-ec", 'cp -R /evidence-source/. /repo/docs/evidence/ && exec "$@"', "browser"]),
     "xvfb-run", "-a", "-e", "/dev/stderr", "npx", "--no-install", "playwright",
-    "test", "-c", "playwright.config.ts", ...filters,
+    "test", "-c", "scripts/browser/playwright.config.ts", ...filters,
   ], { stdio: "inherit" })
   return result.status ?? 1
 }

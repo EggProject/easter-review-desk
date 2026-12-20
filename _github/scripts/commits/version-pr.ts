@@ -1,9 +1,10 @@
+import { ci, controller as policy } from "../config.ts"
 import { ghJson, record, repository, sha } from "./local-ci-status.ts"
 
-export const versionBranch = "release-please--branches--main"
-export const versionPrefix = "chore(main): release "
-const manifest = ".release-please-manifest.json"
-const files = [manifest, "CHANGELOG.md", "package.json"]
+export const versionBranch = `release-please--branches--${policy.branch}`
+export const versionPrefix = `chore(${policy.branch}): release `
+const manifest = policy.manifest
+const files = [manifest, policy.changelog, ci.planner.manifest]
 
 function semver(value: unknown): string {
   const match = typeof value === "string" &&
@@ -29,7 +30,7 @@ async function verifyReleaseHead(head: string, author: unknown, signal: AbortSig
       }
     }
   }`
-  const response = await ghJson(["api", "graphql", "--hostname", "github.com", "-f", "query=" + query], process.env, signal)
+  const response = await ghJson(["api", "graphql", policy.hostname, policy.host, "-f", "query=" + query], process.env, signal)
   if (!record(response) || response.errors || !record(response.data) || !record(response.data.viewer) ||
       !record(response.data.repository) || !record(response.data.repository.ref)) {
     throw new Error("cannot verify release branch identity")
@@ -44,15 +45,15 @@ async function verifyReleaseHead(head: string, author: unknown, signal: AbortSig
 }
 
 export async function discoverVersion(main: string, signal: AbortSignal) {
-  const list = await ghJson(["pr", "list", "--repo", repository, "--state", "open", "--head", versionBranch,
+  const list = await ghJson(["pr", "list", "--repo", repository, "--state", "open", policy.head, versionBranch,
     "--limit", "2", "--json", "number,headRefName,headRefOid,baseRefName,baseRefOid,isCrossRepository,isDraft,title,labels,author"], process.env, signal)
   if (!Array.isArray(list) || list.length > 1) throw new Error("ambiguous version PR discovery")
   if (!list.length) return undefined
   const item: unknown = list[0]
   if (!record(item) || typeof item.number !== "number" || !Number.isSafeInteger(item.number) || item.number < 1 ||
-      item.headRefName !== versionBranch || item.baseRefName !== "main" || item.baseRefOid !== main ||
+      item.headRefName !== versionBranch || item.baseRefName !== policy.branch || item.baseRefOid !== main ||
       item.isCrossRepository !== false || item.isDraft !== false || !Array.isArray(item.labels) ||
-      !item.labels.some((label: unknown) => record(label) && label.name === "autorelease: pending")) {
+      !item.labels.some((label: unknown) => record(label) && label.name === policy.pendingLabel)) {
     throw new Error("ineligible version PR")
   }
   const head = sha(item.headRefOid, "version head")
@@ -85,13 +86,13 @@ export async function inspectVersion(
     throw new Error("expected only three regular version files")
   }
   const blob = (ref: string, path: string) => git("inspect " + ref + ":" + path, "show", ref + ":" + path)
-  const before = await blob(target, "package.json")
+  const before = await blob(target, ci.planner.manifest)
   const pkg: unknown = JSON.parse(before)
   if (!record(pkg)) throw new Error("invalid root package")
   const old = semver(pkg.version)
   if (Bun.semver.order(version, old) !== 1) throw new Error("release version must increase")
-  for (const [path, key] of [["package.json", "version"], [manifest, "."]] as const) {
-    const original = path === "package.json" ? before : await blob(target, path)
+  for (const [path, key] of [[ci.planner.manifest, "version"], [manifest, "."]] as const) {
+    const original = path === ci.planner.manifest ? before : await blob(target, path)
     const previous: unknown = JSON.parse(original)
     const updated = await blob(head, path)
     const next: unknown = JSON.parse(updated)
@@ -101,12 +102,12 @@ export async function inspectVersion(
     }
   }
   const header = "# Changelog\n\n"
-  const prior = await blob(target, "CHANGELOG.md")
-  const current = await blob(head, "CHANGELOG.md")
+  const prior = await blob(target, policy.changelog)
+  const current = await blob(head, policy.changelog)
   const history = prior.slice(header.length)
   const section = current.slice(header.length, current.length - history.length)
   if (!prior.startsWith(header) || !current.startsWith(header) || !current.endsWith(history) ||
-      !section.startsWith(`## [${version}](https://github.com/${repository}/compare/v${old}...v${version}) `) || !section.endsWith("\n\n") ||
+      !section.startsWith(`## [${version}](https://${policy.host}/${repository}/compare/v${old}...v${version}) `) || !section.endsWith("\n\n") ||
       /^ {0,3}(?:=+|-+)[ \t]*$/mu.test(section) ||
       section.match(/^ {0,3}#{1,2}(?:\s|$)/gmu)?.length !== 1 || !/^\* .+/mu.test(section)) {
     throw new Error("expected one matching changelog section and intact history")

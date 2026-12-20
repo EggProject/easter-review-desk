@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { Search } from "lucide-react"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import {
@@ -51,7 +52,7 @@ function IssueSelect({
       <SelectTrigger aria-label="Issue" className="max-w-full">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent {...config.popup} {...config.select}>
         <SelectGroup>
           {items.map(({ value, label }) => (
             <SelectItem key={value} value={value}>

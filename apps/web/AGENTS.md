@@ -66,6 +66,51 @@ The single test scripts run from the package folder, `apps/web`. `bun run browse
 from the repository root and starts a suite of `packages/test-kit/browser/<feature>/` in a real
 Chrome browser.
 
+## Public application settings
+
+Edit [config.json](config.json) and rebuild with `bun run build`. Vite bundles these
+values into public JavaScript. Keep credentials and private data out. The synchronous
+Effect decoder in `src/config.ts` runs when Vite loads its build configuration and again before rendering. Run `bun run test`
+to check settings and interactions. Every key is required and extra keys fail.
+Numbers are safe integers unless a fraction is specified.
+
+| Key | Default | Meaning and constraints |
+| --- | --- | --- |
+| `build` | warn, false | Vite log level (warn or info) and recursive chunk dependency inclusion. Vite resolves the source alias from tsconfig.json. |
+| `clock` | 0.5, comma, period, 1, 2 | Target fraction strictly inside the frame, distinct previous and next keys, fractional digits (1 to 3) and minimum seconds width (1 or 2). |
+| `player` | 0.5 to 2, false, false, true, 10 | Unique positive playback rates, auto-hide, disabled state, tooltip visibility and integer offset in pixels. |
+| `source.maxAutoResolution` | 720p | One of the player resolution presets. |
+| `seek`, `playbackSpeed` | false, false, true, false, 10 | Time, chapter and tooltip visibility on the seek bar, modal speed menu and integer offset in pixels. |
+| `comparison` | 50, 1, drag, horizontal | Initial percentage (0 to 100), step (1 to 100), drag or hover, horizontal or vertical. |
+| `popup`, `select` | 4, 0, true | Side and alignment offsets in pixels for tooltips and menus, and whether select aligns its item with the trigger. |
+| `messages.maxIds` | 200 | Maximum found identifiers per status, 0 to 4294967294. Zero permits only empty lists. |
+| `messages.minWidthPx`, `messages.maxWidthPx` | 1, 10000 | Inclusive positive pixel bounds for draft and status messages, minimum no greater than maximum. |
+| `capture.availabilityMs`, `capture.requestMs` | 1500, 3000 | Independent extension handshake and capture reply deadlines in milliseconds, 0 to 2147483647. Zero schedules the next timer turn. |
+| `video.framesPerSecond` | 30 | Positive integer for the step buttons. The player and viewer share the fixed 1/30 s fallback for unmeasured video frames. |
+| `video.frameEpsilonSeconds` | 0.000001 | Positive finite tolerance in seconds for frame comparisons. |
+| `video.nearestSeconds`, `video.overlaySeconds` | 0.25, 0.05 | Positive finite windows in seconds for nearest marker selection (inclusive) and overlay visibility (exclusive). |
+| `marks.minDrag` | 0.02 | Minimum width and height as a fraction of the picture, greater than Number.EPSILON and at most 1. |
+| `marks.textMarginPx`, `marks.imageGapPx` | 70, 16 | Nonnegative pixels. The first keeps the selection button inside its text host. The second leaves a gap when scrolling a marked frame below the form. |
+| `marks.color` | blue | Initial pen and fallback for uncolored marks. Contract colors are red, blue, green, yellow and purple. Explicit colors win. |
+| `inbox.firstPct`, `inbox.minPct` | 42, 28 | List share and shared minimum in percent. Preview starts at the remaining 58%. |
+| `review.viewerPct`, `review.viewerMinPct`, `review.sideMinPx` | 68, 28, 210 | Viewer share and minimum in percent. The side panel gets the remaining 32% subject to a nonnegative pixel minimum applied by the panel group at layout time. |
+| `nested.firstPct`, `nested.minPct` | 55, 20 | Upper side panel share and shared minimum in percent. Lower panel starts at 45%. |
+| `time.msPerMinute`, `time.showMinutesFrom`, `time.minutesPerHour`, `time.minutesPerDay` | 60000, 1, 60, 1440 | Positive milliseconds per displayed minute. Show “most” below the nonnegative minute threshold. Hour and day conversions also select the display unit. Thresholds strictly increase and a day contains whole hours. |
+| `image.opacityPct` | 50 | Initial and empty-slider fallback opacity for fade, 0 to 100 percent. |
+| `image.zooms`, `image.zoom` | [“fit”, 100, 200], “fit” | Ordered distinct choices including the initial choice. Use fit to cap at natural width or positive numeric percentages of original width. |
+| `image.layout` | side | Initial side, stack, slider, fade or difference view. A single picture uses side for pair-only modes. |
+| `thumbnails.list`, `thumbnails.preview`, `thumbnails.perSide`, `thumbnails.minimum` | 2, 4, 1, 0 | Nonnegative counts. Take widest shots per side in side order before applying the total list or preview limit. The floor for requested limits cannot exceed either total. |
+| `theme` | system | Initial light, dark or system preference. System follows the device. |
+| `keys.accept`, `keys.edit`, `keys.palette` | a, x, k | Distinct lowercase ASCII letters. Batch actions use unmodified letters. The palette uses Ctrl or Command and excludes the sidebar shortcut b. |
+| `keys.cancel` | Escape | Escape, Cancel, F2 or F4 cancels note editing outside composition. Other navigation and drawing actions keep their own keys. |
+| `batchWidth`, `htmlWidth` | all, fit | Start with all batch widths or fitted HTML, or select a positive offered pixel width. Numeric HTML widths must meet message bounds. Missing choices revert to all or fit for that review. |
+| `reviewTab` | decision | Initial tab, one of decision, comments, rounds or facts. |
+| `test.dragDecimals` | 12 | Decimal places from 0 to 15 for drag boundary comparisons in tests only. |
+
+Panel shares range from 1 to 99 percent. Percentage minima start at zero and
+cannot exceed the starting share of any panel they constrain. Each complementary
+share is calculated from the first so that the pair totals 100 percent.
+
 ## Rules
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common

@@ -1,3 +1,5 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
 import { expect } from "@playwright/test"
 import {
   clickWithMouse,
@@ -9,7 +11,7 @@ import {
 } from "./editor.ts"
 import { evidence, test } from "./fixture.ts"
 
-test.use({ viewport: { width: 1400, height: 900 }, colorScheme: "light" })
+test.use({ viewport: { width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight }, colorScheme: shared.rendering.colorScheme })
 
 test("starts with 26 unreviewed pictures, empty reviewed list, and disabled close until zero remain", async ({
   page,
@@ -69,11 +71,15 @@ test("blocks close when exactly one picture remains unreviewed and unlocks at ze
   await expect(ui.close).toBeEnabled()
 })
 
-test("marks two changes, moves them on step, zooms thumbnail, returns 1440px picture from 390px filter, accepts remaining, and closes with one decision", async ({
+const firstChangeNote = "A gombok mobilon lelógva jelennek meg."
+const secondMarkNote = "A keret jobb széle kilóg."
+const secondChangeNote = "A Leírás mező túl széles."
+
+test("marks two changes, moves them on step, zooms the thumbnail and reopens the 1440px picture from the 390px filter", async ({
   page,
   batch,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await batch.open()
   const ui = editor(page)
 
@@ -83,7 +89,6 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   }
   await expect(ui.frame).toHaveAttribute("data-frame-id", "f-product-edit-390")
 
-  const firstChangeNote = "A gombok mobilon lelógva jelennek meg."
   await saveNote(page, firstChangeNote)
   await expect(ui.verdict).toHaveText("Változtatás kell")
   // Selected changed frame stays in the left column until moving on.
@@ -111,8 +116,6 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   await expect(firstChangeRow).toContainText(firstChangeNote)
   await expect(firstChangeRow.locator("img")).toBeVisible()
 
-  const secondMarkNote = "A keret jobb széle kilóg."
-  const secondChangeNote = "A Leírás mező túl széles."
   await saveMark(page, secondMarkNote)
   await saveNote(page, secondChangeNote)
   await expect(
@@ -146,13 +149,11 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   expect(zoomedFrame?.shot.src).toBeTruthy()
   const thumbImg = secondChangeRow.locator("img")
   await expect(thumbImg).toHaveAttribute("src", zoomedFrame?.shot.src ?? "")
-  await expect
-    .poll(() =>
+  expect(await rendered(thumbImg, () =>
       thumbImg.evaluate(
         (img) =>
           img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
-      )
-    )
+      ), matches(true)))
     .toBe(true)
   const thumbBox = await thumbImg.boundingBox()
 
@@ -165,13 +166,11 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   await expect(dialog).toBeVisible()
   const dialogImg = dialog.locator("img")
   await expect(dialogImg).toHaveAttribute("src", zoomedFrame?.shot.src ?? "")
-  await expect
-    .poll(() =>
+  expect(await rendered(dialogImg, () =>
       dialogImg.evaluate(
         (img) =>
           img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
-      )
-    )
+      ), matches(true)))
     .toBe(true)
   const dialogBox = await dialogImg.boundingBox()
   expect(thumbBox && dialogBox).toBeTruthy()
@@ -184,7 +183,7 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   await expect(dialog).toHaveCount(0)
 
   // Return the 1440 px picture from a 390 px filter at 1400 px width.
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await page.getByRole("button", { name: "390 px", exact: true }).click()
   await expect(
     page.getByRole("button", { name: "390 px", exact: true })
@@ -213,7 +212,7 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   })
   await evidence(page, "batch-reopened")
 
-  // Open the mark editor to verify the saved mark text stays editable, then close it before bulk OK.
+  // Open the mark editor to verify the saved mark text stays editable after reopening.
   await ui.detail.getByRole("button", { name: "2. jelölés szerkesztése" }).click()
   const editMarkField = ui.detail.getByRole("textbox", {
     name: "A 2. jelölés szövege",
@@ -229,9 +228,22 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
   })
   await ui.detail.getByRole("button", { name: "Mégse", exact: true }).click()
   await expect(editMarkField).toHaveCount(0)
+})
 
-  // Accept remaining open frames and close the batch with one decision.
+test("accepts remaining frames, closes with one decision and reopens both saved changes", async ({ page, batch }) => {
+  await batch.open({ approveInitial: 4 })
+  const ui = editor(page)
+  await expect(ui.frame).toHaveAttribute("data-frame-id", "f-product-edit-390")
+  await saveNote(page, firstChangeNote)
+  await page.keyboard.press("ArrowRight")
+  await expect(ui.frame).toHaveAttribute("data-frame-id", "f-product-edit-1440")
+  await saveMark(page, secondMarkNote)
+  await saveNote(page, secondChangeNote)
+  await expect(ui.verdict).toHaveText("Változtatás kell")
+
   await ui.restOk.click()
+  // The pending control stays locked until the last frame update has been applied.
+  expect(await rendered(page, () => ui.close.isEnabled(), matches(true))).toBe(true)
   await expect(
     page
       .getByRole("tabpanel", { name: "Döntés" })
@@ -275,9 +287,7 @@ test("marks two changes, moves them on step, zooms thumbnail, returns 1440px pic
       .getByText(/24 rendben, 2 változtatás kell/)
   ).toBeVisible()
 
-  await expect
-    .poll(async () => (await batch.read()).decisions.length)
-    .toBe(1)
+  expect(await rendered(page, async () => (await batch.read()).decisions.length, matches(1))).toBe(1)
   const closedState = await batch.read()
   expect(closedState.status).toBe("waiting-agent")
   expect(closedState.frames).toStrictEqual(beforeClose.frames)
@@ -314,7 +324,7 @@ test("scrolls the live reviewed list independently at 1400 x 1300 and prevents r
   page,
   batch,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 1300 })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.tallHeight })
   await batch.open({ approveInitial: 12 })
   const ui = editor(page)
 
@@ -347,17 +357,16 @@ test("scrolls the live reviewed list independently at 1400 x 1300 and prevents r
   // Scroll the left list and middle editor first, then wheel only the reviewed list.
   await ui.list.hover()
   await page.mouse.wheel(0, 120)
-  await expect.poll(async () => (await scrollTops()).list).toBeGreaterThan(0)
+  expect(await rendered(page, async () => (await scrollTops()).list, value => value > 0)).toBeGreaterThan(0)
 
   await ui.detail.hover()
   await page.mouse.wheel(0, 120)
-  await expect.poll(async () => (await scrollTops()).editor).toBeGreaterThan(0)
+  expect(await rendered(page, async () => (await scrollTops()).editor, value => value > 0)).toBeGreaterThan(0)
 
   const beforeReviewedWheel = await scrollTops()
   await ui.reviewed.hover()
   await page.mouse.wheel(0, 240)
-  await expect
-    .poll(async () => (await scrollTops()).reviewed)
+  expect(await rendered(page, async () => (await scrollTops()).reviewed, value => value > beforeReviewedWheel.reviewed))
     .toBeGreaterThan(beforeReviewedWheel.reviewed)
 
   const afterReviewedWheel = await scrollTops()
@@ -376,6 +385,8 @@ test("scrolls the live reviewed list independently at 1400 x 1300 and prevents r
   // Approve remaining frames so Close starts enabled, then verify an unsaved mark blocks Close directly.
   await ui.detail.getByRole("button", { name: "Mégse", exact: true }).click()
   await ui.restOk.click()
+  // The pending control stays locked until the last frame update has been applied.
+  expect(await rendered(page, () => ui.close.isEnabled(), matches(true))).toBe(true)
   await expect(ui.close).toBeEnabled()
 
   await ui.change.click()

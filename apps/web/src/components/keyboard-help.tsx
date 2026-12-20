@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import {
   Dialog,
   DialogContent,
@@ -6,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Kbd } from "@/components/ui/kbd"
+const palette = config.keys.palette.toUpperCase()
 const shortcuts = [
   ["J / ↓", "Következő sor"],
   ["K / ↑", "Előző sor"],
@@ -13,7 +15,7 @@ const shortcuts = [
   ["[", "Előző várakozó tétel"],
   ["]", "Következő várakozó tétel"],
   ["Esc", "Vissza a listához"],
-  ["⌘K / Ctrl K", "Keresés"],
+  [`⌘${palette} / Ctrl ${palette}`, "Keresés"],
 ]
 export function KeyboardHelp({
   open,

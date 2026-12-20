@@ -1,8 +1,11 @@
-import { execFileSync, spawnSync } from "node:child_process"
+import { planner } from "../../../../_github/scripts/config.ts"
+import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { promisify } from "node:util"
+import { execFile, spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join } from "node:path"
-import { expect, it } from "@effect/vitest"
+import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
 import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
@@ -30,33 +33,76 @@ function workflowStep(id: string): string {
   return script
 }
 
-it.effect("excludes only the headed MV3 smoke capture from the CI browser step", () => Effect.sync(() => {
-  const run = workflowStep("run_browser")
+const suites = browserSuites()
+const groupCount = Math.min(planner.maxBrowserGroups, suites.length)
+const groups = Array.from({ length: groupCount }, (_, index) => ({
+  index, tasks: suites.filter((_, position) => position % groupCount === index),
+}))
 
-  const tasks = browserSuites()
-  const local = listedTests(execFileSync(process.execPath, [playwright, "test", "--list", ...tasks.map((task) => `browser/${task}/`)], {
-    cwd: testKit,
-    encoding: "utf8",
+it.effect("includes the headed capture suite in browser discovery", () => Effect.sync(() => {
+  expect(suites).toContain("ci-browser-smoke")
+}))
+
+// The workflow sends the first suite as the feature and every other suite as a filter.
+function browserArguments(tasks: readonly string[]) {
+  const command = spawnSync("bash", ["-e", "-o", "pipefail", "-c", `
+    bun() { printf '%s\\n' "$@"; }
+    ${workflowStep("run_browser")}
+  `], { encoding: "utf8", env: { ...process.env, BROWSER_TASKS: tasks.join(" ") } })
+  expect(command.status, command.stderr).toBe(0)
+  const [run, browser, feature, ...rest] = command.stdout.trimEnd().split("\n")
+  expect([run, browser, feature]).toEqual(["run", "browser", tasks[0]])
+  return [`browser/${String(feature)}`, ...rest]
+}
+
+async function list(folder: string, label: string, args: string[]) {
+  const file = join(folder, label)
+  // A file preserves the final line even if the CLI exits with pending pipe writes.
+  await promisify(execFile)("bash", ["-e", "-c",
+    'exec bun --bun "$PLAYWRIGHT_CLI" test --list "$@" > "$LISTING"', label, ...args], {
+    cwd: testKit, env: { ...process.env, LISTING: file, PLAYWRIGHT_CLI: playwright },
+  })
+  const output = readFileSync(file, "utf8")
+  const tests = listedTests(output)
+  expect(output.trimEnd().split("\n").at(-1)).toMatch(new RegExp(`^Total: ${String(tests.length)} tests in [0-9]+ files$`))
+  return tests
+}
+
+describe("workflow capture exclusion", () => {
+  let local: string[]
+  let ci: string[]
+  let options: string[]
+  // Collect each real spec once per mode. Each group must produce the same options.
+  beforeAll(() => Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const args = browserArguments(suites)
+    options = args.slice(suites.length)
+    const lists = yield* Effect.promise(() => Promise.all([
+      list(folder, "local", suites.map(task => `browser/${task}/`)),
+      list(folder, "ci", args),
+    ]))
+    local = lists[0]
+    ci = lists[1]
   }))
 
-  // Listing through Playwright keeps this check independent of Docker and Chrome startup.
-  const ci = listedTests(execFileSync("bash", ["-e", "-o", "pipefail", "-c", `
-    bun() {
-      [[ "$1" == run && "$2" == browser ]]
-      local feature=$3
-      shift 3
-      "$NODE_BINARY" "$PLAYWRIGHT_CLI" test "browser/$feature" "$@" --list
-    }
-    ${run}
-  `], {
-    cwd: testKit,
-    encoding: "utf8",
-    env: { ...process.env, BROWSER_TASKS: tasks.join(" "), NODE_BINARY: process.execPath, PLAYWRIGHT_CLI: playwright },
+  it.effect("excludes only the headed MV3 capture across the complete registry", () => Effect.sync(() => {
+    expect(local.filter(line => capture.test(line))).toHaveLength(1)
+    expect(ci).toEqual(local.filter(line => !capture.test(line)))
   }))
 
-  expect(local.filter((line) => capture.test(line))).toHaveLength(1)
-  expect(ci).toEqual(local.filter((line) => !capture.test(line)))
-}), 15_000)
+  it.effect.each(groups)("checks the workflow capture exclusion in browser group $index", ({ tasks }) =>
+    Effect.sync(() => {
+      const [first, ...others] = tasks
+      expect(browserArguments(tasks)).toEqual([
+        `browser/${String(first)}`, ...others.map(task => `browser/${task}/`), ...options,
+      ])
+      for (const task of tasks) expect(local.some(line => line.startsWith("  " + task + "/")), task).toBe(true)
+      const selected = (line: string) => tasks.some(task => line.startsWith("  " + task + "/"))
+      const entries = local.filter(selected)
+      expect(entries.filter(line => capture.test(line))).toHaveLength(tasks.includes("ci-browser-smoke") ? 1 : 0)
+      expect(ci.filter(selected)).toEqual(entries.filter(line => !capture.test(line)))
+    }))
+})
 
 it.effect("runs one browser command and propagates its failure", () => Effect.sync(() => {
   const result = spawnSync("bash", ["-e", "-o", "pipefail", "-c", `
@@ -115,8 +161,8 @@ it.effect("uses the same main merge base for preplanning, browsers and packages 
       affected(names, changedFiles(root, { base: from, head: to }), only))
     vi.mocked(taskGraph).mockImplementation((_root, names) => graph(names))
     expect(browserPlan(fixture.root, base, tip)).toEqual({ include: [
-      { id: 1, suites: "image-pair", prerequisites: "" },
-      { id: 2, suites: "video-marks", prerequisites: "" },
+      { id: 1, suites: "image-pair", prerequisites: "@easter-review-desk-mcp/test-kit#build" },
+      { id: 2, suites: "video-marks", prerequisites: "@easter-review-desk-mcp/test-kit#build" },
     ] })
   }))
 

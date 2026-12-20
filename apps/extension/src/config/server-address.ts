@@ -1,4 +1,6 @@
-const key = "deskServerUrl"
+import { config } from "./settings.ts"
+
+const key = config.addressKey
 
 export interface ServerAddressStorage {
   get(key: string): Promise<Record<string, unknown>>

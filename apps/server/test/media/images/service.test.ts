@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
@@ -37,9 +38,9 @@ it.effect("cuts the interior area to the stored pixels", () =>
       const fs = yield* FileSystem.FileSystem
       const images = yield* ImageService
       const crop = yield* images.crop(folder, png, interior)
-      const bytes = yield* fs.readFile(join(folder, "media", crop.name))
+      const bytes = yield* fs.readFile(join(folder, storage.media, crop.name))
       const decoded = yield* Effect.promise(() => decodePixels(bytes))
-      const published = yield* fs.readDirectory(join(folder, "media"))
+      const published = yield* fs.readDirectory(join(folder, storage.media))
       return { crop, decoded, published }
     }).pipe(Effect.provide(ImageService.layer)))
     expect(result.crop.width).toBe(4)
@@ -62,7 +63,7 @@ it.effect("cuts the bottom right pixel to the source pixel", () =>
       const fs = yield* FileSystem.FileSystem
       const images = yield* ImageService
       const crop = yield* images.crop(folder, png, { left: 399, top: 299, width: 1, height: 1 })
-      const bytes = yield* fs.readFile(join(folder, "media", crop.name))
+      const bytes = yield* fs.readFile(join(folder, storage.media, crop.name))
       const decoded = yield* Effect.promise(() => decodePixels(bytes))
       return { crop, decoded }
     }).pipe(Effect.provide(ImageService.layer)))
@@ -93,7 +94,7 @@ it.effect("cuts an area that exists only in the oriented picture", () =>
       const fs = yield* FileSystem.FileSystem
       const images = yield* ImageService
       const crop = yield* images.crop(folder, jpeg, { left: 0, top: 300, width: 1, height: 1 })
-      const bytes = yield* fs.readFile(join(folder, "media", crop.name))
+      const bytes = yield* fs.readFile(join(folder, storage.media, crop.name))
       const decoded = yield* Effect.promise(() => decodePixels(bytes))
       return { crop, decoded }
     }).pipe(Effect.provide(ImageService.layer)))

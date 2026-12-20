@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import type { ReviewWithdrawInput } from "@easter-review-desk-mcp/contract/mcp/review-withdraw"
 import { ReviewWithdrawResult } from "@easter-review-desk-mcp/contract/mcp/review-withdraw"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
@@ -14,7 +15,7 @@ const refusals = {
 }
 
 export async function withdrawReview(request: ReviewChangeRequest, input: ReviewWithdrawInput) {
-  const response = await request(`/api/reviews/${encodeURIComponent(input.review_id)}/withdrawal`, {
+  const response = await request(reviewsRoutes.withdraw.replace(":reviewId", encodeURIComponent(input.review_id)), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ reason: input.reason }),

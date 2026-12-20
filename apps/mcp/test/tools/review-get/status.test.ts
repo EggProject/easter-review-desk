@@ -1,12 +1,14 @@
-import { readdir, unlink } from "node:fs/promises"
-import { basename, join } from "node:path"
+import { removePicture } from "../remove-picture.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { config } from "../../../src/config.ts"
+import { readdir } from "node:fs/promises"
+import { basename } from "node:path"
 import { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { base, form } from "../../../../server/test/reviews/intake/requests.ts"
-import { changeMark, send } from "../../../../server/test/reviews/marks/requests.ts"
 import { image, imageBytes, imageSide, region, textItem } from "../../../../server/test/reviews/marks/samples.ts"
-import { decide, uploadAs } from "./seed.ts"
+import { decide, post, saveMark, uploadAs } from "./seed.ts"
 import { withServer } from "./server.ts"
 import { decodeResult, listTools, withWire } from "./wire.ts"
 
@@ -24,7 +26,7 @@ it.live("returns the caller-only list and immediate waiting and verbatim comment
       ["agent", "The layout changed."],
       ["user", "  Maradjon ott.\nKöszönöm! "],
     ]) {
-      expect((yield* send(request, "r-comment/comments", "POST", { author, text })).status).toBe(200)
+      expect((yield* post(request, reviewsRoutes.comment.replace(":reviewId", "r-comment"), { author, text })).status).toBe(200)
     }
 
     yield* withWire(address, folder, base.sessionId, async (call, wire) => {
@@ -55,13 +57,13 @@ it.live("reports unknown IDs and missing media through stdio and removes earlier
     const { reviewId } = yield* uploadAs(request, "r-media", meta,
       (input) => form(input, [image.path, new Blob([source], { type: "image/png" })]))
     const mark = { ...region, kind: "single", sideId: "a", width: 390, author: "user", note: "A gomb legyen itt." }
-    yield* changeMark(request, "POST", `${reviewId}/markers`, mark)
-    const { picture } = yield* changeMark(request, "POST", `${reviewId}/markers`, { ...mark, note: "Ez a kép hiányzik." })
+    yield* saveMark(request, reviewId, mark)
+    const { picture } = yield* saveMark(request, reviewId, { ...mark, note: "Ez a kép hiányzik." })
     if (picture === undefined) throw new Error("Expected the saved crop")
     yield* decide(request, reviewId, { outcome: "accepted", note: "Maradjon ott." })
     const key = basename(picture.src)
     expect((yield* request(picture.src)).status).toBe(200)
-    yield* Effect.promise(() => unlink(join(folder, "media", key)))
+    yield* Effect.promise(() => removePicture(folder, key))
     expect((yield* request(picture.src)).status).toBe(404)
 
     yield* withWire(address, folder, base.sessionId, async (call) => {
@@ -71,7 +73,7 @@ it.live("reports unknown IDs and missing media through stdio and removes earlier
       expect(await call({ review_id: reviewId })).toStrictEqual({
         isError: true, content: [{ type: "text", text: `${picture.src}: a kivágott kép nem olvasható. HTTP 404.` }],
       })
-      expect((await readdir(folder)).filter((name) => name.startsWith("review-crops-"))).toStrictEqual([])
+      expect((await readdir(folder)).filter((name) => name.startsWith(config.picturePrefix))).toStrictEqual([])
     })
   })))
 

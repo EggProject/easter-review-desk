@@ -1,3 +1,7 @@
+import { openEvents } from "../live-page-submit/event-log.ts"
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config as shared } from "../../src/config.ts"
+import { suite as scenario } from "./config.ts"
 import { expect } from "@playwright/test"
 import { text } from "../../../../apps/mcp/test/tools/review-send/samples.ts"
 import { postDecision, readDeskReviews, setClock } from "../app-routes/api.ts"
@@ -8,8 +12,8 @@ import { observeNotifications, readNotifications, readPermissionRequests } from 
 import { sendReview, sessionId } from "./desk.ts"
 
 const test = deskTest()
-const insecureHost = "review-desk.invalid"
-test.use({ launchOptions: { args: ["--host-resolver-rules=MAP " + insecureHost + " 127.0.0.1"] } })
+const insecureHost = scenario.insecureHost
+test.use({ launchOptions: { args: [`${scenario.resolver} ${insecureHost} ${shared.fixtures.host}`] } })
 const arrivalTitle = "Megérkezett termékkártya"
 const cases = [
   { status: "granted", reason: "" },
@@ -40,7 +44,7 @@ for (const { status, reason } of cases) {
       await page.getByRole("button", { name: "Értesítések engedélyezése" }).click()
       expect(await readPermissionRequests(page)).toBe(1)
       await context.grantPermissions(["notifications"], { origin: address.origin })
-      await expect.poll(() => page.evaluate(() => Notification.permission)).toBe("granted")
+      expect(await rendered(page, () => page.evaluate(() => Notification.permission), matches("granted"))).toBe("granted")
     }
     if (status === "denied") {
       // Browser.* lives on the browser session, and this context is not the default one.
@@ -51,7 +55,7 @@ for (const { status, reason } of cases) {
         permission: { name: "notifications" }, setting: "denied", origin: address.origin,
         browserContextId: targetInfo.browserContextId,
       })
-      await expect.poll(() => page.evaluate(() => Notification.permission)).toBe("denied")
+      expect(await rendered(page, () => page.evaluate(() => Notification.permission), matches("denied"))).toBe("denied")
     }
     if (status === "disconnected") {
       await context.grantPermissions(["notifications"], { origin: address.origin })
@@ -68,12 +72,19 @@ for (const { status, reason } of cases) {
     const focused = await page.evaluate(() => document.hasFocus())
     const report = status === "disconnected" ? undefined : waitForArrivalReport(page)
     let returned = false
+    const commits = status === "disconnected" ? await openEvents(deskUrl) : undefined
     const call = sendReview(address.origin, { ...text, title: arrivalTitle }, deskUrl).then((result) => {
       returned = true
       return result
     })
     if (status === "disconnected") {
-      await expect.poll(async () => (await readDeskReviews(deskUrl)).some(({ title }) => title === arrivalTitle)).toBe(true)
+      if (!commits) throw new Error("Missing event stream")
+      try {
+        await commits.received(2)
+        expect((await readDeskReviews(deskUrl)).some(({ title }) => title === arrivalTitle)).toBe(true)
+      } finally {
+        await commits.close()
+      }
       await setClock(deskUrl, "2026-12-11T20:30:01.999Z")
       expect(returned).toBe(false)
       await setClock(deskUrl, "2026-12-11T20:30:02.000Z")

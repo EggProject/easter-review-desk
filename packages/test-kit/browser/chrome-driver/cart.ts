@@ -1,3 +1,4 @@
+import { config as shared } from "../../src/config.ts"
 import { expect } from "@playwright/test"
 import type { Page } from "@playwright/test"
 
@@ -16,7 +17,7 @@ export async function expectPinnedViewport(page: Page): Promise<void> {
     height: window.innerHeight,
     ratio: window.devicePixelRatio,
   }))
-  expect(metrics).toEqual({ width: 1440, height: 900, ratio: 2 })
+  expect(metrics).toEqual({ ...shared.browser.viewport, ratio: shared.browser.deviceScaleFactor })
 }
 
 export async function activateMugPlus(page: Page): Promise<void> {

@@ -1,5 +1,7 @@
+import { config as shared } from "../../../config.ts"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
+import { installation } from "../settings.ts"
 
 export interface InstallConfig {
   readonly chrome: string
@@ -15,14 +17,10 @@ const product = resolve(testKit, "../../apps/extension")
 
 export function resolveConfig(env: NodeJS.ProcessEnv): InstallConfig {
   return {
-    chrome: env.REVIEW_DESK_CHROME_FOR_TESTING ??
-      join(
-        homedir(),
-        "Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
-      ),
-    cuaDriver: env.REVIEW_DESK_CUA_DRIVER ?? join(homedir(), ".local/bin/cua-driver"),
-    build: env.REVIEW_DESK_EXTENSION_BUILD ?? join(product, ".output/chrome-mv3"),
-    fixtures: join(testKit, "browser/extension-install/serve.ts"),
+    chrome: env.REVIEW_DESK_CHROME_FOR_TESTING ?? join(homedir(), installation.paths.chrome),
+    cuaDriver: env.REVIEW_DESK_CUA_DRIVER ?? join(homedir(), installation.paths.cuaDriver),
+    build: env.REVIEW_DESK_EXTENSION_BUILD ?? join(product, shared.extensionBuild),
+    fixtures: join(testKit, installation.paths.fixtures),
     evidence: env.REVIEW_DESK_INSTALL_EVIDENCE,
   }
 }

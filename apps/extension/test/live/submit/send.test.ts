@@ -1,3 +1,5 @@
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
 import { expect, it, vi } from "@effect/vitest"
 import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
 import { saveServerAddress } from "@/config/server-address.ts"
@@ -16,7 +18,7 @@ const saved = {
   ...request,
   id: "submission-1",
   sentAt: "2026-12-15T10:00:00.000Z",
-  marks: [{ picture: { src: "/api/media/submission-1/1.png", width: 12, height: 8, x: 0, y: 0, w: 1, h: 1 }, note: "a számláló lelóg a fejlécről" }],
+  marks: [{ picture: { src: `${mediaPrefix}submission-1/1.png`, width: 12, height: 8, x: 0, y: 0, w: 1, h: 1 }, note: "a számláló lelóg a fejlécről" }],
 }
 
 it("posts the exact JSON body to the saved origin and decodes the stored submission", async () => {
@@ -27,6 +29,7 @@ it("posts the exact JSON body to the saved origin and decodes the stored submiss
   expect(outcome).toStrictEqual({ ok: true, submission: saved })
   expect(fetchImpl.mock.calls).toHaveLength(1)
   const [url, init] = fetchImpl.mock.calls[0] ?? []
+  expect(url).toBe(`http://127.0.0.1:4100${submissionsRoutes.submit}/`)
   expect(url).toBe("http://127.0.0.1:4100/api/submissions/")
   expect(init?.method).toBe("POST")
   expect(init?.redirect).toBe("error")

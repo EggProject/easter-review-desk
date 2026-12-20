@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { parity, scale, scaleArgument } from "../config.ts"
 import { expect, type JSHandle, type Page } from "@playwright/test"
 import { seedDesk } from "../../../fixtures/prototype-parity/html-extension/uploads.ts"
 import { samples } from "../../../fixtures/prototype-parity/shell-navigation/uploads.ts"
@@ -20,7 +22,7 @@ const test = deskTest()
 // (html-ket-allapot.png) in 6 of 6 runs, with it by 0 in 6 of 6, on Chrome 160.0.8195.19.
 test.use({
   viewport: scene.viewport, colorScheme: scene.colorScheme,
-  launchOptions: { args: ["--force-device-scale-factor=2", "--disable-partial-raster"] },
+  launchOptions: { args: [scaleArgument, parity.chrome.raster] },
 })
 
 const prototype = (key: string) =>
@@ -43,11 +45,11 @@ async function readScene(page: Page, frames: number, bridgeAlert: boolean, notes
     const document = await content.evaluate(() => ({ width: innerWidth, dpr: devicePixelRatio, title: window.document.title }))
     const box = await handle.boundingBox()
     if (!box) throw new Error("Missing HTML frame box")
-    expect(Math.abs(box.width - document.width), "iframe document width equals the frame width").toBeLessThan(1)
-    expect(document.dpr, "iframe DPR").toBe(2)
+    expect(Math.abs(box.width - document.width), "iframe document width equals the frame width").toBeLessThan(parity.frameTolerance)
+    expect(document.dpr, "iframe DPR").toBe(scale)
     documents.push({ ...document, frameWidth: box.width })
   }
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
   return {
     documents,
     widths: await widthControl(page).allInnerTexts(),
@@ -84,13 +86,6 @@ const faults: Record<string, Fault> = {
     document.body.append(overlay)
     return () => { overlay.remove() }
   }),
-  "a frame of the wrong width": (page) => page.evaluateHandle(() => {
-    const frame = document.querySelector("iframe")
-    if (!frame) throw new Error("Missing frame")
-    const width = frame.style.width
-    frame.style.width = "400px"
-    return () => { frame.style.width = width }
-  }),
   "a missing width control": (page) => page.evaluateHandle(() => {
     const marker = document.createComment("removed")
     const control = document.querySelector('[aria-label="Nézet szélessége"]')
@@ -100,11 +95,42 @@ const faults: Record<string, Fault> = {
   }),
 }
 
+// The iframe can report its new width before the compositor presents it.
+// Use the same consecutive-image criterion as Playwright's screenshot assertion.
+async function framePixels(page: Page) {
+  let previous = await page.screenshot(parity.screenshot)
+  for (;;) {
+    const current = await page.screenshot(parity.screenshot)
+    if (previous.equals(current)) return pixels(current)
+    previous = current
+  }
+}
+
+async function verifyWidthFault(page: Page, frames: number) {
+  const frame = page.locator("iframe").first()
+  const original = await framePixels(page)
+  const width = await frame.evaluate(element => {
+    const prior = element.style.width
+    element.style.width = "400px"
+    return prior
+  })
+  try {
+    const document = frame.contentFrame().locator("html")
+    const viewport = () => document.evaluate(element => element.ownerDocument.defaultView?.innerWidth)
+    expect(await rendered(document, viewport, sameValue(400))).toBe(400)
+    expect(differences(original, await framePixels(page), [footerButton]), "a frame of the wrong width").toBeGreaterThan(0)
+  } finally {
+    await frame.evaluate((element, value) => { element.style.width = value }, width)
+  }
+  await settledFrames(page, "fit", frames)
+  expect(differences(original, await framePixels(page), [footerButton])).toBe(0)
+}
+
 test("constructed faults are rejected by the frame, tab and scroll checks", () => {
-  const read = { width: 768, dpr: 2, frameWidth: 768, overflow: 0, client: 770 } satisfies FrameRead
+  const read = { width: 768, dpr: scale, frameWidth: 768, overflow: 0, client: 770 } satisfies FrameRead
   expect(widthProblems([read], "fit", 1)).toEqual([])
   expect(widthProblems([{ ...read, width: 385 }], "fit", 1)).not.toEqual([])
-  expect(widthProblems([{ ...read, dpr: 1 }], "fit", 1)).not.toEqual([])
+  expect(widthProblems([{ ...read, dpr: scale / 2 }], "fit", 1)).not.toEqual([])
   expect(widthProblems([{ ...read, width: 400, frameWidth: 400 }], "fit", 1)).not.toEqual([])
   expect(widthProblems([read, read], "fit", 1)).not.toEqual([])
   const wide = { ...read, width: 1280, frameWidth: 1280, overflow: 512, client: 770 }
@@ -145,21 +171,22 @@ for (const { filename, key, session, frames, bridgeAlert, rectangles } of viewer
     const bounds = await glyphBounds(page, badge(page, name), [session], original, names)
     console.log("OA2", filename, JSON.stringify(bounds))
 
-    const probe = await browser.newPage({ viewport: scene.viewport, deviceScaleFactor: 2, colorScheme: scene.colorScheme })
+    const probe = await browser.newPage({ viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme })
     await probe.clock.setFixedTime(new Date(scene.clock))
     await openPrototype(probe, key)
     expect(await readScene(probe, frames, bridgeAlert, notes)).toEqual(reference)
     await reflow(probe, substitutions(snapshot.issues))
     await checkFooter(probe, "reference", footerButton)
     const expected = await labels(badge(probe, session))
-    const checking = pixels(await probe.screenshot({ animations: "disabled", scale: "device" }))
+    await verifyWidthFault(probe, frames)
+    const checking = pixels(await probe.screenshot(parity.screenshot))
     for (const [fault, inject] of Object.entries(faults)) {
       const restore = await inject(probe)
-      const broken = pixels(await probe.screenshot({ animations: "disabled", scale: "device" }))
+      const broken = pixels(await probe.screenshot(parity.screenshot))
       expect(differences(checking, broken, [footerButton]), fault).toBeGreaterThan(0)
       await restore.evaluate((reset) => { reset() })
     }
-    expect(differences(checking, pixels(await probe.screenshot({ animations: "disabled", scale: "device" })), [footerButton])).toBe(0)
+    expect(differences(checking, pixels(await probe.screenshot(parity.screenshot)), [footerButton])).toBe(0)
     await probe.close()
 
     await openProduct(page, deskUrl, key)
@@ -251,7 +278,7 @@ for (const { filename, key, frames, headings } of viewers) {
     await page.locator("iframe").first().evaluate((frame) => { frame.style.width = "400px" })
     expect(widthProblems(await readFrames(page), "fit", frames)).not.toEqual([])
     await page.locator("iframe").first().evaluate((frame, width) => { frame.style.width = width }, "")
-    await expect.poll(() => readFrames(page)).toEqual(before)
+    expect(await rendered(page, () => readFrames(page), sameValue(before))).toEqual(before)
   })
 }
 

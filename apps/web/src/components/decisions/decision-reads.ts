@@ -1,3 +1,4 @@
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
 import {
   DecisionDetail,
   DecisionResults,
@@ -32,13 +33,13 @@ export async function searchDecisions(
   if (text) query.set("text", text)
   if (issue !== undefined) query.set("issue", issue)
   if (outcome !== undefined) query.set("outcome", outcome)
-  const response = await read(`/api/decisions?${query}`, signal)
+  const response = await read(`${queriesRoutes.searchDecisions}?${query}`, signal)
   const { decisions } = decodeResults(await response.json())
   return decisions
 }
 
 export async function readDecisionDetail(decisionId: string, signal: AbortSignal) {
-  const response = await read(`/api/decisions/${encodeURIComponent(decisionId)}`, signal)
+  const response = await read(queriesRoutes.decisionDetail.replace(":decisionId", encodeURIComponent(decisionId)), signal)
   return decodeDetail(await response.json())
 }
 

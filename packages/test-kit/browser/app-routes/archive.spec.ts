@@ -1,3 +1,8 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { deskConditions } from "../../src/config.ts"
+import { config as defaults } from "../../src/config.ts"
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { evidenceUrl, suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { DecisionResults } from "@easter-review-desk-mcp/contract/http/queries/shapes"
 import { expect, type Page } from "@playwright/test"
@@ -6,6 +11,7 @@ import {
   readDecisionDetail,
   setClock,
   sha256,
+  uploadFiles,
   uploadReview,
   type SavedDecision,
 } from "./api.ts"
@@ -30,7 +36,7 @@ import {
 const test = deskTest()
 const noOption = "Egyik sem"
 const decodeResults = Schema.decodeUnknownSync(DecisionResults)
-const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-460/", import.meta.url))
+const evidenceFolder = fileURLToPath(evidenceUrl(suite.archiveEvidence))
 
 function fileHashes(item: FixtureItem): readonly string[] {
   return item.files.map((entry) => sha256(entry.bytes))
@@ -68,14 +74,26 @@ async function openDecisionSheet(page: Page, decisionId: string) {
   return dialog
 }
 
-test("keeps the original decision, question and sources in the archived viewer while the current route shows the second round", async ({
+async function prepareRound(round: 1 | 2) {
+  const pair = await archivePairItem(round)
+  const html = archiveHtmlItem(round)
+  return { pair, html, pairFiles: await uploadFiles(pair.files), htmlFiles: await uploadFiles(html.files) }
+}
+
+type Round = Awaited<ReturnType<typeof prepareRound>>
+const archiveTest = test.extend<object, { rounds: readonly [Round, Round] }>({
+  rounds: [async ({}, use) => { await use(await Promise.all([prepareRound(1), prepareRound(2)])) }, { scope: "worker" }],
+})
+
+archiveTest("keeps the original decision, question and sources in the archived viewer while the current route shows the second round", async ({
   deskUrl,
   page,
+  rounds: [first, second],
 }) => {
-  const pair1 = await archivePairItem(1)
-  const html1 = archiveHtmlItem(1)
-  const pairFirst = await uploadReview(deskUrl, pair1.meta, pair1.files, "2026-12-11T19:00:00.000Z")
-  const htmlFirst = await uploadReview(deskUrl, html1.meta, html1.files, "2026-12-11T19:01:00.000Z")
+  const { pair: pair1, html: html1 } = first
+  const { pair: pair2, html: html2 } = second
+  const pairFirst = await uploadReview(deskUrl, pair1.meta, first.pairFiles, "2026-12-11T19:00:00.000Z")
+  const htmlFirst = await uploadReview(deskUrl, html1.meta, first.htmlFiles, "2026-12-11T19:01:00.000Z")
   expect(pairFirst.round).toBe(1)
   expect(htmlFirst.round).toBe(1)
   const pairId = pairFirst.reviewId
@@ -88,7 +106,7 @@ test("keeps the original decision, question and sources in the archived viewer w
   expect(htmlHashes1).toHaveLength(2)
   expect(new Set([...pairHashes1, ...htmlHashes1]).size).toBe(4)
 
-  await openDeskPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`, deskConditions)
   await expectScreen(page, "Várakozók")
   await waitForInboxRows(page, [pairId, htmlId])
   const pairNote = "Az első kör képpárja rendben."
@@ -126,10 +144,8 @@ test("keeps the original decision, question and sources in the archived viewer w
     note: htmlNote,
   })
 
-  const pair2 = await archivePairItem(2, pairId)
-  const html2 = archiveHtmlItem(2, htmlId)
-  const pairSecond = await uploadReview(deskUrl, pair2.meta, pair2.files, "2026-12-11T20:40:00.000Z")
-  const htmlSecond = await uploadReview(deskUrl, html2.meta, html2.files, "2026-12-11T20:41:00.000Z")
+  const pairSecond = await uploadReview(deskUrl, { ...pair2.meta, reviewId: pairId }, second.pairFiles, "2026-12-11T20:40:00.000Z")
+  const htmlSecond = await uploadReview(deskUrl, { ...html2.meta, reviewId: htmlId }, second.htmlFiles, "2026-12-11T20:41:00.000Z")
   expect(pairSecond).toMatchObject({ reviewId: pairId, round: 2 })
   expect(htmlSecond).toMatchObject({ reviewId: htmlId, round: 2 })
   const pairQuestion2 = pair2.meta.question
@@ -184,7 +200,7 @@ test("keeps the original decision, question and sources in the archived viewer w
   await expect(thumbnail).toHaveCount(1)
   await expect(thumbnail).toBeVisible()
   await expect(thumbnail).toHaveAttribute("alt", "390 px széles képernyőkép")
-  await expect.poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(390)
+  expect(await rendered(thumbnail, () => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth), matches(390))).toBe(390)
   expect(await imageHash(thumbnail)).toBe(pairHashes1[0])
   await pairSheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
   await expectScreen(page, pair1.meta.title)
@@ -234,8 +250,8 @@ test("keeps the original decision, question and sources in the archived viewer w
   expect(await expectFrameReady(page, "Régi")).toContain("Első kör régi 1")
   expect(await expectFrameReady(page, "Új")).toContain("Első kör új 1")
   expect(await fetchHashes([
-    `${deskUrl}/html/${encodeURIComponent(htmlId)}/1/old/index.html`,
-    `${deskUrl}/html/${encodeURIComponent(htmlId)}/1/new/index.html`,
+    await page.locator('iframe[title="Régi"]').evaluate((frame: HTMLIFrameElement) => frame.src),
+    await page.locator('iframe[title="Új"]').evaluate((frame: HTMLIFrameElement) => frame.src),
   ])).toEqual(htmlHashes1)
 
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(htmlId)}`)
@@ -254,8 +270,8 @@ test("keeps the original decision, question and sources in the archived viewer w
   expect(await expectFrameReady(page, "Régi")).toContain("Első kör régi 2")
   expect(await expectFrameReady(page, "Új")).toContain("Első kör új 2")
   expect(await fetchHashes([
-    `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/old/index.html`,
-    `${deskUrl}/html/${encodeURIComponent(htmlId)}/2/new/index.html`,
+    await page.locator('iframe[title="Régi"]').evaluate((frame: HTMLIFrameElement) => frame.src),
+    await page.locator('iframe[title="Új"]').evaluate((frame: HTMLIFrameElement) => frame.src),
   ])).toEqual(htmlHashes2)
 })
 
@@ -263,7 +279,7 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   const softly = expect.configure({ soft: true })
   const pair = await archivePairItem(1)
   const { reviewId } = await uploadReview(deskUrl, pair.meta, pair.files, "2026-12-11T19:00:00.000Z")
-  await openDeskPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`, deskConditions)
   await expectScreen(page, "Várakozók")
   await waitForInboxRows(page, [reviewId])
   await openReviewFromInbox(page, reviewId)
@@ -281,7 +297,7 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   await palette.getByPlaceholder("Keresés...").fill(noOption)
   await softly(palette.getByRole("option").filter({ hasText: decision.id }), "live palette")
     .toHaveText(`${decision.id} ${noOption} ${pair.meta.title}`)
-  await capture(page, "palette.png", evidenceFolder)
+  await capture(page, "palette.png", defaults.scenarios.desktopWidth, evidenceFolder)
   await page.keyboard.press("Control+k")
   await expect(palette).toBeHidden()
 
@@ -292,7 +308,7 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
 
   const searched = page.waitForResponse((response) => {
     const url = new URL(response.url())
-    return url.pathname === "/api/decisions" && url.searchParams.get("text") === noOption
+    return url.pathname === queriesRoutes.searchDecisions && url.searchParams.get("text") === noOption
   })
   const field = page.getByPlaceholder("Keresés a döntések között")
   await field.fill(noOption)
@@ -302,9 +318,9 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   softly(decisions.map(({ id, optionLabel }) => ({ id, optionLabel })), "decision search response").toEqual([
     { id: decision.id, optionLabel: noOption },
   ])
-  await softly.poll(async () => (await readDecisionRows(page)).map(({ id, option }) => ({ id, option })), "filtered table")
+  softly(await rendered(page, async () => (await readDecisionRows(page)).map(({ id, option }) => ({ id, option })), matches([{ id: decision.id, option: noOption }])))
     .toEqual([{ id: decision.id, option: noOption }])
-  await capture(page, "filtered-decisions.png", evidenceFolder)
+  await capture(page, "filtered-decisions.png", defaults.scenarios.desktopWidth, evidenceFolder)
 
   await field.fill("")
   await waitForDecisionRows(page, [decision.id])
@@ -315,5 +331,5 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   })
   const sheet = await openDecisionSheet(page, decision.id)
   await softly(sheet.getByText(noOption, { exact: true }), "decision sheet").toBeVisible()
-  await capture(page, "decision-detail.png", evidenceFolder)
+  await capture(page, "decision-detail.png", defaults.scenarios.desktopWidth, evidenceFolder)
 })

@@ -1,19 +1,31 @@
+import { config as settings, tokenBytes } from "../../config.ts"
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
-import { FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
+import { FrameBinding, FrameRound, FrameToken, htmlBundleRoute, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
 import { ByteSize, Effect, Layer, Schema } from "effect"
 import { HttpIncomingMessage, HttpRouter, HttpServerResponse } from "effect/http"
 import { readBundleFile } from "../../html/bundle-file.ts"
 import { frameDocument } from "../../html/frame-document.ts"
 
+// Keep frame protocol dependencies out of fixtures that never load HTML routes.
+export const validateFrameSettings = Schema.decodeUnknownSync(Schema.Struct({
+  frame: Schema.Struct({
+    tokenBytes: tokenBytes.check(
+      Schema.makeFilter((bytes) => Schema.is(FrameToken)("00".repeat(bytes)) || "Incompatible frame.tokenBytes")),
+  }),
+  static: Schema.Record(Schema.String, Schema.String).check(Schema.makeFilter((routes) =>
+    !Object.values(routes).includes(frameBindingPath) || "Static path conflicts with frame binding")),
+}))
+validateFrameSettings(settings)
+
 const params = Schema.Struct({
   reviewId: Schema.NonEmptyString,
-  round: Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0)),
+  round: Schema.String.check(Schema.isPattern(/^\d+$/)).pipe(Schema.decodeTo(Schema.NumberFromString), Schema.decodeTo(FrameRound)),
   "*": Schema.NonEmptyString,
 })
 
 export const htmlRoutes = (folder: string, deskAddress: URL) => {
   const deskOrigin = deskAddress.origin
-  const key = randomBytes(32)
+  const key = randomBytes(settings.frame.keyBytes)
   const sign = ({ reviewId, round, path, token }: Omit<FrameBinding, "proof">) =>
     createHmac("sha256", key).update(JSON.stringify([reviewId, round, path, token])).digest()
   const verify = Schema.decodeUnknownOption(Schema.fromJsonString(FrameBinding))
@@ -33,25 +45,25 @@ export const htmlRoutes = (folder: string, deskAddress: URL) => {
       timingSafeEqual(sign(binding.value), Buffer.from(binding.value.proof, "hex"))
     return HttpServerResponse.empty({
       status: valid ? 204 : 400,
-      headers: { "access-control-allow-origin": deskOrigin, "cache-control": "no-store", vary: "Origin" },
+      headers: { "access-control-allow-origin": deskOrigin, "cache-control": settings.frame.cacheControl, vary: "Origin" },
     })
   }))
-  const bundleRoute = HttpRouter.add("GET", "/html/:reviewId/:round/*", (request) => Effect.gen(function* () {
+  const bundleRoute = HttpRouter.add("GET", htmlBundleRoute, (request) => Effect.gen(function* () {
     const { reviewId, round, "*": path } = yield* HttpRouter.schemaPathParams(params)
     const { body, contentType } = yield* readBundleFile(folder, reviewId, round, path)
     const framed = contentType.split(";", 1)[0] === "text/html" &&
       request.headers["sec-fetch-dest"] === "iframe"
     let content: Uint8Array = body
     if (framed) {
-      const identity = { reviewId, round, path, token: randomBytes(16).toString("hex") }
+      const identity = { reviewId, round, path, token: randomBytes(settings.frame.tokenBytes).toString("hex") }
       content = frameDocument(body, deskOrigin, { ...identity, proof: sign(identity).toString("hex") })
     }
     return HttpServerResponse.uint8Array(content, {
       contentType,
       headers: {
-        "content-security-policy": "sandbox allow-scripts",
-        "cache-control": "no-store",
-        "x-content-type-options": "nosniff",
+        "content-security-policy": settings.frame.sandbox,
+        "cache-control": settings.frame.cacheControl,
+        "x-content-type-options": settings.frame.contentTypeOptions,
         vary: "Sec-Fetch-Dest",
       },
     })

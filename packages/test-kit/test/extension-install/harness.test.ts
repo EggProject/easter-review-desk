@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { spawn } from "node:child_process"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
@@ -44,7 +45,7 @@ const png = { id: "app-capture", reply: "captured", image: { bytes: 4096, width:
 it("listens on three distinct loopback ports and serves each origin its own page", async () => {
   await withFixtures(async (_lines, found) => {
     const urls = [found.app, found.content, found.unrelated].map((origin) => new URL(origin))
-    expect(urls.map(({ protocol, hostname }) => [protocol, hostname])).toEqual(Array.from({ length: 3 }, () => ["http:", "127.0.0.1"]))
+    expect(urls.map(({ protocol, hostname }) => [protocol, hostname])).toEqual(Array.from({ length: 3 }, () => [`${config.fixtures.scheme}:`, config.fixtures.host]))
     expect(new Set(urls.map(({ port }) => port)).size).toBe(3)
     for (const [origin, title] of [
       [found.app, "Review Desk app fixture"],

@@ -1,11 +1,12 @@
-import { join } from "node:path"
+import { rendered } from "../../src/browser/rendered.ts"
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { suite as scenario } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
-const evidenceScreenshot = fileURLToPath(new URL("../../../../docs/evidence/issue-31/stored-batch-result.png", import.meta.url))
+const evidenceScreenshot = fileURLToPath(new URL(`../../../../docs/evidence/${scenario.evidence}/stored-batch-result.png`, import.meta.url))
 
 interface ServeLine {
   readonly url: string
@@ -86,11 +87,8 @@ async function readStoredState(page: Page): Promise<StoredState> {
 }
 
 async function waitUntilReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const run = document.body.dataset.run
-    return run === "ready" || (run !== undefined && run.startsWith("error"))
-  })
-  const run = await page.evaluate(() => document.body.dataset.run)
+  const run = await rendered(page, () => page.evaluate(() => document.body.dataset.run),
+    value => value === "ready" || value?.startsWith("error") === true)
   if (run !== "ready") throw new Error(`the measuring page stopped: ${run ?? "no run value"}`)
 }
 
@@ -99,9 +97,9 @@ test("saves 26 verdicts through the real batch handlers, closes the batch and re
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line
-    await page.route(`${url}/probe/**`, (route) => {
+    await page.route(`${url}/probe/**`, async (route) => {
       const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-      return route.fulfill({ path: join(suiteFolder, name) })
+      return route.fulfill({ response: await route.fetch({ url: assetUrl("batch-storage", name) }) })
     })
 
     await page.goto(`${url}/probe/index.html`)

@@ -1,1 +1,8 @@
-{}
+{
+  "inboxEvidence": "issue-38",
+  "layoutEvidence": "issue-490",
+  "factsEvidence": "issue-314",
+  "bundlePrefix": ".bundle-",
+  "configLoader": "native",
+  "emptyOutDir": true
+}

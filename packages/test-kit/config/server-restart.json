@@ -1,1 +1,6 @@
-{}
+{
+  "prototypeMaxBufferBytes": 8388608,
+  "correctionScreenshot": "issue-437/stories-correction.png",
+  "restartDirectory": "issue-35/",
+  "videoDirectory": "issue-418/"
+}

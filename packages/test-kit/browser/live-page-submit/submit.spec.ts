@@ -1,4 +1,10 @@
-import { spawnSync } from "node:child_process"
+import { contains, rendered, matches, withRelease } from "../../src/browser/rendered.ts"
+import { assignmentUrl } from "../submissions/assignment.ts"
+import { product, extension } from "../live-page-marks/config.ts"
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { config } from "../../src/config.ts"
+import { evidenceUrl, suite, viewport } from "./config.ts"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { createHash } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -29,20 +35,16 @@ import {
 import { readServiceInventory, readServiceSnapshot } from "./inventory.ts"
 import { openPanel, type OpenedPanel } from "./panel.ts"
 import { seedAssignedSubmission } from "./seed.ts"
-import { startProductionDesk, type DeskService } from "./service.ts"
+import { joinDeskAndChrome, startProductionDesk, type DeskService } from "./service.ts"
 import { expectTheme } from "./theme.ts"
 
-const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
-const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 const decodeSubmission = Schema.decodeUnknownSync(Submission)
 const secondNote = "az alma sorában rossz az ár"
 
-test.setTimeout(180000)
 
 test.beforeAll(() => {
-  const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (build.error) throw build.error
+  const build = prebuiltExtension(product)
   expect(build.status, "extension build exit code").toBe(0)
 })
 
@@ -77,7 +79,7 @@ interface CardDetails {
   }[]
 }
 
-async function cardDetails(card: Locator): Promise<CardDetails> {
+async function cardDetails(card: Locator, expectedUrl: string): Promise<CardDetails> {
   const figures = await Promise.all((await card.locator("figure").all()).map(async (figure) => ({
     note: await figure.locator("figcaption").textContent() ?? "",
     src: await figure.locator("img").getAttribute("src") ?? "",
@@ -95,7 +97,7 @@ async function cardDetails(card: Locator): Promise<CardDetails> {
   })))
   return {
     badges: await card.locator('[data-slot="badge"]').allTextContents(),
-    url: await card.getByText(/^http:\/\/127\.0\.0\.1:\d+\/index\.html(?:\?draft=assigned)?$/).textContent() ?? "",
+    url: await card.getByText(expectedUrl, { exact: true }).textContent() ?? "",
     figures,
   }
 }
@@ -112,6 +114,10 @@ async function mediaHashes(context: ChromeWithExtension["context"], serviceUrl: 
   }))
 }
 
+declare const chrome: {
+  tabs: { captureVisibleTab(windowId: number, options: { format: "png" }): Promise<string> }
+}
+
 test("submits two marked notes unassigned and with both targets while the connected desk view updates without reload", async ({ page: deskPage }) => {
   const golden: LivePageSubmitGolden = await readGolden()
   expect(golden.viewport).toEqual({ width: 1440, height: 900, deviceScaleFactor: 2 })
@@ -125,16 +131,18 @@ test("submits two marked notes unassigned and with both targets while the connec
   try {
     pageServer = await startCountedServer(fixtures)
     const dist = await buildConnectedScreen(folder)
-    const docked = await launchDockedWindow(folder, extension, golden.viewport.width, golden.viewport.height, golden.viewport.deviceScaleFactor)
+    const { loaded: docked, service: production } = await joinDeskAndChrome(
+      startProductionDesk(),
+      launchDockedWindow(folder, extension, golden.viewport.width, golden.viewport.height, golden.viewport.deviceScaleFactor),
+    )
     loaded = docked
-    const production = await startProductionDesk()
     service = production
     await configureDesk(loaded.context, loaded.extensionId, service.url)
 
-    await deskPage.setViewportSize({ width: 1400, height: 1300 })
+    await deskPage.setViewportSize(viewport)
     await openConnectedDesk(deskPage, service.url, dist)
     expect(await deskPage.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })))
-      .toEqual({ width: 1400, height: 1300, dpr: 2 })
+      .toEqual({ ...viewport, dpr: config.browser.deviceScaleFactor })
     await deskPage.evaluate(() => { Reflect.set(window, "__liveMarker", "same") })
     const desk = screen(deskPage)
     await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(0)
@@ -148,48 +156,69 @@ test("submits two marked notes unassigned and with both targets while the connec
     opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     const panel = opened.panel
     await page.bringToFront()
-    await expect.poll(() => panel.evaluate("document.body.innerText")).toContain(pageServer.url)
-    await expect.poll(() => page.evaluate(() => ({
+    expect(await rendered(panel, () => panel.evaluate("document.body.innerText"), contains(pageServer.url))).toContain(pageServer.url)
+    expect(await rendered(page, () => page.evaluate(() => ({
       width: outerWidth, height: outerHeight, dpr: devicePixelRatio,
-    }))).toEqual({ width: 1440, height: 900, dpr: 2 })
-    await expect.poll(() => panel.evaluate("devicePixelRatio")).toBe(2)
+    })), matches({ width: golden.viewport.width, height: golden.viewport.height, dpr: golden.viewport.deviceScaleFactor }))).toEqual({ width: golden.viewport.width, height: golden.viewport.height, dpr: golden.viewport.deviceScaleFactor })
+    expect(await rendered(panel, () => panel.evaluate("devicePixelRatio"), matches(golden.viewport.deviceScaleFactor))).toBe(golden.viewport.deviceScaleFactor)
     await chooseTarget(panel, golden.panel.sessionLabel, "s-w27")
     const seeded = await seedAssignedSubmission(loaded.context, service.url, undefined, production.sample)
     await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
     await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
     await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(1)
 
-    await panel.clickText("Jelölés rajzolása")
-    await markElement(page, panel, golden.page.markSelector, 1)
-    await typeNote(panel, 0, golden.panel.note)
-    const other = await loaded.context.newPage()
-    try {
-      await other.goto(`${pageUrl}?draft=other-tab`)
-      await other.bringToFront()
-      await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
-        .toBe(other.url())
+    // The three discarded drafts can exceed Chrome's capture quota. Use
+    // this page's pixels for them and restore native capture before saving.
+    const worker = loaded.context.serviceWorkers()[0] ?? await loaded.context.waitForEvent("serviceworker")
+    const recording = await page.screenshot()
+    const restore = await worker.evaluateHandle((image) => {
+      const original = chrome.tabs.captureVisibleTab.bind(chrome.tabs)
+      let calls = 0
+      chrome.tabs.captureVisibleTab = () => {
+        calls++
+        return Promise.resolve(image)
+      }
+      return () => {
+        chrome.tabs.captureVisibleTab = original
+        return calls
+      }
+    }, `data:image/png;base64,${recording.toString("base64")}`)
+    await withRelease(async () => {
+      await panel.clickText("Jelölés rajzolása")
+      await markElement(page, panel, golden.page.markSelector, 1)
+      await typeNote(panel, 0, golden.panel.note)
+      const other = await docked.context.newPage()
+      try {
+        await other.goto(`${pageUrl}?draft=other-tab`)
+        await other.bringToFront()
+        expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(other.url())))
+          .toBe(other.url())
+        await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
+      } finally {
+        await other.close()
+        await page.bringToFront()
+      }
+      expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(pageUrl)))
+        .toBe(pageUrl)
+      await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
+      await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
+      await panel.clickText("Jelölés rajzolása")
+      await markElement(page, panel, "#apple", 1)
+      await typeNote(panel, 0, golden.panel.note)
+      await page.evaluate(() => { history.pushState(null, "", "#another-page") })
+      expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(`${pageUrl}#another-page`)))
+        .toBe(`${pageUrl}#another-page`)
       await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
-    } finally {
-      await other.close()
-      await page.bringToFront()
-    }
-    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
-      .toBe(pageUrl)
-    await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
-    await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
+      await page.goto(pageUrl)
+      expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(pageUrl)))
+        .toBe(pageUrl)
+      await checkDelayedCapture(page, panel, golden.page.markSelector)
+    }, async () => {
+      const calls = await withRelease(() => restore.evaluate(release => release()), () => restore.dispose())
+      expect(calls).toBe(3)
+    })
     await panel.clickText("Jelölés rajzolása")
-    await markElement(page, panel, "#apple", 1)
-    await typeNote(panel, 0, golden.panel.note)
-    await page.evaluate(() => { history.pushState(null, "", "#another-page") })
-    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
-      .toBe(`${pageUrl}#another-page`)
-    await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
-    await page.goto(pageUrl)
-    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
-      .toBe(pageUrl)
-    await checkDelayedCapture(page, panel, golden.page.markSelector)
-    await panel.clickText("Jelölés rajzolása")
-    await expect.poll(() => panel.evaluate('document.querySelector(\'button[aria-pressed="true"]\')?.textContent ?? ""'))
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector(\'button[aria-pressed="true"]\')?.textContent ?? ""'), matches("Jelölés rajzolása")))
       .toBe("Jelölés rajzolása")
 
     await markElement(page, panel, golden.page.markSelector, 1)
@@ -209,12 +238,12 @@ test("submits two marked notes unassigned and with both targets while the connec
     ]) {
       expect(panelText).toContain(expected)
     }
-    await expect.poll(() => panel.evaluate('document.querySelector("#session-select")?.textContent?.trim() ?? ""'))
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector("#session-select")?.textContent?.trim() ?? ""'), matches(golden.panel.unsetLabel)))
       .toBe(golden.panel.unsetLabel)
-    await expect.poll(() => panel.evaluate('document.querySelector("#issue-select")?.textContent?.trim() ?? ""'))
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector("#issue-select")?.textContent?.trim() ?? ""'), matches(golden.panel.unsetLabel)))
       .toBe(golden.panel.unsetLabel)
-    await expect.poll(async () => (await readMarks(panel)).length).toBe(1)
-    await expect.poll(() => panel.evaluate(`(() => {
+    expect(await rendered(panel, async () => (await readMarks(panel)).length, matches(1))).toBe(1)
+    expect(await rendered(panel, () => panel.evaluate(`(() => {
       const visible = (element) => {
         if (!element?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false
         const {left, top, right, bottom, width, height} = element.getBoundingClientRect()
@@ -233,11 +262,14 @@ test("submits two marked notes unassigned and with both targets while the connec
         targets: controls.filter(visible).map((control) => control.textContent),
         send: visible(send) && !send.disabled && getComputedStyle(send).opacity === "1",
       }
-    })()`)).toEqual({
+    })()`), matches({
+      heading: true, preview: true, note: golden.panel.note,
+      targets: [golden.panel.unsetLabel, golden.panel.unsetLabel], send: true,
+    }))).toEqual({
       heading: true, preview: true, note: golden.panel.note,
       targets: [golden.panel.unsetLabel, golden.panel.unsetLabel], send: true,
     })
-    await docked.capture("live-before-send.png")
+    await docked.capture(new URL("live-before-send.png", evidenceUrl))
 
     await dragArea(page, panel, "#apple", 2)
     await typeNote(panel, 1, secondNote)
@@ -247,7 +279,7 @@ test("submits two marked notes unassigned and with both targets while the connec
 
     events = await openEvents(service.url)
     await panel.enableNetwork()
-    const firstResponse = panel.waitForResponse("/api/submissions/")
+    const firstResponse = panel.waitForResponse(`${submissionsRoutes.submit}/`)
     await panel.clickText(golden.panel.submitLabel)
     const posted = await firstResponse
     expect(posted.status).toBe(200)
@@ -256,7 +288,8 @@ test("submits two marked notes unassigned and with both targets while the connec
     })
     expect(posted.url).toBe(`${service.url}/api/submissions/`)
     const first = decodeSubmission(JSON.parse(posted.body))
-    await expect.poll(() => events?.events.length ?? 0).toBe(2)
+    await events.received(2)
+    expect(events.events.length).toBe(2)
     const creation = events.events[1]
     if (creation?.kind !== "submission") throw new Error("missing submission creation event")
     expect(creation.submission).toStrictEqual(first)
@@ -273,10 +306,10 @@ test("submits two marked notes unassigned and with both targets while the connec
     expect(["absent", `chrome-extension://${loaded.extensionId}`]).toContain(origins[1])
     console.log(JSON.stringify({ extensionId: loaded.extensionId, server: service.url, origin: origins[1], stored: first.id }))
 
-    await expect.poll(async () => desk.unassignedCount()).toBe(1)
+    expect(await rendered(deskPage, async () => desk.unassignedCount(), matches(1))).toBe(1)
     const unassignedCard = desk.unassigned.locator('[data-slot="card"]')
     await expect(unassignedCard).toHaveCount(1)
-    const unassignedDetails = await cardDetails(unassignedCard)
+    const unassignedDetails = await cardDetails(unassignedCard, pageUrl)
     expect(unassignedDetails.url).toBe(pageUrl)
     expect(unassignedDetails.figures.map(({ note }) => note)).toEqual([golden.panel.note, secondNote])
     expect(unassignedDetails.figures.map(({ src }) => src)).toEqual(first.marks.map(({ picture }) => picture.src))
@@ -286,28 +319,29 @@ test("submits two marked notes unassigned and with both targets while the connec
     expect(unassignedDetails.figures.every(({ naturalWidth, naturalHeight, frame }) =>
       naturalWidth > 0 && naturalHeight > 0 && frame !== null)).toBe(true)
     expect(unassignedDetails.badges).toEqual([])
-    await savePageEvidence(deskPage, "live-unassigned.png")
+    await savePageEvidence(evidenceUrl, deskPage, "live-unassigned.png")
 
     const assignedResponse = await loaded.context.request.patch(
-      `${service.url}/api/submissions/${first.id}/assignment`,
+      assignmentUrl(service.url, first.id),
       { data: { sessionId: "s-coord", issueKey: "SHOP-101" } },
     )
     expect(assignedResponse.status()).toBe(200)
     expect(decodeSubmission(await assignedResponse.json())).toMatchObject({
       id: first.id, sessionId: "s-coord", issueKey: "SHOP-101",
     })
-    await expect.poll(() => events?.events.length ?? 0).toBe(3)
+    await events.received(3)
+    expect(events.events.length).toBe(3)
     const assignedEvent = events.events[2]
     if (assignedEvent?.kind !== "submission") throw new Error("missing assignment event")
     expect(assignedEvent.submission).toMatchObject({ id: first.id, sessionId: "s-coord", issueKey: "SHOP-101" })
 
-    await expect.poll(async () => desk.unassignedCount()).toBe(0)
+    expect(await rendered(deskPage, async () => desk.unassignedCount(), matches(0))).toBe(0)
     await expect(desk.unassigned.locator('[data-slot="card"]')).toHaveCount(0)
     const assignedLive = desk.assigned.locator('[data-slot="card"]').filter({
       has: deskPage.locator(`img[src=${JSON.stringify(first.marks[0]?.picture.src)}]`),
     })
     await expect(assignedLive).toHaveCount(1)
-    const assignedDetails = await cardDetails(assignedLive)
+    const assignedDetails = await cardDetails(assignedLive, pageUrl)
     expect(assignedDetails.badges).toEqual(["s-coord", "SHOP-101"])
     expect(assignedDetails.url).toBe(pageUrl)
     expect(assignedDetails.figures.map(({ note }) => note)).toEqual([golden.panel.note, secondNote])
@@ -318,45 +352,46 @@ test("submits two marked notes unassigned and with both targets while the connec
       .toEqual(unassignedDetails.figures.map(({ naturalWidth, naturalHeight, frame }) => ({ naturalWidth, naturalHeight, frame })))
     expect(assignedDetails.figures.map(({ frame }) => frame))
       .toEqual(previews.map(({ left, top, width, height }) => ({ left, top, width, height })))
-    await savePageEvidence(deskPage, "live-assigned.png")
+    await savePageEvidence(evidenceUrl, deskPage, "live-assigned.png")
 
     await page.bringToFront()
     const assignedPageUrl = new URL("?draft=assigned", pageUrl).href
     await page.goto(assignedPageUrl)
-    await expect.poll(() => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'))
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(assignedPageUrl)))
       .toBe(assignedPageUrl)
-    await expect.poll(async () => (await readMarks(panel)).length).toBe(0)
+    expect(await rendered(panel, async () => (await readMarks(panel)).length, matches(0))).toBe(0)
     await panel.clickText("Jelölés rajzolása")
     await markElement(page, panel, golden.page.markSelector, 1)
     await typeNote(panel, 0, golden.panel.note)
     await dragArea(page, panel, "#apple", 2)
     await typeNote(panel, 1, secondNote)
     const secondPreviews = await readMarks(panel)
-    await expect.poll(() => panel.evaluate('document.querySelector(\'[data-slot="live-panel"]\')?.dataset.tabId ?? ""'))
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector(\'[data-slot="live-panel"]\')?.dataset.tabId ?? ""'), matches(String(tabId))))
       .toBe(String(tabId))
     await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
     await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
-    await expect.poll(() => panel.evaluate('document.querySelector("#session-select")?.textContent?.trim() ?? ""')).toBe("s-coord")
-    await expect.poll(() => panel.evaluate('document.querySelector("#issue-select")?.textContent?.trim() ?? ""')).toBe("SHOP-101")
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector("#session-select")?.textContent?.trim() ?? ""'), matches("s-coord"))).toBe("s-coord")
+    expect(await rendered(panel, () => panel.evaluate('document.querySelector("#issue-select")?.textContent?.trim() ?? ""'), matches("SHOP-101"))).toBe("SHOP-101")
     const liveTitle = `${golden.page.title} (frissítve)`
-    await panel.evaluate(`(() => {
+    await panel.evaluate(`void (globalThis.submissionTitle = new Promise(resolve => {
       function updated(tabId, change) {
         if (tabId !== ${String(tabId)} || change.title !== ${JSON.stringify(liveTitle)}) return
         chrome.tabs.onUpdated.removeListener(updated)
-        globalThis.submissionTitleChanged = true
+        resolve(change.title)
       }
       chrome.tabs.onUpdated.addListener(updated)
-    })()`)
+    }))`)
     await page.evaluate((title) => { document.title = title }, liveTitle)
-    await expect.poll(() => panel.evaluate("globalThis.submissionTitleChanged")).toBe(true)
+    expect(await panel.evaluate("globalThis.submissionTitle")).toBe(liveTitle)
     expect(page.url()).toBe(assignedPageUrl)
-    const secondResponse = panel.waitForResponse("/api/submissions/")
+    const secondResponse = panel.waitForResponse(`${submissionsRoutes.submit}/`)
     await panel.clickText(golden.panel.submitLabel)
     const postedAgain = await secondResponse
     expect(postedAgain.status).toBe(200)
     expect(postedAgain.url).toBe(`${service.url}/api/submissions/`)
     const second = decodeSubmission(JSON.parse(postedAgain.body))
-    await expect.poll(() => events?.events.length ?? 0).toBe(4)
+    await events.received(4)
+    expect(events.events.length).toBe(4)
     const secondEvent = events.events[3]
     if (secondEvent?.kind !== "submission") throw new Error("missing second submission event")
     expect(secondEvent.submission).toStrictEqual(second)
@@ -394,7 +429,7 @@ test("submits two marked notes unassigned and with both targets while the connec
     if (secondPicture === undefined) throw new Error("missing second submission picture")
     const persistedSecond = persistedLive.filter({ has: deskPage.locator(`img[src=${JSON.stringify(secondPicture)}]`) })
     await expect(persistedSecond).toHaveCount(1)
-    expect((await cardDetails(persistedSecond)).figures.map(({ src }) => src)).toEqual(second.marks.map(({ picture }) => picture.src))
+    expect((await cardDetails(persistedSecond, assignedPageUrl)).figures.map(({ src }) => src)).toEqual(second.marks.map(({ picture }) => picture.src))
     for (const card of await persistedLive.all()) {
       expect(await card.locator('[data-slot="badge"]').allTextContents()).toEqual(["s-coord", "SHOP-101"])
       expect(await card.locator("figcaption").allTextContents()).toEqual([golden.panel.note, secondNote])
@@ -415,7 +450,7 @@ test("submits two marked notes unassigned and with both targets while the connec
     if (result.status === "rejected") errors.push(result.reason)
   }
   try {
-    await rm(join(folder, "chrome"), { recursive: true, force: true, maxRetries: 3 })
+    await rm(join(folder, suite.profile), { recursive: true, force: true, maxRetries: suite.profileRetries })
   } catch (error) {
     errors.push(error)
   }

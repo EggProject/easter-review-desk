@@ -1,3 +1,4 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
@@ -15,7 +16,7 @@ export const answer = (structuredContent: object) => ({ content: [], structuredC
 export const option = { id: "b", label: "B", description: "Új változat", recommended: true }
 
 export function stimuli(address: string, id: string) {
-  const path = `/api/reviews/${id}`
+  const path = reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(id))
   const send = async (target: string, minute: number, init?: RequestInit): Promise<unknown> => {
     const headers = new Headers(init?.headers)
     headers.set("x-test-clock", instant(minute))
@@ -25,10 +26,10 @@ export function stimuli(address: string, id: string) {
     return body
   }
   const submit = async (upload: FormData, minute: number) => Schema.decodeUnknownSync(UploadResponse)(
-    await send("/api/reviews", minute, { method: "POST", headers: uploadHeaders, body: upload }),
+    await send(reviewsRoutes.upload, minute, { method: "POST", headers: uploadHeaders, body: upload }),
   )
   const change = (route: string, minute: number, body?: object, method = "POST") =>
-    send(`${path}/${route}`, minute, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    send(route.replace(":reviewId", encodeURIComponent(id)), minute, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
 
   return {
     submit,
@@ -37,12 +38,12 @@ export function stimuli(address: string, id: string) {
       ...base, kind: "single", reviewId: id, sides: [imageSide], options: [option],
     }, [image.path, new Blob([await Effect.runPromise(imageBytes)], { type: "image/png" })]), minute),
     snapshot: (minute: number) => send(path, minute),
-    comment: (minute: number, author: "user" | "agent", text: string) => change("comments", minute, { author, text }),
-    mark: (minute: number, marker: object) => change("markers", minute, marker),
+    comment: (minute: number, author: "user" | "agent", text: string) => change(reviewsRoutes.comment, minute, { author, text }),
+    mark: (minute: number, marker: object) => change(reviewsRoutes.saveMark, minute, marker),
     decide: (minute: number, outcome: "accepted" | "accepted-with-changes" = "accepted") =>
-      change("decisions", minute, { outcome, optionId: "b", note }),
-    withdraw: (minute: number) => change("withdrawal", minute, { reason: "A terv megváltozott." }),
-    frame: (minute: number, frame: string, body: object) => change(`frames/${frame}`, minute, body, "PATCH"),
-    finish: (minute: number) => change("frames/finish", minute),
+      change(reviewsRoutes.decide, minute, { outcome, optionId: "b", note }),
+    withdraw: (minute: number) => change(reviewsRoutes.withdraw, minute, { reason: "A terv megváltozott." }),
+    frame: (minute: number, frame: string, body: object) => change(reviewsRoutes.setFrameResult.replace(":frameId", encodeURIComponent(frame)), minute, body, "PATCH"),
+    finish: (minute: number) => change(reviewsRoutes.finishBatch, minute),
   }
 }

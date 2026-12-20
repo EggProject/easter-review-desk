@@ -1,5 +1,5 @@
+import { bundlePath, htmlPrefix, FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
 import { expect, it } from "@effect/vitest"
-import { FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
 import { Effect, Schema } from "effect"
 import { frameDocument } from "../../src/html/frame-document.ts"
 import { uploadBundle, script, secondPage, secondPagePreamble, styles } from "./bundle.ts"
@@ -15,7 +15,7 @@ const sampleBinding = {
 it.live("serves both documents of an uploaded ZIP with the sandbox header and local files on the HTML listener", () =>
   withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
     const stored = yield* uploadBundle(folder, desk)
-    const path = `/html/${stored.reviewId}/${String(stored.round)}/index.html`
+    const path = bundlePath(stored.reviewId, stored.round, "index.html")
     const entry = new URL(path, html)
     expect(entry.origin).not.toBe(new URL(desk).origin)
     expect((yield* get(new URL(path, desk))).status, "Desk listener has no bundle route").toBe(404)
@@ -104,14 +104,18 @@ it.live("rejects invalid rounds and reads only members of the requested review a
     const first = yield* uploadBundle(folder, desk, { probeReviewId: "seed-review" })
     const next = yield* uploadBundle(folder, desk, { reviewId: first.reviewId })
     expect(next.round).toBe(2)
-    const root = `/html/${first.reviewId}`
+    const root = `${htmlPrefix}${encodeURIComponent(first.reviewId)}`
     for (const [path, status] of [
       [`${root}/0/index.html`, 400],
       [`${root}/invalid/index.html`, 400],
+      [`${root}/1e0/index.html`, 400],
+      [`${root}/1.0/index.html`, 400],
+      [`${root}/9007199254740992/index.html`, 400],
+      [`${root}/9007199254740991/index.html`, 404],
       [`${root}/3/index.html`, 404],
       [`${root}/1/missing.html`, 404],
       [`${root}/1/%2e%2e%2findex.html`, 404],
-      ["/html/missing-review/1/index.html", 404],
+      [bundlePath("missing-review", 1, "index.html"), 404],
     ] as const) {
       expect((yield* get(new URL(path, html))).status, path).toBe(status)
     }
@@ -126,7 +130,7 @@ it.live("verifies the frame signal for its resolved review, round and decoded pa
   withHtmlListeners((folder, desk, html) => Effect.gen(function* () {
     const { reviewId, round } = yield* uploadBundle(folder, desk)
     const path = "details/second.html"
-    const url = new URL(`/html/${reviewId}/${String(round)}/${path}`, html)
+    const url = new URL(bundlePath(reviewId, round, path), html)
     const read = Effect.gen(function* () {
       const response = yield* get(url, "iframe")
       const content = yield* Effect.promise(() => response.text())

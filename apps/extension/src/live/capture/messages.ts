@@ -1,4 +1,4 @@
-import { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
+import { MarkColor, NormalizedCoordinate } from "@easter-review-desk-mcp/contract/domain/mark"
 import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
 import { Schema } from "effect"
 
@@ -6,17 +6,16 @@ export const livePanelPort = "live-panel"
 export const defaultMarkColor: MarkColor = "blue"
 
 export const liveMessageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_ID_LIMIT)))
-const fraction = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
 
 export const liveMark = Schema.Struct({
   id: liveMessageId,
   kind: Schema.Literals(["element", "area"]),
   selector: Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_SELECTOR_LIMIT))),
   text: Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_TEXT_LIMIT))),
-  x: fraction,
-  y: fraction,
-  w: fraction,
-  h: fraction,
+  x: NormalizedCoordinate,
+  y: NormalizedCoordinate,
+  w: NormalizedCoordinate,
+  h: NormalizedCoordinate,
 })
 
 export type LiveMark = typeof liveMark.Type

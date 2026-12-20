@@ -1,3 +1,4 @@
+import { scale } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
 import type { Rectangle } from "../shared/compare.ts"
 import type { DialogRead, ScreenRead } from "./cards.ts"
@@ -46,6 +47,6 @@ export async function checkFooter(page: Page, side: "reference" | "result", box:
   const button = page.getByRole("button", { name, exact: true, includeHidden: true })
   await expect(button).toBeVisible()
   await expect(button).toHaveText(name)
-  expect(await button.boundingBox()).toEqual({ x: box.x / 2, y: box.y / 2, width: box.width / 2, height: box.height / 2 })
+  expect(await button.boundingBox()).toEqual({ x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale })
   return button
 }

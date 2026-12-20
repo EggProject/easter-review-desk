@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
@@ -189,7 +190,7 @@ function BatchViewer({
       move(-1)
     },
   })
-  // Block FrameDetail's A/X screen keys in capture phase while bulk approval or close is in flight.
+  // Block FrameDetail's decision screen keys in capture phase while bulk approval or close is in flight.
   useEffect(() => {
     if (!busy) return
     function blockEditorKeys(event: KeyboardEvent) {
@@ -202,7 +203,7 @@ function BatchViewer({
       )
         return
       const key = event.key.toLowerCase()
-      if (key === "a" || key === "x") {
+      if (key === config.keys.accept || key === config.keys.edit) {
         event.preventDefault()
         event.stopPropagation()
       }

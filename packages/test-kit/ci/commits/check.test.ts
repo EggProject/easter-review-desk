@@ -1,6 +1,10 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { commitlintRecording } from "./commitlint-recording.ts"
+import { execFileSync } from "node:child_process"
+import { mkdirSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { expect, it } from "@effect/vitest"
+import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { Effect } from "effect"
+import { beforeAll, expect, it } from "@effect/vitest"
 import { run, scripts, withProcessFixture } from "./process-fixture.ts"
 
 function repository(root: string) {
@@ -21,12 +25,68 @@ function repository(root: string) {
     git("commit", "--allow-empty", "--allow-empty-message", "-qm", message)
     return git("rev-parse", "HEAD")
   }
-  git("init", "--object-format=sha1", "-q")
+  git("init", "--template=", "--object-format=sha1", "-q")
   return { git, commit, base: commit("history outside the pull request") }
 }
 
-function check(root: string, base: string, head: string) {
-  return run("node", [join(scripts, "check.mts"), base, head], root)
+const invalid = [
+  { name: "an invalid subject", message: "forgot the commit type" },
+  { name: "a tag-like subject", message: "v1.2.3" },
+  { name: "an empty message", message: "" },
+]
+
+// Share immutable Git objects across all read-only ranges. Each invocation has its own lint stub.
+function offlineHistory(folder: string) {
+  const root = join(folder, "origin")
+  mkdirSync(root)
+  const clone = join(folder, "clone")
+  const git = (args: string[], input?: string) => execFileSync("git", args, {
+    cwd: root, encoding: "utf8", input, env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" },
+  })
+  git(["init", "--bare", "--template=", "--object-format=sha1", "--initial-branch=main", "-q"])
+  const data = (text: string) => `data ${String(Buffer.byteLength(text))}\n${text}\n`
+  const messages = [
+    "history outside the pull request", "test: add the file to remove", "refactor: replace the removed file",
+    ...invalid.flatMap(({ message }) => [message, "fix: follow up"]),
+  ]
+  const input = messages.map((text, index) => {
+    const mark = `:${String(index + 1)}`
+    const change = index === 1 ? "M 100644 inline old.txt\n" + data("the removed file\n")
+      : index === 2 ? "D old.txt\nM 100644 inline new.txt\n" + data("a different new file\n") : ""
+    return `commit refs/heads/main\nmark ${mark}\ncommitter Fixture <fixture@example.invalid> 1 +0000\n` +
+      data(text) + change + `\nget-mark ${mark}\n`
+  }).join("")
+  const revisions = git(["fast-import", "--quiet"], input).trim().split("\n")
+  git(["config", "uploadpack.allowFilter", "true"])
+  const copy = run("git", ["clone", "--template=", "--no-checkout", "--no-local", "--filter=blob:none", root, clone], folder)
+  expect(copy.status, copy.stderr).toBe(0)
+  renameSync(root, join(folder, "offline"))
+  function revision(index: number) {
+    const sha = revisions[index]
+    if (!sha) throw new Error("Missing Git fixture revision")
+    return sha
+  }
+  return { clone, revision }
+}
+
+let history: ReturnType<typeof offlineHistory>
+beforeAll(() => Effect.gen(function* () {
+  history = offlineHistory(yield* tempFolder)
+}))
+
+function check(root: string, base: string, head: string, tools = root) {
+  const cli = join(tools, "commitlint")
+  writeFileSync(cli, `#!${process.execPath}
+const input = require("node:fs").readFileSync(0, "utf8").replace(/\\n+$/, "")
+const status = new Map(${JSON.stringify([...commitlintRecording])}).get(input)
+if (status === undefined || JSON.stringify(process.argv.slice(2)) !== ${JSON.stringify(JSON.stringify([
+    "--config", join(scripts, "../../../commitlint.config.mjs"), "--no-color", "--strict",
+  ]))}) throw new Error("Unrecorded commitlint call " + JSON.stringify(input))
+process.exitCode = status
+`, { mode: 0o755 })
+  const result = run(process.execPath, [join(scripts, "check.mts"), base, head], root, { ...process.env, COMMITLINT_BIN: cli })
+  expect(result.stderr).not.toContain("Unrecorded commitlint call")
+  return result
 }
 
 it.effect("accepts ordinary and version PR squash messages", () => withProcessFixture((root) => {
@@ -50,23 +110,20 @@ it.effect("accepts feat, fix, breaking and multiline commits and skips merge com
     const result = check(root, base, merge)
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain(`commitlint checked 4 commits in ${base}..${merge}`)
-  }), 30_000)
+  }))
 
-it.effect.each([
-  { name: "an invalid subject", message: "forgot the commit type" },
-  { name: "a tag-like subject", message: "v1.2.3" },
-  { name: "an empty message", message: "" },
-])("rejects $name before the tip and identifies its SHA", ({ message }) =>
-  withProcessFixture((root) => {
-    const { commit, base } = repository(root)
-    const bad = commit(message)
-    const head = commit("fix: follow up")
-
-    const result = check(root, base, head)
-    expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain(`commitlint failed for commit ${bad}`)
-    expect(result.stderr).not.toContain(head)
-  }), 30_000)
+it.effect.each(invalid.map((entry, index) => ({ ...entry, position: 3 + index * 2 })))(
+  "rejects $name before the tip and identifies its SHA", ({ message, position }) =>
+    withProcessFixture((tools) => {
+      const { clone, revision } = history
+      const head = revision(position + 1)
+      const result = check(clone, revision(position - 1), head, tools)
+      expect(result.status).not.toBe(0)
+      expect(result.status).toBe(commitlintRecording.get(message))
+      expect(result.stderr).toContain(`commitlint failed for commit ${revision(position)}`)
+      expect(result.stderr).not.toContain(head)
+    }),
+)
 
 it.effect("accepts an empty range and rejects a missing base commit", () =>
   withProcessFixture((root) => {
@@ -81,26 +138,19 @@ it.effect("accepts an empty range and rejects a missing base commit", () =>
   }))
 
 it.effect("reads the messages of a blobless clone without fetching the blob of a deleted file", () =>
-  withProcessFixture((root) => {
-    const origin = join(root, "origin")
-    mkdirSync(origin)
-    const { git, commit } = repository(origin)
-    writeFileSync(join(origin, "old.txt"), "the removed file\n")
-    git("add", "old.txt")
-    const start = commit("test: add the file to remove")
-    rmSync(join(origin, "old.txt"))
-    writeFileSync(join(origin, "new.txt"), "a different new file\n")
-    git("add", "-A")
-    const head = commit("refactor: replace the removed file")
-    git("config", "uploadpack.allowFilter", "true")
-
-    const clone = join(root, "clone")
-    const cloned = run("git", ["clone", "-q", "--no-local", "--filter=blob:none", origin, clone], root)
-    expect(cloned.status, cloned.stderr).toBe(0)
-    // The CI checkout cannot fetch a missing object later, so the clone's remote must be unreachable here too.
-    expect(run("git", ["remote", "set-url", "origin", join(root, "missing")], clone).status).toBe(0)
-
-    const result = check(clone, start, head)
+  withProcessFixture((tools) => {
+    const { clone, revision } = history
+    const middle = revision(1)
+    const head = revision(2)
+    const absent = () => {
+      const missing = run("git", ["rev-list", "--objects", "--missing=print", head], clone)
+      expect(missing.status, missing.stderr).toBe(0)
+      return missing.stdout.split("\n").filter(line => line.startsWith("?")).sort()
+    }
+    const before = absent()
+    expect(before).toHaveLength(2)
+    const result = check(clone, middle, head, tools)
     expect(result.status, result.stderr).toBe(0)
-    expect(result.stdout).toContain(`commitlint checked 1 commits in ${start}..${head}`)
-  }), 30_000)
+    expect(result.stdout).toContain(`commitlint checked 1 commits in ${middle}..${head}`)
+    expect(absent()).toEqual(before)
+  }))

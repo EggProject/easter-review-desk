@@ -16,7 +16,7 @@ Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0
 
 - A [fejlesztői útmutató](docs/product/quickstart.md) egy HTML-csomag feltöltésén és visszaolvasásán keresztül mutatja be a HTTP- és az MCP-hívásokat, a projekt beállítását és a Chrome-bővítmény két betöltési módját.
 - A [rendszerábrák](docs/product/system.md) a kérések, események és mentett adatok útját mutatják.
-- A [tailnet-telepítési útmutató](docs/deployment/tailnet.md) a szerver tartós futtatását a Tailscale Serve mögött, a második csomópontról végzett próbát és az újraindítás utáni visszaolvasást írja le.
+- A [tailnet-telepítési útmutató](docs/deployment/tailnet.md) a szerver tartós futtatását a Tailscale Serve mögött és a korábbi telepítés eredményeit írja le.
 
 ## Képernyőképek
 

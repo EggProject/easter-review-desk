@@ -1,3 +1,5 @@
+import { config as shared } from "../../src/config.ts"
+import { config } from "./config.ts"
 import { createHash } from "node:crypto"
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, unlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -10,10 +12,10 @@ import { renderGoldens } from "./goldens.ts"
 import { expectCartPicture } from "./picture.ts"
 
 const goldenFolder = fileURLToPath(new URL("goldens/", import.meta.url))
-const evidence = new URL("../../../../docs/evidence/issue-81/ci-browser-smoke.png", import.meta.url)
+const evidence = new URL(config.evidenceFile, import.meta.url)
 const cartPicture = "cart.png"
 const removedPicture = "removed.png"
-const screenshot = { animations: "disabled", caret: "hide", scale: "device" } as const
+const screenshot = { animations: shared.rendering.animations, caret: shared.caret, scale: shared.rendering.scale } as const
 
 function hash(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex")

@@ -1,5 +1,9 @@
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { config as shared } from "../../src/config.ts"
 import { Effect, Predicate, Schema } from "effect"
-import { execFileSync } from "node:child_process"
 import { rmSync } from "node:fs"
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -7,9 +11,7 @@ import { join } from "node:path"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
 import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
-import { fileRoutes, webFolder } from "./assets.ts"
-import { fixtureAppTsx } from "./fixture-source.ts"
-import { writeHtmlProject } from "./project.ts"
+import { fileRoutes } from "./assets.ts"
 import { SAMPLE_SPECS, type SampleBundleSpec } from "./samples.ts"
 
 interface DeskFixture {
@@ -84,9 +86,9 @@ export async function uploadBundle(
   body.set("meta", JSON.stringify(meta))
   body.append("file", new Blob([zipBytes], { type: "application/zip" }), `${name}.zip`)
 
-  const uploadResponse = await fetch(new URL("/api/reviews/", deskOrigin), {
+  const uploadResponse = await fetch(new URL(`${reviewsRoutes.upload}/`, deskOrigin), {
     method: "POST",
-    headers: { "x-review-desk": "1" },
+    headers: { [uploadHeader.name]: uploadHeader.value },
     body,
   })
   const uploadResult: unknown = await uploadResponse.json()
@@ -126,7 +128,7 @@ async function uploadSpec(deskOrigin: string, spec: SampleBundleSpec, htmlOrigin
   })
 
   const reviewPath = encodeURIComponent(uploadResult.reviewId)
-  const reviewResponse = await fetch(new URL(`/api/reviews/${reviewPath}`, deskOrigin))
+  const reviewResponse = await fetch(new URL(reviewsRoutes.snapshot.replace(":reviewId", reviewPath), deskOrigin))
   const review: unknown = reviewResponse.ok ? await reviewResponse.json() : undefined
   if (
     !reviewResponse.ok ||
@@ -157,7 +159,7 @@ async function uploadSpec(deskOrigin: string, spec: SampleBundleSpec, htmlOrigin
     }
     for (const path of expectedPaths) {
       const file = media.files.find((file) => file.path === prefix + path)
-      if (!file || pane.bundle.files[path] !== `/api/media/${encodeURIComponent(file.name)}`) {
+      if (!file || pane.bundle.files[path] !== mediaPrefix + encodeURIComponent(file.name)) {
         throw new Error(`Incorrect projected media URL for ${prefix}${path} in ${spec.reviewId}`)
       }
     }
@@ -190,8 +192,6 @@ export function snapshotResponse(snapshot: object, signal?: AbortSignal): Respon
 
 export async function startFixture(
   name: string,
-  fixtureApp: string,
-  title: string,
   prepare: (deskOrigin: string, htmlOrigin: string) => Promise<DeskFixture>
 ): Promise<void> {
   const tmpRoot = await mkdtemp(join(tmpdir(), `${name}-fixture-`))
@@ -215,20 +215,7 @@ export async function startFixture(
   process.on("SIGINT", exit)
 
   try {
-    const outDir = await writeHtmlProject(tmpRoot, webFolder, fixtureApp, title)
-    execFileSync(
-      process.execPath,
-      [
-        join(webFolder, "node_modules/vite/bin/vite.js"),
-        "build",
-        "--config",
-        join(tmpRoot, "vite.config.mts"),
-        "--outDir",
-        outDir,
-        "--emptyOutDir",
-      ],
-      { cwd: webFolder, stdio: ["ignore", 2, 2] }
-    )
+    const outDir = await receivePage(name, tmpRoot)
 
     htmlService = await startService("apps/server/test/html/serve.ts")
     if (!isHtmlServiceLine(htmlService.line)) {
@@ -240,11 +227,11 @@ export async function startFixture(
 
     const index = Bun.file(join(outDir, "index.html"))
     deskServer = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
+      hostname: shared.fixtures.host,
+      port: shared.fixtures.port,
       routes: {
         "/": { GET: () => new Response(index) },
-        "/api/events": { GET: (request) => events(request) },
+        [eventsRoutes.stream]: { GET: (request) => events(request) },
         "/fixture/config": { GET: () => config() },
         "/favicon.ico": { GET: () => new Response(null, { status: 204 }) },
         ...(await fileRoutes(join(outDir, "assets"), "/assets")),
@@ -259,7 +246,7 @@ export async function startFixture(
 }
 
 if (import.meta.main) {
-  await startFixture("html-viewer", fixtureAppTsx(), "Review Desk HTML Fixture", async (deskOrigin, htmlOrigin) => {
+  await startFixture("html-viewer", async (deskOrigin, htmlOrigin) => {
     const uploadedReviews: Array<Record<string, unknown>> = []
     const reviewIds: Record<string, string> = {}
     const entriesByReview: Record<string, Partial<Record<"a" | "b", { path: string; url: string }>>> = {}

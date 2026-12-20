@@ -1,9 +1,10 @@
+import { ci, controller as policy } from "../config.ts"
 import { execFileSync, spawnSync } from "node:child_process"
 import { delimiter, resolve } from "node:path"
 import { validateRange } from "../affected/git-range.mts"
 
 const workspace = resolve(import.meta.dirname, "../../..")
-const tools = resolve(workspace, "packages/test-kit/node_modules")
+const tools = resolve(workspace, ci.root.testKit, "node_modules")
 const fullSha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u
 
 function checkCommits(args: readonly string[]): number {
@@ -13,7 +14,7 @@ function checkCommits(args: readonly string[]): number {
   }
 
   validateRange(process.cwd(), { base, head })
-  const revisions = execFileSync("git", ["rev-list", "--reverse", "--no-merges", `${base}..${head}`], {
+  const revisions = execFileSync("git", ["rev-list", ...policy.selection, `${base}..${head}`], {
     encoding: "utf8",
   }).split("\n").filter((sha) => sha !== "")
   const commitlint = process.env.COMMITLINT_BIN ?? resolve(tools, ".bin/commitlint")
@@ -23,10 +24,10 @@ function checkCommits(args: readonly string[]): number {
   }
 
   for (const sha of revisions) {
-    const message = execFileSync("git", ["show", "--no-renames", "--no-show-signature", "--no-notes", "-s", "--format=%B", sha], {
+    const message = execFileSync("git", ["show", ...policy.inspection, sha], {
       encoding: "utf8",
     })
-    const result = spawnSync(commitlint, ["--config", resolve(workspace, "commitlint.config.mjs"), "--no-color", "--strict"], {
+    const result = spawnSync(commitlint, ["--config", resolve(workspace, policy.commitlint), "--no-color", "--strict"], {
       env,
       input: message,
       stdio: ["pipe", "inherit", "inherit"],

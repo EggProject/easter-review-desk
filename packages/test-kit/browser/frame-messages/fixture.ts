@@ -73,6 +73,9 @@ export const test = base.extend<{ fixture: FrameFixture }>({
         open: async (view) => {
           await page.goto(new URL(view ? "/?shared" : "/", deskOrigin).href, { waitUntil: "domcontentloaded" })
           await expect(page.getByTestId("html-viewer")).toBeVisible()
+          // The viewer mounts before the iframe leaves its initial blank document.
+          await expect(pane(page, "a").frame.locator("#target")).toBeAttached()
+          if (!secondGate) await expect(pane(page, "b").frame.locator("#target")).toBeAttached()
         },
         upload: async (kind) => {
           const response = await request.post(new URL("/" + kind, viewerOrigin).href)

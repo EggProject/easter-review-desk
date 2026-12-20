@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "build": "turbo run build",
-    "test": "turbo run test --concurrency=1",
+    "test": "turbo run test",
     "test:sessions": "turbo run test:sessions",
     "verify:release-candidate": "bun run scripts/verify-release-candidate.ts",
     "browser": "bun run scripts/browser/index.ts",

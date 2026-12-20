@@ -1,24 +1,13 @@
+import { contains, matches, rendered } from "../../src/browser/rendered.ts"
+import { suite } from "../live-page-marks/config.ts"
 import { Buffer } from "node:buffer"
 import { expect, type BrowserContext, type CDPSession, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import type { Panel } from "./panel.ts"
 import { expectTheme } from "./theme.ts"
-export { startFixturePage } from "../live-page-marks/harness.ts"
+import { dockedWidth, readMarks, waitForMark } from "../live-page-marks/harness.ts"
+export { readMarks, startFixturePage } from "../live-page-marks/harness.ts"
 
-const panelMarks = Schema.Array(Schema.Struct({
-  id: Schema.String,
-  kind: Schema.String,
-  note: Schema.String,
-  image: Schema.Boolean,
-  naturalWidth: Schema.Number,
-  naturalHeight: Schema.Number,
-  left: Schema.String,
-  top: Schema.String,
-  width: Schema.String,
-  height: Schema.String,
-  src: Schema.String,
-}))
-const decodeMarks = Schema.decodeUnknownSync(panelMarks)
 const decodePoint = Schema.decodeUnknownSync(Schema.Struct({ x: Schema.Number, y: Schema.Number }))
 
 export async function configureDesk(context: BrowserContext, extensionId: string, deskUrl: string): Promise<void> {
@@ -33,27 +22,6 @@ export async function configureDesk(context: BrowserContext, extensionId: string
   } finally {
     await options.close()
   }
-}
-
-export async function readMarks(panel: Panel): Promise<typeof panelMarks.Type> {
-  return decodeMarks(await panel.evaluate(`[...document.querySelectorAll('[data-slot="mark"]')].map((card) => {
-    const picture = card.querySelector("img")
-    const overlay = card.querySelector('[data-slot="mark-preview"] [aria-hidden="true"]')
-    const note = card.querySelector("textarea")
-    return {
-      id: card.dataset.markId ?? "",
-      kind: card.dataset.markKind ?? "",
-      note: note?.value ?? "",
-      image: (picture?.src ?? "").startsWith("data:image/png;base64,"),
-      naturalWidth: picture?.naturalWidth ?? 0,
-      naturalHeight: picture?.naturalHeight ?? 0,
-      left: overlay?.style.left ?? "",
-      top: overlay?.style.top ?? "",
-      width: overlay?.style.width ?? "",
-      height: overlay?.style.height ?? "",
-      src: picture?.src ?? "",
-    }
-  })`))
 }
 
 const heldPageSessions = new WeakMap<Page, CDPSession>()
@@ -82,7 +50,7 @@ export async function prepareMarkingWindow(
   totalHeight: number,
   dpr: number,
 ): Promise<void> {
-  const panelWidth = (await panel.size()).width
+  const panelWidth = await dockedWidth(panel)
   await panel.setMetrics(panelWidth, totalHeight, dpr)
   const pageSession = await page.context().newCDPSession(page)
   heldPageSessions.set(page, pageSession)
@@ -92,35 +60,20 @@ export async function prepareMarkingWindow(
     deviceScaleFactor: dpr,
     mobile: false,
   })
-  await expect
-    .poll(() => page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })))
+  expect(await rendered(page, () => page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })), matches({ width: totalWidth - panelWidth, height: totalHeight, dpr })))
     .toEqual({ width: totalWidth - panelWidth, height: totalHeight, dpr })
-  await expect
-    .poll(() => panel.evaluate("({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })"))
+  expect(await rendered(panel, () => panel.evaluate("({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })"), matches({ width: panelWidth, height: totalHeight, dpr })))
     .toEqual({ width: panelWidth, height: totalHeight, dpr })
 }
 
-async function markUntil(
+async function performMark(
   panel: Panel,
   expected: number,
   action: () => Promise<void>,
 ): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        if ((await readMarks(panel)).length >= expected) return true
-        await action()
-        return await expect
-          .poll(async () => (await readMarks(panel)).length, { timeout: 600, intervals: [50] })
-          .toBeGreaterThanOrEqual(expected)
-          .then(
-            () => true,
-            () => false,
-          )
-      },
-      { intervals: [200], timeout: 15000 },
-    )
-    .toBe(true)
+  await action()
+  expect(await waitForMark(panel, expected)).toBe(true)
+  expect(await readMarks(panel)).toHaveLength(expected)
 }
 
 export async function markElement(
@@ -129,7 +82,7 @@ export async function markElement(
   selector: string,
   expected: number,
 ): Promise<void> {
-  await markUntil(panel, expected, async () => {
+  await performMark(panel, expected, async () => {
     await page.locator(selector).click()
   })
 }
@@ -148,26 +101,26 @@ export async function dragArea(
     endX: row.x + row.width - 24,
     endY: row.y + row.height - 12,
   }
-  await markUntil(panel, expected, async () => {
+  await performMark(panel, expected, async () => {
     await page.mouse.move(drag.x, drag.y)
     await page.mouse.down()
-    await page.mouse.move(drag.endX, drag.endY, { steps: 8 })
+    await page.mouse.move(drag.endX, drag.endY, { steps: suite.dragSteps })
     await page.mouse.up()
   })
 }
 
 export async function typeNote(panel: Panel, index: number, text: string): Promise<void> {
   await panel.typeInto(`[data-slot="mark"]:nth-of-type(${String(index + 1)}) textarea`, text)
-  await expect.poll(async () => (await readMarks(panel))[index]?.note ?? "").toBe(text)
+  expect(await rendered(panel, async () => (await readMarks(panel))[index]?.note ?? "", matches(text))).toBe(text)
 }
 
 export async function expectEmptyDraft(panel: Panel, unsetLabel: string, submitLabel: string): Promise<void> {
-  await expect.poll(() => panel.evaluate(`(() => ({
+  expect(await rendered(panel, () => panel.evaluate(`(() => ({
     previews: document.querySelectorAll('[data-slot="mark"] img').length,
     notes: document.querySelectorAll('[data-slot="mark"] textarea').length,
     targets: [...document.querySelectorAll('#session-select, #issue-select')].map((target) => target.textContent),
     disabled: [...document.querySelectorAll('button')].find((button) => button.textContent === ${JSON.stringify(submitLabel)})?.disabled,
-  }))()`)).toEqual({ previews: 0, notes: 0, targets: [unsetLabel, unsetLabel], disabled: true })
+  }))()`), matches({ previews: 0, notes: 0, targets: [unsetLabel, unsetLabel], disabled: true }))).toEqual({ previews: 0, notes: 0, targets: [unsetLabel, unsetLabel], disabled: true })
 }
 
 export async function chooseTarget(panel: Panel, label: string, option: string): Promise<void> {
@@ -177,7 +130,7 @@ export async function chooseTarget(panel: Panel, label: string, option: string):
   await expectTheme(panel, `#${triggerId}`, { "border-top-color": "var(--input)", "border-radius": "var(--radius)" })
   await panel.clickSelector(`#${triggerId}`)
   const optionText = () => panel.evaluate(`[...document.querySelectorAll(${JSON.stringify(options)})].map((item) => item.textContent?.trim() ?? "")`)
-  await expect.poll(optionText).toContain(option)
+  expect(await rendered(panel, optionText, contains(option))).toContain(option)
   await expectTheme(panel, popup, {
     "background-color": "var(--popover)", color: "var(--popover-foreground)", "border-radius": "var(--radius)",
   })
@@ -193,6 +146,6 @@ export async function chooseTarget(panel: Panel, label: string, option: string):
     "background-color": "var(--accent)", color: "var(--accent-foreground)", "border-radius": "calc(var(--radius) * 0.8)",
   })
   await panel.clickPoint(point.x, point.y)
-  await expect.poll(() => panel.evaluate(`document.querySelector(${JSON.stringify(`#${triggerId}`)})?.textContent?.trim() ?? ""`))
+  expect(await rendered(panel, () => panel.evaluate(`document.querySelector(${JSON.stringify(`#${triggerId}`)})?.textContent?.trim() ?? ""`), matches(option)))
     .toBe(option)
 }

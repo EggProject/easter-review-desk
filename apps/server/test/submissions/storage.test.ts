@@ -1,3 +1,4 @@
+import { config, storage } from "../../src/config.ts"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -67,7 +68,7 @@ it.effect("replaces targets, accepts repeats and preserves the record and pictur
       expect(yield* savedRecord(yield* write(request, "PATCH", path, target))).toStrictEqual(reassigned)
       expect(yield* readSubmission(saved.id)).toStrictEqual(reassigned)
       const rows = yield* sql`SELECT * FROM submission`
-      const media = join(folder, "media")
+      const media = join(folder, storage.media)
       const entries = (yield* fs.readDirectory(media, { recursive: true })).sort()
       for (const [invalidPath, body, status] of [
         ["missing/assignment", original, 404], [path, {}, 400], [path, { issueKey: "" }, 400],
@@ -100,7 +101,7 @@ it.effect("accepts both concurrent assignments and keeps one complete pair and t
         expect(assigned).toStrictEqual({ ...saved, ...target })
         return assigned
       }), {
-        concurrency: 2,
+        concurrency: config.tests.pairConcurrency,
       })
       const persisted = yield* readSubmission(saved.id)
       if (persisted === undefined) throw new Error("Missing stored submission")

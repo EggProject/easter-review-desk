@@ -7,6 +7,18 @@
     "build": {
       "dependsOn": [
         "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.{ts,tsx}"
+      ]
+    },
+    "@easter-review-desk-mcp/test-kit#build": {
+      "cache": false,
+      "env": ["CI"],
+      "outputs": ["dist/browser/**"],
+      "inputs": [
+        "package.json"
       ]
     },
     "@easter-review-desk-mcp/web#build": {
@@ -14,10 +26,14 @@
         "^build"
       ],
       "outputs": [
-        "dist/**"
+        "dist/**",
+        "test/dist/**"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "!**/*.test.{ts,tsx}",
+        "$TURBO_ROOT$/packages/test-kit/browser/inbox/{bundle,config}.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/inbox.json",
         "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
@@ -27,38 +43,137 @@
       ],
       "outputs": [
         ".output/**"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.{ts,tsx}"
       ]
     },
     "test": {
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
         "^build"
+      ]
+    },
+    "@easter-review-desk-mcp/mcp#build": {
+      "outputs": [
+        "dist/integration/**"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.{ts,tsx}",
+        "$TURBO_ROOT$/apps/server/src/**",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/{bundle-feature,feature-entry}.ts",
+        "$TURBO_ROOT$/packages/test-kit/test/stdio/probe-feature.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/server/test/runtime/{bundle-assets,clock-entry}.ts"
       ]
     },
     "@easter-review-desk-mcp/mcp#test": {
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
-        "^build",
+        "build",
+        "@easter-review-desk-mcp/server#build",
         "@easter-review-desk-mcp/web#build"
+      ],
+      "inputs": [
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
+        "$TURBO_ROOT$/packages/test-kit/test/stdio/bundle-probe.ts",
+        "$TURBO_ROOT$/packages/test-kit/test/stdio/probe-runner.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/{bundle-feature,feature-entry}.ts",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/server/src/**",
+        "$TURBO_ROOT$/apps/server/test/runtime/{bundle-assets,clock-entry}.ts",
+        "$TURBO_ROOT$/apps/server/test/runtime/process.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/app-routes/zip.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/assembled-mcp/pictures.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/pair.json",
+        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/decision.json",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/media/recording.mp4"
       ]
     },
     "@easter-review-desk-mcp/web#test": {
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
-        "^build"
+        "^build",
+        "build"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
-    "@easter-review-desk-mcp/server#test": {
-      "dependsOn": [
-        "^build"
+    "@easter-review-desk-mcp/server#build": {
+      "outputs": [
+        "dist/runtime/**",
+        "dist/html/**"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/docs/prototype/src/assets/samples/**"
+        "!**/*.test.{ts,tsx}",
+        "$TURBO_ROOT$/apps/mcp/src/{config,config/server,session/client,session/register,stdio/entry}.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/**",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/package.json"
+      ]
+    },
+    "@easter-review-desk-mcp/server#test": {
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
+      "dependsOn": [
+        "build",
+        "@easter-review-desk-mcp/web#build"
+      ],
+      "inputs": [
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/prototype/src/assets/samples/**",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/**",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/mcp/src/{config,config/server,session/client,session/register,stdio/entry}.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/golden-*.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/decision-history/{bundle,cases}.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/media/**"
       ]
     },
     "@easter-review-desk-mcp/contract#test": {
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
         "^build"
       ],
@@ -68,13 +183,18 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#test": {
-      "dependsOn": [
-        "^build"
-      ],
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "inputs": [
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/release-please-config.json",
+        "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/turbo.json",
         "$TURBO_ROOT$/_github/scripts/check/run.ts",
@@ -82,12 +202,19 @@
         "$TURBO_ROOT$/_github/scripts/config.ts",
         "$TURBO_ROOT$/_github/scripts/affected/**",
         "$TURBO_ROOT$/_github/scripts/commits/**",
-        "$TURBO_ROOT$/bun.lock"
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/apps/mcp/test/integration/wire.ts",
+        "$TURBO_ROOT$/apps/mcp/src/stdio/entry.ts",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/src/config/**",
+        "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
+        "$TURBO_ROOT$/apps/web/src/config.ts"
       ]
     },
     "test:sessions": {},
     "typecheck": {
-      "dependsOn": ["^typecheck"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -95,28 +222,44 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#typecheck": {
-      "dependsOn": ["^typecheck"],
       "inputs": [
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
+        "$TURBO_ROOT$/apps/web/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/_github/scripts/affected/**",
         "$TURBO_ROOT$/_github/scripts/check/run.ts",
         "$TURBO_ROOT$/_github/scripts/commits/local-ci-{execution,plan,status,workflow}.ts",
-        "$TURBO_ROOT$/_github/scripts/config.ts"
+        "$TURBO_ROOT$/_github/scripts/config.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
+        "$TURBO_ROOT$/apps/mcp/test/integration/wire.ts",
+        "$TURBO_ROOT$/apps/mcp/src/stdio/entry.ts",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/src/config/**",
+        "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
+        "$TURBO_ROOT$/apps/web/src/config.ts"
       ]
     },
     "@easter-review-desk-mcp/web#typecheck": {
-      "dependsOn": ["^typecheck"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/tsconfig.base.json",
-        "$TURBO_ROOT$/scripts/quality/empty.ts"
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
     "lint": {
-      "dependsOn": ["^lint"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -125,21 +268,189 @@
       ]
     },
     "@easter-review-desk-mcp/web#lint": {
-      "dependsOn": ["^lint"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
-        "$TURBO_ROOT$/eslint.config.mjs"
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json"
+      ]
+    },
+    "@easter-review-desk-mcp/test-kit#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/apps/server/src/config.ts",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
+        "$TURBO_ROOT$/apps/mcp/test/integration/wire.ts",
+        "$TURBO_ROOT$/apps/mcp/src/stdio/entry.ts",
+        "$TURBO_ROOT$/apps/mcp/src/config.ts",
+        "$TURBO_ROOT$/apps/mcp/src/config/**",
+        "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
+        "$TURBO_ROOT$/apps/web/src/config.ts"
+      ]
+    },
+    "@easter-review-desk-mcp/mark-engine#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json"
+      ]
+    },
+    "@easter-review-desk-mcp/server#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/**",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/mcp/src/{config,config/server,session/client,session/register,stdio/entry}.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/golden-*.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/decision-history/{bundle,cases}.ts"
+      ]
+    },
+    "@easter-review-desk-mcp/mcp#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/**",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/server/src/**",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/test/runtime/{bundle-assets,clock-entry}.ts",
+        "$TURBO_ROOT$/apps/server/test/runtime/process.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/app-routes/zip.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/assembled-mcp/pictures.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/pair.json",
+        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/decision.json",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts"
+      ]
+    },
+    "@easter-review-desk-mcp/extension#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json"
+      ]
+    },
+    "@easter-review-desk-mcp/mark-engine#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json"
+      ]
+    },
+    "@easter-review-desk-mcp/server#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/**",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/mcp/src/{config,config/server,session/client,session/register,stdio/entry}.ts",
+        "$TURBO_ROOT$/apps/mcp/config.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/golden-*.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/decision-history/{bundle,cases}.ts"
+      ]
+    },
+    "@easter-review-desk-mcp/mcp#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/**",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/apps/server/src/**",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/apps/server/test/runtime/{bundle-assets,clock-entry}.ts",
+        "$TURBO_ROOT$/apps/server/test/runtime/process.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/app-routes/zip.ts",
+        "$TURBO_ROOT$/packages/test-kit/browser/assembled-mcp/pictures.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/pair.json",
+        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/decision.json",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts"
+      ]
+    },
+    "@easter-review-desk-mcp/extension#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:assembled-mcp": {
-      "cache": false,
       "dependsOn": [
+        "@easter-review-desk-mcp/mcp#build",
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
         "@easter-review-desk-mcp/web#build"
       ],
+      "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "browser/assembled-mcp/**",
         "$TURBO_ROOT$/apps/mcp/package.json",
         "$TURBO_ROOT$/apps/mcp/src/config/server.ts",
@@ -148,7 +459,7 @@
         "$TURBO_ROOT$/apps/mcp/src/media/upload/{file.ts,send.ts}",
         "$TURBO_ROOT$/apps/mcp/src/registration/register.ts",
         "$TURBO_ROOT$/apps/mcp/src/session/{client.ts,register.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/skill/{SKILL.md,register.ts}",
+        "$TURBO_ROOT$/apps/mcp/src/skill/{SKILL.md,SKILL.md.d.ts,register.ts}",
         "$TURBO_ROOT$/apps/mcp/src/stdio/entry.ts",
         "$TURBO_ROOT$/apps/mcp/src/tasks/{answer.ts,capability.ts,decision.ts,http.ts,metadata.ts,receiver.ts}",
         "$TURBO_ROOT$/apps/mcp/src/tools/decisions-search/{query.ts,register.ts}",
@@ -163,6 +474,7 @@
         "$TURBO_ROOT$/apps/mcp/test/integration/wire.ts",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -200,8 +512,10 @@
         "$TURBO_ROOT$/apps/server/test/app-routes/zip.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/runtime/clock-entry.ts",
+        "$TURBO_ROOT$/apps/server/test/runtime/prebuild.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,build-options.ts,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-providers.tsx,app-sidebar.tsx,command-palette.tsx,inbox-filter-context.tsx,keyboard-help.tsx,nav-main.tsx,theme-provider.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -252,6 +566,7 @@
         "fixtures/assembled-mcp/pair.json",
         "src/browser/service.ts",
         "goldens/assembled-mcp/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/assembled-mcp.json",
@@ -262,17 +577,24 @@
         "$TURBO_ROOT$/apps/mcp/src/config.ts",
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/_github/workflows/ci.yml"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:app-routes": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -305,6 +627,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -346,6 +669,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -354,6 +678,7 @@
         "fixtures/prototype/media/recording.mp4",
         "goldens/app-routes/**",
         "goldens/app-routes/prototype.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/app-routes.json",
@@ -367,10 +692,16 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:app-shell": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
+        "src/browser/rendered.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/components.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -401,6 +732,7 @@
         "$TURBO_ROOT$/docs/prototype/src/App.tsx",
         "$TURBO_ROOT$/docs/prototype/src/components/app-header.tsx",
         "$TURBO_ROOT$/docs/prototype/src/components/app-sidebar.tsx",
+        "$TURBO_ROOT$/docs/prototype/src/components/review/batch/batch-detail.tsx",
         "$TURBO_ROOT$/docs/prototype/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
         "$TURBO_ROOT$/docs/prototype/src/hooks/use-mobile.ts",
         "$TURBO_ROOT$/packages/contract/config.json",
@@ -414,6 +746,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -428,12 +761,21 @@
         "src/config.ts",
         "$TURBO_ROOT$/apps/web/config.json",
         "$TURBO_ROOT$/apps/web/src/config.ts",
-        "src/browser/service.ts"
+        "src/browser/service.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/responses.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts",
+        "config/prototype.json",
+        "fixtures/prototype/config.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:arrival-notification": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -464,6 +806,7 @@
         "$TURBO_ROOT$/apps/server/test/events/{http.ts,serve-arrival.ts}",
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/inbox/{inbox-badges.tsx,inbox-list.tsx,inbox-preview.tsx,inbox-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/notifications/{arrival-notifier.tsx,enable-notifications.tsx}",
@@ -485,11 +828,13 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/arrival-notification/**",
         "goldens/arrival-notification/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/arrival-notification.json",
@@ -503,8 +848,12 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:arrival-report": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -543,6 +892,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/arrival-report/**",
@@ -557,10 +907,14 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:batch-editor": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/batch/{batch-detail.tsx,batch-parts.tsx,batch-result.tsx,decided-frames.tsx,frame-comment.tsx,frame-picture.tsx,ok-question.tsx,use-batch-frames.ts}",
@@ -579,6 +933,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -586,18 +941,26 @@
         "fixtures/prototype/media/{picture-28.svg,picture-29.svg,picture-30.svg,picture-31.svg,picture-32.svg,picture-33.svg,picture-34.svg,picture-35.svg,picture-36.svg,picture-37.svg,picture-38.svg,picture-39.svg,picture-40.svg,picture-41.svg,picture-42.svg,picture-43.svg,picture-44.svg,picture-45.svg,picture-46.svg,picture-47.svg,picture-48.svg,picture-49.svg}",
         "fixtures/prototype/snapshot.json",
         "goldens/batch-editor/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/batch-editor.json",
         "src/config.ts",
         "$TURBO_ROOT$/apps/web/config.json",
         "$TURBO_ROOT$/apps/web/src/config.ts",
-        "src/browser/service.ts"
+        "src/browser/service.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:batch-marking": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
@@ -623,6 +986,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/batch/{batch-detail.tsx,batch-parts.tsx,batch-result.tsx,decided-frames.tsx,frame-comment.tsx,frame-picture.tsx,ok-question.tsx,use-batch-frames.ts}",
@@ -642,12 +1006,14 @@
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/batch-marking/**",
         "fixtures/prototype/media/{picture-24.svg,picture-25.svg,picture-26.svg}",
         "goldens/batch-marking/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/batch-marking.json",
@@ -658,12 +1024,19 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:batch-results": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
@@ -687,6 +1060,7 @@
         "$TURBO_ROOT$/apps/server/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/apps/server/test/reviews/batch/{http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/inbox/{inbox-badges.tsx,inbox-list.tsx,inbox-preview.tsx,inbox-toolbar.tsx}",
@@ -708,6 +1082,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -716,6 +1091,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/batch-results/**",
         "goldens/batch-results/prototype.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/batch-results.json",
@@ -726,12 +1102,19 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:batch-storage": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
@@ -759,6 +1142,7 @@
         "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/batch-storage/**",
@@ -766,6 +1150,7 @@
         "playwright.config.ts",
         "config/shared.json",
         "config/batch-storage.json",
+        "src/browser/rendered.ts",
         "src/config.ts",
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
@@ -774,11 +1159,14 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:chrome-driver": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
-        "$TURBO_ROOT$/docs/evidence/issue-18/driver.png",
         "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/chrome-driver/**",
@@ -787,16 +1175,20 @@
         "playwright.config.ts",
         "config/shared.json",
         "config/chrome-driver.json",
+        "$TURBO_ROOT$/docs/evidence/issue-18/driver.png",
         "src/config.ts",
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:ci-browser-smoke": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
-        "$TURBO_ROOT$/docs/evidence/issue-81/ci-browser-smoke.png",
         "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/chrome-driver/extension/{content.js,manifest.json,worker.js}",
@@ -807,15 +1199,20 @@
         "playwright.config.ts",
         "config/shared.json",
         "config/ci-browser-smoke.json",
+        "$TURBO_ROOT$/docs/evidence/issue-81/ci-browser-smoke.png",
         "src/config.ts",
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:command-palette": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -839,6 +1236,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -851,10 +1249,17 @@
         "$TURBO_ROOT$/apps/web/config.json",
         "$TURBO_ROOT$/apps/web/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
-        "src/browser/service.ts"
+        "src/browser/service.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:decision-history": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -893,6 +1298,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/marks/samples.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -916,6 +1322,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -925,6 +1332,7 @@
         "fixtures/decision-accent-search.ts",
         "fixtures/prototype/media/{picture-2.svg,picture-7.svg}",
         "goldens/decision-history/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/decision-history.json",
@@ -939,8 +1347,13 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:decision-panel": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -963,6 +1376,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets.ts,http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
@@ -981,6 +1395,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -998,18 +1413,26 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
+        "src/browser/rendered.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:extension-capture": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
+        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
@@ -1020,29 +1443,48 @@
         "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
         "$TURBO_ROOT$/packages/contract/src/extension/{decode.ts,envelope.ts,mark-limits.ts,reply.ts,request.ts}",
         "$TURBO_ROOT$/packages/contract/src/frame/messages.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/events/events.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/submissions/{requests.ts,responses.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/events/{arrival.ts,events.ts,group.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/reviews/responses.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/extension-capture/**",
         "goldens/extension-capture/**",
+        "browser/extension-install/{origin-server.ts,probe.html,probe.js,report.ts,serve.ts}",
+        "src/browser/service.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/extension-capture.json",
         "src/config.ts",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "src/browser/{extension-loader.ts,static-server.ts}"
+        "src/browser/{extension-loader.ts,static-server.ts}",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx",
+        "browser/frame-messages/config.ts",
+        "config/frame-messages.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:frame-messages": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "src/browser/rendered.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
         "$TURBO_ROOT$/apps/server/src/http/html/routes.ts",
@@ -1066,6 +1508,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets.ts,http.ts,requests.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures.ts,zip-writer.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts}",
@@ -1091,6 +1534,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1107,10 +1551,19 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/apps/web/src/lib/mark-view-drag.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/responses.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:html-anchor": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -1123,10 +1576,12 @@
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/packages/mark-engine/test/html-anchor/{page.html,serve.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/html-anchor/**",
         "goldens/html-anchor/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/html-anchor.json",
@@ -1135,11 +1590,17 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:html-capture-errors": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1171,6 +1632,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures.ts,zip-writer.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts,variant-html.tsx}",
@@ -1188,10 +1650,9 @@
         "$TURBO_ROOT$/apps/web/src/index.css",
         "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-jeloles-kep.png",
         "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
+        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
@@ -1214,6 +1675,7 @@
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/packages/mark-engine/test/html-anchor/{page.html,serve.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1224,6 +1686,7 @@
         "browser/html-variants/samples.ts",
         "browser/html-viewer/{assets.ts,project.ts,samples.ts}",
         "goldens/html-capture-errors/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/html-capture-errors.json",
@@ -1236,15 +1699,29 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts}",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx",
+        "browser/frame-messages/config.ts",
+        "browser/html-mark-capture/config.ts",
+        "config/frame-messages.json",
+        "config/html-mark-capture.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:html-mark-capture": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1276,6 +1753,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures.ts,zip-writer.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts,variant-html.tsx}",
@@ -1293,10 +1771,9 @@
         "$TURBO_ROOT$/apps/web/src/index.css",
         "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-jeloles-kep.png",
         "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
+        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
@@ -1319,6 +1796,7 @@
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/packages/mark-engine/test/html-anchor/{page.html,serve.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1329,6 +1807,7 @@
         "browser/html-viewer/{assets.ts,project.ts,samples.ts}",
         "goldens/html-mark-capture/**",
         "goldens/html-mark-capture/row-twenty.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/html-mark-capture.json",
@@ -1341,14 +1820,25 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts}",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:html-serving": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
         "$TURBO_ROOT$/apps/server/src/http/html/routes.ts",
@@ -1380,6 +1870,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/html-serving/**",
@@ -1395,11 +1886,18 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:html-variants": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1433,6 +1931,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets.ts,http.ts,requests.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures.ts,zip-writer.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts,variant-html.tsx}",
@@ -1464,6 +1963,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1473,6 +1973,7 @@
         "browser/html-viewer/{assets.ts,fixture-source.ts,project.ts,samples.ts,serve.ts}",
         "fixtures/prototype/snapshot.json",
         "goldens/html-variants/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/html-variants.json",
@@ -1487,10 +1988,17 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:html-viewer": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
         "$TURBO_ROOT$/apps/server/src/http/html/routes.ts",
@@ -1514,6 +2022,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets.ts,http.ts,requests.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures.ts,zip-writer.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts}",
@@ -1539,12 +2048,14 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/html-viewer/**",
         "fixtures/prototype/snapshot.json",
         "goldens/html-viewer/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/html-viewer.json",
@@ -1555,10 +2066,19 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/apps/web/src/lib/mark-view-drag.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/responses.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:image-crops": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -1566,6 +2086,7 @@
         "$TURBO_ROOT$/apps/server/src/media/images/{area.ts,service.ts}",
         "$TURBO_ROOT$/apps/server/src/storage/{media.ts,store.ts}",
         "$TURBO_ROOT$/apps/server/test/media/images/{grid.ts,interior-crop.json,serve.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/image-crops/**",
@@ -1580,8 +2101,12 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:image-marks": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1602,6 +2127,7 @@
         "$TURBO_ROOT$/apps/server/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/apps/server/test/reviews/marks/{http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/leave-guard.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/marks/{mark-actions.tsx,mark-color-picker.tsx,mark-editor.tsx,mark-shape-picker.tsx,note-escape.ts,picture-mark-form.tsx,picture-mark-list.tsx,picture-mark-overlay.tsx}",
@@ -1618,6 +2144,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1632,12 +2159,19 @@
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:image-pair": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1658,6 +2192,7 @@
         "$TURBO_ROOT$/apps/server/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/apps/server/test/reviews/marks/{http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/image/{image-mark-request.ts,image-toolbar.tsx,image-views.tsx,image-warnings.tsx,review-mark-api.ts,use-image-marks.ts,use-refreshed-markers.ts}",
         "$TURBO_ROOT$/apps/web/src/components/review/marks/{mark-actions.tsx,mark-color-picker.tsx,mark-editor.tsx,mark-shape-picker.tsx,note-escape.ts,picture-mark-form.tsx,picture-mark-list.tsx,picture-mark-overlay.tsx}",
@@ -1676,6 +2211,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1684,6 +2220,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/image-pair/**",
         "goldens/image-pair/prototype.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/image-pair.json",
@@ -1693,12 +2230,19 @@
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:image-variants": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1719,6 +2263,7 @@
         "$TURBO_ROOT$/apps/server/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/apps/server/test/reviews/marks/{http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts,variant-html.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/image/{review-mark-api.ts,use-refreshed-markers.ts}",
@@ -1743,6 +2288,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1751,6 +2297,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/image-variants/**",
         "goldens/image-variants/prototype.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/image-variants.json",
@@ -1760,13 +2307,21 @@
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:inbox": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -1804,6 +2359,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -1811,18 +2367,27 @@
         "fixtures/prototype/instant.txt",
         "fixtures/prototype/media/{picture-2.svg,picture-5.svg,picture-7.svg,picture-9.svg,picture-10.svg,picture-12.svg,picture-13.svg,picture-14.svg,picture-50.svg,picture-52.svg,picture-53.svg,picture-54.svg}",
         "goldens/inbox/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/inbox.json",
         "src/config.ts",
         "$TURBO_ROOT$/apps/web/config.json",
         "$TURBO_ROOT$/apps/web/src/config.ts",
-        "src/browser/service.ts"
+        "src/browser/service.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/media/responses.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:intake-observation": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1846,6 +2411,7 @@
         "$TURBO_ROOT$/packages/contract/src/config.ts",
         "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/intake-observation/**",
@@ -1853,6 +2419,7 @@
         "playwright.config.ts",
         "config/shared.json",
         "config/intake-observation.json",
+        "src/browser/rendered.ts",
         "src/config.ts",
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
@@ -1861,8 +2428,12 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:lifecycle-observation": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1876,6 +2447,7 @@
         "$TURBO_ROOT$/packages/contract/src/config.ts",
         "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/lifecycle-observation/**",
@@ -1883,6 +2455,7 @@
         "playwright.config.ts",
         "config/shared.json",
         "config/lifecycle-observation.json",
+        "src/browser/rendered.ts",
         "src/config.ts",
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
@@ -1891,6 +2464,10 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:live-page-marks": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -1898,10 +2475,9 @@
         "$TURBO_ROOT$/apps/web/src/components/ui/{button.tsx,field.tsx,label.tsx,scroll-area.tsx,separator.tsx,textarea.tsx,toggle.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
         "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
+        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
@@ -1912,33 +2488,47 @@
         "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
         "$TURBO_ROOT$/packages/contract/src/extension/{decode.ts,envelope.ts,mark-limits.ts,reply.ts,request.ts}",
         "$TURBO_ROOT$/packages/contract/src/frame/messages.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/events/events.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/submissions/{requests.ts,responses.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/events/{arrival.ts,events.ts,group.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/reviews/responses.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/live-page-marks/**",
         "goldens/live-page-marks/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/live-page-marks.json",
         "src/config.ts",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "src/browser/{extension-loader.ts,static-server.ts}"
+        "src/browser/{extension-loader.ts,static-server.ts}",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:live-page-submit": {
-      "cache": false,
       "dependsOn": [
+        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
         "@easter-review-desk-mcp/web#build"
       ],
+      "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -1977,6 +2567,7 @@
         "$TURBO_ROOT$/apps/server/test/runtime/live-submit.ts",
         "$TURBO_ROOT$/apps/server/test/submissions/{cart.ts,http.ts,serve.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -2012,10 +2603,9 @@
         "$TURBO_ROOT$/apps/web/src/{App.tsx,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,tsconfig.json,vite.config.ts}",
         "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
+        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
@@ -2043,6 +2633,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2052,6 +2643,7 @@
         "fixtures/prototype/media/picture-55.png",
         "goldens/live-page-submit/**",
         "goldens/live-page-submit/prototype.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/live-page-submit.json",
@@ -2064,12 +2656,25 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/{extension-loader.ts,service.ts,static-server.ts}",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx",
+        "browser/live-page-marks/config.ts",
+        "browser/submissions/assignment.ts",
+        "browser/submissions/config.ts",
+        "config/live-page-marks.json",
+        "config/submissions.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:live-state": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -2101,6 +2706,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{http.ts,requests.ts,state.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/ui/{button.tsx,field.tsx,label.tsx,separator.tsx,textarea.tsx,toast.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
@@ -2115,6 +2721,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2129,12 +2736,18 @@
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "browser/arrival-notification/config.ts",
+        "config/arrival-notification.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:mark-storage": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -2159,6 +2772,7 @@
         "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/mark-storage/**",
@@ -2166,6 +2780,7 @@
         "playwright.config.ts",
         "config/shared.json",
         "config/mark-storage.json",
+        "src/browser/rendered.ts",
         "src/config.ts",
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
@@ -2174,8 +2789,12 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:media-http": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/media/{handler.ts,range.ts}",
@@ -2186,10 +2805,12 @@
         "$TURBO_ROOT$/apps/server/test/storage/fixtures.ts",
         "$TURBO_ROOT$/docs/prototype/src/assets/samples/skeleton-load.mp4",
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/media-http/**",
         "goldens/media-http/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/media-http.json",
@@ -2201,11 +2822,18 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:prototype-parity": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -2261,15 +2889,15 @@
         "$TURBO_ROOT$/apps/web/src/lib/search/search-all.ts",
         "$TURBO_ROOT$/apps/web/src/lib/{batch-view.ts,capture-bridge.ts,capture-requests.ts,desk-context.tsx,desk-reducer.ts,desk-snapshot.ts,html-marks-messages.ts,html-marks.ts,image-view.ts,leave-guard.ts,mark-capture.ts,mark-colors.ts,mark-view-drag.ts,mark-view.ts,review-logic.ts,review-view.ts,screen-keys.ts,snapshot-stream.ts,submission-view.ts,text-view-passage.ts,text-view.ts,types.ts,video-view.ts}",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,build-options.ts,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
         "$TURBO_ROOT$/docs/artifact/site/img/{bovitmeny-elo-oldal.png,bovitmeny-jeloles-kep.png}",
         "$TURBO_ROOT$/docs/artifact/site/proto/index.html",
         "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
+        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
         "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
@@ -2292,6 +2920,7 @@
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
         "$TURBO_ROOT$/packages/mark-engine/test/html-anchor/{page.html,serve.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2316,6 +2945,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/html-mark-capture/row-twenty.json",
         "goldens/prototype-parity/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/prototype-parity.json",
@@ -2327,12 +2957,30 @@
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/{compiler-runtime-alias.ts,extension-loader.ts,service.ts,static-server.ts}",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
+        "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx",
+        "browser/html-mark-capture/config.ts",
+        "browser/live-page-marks/config.ts",
+        "browser/live-page-submit/config.ts",
+        "browser/server-restart/config.ts",
+        "browser/submissions/config.ts",
+        "config/html-mark-capture.json",
+        "config/live-page-marks.json",
+        "config/live-page-submit.json",
+        "config/server-restart.json",
+        "config/submissions.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:query-observation": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -2374,6 +3022,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/requests.ts",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/query-observation/**",
@@ -2389,6 +3038,9 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:review-changes": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -2430,6 +3082,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets.ts,http.ts,requests.ts,state.ts}",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -2455,11 +3108,13 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/{results.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,errors.ts,markers.ts,review-annotate.ts,review-follow.ts,review-get.ts,review-send.ts,review-withdraw.ts,send-media.ts,submission-assign.ts,submissions-list.ts,tasks.ts,tool-result.ts,tools.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/review-changes/**",
         "goldens/review-changes/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/review-changes.json",
@@ -2477,10 +3132,14 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:review-frame": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-draft.tsx,review-frame.tsx,review-lower-panel.ts,review-maximized.ts}",
@@ -2496,6 +3155,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2510,10 +3170,18 @@
         "src/config.ts",
         "$TURBO_ROOT$/apps/web/config.json",
         "$TURBO_ROOT$/apps/web/src/config.ts",
-        "src/browser/service.ts"
+        "src/browser/service.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:review-send": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -2526,6 +3194,7 @@
         "$TURBO_ROOT$/apps/mcp/test/tools/review-send/{feature.ts,samples.ts}",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -2558,6 +3227,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -2600,6 +3270,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2608,6 +3279,8 @@
         "browser/inbox/bundle.ts",
         "browser/review-send/**",
         "goldens/review-send/**",
+        "src/browser/rendered.ts",
+        "browser/live-page-submit/event-log.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/review-send.json",
@@ -2624,11 +3297,17 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:server-mark-reload": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -2661,6 +3340,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -2702,6 +3382,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2711,6 +3392,7 @@
         "browser/server-mark-reload/**",
         "fixtures/prototype/media/recording.mp4",
         "goldens/server-mark-reload/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "src/config.ts",
@@ -2723,11 +3405,14 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:server-restart": {
-      "cache": false,
       "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
         "@easter-review-desk-mcp/web#build"
       ],
+      "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/mcp/package.json",
         "$TURBO_ROOT$/apps/mcp/src/config/server.ts",
@@ -2740,6 +3425,7 @@
         "$TURBO_ROOT$/apps/mcp/test/tools/review-send/{feature.ts,samples.ts}",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -2800,6 +3486,7 @@
         "$TURBO_ROOT$/apps/web/src/lib/search/search-all.ts",
         "$TURBO_ROOT$/apps/web/src/lib/{batch-view.ts,capture-bridge.ts,capture-requests.ts,desk-context.tsx,desk-reducer.ts,desk-snapshot.ts,html-marks-messages.ts,html-marks.ts,image-view.ts,leave-guard.ts,mark-capture.ts,mark-colors.ts,mark-view-drag.ts,mark-view.ts,review-logic.ts,review-view.ts,screen-keys.ts,snapshot-stream.ts,submission-view.ts,text-view-passage.ts,text-view.ts,types.ts,video-view.ts}",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,build-options.ts,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
         "$TURBO_ROOT$/packages/contract/config.json",
@@ -2822,16 +3509,21 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
         "browser/app-routes/{api.ts,reads.ts,zip.ts}",
         "browser/inbox/read.ts",
+        "browser/review-send/config.ts",
+        "config/review-send.json",
         "browser/review-send/desk.ts",
+        "$TURBO_ROOT$/apps/server/test/runtime/prebuild.ts",
         "browser/server-restart/**",
         "fixtures/prototype/media/{picture-1.svg,picture-10.svg,picture-11.svg,picture-12.svg,picture-13.svg,picture-14.svg,picture-15.svg,picture-16.svg,picture-17.svg,picture-18.svg,picture-19.svg,picture-2.svg,picture-20.svg,picture-24.svg,picture-25.svg,picture-26.svg,picture-27.svg,picture-28.svg,picture-29.svg,picture-3.svg,picture-30.svg,picture-31.svg,picture-32.svg,picture-33.svg,picture-34.svg,picture-35.svg,picture-36.svg,picture-37.svg,picture-38.svg,picture-39.svg,picture-4.svg,picture-40.svg,picture-41.svg,picture-42.svg,picture-43.svg,picture-44.svg,picture-45.svg,picture-46.svg,picture-47.svg,picture-48.svg,picture-49.svg,picture-5.svg,picture-50.svg,picture-6.svg,picture-7.svg,picture-8.svg,picture-9.svg,recording.mp4}",
         "fixtures/prototype/snapshot.json",
         "goldens/server-restart/**",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/server-restart.json",
@@ -2847,8 +3539,16 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:session-announcement": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
+        "@easter-review-desk-mcp/web#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/test/runtime/prebuild.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/mcp/package.json",
         "$TURBO_ROOT$/apps/mcp/src/config/server.ts",
@@ -2888,6 +3588,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{http.ts,requests.ts,state.ts}",
         "$TURBO_ROOT$/apps/server/test/sessions/{http.ts,reviews.ts,serve.ts,workers.ts}",
         "$TURBO_ROOT$/apps/server/test/submissions/{cart.ts,http.ts,store.ts}",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -2927,6 +3628,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,errors.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2948,12 +3650,17 @@
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
-        "src/stdio/{bundle-feature.ts,feature-entry.ts,wire-process.ts}"
+        "src/stdio/{bundle-feature.ts,feature-entry.ts,wire-process.ts}",
+        "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:sse-reconnect": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -2993,6 +3700,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/sse-reconnect/**",
@@ -3008,8 +3716,13 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:submission-storage": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -3042,6 +3755,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{http.ts,requests.ts,state.ts}",
         "$TURBO_ROOT$/apps/server/test/submissions/{cart.ts,http.ts,serve.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/ui/{badge.tsx,card.tsx,empty.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
@@ -3056,6 +3770,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -3074,8 +3789,14 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:submission-tools": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/mcp#build",
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/mcp/package.json",
         "$TURBO_ROOT$/apps/mcp/src/config/server.ts",
@@ -3118,6 +3839,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{http.ts,requests.ts,state.ts}",
         "$TURBO_ROOT$/apps/server/test/submissions/{cart.ts,http.ts,serve.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
@@ -3140,6 +3862,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/{results.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,errors.ts,markers.ts,review-annotate.ts,review-follow.ts,review-get.ts,review-send.ts,review-withdraw.ts,send-media.ts,submission-assign.ts,submissions-list.ts,tasks.ts,tool-result.ts,tools.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -3160,12 +3883,19 @@
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
-        "src/stdio/{feature-entry.ts,wire-process.ts}"
+        "src/stdio/{feature-entry.ts,wire-process.ts}",
+        "browser/submissions/config.ts",
+        "config/submissions.json"
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:submissions": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
@@ -3198,6 +3928,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/{http.ts,requests.ts,state.ts}",
         "$TURBO_ROOT$/apps/server/test/submissions/{cart.ts,http.ts,serve.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/notifications/enable-notifications.tsx",
@@ -3220,6 +3951,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts",
         "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,markers.ts,review-get.ts,tool-result.ts,wire-values.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -3239,154 +3971,19 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:tailnet-access": {
-      "cache": false,
+    "@easter-review-desk-mcp/test-kit#browser:text-diff": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
+        "@easter-review-desk-mcp/server#build",
+        "@easter-review-desk-mcp/test-kit#build",
         "@easter-review-desk-mcp/web#build"
       ],
-      "inputs": [
-        "browser/tailnet-access/**",
-        "$TURBO_ROOT$/apps/mcp/package.json",
-        "$TURBO_ROOT$/apps/mcp/src/config/server.ts",
-        "$TURBO_ROOT$/apps/mcp/src/main.ts",
-        "$TURBO_ROOT$/apps/mcp/src/media/download/mark-pictures.ts",
-        "$TURBO_ROOT$/apps/mcp/src/media/upload/{file.ts,send.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/registration/register.ts",
-        "$TURBO_ROOT$/apps/mcp/src/session/{client.ts,register.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/skill/{SKILL.md,register.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/stdio/entry.ts",
-        "$TURBO_ROOT$/apps/mcp/src/tasks/{answer.ts,capability.ts,decision.ts,http.ts,metadata.ts,receiver.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/tools/decisions-search/{query.ts,register.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/tools/input-errors.ts",
-        "$TURBO_ROOT$/apps/mcp/src/tools/review-annotate/{annotate.ts,mark-request.ts,register.ts,server.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/tools/review-follow/register.ts",
-        "$TURBO_ROOT$/apps/mcp/src/tools/review-get/{markers.ts,read.ts,register.ts,server.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/tools/review-send/{delivery.ts,markers.ts,metadata.ts,register.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/tools/review-withdraw/{register.ts,withdraw.ts}",
-        "$TURBO_ROOT$/apps/mcp/src/tools/submission-assign/register.ts",
-        "$TURBO_ROOT$/apps/mcp/src/tools/submissions-list/{register.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/server/package.json",
-        "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
-        "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
-        "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
-        "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
-        "$TURBO_ROOT$/apps/server/src/http/events/{outcome.ts,post-commit.ts,report.ts,stream.ts}",
-        "$TURBO_ROOT$/apps/server/src/http/html/routes.ts",
-        "$TURBO_ROOT$/apps/server/src/http/intake/upload.ts",
-        "$TURBO_ROOT$/apps/server/src/http/lifecycle/{api.ts,comment.ts,decide.ts,withdraw.ts}",
-        "$TURBO_ROOT$/apps/server/src/http/marks/{annotation.ts,api.ts,delete.ts,edit.ts,errors.ts,save.ts}",
-        "$TURBO_ROOT$/apps/server/src/http/media/{handler.ts,range.ts}",
-        "$TURBO_ROOT$/apps/server/src/http/queries/{review.ts,search-and-list.ts}",
-        "$TURBO_ROOT$/apps/server/src/http/sessions/handlers.ts",
-        "$TURBO_ROOT$/apps/server/src/http/submissions/handlers.ts",
-        "$TURBO_ROOT$/apps/server/src/http/tasks/handlers.ts",
-        "$TURBO_ROOT$/apps/server/src/main.ts",
-        "$TURBO_ROOT$/apps/server/src/media/files/read.ts",
-        "$TURBO_ROOT$/apps/server/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/apps/server/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
-        "$TURBO_ROOT$/apps/server/src/reviews/batch/{errors.ts,finish.ts,read.ts,results.ts,set-result.ts}",
-        "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/{batch.ts,owner-marks.ts}",
-        "$TURBO_ROOT$/apps/server/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
-        "$TURBO_ROOT$/apps/server/src/reviews/intake/migrations/intake.ts",
-        "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
-        "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/migrations/lifecycle.ts",
-        "$TURBO_ROOT$/apps/server/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/apps/server/src/reviews/marks/migrations/marks.ts",
-        "$TURBO_ROOT$/apps/server/src/runtime/{config.ts,migrations.ts,request-trust.ts,routes.ts,serve.ts,services.ts,static.ts}",
-        "$TURBO_ROOT$/apps/server/src/sessions/migrations/sessions.ts",
-        "$TURBO_ROOT$/apps/server/src/sessions/store.ts",
-        "$TURBO_ROOT$/apps/server/src/storage/{media.ts,migrator.ts,store.ts}",
-        "$TURBO_ROOT$/apps/server/src/storage/migrations/review.ts",
-        "$TURBO_ROOT$/apps/server/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
-        "$TURBO_ROOT$/apps/server/src/submissions/migrations/submissions.ts",
-        "$TURBO_ROOT$/apps/server/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
-        "$TURBO_ROOT$/apps/server/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
-        "$TURBO_ROOT$/apps/server/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
-        "$TURBO_ROOT$/apps/server/test/app-routes/zip.ts",
-        "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
-        "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
-        "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
-        "$TURBO_ROOT$/apps/web/src/{App.tsx,build-options.ts,index.css,main.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-providers.tsx,app-sidebar.tsx,command-palette.tsx,inbox-filter-context.tsx,keyboard-help.tsx,nav-main.tsx,theme-provider.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/inbox/{inbox-badges.tsx,inbox-list.tsx,inbox-preview.tsx,inbox-toolbar.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/notifications/{arrival-notifier.tsx,enable-notifications.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/review/batch/{batch-detail.tsx,batch-parts.tsx,batch-result.tsx,decided-frames.tsx,frame-comment.tsx,frame-picture.tsx,ok-question.tsx,use-batch-frames.ts}",
-        "$TURBO_ROOT$/apps/web/src/components/review/html/{cancel-html-drawing.ts,html-badge.tsx,html-frame.tsx,html-mark-form.tsx,html-mark-list.tsx,html-mark-picture.tsx,html-mark-toolbar.tsx,html-width-toggle.tsx,open-in-tab.tsx,use-html-frame.ts,use-html-mark-draft.ts,use-html-marks.ts,variant-html.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/review/image/{image-mark-request.ts,image-toolbar.tsx,image-views.tsx,image-warnings.tsx,review-mark-api.ts,use-image-marks.ts,use-refreshed-markers.ts}",
-        "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,refusal-error.ts,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-lower-panel.ts,review-maximized.ts,review-side-panel.tsx,use-record-decision.ts}",
-        "$TURBO_ROOT$/apps/web/src/components/review/marks/{mark-actions.tsx,mark-color-picker.tsx,mark-editor.tsx,mark-shape-picker.tsx,note-escape.ts,picture-mark-form.tsx,picture-mark-list.tsx,picture-mark-overlay.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/review/text/{text-card.tsx,text-controls.tsx,text-mark-area.tsx,text-mark-form.tsx,text-mark-list.tsx,text-panels.tsx,text-review.ts,text-viewer.tsx,text-workspace.tsx,use-passage-selection.ts}",
-        "$TURBO_ROOT$/apps/web/src/components/review/variants/{use-variant-mark-store.ts,variant-dialog.tsx,variant-marks.ts,variant-picture.tsx,variants-review.ts,variants-viewer.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
-        "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/hooks/{use-min-width.ts,use-mobile.ts,use-screen-keys.ts}",
-        "$TURBO_ROOT$/apps/web/src/lib/{batch-view.ts,capture-bridge.ts,capture-requests.ts,desk-context.tsx,desk-reducer.ts,desk-snapshot.ts,html-marks-messages.ts,html-marks.ts,image-view.ts,leave-guard.ts,mark-capture.ts,mark-colors.ts,mark-view-drag.ts,mark-view.ts,review-logic.ts,review-view.ts,screen-keys.ts,snapshot-stream.ts,submission-view.ts,text-view-passage.ts,text-view.ts,types.ts,video-view.ts}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/navigation/{archived-review.ts,html-entries.ts,use-archived-review.ts}",
-        "$TURBO_ROOT$/apps/web/src/lib/notifications/{new-arrivals.ts,report-arrival.ts,system-notification.ts}",
-        "$TURBO_ROOT$/apps/web/src/lib/remote/{desk-events.ts,desk-writes.ts}",
-        "$TURBO_ROOT$/apps/web/src/lib/search/search-all.ts",
-        "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
-        "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
-        "$TURBO_ROOT$/apps/extension/src/components/ui/{alert.tsx,button.tsx,field.tsx,icons.tsx,input.tsx,label.tsx,scroll-area.tsx,select.tsx,separator.tsx,textarea.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{options,sidepanel}/{index.html,main.tsx}",
-        "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,request.ts,send.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
-        "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
-        "$TURBO_ROOT$/packages/contract/config.json",
-        "$TURBO_ROOT$/packages/contract/src/config.ts",
-        "$TURBO_ROOT$/packages/contract/openapi.json",
-        "$TURBO_ROOT$/packages/contract/src/domain/{decision.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
-        "$TURBO_ROOT$/packages/contract/src/extension/{decode.ts,envelope.ts,mark-limits.ts,reply.ts,request.ts}",
-        "$TURBO_ROOT$/packages/contract/src/frame/messages.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/api.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/events/{arrival.ts,events.ts,group.ts}",
-        "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
-        "$TURBO_ROOT$/packages/contract/src/http/queries/{group.ts,shapes.ts}",
-        "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
-        "$TURBO_ROOT$/packages/contract/src/http/sessions/group.ts",
-        "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
-        "$TURBO_ROOT$/packages/contract/src/http/tasks/{group.ts,results.ts,tasks.ts}",
-        "$TURBO_ROOT$/packages/contract/src/mcp/{decision-row.ts,decisions-search.ts,errors.ts,markers.ts,review-annotate.ts,review-follow.ts,review-get.ts,review-send.ts,review-withdraw.ts,send-media.ts,submission-assign.ts,submissions-list.ts,tasks.ts,tool-result.ts,tools.ts,wire-values.ts}",
-        "$TURBO_ROOT$/packages/contract/src/openapi/session-body.ts",
-        "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
-        "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
-        "$TURBO_ROOT$/scripts/warnings/vite.mts",
-        "browser/app-routes/{api.ts,reads.ts,zip.ts}",
-        "browser/inbox/read.ts",
-        "src/browser/service.ts",
-        "test/docs/examples.ts",
-        "goldens/tailnet-access/**",
-        "playwright.config.ts",
-        "config/shared.json",
-        "src/config.ts",
-        "$TURBO_ROOT$/apps/extension/config.json",
-        "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "$TURBO_ROOT$/apps/web/config.json",
-        "$TURBO_ROOT$/apps/web/src/config.ts",
-        "$TURBO_ROOT$/apps/mcp/config.json",
-        "$TURBO_ROOT$/apps/mcp/src/config.ts",
-        "$TURBO_ROOT$/apps/server/config.json",
-        "$TURBO_ROOT$/apps/server/src/config.ts",
-        "$TURBO_ROOT$/scripts/browser/**",
-        "$TURBO_ROOT$/_github/workflows/ci.yml"
-      ]
-    },
-    "@easter-review-desk-mcp/test-kit#browser:text-diff": {
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
+        "$TURBO_ROOT$/apps/server/build-frame.ts",
         "$TURBO_ROOT$/apps/server/src/html/{bundle-file.ts,frame-bootstrap.ts,frame-document.ts}",
         "$TURBO_ROOT$/apps/server/src/http/batch/handlers.ts",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -3420,6 +4017,7 @@
         "$TURBO_ROOT$/apps/server/test/reviews/intake/assets.ts",
         "$TURBO_ROOT$/apps/server/test/reviews/marks/{http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/server/test/uploads/archive/zip-writer.ts",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/app-providers.tsx",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-reads.ts,decision-sheet.tsx,decision-thumbnail.ts,decisions-table.tsx,decisions-toolbar.tsx}",
@@ -3461,6 +4059,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/src/config.ts",
         "$TURBO_ROOT$/packages/mark-engine/src/{anchor.ts,frame-marks.ts,page-marks.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -3470,6 +4069,7 @@
         "fixtures/prototype/snapshot.json",
         "goldens/text-diff/**",
         "goldens/text-diff/prototype.json",
+        "src/browser/rendered.ts",
         "playwright.config.ts",
         "config/shared.json",
         "config/text-diff.json",
@@ -3483,8 +4083,13 @@
       ]
     },
     "@easter-review-desk-mcp/test-kit#browser:video-marks": {
+      "dependsOn": [
+        "@easter-review-desk-mcp/test-kit#build"
+      ],
       "cache": false,
       "inputs": [
+        "src/browser/rendered.ts",
+        "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/http/desk-routes.ts",
@@ -3505,6 +4110,7 @@
         "$TURBO_ROOT$/apps/server/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/apps/server/test/reviews/marks/{http.ts,serve.ts,state.ts,store.ts}",
         "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/image/{review-mark-api.ts,use-refreshed-markers.ts}",
         "$TURBO_ROOT$/apps/web/src/components/review/marks/{mark-actions.tsx,mark-color-picker.tsx,mark-editor.tsx,mark-shape-picker.tsx,note-escape.ts,picture-mark-form.tsx,picture-mark-overlay.tsx}",
@@ -3524,6 +4130,7 @@
         "$TURBO_ROOT$/packages/contract/src/http/media/{group.ts,responses.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/reviews/{group.ts,requests.ts,responses.ts,upload-limit.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/submissions/{group.ts,requests.ts,responses.ts}",
+        "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -3542,7 +4149,10 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
-        "src/effect/temp-folder.ts"
+        "src/effect/temp-folder.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/arrival.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/events/group.ts",
+        "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     }
   }

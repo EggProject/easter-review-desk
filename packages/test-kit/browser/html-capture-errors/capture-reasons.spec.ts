@@ -1,3 +1,6 @@
+import { rendered } from "../../src/browser/rendered.ts"
+import { config as defaults } from "../../src/config.ts"
+import { config } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type ElementHandle, type Locator, type Page } from "@playwright/test"
@@ -8,16 +11,15 @@ import { beginReview } from "./failure-fixture.ts"
 import { savedMarkers, test, viewport } from "./fixture.ts"
 import { holdCaptureReply, releaseCaptureReply, waitForHeldCapture } from "./held-capture.ts"
 
-test.setTimeout(90000)
 
 const browserFailure = "A böngésző nem adott képet."
 const unusableImage = "A képet nem sikerült feldolgozni."
-const evidence = new URL("../../../../docs/evidence/issue-287/", import.meta.url)
+const evidence = new URL(config.reasonsDirectory, import.meta.url)
 
 async function screenshot(page: Page, name: string) {
   expect(await page.evaluate(() => innerWidth)).toBe(viewport.width)
   await mkdir(evidence, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: "css", animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL(name, evidence)), scale: defaults.rendering.cssScale, animations: defaults.rendering.animations })
 }
 
 async function clickFrameButton(
@@ -27,29 +29,21 @@ async function clickFrameButton(
   captureFields: Locator,
   target: { x: number; y: number; previousCapture?: number },
 ) {
-  const point = await captureFields.evaluateAll(async (fields, { iframe: element, target }) => {
-    // Sample the original role locators before scrolling and replacing the draft.
-    if (target.previousCapture !== undefined) window.sampleCaptureFields(fields, target.previousCapture)
-    const before = element.getBoundingClientRect()
-    element.scrollIntoView({ block: "center", behavior: "instant" })
-    const after = element.getBoundingClientRect()
-    // Chrome can still use the old iframe offset until the scroll has been painted.
-    if (before.left !== after.left || before.top !== after.top) {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
-      })
-    }
-    return { x: after.left + element.clientLeft + target.x, y: after.top + element.clientTop + target.y }
-  }, { iframe, target })
-  // CSS can still report the last hover while Chrome starts hit-testing the scrolled frame.
-  await expect.poll(async () => {
-    await page.mouse.move(point.x, point.y)
-    return button.evaluate((element, { x, y }) => {
-      const move = window.captureHover
-      return element.matches(":hover") && move !== undefined && element.contains(move.target) &&
-        move.at > (window.captureClickTimes.at(-1) ?? 0) && Math.abs(move.x - x) < 1 && Math.abs(move.y - y) < 1
-    }, target)
-  }, { intervals: [16] }).toBe(true)
+  await captureFields.evaluateAll((fields, { previousCapture: previous }) => {
+    if (previous !== undefined) window.sampleCaptureFields(fields, previous)
+  }, target)
+  await iframe.scrollIntoViewIfNeeded()
+  const position = await button.evaluate((element, { x, y }) => {
+    const bounds = element.getBoundingClientRect()
+    return { x: x - bounds.left - element.clientLeft, y: y - bounds.top - element.clientTop }
+  }, target)
+  await button.hover({ position })
+  const hovered = await button.evaluate((element, { x, y, tolerance }) => {
+    const move = window.captureHover
+    return element.matches(":hover") && move !== undefined && element.contains(move.target) &&
+      move.at > (window.captureClickTimes.at(-1) ?? 0) && Math.abs(move.x - x) < tolerance && Math.abs(move.y - y) < tolerance
+  }, { ...target, tolerance: config.pointerTolerancePx })
+  expect(hovered).toBe(true)
   await page.mouse.down()
   await page.mouse.up()
 }
@@ -63,7 +57,8 @@ test("times out after 3000 ms, drops the late picture, and crops a new picture w
   await review.row.click()
   // The mark engine posts the draft on the second animation frame.
   await page.clock.runFor(32)
-  await expect.poll(() => page.evaluate(() => window.releaseHeldCapture !== undefined)).toBe(true)
+  await waitForHeldCapture(page)
+  expect(await page.evaluate(() => window.releaseHeldCapture !== undefined)).toBe(true)
   await page.clock.runFor(2999)
   expect(await page.evaluate(() => window.captureFailureTime)).toBeUndefined()
   await expect(page.locator('[data-slot="toast-description"]')).toHaveCount(0)
@@ -79,7 +74,8 @@ test("times out after 3000 ms, drops the late picture, and crops a new picture w
   await review.expectUnchanged()
   await review.row.click()
   await expect(review.picture).toBeVisible()
-  await expect.poll(() => review.picture.evaluate((element) =>
+  await review.picture.evaluate((element: HTMLImageElement) => element.decode())
+  expect(await review.picture.evaluate((element) =>
     element instanceof HTMLImageElement && element.naturalWidth > 0)).toBe(true)
   await expect(review.note).toHaveValue("")
   await review.expectOverlays()
@@ -176,7 +172,15 @@ test("reports a real inactive tab during capture", async ({ chromePage: page, de
     await page.bringToFront()
     await activateOtherTabDuringCapture(page, other.url())
     await review.row.click()
-    await page.waitForFunction(() => window.captureReplies.some(({ error }) => error === "inactive"), undefined, { polling: 50 })
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      function check() {
+        if (!window.captureReplies.some(({ error }) => error === "inactive")) return
+        window.removeEventListener("message", check)
+        resolve()
+      }
+      window.addEventListener("message", check)
+      check()
+    }))
     await page.bringToFront()
     await review.expectFailure("A kép csak akkor készül el, ha ez a fül van elöl.")
   } finally {
@@ -228,8 +232,8 @@ test("takes two pictures in three clicks, reports Chrome quota, and accepts the 
   await click(1)
 
   await review.expectFailure(browserFailure)
-  await page.waitForFunction(() =>
-    window.capturePreviews[0]?.frameAt !== undefined && window.capturePreviews[1]?.frameAt !== undefined)
+  await rendered(page, () => page.evaluate(() =>
+    window.capturePreviews[0]?.frameAt !== undefined && window.capturePreviews[1]?.frameAt !== undefined), Boolean)
   const { requests, replies, previews, note } = await page.evaluate(() => ({
     requests: window.captureRequests, replies: window.captureReplies, previews: window.capturePreviews, note: window.captureNote,
   }))
@@ -272,7 +276,7 @@ test("takes two pictures in three clicks, reports Chrome quota, and accepts the 
   await screenshot(page, "capture-warning.png")
 
   await Promise.all([click(), captureRecovery()])
-  await page.waitForFunction(() => window.captureReplies.length === 4)
+  await rendered(page, () => page.evaluate(() => window.captureReplies.length === 4), Boolean)
   expect(await page.evaluate(() => window.captureReplies[3]?.kind)).toBe("captured")
   await expect(review.picture).toBeVisible()
   await expect(review.picture).toBeInViewport()

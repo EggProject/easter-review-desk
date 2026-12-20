@@ -1,3 +1,5 @@
+import { config } from "../../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { fileURLToPath } from "node:url"
 import { ReviewGetResult } from "@easter-review-desk-mcp/contract/mcp/review-get"
 import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/tools"
@@ -7,8 +9,8 @@ import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelc
 import { Effect, Schema } from "effect"
 import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
-const entry = new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url)
-const _meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
+const entry = new URL("../../../dist/integration/worker/packages/test-kit/src/stdio/feature-entry.js", import.meta.url)
+const _meta = { [PROTOCOL_VERSION_META_KEY]: config.protocolVersion, [CLIENT_CAPABILITIES_META_KEY]: {} }
 const decode = Schema.decodeUnknownSync(ReviewGetResult, mcpParseOptions)
 
 export function decodeResult(body: unknown) {
@@ -27,14 +29,14 @@ export const withWire = (
   use: (call: Call, request: RequestWire) => Promise<void>,
 ) => Effect.promise(async () => {
   const { stderr } = await runWireProcess({
-    command: "bun",
+    command: kit.stdio.runner,
     args: ["run", fileURLToPath(entry), "--server", stdioProjectAddress],
     cwd: import.meta.dirname,
     env: {
       PATH: process.env.PATH,
       TMPDIR: folder,
       CLAUDE_CODE_SESSION_ID: sessionId,
-      STDIO_FEATURE_MODULE: new URL("./feature.ts", import.meta.url).href,
+      STDIO_FEATURE_MODULE: new URL("../../../dist/integration/worker/apps/mcp/test/tools/review-get/feature.js", import.meta.url).href,
       STDIO_PROJECT_ADDRESS: stdioProjectAddress,
       STDIO_FIXTURE_ADDRESS: address,
     },

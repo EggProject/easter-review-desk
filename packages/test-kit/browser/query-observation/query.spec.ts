@@ -1,13 +1,12 @@
 import { fileURLToPath } from "node:url"
+import { resolveEvidence, settings } from "./config.ts"
 import { expect, test } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
-const evidence = fileURLToPath(new URL("../../../../docs/evidence/issue-32/stored-query-results.png", import.meta.url))
+const evidence = resolveEvidence(settings.evidence)
 const filters = new URLSearchParams({
   text: "kartya", outcome: "accepted", from: "2026-01-03T12:00:00.000Z", to: "2026-01-03T12:00:00.000Z",
 })
-
-test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
 
 test("opens both stored reviews and intersects all decision filters through the real HTTP handlers", async ({ page }) => {
   const service = await startService("apps/server/test/queries/serve.ts")

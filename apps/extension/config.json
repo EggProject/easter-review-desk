@@ -1,1 +1,21 @@
-{}
+{
+  "browser": "chrome",
+  "hostPermissions": ["<all_urls>"],
+  "permissions": ["storage", "sidePanel", "scripting"],
+  "storageArea": "local",
+  "addressKey": "deskServerUrl",
+  "reconnectMs": 500,
+  "protocols": ["http:", "https:"],
+  "excludedHosts": ["chromewebstore.google.com"],
+  "restrictedHost": "chrome.google.com",
+  "restrictedPath": "/webstore",
+  "matches": ["*://*/*"],
+  "runAt": "document_start",
+  "liveScript": "live-content.js",
+  "persistAcrossSessions": true,
+  "openPanelOnActionClick": true,
+  "allFrames": true,
+  "matchOriginAsFallback": true,
+  "noScriptStartedPostMessage": true,
+  "holdInputWhileDraft": true
+}

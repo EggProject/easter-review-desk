@@ -1,5 +1,4 @@
 import { config } from "../config.ts"
-import { startStdio } from "../../../../apps/mcp/src/stdio/entry.ts"
 import type { FeatureRegistration } from "../../../../apps/mcp/src/stdio/entry.ts"
 
 function hasRegistration(module: unknown): module is { register: FeatureRegistration } {
@@ -12,6 +11,7 @@ if (!STDIO_FEATURE_MODULE || !STDIO_PROJECT_ADDRESS || fixture?.protocol !== `${
   throw new Error("Expected a feature module, a project address and a loopback HTTP fixture")
 }
 
+const { startStdio } = await import("../../../../apps/mcp/src/stdio/entry.ts")
 const module: unknown = await import(STDIO_FEATURE_MODULE)
 if (!hasRegistration(module)) throw new Error("Expected the feature module to export register")
 

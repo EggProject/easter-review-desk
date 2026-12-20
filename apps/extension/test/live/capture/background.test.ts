@@ -1,3 +1,4 @@
+import { config } from "@/config/settings.ts"
 import { expect, it, vi } from "@effect/vitest"
 import { createLiveCaptureHandler } from "@/live/capture/background.ts"
 
@@ -5,7 +6,7 @@ const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCA
 const panel = { id: "extension-id", url: "chrome-extension://extension-id/sidepanel.html" }
 
 type Tab = { active: boolean; windowId: number; url?: string }
-const page: Tab = { active: true, windowId: 4, url: "https://zoldsegbolt.example/kosar" }
+const page: Tab = { active: true, windowId: 4, url: `${config.protocols[0]}//zoldsegbolt.example/kosar` }
 
 function setup(tab: Tab = page) {
   const get = vi.fn<(tabId: number) => Promise<Tab>>().mockResolvedValue(tab)

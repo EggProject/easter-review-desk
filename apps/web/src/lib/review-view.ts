@@ -1,3 +1,4 @@
+import { config } from "../config"
 import { widthMismatch } from "./review-logic"
 import type { DeskState, Review, Screen, Shot } from "./types"
 
@@ -19,10 +20,10 @@ export function reviewThumbs(review: Review, max: number): Shot[] {
     return [...review.sides]
       .sort((a, b) => a.id.localeCompare(b.id))
       .flatMap((side) =>
-        [...side.shots].sort((a, b) => b.width - a.width).slice(0, 1)
+        [...side.shots].sort((a, b) => b.width - a.width).slice(0, config.thumbnails.perSide)
       )
-      .slice(0, Math.max(0, max))
-  return reviewShots(review).slice(0, Math.max(0, max))
+      .slice(0, Math.max(config.thumbnails.minimum, max))
+  return reviewShots(review).slice(0, Math.max(config.thumbnails.minimum, max))
 }
 export function reviewWarnings(review: Review): { mismatch: boolean } {
   return { mismatch: reviewShots(review).some(widthMismatch) }

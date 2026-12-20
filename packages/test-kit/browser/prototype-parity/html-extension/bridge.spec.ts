@@ -1,6 +1,7 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { parity, scale } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
 import { launchChromeWithExtension } from "../../../src/browser/extension-loader.ts"
-import { seedDesk } from "../../../fixtures/prototype-parity/html-extension/uploads.ts"
 import { scene } from "../../../goldens/prototype-parity/html-extension/scenes.ts"
 import { bridgeReady, bridgeTest, drawButton } from "./chrome.ts"
 import { type FrameRead, readFrames, settledFrames, widthProblems } from "./frames.ts"
@@ -12,8 +13,7 @@ const missing = "A jelöléshez bővítmény kell"
 const refused = "A bővítmény ezt a címet nem szolgálja ki"
 const preview = (page: Page) => page.locator("form").getByRole("img", { name: "A megjelölt HTML-oldal" })
 
-async function productUrl(deskUrl: string) {
-  const { ids } = await seedDesk(deskUrl)
+function productUrl(deskUrl: string, ids: ReadonlyMap<string, string>) {
   const id = ids.get(key)
   if (!id) throw new Error(`Missing product review for ${key}`)
   return `${deskUrl}/?review=${id}`
@@ -23,7 +23,7 @@ async function productUrl(deskUrl: string) {
 async function readReady(page: Page) {
   await bridgeReady(page)
   const frames = await settledFrames(page, "fit", 1)
-  const png = await page.screenshot({ animations: "disabled", scale: "device" })
+  const png = await page.screenshot(parity.screenshot)
   return {
     dpr: await page.evaluate(() => devicePixelRatio),
     frames,
@@ -54,17 +54,17 @@ async function readSide(page: Page) {
   return { ...ready, picture: await captureApron(page) }
 }
 
-test("the fresh extension serves the prototype and the product capture at DPR 2", async ({ chrome, prototypeOrigin, deskUrl }) => {
+test("the fresh extension serves the prototype and the product capture at DPR 2", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
   const reference = await readSide(await chrome.open(prototypeOrigin, prototypeAt(prototypeOrigin, key)))
-  const result = await readSide(await chrome.open(deskUrl, await productUrl(deskUrl)))
+  const result = await readSide(await chrome.open(deskUrl, productUrl(deskUrl, seed.ids)))
   console.log("bridge", JSON.stringify({ reference, result }))
-  expect(reference.dpr).toBe(2)
+  expect(reference.dpr).toBe(scale)
   expect(reference.png).toEqual(scene.png)
   expect(reference.alerts).toEqual([0, 0])
   expect(widthProblems(reference.frames, "fit", 1)).toEqual([])
   for (const { picture } of [reference, result]) {
     expect(picture.width).toBeGreaterThan(0)
-    expect(picture.height).toBe(picture.visible * 2)
+    expect(picture.height).toBe(picture.visible * scale)
   }
   expect(result).toEqual(reference)
 })
@@ -76,10 +76,10 @@ test("a prototype file URL has no bridge", async ({ chrome, prototypeOrigin }) =
   await expect(drawButton(page)).toBeDisabled()
 })
 
-test("the extension refuses an origin other than its saved Desk address on both sides", async ({ chrome, prototypeOrigin, deskUrl }) => {
+test("the extension refuses an origin other than its saved Desk address on both sides", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
   for (const page of [
     await chrome.open(deskUrl, prototypeAt(prototypeOrigin, key)),
-    await chrome.open(prototypeOrigin, await productUrl(deskUrl)),
+    await chrome.open(prototypeOrigin, productUrl(deskUrl, seed.ids)),
   ]) {
     await expect(page.getByText(refused, { exact: true })).toBeVisible()
     await expect(drawButton(page)).toBeDisabled()
@@ -87,18 +87,18 @@ test("the extension refuses an origin other than its saved Desk address on both 
 })
 
 test("an emulated DPR 2 without the native scale halves the frame document", async ({ extension, prototypeOrigin }) => {
-  const loaded = await launchChromeWithExtension(extension, 2)
+  const loaded = await launchChromeWithExtension(extension, scale)
   try {
     const page = await loaded.context.newPage()
     await page.goto(prototypeAt(prototypeOrigin, key))
     await expect(page.frameLocator("iframe").locator("#summary")).toBeVisible()
     let reads: FrameRead[] = []
-    await expect.poll(async () => {
+    expect(await rendered(page, async () => {
       reads = await readFrames(page)
       const frame = reads[0]
       if (!frame || frame.frameWidth <= 0) return false
-      return frame.dpr === 2 && frame.width === Math.round(frame.frameWidth / 2)
-    }).toBe(true)
+      return frame.dpr === scale && frame.width === Math.round(frame.frameWidth / scale)
+    }, sameValue(true))).toBe(true)
     console.log("emulated", JSON.stringify(reads))
     expect(widthProblems(reads, "fit", 1)).toEqual([expect.stringMatching(/^frame 0: document \d+ in a /)])
   } finally {

@@ -1,10 +1,11 @@
 import { spawn } from "node:child_process"
 import { setTimeout } from "node:timers/promises"
 import { InstallError } from "../cli/install-error.ts"
+import { installation } from "../settings.ts"
 
-export const windowWidth = 1400
-const windowHeight = 1000
-const stopTimeoutMs = 10000
+const { chrome } = installation
+export const windowWidth = chrome.width
+const { stopTimeoutMs } = installation.waits
 
 export interface ChromeProcess {
   readonly pid: number
@@ -12,15 +13,16 @@ export interface ChromeProcess {
 }
 
 // No debugging port and no extension flag: the extension has to arrive through the extensions page.
-function chromeArguments(profile: string): ReadonlyArray<string> {
+export function chromeArguments(profile: string): ReadonlyArray<string> {
   return [
     `--user-data-dir=${profile}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--use-mock-keychain",
-    "--password-store=basic",
-    "--disable-features=Translate",
-    `--window-size=${String(windowWidth)},${String(windowHeight)}`,
+    `--profile-directory=${installation.profile.directory}`,
+    ...(chrome.noFirstRun ? ["--no-first-run"] : []),
+    ...(chrome.noDefaultBrowserCheck ? ["--no-default-browser-check"] : []),
+    ...(chrome.mockKeychain ? ["--use-mock-keychain"] : []),
+    ...(chrome.basicPasswordStore ? ["--password-store=basic"] : []),
+    ...(chrome.disableTranslate ? ["--disable-features=Translate"] : []),
+    `--window-size=${String(windowWidth)},${String(chrome.height)}`,
     "about:blank",
   ]
 }

@@ -1,3 +1,6 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { options as settings } from "./config.ts"
 import { expect, test as base } from "@playwright/test"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
@@ -97,7 +100,7 @@ export const test = base.extend<{
         if (
           url.pathname === "/" ||
           url.pathname.startsWith("/assets/") ||
-          url.pathname === "/api/events" ||
+          url.pathname === eventsRoutes.stream ||
           url.pathname === "/fixture/config"
         ) {
           await route.continue({
@@ -118,8 +121,7 @@ export const test = base.extend<{
             { waitUntil: "domcontentloaded" }
           )
           await page.waitForSelector(
-            `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`,
-            { timeout: 15000 }
+            `[data-testid="fixture-screen"][data-review-id="${reviewId}"]`
           )
         },
         bundleUrl: (optionId) =>
@@ -129,7 +131,7 @@ export const test = base.extend<{
           ).href,
         readReview: async () => {
           const response = await request.get(
-            new URL(`/api/reviews/${encodeURIComponent(reviewId)}`, deskOrigin)
+            new URL(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(reviewId)), deskOrigin)
               .href
           )
           expect(response.ok()).toBe(true)
@@ -139,7 +141,7 @@ export const test = base.extend<{
         writes,
       })
     } finally {
-      await page.unrouteAll({ behavior: "ignoreErrors" })
+      await page.unrouteAll({ behavior: settings.unrouteBehavior })
       await page.close()
       await service.stop()
     }

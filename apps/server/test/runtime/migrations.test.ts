@@ -1,3 +1,4 @@
+import { config } from "../../src/config.ts"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -6,6 +7,7 @@ import { migrations } from "../../src/runtime/migrations.ts"
 import { services } from "../../src/runtime/services.ts"
 import { migrate } from "../../src/storage/migrator.ts"
 import { rows } from "../tasks/database.ts"
+import { entry } from "./bundled-entry.ts"
 import { start } from "./process.ts"
 
 const schema = (folder: string) => rows(folder, "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY name")
@@ -46,7 +48,7 @@ it.live.each([7, 8])("rejects a migration-%i seed with no retained follow task",
 it.live("upgrades both previous production schemas and reopens without replay or data loss", () =>
   Effect.scoped(Effect.gen(function* () {
     const fresh = yield* tempFolder
-    yield* Effect.scoped(start(fresh))
+    yield* Effect.scoped(start(fresh, entry))
     const expected = schema(fresh)
     expect(history(fresh)).toMatchObject([
       { migration_id: 1, name: "review" }, { migration_id: 2, name: "lifecycle" },
@@ -55,22 +57,22 @@ it.live("upgrades both previous production schemas and reopens without replay or
       { migration_id: 7, name: "submissions" }, { migration_id: 8, name: "task-updated-at" },
       { migration_id: 9, name: "sessions" },
     ])
-    for (const prefix of [7, 8]) {
+    yield* Effect.forEach([7, 8], (prefix) => Effect.gen(function* () {
       const folder = yield* tempFolder
       yield* prepare(folder, prefix)
       const before = history(folder)
       const task = seededTask(folder, prefix)
       const readTask = () => rows(folder, `SELECT ${taskColumns}, last_updated_at FROM follow_task`)
-      yield* Effect.scoped(start(folder))
+      yield* Effect.scoped(start(folder, entry))
       expect(schema(folder)).toStrictEqual(expected)
       expect(history(folder).slice(0, prefix)).toStrictEqual(before)
       const upgraded = history(folder)
       expect(upgraded).toHaveLength(9)
       expect(readTask()).toStrictEqual(task)
       expect(rows(folder, "SELECT id FROM review_identity")).toStrictEqual([{ id: "retained-review" }])
-      yield* Effect.scoped(start(folder))
+      yield* Effect.scoped(start(folder, entry))
       expect(history(folder)).toStrictEqual(upgraded)
       expect(schema(folder)).toStrictEqual(expected)
       expect(readTask()).toStrictEqual(task)
-    }
+    }), { concurrency: config.tests.fanoutConcurrency, discard: true })
   })))

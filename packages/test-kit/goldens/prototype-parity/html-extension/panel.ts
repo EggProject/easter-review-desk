@@ -1,3 +1,4 @@
+import { desktop, parity, scale, viewport } from "../../../browser/prototype-parity/config.ts"
 export type Field = "gap" | "height" | "left" | "width" | "right" | "ink"
 
 export type GlyphRole = "title" | "url" | "heading" | "description-1" | "description-2" | "session-label" | "issue-label"
@@ -33,9 +34,9 @@ export interface Band {
 
 export const panelScene = {
   clock: "2026-12-11T21:30:00+01:00",
-  viewport: { width: 1440, height: 900 },
-  dpr: 2,
-  png: { width: 2880, height: 1800 },
+  viewport: viewport,
+  dpr: scale,
+  png: desktop,
   note: "a számláló lelóg a fejlécről",
   // The address the mockup prints under the title. The fixture shop is served at it.
   pageUrl: "https://zoldsegbolt.example/kosar",
@@ -49,7 +50,7 @@ export const panelScene = {
 // The mockup is the PNG the plan shows at f60e93e. It is read from the pinned path, and its hash proves the bytes.
 export const referenceFile = {
   path: "docs/artifact/site/img/bovitmeny-elo-oldal.png",
-  sha256: "298daa117069ce0391f0fddac137b4fae4ac769317b981044608ccc2d4c7e4b2",
+  sha256: parity.panelDigest,
   // The mockup draws the panel from this column to the right edge. The two columns before it are the panel border.
   panelLeft: 2114,
   // Ink left of this many columns from the panel edge is not the panel (the blue outline of the live page).
@@ -137,13 +138,7 @@ export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | 
 
 // The faces of @fontsource-variable/geist 5.3.1, the release the prototype pins (docs/prototype/package-lock.json:913-916),
 // by the sha256 of each woff2 file of the package. The panel must serve exactly these bytes.
-export const geistFaces = {
-  "geist-cyrillic-ext-wght-normal": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
-  "geist-cyrillic-wght-normal": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
-  "geist-latin-ext-wght-normal": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
-  "geist-latin-wght-normal": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
-  "geist-vietnamese-wght-normal": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
-} as const
+export const geistFaces = parity.geistFaces
 
 export interface TextStyle {
   readonly size: string

@@ -1,20 +1,48 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { desktop, parity, scale } from "../config.ts"
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test"
 import { batch } from "../../../fixtures/prototype-parity/batch/batch.ts"
-import { batchPictures, readBatch, seedBatch } from "../../../fixtures/prototype-parity/batch/seed.ts"
-import { samples } from "../../../fixtures/prototype-parity/shell-navigation/uploads.ts"
+import { type BatchUpload, batchPictures, batchUpload, readBatch, seedBatch } from "../../../fixtures/prototype-parity/batch/seed.ts"
 import { agentMark, footerButton, scenes as golden, sessions, wide } from "../../../goldens/prototype-parity/batch/batch.ts"
 import { overlayFooter } from "../../../goldens/prototype-parity/shell-navigation/shell.ts"
 import { compareLabels, differenceRegions, differences, pixels, type DifferenceRegion, type Raster } from "../shared/compare.ts"
 import { capture } from "../shared/evidence.ts"
 import { glyphBounds, labels, openPrototype } from "../shared/reference.ts"
-import { deskTest } from "../shared/service.ts"
+import { zipBytes } from "../../app-routes/zip.ts"
+import { deskTest, sampleFiles } from "../shared/service.ts"
 import { changedPixels, enclosing, proveOverlayFooter } from "../shell-navigation/footprint.ts"
 import { artworkIds, badgeSelector, identify, mismatches, reflowBatch, storedFacts } from "./compare.ts"
 import { drawRegion, expectedRegion, geometryMismatches } from "./region.ts"
 import { observe, openBatch, parts, play, saveMark, saveWhole, scenes } from "./scenes.ts"
 import { scrollAreas, staleThumbs, thumbBoxes, type ScrollArea } from "./thumbs.ts"
 
-const test = deskTest()
+const test = deskTest().extend<object, { fixture: BatchUpload }>({
+  // Only immutable source data is shared. Each Desk still gets a fresh database.
+  fixture: [async ({}, use) => { await use(await batchUpload()) }, { scope: "worker" }],
+  browser: [async ({ playwright, launchOptions, headless }, use) => {
+    const profile = await mkdtemp(join(tmpdir(), "batch-chromium-"))
+    try {
+      await mkdir(join(profile, "Default"))
+      // Browser decorations depend on installed dictionaries. Use the same
+      // preference for the reference, comparison probe and application.
+      await writeFile(join(profile, "Default", "Preferences"), JSON.stringify({ browser: { enable_spellchecking: false } }))
+      const context = await playwright.chromium.launchPersistentContext(profile, { ...launchOptions, headless })
+      try {
+        const browser = context.browser()
+        if (!browser) throw new Error("Missing Chromium browser")
+        await use(browser)
+      } finally {
+        await context.close()
+      }
+    } finally {
+      await rm(profile, { recursive: true, force: true })
+    }
+  }, { scope: "worker" }],
+})
 test.use({ viewport: batch.viewport, colorScheme: batch.colorScheme })
 
 async function remove(target: Locator) {
@@ -28,7 +56,7 @@ async function remove(target: Locator) {
 
 // The elements under the centre of each difference region, read on both pages at DPR 2.
 async function locate(page: Page, regions: readonly DifferenceRegion[]) {
-  const points = regions.map(({ box }) => ({ x: (box.x + box.width / 2) / 2, y: (box.y + box.height / 2) / 2 }))
+  const points = regions.map(({ box }) => ({ x: (box.x + box.width / 2) / scale, y: (box.y + box.height / 2) / scale }))
   return page.evaluate((centres) => centres.map(({ x, y }) => document.elementsFromPoint(x, y).slice(0, 3).map((element) => {
     const { left, top, width, height } = element.getBoundingClientRect()
     const slot = element.getAttribute("data-slot")
@@ -79,7 +107,7 @@ async function settlePrototype(page: Page) {
   const stale = staleThumbs(areas)
   const unscrollable = stale.filter(({ index }) => (areas[index]?.scrollHeight ?? 0) <= (areas[index]?.clientHeight ?? 0))
   const settled = unscrollable.length > 0 ? { resized: await resizeWindow(page, before.geometry) } : { scrolled: await scrollEach(page, stale.map(({ index }) => index)) }
-  await expect.poll(async () => staleThumbs(await scrollAreas(page)), "Base UI measures the final layout").toEqual([])
+  expect(await rendered(page, async () => staleThumbs(await scrollAreas(page)), sameValue([])), "Base UI measures the final layout").toEqual([])
   const after = { areas: await scrollAreas(page), focus: await describeFocus(page) }
   console.log("settled prototype", JSON.stringify({ stale, ...settled, before: { areas, focus: before.focus }, after }))
   expect(await focus.evaluate((element) => element === document.activeElement), "the focus stays").toBe(true)
@@ -119,11 +147,11 @@ async function resizeWindow(page: Page, before: readonly { readonly clientHeight
   const shrunk = await scrollAreas(page)
   expect(shrunk.filter(({ clientHeight }, index) => clientHeight === before[index]?.clientHeight),
     "every scroll viewport follows the window height").toEqual([])
-  await expect.poll(async () => staleThumbs(await scrollAreas(page)), "Base UI measures the shrunk layout").toEqual([])
+  expect(await rendered(page, async () => staleThumbs(await scrollAreas(page)), sameValue([])), "Base UI measures the shrunk layout").toEqual([])
   const measured = await scrollAreas(page)
   await page.setViewportSize(size)
   await frames()
-  await expect.poll(async () => (await scrollAreas(page)).map(({ clientHeight }) => clientHeight)).toEqual(before.map(({ clientHeight }) => clientHeight))
+  expect(await rendered(page, async () => (await scrollAreas(page)).map(({ clientHeight }) => clientHeight), sameValue(before.map(({ clientHeight }) => clientHeight)))).toEqual(before.map(({ clientHeight }) => clientHeight))
   return measured
 }
 
@@ -131,7 +159,7 @@ async function resizeWindow(page: Page, before: readonly { readonly clientHeight
 // around the button (issue 83). The product must render the captured overlay again, every changed pixel past the button
 // must lie in the measured rectangle, and the shell experiment that swaps only the footer label must reproduce them.
 async function proveFooterFootprint(page: Page, checking: Raster, actual: Raster) {
-  const again = pixels(await page.screenshot({ animations: "disabled", scale: "device" }))
+  const again = pixels(await page.screenshot(parity.screenshot))
   expect(changedPixels(actual, again, []), "the product renders the captured overlay again").toEqual([])
   const changed = changedPixels(checking, actual, [footerButton])
   const signed = changed.map(({ x, y }) => {
@@ -149,6 +177,17 @@ async function proveFooterFootprint(page: Page, checking: Raster, actual: Raster
 const thumbPixels = [{ x: 2072, y: 819 }, { x: 2072, y: 820 }] as const
 
 const frameOf = (page: Page) => parts(page).detail.locator("[data-frame-id]").getAttribute("data-frame-id")
+
+test("sample attachments preserve the upload bytes and archive member order", async () => {
+  const first = { name: "kép.png", type: "image/png", bytes: Uint8Array.of(0, 255) }
+  const second = { ...first, name: "pictures/empty.png", bytes: new Uint8Array() }
+  expect(sampleFiles([])).toEqual([])
+  expect(sampleFiles([first])).toEqual([first])
+  const files = [second, first]
+  expect(sampleFiles(files)).toEqual([{
+    name: "upload.zip", type: "application/zip", bytes: Buffer.from(await zipBytes(files)),
+  }])
+})
 
 test("the comparators reject constructed failures", () => {
   const image = { width: 3, height: 1, data: Uint32Array.of(0, 0, 0) }
@@ -230,57 +269,37 @@ test("the comparators reject constructed failures", () => {
 })
 
 for (const scene of scenes) {
-  test(`${scene} matches the prototype`, async ({ page, browser, deskUrl }, testInfo) => {
-    const expected = golden[scene]
-    const snapshot = await samples()
-    const pictures = await batchPictures()
-    const headings = new Map<string, string>(snapshot.reviews.flatMap((review) => review.kind === "batch"
-      ? review.frames.map((frame) => [`${frame.page} · ${String(frame.shot.width)} px`, frame.id] as const) : []))
-    const shell = !expected.facts.fullScreen
-    const masks = shell ? [footerButton] : []
-    const footer = async (target: Page, name: string) => {
-      const button = target.locator("button").filter({ hasText: name })
-      await expect(button).toBeVisible()
-      await expect(button).toHaveText(name)
-      expect(await button.boundingBox()).toEqual({ x: footerButton.x / 2, y: footerButton.y / 2,
-        width: footerButton.width / 2, height: footerButton.height / 2 })
-    }
+  const expected = golden[scene]
+  const shell = !expected.facts.fullScreen
+  const masks = shell ? [footerButton] : []
+  const footer = async (target: Page, name: string) => {
+    const button = target.locator("button").filter({ hasText: name })
+    await expect(button).toBeVisible()
+    await expect(button).toHaveText(name)
+    expect(await button.boundingBox()).toEqual({ x: footerButton.x / scale, y: footerButton.y / scale,
+      width: footerButton.width / scale, height: footerButton.height / scale })
+  }
 
-    // Base UI moves the initial focus into the alert dialog after it becomes visible, so settlement waits for it.
-    const settle = async (target: Page) => {
-      if (expected.facts.dialog !== null) {
-        await expect(parts(target).dialog.getByRole("button", { name: "Mégse", exact: true })).toBeFocused()
-      }
-      await settlePrototype(target)
+  // Base UI moves the initial focus into the alert dialog after it becomes visible, so settlement waits for it.
+  const settle = async (target: Page) => {
+    if (expected.facts.dialog !== null) {
+      await expect(parts(target).dialog.getByRole("button", { name: "Mégse", exact: true })).toBeFocused()
     }
+    await settlePrototype(target)
+  }
 
-    await page.clock.setFixedTime(new Date(batch.clock))
-    await openPrototype(page)
-    await play(page, scene)
-    if (shell) await settle(page)
-    const facts = await observe(page)
-    expect(facts).toEqual(expected.facts)
-    expect(headings.get(facts.heading ?? "")).toBe(expected.frame)
-    expect(page.viewportSize()).toEqual(batch.viewport)
-    expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
-    const originals = await artworkIds(page, pictures, "svg")
+  const prepareProbe = async (
+    probe: Page, { snapshot }: BatchUpload, pictures: ReturnType<typeof batchPictures>,
+  ) => {
     const reviewed: string[] = [...batch.approved, batch.first]
     if (expected.user.frameId === batch.second) reviewed.push(batch.second)
     const list = pictures.map(({ id }) => id).filter((id) => !reviewed.includes(id) || id === expected.frame)
-    expect(originals).toEqual([...(shell ? list : []), expected.frame, ...reviewed])
-    if (shell) await footer(page, "Új tétel érkezése (demó)")
-    const original = pixels(await capture(page, "batch", "reference", scene))
-    expect([original.width, original.height]).toEqual([2880, 1800])
-    const badges = page.locator(badgeSelector)
-    const names = await labels(badges)
-    expect(names.map(({ text }) => text)).toEqual([sessions["s-w22"]])
-    expect(await glyphBounds(page, badges, ["s-w22"], original, names)).toEqual(expected.rectangles)
+    const originals = [...(shell ? list : []), expected.frame, ...reviewed]
 
-    const probe = await browser.newPage({ viewport: batch.viewport, deviceScaleFactor: 2, colorScheme: batch.colorScheme })
     await probe.clock.setFixedTime(new Date(batch.clock))
     await openPrototype(probe)
     await play(probe, scene)
-    expect(await observe(probe)).toEqual(facts)
+    expect(await observe(probe)).toEqual(expected.facts)
     if (shell) await footer(probe, "Új tétel érkezése (demó)")
     await reflowBatch(probe, "s-w22", pictures, snapshot.issues)
     if (shell) await settle(probe)
@@ -288,10 +307,70 @@ for (const scene of scenes) {
     const probeBadges = probe.locator(badgeSelector)
     const reference = await labels(probeBadges)
     expect(reference.map(({ text }) => text)).toEqual(["s-w22"])
-    const checkingShot = await probe.screenshot({ animations: "disabled" })
+    const checkingShot = await probe.screenshot({ animations: parity.screenshot.animations })
     const checking = pixels(checkingShot)
+    return { originals, checking, checkingShot, probeBadges, reference }
+  }
 
-    const seeded = await seedBatch(deskUrl)
+  test(`${scene} rejects a missing heading, changed badge and missing or swapped picture`, async ({ page: probe, fixture }) => {
+    const pictures = batchPictures(fixture)
+    const { originals, checking, probeBadges, reference } = await prepareProbe(probe, fixture, pictures)
+    const shot = async () => pixels(await probe.screenshot({ animations: parity.screenshot.animations }))
+    const restoreHeading = await remove(parts(probe).heading)
+    expect(differences(checking, await shot(), masks)).toBeGreaterThan(0)
+    await restoreHeading()
+    await probe.evaluate(() => { document.querySelector("[data-slot=badge]:nth-child(3)")?.append("x") })
+    expect(compareLabels(reference, await labels(probeBadges))).not.toEqual([])
+
+    const picture = probe.locator("[data-batch-detail] img").first()
+    const other = pictures.find(({ id }) => id !== expected.frame)
+    if (!other) throw new Error("Missing other picture")
+    const missingBase = await shot()
+    const restorePicture = await remove(picture)
+    expect(await artworkIds(probe, pictures, "png")).not.toEqual(originals)
+    expect(differences(missingBase, await shot(), masks)).toBeGreaterThan(0)
+    await restorePicture()
+    expect(await artworkIds(probe, pictures, "png")).toEqual(originals)
+    const swappedBase = await shot()
+    await picture.evaluate(async (image, src) => {
+      if (!(image instanceof HTMLImageElement)) throw new Error("Expected an image")
+      image.src = src
+      await image.decode()
+    }, "data:image/png;base64," + other.png)
+    await expect(artworkIds(probe, pictures, "png")).rejects.toThrow("Misplaced batch image")
+    expect(differences(swappedBase, await shot(), masks)).toBeGreaterThan(0)
+  })
+
+  test(`${scene} matches the prototype`, async ({ page, browser, deskUrl, fixture }, testInfo) => {
+    const { snapshot } = fixture
+    const pictures = batchPictures(fixture)
+    const readOriginal = async () => {
+      const headings = new Map<string, string>(snapshot.reviews.flatMap((review) => review.kind === "batch"
+        ? review.frames.map((frame) => [`${frame.page} · ${String(frame.shot.width)} px`, frame.id] as const) : []))
+      await page.clock.setFixedTime(new Date(batch.clock))
+      await openPrototype(page)
+      await play(page, scene)
+      if (shell) await settle(page)
+      const facts = await observe(page)
+      expect(facts).toEqual(expected.facts)
+      expect(headings.get(facts.heading ?? "")).toBe(expected.frame)
+      expect(page.viewportSize()).toEqual(batch.viewport)
+      expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
+      const originals = await artworkIds(page, pictures, "svg")
+      if (shell) await footer(page, "Új tétel érkezése (demó)")
+      const original = pixels(await capture(page, "batch", "reference", scene))
+      expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
+      const badges = page.locator(badgeSelector)
+      const names = await labels(badges)
+      expect(names.map(({ text }) => text)).toEqual([sessions["s-w22"]])
+      expect(await glyphBounds(page, badges, ["s-w22"], original, names)).toEqual(expected.rectangles)
+      return { original, originals }
+    }
+
+    const [seeded, { original, originals }] = await Promise.all([seedBatch(deskUrl, fixture), readOriginal()])
+    const probe = await browser.newPage({ viewport: batch.viewport, deviceScaleFactor: scale, colorScheme: batch.colorScheme })
+    const { originals: reflowed, checking, checkingShot, reference } = await prepareProbe(probe, fixture, pictures)
+    expect(originals).toEqual(reflowed)
     await page.goto(deskUrl)
     const drawn = await play(page, scene)
     const observed = await observe(page)
@@ -344,38 +423,14 @@ for (const scene of scenes) {
       changed[adjacent] = (changed[adjacent] ?? 0) ^ 1
       expect(differences(checking, { ...checking, data: changed }, allowed)).toBe(1)
     }
-    const shot = async () => pixels(await probe.screenshot({ animations: "disabled" }))
-    const restoreHeading = await remove(parts(probe).heading)
-    expect(differences(checking, await shot(), masks)).toBeGreaterThan(0)
-    await restoreHeading()
-    await probe.evaluate(() => { document.querySelector("[data-slot=badge]:nth-child(3)")?.append("x") })
-    expect(compareLabels(reference, await labels(probeBadges))).not.toEqual([])
-
-    const picture = probe.locator("[data-batch-detail] img").first()
-    const other = pictures.find(({ id }) => id !== expected.frame)
-    if (!other) throw new Error("Missing other picture")
-    const missingBase = await shot()
-    const restorePicture = await remove(picture)
-    expect(await artworkIds(probe, pictures, "png")).not.toEqual(originals)
-    expect(differences(missingBase, await shot(), masks)).toBeGreaterThan(0)
-    await restorePicture()
-    expect(await artworkIds(probe, pictures, "png")).toEqual(originals)
-    const swappedBase = await shot()
-    await picture.evaluate(async (image, src) => {
-      if (!(image instanceof HTMLImageElement)) throw new Error("Expected an image")
-      image.src = src
-      await image.decode()
-    }, "data:image/png;base64," + other.png)
-    await expect(artworkIds(probe, pictures, "png")).rejects.toThrow("Misplaced batch image")
-    expect(differences(swappedBase, await shot(), masks)).toBeGreaterThan(0)
     await probe.close()
     expect(observed).toEqual(expected.facts)
     expect(outside, "different pixels outside the allowed mask").toBe(0)
   })
 }
 
-async function drawFullScreen(page: Page, deskUrl: string) {
-  const seeded = await seedBatch(deskUrl)
+async function drawFullScreen(page: Page, deskUrl: string, fixture: BatchUpload) {
+  const seeded = await seedBatch(deskUrl, fixture)
   const stored = await readBatch(deskUrl, seeded.reviewId)
   await page.goto(deskUrl)
   await openBatch(page)
@@ -403,7 +458,7 @@ async function drawFullScreen(page: Page, deskUrl: string) {
   await ui.mark.fill(batch.markNote)
   await ui.save.click()
   await expect(ui.detail).toBeFocused()
-  await expect.poll(async () => (await readBatch(deskUrl, seeded.reviewId)).markers.length).toBe(stored.markers.length + 1)
+  expect(await rendered(page, async () => (await readBatch(deskUrl, seeded.reviewId)).markers.length, sameValue(stored.markers.length + 1))).toBe(stored.markers.length + 1)
   const saved = storedFacts(await readBatch(deskUrl, seeded.reviewId))
   expect(saved.agent).toEqual(storedFacts(stored).agent)
   expect(saved.user).toHaveLength(1)
@@ -428,30 +483,30 @@ async function drawFullScreen(page: Page, deskUrl: string) {
   expect(storedFacts(await readBatch(deskUrl, seeded.reviewId)).user).toEqual(saved.user)
 }
 
-test("full screen: the form saves the exact region on the original picture and reopens", async ({ page, deskUrl }) => {
+test("full screen: the form saves the exact region on the original picture and reopens", async ({ page, deskUrl, fixture }) => {
   await page.clock.setFixedTime(new Date(batch.clock))
-  await drawFullScreen(page, deskUrl)
+  await drawFullScreen(page, deskUrl, fixture)
 })
 
-test("full screen: the same save and reopening in a clean profile without the extension", async ({ browser, deskUrl }) => {
-  const context = await browser.newContext({ viewport: batch.viewport, deviceScaleFactor: 2, colorScheme: batch.colorScheme })
+test("full screen: the same save and reopening in a clean profile without the extension", async ({ browser, deskUrl, fixture }) => {
+  const context = await browser.newContext({ viewport: batch.viewport, deviceScaleFactor: scale, colorScheme: batch.colorScheme })
   const page = await context.newPage()
   await page.clock.setFixedTime(new Date(batch.clock))
-  await drawFullScreen(page, deskUrl)
+  await drawFullScreen(page, deskUrl, fixture)
   expect(await page.evaluate(() => typeof (globalThis as { chrome?: { runtime?: { id?: string } } }).chrome?.runtime?.id)).toBe("undefined")
   await context.close()
 })
 
-async function openSeeded(page: Page, deskUrl: string) {
+async function openSeeded(page: Page, deskUrl: string, fixture: BatchUpload) {
   await page.clock.setFixedTime(new Date(batch.clock))
-  const seeded = await seedBatch(deskUrl)
+  const seeded = await seedBatch(deskUrl, fixture)
   await page.goto(deskUrl)
   await openBatch(page)
   return seeded
 }
 
-test("OK on an own mark asks first: Mégse keeps the work, Törlöm approves and advances", async ({ page, deskUrl }) => {
-  const { reviewId } = await openSeeded(page, deskUrl)
+test("OK on an own mark asks first: Mégse keeps the work, Törlöm approves and advances", async ({ page, deskUrl, fixture }) => {
+  const { reviewId } = await openSeeded(page, deskUrl, fixture)
   const ui = parts(page)
   await page.keyboard.press("x")
   await saveMark(page, batch.markNote, batch.wide)
@@ -477,22 +532,38 @@ test("OK on an own mark asks first: Mégse keeps the work, Törlöm approves and
   expect(after.verdicts[batch.first]).toEqual(["ok", undefined])
 })
 
-test("the rest approves only the remaining pictures, closing persists one decision and the closed series is read-only", async ({ page, deskUrl }) => {
-  const { reviewId } = await openSeeded(page, deskUrl)
+test("the rest approves only the remaining pictures, closing persists one decision and the closed series is read-only", async ({ page, deskUrl, fixture }) => {
+  const { reviewId } = await openSeeded(page, deskUrl, fixture)
   const ui = parts(page)
   const close = page.getByRole("button", { name: "Lezárás", exact: true })
   await expect(close).toBeDisabled()
   await page.keyboard.press("x")
   await saveMark(page, batch.markNote, batch.wide)
-  await page.getByRole("button", { name: "A többi rendben", exact: true }).click()
+  const before = await readBatch(deskUrl, reviewId)
+  const pending = new Set(before.frames.filter(frame => frame.verdict === undefined).map(frame =>
+    reviewsRoutes.setFrameResult.replace(":reviewId", encodeURIComponent(reviewId)).replace(":frameId", encodeURIComponent(frame.id))))
+  expect(pending.size).toBeGreaterThan(0)
+  // Closing stays disabled while the individual frame writes are in flight.
+  const approved = page.waitForResponse(response => {
+    if (response.request().method() !== "PATCH") return false
+    expect(response.status()).toBe(200)
+    expect(pending.delete(new URL(response.url()).pathname)).toBe(true)
+    return pending.size === 0
+  })
+  await Promise.all([approved, page.getByRole("button", { name: "A többi rendben", exact: true }).click()])
   await expect(close).toBeEnabled()
   const stored = await readBatch(deskUrl, reviewId)
   expect(stored.frames.filter((frame) => frame.verdict === "ok")).toHaveLength(25)
   expect(stored.frames.find((frame) => frame.id === batch.first)?.verdict).toBe("change")
   expect(stored.rounds.filter((round) => round.outcome !== undefined)).toHaveLength(0)
-  await close.click()
-  await expect.poll(async () => (await readBatch(deskUrl, reviewId)).rounds.filter((round) => round.outcome !== undefined).length).toBe(1)
+  const finish = reviewsRoutes.finishBatch.replace(":reviewId", encodeURIComponent(reviewId))
+  const [decision] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === finish),
+    close.click(),
+  ])
+  expect(decision.ok()).toBe(true)
   const closed = await readBatch(deskUrl, reviewId)
+  expect(closed.rounds.filter(round => round.outcome !== undefined)).toHaveLength(1)
   expect(closed.rounds.at(-1)?.outcome).toBe("accepted-with-changes")
   expect(closed.markers).toEqual(stored.markers)
   expect(closed.frames).toEqual(stored.frames)
@@ -508,8 +579,8 @@ test("the rest approves only the remaining pictures, closing persists one decisi
   await expect(page.getByRole("alert")).toContainText(batch.markNote)
 })
 
-test("editing a reopened mark preserves the picture and deleting the last own mark restores it to unreviewed", async ({ page, deskUrl }) => {
-  const { reviewId } = await openSeeded(page, deskUrl)
+test("editing a reopened mark preserves the picture and deleting the last own mark restores it to unreviewed", async ({ page, deskUrl, fixture }) => {
+  const { reviewId } = await openSeeded(page, deskUrl, fixture)
   const ui = parts(page)
   const read = async () => storedFacts(await readBatch(deskUrl, reviewId))
   const initial = await read()

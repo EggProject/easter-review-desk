@@ -3,9 +3,9 @@ import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue
 import { seedDesk } from "../../../fixtures/prototype-parity/shell-navigation/decisions.ts"
 import { frame } from "../../../goldens/prototype-parity/shell-navigation/shell.ts"
 import { activeReviewId, openReview, title, waitingReviews } from "./review.ts"
-import { deskTest } from "../shared/service.ts"
+import { seededTest } from "../shared/service.ts"
 
-const test = deskTest()
+const test = seededTest(seedDesk, queue.clock)
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
 
 const maximize = (page: Page) => page.locator("header", { has: title(page) }).getByRole("button", { name: "Teljes képernyő", exact: true })
@@ -27,8 +27,8 @@ async function shellShows(page: Page) {
   }), boxes)
 }
 
-test("full screen hides the shell and Escape restores the same item on all nine kinds", async ({ page, deskUrl }) => {
-  const { savedId } = await seedDesk(deskUrl)
+test("full screen hides the shell and Escape restores the same item on all nine kinds", async ({ page, deskUrl, seed }) => {
+  const { savedId } = seed
   const reviews = await waitingReviews(deskUrl)
   await page.goto(deskUrl)
   for (const { key, kind, viewer } of frame.kinds) {
@@ -94,8 +94,8 @@ test("the overlap measure reports a covered title", () => {
   expect(overlaps(title, { x: 10, y: 30, width: 5, height: 5 })).toBe(false)
 })
 
-test("the review header breaks into rows at 390 and 320 CSS pixels", async ({ page, deskUrl }) => {
-  const { savedId } = await seedDesk(deskUrl)
+test("the review header breaks into rows at 390 and 320 CSS pixels", async ({ page, deskUrl, seed }) => {
+  const { savedId } = seed
   const reviews = await waitingReviews(deskUrl)
   await page.goto(deskUrl)
   for (const { key } of frame.kinds) {

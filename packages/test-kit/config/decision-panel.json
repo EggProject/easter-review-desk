@@ -1,1 +1,6 @@
-{}
+{
+  "panelEvidence": "issue-41",
+  "factsEvidence": "issue-314",
+  "outputDirectory": "dist",
+  "emptyOutDir": true
+}

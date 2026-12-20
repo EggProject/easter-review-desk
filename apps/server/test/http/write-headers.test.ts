@@ -1,3 +1,4 @@
+import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import { ReviewDeskApi } from "@easter-review-desk-mcp/contract/http/api"
 import { Effect, Layer, Record } from "effect"
@@ -31,7 +32,7 @@ it.effect("returns 415 before handling any contract write with missing or non-JS
       HttpServer.layerServices,
     ]))
     const web = yield* Effect.acquireRelease(
-      Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
+      Effect.sync(() => HttpRouter.toWebHandler(routes.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
       ({ dispose }) => Effect.promise(dispose),
     )
     yield* Effect.promise(web.ready)

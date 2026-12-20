@@ -1,3 +1,5 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { SubmissionsGroup } from "@easter-review-desk-mcp/contract/http/submissions/group"
@@ -39,13 +41,13 @@ export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
     ))),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(application.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
-      hostname: "127.0.0.1", port: 0, idleTimeout: 0,
+      hostname: kit.fixtures.host, port: kit.fixtures.port, idleTimeout: settings.idleSeconds,
       fetch: (request) => probe?.(request, arrival, web.handler) ?? web.handler(request),
     })),
     (running) => Effect.promise(() => running.stop(true)),

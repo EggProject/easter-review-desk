@@ -9,7 +9,7 @@ import { expectPicture, expectedCrop } from "../review-get/pictures.ts"
 import { completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
 import { correction, note, stimuli } from "./stimuli.ts"
-import { bundledWire, call, expectResult, poll, result } from "./wire.ts"
+import { call, expectResult, poll, result, wire } from "./wire.ts"
 
 const markNote = "Itt vágd."
 const sideMark = { kind: "single", author: "user", sideId: "a", width: 390, note: markNote, ...region }
@@ -28,7 +28,6 @@ it.effect.each(["image", "batch"] as const)("returns the archived %s decision an
   Effect.scoped(Effect.gen(function* () {
     const id = `r-${kind}`
     const folder = yield* tempFolder
-    const wire = yield* bundledWire
     const frames = [
       { id: "cart", page: "Kosár", image },
       { id: "checkout", page: "Fizetés", image: { ...image, path: "checkout.png" } },

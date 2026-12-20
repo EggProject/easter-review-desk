@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useRef, useState, type PointerEvent } from "react"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
@@ -11,7 +12,7 @@ import {
   markColorClasses,
   markerColor,
 } from "@/lib/mark-colors"
-import { rectFromDrag } from "@/lib/mark-view-drag"
+import { clampFraction, rectFromDrag } from "@/lib/mark-view-drag"
 import { markerShape } from "@/lib/mark-view"
 import type {
   Marker,
@@ -84,7 +85,7 @@ function MarkButton({
           {marker.n}
         </Badge>
       </TooltipTrigger>
-      <TooltipContent>{marker.note}</TooltipContent>
+      <TooltipContent {...config.popup}>{marker.note}</TooltipContent>
     </Tooltip>
   )
 }
@@ -92,8 +93,8 @@ function MarkButton({
 function pointerPosition(event: PointerEvent<HTMLDivElement>) {
   const bounds = event.currentTarget.getBoundingClientRect()
   return {
-    x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
-    y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)),
+    x: clampFraction((event.clientX - bounds.left) / bounds.width),
+    y: clampFraction((event.clientY - bounds.top) / bounds.height),
   }
 }
 

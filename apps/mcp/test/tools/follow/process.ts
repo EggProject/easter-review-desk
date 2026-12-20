@@ -4,7 +4,7 @@ import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { Effect } from "effect"
 
-const entry = fileURLToPath(new URL("./server-entry.ts", import.meta.url))
+const entry = fileURLToPath(new URL("../../../dist/integration/worker/server-entry.js", import.meta.url))
 
 export const startServer = Effect.fnUntraced(function* (folder: string, ...ids: readonly string[]) {
   const { child } = yield* Effect.acquireRelease(

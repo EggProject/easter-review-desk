@@ -1,3 +1,4 @@
+import { storage } from "../../config.ts"
 import { join } from "node:path"
 import { uploadNeedsZip, type UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { UploadRefused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
@@ -70,17 +71,19 @@ export const stageUpload = Effect.fnUntraced(function* (
 
   let staged: StagedMedia | undefined
   if (file !== undefined) {
-    const temporary = yield* fs.makeTempDirectoryScoped({ directory: dataFolder, prefix: ".intake-" })
-    const folder = join(temporary, "payload")
+    // Publish by renaming a hidden sibling. Moving a directory between
+    // parents can serialize with unrelated renames on the entire volume.
+    const folder = yield* fs.makeTempDirectoryScoped({
+      directory: join(dataFolder, storage.media), prefix: storage.intakePrefix + storage.payload + "-",
+    })
     if (zip) {
       yield* checkAndExtractArchive(file.path, [], folder).pipe(
         Effect.mapError(({ message }) => new UploadRefused({ reason: "archive", message })),
       )
       staged = { folder, files: yield* listFiles(folder) }
     } else {
-      yield* fs.makeDirectory(folder)
-      yield* fs.copyFile(file.path, join(folder, "file"))
-      staged = { folder, files: new Map([[file.name, "file"]]) }
+      yield* fs.copyFile(file.path, join(folder, storage.singleFile))
+      staged = { folder, files: new Map([[file.name, storage.singleFile]]) }
     }
   }
 

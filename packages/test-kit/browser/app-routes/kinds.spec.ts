@@ -1,6 +1,11 @@
+import { rendered, matches } from "../../src/browser/rendered.ts"
+import { deskConditions } from "../../src/config.ts"
+import { config as defaults } from "../../src/config.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidenceUrl, suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-import { decodeSavedDecision, file, readDeskReviews, sha256, uploadReview } from "./api.ts"
+import { decodeSavedDecision, file, readDeskReviews, sha256, uploadFiles, uploadReview } from "./api.ts"
 import { deskTest } from "./harness.ts"
 import { batchItem, nineKindFixtures, type FixtureItem } from "./fixtures.ts"
 import {
@@ -16,7 +21,7 @@ import {
   waitForInboxRows,
 } from "./reads.ts"
 const test = deskTest()
-const evidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-457/", import.meta.url))
+const evidenceFolder = fileURLToPath(evidenceUrl(suite.kindsEvidence))
 
 function fileBytes(item: FixtureItem, name: string): Uint8Array {
   const entry = item.files.find((candidate) => candidate.name === name)
@@ -74,7 +79,7 @@ async function expectFixtureViewer(page: Page, name: string, title: string, item
       await expect(player).toBeVisible()
       const video = player.locator("video")
       await expect(video).toBeVisible()
-      await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThanOrEqual(1)
+      expect(await rendered(video, () => video.evaluate((element: HTMLVideoElement) => element.readyState), value => value >= 1)).toBeGreaterThanOrEqual(1)
       const src = await video.evaluate((element: HTMLVideoElement) => element.currentSrc)
       expect(src).toContain("/api/media/")
       const hash = await page.evaluate(async (url: string) => {
@@ -85,7 +90,7 @@ async function expectFixtureViewer(page: Page, name: string, title: string, item
       }, src)
       expect(hash).toBe(sha256(fileBytes(item, "recording.mp4")))
       await player.locator('[data-slot="media-player-play"]').click()
-      await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false)
+      expect(await rendered(video, () => video.evaluate((element: HTMLVideoElement) => element.paused), matches(false))).toBe(false)
       return
     }
     case "batch": {
@@ -122,35 +127,45 @@ async function expectFixtureViewer(page: Page, name: string, title: string, item
   }
 }
 
-test("opens all nine saved fixtures from the waiting queue and direct addresses with their own viewers", async ({
-  deskUrl,
-  page,
-}) => {
+async function prepareViewers() {
   const fixtures = await nineKindFixtures()
-  const uploaded: Array<{ readonly name: string; readonly title: string; readonly item: FixtureItem; readonly id: string }> = []
-  for (const [index, fixture] of fixtures.entries()) {
-    const { reviewId } = await uploadReview(
-      deskUrl,
-      fixture.item.meta,
-      fixture.item.files,
-      `2026-12-11T19:0${String(index)}:00.000Z`
-    )
-    uploaded.push({ name: fixture.name, title: fixture.title, item: fixture.item, id: reviewId })
-  }
-  const serverRows = await readDeskReviews(deskUrl)
-  for (const entry of uploaded) {
-    const row = serverRows.find((candidate) => candidate.id === entry.id)
-    expect(row, `server read for ${entry.name}`).toBeDefined()
-    expect(row?.title).toBe(entry.title)
-    expect(row?.question).toBe(entry.item.meta.question)
-  }
-  const ids = uploaded.map((entry) => entry.id)
-  await openDeskPage(page, `${deskUrl}/`)
-  await expectScreen(page, "Várakozók")
-  await waitForInboxRows(page, ids)
-  expect(await page.pageErrors({ filter: "since-navigation" })).toEqual([])
+  return Promise.all(fixtures.map(async (fixture) => ({
+    ...fixture,
+    upload: await uploadFiles(fixture.item.files),
+  })))
+}
 
-  for (const entry of uploaded) {
+const viewerTest = test.extend<object, { viewers: Awaited<ReturnType<typeof prepareViewers>> }>({
+  viewers: [async ({}, use) => { await use(await prepareViewers()) }, { scope: "worker" }],
+})
+
+// Each viewer starts from the complete queue, including its eight siblings.
+for (const kind of [
+  "before-after", "spec-vs-result", "reference-vs-ours", "single", "variants", "text", "video", "batch", "html",
+]) {
+  viewerTest(`opens ${kind} among all nine saved fixtures from the waiting queue and direct address`, async ({ deskUrl, page, viewers }) => {
+    const uploaded = []
+    for (const [index, fixture] of viewers.entries()) {
+      const { reviewId: id } = await uploadReview(deskUrl, fixture.item.meta, fixture.upload,
+        `2026-12-11T19:0${String(index)}:00.000Z`)
+      uploaded.push({ ...fixture, id })
+    }
+
+    const serverRows = await readDeskReviews(deskUrl)
+    for (const saved of uploaded) {
+      const row = serverRows.find(candidate => candidate.id === saved.id)
+      expect(row, `server read for ${saved.name}`).toBeDefined()
+      expect(row?.title).toBe(saved.title)
+      expect(row?.question).toBe(saved.item.meta.question)
+    }
+    const ids = uploaded.map(saved => saved.id)
+    const entry = uploaded.find(saved => saved.name === kind)
+    if (!entry) throw new Error(`Missing viewer fixture ${kind}`)
+    await openDeskPage(page, `${deskUrl}/`, deskConditions)
+    await expectScreen(page, "Várakozók")
+    await waitForInboxRows(page, ids)
+    expect(await page.pageErrors({ filter: "since-navigation" })).toEqual([])
+
     await openReviewFromInbox(page, entry.id)
     await expectScreen(page, entry.title)
     await expectFixtureViewer(page, entry.name, entry.title, entry.item)
@@ -166,8 +181,8 @@ test("opens all nine saved fixtures from the waiting queue and direct addresses 
     await clickMenuLabel(page, "Várakozók")
     await expectScreen(page, "Várakozók")
     await waitForInboxRows(page, ids)
-  }
-})
+  })
+}
 
 test("opens three stored HTML variants and enlarges the selected document", async ({ deskUrl, page }) => {
   const encoder = new TextEncoder()
@@ -212,7 +227,7 @@ test("opens three stored HTML variants and enlarges the selected document", asyn
   const urlOf = (folder: string): string =>
     `${deskUrl}/html/${encodeURIComponent(reviewId)}/${String(round)}/${folder}/index.html`
 
-  await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
+  await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`, deskConditions)
   await expectScreen(page, "HTML layout variants")
   await expect(
     page.locator('[data-slot="card"] iframe'),
@@ -226,7 +241,7 @@ test("opens three stored HTML variants and enlarges the selected document", asyn
     await expect(card.locator(`iframe[title="${layout.label}"]`)).toHaveAttribute("src", urlOf(layout.folder))
     expect(await expectFrameReady(page, layout.label), layout.label).toContain(layout.heading)
   }
-  await capture(page, "html-variants.png", evidenceFolder)
+  await capture(page, "html-variants.png", defaults.scenarios.desktopWidth, evidenceFolder)
 
   await page.getByRole("button", { name: "Layout B nagyítása", exact: true }).click()
   const dialog = page.locator('[data-slot="dialog-content"]')
@@ -235,7 +250,7 @@ test("opens three stored HTML variants and enlarges the selected document", asyn
   await expect(enlarged).toBeVisible()
   await expect(enlarged).toHaveAttribute("src", urlOf("second"))
   await expect(enlarged.contentFrame().locator("h1")).toHaveText("Document B")
-  await capture(page, "html-variant-enlarged.png", evidenceFolder)
+  await capture(page, "html-variant-enlarged.png", defaults.scenarios.desktopWidth, evidenceFolder)
   expect(await page.pageErrors({ filter: "since-navigation" })).toEqual([])
 })
 
@@ -245,7 +260,7 @@ test("opens a batch item from the waiting queue in the product batch screen and 
 }) => {
   const item = await batchItem({ title: "Sorozat bezárása", question: "Rendben vannak az admin oldalak?" })
   const { reviewId } = await uploadReview(deskUrl, item.meta, item.files, "2026-12-11T19:00:00.000Z")
-  await openDeskPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`, deskConditions)
   await expectScreen(page, "Várakozók")
   await waitForInboxRows(page, [reviewId])
   await openReviewFromInbox(page, reviewId)
@@ -259,7 +274,8 @@ test("opens a batch item from the waiting queue in the product batch screen and 
   await expect(page.getByText("0 kép vár átnézésre", { exact: true })).toBeVisible()
   const finished = page.waitForResponse((response) => {
     const url = new URL(response.url())
-    return response.request().method() === "POST" && /^\/api\/reviews\/[^/]+\/frames\/finish$/u.test(url.pathname)
+    return response.request().method() === "POST"
+      && url.pathname === reviewsRoutes.finishBatch.replace(":reviewId", encodeURIComponent(reviewId))
   })
   await page.getByRole("button", { name: "Lezárás", exact: true }).click()
   const response = await finished

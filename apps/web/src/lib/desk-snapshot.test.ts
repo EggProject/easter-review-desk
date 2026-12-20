@@ -1,8 +1,10 @@
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { config } from "../config"
 import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "@effect/vitest"
 import { deskStateFromSnapshot } from "./desk-snapshot"
 import { inboxGroups, waitingCount } from "./review-logic"
-import { reviewThumbs } from "./review-view"
+import { reviewShots, reviewThumbs } from "./review-view"
 import { decodeLiveEvent } from "./snapshot-stream"
 
 const fixtures = new URL("../../../../packages/test-kit/fixtures/prototype/", import.meta.url)
@@ -23,11 +25,16 @@ describe("initial server snapshot", () => {
     expect(waitingCount(state)).toBeGreaterThan(1)
     for (const review of queue.slice(0, 2)) {
       expect(review.question.length).toBeGreaterThan(0)
-      const pictures = reviewThumbs(review, 4)
-      expect(pictures.length).toBeGreaterThan(0)
-      for (const picture of pictures) {
+      const pictures = reviewThumbs(review, config.thumbnails.preview)
+      const shots = reviewShots(review)
+      expect(shots.length).toBeGreaterThan(0)
+      const available = "sides" in review
+        ? review.sides.reduce((sum, side) => sum + Math.min(side.shots.length, config.thumbnails.perSide), 0)
+        : shots.length
+      expect(pictures).toHaveLength(Math.min(available, config.thumbnails.preview))
+      for (const picture of pictures.length ? pictures : shots) {
         expect(picture.src).toMatch(/^\/api\/media\/[^/]+$/u)
-        const key = picture.src.slice("/api/media/".length)
+        const key = picture.src.slice(mediaPrefix.length)
         const body = await readFile(new URL(`media/${key}`, fixtures), "utf8")
         expect(body).toMatch(/^<svg /u)
       }

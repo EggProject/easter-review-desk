@@ -1,3 +1,5 @@
+import { config } from "../../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
 import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
@@ -57,13 +59,13 @@ const serve = Effect.fnUntraced(function* (folder: string, ids: readonly string[
   )).pipe(Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices,
     Layer.succeedContext(Context.add(services, Clock.Clock, clock)))))
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: config.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
   const server = yield* Effect.acquireRelease(Effect.sync(() => Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
+    hostname: kit.fixtures.host,
+    port: kit.fixtures.port,
     fetch: async (request) => {
       const timestamp = request.headers.get("x-test-clock")
       if (timestamp !== null) await Effect.runPromise(clock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(timestamp))))

@@ -30,20 +30,18 @@ async function withCleanup<T>(run: () => T | Promise<T>, cleanup: () => Promise<
 }
 
 function closeChromeProfile(profile: string, close: () => Promise<void> | undefined): Promise<void> {
-  return withCleanup(close, () => rm(profile, { recursive: true, force: true, maxRetries: 3 }))
+  return withCleanup(close, () => rm(profile, { recursive: true, force: true, maxRetries: config.profileRetries }))
 }
 
-export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor = config.browser.deviceScaleFactor): Promise<ChromeWithExtension> {
+export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor: number | null = config.browser.deviceScaleFactor, args: readonly string[] = []): Promise<ChromeWithExtension> {
   const profile = await mkdtemp(join(tmpdir(), "review-desk-chrome-"))
   let context: BrowserContext | undefined
   try {
     context = await chromium.launchPersistentContext(profile, {
       headless: false,
-      args: ["--enable-unsafe-extension-debugging"],
+      args: ["--enable-unsafe-extension-debugging", ...args],
       ignoreDefaultArgs: ["--disable-extensions"],
-      viewport: config.browser.viewport,
-      // Chromium 159 mis-sizes remote frames with an emulated scale factor of 2.
-      deviceScaleFactor,
+      ...(deviceScaleFactor === null ? { viewport: null, deviceScaleFactor: undefined } : { viewport: config.browser.viewport, deviceScaleFactor }),
     })
     const browser = context.browser()
     if (browser === null) {

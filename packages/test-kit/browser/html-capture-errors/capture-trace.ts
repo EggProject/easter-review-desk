@@ -121,7 +121,7 @@ export async function traceQuota(iframe: ElementHandle<HTMLElement | SVGElement>
         images.push(target)
         const recordDecode = (ok: boolean) => {
           preview.decode = { ok, at: performance.now() }
-          requestAnimationFrame(() => { preview.frameAt = performance.now() })
+          requestAnimationFrame(() => { preview.frameAt = performance.now(); window.dispatchEvent(new Event("capture-progress")) })
         }
         void target.decode().then(() => { recordDecode(true) }, () => { recordDecode(false) })
         // The form scrolls during its load handler. Return to the cart before Chrome paints that scroll.
@@ -160,7 +160,7 @@ export async function traceQuota(iframe: ElementHandle<HTMLElement | SVGElement>
 export async function waitForNextClick(page: Page, frame: Frame, index: number) {
   // The preview scroll can take the iframe offscreen, where it may stop running animation frames.
   await Promise.all([
-    page.waitForFunction((index) => window.captureProgress.wait(index), index),
-    frame.waitForFunction((index) => window.captureProgress.wait(index), index),
+    page.evaluate((index) => window.captureProgress.wait(index), index),
+    frame.evaluate((index) => window.captureProgress.wait(index), index),
   ])
 }

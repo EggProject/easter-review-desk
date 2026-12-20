@@ -1,7 +1,8 @@
+import { config } from "../../../config"
 import type { KeyboardEvent } from "react"
 
 export function noteEscapeCancels(key: string, composing: boolean): boolean {
-  return key === "Escape" && !composing
+  return key === config.keys.cancel && !composing
 }
 
 export function cancelNoteOnEscape(

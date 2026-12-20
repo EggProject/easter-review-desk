@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -68,7 +68,7 @@ if (root === null) throw new Error("Missing fixture root")
 createRoot(root).render(<Fixture />)
 `
 
-export async function buildFixture(folder: string) {
+export async function writeProject(folder: string) {
   const dist = join(folder, "dist")
   await symlink(join(web, "node_modules"), join(folder, "node_modules"))
   await Promise.all([
@@ -86,7 +86,7 @@ export async function buildFixture(folder: string) {
     writeFile(join(folder, "vite.config.mts"), `import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
-import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/src/build-options.ts", import.meta.url)))}
+import { webBuildConfig } from ${JSON.stringify(fileURLToPath(new URL("../../../../apps/web/build-options.ts", import.meta.url)))}
 export default defineConfig(({ command }) => ({
   ...webBuildConfig(command, react(), tailwindcss()),
   root: ${JSON.stringify(folder)},
@@ -96,9 +96,9 @@ export default defineConfig(({ command }) => ({
   ] },
 }))`),
   ])
-  execFileSync("bun", [
-    join(web, "node_modules/vite/bin/vite.js"), "build", "--config",
-    join(folder, "vite.config.mts"),
-  ], { cwd: folder, stdio: ["ignore", "ignore", "inherit"] })
   return dist
+}
+
+export function buildFixture(folder: string) {
+  return receivePage("decision-history", folder)
 }

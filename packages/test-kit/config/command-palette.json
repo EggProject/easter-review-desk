@@ -1,1 +1,7 @@
-{}
+{
+  "paletteEvidence": "issue-39",
+  "sidebarEvidence": "issue-300",
+  "scope": "worker",
+  "outputDirectory": "dist",
+  "emptyOutDir": true
+}

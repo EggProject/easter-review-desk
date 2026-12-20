@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { desktop, parity, scale } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
 import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
 import { queueImages, queueUploads, samples, seedQueue } from "../../../fixtures/prototype-parity/shell-navigation/uploads.ts"
@@ -34,11 +36,11 @@ test("OA2 rejects one unmasked pixel, wrong dimensions, incomplete IDs and shift
 })
 
 async function selectCart(page: Page, id: (key: string) => string) {
-  await expect.poll(() => readSelectedId(page)).toBe(id("r-admin-batch"))
+  expect(await rendered(page, () => readSelectedId(page), sameValue(id("r-admin-batch")))).toBe(id("r-admin-batch"))
   await page.keyboard.press("j")
-  await expect.poll(() => readSelectedId(page)).toBe(id("r-cart"))
+  expect(await rendered(page, () => readSelectedId(page), sameValue(id("r-cart")))).toBe(id("r-cart"))
   expect(page.viewportSize()).toEqual(queue.viewport)
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
   const groups = await readGroups(page)
   expect(groups.map((group) => group.ids)).toEqual(queue.groups.map((group) => group.map(id)))
   const row = await readRow(page, id("r-cart"))
@@ -62,8 +64,8 @@ const warning = "Szélesség eltér"
 async function checkFooter(page: Page, name: string) {
   const button = page.getByRole("button", { name, exact: true })
   await expect(button).toBeVisible()
-  expect(await button.boundingBox()).toEqual({ x: footerButton.x / 2, y: footerButton.y / 2,
-    width: footerButton.width / 2, height: footerButton.height / 2 })
+  expect(await button.boundingBox()).toEqual({ x: footerButton.x / scale, y: footerButton.y / scale,
+    width: footerButton.width / scale, height: footerButton.height / scale })
 }
 
 async function checkDialogs(page: Page) {
@@ -135,13 +137,13 @@ test("Várakozók matches the prototype after one J", async ({ page, browser, de
   const originals = pictures.map(({ svg, width, height }) => ({ data: svg, width, height }))
   expect(await readArtwork(artwork(page, (key) => key))).toEqual(originals)
   const original = pixels(await capture(page, "shell-navigation", "reference", filename))
-  expect([original.width, original.height]).toEqual([2880, 1800])
+  expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
   const names = await labels(badges)
   const display = new Map(Object.entries(sessions))
   expect(names.map(({ text }) => text)).toEqual(ids.map((id) => display.get(id)))
   expect(await glyphBounds(page, badges, ids, original, names)).toEqual(rectangles[filename])
 
-  const probe = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: 2, colorScheme: queue.colorScheme })
+  const probe = await browser.newPage({ viewport: queue.viewport, deviceScaleFactor: scale, colorScheme: queue.colorScheme })
   await probe.clock.setFixedTime(new Date(queue.clock))
   await openPrototype(probe)
   expect(await selectCart(probe, (key) => key)).toEqual(reference)
@@ -162,7 +164,7 @@ test("Várakozók matches the prototype after one J", async ({ page, browser, de
   expect(await boxes()).toEqual(svgBoxes)
   const expected = await labels(probeBadges)
   expect(expected.map(({ text }) => text)).toEqual(ids)
-  const checking = pixels(await probe.screenshot({ animations: "disabled" }))
+  const checking = pixels(await probe.screenshot({ animations: parity.screenshot.animations }))
   const layout = await geometry(probe)
   console.log("checking", layout)
   expect(layout).toMatchObject({ scrollHeight: 1389, clientHeight: 656, scrollTop: 0, thumb: { height: 308.859375 } })
@@ -179,7 +181,7 @@ test("Várakozók matches the prototype after one J", async ({ page, browser, de
       element.replaceWith(marker)
       return () => { marker.replaceWith(element) }
     })
-    expect(differences(checking, pixels(await probe.screenshot({ animations: "disabled" })), masks)).toBeGreaterThan(0)
+    expect(differences(checking, pixels(await probe.screenshot({ animations: parity.screenshot.animations })), masks)).toBeGreaterThan(0)
     await restore.evaluate((reset) => { reset() })
   }
   await replaceArtwork(artworkProbe, sources.toReversed())

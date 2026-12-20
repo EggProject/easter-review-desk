@@ -1,3 +1,4 @@
+import { config } from "../config.ts"
 import { inspect } from "node:util"
 import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
 
@@ -8,9 +9,8 @@ function toolError(text: string): ToolError {
   return { isError: true, content: [{ type: "text", text }] }
 }
 
-const sendServer: ServerFetch = (address, init, path) => path === undefined
-  ? fetch(address, init)
-  : fetch(new URL(path, address), { ...init, redirect: "error" })
+const sendServer: ServerFetch = (address, init, path) =>
+  fetch(path === undefined ? address : new URL(path, address), { ...init, redirect: config.redirect })
 
 export function checkServerAddress(address: string): ToolError | undefined {
   if (!/^https?:\/\/[^/?#\\\s][^\\\s]*$/i.test(address) || !URL.canParse(address)) {

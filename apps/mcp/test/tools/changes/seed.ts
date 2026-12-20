@@ -1,3 +1,5 @@
+import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import type { DecisionRequest, UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { DecisionResponse, SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { DecisionRow } from "@easter-review-desk-mcp/contract/mcp/decision-row"
@@ -22,7 +24,7 @@ export const uploadAs = Effect.fnUntraced(function* (
 })
 
 export const decide = Effect.fnUntraced(function* (request: QueryRequest, id: string, input: DecisionRequest) {
-  const response = yield* request(`/api/reviews/${id}/decisions`, {
+  const response = yield* request(reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(id)), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -33,14 +35,14 @@ export const decide = Effect.fnUntraced(function* (request: QueryRequest, id: st
 })
 
 export const readSnapshot = Effect.fnUntraced(function* (request: QueryRequest, id: string) {
-  const response = yield* request(`/api/reviews/${encodeURIComponent(id)}`)
+  const response = yield* request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(id)))
   const body = yield* json(response)
   expect(response.status, JSON.stringify(body)).toBe(200)
   return decodeSnapshot(body)
 })
 
 export const readDecisions = Effect.fnUntraced(function* (request: QueryRequest) {
-  const response = yield* request("/api/decisions")
+  const response = yield* request(queriesRoutes.searchDecisions)
   const body = yield* json(response)
   expect(response.status, JSON.stringify(body)).toBe(200)
   return decodeDecisions(body).decisions

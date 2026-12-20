@@ -1,1 +1,6 @@
-{}
+{
+  "pointerTolerancePx": 1,
+  "errorsDirectory": "../../../../docs/evidence/issue-285/",
+  "pendingDirectory": "../../../../docs/evidence/issue-286/",
+  "reasonsDirectory": "../../../../docs/evidence/issue-287/"
+}

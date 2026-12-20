@@ -1,3 +1,4 @@
+import { bundlePath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { once } from "node:events"
 import { Socket } from "node:net"
 import { expect, it } from "@effect/vitest"
@@ -18,7 +19,7 @@ for (const listener of ["desk", "html"] as const) {
         const stored = yield* uploadBundle(folder, desk)
         const url = listener === "desk"
           ? new URL(`/fixture/state/${stored.reviewId}`, desk)
-          : new URL(`/html/${stored.reviewId}/${String(stored.round)}/index.html`, html)
+          : new URL(bundlePath(stored.reviewId, stored.round, "index.html"), html)
         const read = Effect.promise(async () => {
           const response = await fetch(url, { headers: { connection: "close" } })
           expect(response.status).toBe(200)

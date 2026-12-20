@@ -1,6 +1,9 @@
+import { bundlePath, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { bundle } from "../../src/runtime/static.ts"
+import { config as settings } from "../../src/config.ts"
 import { join } from "node:path"
 import { BunFileSystem } from "@effect/platform-bun"
-import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -14,7 +17,7 @@ const desk = "https://review.example:8443"
 const html = "https://review.example:10000"
 const split = [`--desk-origin=${desk}`, `--html-origin=${html}`]
 const meta = `<meta name="review-desk-html-origin" content="${html}" />`
-const index = new URL("../../../web/dist/index.html", import.meta.url)
+const index = new URL(settings.static.index, bundle)
 
 const listener = (port: number) => Effect.acquireRelease(
   Effect.sync(() => Bun.serve({ hostname: host, port, fetch: () => new Response(null, { status: 204 }) })),
@@ -41,7 +44,7 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
     const htmlHost = new URL(html).host
 
     const page = yield* Effect.promise(() => Bun.file(index).text())
-    for (const path of ["/", "/index.html"]) {
+    for (const path of [settings.static.rootPath, settings.static.indexPath]) {
       for (const authority of [url.host, deskHost]) {
         const response = yield* request(path, { headers: { host: authority } })
         expect(response.status).toBe(200)
@@ -51,17 +54,17 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
     }
 
     const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
-    const bundlePath = `/html/${reviewId}/1/index.html`
-    const served = yield* isolated(bundlePath, { headers: { host: htmlHost, "sec-fetch-dest": "iframe" } })
+    const entry = bundlePath(reviewId, 1, "index.html")
+    const served = yield* isolated(entry, { headers: { host: htmlHost, "sec-fetch-dest": "iframe" } })
     expect(served.status).toBe(200)
     const content = yield* text(served)
     expect(content).toContain(`data-desk-address="${encodeURIComponent(desk)}"`)
 
     for (const authority of [deskHost, htmlHost, url.host]) {
-      yield* refused(yield* request(bundlePath, { headers: { host: authority } }), "UntrustedHost")
+      yield* refused(yield* request(entry, { headers: { host: authority } }), "UntrustedHost")
       yield* refused(yield* request(frameBindingPath, { method: "POST", headers: { host: authority, origin: desk }, body: "{}" }), "UntrustedHost")
     }
-    for (const path of ["/", "/index.html", "/openapi.json", "/api/events", "/api/sessions/mcp", "/absent"]) {
+    for (const path of [settings.static.rootPath, settings.static.indexPath, settings.static.documentPath, eventsRoutes.stream, "/api/sessions/mcp", "/absent"]) {
       for (const authority of [htmlHost, deskHost, `${host}:${String(htmlPort)}`, `localhost:${String(htmlPort)}`]) {
         yield* refused(yield* isolated(path, { headers: { host: authority } }), "UntrustedHost")
       }
@@ -70,9 +73,9 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
     if (asset === undefined) throw new Error("Missing asset path in the built index")
     expect((yield* request(asset)).status).toBe(200)
     yield* refused(yield* isolated(asset, { headers: { host: htmlHost } }), "UntrustedHost")
-    yield* refused(yield* isolated(bundlePath, { headers: { host: deskHost } }), "UntrustedHost")
-    yield* refused(yield* isolated(bundlePath, { headers: { host: `${host}:${String(htmlPort)}` } }), "UntrustedHost")
-    yield* refused(yield* isolated(bundlePath, { headers: { host: `review.example:${url.port}` } }), "UntrustedHost")
+    yield* refused(yield* isolated(entry, { headers: { host: deskHost } }), "UntrustedHost")
+    yield* refused(yield* isolated(entry, { headers: { host: `${host}:${String(htmlPort)}` } }), "UntrustedHost")
+    yield* refused(yield* isolated(entry, { headers: { host: `review.example:${url.port}` } }), "UntrustedHost")
 
     const receipt = /data-frame-binding="([^"]+)"/.exec(content)?.[1]
     if (receipt === undefined) throw new Error("Missing frame receipt")
@@ -127,11 +130,11 @@ it.live("keeps the single shared listener without the HTML port", () =>
     const folder = yield* tempFolder
     const { request, url } = yield* openProcess(folder, undefined, split)
     const page = yield* Effect.promise(() => Bun.file(index).text())
-    expect(yield* text(yield* request("/"))).toBe(page.replace("</head>", `${meta}</head>`))
+    expect(yield* text(yield* request(settings.static.rootPath))).toBe(page.replace("</head>", `${meta}</head>`))
     const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
-    const response = yield* request(`/html/${reviewId}/1/index.html`, { headers: { host: new URL(html).host } })
+    const response = yield* request(bundlePath(reviewId, 1, "index.html"), { headers: { host: new URL(html).host } })
     expect(response.status).toBe(200)
-    yield* refused(yield* request("/", { headers: { host: new URL(html).host } }), "UntrustedHost")
+    yield* refused(yield* request(settings.static.rootPath, { headers: { host: new URL(html).host } }), "UntrustedHost")
     const plain = yield* openProcess(yield* tempFolder)
-    expect(yield* text(yield* plain.request("/index.html"))).toBe(page)
+    expect(yield* text(yield* plain.request(settings.static.indexPath))).toBe(page)
   })))

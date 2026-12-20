@@ -9,8 +9,8 @@ export const checkAndExtractArchive = Effect.fn("uploads.checkAndExtractArchive"
   referencedNames: readonly string[],
   targetFolder: string,
 ) {
-  const zip = yield* openZip(zipPath)
+  const { zip, source } = yield* openZip(zipPath)
   const entries = yield* readEntries(zip, zipPath).pipe(Stream.mapEffect(checkEntry), Stream.runCollect)
   yield* checkReferences(entries, referencedNames)
-  yield* publishEntries(zip, entries, targetFolder)
+  yield* publishEntries(zip, entries, targetFolder, source)
 }, Effect.scoped)

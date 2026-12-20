@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -14,7 +17,7 @@ import { clickMenuLabel, saveDecisionThroughPanel, waitForDecisionRows } from ".
 import { drawRectangle, saveNote } from "../server-mark-reload/gestures.ts"
 import { expected, pictures } from "./pictures.ts"
 
-const evidence = new URL("../../../../docs/evidence/issue-78/assembled-mcp/", import.meta.url)
+const evidence = new URL(`../../../../docs/evidence/${suite.evidenceDirectory}`, import.meta.url)
 const { at, title, marker, decision, option } = golden
 const tool = (name: string, args: object) => ({ name, arguments: args })
 
@@ -63,10 +66,10 @@ async function review(address: string, folder: string, page: Page) {
       expect(await field.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight)).toBe(true)
     }
     await panel.getByRole("img").evaluate((image: HTMLImageElement) => image.decode())
-    await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([1440, 900])
+    expect(await rendered(page, () => page.evaluate(() => [innerWidth, innerHeight]), matches([config.browser.viewport.width, config.browser.viewport.height]))).toEqual([config.browser.viewport.width, config.browser.viewport.height])
     await page.evaluate(async () => { await document.fonts.ready })
     await mkdir(evidence, { recursive: true })
-    await page.screenshot({ path: fileURLToPath(new URL("assembled-mcp-decision.png", evidence)), animations: "disabled" })
+    await page.screenshot({ path: fileURLToPath(new URL("assembled-mcp-decision.png", evidence)), animations: config.rendering.animations })
     const get = await rpc("tools/call", tool("review_get", { review_id: reviewId }))
     exact(get, await expected(folder, body(get)))
   })
@@ -83,8 +86,8 @@ async function review(address: string, folder: string, page: Page) {
 test("review-assembled preserves the Chrome decision and crop across product stdio clients", async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), "assembled-"))
   try {
-    const server = await startService("apps/server/test/runtime/clock-entry.ts", [
-      "--host", "127.0.0.1", "--port", "0", "--data-dir", folder, String(Date.parse(at)),
+    const server = await startService("apps/server/dist/runtime/clock-entry.js", [
+      "--host", config.fixtures.host, "--port", String(config.fixtures.port), "--data-dir", folder, String(Date.parse(at)),
     ])
     try {
       const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.URLFromString }))(server.line)

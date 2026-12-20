@@ -1,3 +1,4 @@
+import { config as defaults } from "../../src/config.ts"
 import { writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import type { TestInfo } from "@playwright/test"
@@ -16,7 +17,7 @@ function compare(actual: Buffer, expected: Buffer): unknown {
 
   const comparator: unknown = Reflect.apply(bundle.utils.getComparator, undefined, ["image/png"])
   if (typeof comparator !== "function") throw new Error("Playwright did not supply a PNG comparator")
-  const result: unknown = Reflect.apply(comparator, undefined, [actual, expected, { maxDiffPixels: 0, threshold: 0 }])
+  const result: unknown = Reflect.apply(comparator, undefined, [actual, expected, { maxDiffPixels: defaults.rendering.maxDiffPixels, threshold: defaults.rendering.threshold }])
   return result
 }
 

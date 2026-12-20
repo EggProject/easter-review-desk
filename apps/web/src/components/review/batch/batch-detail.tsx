@@ -1,3 +1,5 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { config } from "@/config"
 import { useCallback, useRef, useState } from "react"
 import { Array as Arr, Schema } from "effect"
 import { Frame } from "@easter-review-desk-mcp/contract/domain/media"
@@ -95,15 +97,18 @@ export function useBatchDetail(source: BatchReview) {
     }
   }
 
-  const root = `/api/reviews/${encodeURIComponent(review.id)}`
+  const reviewId = encodeURIComponent(review.id)
   return {
     review,
     draft: draft ?? null,
     close,
     content: (frame: Frame, access: FrameEditorAccess) => {
-      const markerPath = (id: string) => `${root}/markers/${encodeURIComponent(id)}`
+      const markerPath = (id: string) => reviewsRoutes.marker
+        .replace(":reviewId", reviewId).replace(":markerId", encodeURIComponent(id))
+      const framePath = reviewsRoutes.setFrameResult
+        .replace(":reviewId", reviewId).replace(":frameId", encodeURIComponent(frame.id))
       const writeResult = async (result: BatchResultRequest, subject: RefusalSubject) =>
-        decodeFrame(await write(`${root}/frames/${encodeURIComponent(frame.id)}`, "PATCH", subject, result))
+        decodeFrame(await write(framePath, "PATCH", subject, result))
       return (
         <MarkActionsProvider actions={{
           updateMark: (_reviewId, id, change) => {
@@ -175,7 +180,7 @@ export function useBatchDetail(source: BatchReview) {
                 ...mark.rect, ...mark.pen, kind: "batch", author: "user", frameId: frame.id, note: mark.note,
               }
               void send(frame, async () => {
-                const saved = decodeMarker(await write(`${root}/markers`, "POST", "mark", request))
+                const saved = decodeMarker(await write(reviewsRoutes.saveMark.replace(":reviewId", reviewId), "POST", "mark", request))
                 update((current) => ({
                   ...current,
                   markers: upsert(current.markers, saved),
@@ -246,7 +251,7 @@ function FrameDetail({
       setMark({ frameId: frame.id, note: "", rect: null, pen: startPen })
   }
 
-  useScreenKeys({ a: accept, x: edit })
+  useScreenKeys({ [config.keys.accept]: accept, [config.keys.edit]: edit })
   const pen = mark?.pen ?? startPen
   return (
     <div data-frame-id={frame.id} className="flex min-w-0 flex-col gap-3">
@@ -275,10 +280,10 @@ function FrameDetail({
           buttons={
             <>
               <Button disabled={locked} onClick={accept}>
-                Rendben <Kbd data-icon="inline-end" className="translate-x-0.5">A</Kbd>
+                Rendben <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.accept.toUpperCase()}</Kbd>
               </Button>
               <Button variant="outline" disabled={Boolean(mark || editingId || pending)} onClick={edit}>
-                Változtatni <Kbd data-icon="inline-end" className="translate-x-0.5">X</Kbd>
+                Változtatni <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.edit.toUpperCase()}</Kbd>
               </Button>
             </>
           }

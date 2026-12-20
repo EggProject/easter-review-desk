@@ -1,10 +1,11 @@
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import { config } from "../config"
+import { coordinateBounds, type Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 
 type Point = { x: number; y: number }
 type Rect = Pick<Marker, "x" | "y" | "w" | "h">
 
-function clampFraction(value: number): number {
-  return Math.max(0, Math.min(1, value))
+export function clampFraction(value: number): number {
+  return Math.max(coordinateBounds.minimum, Math.min(coordinateBounds.maximum, value))
 }
 
 export function rectFromDrag(start: Point, end: Point): Rect | null {
@@ -13,7 +14,7 @@ export function rectFromDrag(start: Point, end: Point): Rect | null {
   const w = clampFraction(Math.max(start.x, end.x)) - x
   const h = clampFraction(Math.max(start.y, end.y)) - y
   // Subtracting fractional endpoints can round an exact minimum down.
-  if (w + Number.EPSILON < 0.02 || h + Number.EPSILON < 0.02) return null
+  if (w + Number.EPSILON < config.marks.minDrag || h + Number.EPSILON < config.marks.minDrag) return null
   return { x, y, w, h }
 }
 

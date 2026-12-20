@@ -1,4 +1,6 @@
-import { join } from "node:path"
+import { assetUrl } from "../../../../scripts/browser/assets.ts"
+import { rendered, matches } from "../../src/browser/rendered.ts"
+import { evidence, options } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { BrowserContext, CDPSession, Frame, Page } from "@playwright/test"
@@ -13,6 +15,7 @@ import {
   expectRowInView,
   expectSolidBoxOn,
   intersect,
+  installSelectorLimits,
   isServeLine,
   layerVisible,
   missingBadge,
@@ -26,9 +29,8 @@ import {
   type ServeLine,
 } from "./marks.ts"
 
-const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
 const extensionFolder = fileURLToPath(new URL("extension/", import.meta.url))
-const zoomShot = fileURLToPath(new URL("../../../../docs/evidence/issue-53/anchor-zoom.png", import.meta.url))
+const zoomShot = fileURLToPath(new URL("anchor-zoom.png", evidence))
 
 interface HostPage {
   readonly page: Page
@@ -44,10 +46,11 @@ async function openHost(
 ): Promise<HostPage> {
   const page = await context.newPage()
   if (viewport) await page.setViewportSize(viewport)
-  await page.route(`${line.url}/probe/**`, (route) => {
+  await page.route(`${line.url}/probe/**`, async (route) => {
     const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")
-    return route.fulfill({ path: join(suiteFolder, name) })
+    return route.fulfill({ response: await route.fetch({ url: assetUrl("html-anchor", name) }) })
   })
+  await installSelectorLimits(page, options)
   await page.goto(`${line.url}/probe/index.html?token=${encodeURIComponent(line.token)}`)
   const { frame, session } = await openMarkFrame(page)
   const pageSession = await context.newCDPSession(page)
@@ -145,7 +148,7 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
     if (!isServeLine(service.line)) {
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
-    const loaded = await launchChromeWithExtension(extensionFolder, 1)
+    const loaded = await launchChromeWithExtension(extensionFolder, options.deviceScaleFactor)
     try {
       const { page, frame, session } = await openHost(loaded.context, service.line)
       // a fixed frame width keeps the layout identical at every level, so each check measures the zoom alone
@@ -208,27 +211,29 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
       await expect.soft(setBrowserZoom(page, 1)).resolves.toBeUndefined()
       expect.soft(await page.locator("html").getAttribute("data-zoom-target-origin")).toBe(service.line.url)
       const windowWidth = await page.evaluate(() => window.innerWidth)
-      for (const level of [0.67, 0.9, 1.1, 1.25, 1.5, 2, 3]) {
+      for (const level of options.zoomLevels) {
         const percent = String(Math.round(level * 100))
         await setBrowserZoom(page, level)
-        await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(389)
-        await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(390)
-        await expect.poll(async () => Number(await page.locator("#mert-szelesseg").textContent()))
-          .toBe(await frame.evaluate(() => window.innerWidth))
-        await expect
-          .poll(async () => Math.abs((await page.evaluate(() => window.innerWidth)) - windowWidth / level) <= 1, {
-            message: `${percent} százalék: a böngésző nagyítása nem állt be`,
-          })
-          .toBe(true)
+        // A zoom acknowledgement can precede both viewport resize and the frame's width message.
+        const target = windowWidth / level
+        const sample = await rendered(page, async () => ({
+          viewport: await page.evaluate(() => window.innerWidth),
+          width: await frame.evaluate(() => window.innerWidth),
+          reported: await page.locator("#mert-szelesseg").textContent(),
+        }), ({ viewport, width, reported }) =>
+          Math.abs(viewport - target) <= options.widthTolerancePx &&
+          width >= options.minFrameWidthPx && width <= options.maxFrameWidthPx && reported === String(width))
+        expect(Math.abs(sample.viewport - target), `${percent} százalék: a böngésző nagyítása nem állt be`)
+          .toBeLessThanOrEqual(options.widthTolerancePx)
+        expect(sample.width).toBeGreaterThanOrEqual(options.minFrameWidthPx)
+        expect(sample.width).toBeLessThanOrEqual(options.maxFrameWidthPx)
+        expect(sample.reported).toBe(String(sample.width))
         await expectRowInView(
           frame,
           `${percent} százalék: a huszadik sor nem maradt a belső doboz látható részében`,
         )
         await expectSolidBoxOn(frame, session, "#sor-20")
-        await expect
-          .poll(() => rowEdgeError(frame, session), {
-            message: `${percent} százalék: a rajzolt keret nem áll a huszadik sorra`,
-          })
+        expect(await rendered(frame, () => rowEdgeError(frame, session), value => value <= tolerance), `${percent} százalék: a rajzolt keret nem áll a huszadik sorra`)
           .toBeLessThanOrEqual(tolerance)
         recordMeasurement("browser-zoom", `${percent} percent: edge error ${String(await rowEdgeError(frame, session))} CSS px`)
       }
@@ -246,13 +251,10 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
     if (!isServeLine(service.line)) {
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
-    const loaded = await launchChromeWithExtension(extensionFolder, 1)
+    const loaded = await launchChromeWithExtension(extensionFolder, options.deviceScaleFactor)
     try {
-      const { page, frame, session } = await openHost(loaded.context, service.line, {
-        width: 1400,
-        height: 1300,
-      })
-      expect(await page.evaluate(() => window.innerWidth)).toBe(1400)
+      const { page, frame, session } = await openHost(loaded.context, service.line, options.viewport)
+      expect(await page.evaluate(() => window.innerWidth)).toBe(options.viewport.width)
       const fit = page.locator("#szelesseg-illesztes")
       await expect(fit).toHaveAttribute("aria-pressed", "true")
       // Reserve space above the target so wrapping preceding rows cannot scroll it out during zoom.
@@ -262,23 +264,17 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
       const originalWidth = await frame.evaluate(() => window.innerWidth)
       const originalRow = await rectOf(frame, "#sor-20")
       await setBrowserZoom(page, 1.5)
-      await expect
-        .poll(async () => Math.abs((await page.evaluate(() => window.innerWidth)) - 1400 / 1.5) <= 1, {
-          message: "az 150 százalékos nagyítás nem állt be",
-        })
+      expect(await rendered(page, async () => Math.abs((await page.evaluate(() => window.innerWidth)) - options.viewport.width / 1.5) <= options.widthTolerancePx, matches(true)), "az 150 százalékos nagyítás nem állt be")
         .toBe(true)
       await expect(fit).toHaveAttribute("aria-pressed", "true")
-      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThan(originalWidth)
-      await expect.poll(async () => (await rectOf(frame, "#sor-20")).height).toBeGreaterThan(originalRow.height)
+      expect(await rendered(frame, () => frame.evaluate(() => window.innerWidth), value => value < originalWidth)).toBeLessThan(originalWidth)
+      expect(await rendered(frame, async () => (await rectOf(frame, "#sor-20")).height, value => value > originalRow.height)).toBeGreaterThan(originalRow.height)
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectSolidBoxOn(frame, session, "#fejlec")
       await expectSolidBoxOn(frame, session, "#ragados")
       await expectRowClearOfBar(frame)
       const zoomedWidth = await frame.evaluate(() => window.innerWidth)
-      await expect
-        .poll(async () => Number(await page.locator("#mert-szelesseg").textContent()), {
-          message: "a nézet nem a keretben mért szélességet rögzítette",
-        })
+      expect(await rendered(page, async () => Number(await page.locator("#mert-szelesseg").textContent()), matches(zoomedWidth)), "a nézet nem a keretben mért szélességet rögzítette")
         .toBe(zoomedWidth)
       const zoomedRow = await rectOf(frame, "#sor-20")
       recordMeasurement("fit-zoom",
@@ -286,10 +282,7 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
       )
       await removeRow(frame)
       await expect(missingBadge(page, "Huszadik sor")).toBeVisible()
-      await expect.poll(
-        async () => (await drawnBoxes(session)).filter((box) => !box.dashed).length,
-        { message: "az eltávolított sor rajza nem tűnt el" },
-      ).toBe(3)
+      expect(await rendered(frame, async () => (await drawnBoxes(session)).filter((box) => !box.dashed).length, matches(3)), "az eltávolított sor rajza nem tűnt el").toBe(3)
       await restoreRow(frame)
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
@@ -300,9 +293,9 @@ test("follows the reflowed row in the fit view at 150 percent zoom and takes the
       // Fit must derive the evidence width from its container.
       await page.addStyleTag({ content: 'section[aria-label="A jelölt oldal"] { width: 422px }' })
       await expect(fit).toHaveAttribute("aria-pressed", "true")
-      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(389)
-      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(390)
-      await expect.poll(async () => Number(await page.locator("#mert-szelesseg").textContent()))
+      expect(await rendered(frame, () => frame.evaluate(() => window.innerWidth), value => value >= options.minFrameWidthPx)).toBeGreaterThanOrEqual(options.minFrameWidthPx)
+      expect(await rendered(frame, () => frame.evaluate(() => window.innerWidth), value => value <= options.maxFrameWidthPx)).toBeLessThanOrEqual(options.maxFrameWidthPx)
+      expect(await rendered(page, async () => Number(await page.locator("#mert-szelesseg").textContent()), matches(await frame.evaluate(() => window.innerWidth))))
         .toBe(await frame.evaluate(() => window.innerWidth))
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
@@ -325,9 +318,9 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
     if (!isServeLine(service.line)) {
       throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     }
-    const loaded = await launchChromeWithExtension(extensionFolder, 1)
+    const loaded = await launchChromeWithExtension(extensionFolder, options.deviceScaleFactor)
     try {
-      const host = await openHost(loaded.context, service.line, { width: 1600, height: 1100 })
+      const host = await openHost(loaded.context, service.line, options.pinchViewport)
       const { page, frame, session, pageSession } = host
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
       await expectSolidBoxOn(frame, session, "#sor-20")
@@ -345,37 +338,28 @@ test("holds the drawn box under a css zoom, an emulated pinch and their combinat
       })
       // The fixed width keeps the header and the full row inside the halved visual viewport.
       await page.locator("#szelesseg-390").click()
-      await expect.poll(() => frame.evaluate(() => window.innerWidth)).toBe(390)
+      expect(await rendered(frame, () => frame.evaluate(() => window.innerWidth), matches(390))).toBe(390)
       await expectRowInView(frame, "a huszadik sor nem maradt a belső doboz látható részében")
 
-      await pageSession.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 })
-      await expect
-        .poll(
-          () =>
+      await pageSession.send("Emulation.setPageScaleFactor", { pageScaleFactor: options.pinchScale })
+      expect(await rendered(page, () =>
             page.evaluate(() => {
               if (window.visualViewport === null) throw new Error("no visual viewport in the page")
               return window.visualViewport.scale
-            }),
-          {
-            message: "az utánzott csippentés nem nagyította fel a lapot",
-          },
-        )
-        .toBeCloseTo(2)
+            }), value => typeof value === "number" && Math.abs(value - options.pinchScale) < 0.5 * 10 ** -2), "az utánzott csippentés nem nagyította fel a lapot")
+        .toBeCloseTo(options.pinchScale)
       await expectSolidBoxOn(frame, session, "#sor-20")
       await expectSolidBoxOn(frame, session, "#fejlec")
       await expectSolidBoxOn(frame, session, "#ragados")
-      await recordZoomCase("emulated pinch 2", host, 1)
-      await pageSession.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 })
-      await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBeCloseTo(1)
+      await recordZoomCase(`emulated pinch ${String(options.pinchScale)}`, host, 1)
+      await pageSession.send("Emulation.setPageScaleFactor", { pageScaleFactor: options.resetScale })
+      expect(await rendered(page, () => page.evaluate(() => window.visualViewport?.scale), value => typeof value === "number" && Math.abs(value - options.resetScale) < 0.5 * 10 ** -2)).toBeCloseTo(options.resetScale)
       recordMeasurement("pinch-reset", `page visualViewport.scale ${String(await page.evaluate(() => window.visualViewport?.scale))}`)
       await page.locator("#szelesseg-illesztes").click()
 
       const windowWidth = await page.evaluate(() => window.innerWidth)
       await setBrowserZoom(page, 1.5)
-      await expect
-        .poll(async () => Math.abs((await page.evaluate(() => window.innerWidth)) - windowWidth / 1.5) <= 1, {
-          message: "a 150 százalékos nagyítás nem állt be",
-        })
+      expect(await rendered(page, async () => Math.abs((await page.evaluate(() => window.innerWidth)) - windowWidth / 1.5) <= options.widthTolerancePx, matches(true)), "a 150 százalékos nagyítás nem állt be")
         .toBe(true)
       await frame.evaluate(() => {
         document.body.style.zoom = "1.3"

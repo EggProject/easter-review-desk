@@ -1,13 +1,14 @@
+import { config } from "./config.ts"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { startStaticServer } from "../../src/browser/static-server.ts"
-import { activateMugPlus, openCart } from "./cart.ts"
+import { activateMugPlus, expectCartState, openCart } from "./cart.ts"
 
 const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
-const evidenceFolder = new URL("../../../../docs/evidence/issue-18/", import.meta.url)
+const evidenceFolder = new URL(config.evidenceDirectory, import.meta.url)
 const evidenceImage = new URL("driver.png", evidenceFolder)
 
 function sha256(bytes: Uint8Array): string {
@@ -16,20 +17,32 @@ function sha256(bytes: Uint8Array): string {
 
 async function openGoldenState(page: Page, url: string): Promise<void> {
   await openCart(page, url)
+  await page.evaluate(() => new Promise<void>(resolve => {
+    const paint = new PerformanceObserver(entries => {
+      if (!entries.getEntriesByName("first-contentful-paint").length) return
+      paint.disconnect()
+      resolve()
+    })
+    paint.observe({ type: "paint", buffered: true })
+  }))
   await activateMugPlus(page)
+  await expectCartState(page)
 }
 
 test("renders the same picture twice and matches the recorded golden", async ({ page }, testInfo) => {
   const server = await startStaticServer(suiteFolder)
   try {
-    await openGoldenState(page, `${server.url}/index.html`)
-    const first = await page.screenshot()
-    await openGoldenState(page, `${server.url}/index.html`)
-    const second = await page.screenshot()
-    expect(sha256(first)).toBe(sha256(second))
-    await expect(page).toHaveScreenshot("cart.png")
     const golden = await readFile(testInfo.snapshotPath("cart.png", { kind: "screenshot" }))
-    expect(sha256(first)).toBe(sha256(golden))
+    const render = async () => {
+      await openGoldenState(page, `${server.url}/index.html`)
+      const image = await page.screenshot()
+      expect(sha256(image)).toBe(sha256(golden))
+      return image
+    }
+    const first = await render()
+    const second = await render()
+    expect(first.equals(second)).toBe(true)
+    await expect(page).toHaveScreenshot("cart.png")
   } finally {
     await server.close()
   }

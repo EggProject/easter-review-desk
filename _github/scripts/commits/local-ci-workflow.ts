@@ -1,3 +1,5 @@
+import { prepareTests } from "../affected/vitest-plan.ts"
+import { ci, controller as policy } from "../config.ts"
 import { createHash, randomUUID } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs"
 import { dirname, isAbsolute, join, normalize, sep } from "node:path"
@@ -7,23 +9,18 @@ import {
   type Execution, type Job, type Manifest, type Worker,
 } from "./local-ci-execution.ts"
 import {
-  readBrowserResults, readBrowserMatrix, readGraph, readPlan, readSummary, readTasks, taskKind,
+  readBrowserResults, readBrowserMatrix, readGraph, readPlan, readSummary, readSelection, verifyTests, type TestFile, taskKind,
   type BrowserGroup, type TurboGraph, type TurboSummary, type TurboTask,
 } from "./local-ci-plan.ts"
 
 export const reviewedWorkflow = {
-  path: "_github/workflows/ci.yml",
-  scripts: "_github/scripts",
-  sha256: "cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278",
-} as const
-
-const parallelWorkflow = {
-  ...reviewedWorkflow,
+  path: policy.workflow,
+  scripts: policy.scripts,
   sha256: "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36",
 } as const
 
-const forbiddenWorkflowPath = ".github/workflows/ci.yml"
-type ReviewedWorkflow = typeof reviewedWorkflow | typeof parallelWorkflow
+const forbiddenWorkflowPath = policy.legacyWorkflow
+type ReviewedWorkflow = typeof reviewedWorkflow
 
 export async function discoverWorkflow(
   git: (step: string, ...args: string[]) => Promise<string>, head: string,
@@ -52,28 +49,22 @@ export function selectWorkflow(tree: string): ReviewedWorkflow {
 }
 
 export function verifyWorkflow(workflow: ReviewedWorkflow, contents: string): ReviewedWorkflow {
-  const sha256 = createHash("sha256").update(contents).digest("hex")
-  if (sha256 === reviewedWorkflow.sha256) return reviewedWorkflow
-  if (sha256 === parallelWorkflow.sha256) return parallelWorkflow
-  throw new Error(`${workflow.path} differs from the reviewed workflow; review local CI parity before merging`)
+  if (createHash("sha256").update(contents).digest("hex") !== workflow.sha256) {
+    throw new Error(`${workflow.path} differs from the reviewed workflow; review local CI parity before merging`)
+  }
+  return workflow
 }
 
-const nodeVersion = "26.13.1"
+const workflowText = readFileSync(new URL("../../workflows/ci.yml", import.meta.url), "utf8")
+const nodeVersion = /^\s*node-version: '(\d+\.\d+\.\d+)'$/mu.exec(workflowText)?.[1]
+if (!nodeVersion) throw new Error("Missing reviewed Node version")
 const commitlintImage = "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a"
 const browserOutput = ["--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"] as const
 const excludedCapture = "(^| )ci-browser-smoke/extension\\.SPEC\\.ts the headed MV3 worker captures the reference colours and returns the request ID$"
-const testKitTest = "@easter-review-desk-mcp/test-kit#test"
 const browserTask = (suite: string) => `@easter-review-desk-mcp/test-kit#browser:${suite}`
-// Two is the smallest bound that runs browser groups in parallel on the shared Mac, see .r406/advisor-c.md.
-export const browserSlots = 2
 // The browser launcher installs the Linux packages next to the host ones off Linux, so one install serves both sides.
 const installFlags = process.platform === "linux" ? []
   : ["--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64"]
-// A test-kit test run executes these root checks and steps too, so a verified run of it covers them.
-const coveredBy: Partial<Record<RootCheckId | "browser integration", string>> = {
-  "ci-affected": testKitTest, "browser integration": testKitTest,
-}
-
 export interface BrowserImageStep {
   readonly prepare: readonly [string, ...string[]]
   readonly identity: readonly string[]
@@ -123,7 +114,8 @@ function outputFolders(task: TurboTask): readonly string[] | undefined {
 }
 
 export async function executeWorkflow(execution: Execution, worker: Worker, staging: string, inputs: WorkflowInputs,
-  image: BrowserImageStep = browserImageStep) {
+  image: BrowserImageStep = browserImageStep, browserSlots = policy.browserSlots,
+  parityShards = ci.planner.parityShards) {
   const { head, target, main, comparison, workflow: { scripts } } = inputs
   const select = `${scripts}/affected/select.ts`
   const check = `${scripts}/commits/check.mts`
@@ -137,7 +129,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   async function verifyCheckout(step: string, job: Job, cwd: string): Promise<void> {
     const [sha, ref, tree] = (await run(`${step} revisions`, job, cwd,
       ["git", "rev-parse", "HEAD", "refs/remotes/origin/main", "HEAD^{tree}"])).trimEnd().split("\n")
-    const status = await run(`${step} cleanliness`, job, cwd, ["git", "status", "--porcelain", "--untracked-files=all", "--branch"])
+    const status = await run(`${step} cleanliness`, job, cwd, ["git", "status", "--porcelain", policy.clean, "--branch"])
     if (sha !== head || ref !== main || !/^[0-9a-f]{40}$/u.test(tree ?? "") || status !== "## HEAD (no branch)\n") {
       throw new VerificationFailed(`${step} checkout is dirty, attached or has the wrong revisions`)
     }
@@ -156,19 +148,19 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }, (snapshot) => Promise.resolve(snapshot))
 
   function installManifest(root: string): Manifest {
-    const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+    const manifest: unknown = JSON.parse(readFileSync(join(root, ci.planner.manifest), "utf8"))
     const workspaces = typeof manifest === "object" && manifest !== null && "workspaces" in manifest &&
       Array.isArray(manifest.workspaces) ? manifest.workspaces.filter((entry) => typeof entry === "string") : []
     return treeManifest(root, ["node_modules", ...workspaces.map((folder) => join(folder, "node_modules"))], true)
   }
 
   function installIdentity(root: string, bun: string, node: string): unknown {
-    const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+    const manifest: unknown = JSON.parse(readFileSync(join(root, ci.planner.manifest), "utf8"))
     const workspaces = typeof manifest === "object" && manifest !== null && "workspaces" in manifest &&
       Array.isArray(manifest.workspaces) ? manifest.workspaces : []
     if (!workspaces.every((entry) => typeof entry === "string" && !/[*?[\]{}!]/u.test(entry))) return undefined
-    const files = ["package.json", "bun.lock", "bun.lockb", "bunfig.toml", ".npmrc",
-      ...workspaces.map((folder: string) => join(folder, "package.json"))]
+    const files = [ci.planner.manifest, ci.planner.lockfile, "bun.lockb", "bunfig.toml", ".npmrc",
+      ...workspaces.map((folder: string) => join(folder, ci.planner.manifest))]
     return {
       checkout: checkoutKey, files: Object.fromEntries(files.map((file) => [file, fileDigest(join(root, file)) ?? null])),
       patches: existsSync(join(root, "patches")) ? treeManifest(root, ["patches"], true).digest : null,
@@ -189,11 +181,12 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       const path = join(store, key)
       materialize(source.path, path)
       await verifyCheckout(`${installJob.name} source`, installJob, path)
-      await run(`${job.name} install`, installJob, path, ["bun", "install", "--frozen-lockfile", ...installFlags])
+      await run(`${job.name} install`, installJob, path, ["bun", "install", policy.frozen, ...installFlags])
       await verifyCheckout(`${installJob.name} result`, installJob, path)
       return { path, manifest: installManifest(path) }
-    }, async (snapshot) => {
-      if (installManifest(snapshot.path).digest !== snapshot.manifest?.digest) {
+    }, async (snapshot, fresh) => {
+      // Production just recorded the source digest. Recheck it on reuse and verify every copy.
+      if (!fresh && installManifest(snapshot.path).digest !== snapshot.manifest?.digest) {
         throw new VerificationFailed("the verified install changed after production")
       }
       materialize(snapshot.path, job.checkout)
@@ -206,12 +199,15 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     }, [checkoutKey])
   }
 
-  async function turbo(step: string, job: Job, cwd: string, ids: readonly string[], serial: boolean): Promise<TurboSummary> {
+  const configs = join(worker.folder, randomUUID())
+  const selectionEnv = { REVIEW_DESK_TEST_CONFIGS: configs }
+
+  async function turbo(step: string, job: Job, cwd: string, ids: readonly string[]): Promise<TurboSummary> {
     const runs = join(cwd, ".turbo/runs")
     const before = new Set(existsSync(runs) ? readdirSync(runs) : [])
     // Explicit IDs with --only run exactly the planned closure, and write-only caching keeps unverified cache hits out.
-    await validate(step, job, cwd, ["bunx", "turbo", "run", ...ids, "--only", "--cache=local:w", "--summarize",
-      ...(serial ? ["--concurrency=1"] : [])])
+    await validate(step, job, cwd, ["bunx", "turbo", "run", ...ids, "--only", "--cache=local:w", "--summarize"],
+      ids.some(id => taskKind(id) === "test") ? selectionEnv : undefined)
     const created = existsSync(runs) ? readdirSync(runs).filter((name) => name.endsWith(".json") && !before.has(name)) : []
     const [summary] = created
     if (summary === undefined || created.length !== 1) throw new Error(`${step} did not write exactly one Turbo run summary`)
@@ -300,7 +296,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
         execution.skip(`${job.name} prerequisites`, "every prerequisite output was reused from a verified build")
         return
       }
-      const summary = await turbo(`${job.name} prerequisites`, job, cwd, produced.map(({ taskId }) => taskId).sort(), false)
+      const summary = await turbo(`${job.name} prerequisites`, job, cwd, produced.map(({ taskId }) => taskId).sort())
       for (const [taskId, claim] of claims) {
         const task = summary.tasks.find((item) => item.taskId === taskId)
         claim.resolve(capture(cwd, claim.key, task === undefined ? [] : outputFolders(task) ?? []))
@@ -318,20 +314,49 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   if (!plan.install) execution.skip("dependency install and browser planner", "the plan does not require dependencies")
 
   const failures: unknown[] = []
-  const turboGates = ["build", "test", "typecheck", "lint"]
+  const turboGates = ["test", "typecheck", "lint"]
   let node: string | undefined
   let tasks: readonly string[] = []
   let groups: readonly BrowserGroup[] = []
   let install: string | undefined
   let installed = false
   const summaries = new Map<string, TurboSummary>()
-  const verified = (id: string | undefined) => id !== undefined && [...summaries.values()]
-    .some((summary) => summary.tasks.some(({ taskId, exitCode, cache }) => taskId === id && exitCode === 0 && cache === "MISS"))
-  const covered = (step: RootCheckId | "browser integration") => verified(coveredBy[step])
-  const browserIntegration = () => (plan.checks.includes("ci-affected") || groups.length > 0) && !covered("browser integration")
-  const checks = () => plan.checks.filter((id) => !covered(id))
+  let files: readonly TestFile[] = []
+  let checks: readonly RootCheckId[] = []
+  const executed: string[] = []
   const gatesJob = worker.job("gates")
 
+  function gateName(ids: readonly string[]) {
+    return "gates " + [...new Set(ids.map(taskKind))].sort().join(" ")
+  }
+
+  async function finishGates(gates: string) {
+    // One Turbo graph lets independent checks run together and produces one
+    // unambiguous summary in .turbo/runs for the whole non-build closure.
+    const ids = tasks.filter(id => turboGates.includes(taskKind(id)))
+    function prepare(owner: string) {
+      const expected = files.filter(item => item.owner === owner).map(item => item.file)
+      const output = prepareTests(gates, configs, expected)
+      return () => {
+        const report: unknown = JSON.parse(readFileSync(output, "utf8"))
+        executed.push(...verifyTests(report, realpathSync(gates), expected))
+      }
+    }
+    if (ids.length) {
+      const verify = ids.filter(id => taskKind(id) === "test").map(prepare)
+      const step = gateName(ids)
+      summaries.set(step, await turbo(step, gatesJob, gates, ids))
+      for (const check of verify) check()
+    }
+    if (checks.length) {
+      const verify = checks.includes(ci.checks.affected) ? prepare(ci.checks.affected) : undefined
+      await validate("root checks", gatesJob, gates, ["bun", "run", `${scripts}/check/run.ts`, ...checks], verify ? selectionEnv : undefined)
+      verify?.()
+    } else execution.skip("root checks", "the affected root-check list is empty")
+    execution.log("Verified Vitest files " + JSON.stringify(executed) + "\n")
+  }
+
+  let remaining: Promise<void> | undefined
   try {
     let gates: string
     if (plan.install) {
@@ -357,26 +382,21 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
         "--entrypoint", "node", commitlintImage, "--experimental-strip-types", check, target, head], endpoint)
     }
 
-    tasks = plan.install ? readTasks(
-      await run("affected tasks", gatesJob, gates, ["bun", "run", select, comparison, head],
-        { TURBO_SCM_BASE: comparison, TURBO_SCM_HEAD: head }),
-      plan.checks,
-    ) : []
-    if (tasks.length === 0) execution.skip("affected Turbo gates", "the affected task list is empty")
-    for (const kind of turboGates) {
-      const ids = tasks.filter((id) => taskKind(id) === kind)
-      if (!ids.length) continue
-      const serial = kind === "test" && inputs.workflow.sha256 === reviewedWorkflow.sha256
-      const summary = await turbo(`gates ${kind}`, gatesJob, gates, ids, serial)
-      summaries.set(kind, summary)
-      if (kind === "build") publish(summary, gates, install)
+    if (plan.install) {
+      const selection = readSelection(await run("affected tasks", gatesJob, gates, ["bun", "run", select, ci.planner.selectionFlag, comparison, head],
+        { TURBO_SCM_BASE: comparison, TURBO_SCM_HEAD: head }), plan.checks, comparison, head)
+      ;({ tasks, checks, files } = selection)
+      execution.log("Test selection " + JSON.stringify({ comparison, head, ...selection }) + "\n")
     }
-    if (checks().length) {
-      await validate("root checks", gatesJob, gates, ["bun", "run", `${scripts}/check/run.ts`, ...checks()])
-    } else execution.skip("root checks", plan.checks.length ? `a verified ${testKitTest} run covers them` : "the affected root-check list is empty")
-    if (browserIntegration()) {
-      await validate("browser integration", gatesJob, join(gates, "packages/test-kit"), ["bun", "run", "test:ci-browser"])
-    } else execution.skip("browser integration", covered("browser integration") ? `a verified ${testKitTest} run covers it` : "no browser groups or ci-affected check")
+    if (tasks.length === 0) execution.skip("affected Turbo gates", "the affected task list is empty")
+    const builds = tasks.filter((id) => taskKind(id) === "build")
+    if (builds.length) {
+      const summary = await turbo("gates build", gatesJob, gates, builds)
+      summaries.set("build", summary)
+      publish(summary, gates, install)
+    }
+    // Browser workspaces can now consume verified copies while the gates checkout runs its remaining checks.
+    remaining = finishGates(gates).catch((error: unknown) => { failures.push(error) })
   } catch (error) {
     failures.push(error)
   }
@@ -403,11 +423,26 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
 
   const observed: string[] = []
-  async function browser(job: Job, suites: readonly string[], planned: readonly string[] | undefined, full: boolean) {
+  const parity = "prototype-parity"
+  const filesSeen = new Set<string>()
+  const shardIds = new Set<string>()
+  // The final shards contain the slower extension and navigation scenes. Start them first.
+  const shards = groups.some(({ suites }) => suites.includes(parity))
+    ? Array.from({ length: parityShards }, (_, index) => ({
+      name: `parity-${parityShards - index}`, current: parityShards - index, total: parityShards, ids: shardIds, files: filesSeen,
+    })) : []
+  const slots = shards.length ? policy.paritySlots : browserSlots
+  const { host, docker, perJob } = policy.browserWorkers
+  let available = Math.min(host, docker)
+  let pending = groups.filter(group => group.suites.some(suite => suite !== parity)).length + shards.length
+  const share = Math.floor(available / Math.min(slots, Math.max(1, pending)))
+
+  async function browser(job: Job, selected: readonly string[], planned: readonly string[] | undefined,
+    full: boolean, shard?: (typeof shards)[number]) {
     try {
       if (!installed) throw new Error("browser jobs need the dependency install")
       const cwd = await workspace(job, { bun: bunVersion, node: node ?? "" })
-      const ids = suites.map(browserTask)
+      const ids = selected.map(browserTask)
       const graph = readGraph(await run(`${job.name} prerequisite graph`, job, cwd,
         ["bunx", "turbo", "run", ...ids, "--dry=json"]), ids)
       // Each suite's own edges decide its builds, so a job never inherits the builds of a sibling it does not run.
@@ -415,18 +450,27 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       if (own.some((id) => taskKind(id) !== "build") || (planned !== undefined && JSON.stringify(own) !== JSON.stringify(planned))) {
         throw new Error(`${job.name} prerequisites ${planned?.join(" ") ?? ""} differ from the suite graph ${own.join(" ")}`)
       }
-      await prerequisites(job, cwd, graph, own, install)
+      // Verify the original matrix edges before separating the slow suite onto isolated displays.
+      const suites = shard ? selected : selected.filter((suite) => suite !== parity)
+      if (!suites.length) return
+      const needed = graph.tasks.filter(({ taskId }) => suites.some((suite) => browserTask(suite) === taskId))
+      await prerequisites(job, cwd, graph, [...new Set(needed.flatMap(({ dependencies }) => dependencies))].sort(), install)
       const [first, ...others] = suites
       if (first === undefined) throw new Error("browser group has no suite")
       const endpoint = await worker.requireDocker(execution, job)
       const report = `browser-results/${randomUUID()}.json`
       const env = { ...endpoint, ...await browserImage(job, cwd, endpoint), PLAYWRIGHT_JSON_OUTPUT_FILE: `/repo/${report}` }
       await run(`${job.name} artifact directory`, job, cwd, ["mkdir", "-p", "browser-results/raw"])
+      // Reserve a share for jobs still preparing. The last launch can take released capacity.
+      if (!full) pending--
+      const workers = Math.min(perJob, full || pending === 0 ? available : share)
+      available -= workers
       try {
         const started = Date.now()
         const output = await validate(`${job.name} tests`, job, cwd, ["bun", "run", "browser", first,
           ...others.map((suite) => `browser/${suite}/`), "--update-snapshots=none", ...browserOutput,
-          ...(full ? [] : ["--grep-invert", excludedCapture]), "--reporter=list,json"], env)
+          ...(full ? [] : ["--grep-invert", excludedCapture]),
+          ...(shard ? ["--fully-parallel", `--shard=${shard.current}/${shard.total}`] : []), `--workers=${workers}`, "--reporter=list,json"], env)
         if (full && !execution.sanitize(output).split("\n").some((line) =>
           /^\s*(?:✓|ok)\s+\d+ (?:browser\/)?ci-browser-smoke\/extension\.SPEC\.ts:\d+:\d+ › the headed MV3 worker captures the reference colours and returns the request ID \([^)]+\)\s*$/u.test(line))) {
           throw new CheckFailed("missing passing headed MV3 capture result")
@@ -435,9 +479,9 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
         if (!lstatSync(path, { throwIfNoEntry: false })?.isFile() || realpathSync(path) !== join(realpathSync(cwd), report)) {
           throw new CheckFailed("missing Playwright report")
         }
-        const passed = readBrowserResults(JSON.parse(readFileSync(path, "utf8")), suites, full, started)
+        const passed = readBrowserResults(JSON.parse(readFileSync(path, "utf8")), suites, full, started, shard, workers)
         execution.log(`${job.name} observed suites: ${JSON.stringify(passed)}\n`)
-        if (!full) observed.push(...passed)
+        if (!full && !shard) observed.push(...passed)
       } catch (error) {
         const output = await execution.run(`${job.name} list failure artifacts`, cwd, ["find", "browser-results",
           "(", "-type", "f", "-o", "-type", "l", ")", "(", "-name", "trace.zip", "-o", "-name", "*-diff.png", ")", "-print0"], { job, cleanup: true })
@@ -463,6 +507,8 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
           writeFileSync(destination, readFileSync(source), { mode: 0o600 })
         }
         throw error
+      } finally {
+        available += workers
       }
     } catch (error) {
       failures.push(error)
@@ -470,8 +516,20 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
 
   if (!groups.length) execution.skip("browser groups", "the browser matrix is empty")
-  failures.push(...await bounded(groups, browserSlots, execution.signal, (group) =>
-    browser(worker.job(`browser-${group.id}`), group.suites, group.prerequisites, false)))
+  failures.push(...await bounded([...groups, ...shards], slots, execution.signal, (item) =>
+    "suites" in item
+      ? browser(worker.job(`browser-${item.id}`), item.suites, item.prerequisites, false)
+      : browser(worker.job(item.name), [parity], undefined, false, item)))
+  await remaining
+  execution.signal.throwIfAborted()
+  if (shards.length && !failures.length) {
+    const files = [...filesSeen]
+    if (!filesSeen.has(parity + "/scene-manifest.spec.ts") ||
+        policy.parityBranches.some((branch) => !files.some((file) => file.startsWith(parity + "/" + branch + "/")))) {
+      failures.push(new CheckFailed("incomplete prototype parity coverage"))
+    }
+    observed.push(parity)
+  }
   const smoke = groups.some(({ suites }) => suites.includes("ci-browser-smoke"))
   if (smoke && !execution.signal.aborted) await browser(worker.job("headed-smoke"), ["ci-browser-smoke"], undefined, true)
   else execution.skip("headed smoke", smoke ? "the run was cancelled" : "ci-browser-smoke is absent from the browser matrix")
@@ -486,13 +544,15 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     "commit check",
     "affected plan",
     ...(plan.install ? ["browser matrix", "gates install", "affected tasks"] : []),
-    ...[...new Set(tasks.map(taskKind))].map((kind) => `gates ${kind}`),
-    ...(checks().length ? ["root checks"] : []),
-    ...(browserIntegration() ? ["browser integration"] : []),
-    ...groups.map(({ id }) => `browser-${id} tests`),
+    ...(tasks.some(id => taskKind(id) === "build") ? ["gates build"] : []),
+    ...(tasks.some(id => taskKind(id) !== "build")
+      ? [gateName(tasks.filter(id => taskKind(id) !== "build"))] : []),
+    ...(checks.length ? ["root checks"] : []),
+    ...groups.filter(({ suites }) => suites.some((suite) => suite !== parity)).map(({ id }) => `browser-${id} tests`),
+    ...shards.map(({ name }) => `${name} tests`),
     ...(smoke ? ["headed-smoke tests"] : []),
   ])
   execution.log(`Artifacts: ${JSON.stringify(registry.counts)}\n`)
   return { ...plan, tasks, groups, observed, bunVersion, node, artifacts: registry.counts,
-    coveredChecks: plan.checks.filter((id) => covered(id)), executedChecks: checks() }
+    checks, files, executed, coveredChecks: [], executedChecks: checks }
 }

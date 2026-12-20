@@ -1,3 +1,5 @@
+import { config } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { expect } from "@playwright/test"
 import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
@@ -51,8 +53,8 @@ test("groups and filters both announced reviews and persists both selected assig
   }
   await evidence(page, "session-rows.png")
 
-  await page.setViewportSize({ width: 1440, height: 1100 })
-  await page.goto(`${url}/assignment/`)
+  await page.setViewportSize({ width: config.browser.viewport.width, height: suite.viewportHeight })
+  await page.goto(`${url}${suite.assignmentBase}`)
   for (const [index, { saved, sessionId }] of submissions.entries()) {
     await page.getByRole("button", { name: `Hozzárendelés: ${saved.pageTitle}`, exact: true }).click()
     const dialog = page.getByRole("dialog", { name: "Mihez tartozik?" })

@@ -1,1 +1,7 @@
-{}
+{
+  "evidenceDirectory": "issue-42/",
+  "viewport": {
+    "width": 1400,
+    "height": 440
+  }
+}

@@ -1,10 +1,14 @@
+import { Schema } from "effect"
 import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { rawUploadLimit } from "@easter-review-desk-mcp/contract/http/reviews/upload-limit"
-import type { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
+import { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
 import { toUploadImage } from "@easter-review-desk-mcp/contract/mcp/send-media"
 import { uploadMarkers } from "./markers.ts"
 
-export async function uploadMetadata(input: ReviewSendInput, sessionId: string, file?: File): Promise<UploadMeta> {
+const decodeInput = Schema.decodeUnknownSync(ReviewSendInput)
+
+export async function uploadMetadata(request: ReviewSendInput, sessionId: string, file?: File): Promise<UploadMeta> {
+  const input = decodeInput(request)
   const { kind, title, question, issue = "", page = "", tags = [], review_id, summary } = input
   const meta: UploadMeta = {
     kind, sessionId, title, question, issueKey: issue, page, tags, reviewId: review_id, summary,

@@ -7,7 +7,7 @@ import { captureVisibleTab } from "../chrome-driver/capture.ts"
 import { assertSampleColours, parseRecordedColours } from "../chrome-driver/colours.ts"
 
 const driver = new URL("../chrome-driver/", import.meta.url)
-const extension = fileURLToPath(new URL("extension/", driver))
+const extension = fileURLToPath(new URL("../../dist/browser/extension/", import.meta.url))
 const colours = new URL("../../goldens/chrome-driver/capture-colours.json", import.meta.url)
 
 test("the headed MV3 worker captures the reference colours and returns the request ID", async () => {

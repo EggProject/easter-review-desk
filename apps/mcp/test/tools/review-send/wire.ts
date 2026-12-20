@@ -1,3 +1,5 @@
+import { config } from "../../../src/config.ts"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { fileURLToPath } from "node:url"
 import { ReviewSendResult } from "@easter-review-desk-mcp/contract/mcp/review-send"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
@@ -5,9 +7,11 @@ import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelc
 import { Schema, Struct } from "effect"
 
 const repo = fileURLToPath(new URL("../../../../../", import.meta.url))
-const entry = fileURLToPath(new URL("../../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
-const feature = new URL("./feature.ts", import.meta.url).href
-const metadata = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
+const bundle = new URL("../../../dist/integration/worker/", import.meta.url)
+const entry = fileURLToPath(new URL("packages/test-kit/src/stdio/feature-entry.js", bundle))
+const feature = fileURLToPath(new URL("apps/mcp/test/tools/review-send/feature.js", bundle))
+
+const metadata = { [PROTOCOL_VERSION_META_KEY]: config.protocolVersion, [CLIENT_CAPABILITIES_META_KEY]: {} }
 export const sessionId = "worker-send"
 
 export type Wire = Parameters<Parameters<typeof runWireProcess>[1]>[0]
@@ -16,7 +20,7 @@ export async function withSendWire(
   address: string, run: (wire: Wire) => Promise<void>, fixtureAddress = address,
 ) {
   const { stderr } = await runWireProcess({
-    command: "bun", cwd: repo, args: [entry, "--server", address],
+    command: kit.stdio.runner, cwd: repo, args: [entry, "--server", address],
     env: {
       PATH: process.env.PATH, DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY,
       CLAUDE_CODE_SESSION_ID: sessionId, STDIO_PROJECT_ADDRESS: address, STDIO_FIXTURE_ADDRESS: fixtureAddress,

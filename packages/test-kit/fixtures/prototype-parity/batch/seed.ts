@@ -22,8 +22,9 @@ export async function batchUpload() {
   }
 }
 
-export async function seedBatch(url: string) {
-  const { snapshot, sample, uploads } = await batchUpload()
+export type BatchUpload = Awaited<ReturnType<typeof batchUpload>>
+
+export async function seedBatch(url: string, { snapshot, sample, uploads }: BatchUpload) {
   const ids = await seedQueue(url, uploads, snapshot.submissions)
   const reviewId = ids.get(batch.review)
   if (!reviewId) throw new Error("No saved batch review")
@@ -58,8 +59,7 @@ function svgSize(svg: string) {
   return { width: Number(width), height: Number(height) }
 }
 
-export async function batchPictures() {
-  const { uploads, sample } = await batchUpload()
+export function batchPictures({ uploads, sample }: BatchUpload) {
   const upload = uploads.find(({ review }) => review.id === batch.review)
   if (!upload) throw new Error("Missing batch upload")
   return sample.frames.map((frame) => {

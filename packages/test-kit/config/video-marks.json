@@ -1,1 +1,14 @@
-{}
+{
+  "evidence": "issue-49",
+  "prefixBytes": 65536,
+  "paddingBytes": 61000,
+  "frameToleranceSeconds": 0.005,
+  "executableMode": 493,
+  "endDigits": 4,
+  "savedTimeDigits": 5,
+  "timeDigits": 2,
+  "tickTolerancePx": 2,
+  "resumedSeconds": 3.05,
+  "playedSeconds": 3.2,
+  "pauseSeconds": 3.3
+}

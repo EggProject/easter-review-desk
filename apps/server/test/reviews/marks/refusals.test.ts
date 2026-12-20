@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
@@ -12,7 +13,7 @@ import { inMarkStore } from "./store.ts"
 const snapshot = Effect.fnUntraced(function* (folder: string, reviewId: string) {
   const sql = yield* SqlClient.SqlClient
   const fs = yield* FileSystem.FileSystem
-  const media = join(folder, "media")
+  const media = join(folder, storage.media)
   const paths = (yield* fs.readDirectory(media, { recursive: true })).sort()
   const files = yield* Effect.forEach(paths, (path) => Effect.gen(function* () {
     const file = join(media, path)

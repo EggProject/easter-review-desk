@@ -1,1 +1,7 @@
-{}
+{
+  "evidence": "issue-48",
+  "saveEvidence": "issue-291",
+  "buttonTolerancePx": 2,
+  "maxPresses": 100,
+  "selectionSteps": 10
+}

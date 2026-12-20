@@ -1,4 +1,5 @@
-import { useId, type KeyboardEvent } from "react"
+import { cancelNoteOnEscape } from "../marks/note-escape"
+import { useId } from "react"
 import type { Passage } from "@easter-review-desk-mcp/contract/domain/mark"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,13 +13,6 @@ import { Textarea } from "@/components/ui/textarea"
 function revealNote(node: HTMLTextAreaElement | null) {
   node?.scrollIntoView({ block: "nearest" })
   node?.focus()
-}
-
-function escapeCancels(event: KeyboardEvent<HTMLTextAreaElement>, cancel: () => void) {
-  if (event.key !== "Escape" || event.nativeEvent.isComposing) return
-  event.preventDefault()
-  event.stopPropagation()
-  cancel()
 }
 
 export function TextMarkForm({
@@ -63,7 +57,7 @@ export function TextMarkForm({
               setNote(event.target.value)
             }}
             onKeyDown={(event) => {
-              escapeCancels(event, onCancel)
+              cancelNoteOnEscape(event, onCancel)
             }}
           />
         </Field>

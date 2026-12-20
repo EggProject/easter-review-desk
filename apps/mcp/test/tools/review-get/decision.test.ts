@@ -1,12 +1,12 @@
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { decodeDecision, patchFrame, send } from "../../../../server/test/reviews/batch/requests.ts"
+import { decodeDecision, patchFrame } from "../../../../server/test/reviews/batch/requests.ts"
 import { member, zipFile } from "../../../../server/test/reviews/intake/assets.ts"
 import { base, form } from "../../../../server/test/reviews/intake/requests.ts"
-import { changeMark } from "../../../../server/test/reviews/marks/requests.ts"
 import { asAgent, image, imageBytes, imageSide, region, textItem } from "../../../../server/test/reviews/marks/samples.ts"
 import { expectPicture, expectedCrop } from "./pictures.ts"
-import { decide, uploadAs } from "./seed.ts"
+import { decide, post, saveMark, uploadAs } from "./seed.ts"
 import { withServer } from "./server.ts"
 import { decodeResult, withWire } from "./wire.ts"
 
@@ -31,10 +31,10 @@ it.live("returns all three decision outcomes with exact IDs, chosen option, verb
     yield* uploadAs(request, "r-text", { ...textItem, before: { label: "Before", text: "Kosár üres." } }, form)
     yield* uploadAs(request, "r-video", { ...base, kind: "video", src: "card.mp4" },
       (meta) => form(meta, ["card.mp4", new Blob(["recording fixture"], { type: "video/mp4" })]))
-    yield* changeMark(request, "POST", "r-image/markers", sideMark)
-    yield* changeMark(request, "POST", "r-image/markers", { ...sideMark, note: "A következő jelölés." })
-    yield* changeMark(request, "POST", "r-text/markers", textMark)
-    yield* changeMark(request, "POST", "r-video/markers", videoMark)
+    yield* saveMark(request, "r-image", sideMark)
+    yield* saveMark(request, "r-image", { ...sideMark, note: "A következő jelölés." })
+    yield* saveMark(request, "r-text", textMark)
+    yield* saveMark(request, "r-video", videoMark)
     expect((yield* decide(request, "r-image", { outcome: "accepted-with-changes", optionId: "plain", note: imageNote })).id).toBe("D-0001")
     expect((yield* decide(request, "r-text", { outcome: "accepted", note: textNote })).id).toBe("D-0002")
     expect((yield* decide(request, "r-video", { outcome: "rejected", note: videoNote })).id).toBe("D-0003")
@@ -88,11 +88,11 @@ it.live("returns distinct picture option and batch frame targets, exact frame ju
     yield* uploadAs(request, "r-option", { ...base, kind: "variants", options: [{ ...option, image }] },
       (meta) => form(meta, [image.path, new Blob([source], { type: "image/png" })]))
     const frameNote = "A gomb mobilon lelóg."
-    yield* changeMark(request, "POST", "r-batch/markers", { ...own, kind: "batch", frameId: "frame-01", note: "Itt vágd." })
-    yield* changeMark(request, "POST", "r-option/markers", { ...own, kind: "variants", optionId: "plain", note: "Ez a gomb." })
+    yield* saveMark(request, "r-batch", { ...own, kind: "batch", frameId: "frame-01", note: "Itt vágd." })
+    yield* saveMark(request, "r-option", { ...own, kind: "variants", optionId: "plain", note: "Ez a gomb." })
     yield* patchFrame(request, "r-batch", "frame-01", { verdict: "change", note: frameNote })
     yield* patchFrame(request, "r-batch", "frame-02", { verdict: "ok" })
-    const batch = yield* decodeDecision(yield* send(request, "POST", "r-batch/frames/finish"))
+    const batch = yield* decodeDecision(yield* post(request, reviewsRoutes.finishBatch.replace(":reviewId", "r-batch")))
     expect(batch.id).toBe("D-0001")
     expect((yield* decide(request, "r-option", { outcome: "accepted", optionId: "plain", note: "Ez marad." })).id).toBe("D-0002")
 

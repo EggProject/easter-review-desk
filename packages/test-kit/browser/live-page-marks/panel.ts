@@ -1,3 +1,4 @@
+import { Schema } from "effect"
 import { Buffer } from "node:buffer"
 import type { BrowserContext, CDPSession, Page } from "@playwright/test"
 
@@ -12,7 +13,7 @@ declare const chrome: {
 }
 
 export interface Panel {
-  evaluate<T>(expression: string): Promise<T>
+  evaluate(expression: string): Promise<unknown>
   screenshot(): Promise<Buffer>
   clickText(text: string): Promise<void>
   wheel(x: number, y: number, deltaY: number): Promise<void>
@@ -29,27 +30,47 @@ function browserSession(context: BrowserContext): Promise<CDPSession> {
 export async function waitForTarget(
   session: CDPSession,
   url: string,
-  timeout = 15000,
 ): Promise<TargetInfo> {
-  const matches = (info: TargetInfo) => info.type === "page" && info.url === url
-  const current = await session.send("Target.getTargets")
-  const found = (current.targetInfos as TargetInfo[]).find(matches)
-  if (found) return found
-  await session.send("Target.setDiscoverTargets", { discover: true })
   return new Promise<TargetInfo>((resolve, reject) => {
-    const timer = setTimeout(() => {
+    function cleanup() {
       session.off("Target.targetCreated", listener)
-      reject(new Error(`no target for ${url}`))
-    }, timeout)
-    function listener(event: { targetInfo: TargetInfo }) {
-      if (!matches(event.targetInfo)) return
-      clearTimeout(timer)
-      session.off("Target.targetCreated", listener)
-      resolve(event.targetInfo)
+      session.off("Target.targetInfoChanged", listener)
     }
+    function listener({ targetInfo }: { targetInfo: TargetInfo }) {
+      if (targetInfo.type !== "page" || targetInfo.url !== url) return
+      cleanup()
+      resolve(targetInfo)
+    }
+    // Discovery announces existing targets too. A new page may still have a blank URL.
     session.on("Target.targetCreated", listener)
+    session.on("Target.targetInfoChanged", listener)
+    void session.send("Target.setDiscoverTargets", { discover: true }).catch((error: unknown) => {
+      cleanup()
+      reject(error instanceof Error ? error : new Error(String(error)))
+    })
   })
 }
+
+// CDP can announce the target before Chrome has parsed the panel body.
+export const panelReady = `document.readyState === "loading"
+  ? new Promise(resolve => document.addEventListener("DOMContentLoaded", () => resolve(true), { once: true }))
+  : true`
+
+const decodeMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+  id: Schema.optional(Schema.Number),
+  result: Schema.optional(Schema.Unknown),
+  error: Schema.optional(Schema.Struct({ message: Schema.String })),
+})))
+const decodeEvaluation = Schema.decodeUnknownSync(Schema.Struct({
+  result: Schema.Struct({ value: Schema.optional(Schema.Unknown) }),
+  exceptionDetails: Schema.optional(Schema.Struct({
+    text: Schema.String,
+    exception: Schema.optional(Schema.Struct({ description: Schema.optional(Schema.String) })),
+  })),
+}))
+const decodeShot = Schema.decodeUnknownSync(Schema.Struct({ data: Schema.String }))
+const decodePoint = Schema.decodeUnknownSync(Schema.Struct({ x: Schema.Number, y: Schema.Number }))
+const decodeSize = Schema.decodeUnknownSync(Schema.Struct({ width: Schema.Number, height: Schema.Number }))
 
 export async function attachPanel(session: CDPSession, targetId: string): Promise<Panel> {
   const { sessionId } = await session.send("Target.attachToTarget", {
@@ -58,58 +79,53 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
   })
   let nextId = 1
 
-  function call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
+  function call(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
+    return new Promise<unknown>((resolve, reject) => {
       const id = nextId++
-      const timer = setTimeout(() => {
-        session.off("Target.receivedMessageFromTarget", listener)
-        reject(new Error(`no answer for ${method}`))
-      }, 15000)
       function listener(event: { sessionId: string; message: string }) {
         if (event.sessionId !== sessionId) return
-        const message = JSON.parse(event.message) as {
-          id?: number
-          result?: T
-          error?: { message?: string }
+        try {
+          const message = decodeMessage(event.message)
+          if (message.id !== id) return
+          if (message.error) reject(new Error(`${method}: ${message.error.message}`))
+          else resolve(message.result)
+        } catch (error) {
+          reject(error instanceof Error ? error : new Error(String(error)))
         }
-        if (message.id !== id) return
-        clearTimeout(timer)
         session.off("Target.receivedMessageFromTarget", listener)
-        if (message.error) reject(new Error(`${method}: ${JSON.stringify(message.error)}`))
-        else resolve(message.result as T)
       }
       session.on("Target.receivedMessageFromTarget", listener)
       void session.send("Target.sendMessageToTarget", {
         sessionId,
         message: JSON.stringify({ id, method, params }),
+      }).catch((error: unknown) => {
+        session.off("Target.receivedMessageFromTarget", listener)
+        reject(error instanceof Error ? error : new Error(String(error)))
       })
     })
   }
 
-  async function evaluate<T>(expression: string): Promise<T> {
+  async function evaluate(expression: string): Promise<unknown> {
     if (typeof expression !== "string") throw new Error("the panel evaluation must be an expression string")
-    const result = await call<{
-      result: { value?: T }
-      exceptionDetails?: { text?: string; exception?: { description?: string } }
-    }>("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })
+    const result = decodeEvaluation(await call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }))
     if (result.exceptionDetails) {
       throw new Error(
-        `panel evaluation failed: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text ?? "unknown"}`,
+        `panel evaluation failed: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`,
       )
     }
-    return result.result.value as T
+    return result.result.value
   }
 
   async function point(expression: string): Promise<{ x: number; y: number }> {
-    const found = await evaluate<{ x: number; y: number } | null>(expression)
+    const found = await evaluate(expression)
     if (!found) throw new Error("element not found in the panel")
-    return found
+    return decodePoint(found)
   }
 
   return {
     evaluate,
     async screenshot() {
-      const shot = await call<{ data: string }>("Page.captureScreenshot", { format: "png" })
+      const shot = decodeShot(await call("Page.captureScreenshot", { format: "png" }))
       return Buffer.from(shot.data, "base64")
     },
     async clickText(text: string) {
@@ -126,9 +142,7 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
       await call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY })
     },
     async size() {
-      return evaluate<{ width: number; height: number }>(
-        "({ width: innerWidth, height: innerHeight })",
-      )
+      return decodeSize(await evaluate("({ width: innerWidth, height: innerHeight })"))
     },
     async detach() {
       await session.send("Target.detachFromTarget", { sessionId })
@@ -162,6 +176,7 @@ export async function openPanel(
   await opener.click("#open-review-desk-panel")
   const target = await waitForTarget(session, `chrome-extension://${extensionId}/sidepanel.html`)
   const panel = await attachPanel(session, target.targetId)
+  await panel.evaluate(panelReady)
   return {
     panel,
     opener,

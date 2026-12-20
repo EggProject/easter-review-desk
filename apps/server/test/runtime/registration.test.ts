@@ -1,3 +1,4 @@
+import { config as settings } from "../../src/config.ts"
 import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -65,7 +66,7 @@ const extraRoutes = Layer.mergeAll(
 it.live("matches the real API registrations to the served OpenAPI method and path pairs", () =>
   Effect.scoped(Effect.gen(function* () {
     const { request, url } = yield* openProcess(yield* tempFolder)
-    const response = yield* request("/openapi.json")
+    const response = yield* request(settings.static.documentPath)
     expect(response.status).toBe(200)
     const document = Schema.decodeUnknownSync(paths)(yield* json(response))
     const expected = Object.entries(document.paths).flatMap(([path, operations]) =>

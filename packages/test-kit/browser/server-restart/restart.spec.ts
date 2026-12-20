@@ -1,3 +1,6 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { config } from "../../src/config.ts"
+import { suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page } from "@playwright/test"
@@ -6,15 +9,15 @@ import { PREVIEW_SELECTOR, readSelectedId, readSidebar } from "../inbox/read.ts"
 import { readAfterRestart, send } from "./clients.ts"
 import { withServer } from "./server.ts"
 
-const evidence = new URL("../../../../docs/evidence/issue-35/", import.meta.url)
+const evidence = new URL(`../../../../docs/evidence/${suite.restartDirectory}`, import.meta.url)
 
 async function selectPreview(page: Page, saved: Awaited<ReturnType<typeof send>>) {
   await expectScreen(page, "Várakozók")
   await waitForInboxRows(page, [saved.id])
   const row = page.locator(`#inbox-row-${saved.id}`)
   await row.click()
-  await expect.poll(() => readSelectedId(page)).toBe(saved.id)
-  await expect.poll(async () => (await readSidebar(page)).entries.find(({ label }) => label === "Várakozók")?.count).toBe("1")
+  expect(await rendered(page, () => readSelectedId(page), matches(saved.id))).toBe(saved.id)
+  expect(await rendered(page, async () => (await readSidebar(page)).entries.find(({ label }) => label === "Várakozók")?.count, matches("1"))).toBe("1")
   const rowTitle = row.locator('[data-slot="item-title"]')
   await expect(rowTitle).toHaveText(saved.title)
   const preview = page.locator(PREVIEW_SELECTOR)
@@ -42,10 +45,12 @@ test("keeps the only waiting review and its preview after restarting the product
     const after = await selectPreview(page, saved)
     expect(after).toEqual(before)
     console.log(JSON.stringify({ stdio: { send: "closed", get: "closed" }, before, after }))
-    expect(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])).toEqual([1440, 900, 2])
+    expect(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])).toEqual([
+      config.browser.viewport.width, config.browser.viewport.height, config.browser.deviceScaleFactor,
+    ])
     await page.evaluate(async () => { await document.fonts.ready })
     await mkdir(evidence, { recursive: true })
-    await page.screenshot({ path: fileURLToPath(new URL("server-restart.png", evidence)), scale: "device", animations: "disabled" })
+    await page.screenshot({ path: fileURLToPath(new URL("server-restart.png", evidence)), scale: config.rendering.scale, animations: config.rendering.animations })
     await openReviewFromInbox(page, saved.id)
     await expectCleanViewer(page, saved.title)
     await expect(page.getByTestId("image-viewer")).toBeVisible()

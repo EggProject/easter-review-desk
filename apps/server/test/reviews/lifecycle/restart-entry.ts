@@ -1,10 +1,10 @@
+import { runMain } from "../../../src/runtime/run-main.ts"
 import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { BunRuntime } from "@effect/platform-bun"
 import { Effect, Schema } from "effect"
 import { prepare, withStore } from "./fixtures.ts"
 import { webLifecycle } from "./http.ts"
 
-BunRuntime.runMain(Effect.scoped(Effect.gen(function* () {
+runMain(Effect.scoped(Effect.gen(function* () {
   const [folder, reviewId, note] = Schema.decodeUnknownSync(
     Schema.Tuple([Schema.NonEmptyString, Schema.NonEmptyString, Schema.String]),
   )(process.argv.slice(2))

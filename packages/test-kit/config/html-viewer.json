@@ -1,1 +1,17 @@
-{}
+{
+  "evidenceDirectory": "issue-55",
+  "deviceScaleFactor": 1,
+  "viewport": {
+    "width": 1400,
+    "height": 900
+  },
+  "colorScheme": "light",
+  "fitTolerancePx": 2,
+  "documentTolerancePx": 1,
+  "panelTolerancePx": 1,
+  "minOverflowPx": 20,
+  "scrollTolerancePx": 2,
+  "dragPx": 110,
+  "dragSteps": 10,
+  "minRatioChange": 0.05
+}

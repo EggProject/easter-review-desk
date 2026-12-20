@@ -1,6 +1,9 @@
+import { staticRoutes } from "../../../../scripts/browser/assets.ts"
+import { config } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 
-const dist = new URL("../../../../apps/web/dist/", import.meta.url)
+const dist = new URL("../../../../dist/browser/prototype/", import.meta.url)
+if (!(await Bun.file(new URL("index.html", dist)).exists())) throw new Error("Missing prototype web build")
 const snapshot = await Bun.file(new URL("./snapshot.json", import.meta.url)).text()
 const snapshotEvent = `{"kind":"snapshot","state":${snapshot.trim()}}`
 const event = `event: message\ndata: ${snapshotEvent.replaceAll("\n", "\ndata: ")}\n\n`
@@ -16,18 +19,16 @@ async function fileRoutes(folder: URL, prefix: string) {
   )
 }
 
-const index = Bun.file(new URL("index.html", dist))
 const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
+  hostname: config.fixtures.host,
+  port: config.fixtures.port,
   routes: {
-    "/": { GET: () => new Response(index) },
+    ...staticRoutes("prototype"),
     "/api/events": {
       GET: () => new Response(event, {
         headers: { "content-type": "text/event-stream" },
       }),
     },
-    ...await fileRoutes(new URL("assets/", dist), "/assets"),
     ...await fileRoutes(new URL("./media/", import.meta.url), "/api/media"),
   },
   fetch: () => new Response(null, { status: 404 }),

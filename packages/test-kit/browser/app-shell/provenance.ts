@@ -30,6 +30,13 @@ async function traceImports(): Promise<Map<string, string>> {
       const { resolvedModule } = ts.resolveModuleName(specifier, absolute, options, ts.sys)
       if (resolvedModule === undefined) throw new Error(`${importer} cannot resolve ${specifier}`)
       const imported = relative(root, resolvedModule.resolvedFileName)
+      if (importer === "src/config.ts" && specifier === "../config.json") {
+        expect(imported).toBe("config.json")
+        expect(resolvedModule.extension).toBe(ts.Extension.Json)
+        const settings: unknown = JSON.parse(await readFile(resolvedModule.resolvedFileName, "utf8"))
+        expect(isRecord(settings)).toBe(true)
+        continue
+      }
       if (!imported.startsWith("src/")) throw new Error(`${importer} resolves ${specifier} outside src`)
       const location = `${importer}:${String(source.slice(0, pos).split("\n").length)}`
       if (!imports.has(imported)) imports.set(imported, location)
@@ -137,8 +144,24 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
   const headerButton = /^ {6}<Button variant="outline"[\s\S]+?^ {6}<\/Button>$/m.exec(headerText)?.[0]
   const headerImports = headerText.match(/^import \{ (?:Button|Kbd) \} from "@\/components\/ui\/(?:button|kbd)"$/gm)
   if (headerButton === undefined || headerImports?.length !== 2) throw new Error("the prototype app-header has no search button")
+  const shortcut = exactlyOne(headerButton.match(/⌘[A-Z]/g) ?? [], "the prototype search shortcut")
+  const settings = await readFile(new URL("config.json", webFolder), "utf8")
+  const defaults: unknown = JSON.parse(edit?.("app", "config.json", settings) ?? settings)
+  if (!isRecord(defaults) || !isRecord(defaults.keys) || typeof defaults.keys.palette !== "string") {
+    throw new Error("config.json has no keys.palette string")
+  }
+  expect(`⌘${defaults.keys.palette.toUpperCase()}`, "keys.palette default matches the prototype search shortcut").toBe(shortcut)
+  const batch = await readFile(new URL("src/components/review/batch/batch-detail.tsx", prototypeFolder), "utf8")
+  for (const [action, handler] of [["accept", "onOk"], ["edit", "onEdit"]] as const) {
+    const button = exactlyOne(batch.split("</Button>").filter(part => part.includes(`onClick={${handler}}`)), handler)
+    const literal = /<Kbd[^>]*>\s*([A-Z])\s*<\/Kbd>/.exec(button)?.[1]
+    const key = defaults.keys[action]
+    if (!literal || typeof key !== "string") throw new Error(`Missing shortcut for ${action}`)
+    expect(key.toUpperCase(), `keys.${action} default matches the prototype batch shortcut`).toBe(literal)
+  }
   const headerSearch = {
-    button: headerButton.replace(/^/gm, " ".repeat(8)).replace("onClick={onSearch}", "onClick={() => { setSearchOpen(true) }}"),
+    button: headerButton.replace(shortcut, "⌘{config.keys.palette.toUpperCase()}")
+      .replace(/^/gm, " ".repeat(8)).replace("onClick={onSearch}", "onClick={() => { setSearchOpen(true) }}"),
     imports: headerImports.join("\n"),
   }
   for (const { path, names, omitted } of [

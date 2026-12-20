@@ -42,7 +42,7 @@ const suiteConfigs = new Set([
   "html-viewer", "image-crops", "image-marks", "image-pair",
   "image-variants", "inbox", "intake-observation", "lifecycle-observation",
   "live-page-marks", "live-page-submit", "live-state", "mark-storage",
-  "media-http", "prototype-parity", "query-observation", "review-changes",
+  "media-http", "product-docs", "prototype-parity", "query-observation", "review-changes",
   "review-frame", "review-send", "server-restart", "session-announcement",
   "sse-reconnect", "submission-tools", "submissions", "text-diff",
   "video-marks",
@@ -53,6 +53,7 @@ function discoverConfiguration(suite: string): string[] {
   return [
     "config/shared.json",
     "src/config.ts",
+    ...files.filter((file) => file.startsWith("config/") && file.endsWith(".json") && file !== "config/shared.json" && file !== `config/${suite}.json`),
     ...(suiteConfigs.has(suite) ? [`config/${suite}.json`] : []),
     ...applications.flatMap(({ app, sources }) => {
       const base = `${rootPrefix}apps/${app}/`
@@ -77,6 +78,7 @@ function sharedInputs(suite: string): string[] {
     `goldens/${suite}/**`,
     "playwright.config.ts",
     ...configurationInputs(suite),
+    "scripts/browser/**",
     "$TURBO_ROOT$/scripts/browser/**",
     "$TURBO_ROOT$/_github/workflows/ci.yml",
   ]
@@ -149,16 +151,19 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
   const expected = new Set(importedInputs(suite, snapshotText))
   const shared = sharedInputs(suite)
   for (const input of configurationInputs(suite)) expected.add(input)
-  const missing = [...expected].filter((file) => !inputs.some((input) => matchesGlob(file, input)))
+  const exact = new Set(inputs)
+  const patterns = inputs.filter((input) => /[*?\[{}()]/.test(input))
+  const missing = [...expected].filter((file) => !exact.has(file) && !patterns.some((input) => matchesGlob(file, input)))
   const extra = inputs.filter((input) => !shared.includes(input)).flatMap((input) => {
     if (/[*?\[]/.test(input)) return [input]
     const fromRoot = input.startsWith(rootPrefix)
     const cwd = fromRoot ? root : kit
-    const files = globSync(fromRoot ? input.slice(rootPrefix.length) : input, { cwd })
-      .filter((file) => statSync(join(cwd, file)).isFile())
-      .map((file) => fromRoot ? rootPrefix + file : file)
-    return files.length === 0 ? [input] : files.filter((file) =>
-      !expected.has(file) && !shared.some((pattern) => matchesGlob(file, pattern)))
+    const file = fromRoot ? input.slice(rootPrefix.length) : input
+    const paths = file.includes("{") ? globSync(file, { cwd }) : [file]
+    const files = paths.filter((path) => statSync(join(cwd, path), { throwIfNoEntry: false })?.isFile())
+      .map((path) => fromRoot ? rootPrefix + path : path)
+    return files.length === 0 ? [input] : files.filter((path) =>
+      !expected.has(path) && !shared.some((pattern) => matchesGlob(path, pattern)))
   }).sort()
   if (missing.length > 0 || extra.length > 0) {
     throw new Error(`${suite} inputs: missing [${missing.join(", ")}], extra [${extra.join(", ")}]`)
@@ -168,7 +173,7 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
 it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
   const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
-  expect(registrations).toHaveLength(49)
+  expect(registrations.map(([suite]) => suite).sort()).toEqual(browserSuites())
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
   }
@@ -322,52 +327,6 @@ it.effect("validates every grouped folder and preserves flags in either parity p
   }
 }))
 
-it.effect("only forwards a complete remote selection to standalone tailnet-access", () => Effect.sync(() => {
-  const id = "sha256:" + "a".repeat(64)
-  const target = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
-  const suite = "browser/tailnet-access/"
-  let args: string[] = []
-  spawn.mockImplementation((_command, command) => {
-    if (command[0] === "run") args = command
-    return { status: command[0] === "run" ? 7 : 0, stdout: command[0] === "build" ? id : id + " " + target }
-  })
-  try {
-    vi.stubEnv("CI", undefined)
-    vi.stubEnv("RD_HOST", undefined)
-    vi.stubEnv("RD_RUN", undefined)
-    expect(launch([suite])).toBe(7)
-    expect(args).toContain("desk.test:127.0.0.1")
-    vi.stubEnv("RD_RUN", "cart-1")
-    expect(() => launch([suite])).toThrow("RD_HOST")
-    vi.stubEnv("RD_HOST", "desk.example")
-    vi.stubEnv("RD_RUN", undefined)
-    expect(() => launch([suite])).toThrow("RD_RUN")
-    vi.stubEnv("RD_RUN", "../cart")
-    expect(() => launch([suite])).toThrow("RD_RUN")
-    vi.stubEnv("RD_RUN", "cart-1")
-    vi.stubEnv("RD_HOST", "https://desk.example")
-    expect(() => launch([suite])).toThrow("RD_HOST")
-    vi.stubEnv("RD_HOST", "desk.example")
-    spawn.mockClear()
-    for (const flags of [["--retries=1"], ["--repeat-each=2"], ["--trace=on"], ["--grep", "cart"],
-      ["--workers", "2"], ["cart"], ["--", "browser/inbox/"]]) {
-      expect(() => launch([suite, ...flags])).toThrow("Unsupported remote")
-    }
-    expect(() => launch([suite], id)).toThrow("Unsupported remote")
-    expect(spawn).not.toHaveBeenCalled()
-    expect(launch([suite, "--update-snapshots=none"])).toBe(7)
-    expect(args).toEqual(expect.arrayContaining(["RD_HOST", "RD_RUN"]))
-    expect(args).not.toContain("desk.example")
-    for (const filters of [[suite, "browser/inbox/"], ["browser/inbox/", suite], ["browser/inbox/"], [suite]]) {
-      if (filters.length === 1 && filters[0] === suite) vi.stubEnv("CI", "true")
-      expect(launch(filters)).toBe(7)
-      expect(args.join(" ")).not.toMatch(/RD_HOST|RD_RUN/)
-    }
-  } finally {
-    vi.unstubAllEnvs()
-  }
-}))
-
 it.effect("checks prepared and supplied image IDs and builds only for standalone launches", () => Effect.sync(() => {
   const id = "sha256:" + "a".repeat(64)
   const target = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
@@ -390,9 +349,14 @@ it.effect("checks prepared and supplied image IDs and builds only for standalone
   }
   expect(commands.map(([name]) => name)).toEqual(["build", "image", "image", "run"])
   expect(commands.at(-1)).toContain(id)
-  expect(launch(filters)).toBe(0)
-  expect(commands.slice(-3).map(([name]) => name)).toEqual(["build", "image", "run"])
-  expect(installs).toBe(process.platform === "linux" ? 0 : 1)
+  vi.stubEnv("REVIEW_DESK_VERIFIED_INSTALL", undefined)
+  try {
+    expect(launch(filters)).toBe(0)
+    expect(commands.slice(-3).map(([name]) => name)).toEqual(["build", "image", "run"])
+    expect(installs).toBe(process.platform === "linux" ? 0 : 1)
+  } finally {
+    vi.unstubAllEnvs()
+  }
   for (const wrong of ["linux/386", "windows/amd64"]) {
     inspected = id + " " + wrong
     expect(() => launch(filters, id)).toThrow("mismatch")

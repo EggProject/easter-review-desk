@@ -1,3 +1,8 @@
+import { config as shared } from "../../src/config.ts"
+import { screenshotAnimations } from "../../playwright.config.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidenceUrl, suite } from "./config.ts"
 // The vitest run of this package filters paths by substring and this folder's name carries "ci",
 // so the upper-case extension keeps the browser suite out of it. Playwright collects it either way.
 import { mkdir } from "node:fs/promises"
@@ -14,7 +19,7 @@ import {
 } from "./fixture-data.ts"
 
 const evidenceFolder = fileURLToPath(
-  new URL("../../../../docs/evidence/issue-41/", import.meta.url)
+  evidenceUrl(suite.panelEvidence)
 )
 
 const userComment = "Miért került lejjebb a gomb?"
@@ -108,12 +113,11 @@ async function open(page: Page, name: string, set: string): Promise<void> {
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE ERROR:", message.text())
   })
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.emulateMedia({ colorScheme: shared.rendering.colorScheme })
+  await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
   await page.goto(`${baseUrl}/?review=${encodeURIComponent(id(name))}&set=${encodeURIComponent(set)}`)
   await page.waitForSelector(
-    `[data-testid="fixture-screen"][data-review-id="${id(name)}"]`,
-    { timeout: 5000 }
+    `[data-testid="fixture-screen"][data-review-id="${id(name)}"]`
   )
 }
 
@@ -405,7 +409,7 @@ test("shows a red toast with the server message and keeps the decision note when
   await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A döntést a szerver elutasította: status (409)")
   await expect(noteField(page)).toHaveValue(note)
   await expect(toast).toBeInViewport({ ratio: 1 })
-  await page.screenshot({ path: join(evidenceFolder, "refusal-toast.png"), animations: "disabled" })
+  await page.screenshot({ path: join(evidenceFolder, "refusal-toast.png"), animations: screenshotAnimations })
   await expect(noteField(page)).toBeEnabled()
   await expect(acceptButton(page)).toBeEnabled()
   await expect(changesButton(page)).toBeEnabled()
@@ -463,6 +467,9 @@ test("shows a red toast with the server message and keeps the typed comment when
   await expect(page.getByRole("tab", { name: "Megjegyzések (1)" })).toBeVisible()
   await expect(field).toHaveValue("")
   await expect(field).toBeFocused()
+  await page.reload()
+  await page.getByRole("tab", { name: "Megjegyzések (1)" }).click()
+  await expect(commentRows).toHaveCount(1)
 })
 
 test("falls back to the HTTP status when the refused decision body is unreadable", async ({ page }) => {
@@ -531,10 +538,8 @@ test("disables the decision note and the three buttons while the decision reques
       new URL(response.url()).pathname.endsWith("/decisions")
   )
   await acceptButton(page).click()
-  await expect.poll(async () => {
-    const response = await fetch(`${baseUrl}/fixture/decision-gate`)
-    return await response.text()
-  }).toBe("held")
+  const held = await fetch(`${baseUrl}/fixture/decision-gate?wait`)
+  expect(await held.text()).toBe("held")
 
   await expect(noteField(page)).toBeDisabled()
   await expect(noteField(page)).toHaveValue(note)
@@ -606,10 +611,8 @@ test("disables the comment field and send button while the comment request is he
       new URL(response.url()).pathname.endsWith("/comments")
   )
   await send.click()
-  await expect.poll(async () => {
-    const response = await fetch(`${baseUrl}/fixture/comment-gate`)
-    return await response.text()
-  }).toBe("held")
+  const held = await fetch(`${baseUrl}/fixture/comment-gate?wait`)
+  expect(await held.text()).toBe("held")
 
   await expect(field).toBeDisabled()
   await expect(field).toHaveValue(comment)
@@ -650,7 +653,7 @@ test("shows both submitted rounds and the earlier decision after a real second r
       summary: SECOND_ROUND_SUMMARY,
     })
   )
-  const response = await fetch(`${baseUrl}/api/reviews/`, {
+  const response = await fetch(`${baseUrl}${reviewsRoutes.upload}/`, {
     method: "POST",
     headers: { "X-Review-Desk": "1" },
     body: form,
@@ -659,8 +662,7 @@ test("shows both submitted rounds and the earlier decision after a real second r
 
   await page.reload()
   await page.waitForSelector(
-    `[data-testid="fixture-screen"][data-review-id="${id("r-rounds")}"]`,
-    { timeout: 5000 }
+    `[data-testid="fixture-screen"][data-review-id="${id("r-rounds")}"]`
   )
   await page.getByRole("tab", { name: "Körök (2)" }).click()
   const firstRound = page
@@ -716,7 +718,7 @@ test("shows the five fact rows from the controlled clock in separate label and v
   ])
   await expect(facts.locator("dd").nth(4)).toHaveText("25 perce")
 
-  await page.route("**/api/events", async (route) => {
+  await page.route(`**${eventsRoutes.stream}`, async (route) => {
     const response = await route.fetch()
     await expect(response).toBeOK()
     const event = await response.text()
@@ -728,8 +730,8 @@ test("shows the five fact rows from the controlled clock in separate label and v
   await page.getByRole("tab", { name: "Adatok" }).click()
   await expect(facts.locator("dd").nth(0)).toBeVisible()
   expect(await facts.locator("dd").nth(0).textContent()).toBe("SHOP-101")
-  await capture(page, "item-facts.png", fileURLToPath(
-    new URL("../../../../docs/evidence/issue-314/", import.meta.url)
+  await capture(page, "item-facts.png", shared.scenarios.desktopWidth, fileURLToPath(
+    evidenceUrl(suite.factsEvidence)
   ))
 })
 

@@ -1,3 +1,4 @@
+import { storage } from "../config.ts"
 import { join } from "node:path"
 import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
 import { Effect, FileSystem } from "effect"
@@ -11,16 +12,16 @@ export const stagePictures = Effect.fnUntraced(function* (
   if (marks.length === 0) {
     return yield* new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "A screenshot is required." })
   }
-  const temporary = yield* fs.makeTempDirectoryScoped({ directory: folder, prefix: ".submission-" })
-  const staged = join(temporary, "pictures")
-  yield* fs.makeDirectory(staged)
+  const staged = yield* fs.makeTempDirectoryScoped({
+    directory: join(folder, storage.media), prefix: storage.submissionPrefix + storage.pictures + "-",
+  })
   const stored = yield* Effect.forEach(marks, ({ picture, ...mark }, index) => Effect.gen(function* () {
     const number = String(index + 1)
     const bytes = yield* selectionBytes(picture).pipe(Effect.mapError(() =>
       new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "Hiányzó jelöléskép" })))
-    const name = `${number}.png`
+    const name = `${number}${storage.pictureExtension}`
     yield* fs.writeFile(join(staged, name), bytes)
     return { ...mark, picture: { ...picture, src: `/api/media/${encodeURIComponent(`${id}/${name}`)}` } }
   }))
-  return { staged, destination: join(folder, "media", id), marks: stored }
+  return { staged, destination: join(folder, storage.media, id), marks: stored }
 })

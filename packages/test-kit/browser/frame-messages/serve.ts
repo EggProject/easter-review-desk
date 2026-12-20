@@ -1,20 +1,11 @@
-import { execFileSync } from "node:child_process"
-import { rmSync } from "node:fs"
-import { mkdtemp, readdir, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { staticRoutes } from "../../../../scripts/browser/assets.ts"
+import { config as shared } from "../../src/config.ts"
 import { Effect, Schema } from "effect"
 import { Review } from "@easter-review-desk-mcp/contract/domain/review"
 import { picture } from "../../../../apps/server/test/reviews/intake/assets.ts"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
 import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
-import { writeFixtureProject } from "../html-viewer/fixture-source.ts"
-import { fixtureView } from "./fixture-view.ts"
-
-const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
-const tmpRoot = await mkdtemp(join(tmpdir(), "frame-messages-fixture-"))
 
 let deskServer: ReturnType<typeof Bun.serve> | undefined
 let htmlService: StartedService | undefined
@@ -27,9 +18,6 @@ function stop() {
 function exit() {
   void stop().finally(() => process.exit(0))
 }
-process.on("exit", () => {
-  rmSync(tmpRoot, { recursive: true, force: true })
-})
 process.on("SIGTERM", exit)
 process.on("SIGINT", exit)
 
@@ -63,19 +51,6 @@ function documentHtml(title: string, navigation = "") {
   </script></html>`
 }
 
-async function fileRoutes(folder: string, prefix: string) {
-  const files = await readdir(folder, { withFileTypes: true })
-  return Object.fromEntries(
-    files
-      .filter((entry) => entry.isFile())
-      .map(({ name }) => {
-        const path = encodeURIComponent(name)
-        const file = Bun.file(join(folder, name))
-        return [`${prefix}/${path}`, { GET: () => new Response(file) }]
-      })
-  )
-}
-
 const isHtmlServiceLine = Schema.is(Schema.Struct({
   desk: Schema.String,
   entry: Schema.String,
@@ -92,13 +67,6 @@ try {
   }
   const desk = htmlService.line.desk
   const htmlOrigin = new URL(htmlService.line.entry).origin
-
-  const outDir = await writeFixtureProject(tmpRoot, webFolder)
-  await writeFile(join(tmpRoot, "fixture-app.tsx"), fixtureView(htmlOrigin))
-  execFileSync(process.execPath, [
-    join(webFolder, "node_modules/vite/bin/vite.js"), "build", "--config",
-    join(tmpRoot, "vite.config.mts"), "--outDir", outDir, "--emptyOutDir",
-  ], { cwd: webFolder, stdio: ["ignore", "ignore", 2] })
 
   const original = (await Effect.runPromise(picture(18, 123))).toString("base64")
   const location = { x: 0.1, y: 0.1, w: 0.75, h: 0.7 }
@@ -153,12 +121,11 @@ try {
   const initialReview = await readReview(reviewId)
   const snapshot = { reviews: [initialReview], decisions: [], submissions: [], sessions: [], issues: [] }
 
-  const index = Bun.file(join(outDir, "index.html"))
   deskServer = Bun.serve({
-    hostname: "127.0.0.1",
+    hostname: shared.fixtures.host,
     port: 0,
     routes: {
-      "/": { GET: () => new Response(index) },
+      ...staticRoutes("frame-messages", htmlOrigin),
       "/review": { POST: async () => {
         const response = await upload()
         if (response.ok) {
@@ -179,7 +146,6 @@ try {
           return new Response(event, { headers: { "content-type": "text/event-stream" } })
         },
       },
-      ...(await fileRoutes(join(outDir, "assets"), "/assets")),
     },
     fetch: () => new Response(null, { status: 404 }),
   })

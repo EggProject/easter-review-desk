@@ -1,3 +1,4 @@
+import { config } from "../../../src/config.ts"
 import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
@@ -111,7 +112,7 @@ it.effect("keeps an archived round's marks and numbers concurrent own marks on t
     const [left, right] = yield* Effect.all([
       changeMark(request, "POST", path, { ...textMark, note: "One." }),
       changeMark(request, "POST", path, { ...textMark, note: "Two." }),
-    ], { concurrency: "unbounded" })
+    ], { concurrency: config.tests.fanoutConcurrency })
     const current = [left, right].sort((a, b) => a.n - b.n)
     expect(current.map(({ n }) => n)).toStrictEqual([3, 4])
     const state = yield* readFixtureState(reviewId)

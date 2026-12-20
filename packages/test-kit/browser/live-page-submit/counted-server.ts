@@ -1,3 +1,4 @@
+import { config, fixtureAddress } from "../../src/config.ts"
 import { createServer } from "node:http"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { readFile } from "node:fs/promises"
@@ -23,11 +24,12 @@ export interface CountedServer {
 export function startCountedServer(
   folder: string,
   route?: (path: string, request: IncomingMessage, response: ServerResponse) => Promise<boolean>,
+  port = config.fixtures.port,
 ): Promise<CountedServer> {
   const root = resolve(folder)
   const requests: CountedRequest[] = []
   const server = createServer((request, response) => {
-    const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname
+    const path = new URL(request.url ?? "/", fixtureAddress).pathname
     requests.push({ method: request.method ?? "GET", path })
     void (async () => {
       if (await route?.(path, request, response)) return
@@ -36,7 +38,7 @@ export function startCountedServer(
   })
   return new Promise((resolveServer, rejectServer) => {
     server.once("error", rejectServer)
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(port, config.fixtures.host, () => {
       const address = server.address()
       if (address === null || typeof address === "string") {
         server.close()
@@ -44,7 +46,7 @@ export function startCountedServer(
         return
       }
       resolveServer({
-        url: `http://127.0.0.1:${String(address.port)}`,
+        url: `${fixtureAddress}:${String(address.port)}`,
         requests,
         close: () =>
           new Promise((resolveClose, rejectClose) => {

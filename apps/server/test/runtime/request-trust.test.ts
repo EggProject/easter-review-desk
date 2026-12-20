@@ -1,3 +1,4 @@
+import { config as settings } from "../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import { ConflictingAuthority, requestTrust } from "../../src/runtime/request-trust.ts"
 
@@ -8,7 +9,7 @@ it.each(["0.0.0.0", "::", "192.0.2.1", "desk.example", "2001:db8::1"])("binds %s
   const request = (authority?: string) => new Request("http://localhost:41321/", {
     headers: authority === undefined ? {} : { host: authority },
   })
-  for (const name of ["localhost", "127.0.0.1", "[::1]"]) {
+  for (const name of settings.aliases) {
     expect(check(request(`${name}:41321`))).toBe("/")
   }
   if (host !== "0.0.0.0" && host !== "::") {
@@ -30,6 +31,6 @@ it.each([
   { deskOrigin: "https://localhost:41321" },
   { deskOrigin: "https://desk.example", htmlOrigin: "http://desk.example:443" },
 ])("rejects ambiguous listener and publication roles for %o", (published) => {
-  expect(requestTrust({ host: "127.0.0.1", port: 0, dataFolder: ".", ...published }, 41321))
+  expect(requestTrust({ host: settings.listener.host, port: 0, dataFolder: ".", ...published }, 41321))
     .toMatchObject({ _tag: "ConflictingAuthority" })
 })

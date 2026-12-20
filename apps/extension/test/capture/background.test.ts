@@ -1,3 +1,4 @@
+import { contractConfig } from "@easter-review-desk-mcp/contract/config"
 import { expect, it, vi } from "@effect/vitest"
 import { Deferred, Effect } from "effect"
 import { createBackgroundHandler } from "@/capture/background.ts"
@@ -55,7 +56,7 @@ it("refuses requests after the saved address changes", async () => {
 
 it("ignores malformed requests and accepts the ID length limit", async () => {
   const { handle, captureVisibleTab } = await setup()
-  const id = "a".repeat(100)
+  const id = "a".repeat(contractConfig.envelopeIdLength)
   expect(handle({ ...request, serverUrl: origin }, top)).toBeUndefined()
   expect(handle({ ...request, id: id + "a" }, top)).toBeUndefined()
   expect(handle({ ...request, id: 7 }, top)).toBeUndefined()

@@ -1,3 +1,4 @@
+import { config } from "../../config/settings.ts"
 import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
 import { Effect, Option } from "effect"
 import { SquareDashedMousePointer } from "lucide-react"
@@ -71,7 +72,7 @@ export function LivePanel() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void watchDeskChoices(chrome.storage.local, {
+    void watchDeskChoices(chrome.storage[config.storageArea], {
       onChoices(next) {
         setChoices(next)
         setChoicesError(undefined)
@@ -188,7 +189,7 @@ export function LivePanel() {
     setStatus(undefined)
     try {
       const outcome = await submitToDesk(
-        chrome.storage.local,
+        chrome.storage[config.storageArea],
         submissionRequest({
           pageUrl: tab.url,
           pageTitle: tab.title,

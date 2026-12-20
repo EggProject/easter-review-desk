@@ -1,11 +1,11 @@
-import { execFileSync } from "node:child_process"
+interface BundleOptions {
+  readonly configLoader: "native" | "bundle" | "runner"
+  readonly emptyOutDir: boolean
+}
 
-const webFolder = new URL("../../../../apps/web/", import.meta.url)
-
-export function buildInboxBundle(directory: string): void {
-  execFileSync(
-    "bun",
-    ["run", "build", "--configLoader", "native", "--outDir", directory, "--emptyOutDir"],
-    { cwd: webFolder, stdio: "inherit" }
-  )
+export function bundleArgs(directory: string, options: BundleOptions): string[] {
+  return [
+    "run", "vite", "build", "--configLoader", options.configLoader, "--outDir", directory,
+    options.emptyOutDir ? "--emptyOutDir" : "--emptyOutDir=false",
+  ]
 }

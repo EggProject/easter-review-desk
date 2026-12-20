@@ -1,4 +1,9 @@
-import { spawnSync } from "node:child_process"
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { product, extension } from "../live-page-marks/config.ts"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { suite } from "./config.ts"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import type { ServerResponse } from "node:http"
 import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
@@ -10,17 +15,13 @@ import { chooseTarget, configureDesk, markElement, startFixturePage, typeNote } 
 import { readServiceInventory, readServiceSnapshot } from "./inventory.ts"
 import { openPanel, type OpenedPanel } from "./panel.ts"
 import { seedAssignedSubmission } from "./seed.ts"
-import { startDeskService, type DeskService } from "./service.ts"
+import { joinDeskAndChrome, startDeskService, type DeskService } from "./service.ts"
 
-const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
-const extension = fileURLToPath(new URL("../../../../apps/extension/.output/chrome-mv3/", import.meta.url))
 const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 
-test.setTimeout(180000)
 
 test.beforeAll(() => {
-  const build = spawnSync("bun", ["run", "build"], { cwd: product, stdio: "inherit" })
-  if (build.error) throw build.error
+  const build = prebuiltExtension(product)
   expect(build.status, "extension build exit code").toBe(0)
 })
 
@@ -32,26 +33,35 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
   let loaded: ChromeWithExtension | undefined
   let opened: OpenedPanel | undefined
   try {
-    decoy = await startCountedServer(fixtures)
-    service = await startDeskService()
+    decoy = await startCountedServer(fixtures, undefined, suite.decoyPort)
+    const started = await joinDeskAndChrome(
+      startDeskService(),
+      launchChromeWithExtension(extension),
+    )
+    service = started.service
+    loaded = started.loaded
     const before = await readServiceInventory(service)
     const decoyUrl = decoy.url
     const serviceUrl = service.url
     let redirectSubmit = true
     let redirectEvents = true
     const streams: ServerResponse[] = []
+    const first = Promise.withResolvers<undefined>()
+    const second = Promise.withResolvers<undefined>()
     desk = await startCountedServer(fixtures, async (path, request, response) => {
-      if ((path === "/api/events" && redirectEvents) || (path === "/api/submissions/" && redirectSubmit)) {
+      if ((path === eventsRoutes.stream && redirectEvents) || (path === `${submissionsRoutes.submit}/` && redirectSubmit)) {
         request.resume()
         response.writeHead(307, { location: `${decoyUrl}${path}` }).end()
         return true
       }
-      if (path === "/api/events") {
+      if (path === eventsRoutes.stream) {
         response.writeHead(200, { "content-type": "text/event-stream" }).flushHeaders()
         streams.push(response)
+        if (streams.length === 1) first.resolve(undefined)
+        if (streams.length === 2) second.resolve(undefined)
         return true
       }
-      if (path !== "/api/submissions/" || request.method !== "POST") return false
+      if (path !== `${submissionsRoutes.submit}/` || request.method !== "POST") return false
       const saved = await fetch(`${serviceUrl}${path}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -60,7 +70,6 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
       response.writeHead(saved.status, { "content-type": "application/json" }).end(await saved.text())
       return true
     })
-    loaded = await launchChromeWithExtension(extension)
     await configureDesk(loaded.context, loaded.extensionId, desk.url)
     const { page, tabId } = await startFixturePage(loaded, desk)
     await page.evaluate((url) => {
@@ -77,7 +86,7 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
       const alert = document.querySelector('[data-choices-status="error"][role="alert"]')
       return alert?.checkVisibility() ? alert.textContent : null
     })()`)
-    await expect.poll(visibleChoiceError).toBe("A Desk eseményfolyama nem érhető el.")
+    expect(await rendered(panel, visibleChoiceError, matches("A Desk eseményfolyama nem érhető el."))).toBe("A Desk eseményfolyama nem érhető el.")
     expect(desk.requests).toContainEqual({ method: "GET", path: "/api/events" })
     expect(decoy.requests).toEqual([])
     for (const id of ["session-select", "issue-select"]) {
@@ -88,7 +97,7 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
     await markElement(page, panel, golden.page.markSelector, 1)
     await typeNote(panel, 0, golden.panel.note)
     await panel.clickText(golden.panel.submitLabel)
-    await expect.poll(() => panel.evaluate(`document.querySelector('[data-submit-status="error"]')?.textContent`))
+    expect(await rendered(panel, () => panel.evaluate(`document.querySelector('[data-submit-status="error"]')?.textContent`), matches("A szerver nem érhető el.")))
       .toBe("A szerver nem érhető el.")
     expect(desk.requests.filter(({ method }) => method === "POST")).toEqual([{ method: "POST", path: "/api/submissions/" }])
     expect(decoy.requests).toEqual([])
@@ -97,7 +106,7 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
 
     redirectSubmit = false
     await panel.clickText(golden.panel.submitLabel)
-    await expect.poll(() => panel.evaluate(`document.querySelector('[data-submit-status="success"]')?.textContent`)).toBe("Beküldve")
+    expect(await rendered(panel, () => panel.evaluate(`document.querySelector('[data-submit-status="success"]')?.textContent`), matches("Beküldve"))).toBe("Beküldve")
     const submissions = (await readServiceSnapshot(serviceUrl)).submissions
     expect(submissions).toHaveLength(1)
     expect(submissions[0]).toMatchObject({ pageUrl: page.url(), marks: [{ note: golden.panel.note }] })
@@ -111,26 +120,28 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
     await test.step("reconnects after a failed fetch and an ended stream without reopening the panel", async () => {
       await seedAssignedSubmission(context, serviceUrl)
       redirectEvents = false
-      await expect.poll(() => streams.length).toBe(1)
+      await first.promise
+      expect(streams.length).toBe(1)
       expect(await visibleChoiceError()).toBe("A Desk eseményfolyama nem érhető el.")
       const firstStream = streams[0]
       if (!firstStream) throw new Error("Missing first retry stream")
       const snapshot = await readServiceSnapshot(serviceUrl)
       firstStream.write(`data: ${JSON.stringify({ kind: "snapshot", state: snapshot })}\n\n`)
-      await expect.poll(visibleChoiceError).toBeNull()
+      expect(await rendered(panel, visibleChoiceError, matches(null))).toBeNull()
       await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
       await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
 
       firstStream.end()
-      await expect.poll(visibleChoiceError).toBe("A Desk eseményfolyama megszakadt.")
-      await expect.poll(() => streams.length).toBe(2)
+      expect(await rendered(panel, visibleChoiceError, matches("A Desk eseményfolyama megszakadt."))).toBe("A Desk eseményfolyama megszakadt.")
+      await second.promise
+      expect(streams.length).toBe(2)
       expect(await visibleChoiceError()).toBe("A Desk eseményfolyama megszakadt.")
       const secondStream = streams[1]
       if (!secondStream) throw new Error("Missing second retry stream")
       await seedAssignedSubmission(context, serviceUrl, { sessionId: "s-reconnected", issueKey: "Recovered task" })
       const updated = await readServiceSnapshot(serviceUrl)
       secondStream.write(`data: ${JSON.stringify({ kind: "snapshot", state: updated })}\n\n`)
-      await expect.poll(visibleChoiceError).toBeNull()
+      expect(await rendered(panel, visibleChoiceError, matches(null))).toBeNull()
       await chooseTarget(panel, golden.panel.sessionLabel, "s-reconnected")
       await chooseTarget(panel, golden.panel.issueLabel, "Recovered task")
     })

@@ -1,3 +1,4 @@
+import { config } from "../../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readLifecycle } from "../../../src/reviews/lifecycle/read.ts"
@@ -14,7 +15,7 @@ it.effect("saves exactly one decision ID and its verbatim note for concurrent ca
     const [first, second] = yield* Effect.all([
       post(reviewId, "decisions", { outcome: "accepted-with-changes", note: firstNote }),
       post(reviewId, "decisions", { outcome: "accepted-with-changes", note: secondNote }),
-    ], { concurrency: 2 })
+    ], { concurrency: config.tests.pairConcurrency })
     expect([first.status, second.status].sort()).toEqual([200, 409])
     const [winner, loser, note] = first.ok ? [first, second, firstNote] : [second, first, secondNote]
     const saved: unknown = yield* Effect.promise(() => winner.json())

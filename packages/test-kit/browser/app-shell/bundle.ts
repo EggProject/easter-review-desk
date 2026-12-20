@@ -1,12 +1,10 @@
-import { execFileSync } from "node:child_process"
 import { readdir, readFile } from "node:fs/promises"
 import { join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type APIRequestContext } from "@playwright/test"
 import { isRecord } from "./golden.ts"
 
-const webFolder = new URL("../../../../apps/web/", import.meta.url)
-const distFolder = new URL("dist/", webFolder)
+const distFolder = new URL("../../../../dist/browser/web/", import.meta.url)
 const snapshotFile = new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
 
 function isFixtureReview(value: unknown): value is { id: string; status: string; title: string } {
@@ -34,10 +32,6 @@ export async function readFixture() {
       ...snapshot.reviews.flatMap(({ id }) => ['"', "'", "`"].map((quote) => `${quote}${id}${quote}`)),
     ],
   }
-}
-
-export function buildWeb(): void {
-  execFileSync("bun", ["run", "build"], { cwd: webFolder, stdio: "inherit" })
 }
 
 export async function expectCleanBundle(request: APIRequestContext, origin: string, forbidden: string[]): Promise<void> {

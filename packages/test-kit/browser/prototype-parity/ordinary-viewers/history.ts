@@ -1,3 +1,5 @@
+import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { evidenceRoot, parity, scale } from "../config.ts"
 import { join } from "node:path"
 import { expect, type Locator, type Page, type Response } from "@playwright/test"
 import { pixels, type Rectangle as Box } from "../shared/compare.ts"
@@ -7,7 +9,7 @@ import { expectScreen, saveDecisionThroughPanel, waitForDecisionRows } from "../
 import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
 
 const shots = '[data-testid="image-shot"]'
-const stackedPng = join(import.meta.dirname, "../../../../../docs/evidence/issue-83/ordinary-viewers/decision-stacked.png")
+const stackedPng = join(evidenceRoot, "ordinary-viewers/decision-stacked.png")
 
 type Layout = "side" | "stack"
 
@@ -72,7 +74,7 @@ async function inBothLayouts(page: Page, responses: readonly Response[], expecte
   const views = page.getByRole("group", { name: "Nézet", exact: true })
   for (const [name, layout] of [["Egymás mellett", "side"], ["Egymás alatt", "stack"]] as const) {
     await views.getByRole("button", { name, exact: true }).click()
-    await expect.poll(async () => arranged(await boxes(page), layout), name).toBe(true)
+    expect(await rendered(page, async () => arranged(await boxes(page), layout), sameValue(true)), name).toBe(true)
     await displayed(page.locator(shots), responses, expected, name)
   }
 }
@@ -144,7 +146,7 @@ export async function archivedHistory({ page, deskUrl }: { readonly page: Page; 
   await expect(sheet.getByText(second.meta.question, { exact: true })).toHaveCount(0)
   const thumbnail = sheet.getByRole("img")
   await expect(thumbnail).toHaveCount(1)
-  await expect.poll(() => thumbnail.evaluate((node) => node instanceof HTMLImageElement ? node.naturalWidth : 0)).toBe(history.picture.width)
+  expect(await rendered(page, () => thumbnail.evaluate((node) => node instanceof HTMLImageElement ? node.naturalWidth : 0), sameValue(history.picture.width))).toBe(history.picture.width)
   await expect(thumbnail).toBeVisible()
   await displayed(thumbnail, loaded, first.hashes.slice(0, 1), "thumbnail")
 
@@ -164,16 +166,16 @@ export async function archivedHistory({ page, deskUrl }: { readonly page: Page; 
 
   // decision-stacked.png: the stacked state, the boundary of the two pictures in the middle of the scroll container.
   await page.setViewportSize(history.viewport)
-  await expect.poll(async () => arranged(await boxes(page), "stack")).toBe(true)
+  expect(await rendered(page, async () => arranged(await boxes(page), "stack"), sameValue(true))).toBe(true)
   await page.evaluate(async () => { await document.fonts.ready })
   const view = await centerBoundary(page)
-  await expect.poll(async () => centered(await boxes(page), view), "both panes visible and centered").toBe(true)
+  expect(await rendered(page, async () => centered(await boxes(page), view), sameValue(true)), "both panes visible and centered").toBe(true)
   await displayed(page.locator(shots), loaded, first.hashes, "stacked capture")
   const panes = await boxes(page)
   expect(centered(panes, view)).toBe(true)
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(2)
-  const png = await page.screenshot({ path: stackedPng, animations: "disabled", scale: "device", fullPage: false })
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([history.viewport.width * 2, history.viewport.height * 2])
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
+  const png = await page.screenshot({ path: stackedPng, ...parity.screenshot, fullPage: false })
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([history.viewport.width * scale, history.viewport.height * scale])
   const raster = pixels(png)
   const rgba = new Uint8Array(raster.data.buffer, raster.data.byteOffset, raster.data.byteLength)
   for (const [index, pane] of panes.entries()) {

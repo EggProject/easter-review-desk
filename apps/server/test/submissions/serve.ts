@@ -1,4 +1,6 @@
-import { BunRuntime } from "@effect/platform-bun"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { runMain } from "../../src/runtime/run-main.ts"
+import { config as settings } from "../../src/config.ts"
 import { Effect } from "effect"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { webIntake } from "../reviews/intake/http.ts"
@@ -7,7 +9,7 @@ import { cartSubmission } from "./cart.ts"
 import { openSubmissionHttp } from "./http.ts"
 import { inSubmissionStore } from "./store.ts"
 
-BunRuntime.runMain(inSubmissionStore((folder) => Effect.gen(function* () {
+runMain(inSubmissionStore((folder) => Effect.gen(function* () {
   yield* Effect.scoped(Effect.gen(function* () {
     const request = yield* webIntake
     yield* upload(request, form({
@@ -18,7 +20,7 @@ BunRuntime.runMain(inSubmissionStore((folder) => Effect.gen(function* () {
   const { handler } = yield* openSubmissionHttp(folder)
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
-      hostname: "127.0.0.1", port: 0, idleTimeout: 0,
+      hostname: kit.fixtures.host, port: kit.fixtures.port, idleTimeout: settings.idleSeconds,
       fetch: (request) => new URL(request.url).pathname === "/probe/cart"
         ? Response.json(sample)
         : handler(request),

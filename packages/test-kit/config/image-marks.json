@@ -1,1 +1,6 @@
-{}
+{
+  "evidence": "issue-45",
+  "frameTolerancePx": 0.5,
+  "relativeTolerance": 0.003,
+  "savedDigits": 6
+}

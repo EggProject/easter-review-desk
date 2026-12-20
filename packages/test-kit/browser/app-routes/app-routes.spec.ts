@@ -1,3 +1,9 @@
+import { matches, rendered } from "../../src/browser/rendered.ts"
+import { deskConditions } from "../../src/config.ts"
+import { config as defaults } from "../../src/config.ts"
+import { screenshotAnimations } from "../../playwright.config.ts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { evidenceUrl, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
@@ -32,12 +38,12 @@ test("serves the built app at the root and shows the waiting queue", async ({ de
   const { meta } = textItem({ title: "Várakozó szöveg", question: "Elfogadod a szöveget?" })
   const { reviewId: pairId } = await uploadReview(deskUrl, pair.meta, pair.files, "2026-12-11T19:00:00.000Z")
   const { reviewId } = await uploadReview(deskUrl, meta, [], "2026-12-11T19:01:00.000Z")
-  await openDeskPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`, deskConditions)
   await expectScreen(page, "Várakozók")
   await expect(page.locator(LIST_SELECTOR)).toBeVisible()
   await waitForInboxRows(page, [pairId, reviewId])
   expect(await readActiveMenuLabels(page)).toEqual(["Várakozók"])
-  await capture(page, "app-inbox.png")
+  await capture(page, "app-inbox.png", defaults.scenarios.desktopWidth, fileURLToPath(evidenceUrl(suite.deskEvidence)))
 })
 
 test("opens a saved text item from its direct review address", async ({ deskUrl, page }) => {
@@ -48,7 +54,7 @@ test("opens a saved text item from its direct review address", async ({ deskUrl,
     after: { label: "Utána", text: "A szállítási díj 1 290 Ft." },
   })
   const { reviewId } = await uploadReview(deskUrl, item.meta, item.files, "2026-12-11T19:00:00.000Z")
-  await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
+  await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`, deskConditions)
   await expectCleanViewer(page, "A szállítási díj szövege")
   await expectScreen(page, "A szállítási díj szövege")
   await expect(page.getByTestId("text-columns")).toBeVisible()
@@ -57,17 +63,17 @@ test("opens a saved text item from its direct review address", async ({ deskUrl,
   await expect(columns.getByText("Utána", { exact: true })).toBeVisible()
   await expect(columns).toContainText("A szállítási díj 990 Ft.")
   await expect(columns).toContainText("A szállítási díj 1 290 Ft.")
-  await capture(page, "app-review.png")
+  await capture(page, "app-review.png", defaults.scenarios.desktopWidth, fileURLToPath(evidenceUrl(suite.deskEvidence)))
 })
 
 test("falls back to the waiting queue for an unknown review identifier", async ({ deskUrl, page }) => {
-  await openDeskPage(page, `${deskUrl}/?review=missing-review-id`)
+  await openDeskPage(page, `${deskUrl}/?review=missing-review-id`, deskConditions)
   await expectScreen(page, "Várakozók")
   await expect(page.locator(LIST_SELECTOR)).toBeVisible()
 })
 
 test("falls back to the waiting queue for an unknown screen value", async ({ deskUrl, page }) => {
-  await openDeskPage(page, `${deskUrl}/?screen=unknown-screen`)
+  await openDeskPage(page, `${deskUrl}/?screen=unknown-screen`, deskConditions)
   await expectScreen(page, "Várakozók")
   await expect(page.locator(LIST_SELECTOR)).toBeVisible()
 })
@@ -110,21 +116,21 @@ test("opens the decisions and submissions screens from addresses and sidebar ent
     issueKey: "SHOP-101",
     sessionId: "s-coord",
   }, "2026-12-11T19:30:00.000Z")
-  await openDeskPage(page, `${deskUrl}/?screen=decisions`)
+  await openDeskPage(page, `${deskUrl}/?screen=decisions`, deskConditions)
   await expectScreen(page, "Döntések")
   await expect(page.getByRole("region", { name: "Döntések" })).toBeVisible()
   await waitForDecisionRows(page, [savedDecision.id])
   expect(await readMenuLabels(page)).toEqual(expect.arrayContaining(["Várakozók", "Döntések", "Beküldések"]))
   expect(await readActiveMenuLabels(page)).toEqual(["Döntések"])
-  await capture(page, "app-decisions.png")
+  await capture(page, "app-decisions.png", defaults.scenarios.desktopWidth, fileURLToPath(evidenceUrl(suite.deskEvidence)))
 
-  await openDeskPage(page, `${deskUrl}/?screen=submissions`)
+  await openDeskPage(page, `${deskUrl}/?screen=submissions`, deskConditions)
   await expectScreen(page, "Beküldések")
   await expect(page.getByRole("region", { name: "Beküldések" })).toBeVisible()
   expect(await readActiveMenuLabels(page)).toEqual(["Beküldések"])
-  await capture(page, "app-submissions.png")
+  await capture(page, "app-submissions.png", defaults.scenarios.desktopWidth, fileURLToPath(evidenceUrl(suite.deskEvidence)))
 
-  await openDeskPage(page, `${deskUrl}/`)
+  await openDeskPage(page, `${deskUrl}/`, deskConditions)
   await expectScreen(page, "Várakozók")
   for (const [label, title, region] of [
     ["Döntések", "Döntések", "Döntések"],
@@ -146,7 +152,7 @@ test("shows a comment written through the real API on the same item after reload
   const { meta } = textItem({ title: "Megjegyzéses tétel", question: "Rendben van a fejléc?" })
   const { reviewId } = await uploadReview(deskUrl, meta, [], "2026-12-11T19:00:00.000Z")
   const address = `${deskUrl}/?review=${encodeURIComponent(reviewId)}`
-  await openDeskPage(page, address)
+  await openDeskPage(page, address, deskConditions)
   await expectCleanViewer(page, "Megjegyzéses tétel")
   await expectScreen(page, "Megjegyzéses tétel")
   await postComment(deskUrl, reviewId, text, "2026-12-11T19:05:00.000Z")
@@ -159,7 +165,7 @@ test("shows a comment written through the real API on the same item after reload
   await expect(comments.getByText(text, { exact: true })).toBeVisible()
 })
 
-const issueEvidenceFolder = fileURLToPath(new URL("../../../../docs/evidence/issue-458/", import.meta.url))
+const issueEvidenceFolder = fileURLToPath(evidenceUrl(suite.scrollEvidence))
 const issueClock = "2026-12-11T19:00:00.000Z"
 const batchViewportSelector = '[data-batch-list] > [data-slot="scroll-area-viewport"]'
 
@@ -203,7 +209,7 @@ interface EditorGeometry {
 
 async function writeEvidence(page: Page, name: string): Promise<void> {
   await mkdir(issueEvidenceFolder, { recursive: true })
-  await page.screenshot({ path: `${issueEvidenceFolder}${name}`, animations: "disabled" })
+  await page.screenshot({ path: `${issueEvidenceFolder}${name}`, animations: screenshotAnimations })
 }
 
 async function solidPng(page: Page, width: number, height: number, hue: number): Promise<Uint8Array> {
@@ -230,6 +236,8 @@ async function holdMedia(page: Page, deskUrl: string, reviewId: string) {
 async function holdImages(page: Page, deskUrl: string, shots: readonly { readonly src: string }[]) {
   const sources = new Set(shots.map((shot) => new URL(shot.src, deskUrl).href))
   const urls = new Set<string>()
+  const first = Promise.withResolvers<undefined>()
+  const second = Promise.withResolvers<undefined>()
   let open: () => void = () => undefined
   const gate = new Promise<void>((resolve) => {
     open = resolve
@@ -237,14 +245,16 @@ async function holdImages(page: Page, deskUrl: string, shots: readonly { readonl
   await page.route((url) => sources.has(url.href), async (route) => {
     if (route.request().resourceType() !== "image") return route.continue()
     urls.add(route.request().url())
+    first.resolve(undefined)
+    if (urls.size === 2) second.resolve(undefined)
     await gate
     await route.continue()
   })
-  return { urls, release: open }
+  return { urls, first: first.promise, second: second.promise, release: open }
 }
 
 async function settle(probe: Locator): Promise<void> {
-  await probe.evaluate(async (element) => {
+  await probe.evaluate(async (element, samples) => {
     await document.fonts.ready
     const finite = document.getAnimations().filter((animation) => {
       const end = animation.effect?.getComputedTiming().endTime
@@ -259,13 +269,13 @@ async function settle(probe: Locator): Promise<void> {
     }
     let last = ""
     let steady = 0
-    while (steady < 10) {
+    while (steady < samples) {
       await new Promise((resolve) => requestAnimationFrame(resolve))
       const next = fingerprint()
       steady = next === last ? steady + 1 : 0
       last = next
     }
-  })
+  }, suite.stableSamples)
 }
 
 function readScroll(viewport: Locator): Promise<ScrollState> {
@@ -316,10 +326,10 @@ function thumbProblems(state: ScrollState): string[] {
     thumb.y < track.y || thumb.y + thumb.height > track.y + track.height) {
     problems.push("the thumb leaves its track")
   }
-  if (Math.abs(thumb.height - expectedThumbHeight) > 1) {
+  if (Math.abs(thumb.height - expectedThumbHeight) > suite.thumbTolerancePx) {
     problems.push(`thumb height ${String(thumb.height)}, expected ${String(expectedThumbHeight)}`)
   }
-  if (Math.abs(thumb.y - expectedThumbTop) > 1) problems.push(`thumb top ${String(thumb.y)}, expected ${String(expectedThumbTop)}`)
+  if (Math.abs(thumb.y - expectedThumbTop) > suite.thumbTolerancePx) problems.push(`thumb top ${String(thumb.y)}, expected ${String(expectedThumbTop)}`)
   return problems
 }
 
@@ -352,8 +362,7 @@ async function expectGrowthToReachTheScrollbar(
     expect(width, "decoded image width").toBeGreaterThan(0)
     expect(height, "decoded image height").toBeGreaterThan(0)
   }
-  await expect
-    .poll(async () => scrollProblems(await readScroll(viewport), initial), { message: "scrollbar after the images decoded" })
+  expect(await rendered(viewport, async () => scrollProblems(await readScroll(viewport), initial), matches([])), "scrollbar after the images decoded")
     .toEqual([])
   return readScroll(viewport)
 }
@@ -378,7 +387,8 @@ async function expectDelayedPairScrollbar(
     await page.goto(`${deskUrl}/?review=${encodeURIComponent(reviewId)}`, { waitUntil: "domcontentloaded" })
     const images = page.getByTestId("image-shot")
     await expect(images).toHaveCount(2)
-    await expect.poll(() => held.urls.size, { message: "held image requests" }).toBe(2)
+    await held.second
+    expect(held.urls.size, "held image requests").toBe(2)
     const viewport = viewportOf(page.getByTestId("image-views"))
     await settle(viewport)
     const initial = await readScroll(viewport)
@@ -405,7 +415,7 @@ test("updates the image pair scrollbar after delayed images decode without inter
 })
 
 test("updates the shell scrollbar on a narrow screen after delayed images decode without interaction", async ({ deskUrl, page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: suite.mobileWidth, height: suite.mobileHeight })
   await expectDelayedPairScrollbar(
     { deskUrl, page },
     (views) => views.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][last()]"),
@@ -448,7 +458,8 @@ test("updates the batch list scrollbar after delayed images decode without inter
     await page.goto(`${deskUrl}/?review=${encodeURIComponent(reviewId)}`, { waitUntil: "domcontentloaded" })
     const images = page.locator("[data-batch-list] img")
     await expect(images).toHaveCount(10)
-    await expect.poll(() => held.urls.size, { message: "held image requests" }).toBeGreaterThan(0)
+    await held.first
+    expect(held.urls.size, "held image requests").toBeGreaterThan(0)
     const viewport = page.locator(batchViewportSelector)
     await settle(viewport)
     const initial = await readScroll(viewport)
@@ -473,7 +484,8 @@ test("updates the batch detail scrollbar after a delayed tall image decodes with
     await page.goto(`${deskUrl}/?review=${encodeURIComponent(reviewId)}`, { waitUntil: "domcontentloaded" })
     const images = page.locator("[data-batch-detail] img")
     await expect(images).toHaveCount(1)
-    await expect.poll(() => held.urls.size, { message: "held image requests" }).toBeGreaterThan(0)
+    await held.first
+    expect(held.urls.size, "held image requests").toBeGreaterThan(0)
     const viewport = page.locator("[data-batch-detail]").locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]")
     await settle(viewport)
     const initial = await readScroll(viewport)
@@ -540,7 +552,7 @@ const wholeNote = "A mezők közti köz mobilon túl nagy."
 
 async function approveFrame(deskUrl: string, reviewId: string, frameId: string): Promise<void> {
   const response = await fetch(
-    `${deskUrl}/api/reviews/${encodeURIComponent(reviewId)}/frames/${encodeURIComponent(frameId)}`,
+    `${deskUrl}${reviewsRoutes.setFrameResult.replace(":reviewId", encodeURIComponent(reviewId)).replace(":frameId", encodeURIComponent(frameId))}`,
     { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ verdict: "ok" }) }
   )
   const body = await response.text()
@@ -594,7 +606,8 @@ test("updates the batch side panel scrollbar after delayed reviewed thumbnails d
     await expect(reviewed).toBeVisible()
     const thumbnails = page.getByRole("region", { name: "Átnézett képek (4)" }).locator("img")
     await expect(thumbnails).toHaveCount(4)
-    await expect.poll(() => held.urls.size, { message: "held image requests" }).toBeGreaterThan(0)
+    await held.first
+    expect(held.urls.size, "held image requests").toBeGreaterThan(0)
     const viewport = reviewed.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]")
     await settle(viewport)
     const initial = await readScroll(viewport)
@@ -613,15 +626,14 @@ function longText(line: string, count: number, separator: string): string {
 }
 
 async function expectContentGrowthOnTheScrollbar(viewport: Locator, initial: ScrollState): Promise<void> {
-  await expect
-    .poll(async () => scrollProblems(await readScroll(viewport), initial), { message: "scrollbar after the content grew" })
+  expect(await rendered(viewport, async () => scrollProblems(await readScroll(viewport), initial), matches([])), "scrollbar after the content grew")
     .toEqual([])
 }
 
 test("updates the queue preview scrollbar after a live comment grows it without interaction", async ({ deskUrl, page }) => {
   const { meta } = textItem({ title: "Hosszú előnézet", question: longText("sor, amely kitölti az előnézetet.", 60, " ") })
   const { reviewId } = await uploadReview(deskUrl, meta, [], issueClock)
-  await openDeskPage(page, deskUrl)
+  await openDeskPage(page, deskUrl, deskConditions)
   await waitForInboxRows(page, [reviewId])
   const viewport = page.getByRole("region", { name: "Előnézet" }).locator(':scope > [data-slot="scroll-area-viewport"]')
   await expect(viewport.getByRole("heading", { name: "Hosszú előnézet" })).toBeVisible()
@@ -654,7 +666,8 @@ test("updates the decision sheet scrollbar after a delayed archived picture deco
     const viewport = page.getByRole("dialog").locator('[data-slot="scroll-area-viewport"]')
     const picture = viewport.locator("img")
     await expect(picture).toHaveCount(1)
-    await expect.poll(() => held.urls.size, { message: "held picture requests" }).toBe(1)
+    await held.first
+    expect(held.urls.size, "held picture requests").toBe(1)
     await settle(viewport)
     const initial = await readScroll(viewport)
     expect(initial.clientHeight, "sheet height before the picture").toBeGreaterThan(0)
@@ -668,7 +681,7 @@ test("updates the decision sheet scrollbar after a delayed archived picture deco
 
 async function postHtmlMark(deskUrl: string, reviewId: string, note: string): Promise<void> {
   const picture = `data:image/png;base64,${Buffer.from(await png(390, 90)).toString("base64")}`
-  const response = await fetch(`${deskUrl}/api/reviews/${encodeURIComponent(reviewId)}/markers`, {
+  const response = await fetch(`${deskUrl}${reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId))}`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-review-desk": "1" },
     body: JSON.stringify({
@@ -740,7 +753,7 @@ function editorParts(page: Page) {
 
 async function openAdminBatch(page: Page, deskUrl: string): Promise<ReturnType<typeof editorParts>> {
   const reviewId = await seedAdminBatch(page, deskUrl)
-  await page.emulateMedia({ colorScheme: "light" })
+  await page.emulateMedia({ colorScheme: defaults.rendering.colorScheme })
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
   const ui = editorParts(page)
   await expect(ui.frame).toHaveAttribute("data-frame-id", "f-product-edit-390")
@@ -763,7 +776,7 @@ async function drawRectangle(
   await page.mouse.move(bounds.x + bounds.width * start.x, bounds.y + bounds.height * start.y)
   await page.mouse.down()
   try {
-    await page.mouse.move(bounds.x + bounds.width * end.x, bounds.y + bounds.height * end.y, { steps: 6 })
+    await page.mouse.move(bounds.x + bounds.width * end.x, bounds.y + bounds.height * end.y, { steps: defaults.scenarios.dragSteps })
   } finally {
     await page.mouse.up()
   }
@@ -855,7 +868,7 @@ test("preserves batch confirmation geometry and final scroll position", async ({
   await expect(dialog.getByRole("button", { name: "Törlöm", exact: true })).toBeVisible()
   await settle(ui.wholeButton)
   expect(await readEditor(page, "confirmation")).toEqual(confirmationBaseline)
-  await expect.poll(async () => thumbProblems(await readScroll(ui.list)), { message: "list scrollbar" }).toEqual([])
+  expect(await rendered(page, async () => thumbProblems(await readScroll(ui.list)), matches([])), "list scrollbar").toEqual([])
   await writeEvidence(page, "sorozat-rendben-kerdes.png")
 })
 
@@ -875,7 +888,7 @@ test("preserves reviewed batch editor geometry when revealing the whole-picture 
   })
   await settle(ui.wholeButton)
   expect(await readEditor(page, "after reveal")).toEqual(afterRevealBaseline)
-  await expect.poll(async () => thumbProblems(await readScroll(ui.list)), { message: "list scrollbar" }).toEqual([])
+  expect(await rendered(page, async () => thumbProblems(await readScroll(ui.list)), matches([])), "list scrollbar").toEqual([])
   await expect(ui.reviewed).toHaveText("Átnézett képek (5)")
   const marker = ui.detail.getByRole("button", { name: "2. jelölés, Termék szerkesztése, 390 px" })
   await expect(marker).toBeVisible()

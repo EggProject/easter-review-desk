@@ -61,4 +61,4 @@ it.effect("builds the fixture workspaces and their manifests from the real repos
       expect(built.dependencies, path).toEqual(real.dependencies)
       expect(built.devDependencies, path).toEqual(real.devDependencies)
     }
-  }), 30_000)
+  }))

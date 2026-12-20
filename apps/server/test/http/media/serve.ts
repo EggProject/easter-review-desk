@@ -1,4 +1,7 @@
-import { BunFileSystem, BunHttpServer, BunRuntime } from "@effect/platform-bun"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { runMain } from "../../../src/runtime/run-main.ts"
+import { config as settings, fixtureLogs } from "../../../src/config.ts"
+import { BunFileSystem, BunHttpServer } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
 import { Context, Effect, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
@@ -10,8 +13,9 @@ const program = Effect.scoped(Effect.gen(function* () {
   const folder = yield* tempFolder
   const fixture = yield* makeFixtures(folder)
   const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(mediaHandlers(folder)))
-  const server = HttpRouter.serve(routes, { disableLogger: true, disableListenLog: true }).pipe(
-    Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0, gracefulShutdownTimeout: 0 })),
+  const server = HttpRouter.serve(routes, { disableLogger: settings.tests.disableLogger, disableListenLog: settings.tests.disableListenLog }).pipe(
+    Layer.provide(fixtureLogs),
+    Layer.provideMerge(BunHttpServer.layer({ hostname: kit.fixtures.host, port: kit.fixtures.port, gracefulShutdownTimeout: settings.tests.shutdownMs })),
     Layer.provideMerge(BunFileSystem.layer),
   )
   const context = yield* Layer.build(server)
@@ -20,4 +24,4 @@ const program = Effect.scoped(Effect.gen(function* () {
   return yield* Effect.never
 }))
 
-BunRuntime.runMain(program)
+runMain(program)

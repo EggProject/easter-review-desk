@@ -1,19 +1,25 @@
 import { expect } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { arrivalDeadlineMs } from "../../../server/src/events/arrival.ts"
 import { openProcess } from "../../../server/test/runtime/process.ts"
 import { instant } from "../tools/follow/stimuli.ts"
 import { withMcp, type Rpc } from "./wire.ts"
 
-const clockEntry = new URL("../../../server/test/runtime/clock-entry.ts", import.meta.url)
-export const start = Effect.fnUntraced(function* (folder: string, minute: number = 0, entry: URL = clockEntry) {
-  let tick = Promise.withResolvers<unknown>()
-  const { url, child } = yield* openProcess(folder, entry, [String(Date.parse(instant(minute)))], (message) => { tick.resolve(message) })
+const pending = Schema.Struct({ pending: Schema.Array(Schema.Int) })
+const decodeTick = Schema.decodeUnknownSync(Schema.Struct({ timestamp: Schema.Int, after: Schema.Array(Schema.Int) }))
+export const start = Effect.fnUntraced(function* (folder: string, minute: number, entry: URL) {
   let now = Date.parse(instant(minute))
+  let tick = Promise.withResolvers<unknown>()
+  let scheduled = Promise.withResolvers<readonly number[]>()
+  const { url, child } = yield* openProcess(folder, entry, [String(now)], (message) => {
+    if (Schema.is(pending)(message)) {
+      if (message.pending.includes(now + arrivalDeadlineMs)) scheduled.resolve(message.pending)
+    } else tick.resolve(message)
+  })
   const setTime = async (timestamp: number) => {
     tick = Promise.withResolvers<unknown>()
     child.send(timestamp)
-    const reply = await tick.promise
+    const reply = decodeTick(await tick.promise)
     expect(reply).toMatchObject({ timestamp })
     return reply
   }
@@ -27,7 +33,8 @@ export const start = Effect.fnUntraced(function* (folder: string, minute: number
     // when the test moves it: wait for that timeout to be scheduled, then move past it.
     settle: async <A>(call: Promise<A>) => {
       const deadline = now + arrivalDeadlineMs
-      await expect.poll(async () => (await setTime(now) as { after: Array<number> }).after).toContain(deadline)
+      expect(await scheduled.promise).toContain(deadline)
+      scheduled = Promise.withResolvers<readonly number[]>()
       now = deadline
       await setTime(now)
       return await call

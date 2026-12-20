@@ -1,13 +1,20 @@
-import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { htmlPrefix, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"
 import { migrate } from "../storage/migrator.ts"
 import type { ServerConfig } from "./config.ts"
 import { migrations } from "./migrations.ts"
-import { ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
+import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
 import { routes } from "./routes.ts"
 import { services } from "./services.ts"
 import { loadStatic } from "./static.ts"
+
+// Keep the transport ceiling separate from multipart upload policy.
+export const transport = Object.freeze({
+  idleTimeout: settings.idleSeconds,
+  maxRequestBodySize: settings.maxRequestBytes,
+})
 
 class ListenerBindingFailed extends Schema.TaggedError<ListenerBindingFailed>()("ListenerBindingFailed", {
   host: Schema.String,
@@ -20,6 +27,10 @@ class RouterInitializationFailed extends Schema.TaggedError<RouterInitialization
 }) {}
 
 export const serve = (config: ServerConfig, observe?: (request: Request) => void) => Effect.scoped(Effect.gen(function* () {
+  if (config.port !== 0) {
+    const initial = requestTrust(config, config.port)
+    if (initial instanceof ConflictingAuthority) return yield* initial
+  }
   const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin)
   const context = yield* Layer.build(services(config.dataFolder))
   yield* migrate(migrations).pipe(Effect.provideContext(context))
@@ -34,9 +45,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
       try: () => Bun.serve({
         hostname: config.host,
         port,
-        idleTimeout: 0,
-        // Bun otherwise rejects archives before the streaming multipart parser can read them.
-        maxRequestBodySize: Number.MAX_SAFE_INTEGER,
+        ...transport,
         fetch: (request): Response | Promise<Response> => {
           const { trust } = dispatch
           if (trust === undefined || trust instanceof ConflictingAuthority) return new Response(null, { status: 503 })
@@ -72,7 +81,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
 
   dispatch.handle = (request, pathname) => {
     observe?.(request)
-    return pathname.startsWith("/api/") || pathname.startsWith("/html/") || pathname === frameBindingPath
+    return pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath
       ? web.handler(request)
       : staticResponse(request.method, pathname)
   }

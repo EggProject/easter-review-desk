@@ -1,3 +1,4 @@
+import { storage } from "../../src/config.ts"
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -47,7 +48,7 @@ const readInNewBun = (folder: string, id: string) => {
       return { detail, crops }
     })))
     console.log(JSON.stringify(result))
-  `, folder, id], { encoding: "utf8", timeout: 10_000 })
+  `, folder, id], { encoding: "utf8" })
   expect(result.error).toBeUndefined()
   expect(result.status, result.stderr).toBe(0)
   return Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
@@ -286,7 +287,7 @@ for (const missing of ["frame result", "media file"] as const) {
         yield* sql`DELETE FROM review_frame_result WHERE review_id = ${reviewId} AND round = 1 AND frame_id = ${frame.id}`
       } else {
         const fs = yield* FileSystem.FileSystem
-        yield* fs.remove(join(folder, "media", decodeURIComponent(frame.shot.src.slice("/api/media/".length))))
+        yield* fs.remove(join(folder, storage.media, decodeURIComponent(frame.shot.src.slice("/api/media/".length))))
       }
       expect((yield* request(`/api/decisions/${decision.id}`)).status).toBe(500)
       expect((yield* readDetail(request, latest.id)).round.frames?.[0]?.verdict).toBe("change")

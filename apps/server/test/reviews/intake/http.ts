@@ -1,3 +1,5 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as settings, fixtureLogs } from "../../../src/config.ts"
 import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
 import { ReviewParams } from "@easter-review-desk-mcp/contract/http/reviews/requests"
 import { BunHttpServer } from "@effect/platform-bun"
@@ -50,7 +52,7 @@ export const webIntake = Effect.gen(function* () {
     Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(services))),
   )
   const web = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(application, { disableLogger: true })),
+    Effect.sync(() => HttpRouter.toWebHandler(application.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })),
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
@@ -58,20 +60,20 @@ export const webIntake = Effect.gen(function* () {
     Effect.promise(() => web.handler(new Request(new URL(path, "http://localhost").href, init), requestContext))
 })
 
-export const bunDefaultBodyLimit = 128 * 1024 * 1024
-const raisedBodyLimit = 2 * bunDefaultBodyLimit
+export const bunDefaultBodyLimit = settings.tests.bunBodyLimit
+const raisedBodyLimit = settings.tests.intakeBodyLimit
 const multipartLimits = Multipart.limitsServices({
   maxFileSize: ByteSize.bytes(raisedBodyLimit),
   maxTotalSize: ByteSize.bytes(raisedBodyLimit),
 })
 
 export const intakeServer = HttpRouter.serve(routes, {
-  disableListenLog: true,
-  disableLogger: true,
+  disableListenLog: settings.tests.disableListenLog,
+  disableLogger: settings.tests.disableLogger,
   middleware: (request) => Effect.provideContext(request, multipartLimits),
-}).pipe(Layer.provideMerge(BunHttpServer.layer({
-  hostname: "127.0.0.1",
-  port: 0,
+}).pipe(Layer.provide(fixtureLogs), Layer.provideMerge(BunHttpServer.layer({
+  hostname: kit.fixtures.host,
+  port: kit.fixtures.port,
   maxRequestBodySize: raisedBodyLimit,
-  gracefulShutdownTimeout: 0,
+  gracefulShutdownTimeout: settings.tests.shutdownMs,
 })))

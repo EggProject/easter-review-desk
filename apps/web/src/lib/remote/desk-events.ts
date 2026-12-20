@@ -1,3 +1,4 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
 import { decodeLiveEvent } from "../snapshot-stream"
 import type { DeskEvent } from "../types"
 
@@ -20,7 +21,7 @@ export function subscribeDesk(onEvent: (event: DeskEvent, reconnected: boolean) 
 
   function connect() {
     if (source || !navigator.onLine) return
-    const stream = new EventSource("/api/events")
+    const stream = new EventSource(eventsRoutes.stream)
     source = stream
     let hasSnapshot = false
     stream.onopen = () => { hasSnapshot = false }

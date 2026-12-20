@@ -1,4 +1,8 @@
-import { execFileSync } from "node:child_process"
+import { receivePage } from "../../../../scripts/browser/receive-page.mts"
+import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { config } from "../../src/config.ts"
 import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -7,9 +11,6 @@ import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
-import { writeFixtureProject } from "./fixture-source.ts"
-
-const webFolder = fileURLToPath(new URL("../../../../apps/web", import.meta.url))
 
 let tmpRoot: string | undefined
 let marks: StartedService | undefined
@@ -127,17 +128,21 @@ function takeRefusal(kind: RefusalKind, reviewId: string): Response | undefined 
   )
 }
 
+const savePath = new RegExp("^" + reviewsRoutes.saveMark.replace(":reviewId", "([^/]+)") + "$", "u")
+const deletePath = new RegExp(
+  "^" + reviewsRoutes.marker.replace(":reviewId", "([^/]+)").replace(":markerId", "[^/]+") + "$", "u"
+)
 let marksUrl = ""
 
 function refusedRequest(request: Request, url: URL): Response | undefined {
   if (request.method === "POST") {
-    const match = /^\/api\/reviews\/([^/]+)\/markers$/.exec(url.pathname)
+    const match = savePath.exec(url.pathname)
     if (match?.[1] !== undefined) {
       return takeRefusal("save", decodeURIComponent(match[1]))
     }
   }
   if (request.method === "DELETE") {
-    const match = /^\/api\/reviews\/([^/]+)\/markers\/[^/]+$/.exec(url.pathname)
+    const match = deletePath.exec(url.pathname)
     if (match?.[1] !== undefined) {
       return takeRefusal("delete", decodeURIComponent(match[1]))
     }
@@ -163,27 +168,13 @@ async function proxy(request: Request): Promise<Response> {
 try {
   tmpRoot = await mkdtemp(join(tmpdir(), "image-variants-fixture-"))
   const root = tmpRoot
-  const outDir = await writeFixtureProject(root, webFolder)
+  const outDir = await receivePage("image-variants", root)
   marks = await startService("apps/server/test/reviews/marks/serve.ts")
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
   if (process.env["IMAGE_VARIANTS_FIXTURE_FAIL"] === "after-marks") {
     throw new Error("requested fixture startup failure")
   }
-
-  execFileSync(
-    process.execPath,
-    [
-      join(webFolder, "node_modules/vite/bin/vite.js"),
-      "build",
-      "--config",
-      join(root, "vite.config.mts"),
-      "--outDir",
-      outDir,
-      "--emptyOutDir",
-    ],
-    { cwd: webFolder, stdio: ["ignore", 2, 2] }
-  )
 
   const snapshot = await Bun.file(
     new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
@@ -193,11 +184,12 @@ try {
 
   const index = Bun.file(join(outDir, "index.html"))
   const started = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
+    hostname: config.fixtures.host,
+    port: config.fixtures.port,
     routes: {
       "/": { GET: () => new Response(index) },
-      "/api/events": {
+      "/favicon.ico": { GET: () => new Response(null, { status: 204 }) },
+      [eventsRoutes.stream]: {
         GET: () =>
           new Response(event, {
             headers: { "content-type": "text/event-stream" },
@@ -217,7 +209,7 @@ try {
       ...(await fileRoutes(join(outDir, "assets"), "/assets")),
       ...(await fileRoutes(
         fileURLToPath(new URL("../../fixtures/prototype/media/", import.meta.url)),
-        "/api/media"
+        mediaPrefix.slice(0, -1)
       )),
     },
     fetch: (request) => {

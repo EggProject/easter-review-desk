@@ -1,8 +1,8 @@
 import type { Check, CuaDriver, ElementInfo, Step, WindowInfo } from "./cua-driver.ts"
 import { InstallError } from "../cli/install-error.ts"
+import { windowEvents } from "./window-events.ts"
 import { waitUntil } from "../chrome/wait.ts"
 
-const windowTimeoutMs = 15000
 const addressBar = { role: "AXTextField", name: "Address and search bar" } as const
 
 // Every call is bound to the pid of the Chrome this check launched and to one of its own windows.
@@ -21,10 +21,11 @@ export interface ChromeWindow {
 }
 
 export async function openChromeWindow(driver: CuaDriver, pid: number): Promise<ChromeWindow> {
-  const main = await waitUntil("the Chrome window to open", async () => {
+  const changes = windowEvents(pid)
+  const main = await waitUntil(async () => {
     const windows = await driver.windows(pid)
     return windows.length === 0 ? undefined : windows
-  }, windowTimeoutMs)
+  }, changes)
   const [first] = main
   if (main.length !== 1 || first === undefined) {
     throw new InstallError(`the launched Chrome (pid ${String(pid)}) shows ${String(main.length)} windows, so the target window is ambiguous`)
@@ -55,13 +56,13 @@ export async function openChromeWindow(driver: CuaDriver, pid: number): Promise<
     run: (steps, windowId = id) => driver.run(pid, windowId, steps),
     windowIds: async () => new Set((await driver.windows(pid)).map((window) => window.id)),
     waitForWindow: (description, known, title) =>
-      waitUntil(description, async () => {
+      waitUntil(async () => {
         const fresh = (await driver.windows(pid)).filter((window) => !known.has(window.id) && (title === undefined || window.title === title))
         if (fresh.length > 1) throw new InstallError(`${description}: ${String(fresh.length)} new windows opened, so the target is ambiguous`)
         return fresh[0]
-      }, windowTimeoutMs),
-    waitForWindowGone: async (description, windowId) => {
-      await waitUntil(description, async () => ((await driver.windows(pid)).some((window) => window.id === windowId) ? undefined : true), windowTimeoutMs)
+      }, changes),
+    waitForWindowGone: async (_description, windowId) => {
+      await waitUntil(async () => ((await driver.windows(pid)).some((window) => window.id === windowId) ? undefined : true), changes)
     },
     openTab: async (url, expect) => {
       await driver.run(pid, id, [{ tool: "click", args: { role: "AXButton", name: "New Tab" } }])

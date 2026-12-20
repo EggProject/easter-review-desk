@@ -1,3 +1,4 @@
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
 import { Schema } from "effect"
 
 const decodeRequest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
@@ -7,8 +8,8 @@ const decodeRequest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Stru
 export function startHttpFixture(identity: string) {
   const writes: { address: string; sessionId: string }[] = []
   const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
+    hostname: kit.fixtures.host,
+    port: kit.fixtures.port,
     async fetch(request) {
       const address = request.headers.get("x-stdio-project-address")
       if (request.method !== "POST" || address === null) return new Response(null, { status: 400 })

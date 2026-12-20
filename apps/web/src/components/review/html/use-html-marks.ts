@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
 import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
@@ -17,7 +18,9 @@ export function mergedWidths(widths: readonly number[]): number[] {
 }
 
 export function useHtmlMarks(widths: readonly number[], onDraftChange?: (draft: HtmlDraft | undefined) => void) {
-  const [width, setWidth] = useState<Width>("fit")
+  const [width, setWidth] = useState<Width>(() =>
+    config.htmlWidth !== "fit" && widths.includes(config.htmlWidth) ? config.htmlWidth : "fit"
+  )
   const [selectedId, setSelectedId] = useState<string>()
   const [statuses, setStatuses] = useState<Partial<Record<Side, HtmlFrameStatus>>>({})
   const [draft, setDraft] = useState<HtmlDraft>()

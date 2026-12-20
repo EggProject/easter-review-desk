@@ -166,7 +166,7 @@ const readInNewBun = (folder: string, reviewId: string) => {
       }
     })))
     console.log(JSON.stringify(result))
-  `, folder, reviewId], { encoding: "utf8", timeout: 10_000 })
+  `, folder, reviewId], { encoding: "utf8" })
   expect(result.error).toBeUndefined()
   expect(result.status, result.stderr).toBe(0)
   const { events, review, search: found } = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({

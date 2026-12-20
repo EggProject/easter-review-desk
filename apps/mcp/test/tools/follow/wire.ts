@@ -1,22 +1,28 @@
-import { bundleStdioFeature } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
+import { config } from "../../../src/config.ts"
+import { contractConfig } from "@easter-review-desk-mcp/contract/config"
+import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { fileURLToPath } from "node:url"
 import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
-import { Effect, Predicate } from "effect"
+import { Predicate } from "effect"
 import tasks from "../../../../../packages/contract/test/mcp/tasks.json" with { type: "json" }
 import { stdioProjectAddress } from "../../stdio/project-address.ts"
 
-export const serverMeta = { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: "0.0.0" } }
+export const serverMeta = { "io.modelcontextprotocol/serverInfo": { name: "review-desk", version: contractConfig.taskVersion } }
 export const extensions = { "io.modelcontextprotocol/tasks": {} }
 
 type RequestWire = Parameters<Parameters<typeof runWireProcess>[1]>[0]
 export type Response = Awaited<ReturnType<RequestWire>>
 type Request = (method: string, params: { _meta: ReturnType<typeof meta>; [key: string]: unknown }) => Promise<Response>
 
-export const bundledWire = Effect.map(bundleStdioFeature(new URL("./feature.ts", import.meta.url)),
-  ({ entryPath, featurePath }) => async (address: string, folder: string, session: string, use: (rpc: Request) => Promise<void>) => {
+const bundle = new URL("../../../dist/integration/worker/", import.meta.url)
+const entryPath = fileURLToPath(new URL("packages/test-kit/src/stdio/feature-entry.js", bundle))
+const featurePath = fileURLToPath(new URL("apps/mcp/test/tools/follow/feature.js", bundle))
+
+export const wire = async (address: string, folder: string, session: string, use: (rpc: Request) => Promise<void>) => {
     const { stderr } = await runWireProcess({
-      command: "bun",
+      command: kit.stdio.runner,
       args: ["run", entryPath, "--server", stdioProjectAddress],
       cwd: import.meta.dirname,
       env: {
@@ -32,10 +38,10 @@ export const bundledWire = Effect.map(bundleStdioFeature(new URL("./feature.ts",
         request(method, { ...params, _meta: { ..._meta, [CLIENT_INFO_META_KEY]: { name: session, version: "1.0.0" } } }))
     })
     expect(stderr).toBe("")
-  })
+  }
 
 export function meta(capable = true) {
-  return { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: capable ? { extensions } : {} }
+  return { [PROTOCOL_VERSION_META_KEY]: config.protocolVersion, [CLIENT_CAPABILITIES_META_KEY]: capable ? { extensions } : {} }
 }
 
 export const call = (rpc: Request, name: string, reviewId: string, capable = true) =>
@@ -57,5 +63,5 @@ export function expectResult(response: Response, body: object) {
 }
 
 export function expectCancel(response: Response) {
-  expect(response).toStrictEqual({ ...tasks.cancelAck, id: response.id })
+  expect(response).toStrictEqual({ ...tasks.cancelAck, id: response.id, result: { ...tasks.cancelAck.result, _meta: serverMeta } })
 }

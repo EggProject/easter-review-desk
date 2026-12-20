@@ -113,8 +113,7 @@ function compare(before: DryRun, after: DryRun, only: boolean): Set<string> {
   const previous = indexGraph(before.tasks)
   const current = indexGraph(after.tasks)
   const both = [...before.tasks, ...after.tasks]
-  if (!before.globalCacheInputs || !isDeepStrictEqual(before.globalCacheInputs, after.globalCacheInputs)
-    || !both.every(complete)) return new Set(current.keys())
+  if (!isDeepStrictEqual(before.globalCacheInputs, after.globalCacheInputs)) return new Set(current.keys())
 
   const changed = new Set<string>()
   const direct = new Set<string>()
@@ -171,7 +170,12 @@ function configTasks(root: string, base: string, names: readonly string[], only:
     }
     const oldExpected = only ? oldNames : registered(tasks)
     const completeBase = before.tasks.length > 0 && oldExpected.every((id) => before.tasks.some((task) => task.taskId === id))
-    const selected = completeBase && isDeepStrictEqual(globals, headGlobals) ? compare(before, after, only) : undefined
+    if (!completeBase || ![before, after].every(run =>
+      typeof run.globalCacheInputs === "object" && run.globalCacheInputs !== null &&
+      !Array.isArray(run.globalCacheInputs) && run.tasks.every(complete))) {
+      throw new Error("incomplete Turbo comparison")
+    }
+    const selected = isDeepStrictEqual(globals, headGlobals) ? compare(before, after, only) : undefined
     return after.tasks.filter(({ taskId }) => (!only || names.includes(taskId)) && (!selected || selected.has(taskId)))
   } finally {
     rmSync(folder, { recursive: true, force: true })
@@ -181,7 +185,14 @@ function configTasks(root: string, base: string, names: readonly string[], only:
 export function affectedTasks(
   root: string, base: string, head: string, names: readonly string[], only = false,
 ): readonly DryRunTask[] {
-  if (changedFiles(root, { base, head }).includes(planner.graph)) return configTasks(root, base, names, only)
+  if (changedFiles(root, { base, head }).includes(planner.graph)) {
+    // The comparison clone does not inherit the source checkout's remote refs.
+    const ancestor = spawnSync("git", ["merge-base", base, head], { cwd: root, encoding: "utf8" })
+    if (ancestor.error || ancestor.status !== 0 || !ancestor.stdout.trim()) {
+      throw new Error("Cannot resolve Turbo merge base: " + ancestor.stderr, { cause: ancestor.error })
+    }
+    return configTasks(root, ancestor.stdout.trim(), names, only)
+  }
   return dryRunTasks(root, names, only ? [planner.affectedFlag, planner.onlyFlag] : [planner.affectedFlag], { base, head }).tasks
 }
 

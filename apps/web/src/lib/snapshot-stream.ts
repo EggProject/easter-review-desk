@@ -1,3 +1,4 @@
+import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
 import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
 import { Schema } from "effect"
 import type { Snapshot } from "./types"
@@ -5,7 +6,7 @@ import type { Snapshot } from "./types"
 export const decodeLiveEvent = Schema.decodeUnknownSync(Schema.fromJsonString(LiveEvent))
 
 export function readInitialSnapshot(onSnapshot: (snapshot: Snapshot) => void) {
-  const source = new EventSource("/api/events")
+  const source = new EventSource(eventsRoutes.stream)
   function close() {
     source.close()
   }

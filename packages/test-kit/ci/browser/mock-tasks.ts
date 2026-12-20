@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join, matchesGlob } from "node:path"
 import { Schema } from "effect"
-import { workspaceRoot } from "../affected/fixture.ts"
+import { workspaceRoot } from "../affected/workspace.ts"
 
 const config = Schema.Struct({
   tasks: Schema.Record(Schema.String, Schema.Struct({

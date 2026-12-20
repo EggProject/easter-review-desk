@@ -1,3 +1,6 @@
+import { config as defaults } from "../../src/config.ts"
+import { screenshotAnimations } from "../../playwright.config.ts"
+import { evidenceUrl, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test as base, type Locator, type Page } from "@playwright/test"
@@ -9,23 +12,28 @@ import {
 } from "./snapshot.ts"
 
 const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
-const evidence = new URL("../../../../docs/evidence/issue-39/", import.meta.url)
-const sidebarEvidence = new URL("../../../../docs/evidence/issue-300/", import.meta.url)
+const evidence = evidenceUrl(suite.paletteEvidence)
+const sidebarEvidence = evidenceUrl(suite.sidebarEvidence)
 
-const test = base.extend<object, { deskUrl: string }>({
-  deskUrl: [async ({}, use) => {
-    const service = await startService("packages/test-kit/browser/command-palette/serve.ts")
-    try {
-      await use(decodeLine(service.line).url)
-    } finally {
-      await service.stop()
-    }
-  }, { scope: "worker" }],
+const withPage = base.extend({
   page: async ({ page }, use) => {
-    await page.emulateMedia({ colorScheme: "light" })
+    await page.emulateMedia({ colorScheme: defaults.rendering.colorScheme })
     await use(page)
   },
 })
+
+async function deskUrl({}: object, use: (url: string) => Promise<void>): Promise<void> {
+  const service = await startService("packages/test-kit/browser/command-palette/serve.ts")
+  try {
+    await use(decodeLine(service.line).url)
+  } finally {
+    await service.stop()
+  }
+}
+
+const test = suite.scope === "worker"
+  ? withPage.extend<object, { deskUrl: string }>({ deskUrl: [deskUrl, { scope: suite.scope }] })
+  : withPage.extend<{ deskUrl: string }>({ deskUrl: [deskUrl, { scope: suite.scope }] })
 
 const palette = (page: Page) => page.getByRole("dialog", { name: "Keresés" })
 const search = (page: Page) => palette(page).getByPlaceholder("Keresés...")
@@ -68,7 +76,7 @@ async function searchFor(page: Page, text: string) {
 
 async function shoot(page: Page, name: string, folder = evidence) {
   await mkdir(folder, { recursive: true })
-  await page.screenshot({ path: fileURLToPath(new URL(name, folder)), animations: "disabled" })
+  await page.screenshot({ path: fileURLToPath(new URL(name, folder)), animations: screenshotAnimations })
 }
 
 test("opens Keresés with Ctrl+K or Cmd+K from the queue, the item frame and the decision log and lists the empty groups", async ({
@@ -116,7 +124,7 @@ test("returns only the tagged item for mobil and shows Nincs találat. for text 
   await expect(hit(group(page, "Tételek"), mobileReviewId)).toHaveText("Menü")
   await expect(group(page, "Döntések")).toHaveCount(0)
 
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
   await search(page).fill("nincs ilyen szöveg")
   await expect(palette(page).getByText("Nincs találat.")).toBeVisible()
   await expect(palette(page).getByRole("option")).toHaveCount(0)
@@ -151,7 +159,7 @@ for (const target of [
   test(`keeps a half-written mark behind the question for ${target.kind} hit: Maradok stays, Eldobom opens the result`, async ({
     deskUrl, page,
   }) => {
-    await page.setViewportSize({ width: 1400, height: 900 })
+    await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
     await open(page, deskUrl, `?review=${controlReviewId}`)
     await startDraft(page)
     await searchFor(page, "ar")
@@ -214,7 +222,7 @@ for (const target of [
   test(`keeps a half-written mark behind the question for the sidebar ${target.label} item: Maradok stays, Eldobom switches screen`, async ({
     deskUrl, page,
   }) => {
-    await page.setViewportSize({ width: 1400, height: 900 })
+    await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
     await open(page, deskUrl, `?review=${controlReviewId}`)
     await startDraft(page)
     const item = menuItem(page, target.label)
@@ -241,7 +249,7 @@ for (const target of [
 test("keeps the sidebar issue filter behind the question and changes it only on Eldobom", async ({
   deskUrl, page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
   await open(page, deskUrl, `?review=${controlReviewId}`)
   await startDraft(page)
   const issue = issueFilter(page)
@@ -270,7 +278,7 @@ test("keeps the sidebar issue filter behind the question and changes it only on 
 test("switches sidebar menu items and the issue filter without a question when no draft is open", async ({
   deskUrl, page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.setViewportSize({ width: defaults.scenarios.desktopWidth, height: defaults.scenarios.desktopHeight })
   for (const [label, target] of [
     ["Döntések", "decisions"],
     ["Beküldések", "submissions"],

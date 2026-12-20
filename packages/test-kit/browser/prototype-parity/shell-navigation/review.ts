@@ -1,3 +1,5 @@
+import { withRelease } from "../../../src/browser/rendered.ts"
+import { parity } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
 import { readDeskReviews } from "../../app-routes/api.ts"
 import { ready } from "./scene.ts"
@@ -37,7 +39,7 @@ export async function startDraft(page: Page, note: string) {
   if (!box) throw new Error("Missing image")
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: 4 })
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: parity.steps.review })
   await page.mouse.up()
   await expect(noteField(page)).toBeFocused()
   await noteField(page).fill(note)
@@ -69,11 +71,11 @@ export async function countQuestions(page: Page, action: () => Promise<void>) {
     observer.observe(document.body, { childList: true, subtree: true })
     return { dialogs, observer }
   })
-  try {
+  return withRelease(async () => {
     await action()
-    return await handle.evaluate(({ dialogs }) => dialogs.size)
-  } finally {
-    await handle.evaluate(({ observer }) => { observer.disconnect() })
-    await handle.dispose()
-  }
+    return handle.evaluate(({ dialogs }) => dialogs.size)
+  }, () => withRelease(
+    () => handle.evaluate(({ observer }) => { observer.disconnect() }),
+    () => handle.dispose(),
+  ))
 }

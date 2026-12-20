@@ -2,12 +2,16 @@ import { globSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
+import { config as server } from "../../../../apps/server/src/config.ts"
+import { config as driver } from "../../browser/chrome-driver/config.ts"
+import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
 import { fixtureAssets } from "./fixture-assets.ts"
 
 const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 
 const kit = "packages/test-kit/"
 const web = "apps/web"
+const batchReference = "docs/prototype/src/components/review/batch/batch-detail.tsx"
 const extension = "apps/extension"
 const source = /\.[cm]?[jt]sx?$/
 const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }
@@ -126,12 +130,19 @@ function referencesOf(file: string): ReadonlySet<string> {
     }
   }
   imports(text)
+  // The static loader resolves both configured artifacts relative to its own module.
+  if (file === "apps/server/src/runtime/static.ts") {
+    for (const artifact of [server.static.web, server.static.document]) {
+      paths.add(join(dirname(file), artifact))
+    }
+  }
 
   // Child process entries, bundle entries and fixture reads can sit outside the import graph.
   function visit(node: ts.Node): void {
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
       const path = node.text
       if (/^\s*import /m.test(path)) imports(path, true)
+      if (/[\r\n]/.test(path)) return
       if (/^(apps|packages|docs)\//.test(path)) {
         paths.add(path)
       } else if (path.startsWith(".") || /\.(html|css|jsx|tsx?|js|json)$/.test(path)) {
@@ -145,7 +156,12 @@ function referencesOf(file: string): ReadonlySet<string> {
   }
   const syntax = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
   visit(syntax)
-  for (const path of runtimePaths(file, syntax)) paths.add(path)
+  for (const path of runtimePaths(file, syntax)) {
+    // The batch shortcut comparison reads the prototype text as data. Register
+    // this new input below with the other provenance files, outside the JS graph.
+    if (file === `${kit}browser/app-shell/provenance.ts` && path === batchReference) continue
+    paths.add(path)
+  }
   references.set(file, paths)
   return paths
 }
@@ -154,6 +170,10 @@ function dependencies(entries: readonly string[]): Set<string> {
   const pending = new Set(entries)
   const inputs = new Set<string>()
   for (const path of pending) {
+    if (path === "apps/server/dist/html/frame-bootstrap.js") {
+      pending.add("apps/server/build-frame.ts")
+      continue
+    }
     if (path.startsWith(`${web}/dist`)) {
       for (const entry of ["src/main.tsx", "index.html", "vite.config.ts", "tsconfig.json", "package.json"]) {
         pending.add(`${web}/${entry}`)
@@ -167,7 +187,7 @@ function dependencies(entries: readonly string[]): Set<string> {
       for (const file of globSync(`${extension}/{src/entrypoints,src/assets,public}/**/*`, { cwd: workspaceRoot })) pending.add(file)
       for (const entry of ["wxt.config.ts", "tsconfig.json", "package.json"]) pending.add(`${extension}/${entry}`)
     }
-    if (path.startsWith("../") || path.includes("/.output/") || path.includes("/dist/")) continue
+    if (path.startsWith("dist/browser/") || path.startsWith("../") || path.includes("/.output/") || path.includes("/dist/")) continue
     if (!statSync(join(workspaceRoot, path), { throwIfNoEntry: false })?.isFile()) continue
     inputs.add(path)
     if (source.test(path)) for (const dependency of referencesOf(path)) pending.add(dependency)
@@ -179,7 +199,48 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   const own = `${kit}browser/${suite}/`
   const tests = globSync(`${own}**/*`, { cwd: workspaceRoot })
     .filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/i.test(file))
-  const inputs = dependencies(tests)
+  // The prebuild launches these projects outside the spec import graph.
+  const entries = [...tests]
+  if (suite === "server-restart") entries.push("apps/server/src/main.ts")
+  if (suite === "assembled-mcp") entries.push("apps/mcp/src/main.ts", "apps/server/test/runtime/clock-entry.ts")
+  if (suite === "submission-tools") {
+    entries.push("apps/mcp/test/tools/submissions/feature.ts", `${kit}src/stdio/feature-entry.ts`)
+  }
+  if (suite === "session-announcement") {
+    entries.push("apps/mcp/src/session/register.ts", `${kit}src/stdio/bundle-feature.ts`, `${kit}src/stdio/feature-entry.ts`)
+  }
+  if (["batch-editor", "command-palette", "decision-panel", "html-variants"].includes(suite)) {
+    entries.push(web, `${own}fixture-source.ts`)
+  }
+  if (suite === "batch-marking" || suite === "batch-results") {
+    entries.push(`${own}fixture-entry.ts`, "scripts/browser/batch-project.ts", `${web}/build-options.ts`)
+  }
+  if (["html-capture-errors", "html-mark-capture", "html-variants", "prototype-parity"].includes(suite)) {
+    entries.push(web, `${kit}browser/html-mark-capture/fixture-app.ts`,
+      `${kit}browser/html-viewer/assets.ts`, `${kit}browser/html-viewer/project.ts`)
+  }
+  if (["app-routes", "inbox", "prototype-parity", "review-send", "server-mark-reload", "session-announcement", "text-diff"].includes(suite)) {
+    entries.push(`${web}/dist`, `${kit}browser/inbox/bundle.ts`)
+  }
+  if (suite === "app-shell") entries.push(`${web}/dist`, `${kit}fixtures/prototype/config.ts`)
+  if (["live-state", "submission-storage", "review-changes"].includes(suite)) entries.push(`${own}bundle.ts`)
+  if (["image-pair", "image-variants", "image-marks", "review-frame", "text-diff"].includes(suite)) {
+    entries.push(web, `${own}fixture-source.ts`)
+  }
+  if (suite === "html-viewer") entries.push(web, `${own}fixture-source.ts`, `${own}project.ts`)
+  if (["submissions", "submission-tools", "live-page-submit"].includes(suite)) entries.push("scripts/browser/submissions-project.ts")
+  if (suite === "frame-messages") entries.push(web, `${own}fixture-view.ts`, `${kit}browser/html-viewer/fixture-source.ts`)
+  if (suite === "video-marks") entries.push(web, `${own}fixture-source.ts`)
+  if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
+  const inputs = dependencies(entries)
+  // The runtime build also emits the worker used by the session suite.
+  if (["server-restart", "assembled-mcp", "session-announcement"].includes(suite)) {
+    inputs.add("apps/server/test/runtime/prebuild.ts")
+  }
+  // TypeScript resolves the declaration. Bun also consumes the Markdown itself.
+  if (inputs.has("apps/mcp/src/skill/register.ts")) inputs.add("apps/mcp/src/skill/SKILL.md")
+  if (suite === "chrome-driver") inputs.add(join(own, driver.evidenceDirectory, "driver.png"))
+  if (suite === "ci-browser-smoke") inputs.add(join(own, smoke.evidenceFile))
   // The shared upload module also exposes text-only builders that never read the video.
   if (inputs.has(`${kit}browser/app-routes/fixtures.ts`)
     && !tests.some((file) => /\bnineKindFixtures\(/.test(readFileSync(join(workspaceRoot, file), "utf8")))) {
@@ -195,6 +256,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
     }
     inputs.add("docs/prototype/src/App.tsx")
     inputs.add("docs/prototype/src/components/app-sidebar.tsx")
+    inputs.add(batchReference)
     for (const name of ["compare-slider", "media-player"]) {
       inputs.add(`docs/prototype/src/components/ui/${name}.tsx`)
     }

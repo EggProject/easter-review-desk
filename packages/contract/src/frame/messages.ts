@@ -2,6 +2,13 @@ import { Schema } from "effect"
 import { frameReceiptLimit } from "../config.ts"
 import type { HtmlAnchor, MarkColor } from "../domain/mark.ts"
 
+export const htmlPrefix = "/html/"
+export const htmlBundleRoute = `${htmlPrefix}:reviewId/:round/*`
+export const bundlePath = (reviewId: string, round: number, member: string) =>
+  htmlBundleRoute.replace(":reviewId", encodeURIComponent(reviewId))
+    .replace(":round", String(round))
+    .replace(/\*$/, member.split("/").map(encodeURIComponent).join("/"))
+
 export const frameBindingPath = "/frame-binding"
 export { frameReceiptLimit }
 export const FrameRound = Schema.Int.check(Schema.isGreaterThan(0))

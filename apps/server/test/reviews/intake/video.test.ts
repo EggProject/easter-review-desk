@@ -1,3 +1,4 @@
+import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { UploadRefused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
@@ -17,7 +18,7 @@ const decodeRefused = Schema.decodeUnknownSync(UploadRefused)
 const durableState = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem
   const sql = yield* SqlClient.SqlClient
-  const media = join(folder, "media")
+  const media = join(folder, storage.media)
   const files = yield* fs.readDirectory(media, { recursive: true })
   return {
     items: yield* sql`SELECT * FROM review_identity ORDER BY id`,
