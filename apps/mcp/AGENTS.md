@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/mcp
+# @easter-review-desk/mcp
 
 The stdio entry of Review Desk. It lives in `apps/mcp`, and its manifest name is
-`@easter-review-desk-mcp/mcp`.
+`@easter-review-desk/mcp`.
 
 ## Purpose
 
@@ -21,14 +21,14 @@ The agent always shares that URL with the user. The MCP never opens a browser.
 ## Does not own
 
 - The HTTP API, the store and the served application. They belong to
-  `@easter-review-desk-mcp/server`.
+  `@easter-review-desk/server`.
 - The schemas, the HTTP group types and the MCP tool shapes. They belong to
-  `@easter-review-desk-mcp/contract`.
-- The views of the application. They belong to `@easter-review-desk-mcp/web`.
+  `@easter-review-desk/contract`.
+- The views of the application. They belong to `@easter-review-desk/web`.
 - The picture capture and the live-page submission. They belong to
-  `@easter-review-desk-mcp/extension`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk-mcp/mark-engine`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
+  `@easter-review-desk/extension`.
+- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
+- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
 

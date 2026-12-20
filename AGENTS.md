@@ -6,20 +6,21 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 
 | Package | Root |
 | --- | --- |
-| `@easter-review-desk-mcp/web` | `apps/web` |
-| `@easter-review-desk-mcp/server` | `apps/server` |
-| `@easter-review-desk-mcp/mcp` | `apps/mcp` |
-| `@easter-review-desk-mcp/extension` | `apps/extension` |
-| `@easter-review-desk-mcp/contract` | `packages/contract` |
-| `@easter-review-desk-mcp/mark-engine` | `packages/mark-engine` |
-| `@easter-review-desk-mcp/test-kit` | `packages/test-kit` |
+| `@easter-review-desk/web` | `apps/web` |
+| `@easter-review-desk/server` | `apps/server` |
+| `@easter-review-desk/mcp` | `apps/mcp` |
+| `@easter-review-desk/extension` | `apps/extension` |
+| `@easter-review-desk/contract` | `packages/contract` |
+| `@easter-review-desk/mark-engine` | `packages/mark-engine` |
+| `@easter-review-desk/test-kit` | `packages/test-kit` |
 
-The source packages `contract`, `mark-engine` and `test-kit` are imported as `@easter-review-desk-mcp/<package>/<path under src>`.
+The source packages `contract`, `mark-engine` and `test-kit` are imported as `@easter-review-desk/<package>/<path under src>`.
 
 `docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
 
 ## Install and the gates that exist today
 
+- Outside Docker every command of the project runs through [mise](https://mise.jdx.dev/): `mise exec -- <command>`, or a shell with `mise activate`. The root `mise.toml` pins Node 26.13.1 and Bun 1.4.5. A new checkout or worktree runs `mise trust` and `mise install` first. A document may show a host command without the `mise exec --` prefix; it still runs through mise. Inside a Docker container mise is not used, and the container's own Bun and Node run.
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
 - `bun run build` runs the `build` script of every package through Turborepo. A package's script is a placeholder until the issue that builds that package replaces it.
 - `bun run test` runs the tests of every package through Turborepo in parallel.
@@ -190,9 +191,9 @@ When the guide does not answer a question about an API or a concept, read the so
 
 - **Ha valami nem megy / hibát ad / nem úgy működik, ahogy várnánk: kötelező utánanézni a weben** (keresés + hivatalos dokumentáció, GitHub issue, fórum), mielőtt találgatnánk vagy tovább próbálkoznánk. A találgatás helyett dokumentált megoldás kell. Ezt a szabályt minden al-ágensnek is át kell adni a feladatkiírásban.
 
-## Segítség kérése — codex-delegate
+## Codex-ágens csak kérésre — codex-delegate
 
-- Ha a koordinátornak segítségre van szüksége (tanácsadás / másodvélemény, vagy kódolási részfeladat), `codex-delegate`-tal indíthat OpenAI Codex agentet: model `gpt-6.3-astra`, effort `medium` (a `~/.codex/config.toml` alapértelmezése épp ez). Előtte a `codex-delegate` skillt el kell olvasni és az útmutatója szerint járni el.
+- A kódolást, a javítást és a reviewt az ágens maga végzi. OpenAI Codex agent (`codex-delegate`) csak akkor indul, ha a tulajdonos kifejezetten kéri. Ilyenkor model `gpt-6.3-astra`, effort `medium` (a `~/.codex/config.toml` alapértelmezése épp ez), és előtte a `codex-delegate` skillt el kell olvasni és az útmutatója szerint járni el.
 - Mindig internetes eléréssel indítsd: a `relay.mjs`-nek add meg a `--web-search live` és a `--network-access` kapcsolókat (`--model gpt-6.3-astra --effort medium`).
 - Advisor mellett kódolhat is: a write-capable (`workspace-write`) sandbox az alapértelmezés; a relay soha nem commitol — az eredményt (`result.json` + diff) a koordinátor ellenőrzi, futtatja a kapukat, és szükség esetén commitol.
 - **Kötelező, eltérés és kérdés nélkül:** minden `codex-delegate` futás így indul, és a koordinátor ezt soha nem kérdezi meg újra, nem javasol helyette mást, és nem tér el tőle:

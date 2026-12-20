@@ -1,5 +1,5 @@
-import { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
-import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
+import { ArrivalOutcome } from "@easter-review-desk/contract/http/events/arrival"
+import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
 import { Schema } from "effect"
 import type { ReadServer } from "../review-get/server.ts"
 

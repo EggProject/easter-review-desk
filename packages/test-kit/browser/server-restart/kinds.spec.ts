@@ -1,5 +1,5 @@
 import { config as common } from "../../src/config.ts"
-import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, test as base, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { uploadReview } from "../app-routes/api.ts"

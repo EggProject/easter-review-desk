@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Predicate } from "effect"
 import { openBatchStore } from "../../../../server/test/reviews/batch/store.ts"

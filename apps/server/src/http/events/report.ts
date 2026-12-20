@@ -1,4 +1,4 @@
-import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
+import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { Arrival } from "../../events/arrival.ts"

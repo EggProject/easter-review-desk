@@ -1,16 +1,16 @@
 import { useEffectEvent, useLayoutEffect, useRef } from "react"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import {
   frameBindingPath,
   type DeskMessage,
   type FrameBinding,
   type FrameMessage,
   type FrameProbe,
-} from "@easter-review-desk-mcp/contract/frame/messages"
+} from "@easter-review-desk/contract/frame/messages"
 import { toast } from "@/components/ui/toast"
 import { deskMarks, marksOnPage } from "@/lib/html-marks"
 import { frameReady, frameToken, fromFrame, parseFrameMessage } from "@/lib/html-marks-messages"
-import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
+import type { HtmlBundle } from "@easter-review-desk/contract/domain/media"
 
 export type FrameDraft = Extract<FrameMessage, { desk: "draft" }>
 type FrameStatus = Extract<FrameMessage, { desk: "status" }>

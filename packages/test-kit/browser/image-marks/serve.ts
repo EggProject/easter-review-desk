@@ -1,4 +1,4 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { config } from "../../src/config.ts"
 import { rmSync } from "node:fs"

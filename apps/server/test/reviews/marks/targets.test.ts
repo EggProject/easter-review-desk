@@ -1,6 +1,6 @@
 import { config } from "../../../src/config.ts"
-import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"

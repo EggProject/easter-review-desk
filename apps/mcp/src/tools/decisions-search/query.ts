@@ -1,5 +1,5 @@
-import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
-import type { DecisionsSearchInput } from "@easter-review-desk-mcp/contract/mcp/decisions-search"
+import { QueriesGroup } from "@easter-review-desk/contract/http/queries/group"
+import type { DecisionsSearchInput } from "@easter-review-desk/contract/mcp/decisions-search"
 import type { ServerRequest } from "../../config/server.ts"
 
 export function queryDecisions(

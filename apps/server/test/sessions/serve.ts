@@ -1,6 +1,6 @@
 import { runMain } from "../../src/runtime/run-main.ts"
-import { SessionIdentity } from "@easter-review-desk-mcp/contract/http/sessions/group"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { SessionIdentity } from "@easter-review-desk/contract/http/sessions/group"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { Effect, Schema } from "effect"
 import { cartSubmission } from "../submissions/cart.ts"
 import { openSessionHttp, openSessionStore } from "./http.ts"

@@ -1,7 +1,7 @@
 import { config } from "../../../src/config.ts"
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { fileURLToPath } from "node:url"
-import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
+import { runWireProcess } from "@easter-review-desk/test-kit/stdio/wire-process"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { stdioProjectAddress } from "../../stdio/project-address.ts"
 

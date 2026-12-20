@@ -1,5 +1,5 @@
 import { runMain } from "../../../src/runtime/run-main.ts"
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
 import { Effect, Schema } from "effect"
 import { prepare, withStore } from "./fixtures.ts"
 import { webLifecycle } from "./http.ts"

@@ -1,4 +1,4 @@
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { FrameResult } from "./results.ts"

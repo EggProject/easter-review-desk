@@ -1,4 +1,4 @@
-import { bundlePath, htmlPrefix, FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
+import { bundlePath, htmlPrefix, FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk/contract/frame/messages"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { frameDocument } from "../../src/html/frame-document.ts"

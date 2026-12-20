@@ -1,5 +1,5 @@
-import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { mediaRoutes } from "@easter-review-desk/contract/http/media/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -77,12 +77,12 @@ import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
 import type { VideoReview } from "@/lib/video-view"
 import { ReviewVideoScreen } from "@/screens/review-video"
-import type { ReviewStatus } from "@easter-review-desk-mcp/contract/domain/review"
+import type { ReviewStatus } from "@easter-review-desk/contract/domain/review"
 import type {
   MarkColor,
   Marker,
   MarkShape,
-} from "@easter-review-desk-mcp/contract/domain/mark"
+} from "@easter-review-desk/contract/domain/mark"
 
 const decidePath = ${JSON.stringify(reviewsRoutes.decide)}
 const readPath = ${JSON.stringify(mediaRoutes.read)}

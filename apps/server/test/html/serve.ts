@@ -1,5 +1,5 @@
 import { runMain } from "../../src/runtime/run-main.ts"
-import { bundlePath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { bundlePath } from "@easter-review-desk/contract/frame/messages"
 import { Effect } from "effect"
 import { textItem, form, upload } from "../reviews/intake/requests.ts"
 import { uploadBundle } from "./bundle.ts"

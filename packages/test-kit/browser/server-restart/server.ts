@@ -2,7 +2,7 @@ import { config } from "../../src/config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { startService } from "@easter-review-desk-mcp/test-kit/browser/service"
+import { startService } from "@easter-review-desk/test-kit/browser/service"
 import { Schema } from "effect"
 
 const decodeReady = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.URLFromString }))

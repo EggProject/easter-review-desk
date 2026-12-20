@@ -1,5 +1,5 @@
 import { storage } from "../../src/config.ts"
-import type { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import type { AssignmentRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, FileSystem, Layer } from "effect"

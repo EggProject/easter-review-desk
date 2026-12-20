@@ -12,7 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import type { DecisionDetail } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import type { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
 import { outcomeLabel } from "@/components/review/review-decision"
 import { decisionThumbnail } from "./decision-thumbnail"
 import { ArchivedThumbnail } from "./archived-thumbnail"

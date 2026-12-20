@@ -1,9 +1,9 @@
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { execFileSync } from "node:child_process"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
+import { ReviewSendInput } from "@easter-review-desk/contract/mcp/review-send"
 import { Schema } from "effect"
 import { zipBytes } from "../../../../../packages/test-kit/browser/app-routes/zip.ts"
 

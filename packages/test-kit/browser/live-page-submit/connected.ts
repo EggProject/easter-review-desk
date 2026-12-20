@@ -1,6 +1,6 @@
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { suite as screen } from "../submissions/config.ts"
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { join } from "node:path"
 import { expect, type Page } from "@playwright/test"
 

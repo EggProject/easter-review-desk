@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react"
-import type { MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkColor, MarkShape } from "@easter-review-desk/contract/domain/mark"
 
 export type MarkChange = {
   note: string

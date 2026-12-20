@@ -117,7 +117,7 @@ function revision() {
 function prerequisites(suites: readonly string[]) {
   const result = new Set<string>()
   for (const suite of suites) {
-    const key = `@easter-review-desk-mcp/test-kit#browser:${suite}`
+    const key = `@easter-review-desk/test-kit#browser:${suite}`
     const tasks: Record<string, { dependsOn?: string[], inputs?: string[] }> = graph.tasks
     const dependencies = tasks[key]?.dependsOn
     if (!dependencies) throw new Error("Missing browser tasks for " + suite)

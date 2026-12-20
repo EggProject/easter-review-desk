@@ -1,7 +1,7 @@
 import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { UploadRefused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { UploadRefused } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect, FileSystem, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import sharp from "sharp"

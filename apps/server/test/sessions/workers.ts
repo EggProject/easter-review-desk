@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
-import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { runWireProcess } from "@easter-review-desk/test-kit/stdio/wire-process"
 import { Effect } from "effect"
 
 export const openWorkers = Effect.gen(function* () {

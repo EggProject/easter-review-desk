@@ -24,8 +24,9 @@ use such a block in place of the landed message.
 
 ## Local runner
 
-Run from the owner's trusted Mac shell with Git and full history, Bun, Node
-26.13.1, npm and an authenticated GitHub CLI. Run
+Run from the owner's trusted Mac shell with Git and full history, mise and an
+authenticated GitHub CLI. Run every command through `mise exec --`, so Node
+26.13.1 with its npm and Bun 1.4.5 come from the root `mise.toml`. Run
 `bun install --frozen-lockfile` in the trusted checkout for Effect and the
 test-kit workspace's pinned release-please 17.12.0. The controller needs read access
 to the configured Git origin. Start the existing Docker Desktop installation
@@ -122,7 +123,7 @@ no merge authorization.
 
 The trusted controller inspects the exact fetched PR head in bare Git
 history. It requires `_github/workflows/ci.yml` as a tracked regular file
-with SHA-256 `062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36`.
+with SHA-256 `ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37`.
 A candidate that contains the hosted CI path `.github/workflows/ci.yml`
 fails, including when both workflow files exist. The controller verifies
 the workflow before executing candidate scripts under `_github/scripts`.
@@ -135,13 +136,13 @@ on freshly fetched trusted main for each merge.
 
 ## Historical controller bootstrap
 
-For issue 421 only, freeze all other merges. Under the owner's standing
+For issues 421 and 481 only, freeze all other merges. Under the owner's standing
 delegation the orchestrator records the actual bootstrap PR number and full
 independently reviewed head SHA, separated by one space, in
 `~/.local/state/review-desk/local-ci/approved-controller` in the private
 directory (mode 0700). Run the diagnostic and normal merge procedure from
 a clean checkout of that exact reviewed head. This exception requires fetched
-main to equal `249aa1a7b073b249cd8f3177f568111eea1daddb`. Verify the landed
+main to equal `8e57efe5a7b50270ab4e1d44f51b721094cf6f12`, the main that issue 481 started from. Verify the landed
 revision, record the authoritative run and resulting main SHA in the issue,
 remove the approval file and resume merges from trusted main. Advancing
 main disables the exception even if the file is recreated.

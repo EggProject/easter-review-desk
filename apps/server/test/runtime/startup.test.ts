@@ -1,7 +1,7 @@
 import { config as settings } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import type { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import sharp from "sharp"
 
 export const cartTargets = { issueKey: "SHOP-101", sessionId: "s-coord" }

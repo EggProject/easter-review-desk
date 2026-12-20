@@ -105,7 +105,7 @@ function browserEntries(text: string, key: string, prefix: string): readonly (re
 
 function verify(tasks: string, scripts: string): void {
   const suites = browserSuites()
-  const registrations = browserEntries(tasks, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const registrations = browserEntries(tasks, "tasks", "@easter-review-desk/test-kit#browser:")
   const commands = browserEntries(scripts, "scripts", "browser:")
   expect(registrations.map(([suite]) => suite).sort()).toEqual(suites)
   expect(commands.map(([suite]) => suite).sort()).toEqual(suites)
@@ -130,12 +130,12 @@ it.effect("registers exactly one uncached task and script for each Playwright su
 it.effect("detects missing, duplicate and orphan registrations and missing inputs", () => Effect.sync(() => {
   const tasks = readFileSync(config, "utf8")
   const scripts = readFileSync(manifest, "utf8")
-  const first = '"@easter-review-desk-mcp/test-kit#browser:image-pair":'
+  const first = '"@easter-review-desk/test-kit#browser:image-pair":'
   expect(() => { verify(tasks.replace(first, '"unregistered":'), scripts) }).toThrow()
   expect(() => { verify(tasks, scripts.replace('"browser:image-pair":', '"unregistered":')) }).toThrow()
   expect(() => { verify(tasks.replace(first, `${first} {}, ${first}`), scripts) }).toThrow()
   expect(() => { verify(tasks.replace(first, `"browser:orphan": {}, ${first}`), scripts) }).toThrow()
-  expect(() => { verify(tasks.replace(first, '"@easter-review-desk-mcp/test-kit#browser:orphan":'), scripts) }).toThrow()
+  expect(() => { verify(tasks.replace(first, '"@easter-review-desk/test-kit#browser:orphan":'), scripts) }).toThrow()
   expect(() => { verify(tasks.replace('"browser/image-pair/**"', '"browser/orphan/**"'), scripts) }).toThrow()
 }))
 
@@ -172,7 +172,7 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
 
 it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
   const configText = readFileSync(config, "utf8")
-  const registrations = browserEntries(configText, "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const registrations = browserEntries(configText, "tasks", "@easter-review-desk/test-kit#browser:")
   expect(registrations.map(([suite]) => suite).sort()).toEqual(browserSuites())
   for (const [suite, definition] of registrations) {
     verifyInputs(suite, inputsFor(JSON.parse(definition)))
@@ -180,7 +180,7 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
 }))
 
 it.effect("selects every browser task for either shared configuration path alone", () => Effect.sync(() => {
-  const ids = browserSuites().map((suite) => `@easter-review-desk-mcp/test-kit#browser:${suite}`)
+  const ids = browserSuites().map((suite) => `@easter-review-desk/test-kit#browser:${suite}`)
   for (const path of ["packages/test-kit/config/shared.json", "packages/test-kit/src/config.ts"]) {
     expect(affected(ids, [path], true).map(({ taskId }) => taskId), path).toEqual(ids)
   }
@@ -189,7 +189,7 @@ it.effect("selects every browser task for either shared configuration path alone
 it.effect("selects only the consumers of each application and suite configuration", () => Effect.sync(() => {
   const consumers = new Map<string, string[]>()
   const ids = browserSuites().map((suite) => {
-    const id = `@easter-review-desk-mcp/test-kit#browser:${suite}`
+    const id = `@easter-review-desk/test-kit#browser:${suite}`
     for (const input of configurationInputs(suite)) {
       const path = input.startsWith(rootPrefix) ? input.slice(rootPrefix.length) : `packages/test-kit/${input}`
       consumers.set(path, [...(consumers.get(path) ?? []), id])
@@ -205,7 +205,7 @@ it.effect("selects only the consumers of each application and suite configuratio
 it.effect("selects the warning policy consumers for an isolated policy edit", () => Effect.sync(() => {
   const policy = "scripts/warnings/vite.mts"
   const buildOptions = "$TURBO_ROOT$/apps/web/src/build-options.ts"
-  const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
   const consumers = registrations.map(([suite]) => suite).filter((suite) => importedInputs(suite).includes(buildOptions))
   vi.mocked(affectedTasks).mockImplementation((_root, _base, _head, names, only) => affected(names, [policy], only))
   vi.mocked(taskGraph).mockImplementation((_root, names) =>
@@ -221,17 +221,17 @@ it.effect("selects the warning policy consumers for an isolated policy edit", ()
   expect(suites).not.toContain("ci-browser-smoke")
 
   const candidates = ["web", "test-kit", "extension"].flatMap((pkg) =>
-    ["build", "test", "typecheck", "lint"].map((kind) => `@easter-review-desk-mcp/${pkg}#${kind}`))
+    ["build", "test", "typecheck", "lint"].map((kind) => `@easter-review-desk/${pkg}#${kind}`))
   const tasks = affected(candidates, [policy], true).map(({ taskId }) => taskId)
   expect(tasks).toEqual(expect.arrayContaining([
-    ...["build", "test", "typecheck", "lint"].map((task) => `@easter-review-desk-mcp/web#${task}`),
-    "@easter-review-desk-mcp/test-kit#test",
+    ...["build", "test", "typecheck", "lint"].map((task) => `@easter-review-desk/web#${task}`),
+    "@easter-review-desk/test-kit#test",
   ]))
-  expect(tasks).not.toContain("@easter-review-desk-mcp/extension#build")
+  expect(tasks).not.toContain("@easter-review-desk/extension#build")
 }))
 
 it.effect("reports the missing and obsolete paths when a served fixture shot changes", () => Effect.sync(() => {
-  const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
   const original = readFileSync(prototypeSnapshot, "utf8")
   const changed = original.replace('"/api/media/picture-15.svg"', '"/api/media/picture-51.svg"')
   expect(changed).not.toBe(original)
@@ -245,7 +245,7 @@ it.effect("reports the missing and obsolete paths when a served fixture shot cha
 }))
 
 it.effect("rejects a missing runtime read and an extra fixture or component", () => Effect.sync(() => {
-  const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
     .find(([suite]) => suite === "app-shell")
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
   const webConfig = "$TURBO_ROOT$/apps/web/config.json"
@@ -268,7 +268,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
 
 it.effect.each(["html-capture-errors", "html-mark-capture"])("keeps %s on its capture app, not on the viewer shell", (suite) =>
   Effect.sync(() => {
-    const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+    const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
       .find(([name]) => name === suite)
     const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
     const components = "$TURBO_ROOT$/apps/web/src/components/"
@@ -307,7 +307,7 @@ it.effect("restricts parity to one branch and forwards Playwright flags", () => 
 }))
 
 it.effect("requires the executable prototype for parity", () => Effect.sync(() => {
-  const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
+  const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
     .find(([suite]) => suite === "prototype-parity")
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
   const prototype = "$TURBO_ROOT$/docs/artifact/site/proto/index.html"
@@ -376,8 +376,8 @@ it.effect.each([
 ])(
   "selects exactly the marking consumers for an isolated edit to %s",
   (path) => Effect.sync(() => {
-    const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk-mcp/test-kit#browser:")
-    const prefix = "@easter-review-desk-mcp/test-kit#browser:"
+    const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
+    const prefix = "@easter-review-desk/test-kit#browser:"
     const consumers = registrations.map(([suite]) => suite)
       .filter((suite) => importedInputs(suite).includes(rootPrefix + path))
     const selected = affected(registrations.map(([suite]) => prefix + suite), [path], true)

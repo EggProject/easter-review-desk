@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import type { CaptureReply } from "@easter-review-desk-mcp/contract/extension/reply"
+import type { CaptureReply } from "@easter-review-desk/contract/extension/reply"
 
 declare global {
   interface Window {

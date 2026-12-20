@@ -1,4 +1,4 @@
-import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect } from "effect"
 import { readCurrentMarkRound } from "./rounds.ts"
 import { nextMarkNumber } from "./rows.ts"

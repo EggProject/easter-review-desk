@@ -1,7 +1,7 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { evidencePath, suite } from "./config.ts"
 import { spawn } from "node:child_process"
 import { mkdir, readdir } from "node:fs/promises"
@@ -9,7 +9,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type APIResponse, type Locator, type Page } from "@playwright/test"
-import type { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import type { Refused } from "@easter-review-desk/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = evidencePath(suite.evidence)

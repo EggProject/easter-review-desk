@@ -1,6 +1,6 @@
 import { rendered } from "../../src/browser/rendered.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
-import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { resolveEvidence, settings } from "./config.ts"
 import { createHash } from "node:crypto"
 import { expect, test } from "@playwright/test"

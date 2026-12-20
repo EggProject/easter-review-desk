@@ -1,6 +1,6 @@
 import { config } from "../config.ts"
 import { inspect } from "node:util"
-import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
+import type { ToolError } from "@easter-review-desk/contract/mcp/errors"
 
 export type ServerFetch = (address: string, init: RequestInit, path?: string) => Promise<Response>
 export type ServerRequest = (init: RequestInit, path?: string) => Promise<Response | ToolError>

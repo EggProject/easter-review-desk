@@ -1,5 +1,5 @@
-import { MarkColor, NormalizedCoordinate } from "@easter-review-desk-mcp/contract/domain/mark"
-import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
+import { MarkColor, NormalizedCoordinate } from "@easter-review-desk/contract/domain/mark"
+import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
 import { Schema } from "effect"
 
 export const livePanelPort = "live-panel"

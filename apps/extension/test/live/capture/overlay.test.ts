@@ -8,8 +8,8 @@ const engine = vi.hoisted(() => ({
   setPicking: vi.fn(),
   clearHover: vi.fn(),
 }))
-vi.mock("@easter-review-desk-mcp/mark-engine/anchor", () => ({ anchorCore: () => ({}) }))
-vi.mock("@easter-review-desk-mcp/mark-engine/page-marks", () => ({
+vi.mock("@easter-review-desk/mark-engine/anchor", () => ({ anchorCore: () => ({}) }))
+vi.mock("@easter-review-desk/mark-engine/page-marks", () => ({
   pageMarks: (_core: unknown, options: { onDraft(draft: unknown): void }) => {
     engine.options = options
     return engine

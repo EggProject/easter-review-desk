@@ -1,5 +1,5 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { configureServer } from "../../../src/config/server.ts"

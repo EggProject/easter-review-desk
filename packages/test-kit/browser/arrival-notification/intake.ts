@@ -1,6 +1,6 @@
-import { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
-import { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { ArrivalOutcome } from "@easter-review-desk/contract/http/events/arrival"
+import { ArrivalResult } from "@easter-review-desk/contract/http/tasks/results"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { Schema } from "effect"
 
 export const decodeArrivalReport = Schema.decodeUnknownSync(ArrivalResult)

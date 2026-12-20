@@ -1,4 +1,4 @@
-import { MarkColor, NormalizedCoordinate } from "@easter-review-desk-mcp/contract/domain/mark"
+import { MarkColor, NormalizedCoordinate } from "@easter-review-desk/contract/domain/mark"
 import { Schema } from "effect"
 import settings from "../config.json" with { type: "json" }
 

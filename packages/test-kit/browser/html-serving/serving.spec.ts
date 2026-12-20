@@ -1,4 +1,4 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { evidence as folder, options } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, type FrameLocator, type Page, type Response } from "@playwright/test"

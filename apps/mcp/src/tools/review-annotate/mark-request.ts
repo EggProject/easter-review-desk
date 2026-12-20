@@ -1,5 +1,5 @@
-import type { AnnotationRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { ReviewKindSchema } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { AnnotationRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import { ReviewKindSchema } from "@easter-review-desk/contract/http/reviews/requests"
 import {
   FrameImageMark,
   HtmlStateMark,
@@ -7,9 +7,9 @@ import {
   TextMark,
   VariantMark,
   VideoMark,
-} from "@easter-review-desk-mcp/contract/mcp/markers"
-import type { InputMark } from "@easter-review-desk-mcp/contract/mcp/markers"
-import { mcpParseOptions } from "@easter-review-desk-mcp/contract/mcp/wire-values"
+} from "@easter-review-desk/contract/mcp/markers"
+import type { InputMark } from "@easter-review-desk/contract/mcp/markers"
+import { mcpParseOptions } from "@easter-review-desk/contract/mcp/wire-values"
 import { Option, Schema } from "effect"
 
 const SideText = Schema.Struct({ label: Schema.String, text: Schema.String })

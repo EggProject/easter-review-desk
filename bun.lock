@@ -14,11 +14,11 @@
       },
     },
     "apps/extension": {
-      "name": "@easter-review-desk-mcp/extension",
+      "name": "@easter-review-desk/extension",
       "dependencies": {
         "@base-ui/react": "1.9.0",
-        "@easter-review-desk-mcp/contract": "workspace:*",
-        "@easter-review-desk-mcp/mark-engine": "workspace:*",
+        "@easter-review-desk/contract": "workspace:*",
+        "@easter-review-desk/mark-engine": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
         "class-variance-authority": "0.7.1",
         "cn": "0.5.2",
@@ -42,13 +42,13 @@
       },
     },
     "apps/mcp": {
-      "name": "@easter-review-desk-mcp/mcp",
+      "name": "@easter-review-desk/mcp",
       "dependencies": {
-        "@easter-review-desk-mcp/contract": "workspace:*",
+        "@easter-review-desk/contract": "workspace:*",
         "@modelcontextprotocol/server": "2.5.0",
       },
       "devDependencies": {
-        "@easter-review-desk-mcp/test-kit": "workspace:*",
+        "@easter-review-desk/test-kit": "workspace:*",
         "@effect/vitest": "4.2.1",
         "@types/bun": "1.4.5",
         "@types/node": "26.6.12",
@@ -56,18 +56,18 @@
       },
     },
     "apps/server": {
-      "name": "@easter-review-desk-mcp/server",
+      "name": "@easter-review-desk/server",
       "dependencies": {
-        "@easter-review-desk-mcp/contract": "workspace:*",
-        "@easter-review-desk-mcp/mark-engine": "workspace:*",
+        "@easter-review-desk/contract": "workspace:*",
+        "@easter-review-desk/mark-engine": "workspace:*",
         "@effect/platform-bun": "4.2.1",
         "@effect/sql-sqlite-bun": "4.2.1",
         "sharp": "0.35.6",
         "yauzl": "3.4.0",
       },
       "devDependencies": {
-        "@easter-review-desk-mcp/test-kit": "workspace:*",
-        "@easter-review-desk-mcp/web": "workspace:*",
+        "@easter-review-desk/test-kit": "workspace:*",
+        "@easter-review-desk/web": "workspace:*",
         "@effect/vitest": "4.2.1",
         "@types/bun": "1.4.5",
         "@types/node": "26.6.12",
@@ -77,12 +77,12 @@
       },
     },
     "apps/web": {
-      "name": "@easter-review-desk-mcp/web",
+      "name": "@easter-review-desk/web",
       "dependencies": {
         "@base-ui/react": "1.9.0",
         "@base-ui/utils": "0.5.0",
-        "@easter-review-desk-mcp/contract": "workspace:*",
-        "@easter-review-desk-mcp/mark-engine": "workspace:*",
+        "@easter-review-desk/contract": "workspace:*",
+        "@easter-review-desk/mark-engine": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
         "@videojs/react": "10.9.0",
         "class-variance-authority": "0.7.1",
@@ -108,7 +108,7 @@
       },
     },
     "packages/contract": {
-      "name": "@easter-review-desk-mcp/contract",
+      "name": "@easter-review-desk/contract",
       "devDependencies": {
         "@effect/vitest": "4.2.1",
         "@types/bun": "1.4.5",
@@ -117,9 +117,9 @@
       },
     },
     "packages/mark-engine": {
-      "name": "@easter-review-desk-mcp/mark-engine",
+      "name": "@easter-review-desk/mark-engine",
       "dependencies": {
-        "@easter-review-desk-mcp/contract": "workspace:*",
+        "@easter-review-desk/contract": "workspace:*",
       },
       "devDependencies": {
         "@effect/vitest": "4.2.1",
@@ -128,11 +128,11 @@
       },
     },
     "packages/test-kit": {
-      "name": "@easter-review-desk-mcp/test-kit",
+      "name": "@easter-review-desk/test-kit",
       "devDependencies": {
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
-        "@easter-review-desk-mcp/contract": "workspace:*",
+        "@easter-review-desk/contract": "workspace:*",
         "@effect/vitest": "4.2.1",
         "@modelcontextprotocol/client": "2.5.0",
         "@playwright/test": "1.66.0",
@@ -260,19 +260,19 @@
 
     "@dotenvx/primitives": ["@dotenvx/primitives@0.8.0", "", {}, "sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg=="],
 
-    "@easter-review-desk-mcp/contract": ["@easter-review-desk-mcp/contract@workspace:packages/contract"],
+    "@easter-review-desk/contract": ["@easter-review-desk/contract@workspace:packages/contract"],
 
-    "@easter-review-desk-mcp/extension": ["@easter-review-desk-mcp/extension@workspace:apps/extension"],
+    "@easter-review-desk/extension": ["@easter-review-desk/extension@workspace:apps/extension"],
 
-    "@easter-review-desk-mcp/mark-engine": ["@easter-review-desk-mcp/mark-engine@workspace:packages/mark-engine"],
+    "@easter-review-desk/mark-engine": ["@easter-review-desk/mark-engine@workspace:packages/mark-engine"],
 
-    "@easter-review-desk-mcp/mcp": ["@easter-review-desk-mcp/mcp@workspace:apps/mcp"],
+    "@easter-review-desk/mcp": ["@easter-review-desk/mcp@workspace:apps/mcp"],
 
-    "@easter-review-desk-mcp/server": ["@easter-review-desk-mcp/server@workspace:apps/server"],
+    "@easter-review-desk/server": ["@easter-review-desk/server@workspace:apps/server"],
 
-    "@easter-review-desk-mcp/test-kit": ["@easter-review-desk-mcp/test-kit@workspace:packages/test-kit"],
+    "@easter-review-desk/test-kit": ["@easter-review-desk/test-kit@workspace:packages/test-kit"],
 
-    "@easter-review-desk-mcp/web": ["@easter-review-desk-mcp/web@workspace:apps/web"],
+    "@easter-review-desk/web": ["@easter-review-desk/web@workspace:apps/web"],
 
     "@effect/platform-bun": ["@effect/platform-bun@4.2.1", "", { "dependencies": { "@effect/platform-node-shared": "4.2.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-Qlb5gRX487De7gpTTcBkpBhkLqbX2LLF9PXkXDXu1Ayz6FQ7pmWc6396aa/6tGbf1rcOl5ETlprzsGQXMOflMw=="],
 

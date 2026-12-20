@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import { markControls, markerShape, pictureMarks } from "./mark-view"
 
 function marker(n: number, target: Partial<Marker>): Marker {

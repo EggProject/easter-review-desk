@@ -1,7 +1,7 @@
 import { config } from "../config.ts"
 import { dirname, join, parse, relative } from "node:path"
 import { fileURLToPath } from "node:url"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { Effect, Exit, Schema, Scope } from "effect"
 
 const entrySource = fileURLToPath(new URL("./feature-entry.ts", import.meta.url))

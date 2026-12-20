@@ -1,4 +1,4 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"

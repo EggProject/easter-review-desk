@@ -1,5 +1,5 @@
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
-import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Frame } from "@easter-review-desk/contract/domain/media"
 import type { Review } from "./types"
 
 /** One review of many same-kind pictures, walked one by one. */

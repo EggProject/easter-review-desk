@@ -1,5 +1,5 @@
-import type { AnnotationRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import type { AnnotationResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import type { AnnotationRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import type { AnnotationResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect } from "effect"
 import { comment } from "../lifecycle/comment.ts"
 import { MarkRefusal } from "./errors.ts"

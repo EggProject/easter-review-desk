@@ -1,5 +1,5 @@
 import { config } from "../../config/settings.ts"
-import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
 import { Effect, Option } from "effect"
 import { SquareDashedMousePointer } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"

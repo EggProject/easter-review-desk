@@ -1,5 +1,5 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
-import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
 import { Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
 

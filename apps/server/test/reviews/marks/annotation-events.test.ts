@@ -1,4 +1,4 @@
-import { AnnotationResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { AnnotationResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
 import { openFrames } from "../../events/frames.ts"

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/contract/domain/submission"
 import { AssignDialog } from "@/components/submissions/assign-dialog"
 import { SubmissionCard } from "@/components/submissions/submission-card"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"

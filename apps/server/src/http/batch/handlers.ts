@@ -1,5 +1,5 @@
-import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
-import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
+import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
 import { finishBatch } from "../../reviews/batch/finish.ts"

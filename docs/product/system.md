@@ -9,8 +9,8 @@ A „Végigfuttatás” bekezdések az [egyetlen Docker-próba](quickstart.md#au
 Kapcsolódó oldalak:
 
 - Fejlesztői útmutató: [quickstart.md](quickstart.md)
-- Végigfuttatás és képek: [docs-inbox.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png), [docs-html.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png), [docs-submissions.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
-- A #83 összehasonlító képei: [varakozok](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/shell-navigation/result/varakozok.png), [keppar](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/ordinary-viewers/result/keppar.png), [html](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/html.png), [dontesek](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/shell-navigation/result/dontesek.png), [bekuldesek](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/bekuldesek.png), [bovitmeny-elo-oldal](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/bovitmeny-elo-oldal.png)
+- Végigfuttatás és képek: [docs-inbox.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png), [docs-html.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png), [docs-submissions.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
+- A #83 összehasonlító képei: [varakozok](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/shell-navigation/result/varakozok.png), [keppar](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/ordinary-viewers/result/keppar.png), [html](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/html.png), [dontesek](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/shell-navigation/result/dontesek.png), [bekuldesek](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/bekuldesek.png), [bovitmeny-elo-oldal](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/bovitmeny-elo-oldal.png)
 
 ## Közös tudnivalók
 
@@ -59,12 +59,12 @@ Kötés:
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run browser server-restart
+mise exec -- bun run browser server-restart
 ```
 
 Eredmény: a teszt (`packages/test-kit/browser/server-restart/restart.spec.ts:37`, "keeps the only waiting review and its preview after restarting the production server") újraindítja a szervert, és az egyetlen várakozó tétel az előnézetével együtt marad meg. A `store.sqlite` és a `media/` túléli az újraindítást.
 
-Bizonyíték: [issue-35/server-restart.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-35/server-restart.png), [issue-34/sse-reconnect.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-34/sse-reconnect.png) (az eseményfolyam újrakapcsolása).
+Bizonyíték: [issue-35/server-restart.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-35/server-restart.png), [issue-34/sse-reconnect.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-34/sse-reconnect.png) (az eseményfolyam újrakapcsolása).
 
 Végigfuttatás: a `http://127.0.0.1:3000` szerver `/api/events` adatfolyamában sorban `snapshot`, `review`, `mark`, `decision` és három `submission` érkezett. A napló az eseménytípusokat rögzítette (`packages/test-kit/test/docs/walkthrough.test.ts:101`).
 
@@ -113,7 +113,7 @@ Kötés:
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run --cwd apps/server test:intake
+mise exec -- bun run --cwd apps/server test:intake
 ```
 
 Az elutasítás ágát ezek a tesztek mérik:
@@ -122,9 +122,9 @@ Az elutasítás ágát ezek a tesztek mérik:
 - `apps/server/test/reviews/intake/write-headers.test.ts:21-37`: fejléc nélkül 403 vagy 415, és nem jön létre sem sor, sem fájl.
 - Az elfogadott ág: `apps/server/test/reviews/intake/kinds.test.ts:60` szerint a válasz `{ round: 1, warnings: [], earlierDecisions: [] }` plusz a `reviewId`.
 
-Bizonyíték: [issue-28/intake-rounds.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-28/intake-rounds.png), [issue-33/served-media.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-33/served-media.png).
+Bizonyíték: [issue-28/intake-rounds.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-28/intake-rounds.png), [issue-33/served-media.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-33/served-media.png).
 
-Végigfuttatás: a közvetlen `POST /api/reviews/` HTTP 200 választ adott. A `reviewId` értéke `813e9ac1-9845-493c-bbd7-07e8485a3015`, a `round` értéke `1`, a `warnings` és az `earlierDecisions` egyaránt `[]`. Az `old/main.html` SHA-256 értéke a forrásban, a `review_intake.media` mezőben és a mentett fájlnál is `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe` volt. A [várólistán](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) a **Kosár összesítése** cím látszik. Az új fül címe `/html/813e9ac1-9845-493c-bbd7-07e8485a3015/1/old/main.html` volt (`packages/test-kit/browser/product-docs/walkthrough.ts:61-76`).
+Végigfuttatás: a közvetlen `POST /api/reviews/` HTTP 200 választ adott. A `reviewId` értéke `813e9ac1-9845-493c-bbd7-07e8485a3015`, a `round` értéke `1`, a `warnings` és az `earlierDecisions` egyaránt `[]`. Az `old/main.html` SHA-256 értéke a forrásban, a `review_intake.media` mezőben és a mentett fájlnál is `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe` volt. A [várólistán](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) a **Kosár összesítése** cím látszik. Az új fül címe `/html/813e9ac1-9845-493c-bbd7-07e8485a3015/1/old/main.html` volt (`packages/test-kit/browser/product-docs/walkthrough.ts:61-76`).
 
 A szerver ideiglenes mappába bontja ki a ZIP-et. Az adatbázis-tranzakció lezárása előtt átnevezi a médiamappát a fájlrendszerben. A fenti elutasítások esetén nem ment új kört.
 
@@ -202,12 +202,12 @@ Kötés:
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run --cwd apps/mcp test:mcp-smoke
+mise exec -- bun run --cwd apps/mcp test:mcp-smoke
 ```
 
 Az `apps/mcp/test/integration/tasks.test.ts:31-36` meglévő feladatra, a szükséges [kliensképesség](https://modelcontextprotocol.github.io/ext-tasks/specification/2026-07-28/tasks.html) nélkül ellenőrzi a `tasks/get` és a `tasks/cancel` `-32021` hibáját. A döntés után a feladat `completed` állapotú, a `decisionId` és a `review_intake.decision_id` egyaránt `D-0001` (85-93. sor).
 
-Bizonyíték: [issue-29/lifecycle-state.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-29/lifecycle-state.png), [issue-78/assembled-mcp/assembled-mcp-decision.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png).
+Bizonyíték: [issue-29/lifecycle-state.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-29/lifecycle-state.png), [issue-78/assembled-mcp/assembled-mcp-decision.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png).
 
 Végigfuttatás: a próbakliens a `813e9ac1-9845-493c-bbd7-07e8485a3015:1` feladatot kérdezte le. A `tasks/get` válaszában a lezárt feladat döntése `D-0001`, eredménye `accepted-with-changes`, megjegyzése „A gomb feliratát pontosítsuk.” volt. A döntés azonosítója egyezett az adatbázisban tárolttal (`packages/test-kit/test/docs/walkthrough.test.ts:81-99`).
 
@@ -273,14 +273,14 @@ Kötés:
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run browser html-mark-capture
+mise exec -- bun run browser html-mark-capture
 ```
 
 A teszt (`packages/test-kit/browser/html-mark-capture/capture.spec.ts:223`, "captures the second live cart pane and reopens its stored crop after reload") ezt méri: a mentett kép bájtjai megegyeznek a mentés előtti előnézettel (sor 248), az újratöltés után a megnyitott kép szintén (sor 266), és a napló kiírja az SHA-256 értéket (sor 267).
 
-Bizonyíték: [issue-59/html-two-pane-capture.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-59/html-two-pane-capture.png), [issue-59/html-two-pane-reload.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-59/html-two-pane-reload.png), [issue-58/capture-allowed-origin.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-58/capture-allowed-origin.png) (a kérés a megengedett címről), [issue-58/capture-refused-origins.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-58/capture-refused-origins.png) (elutasított címek), [issue-57/rejected-frame-state.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-57/rejected-frame-state.png) (elutasított keret).
+Bizonyíték: [issue-59/html-two-pane-capture.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-59/html-two-pane-capture.png), [issue-59/html-two-pane-reload.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-59/html-two-pane-reload.png), [issue-58/capture-allowed-origin.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-58/capture-allowed-origin.png) (a kérés a megengedett címről), [issue-58/capture-refused-origins.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-58/capture-refused-origins.png) (elutasított címek), [issue-57/rejected-frame-state.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-57/rejected-frame-state.png) (elutasított keret).
 
-Végigfuttatás: a [Fizetés gomb jelölésének](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) sorszáma `1` volt. A keret belső szélessége kijelöléskor `743` képpont volt (`packages/mark-engine/src/page-marks.ts:249-268`). A `mark` esemény képét HTTP-n letöltve ugyanazt a SHA-256 értéket kapta a teszt, mint a `tasks/get` helyi képfájljára (`packages/test-kit/test/docs/walkthrough.test.ts:92-99`).
+Végigfuttatás: a [Fizetés gomb jelölésének](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) sorszáma `1` volt. A keret belső szélessége kijelöléskor `743` képpont volt (`packages/mark-engine/src/page-marks.ts:249-268`). A `mark` esemény képét HTTP-n letöltve ugyanazt a SHA-256 értéket kapta a teszt, mint a `tasks/get` helyi képfájljára (`packages/test-kit/test/docs/walkthrough.test.ts:92-99`).
 
 Eltérések a tervtől:
 
@@ -322,7 +322,7 @@ Kötés:
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run browser submission-tools
+mise exec -- bun run browser submission-tools
 ```
 
 A teszt (`packages/test-kit/browser/submission-tools/submissions.spec.ts:54`, "moves sub-a through stdio in Chrome and preserves its assigned card, note and local picture after restart") a három nem hozzárendelt kártyából a `sub-a`-t a stdio hívással hozzárendeli (sor 83-84), a kártya a Hozzárendelt csoportba kerül, és az újraindítás után is ott marad.
@@ -331,9 +331,9 @@ A felületi ág: `packages/test-kit/browser/submissions/submissions.spec.ts:50-8
 
 Az esemény ága: `packages/test-kit/browser/submission-storage/storage.spec.ts:26` ("streams reassignment of a committed cart submission and restores the new targets after reconnect").
 
-Bizonyíték: [issue-63/submissions-groups.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-63/submissions-groups.png), [issue-63/submissions-assigned.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-63/submissions-assigned.png), [issue-76/agent-assignment.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-76/agent-assignment.png), [issue-62/stored-submission.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-62/stored-submission.png).
+Bizonyíték: [issue-63/submissions-groups.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-63/submissions-groups.png), [issue-63/submissions-assigned.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-63/submissions-assigned.png), [issue-76/agent-assignment.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-76/agent-assignment.png), [issue-62/stored-submission.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-62/stored-submission.png).
 
-Végigfuttatás: a `40dcae06-f9ad-46e9-8c59-df6499d689da` beküldés a sikeres PATCH kérés (HTTP 200) után a **Nem hozzárendelt** csoportból a **Hozzárendelt** csoportba került. Az `a8b407ca-cb66-4f8f-90c4-781df7d9828e` hozzárendelés nélkül maradt (`packages/test-kit/browser/product-docs/walkthrough.ts:99-128`). [Mindkét csoport](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
+Végigfuttatás: a `40dcae06-f9ad-46e9-8c59-df6499d689da` beküldés a sikeres PATCH kérés (HTTP 200) után a **Nem hozzárendelt** csoportból a **Hozzárendelt** csoportba került. Az `a8b407ca-cb66-4f8f-90c4-781df7d9828e` hozzárendelés nélkül maradt (`packages/test-kit/browser/product-docs/walkthrough.ts:99-128`). [Mindkét csoport](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
 
 A `submissions_list` üres bemenettel minden beküldést visszaad. A `session_id` és az `issue` megadásával az MCP szűri az első pillanatkép adatait (`apps/mcp/src/tools/submissions-list/register.ts:20-33`). A felület és az MCP ugyanazon a PATCH útvonalon rendeli hozzá a beküldést.
 
@@ -365,12 +365,12 @@ A [kézi betöltés](https://developer.chrome.com/docs/extensions/get-started/tu
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec node@24.21.0 -- bun run --cwd apps/extension extension:install-check
+mise exec -- bun run --cwd apps/extension extension:install-check
 ```
 
 A [csomag parancsa](../../apps/extension/package.json#L8) a test-kit [macOS-es ellenőrzését](../../packages/test-kit/src/browser/extension-install/cli/check.ts#L60-L115) indítja. A próba [Chrome for Testinget és cua-drivert](../../packages/test-kit/src/browser/extension-install/cli/config.ts#L13-L26) használ. Ideiglenes profilban betölti a kicsomagolt bővítményt, majd az eszköztár ikonjára kattint. Az oldalpanel megnyitását a `toolbar action clicked: the Review Desk side panel opened` üzenet jelzi. A próba visszaolvassa a mentett Desk-címet, három eredeten ellenőrzi a képkéréseket, majd törli a profilt.
 
-Bizonyíték: [issue-61/extension-install.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/extension-install.png), [issue-61/installed-action.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/installed-action.png), [issue-68/app-extension.png](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-68/app-extension.png).
+Bizonyíték: [issue-61/extension-install.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/extension-install.png), [issue-61/installed-action.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/installed-action.png), [issue-68/app-extension.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-68/app-extension.png).
 
 Végigfuttatás: a Dockerben betöltött bővítmény azonosítója `afgaaifgboahlikkdmmnnlpolfhlkcca` volt. A rögzített ikonra kattintva megnyílt a dokkolt `chrome-extension://afgaaifgboahlikkdmmnnlpolfhlkcca/sidepanel.html` oldalpanel (`packages/test-kit/browser/product-docs/walkthrough.ts:89-98`).
 

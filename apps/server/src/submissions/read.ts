@@ -1,4 +1,4 @@
-import type { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import type { AssignmentRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { submissionsFromRows } from "./rows.ts"

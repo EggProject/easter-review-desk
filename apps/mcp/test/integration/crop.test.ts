@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { beforeAll, expect, it } from "@effect/vitest"
 import { Effect, Predicate } from "effect"
 import { expected, pictures } from "../../../../packages/test-kit/browser/assembled-mcp/pictures.ts"

@@ -1,4 +1,4 @@
-import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiError } from "effect/http-api"
 import { withdraw } from "../../reviews/lifecycle/withdraw.ts"

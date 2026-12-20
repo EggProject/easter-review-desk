@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/web
+# @easter-review-desk/web
 
 The Chrome application of Review Desk. It lives in `apps/web`, and its manifest name is
-`@easter-review-desk-mcp/web`.
+`@easter-review-desk/web`.
 
 ## Purpose
 
@@ -18,16 +18,16 @@ are ported from the prototype in `docs/prototype`, and the application is bound 
 ## Does not own
 
 - The API shape, the schemas and the browser message contracts. They belong to
-  `@easter-review-desk-mcp/contract`.
+  `@easter-review-desk/contract`.
 - The store, the API serving and the live updates themselves. They belong to
-  `@easter-review-desk-mcp/server`.
+  `@easter-review-desk/server`.
 - The HTML anchoring and drawing code that the framed viewer shares with the extension. It belongs
-  to `@easter-review-desk-mcp/mark-engine`.
+  to `@easter-review-desk/mark-engine`.
 - The stdio entry and the opening of the Chrome window. They belong to
-  `@easter-review-desk-mcp/mcp`.
+  `@easter-review-desk/mcp`.
 - The picture capture and the live-page submission of the extension. They belong to
-  `@easter-review-desk-mcp/extension`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
+  `@easter-review-desk/extension`.
+- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
 

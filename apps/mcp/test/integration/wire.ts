@@ -1,5 +1,5 @@
 import { config } from "../../src/config.ts"
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { mkdir } from "node:fs/promises"

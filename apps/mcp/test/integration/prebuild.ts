@@ -1,7 +1,7 @@
 import { Effect } from "effect"
 import { relative } from "node:path"
 import { cp } from "node:fs/promises"
-import { bundleStdioFeature, prebuildStdio } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
+import { bundleStdioFeature, prebuildStdio } from "@easter-review-desk/test-kit/stdio/bundle-feature"
 import { bundleAssets } from "../../../server/test/runtime/bundle-assets.ts"
 import { config } from "../../src/config.ts"
 import { fileURLToPath } from "node:url"

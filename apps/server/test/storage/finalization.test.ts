@@ -1,5 +1,5 @@
 import { storage } from "../../src/config.ts"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, PlatformError } from "effect"
 import { SqlClient } from "effect/sql"

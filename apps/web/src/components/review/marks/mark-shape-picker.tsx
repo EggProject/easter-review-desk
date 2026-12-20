@@ -1,6 +1,6 @@
 import { Circle, Square } from "lucide-react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkShape } from "@easter-review-desk/contract/domain/mark"
 
 const shapes = [
   { shape: "rect", name: "Téglalap", icon: Square },

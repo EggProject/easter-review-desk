@@ -1,8 +1,8 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { config as frameConfig, viewport } from "../frame-messages/config.ts"
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { test as captureTest } from "../html-mark-capture/fixture.ts"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 

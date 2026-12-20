@@ -1,4 +1,4 @@
-import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -80,7 +80,7 @@ import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import { draftAfterDrag } from "@/lib/mark-view-drag"
 import { markControls, pictureMarks } from "@/lib/mark-view"
-import type { Marker, MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker, MarkColor, MarkShape } from "@easter-review-desk/contract/domain/mark"
 
 const markerPath = ${JSON.stringify(reviewsRoutes.marker)}
 const saveMarkPath = ${JSON.stringify(reviewsRoutes.saveMark)}

@@ -1,4 +1,4 @@
-import type { ToolError } from "@easter-review-desk-mcp/contract/mcp/errors"
+import type { ToolError } from "@easter-review-desk/contract/mcp/errors"
 import type { ServerRequest } from "../config/server.ts"
 import type { FeatureRegistration } from "../stdio/entry.ts"
 import { announceSession } from "./client.ts"

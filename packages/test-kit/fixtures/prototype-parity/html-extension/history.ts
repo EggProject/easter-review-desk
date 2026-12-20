@@ -1,6 +1,6 @@
 import { parity, pngSize } from "../../../browser/prototype-parity/config.ts"
-import type { Review } from "@easter-review-desk-mcp/contract/domain/review"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { Review } from "@easter-review-desk/contract/domain/review"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { file, sha256, type UploadFile } from "../../../browser/app-routes/api.ts"
 import { queueUploads } from "../shell-navigation/uploads.ts"
 

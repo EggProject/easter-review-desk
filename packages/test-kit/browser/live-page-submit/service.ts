@@ -1,4 +1,4 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { suite } from "./config.ts"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"

@@ -1,4 +1,4 @@
-import type { Marker, Passage } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker, Passage } from "@easter-review-desk/contract/domain/mark"
 import type { Review } from "@/lib/types"
 
 export type TextReview = Extract<Review, { kind: "text" }>

@@ -1,7 +1,7 @@
 import { config } from "../../../src/config.ts"
 import { availableParallelism } from "node:os"
 import { memfs } from "memfs"
-import { assertGoldenHash } from "@easter-review-desk-mcp/test-kit/effect/golden-hash"
+import { assertGoldenHash } from "@easter-review-desk/test-kit/effect/golden-hash"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Result, Schema, Stream } from "effect"
 import { createHash } from "node:crypto"

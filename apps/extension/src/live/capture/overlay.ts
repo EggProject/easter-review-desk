@@ -1,12 +1,12 @@
 import { config } from "../../config/settings.ts"
-import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
-import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
-import { anchorCore } from "@easter-review-desk-mcp/mark-engine/anchor"
+import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import type { Rect } from "@easter-review-desk/contract/frame/messages"
+import { anchorCore } from "@easter-review-desk/mark-engine/anchor"
 import {
   pageMarks,
   type PageMark,
   type PickedDraft,
-} from "@easter-review-desk-mcp/mark-engine/page-marks"
+} from "@easter-review-desk/mark-engine/page-marks"
 import { defaultMarkColor, type LiveMark } from "./messages.ts"
 
 export interface LiveOverlay {

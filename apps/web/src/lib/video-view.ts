@@ -1,5 +1,5 @@
 import { config } from "../config"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import type { Review } from "./types"
 
 // Estimate for unmeasured media frames, independent of the configured button step.

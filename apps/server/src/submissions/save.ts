@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
-import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
-import type { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import type { Submission } from "@easter-review-desk/contract/domain/submission"
+import type { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { MediaFinalizer } from "../storage/media.ts"

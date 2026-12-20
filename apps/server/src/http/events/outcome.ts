@@ -1,5 +1,5 @@
-import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
-import { ReviewNotFound } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
+import { ReviewNotFound } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { Arrival, disconnectedArrival } from "../../events/arrival.ts"

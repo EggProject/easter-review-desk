@@ -1,5 +1,5 @@
 import { contains, rendered, matches } from "../../src/browser/rendered.ts"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { options } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { provideCaptureHandshake } from "../frame-messages/capture-handshake.ts"

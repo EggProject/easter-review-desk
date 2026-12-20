@@ -1,4 +1,4 @@
-import { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
+import { ArrivalResult } from "@easter-review-desk/contract/http/tasks/results"
 import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, Schema } from "effect"
 import { TestClock } from "effect/testing"

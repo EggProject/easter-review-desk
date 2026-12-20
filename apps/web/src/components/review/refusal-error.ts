@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect"
-import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
 
 const decodeRefused = Schema.decodeUnknownOption(Schema.fromJsonString(Refused))
 

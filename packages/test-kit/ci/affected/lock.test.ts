@@ -18,7 +18,7 @@ it.effect("turns a stale manifest and lockfile pair into a difference after rege
     )
     fixture.write(
       `packages/late/${planner.manifest}`,
-      JSON.stringify({ name: "@easter-review-desk-mcp/late", scripts: { build: "echo build late" } }, null, 2),
+      JSON.stringify({ name: "@easter-review-desk/late", scripts: { build: "echo build late" } }, null, 2),
     )
     fixture.write("packages/late/src/index.ts", "export {}\n")
 
@@ -53,7 +53,7 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
     delete env.TURBO_FORCE
     const first = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(first.status, first.stderr).toBe(0)
-    expect(first.stdout).toContain("build @easter-review-desk-mcp/contract")
+    expect(first.stdout).toContain("build @easter-review-desk/contract")
 
     const second = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(second.status, second.stderr).toBe(0)

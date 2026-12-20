@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/server
+# @easter-review-desk/server
 
 The persistent Bun service of Review Desk. It lives in `apps/server`, and its manifest name is
-`@easter-review-desk-mcp/server`.
+`@easter-review-desk/server`.
 
 ## Purpose
 
@@ -20,13 +20,13 @@ build, and sends live updates to the open window.
 ## Does not own
 
 - The API shape, the schemas and the tool shapes. They belong to
-  `@easter-review-desk-mcp/contract`.
-- The views of the application. They belong to `@easter-review-desk-mcp/web`.
-- The stdio entry belongs to `@easter-review-desk-mcp/mcp`.
+  `@easter-review-desk/contract`.
+- The views of the application. They belong to `@easter-review-desk/web`.
+- The stdio entry belongs to `@easter-review-desk/mcp`.
 - The picture capture and the live-page submission of the browser. They belong to
-  `@easter-review-desk-mcp/extension`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk-mcp/mark-engine`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
+  `@easter-review-desk/extension`.
+- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
+- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
 

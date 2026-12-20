@@ -1,4 +1,4 @@
-import type { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
+import type { ReviewSendInput } from "@easter-review-desk/contract/mcp/review-send"
 import { expect, it } from "@effect/vitest"
 import { uploadMarkers } from "../../../src/tools/review-send/markers.ts"
 

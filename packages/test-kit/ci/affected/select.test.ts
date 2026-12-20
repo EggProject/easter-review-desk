@@ -12,13 +12,13 @@ import { affectedTasks, selectedTasks } from "../../../../_github/scripts/affect
 import { affected } from "../browser/mock-tasks.ts"
 import { workspaceRoot } from "./workspace.ts"
 
-const contract = "@easter-review-desk-mcp/contract"
-const markEngine = "@easter-review-desk-mcp/mark-engine"
-const testKit = "@easter-review-desk-mcp/test-kit"
-const web = "@easter-review-desk-mcp/web"
-const server = "@easter-review-desk-mcp/server"
-const mcp = "@easter-review-desk-mcp/mcp"
-const extension = "@easter-review-desk-mcp/extension"
+const contract = "@easter-review-desk/contract"
+const markEngine = "@easter-review-desk/mark-engine"
+const testKit = "@easter-review-desk/test-kit"
+const web = "@easter-review-desk/web"
+const server = "@easter-review-desk/server"
+const mcp = "@easter-review-desk/mcp"
+const extension = "@easter-review-desk/extension"
 
 const packages = [contract, markEngine, testKit, web, server, mcp, extension]
 

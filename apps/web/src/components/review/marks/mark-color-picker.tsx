@@ -1,7 +1,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { markColorClasses, markColors } from "@/lib/mark-colors"
 import { cn } from "cn"
-import type { MarkColor } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
 
 export function MarkColorPicker({
   color,

@@ -1,5 +1,5 @@
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import type { DecisionFilters } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
+import type { DecisionFilters } from "@easter-review-desk/contract/http/queries/shapes"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { decisionOptionLabel } from "../reviews/lifecycle/decide.ts"

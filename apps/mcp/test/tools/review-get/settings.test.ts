@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises"
 import { basename, dirname } from "node:path"
-import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaRoutes } from "@easter-review-desk/contract/http/media/group"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"

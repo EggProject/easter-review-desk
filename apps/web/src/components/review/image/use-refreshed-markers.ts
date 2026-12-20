@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 
 export function useRefreshedMarkers(incoming: readonly Marker[]) {
   const [markers, setMarkers] = useState(incoming)

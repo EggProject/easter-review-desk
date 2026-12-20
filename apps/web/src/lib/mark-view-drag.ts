@@ -1,5 +1,5 @@
 import { config } from "../config"
-import { coordinateBounds, type Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import { coordinateBounds, type Marker } from "@easter-review-desk/contract/domain/mark"
 
 type Point = { x: number; y: number }
 type Rect = Pick<Marker, "x" | "y" | "w" | "h">

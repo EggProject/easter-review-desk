@@ -1,6 +1,6 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as defaults } from "../../src/config.ts"
-import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { evidenceUrl, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"

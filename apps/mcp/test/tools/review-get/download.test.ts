@@ -1,4 +1,4 @@
-import { mediaPrefix, mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaPrefix, mediaRoutes } from "@easter-review-desk/contract/http/media/group"
 import { config } from "../../../src/config.ts"
 import { readFile, rm, stat } from "node:fs/promises"
 import { basename, dirname } from "node:path"

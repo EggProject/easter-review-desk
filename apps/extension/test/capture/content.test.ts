@@ -1,5 +1,5 @@
 import { expect, it, vi } from "@effect/vitest"
-import type { CaptureRequest } from "@easter-review-desk-mcp/contract/extension/request"
+import type { CaptureRequest } from "@easter-review-desk/contract/extension/request"
 import { createContentHandler } from "@/capture/content.ts"
 import { saveServerAddress } from "@/config/server-address.ts"
 import { fakeStorage } from "../support/fake-storage.ts"

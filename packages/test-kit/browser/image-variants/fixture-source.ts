@@ -1,6 +1,6 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
-import { mediaRoutes } from "@easter-review-desk-mcp/contract/http/media/group"
-import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { mediaRoutes } from "@easter-review-desk/contract/http/media/group"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -73,7 +73,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { DeskProvider, useDesk } from "@/lib/desk-context"
 import { decodeLiveEvent } from "@/lib/snapshot-stream"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import { ReviewVariantsScreen } from "@/screens/review-variants"
 
 const readPath = ${JSON.stringify(mediaRoutes.read)}

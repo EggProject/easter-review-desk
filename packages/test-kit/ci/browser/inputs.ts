@@ -17,7 +17,7 @@ const source = /\.[cm]?[jt]sx?$/
 const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }
 
 function modulePath(file: string, name: string): string | undefined {
-  const local = name.match(/^@easter-review-desk-mcp\/(contract|mark-engine|test-kit)\/(.+)$/)
+  const local = name.match(/^@easter-review-desk\/(contract|mark-engine|test-kit)\/(.+)$/)
   const library = local?.[1]
   const entry = local?.[2]
   const target = library !== undefined && entry !== undefined

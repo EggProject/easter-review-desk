@@ -1,5 +1,5 @@
-import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
-import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
+import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
+import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
 import { Effect, Option, Stream } from "effect"
 import { Sse } from "effect/encoding"
 import type { ReadServer } from "../review-get/server.ts"

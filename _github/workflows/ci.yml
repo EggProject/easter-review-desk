@@ -167,7 +167,7 @@ jobs:
         if: >-
           (contains(format(' {0} ', needs.plan.outputs.checks), ' ci-affected ')
           || (needs.plan.outputs.browser != '' && needs.plan.outputs.browser != '{"include":[]}'))
-          && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk-mcp/test-kit#test ')
+          && !contains(format(' {0} ', steps.select.outputs.tasks), ' @easter-review-desk/test-kit#test ')
         working-directory: packages/test-kit
         run: bun run test:ci-browser
 

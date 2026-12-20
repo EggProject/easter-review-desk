@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/contract/domain/submission"
 import { expect } from "@effect/vitest"
 import { Effect } from "effect"
 import type { openSubmissionHttp } from "./http.ts"

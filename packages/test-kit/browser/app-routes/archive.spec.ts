@@ -1,10 +1,10 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { deskConditions } from "../../src/config.ts"
 import { config as defaults } from "../../src/config.ts"
-import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
 import { evidenceUrl, suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
-import { DecisionResults } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import { DecisionResults } from "@easter-review-desk/contract/http/queries/shapes"
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import {

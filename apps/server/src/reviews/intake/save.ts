@@ -1,7 +1,7 @@
 import { storage } from "../../config.ts"
 import { randomUUID } from "node:crypto"
 import { join } from "node:path"
-import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { Context, DateTime, Effect, Schema } from "effect"
 import type { Multipart } from "effect/http"
 import { SqlClient } from "effect/sql"

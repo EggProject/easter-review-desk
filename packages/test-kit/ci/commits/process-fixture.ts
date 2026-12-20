@@ -142,7 +142,7 @@ if (command === "node" && (args[0] === cli || fresh && args[0] === join(process.
 
   const [, phase, ...options] = args
   const tokenFile = options.at(-1)
-  const expected = ["--repo-url", "EggProject/easter-review-desk-mcp", "--target-branch", "main",
+  const expected = ["--repo-url", "EggProject/easter-review-desk", "--target-branch", "main",
     "--config-file", "release-please-config.json", "--manifest-file", ".release-please-manifest.json", "--token", tokenFile]
   if (validating || !["github-release", "release-pr"].includes(phase) || (!fresh && process.cwd() !== trustedRoot) ||
     JSON.stringify(options) !== JSON.stringify(expected) || !tokenFile.startsWith(join(root, "review-desk-release-")) ||
@@ -214,7 +214,7 @@ if (command === "gh") {
   } else if (is("api", "graphql")) {
     if (args.some(arg => arg.includes("refs/heads/release-please--branches--main"))) {
       if (!is("api","graphql","--hostname","github.com","-f") || !args[5].includes("viewer { login }") ||
-          !args[5].includes("committer { user { login } }") || !args[5].includes('repository(owner: "EggProject", name: "easter-review-desk-mcp")')) fail("wrong branch query")
+          !args[5].includes("committer { user { login } }") || !args[5].includes('repository(owner: "EggProject", name: "easter-review-desk")')) fail("wrong branch query")
       const user = scenario === "auto-unlinked" ? null : {login: scenario.endsWith("-committer") ? "other" : "owner"}
       const target = {oid:scenario === "auto-ref" ? main : head, committer:{user}}
       out({data:{viewer:{login:"owner"},repository:{ref:{target}}}})
@@ -225,7 +225,7 @@ if (command === "gh") {
       tagCommit:{oid:scenario === "version-wrong-release" ? head : merged}} : null
     out({data:{repository:{release}}})
   } else if (is("pr","list")) {
-    if (!is("pr","list","--repo","EggProject/easter-review-desk-mcp","--state","open","--head",
+    if (!is("pr","list","--repo","EggProject/easter-review-desk","--state","open","--head",
       "release-please--branches--main","--limit","2","--json") || !args[11].includes("author")) fail("wrong PR discovery")
     if (scenario === "auto-error" || scenario === "auto-resume" && !recovery) fail("discovery unavailable")
     if (!automatic && !direct) { out([]); process.exit(0) }
@@ -245,7 +245,7 @@ if (command === "gh") {
       mkdirSync(join(state, folder, "release.log"))
     }
     out({ state: scenario === "merged-state" || second && scenario === "auto-unconfirmed" ? "OPEN" : "MERGED", mergeCommit: { oid: scenario === "merged-sha" ? "bad" : merged } })
-  } else if (is("pr", "view", second ? "18" : "17", "--repo", "EggProject/easter-review-desk-mcp", "--json", "title,body,headRefOid,headRefName,baseRefName,baseRefOid,mergeable")) {
+  } else if (is("pr", "view", second ? "18" : "17", "--repo", "EggProject/easter-review-desk", "--json", "title,body,headRefOid,headRefName,baseRefName,baseRefOid,mergeable")) {
     if (version) mark("title-read")
     const subject = version ? title : "fix(ci): preserve the user's resolution (#427)"
     out({ title: scenario === "bad-title" ? "missing type" : scenario === "empty-title" ? "" : subject,
@@ -317,11 +317,11 @@ if (command === "gh") {
     const value = updated ? next : "1.2.2"
     if (ref.endsWith("package.json")) out({version:value, name:updated && scenario === "version-edit" ? "changed" : "desk"})
     else if (ref.endsWith(".json")) out({".":updated && scenario === "version-mismatch" ? "2.0.0" : value})
-    else out("# Changelog\\n\\n" + (updated ? "## [" + (scenario === "version-section" ? "1.2.4" : next) + "](https://github.com/EggProject/easter-review-desk-mcp/compare/v1.2.2...v" + next + ") (2026-12-17)\\n\\n* feature\\n\\n" : "") +
+    else out("# Changelog\\n\\n" + (updated ? "## [" + (scenario === "version-section" ? "1.2.4" : next) + "](https://github.com/EggProject/easter-review-desk/compare/v1.2.2...v" + next + ") (2026-12-17)\\n\\n* feature\\n\\n" : "") +
       (updated && scenario === "version-setext" ? "extra\\n---\\n\\n" : updated && scenario === "version-extra" ? "## extra\\n\\n" : "") + (updated && scenario === "version-history" ? "edited" : "## [1.2.2]"))
     process.exit(0)
   }
-  if (action === "remote") out("https://github.com/EggProject/easter-review-desk-mcp.git\\n")
+  if (action === "remote") out("https://github.com/EggProject/easter-review-desk.git\\n")
   if (action === "rev-parse" && argv.length === 4) out([head, main, "9".repeat(40)].join("\\n") + "\\n")
   else if (action === "rev-parse" && ref === "HEAD" && ["main-before-fetch", "main-during-poll"].includes(scenario)) out(target + "\\n")
   else if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : ref === "HEAD" && second && !recovery && !fresh ? (scenario === "auto-controller" ? head : "c".repeat(40)) : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
@@ -446,7 +446,7 @@ if (command === "gh") {
     const node = (taskId) => ({ taskId, hash: createHash("sha256").update(taskId).digest("hex").slice(0, 16),
       directory: taskId.includes("test-kit") ? "packages/test-kit" : "apps/" + taskId.split("/")[1].split("#")[0],
       outputs: taskId.endsWith("#build") ? ["dist/**"] : [],
-      dependencies: taskId === "@easter-review-desk-mcp/test-kit#browser:ci-browser-smoke" ? ["@scope/web#build"] : [] })
+      dependencies: taskId === "@easter-review-desk/test-kit#browser:ci-browser-smoke" ? ["@scope/web#build"] : [] })
     if (args.includes("--dry=json")) {
       const closed = [...new Set([...ids, ...ids.flatMap((id) => node(id).dependencies)])]
       out({ turboVersion: "2.11.10", tasks: closed.map(node) })
@@ -458,7 +458,7 @@ if (command === "gh") {
         writeFileSync(join(node(taskId).directory, "dist/index.js"), taskId)
       }
       if (ids.includes("@scope/web#test")) report("apps/web", "src/page.test.ts")
-      if (ids.includes("@easter-review-desk-mcp/test-kit#test")) report("packages/test-kit", "ci/browser/workflow.test.ts")
+      if (ids.includes("@easter-review-desk/test-kit#test")) report("packages/test-kit", "ci/browser/workflow.test.ts")
       mkdirSync(".turbo/runs", { recursive: true })
       writeFileSync(join(".turbo/runs", Date.now() + "-" + Math.random() + ".json"), JSON.stringify({ turboVersion: "2.11.10",
         tasks: executed.map((taskId) => ({ ...node(taskId), execution: { exitCode: 0 },
@@ -478,11 +478,11 @@ if (command === "gh") {
     out(scenario === "bad-plan" ? "install maybe\\n" : noInstall ? "install false\\n" : "install true\\ncheck " + fixture.affected + "\\n")
   } else if (command === "bun" && is("run", selector)) {
     const kit = scenario === "test-kit"
-    const files = kit ? [{ owner: "@easter-review-desk-mcp/test-kit#test", file: "packages/test-kit/ci/browser/workflow.test.ts" }]
+    const files = kit ? [{ owner: "@easter-review-desk/test-kit#test", file: "packages/test-kit/ci/browser/workflow.test.ts" }]
       : [{ owner: fixture.affected, file: "packages/test-kit/ci/affected/check.test.ts" }]
     if (!kit && scenario !== "root-only") files.push({ owner: "@scope/web#test", file: "apps/web/src/page.test.ts" })
     out("selection " + JSON.stringify({ base: comparison, head, files: files.map(file => ({ ...file, reasons: ["test"] })) }) + "\\n")
-    out(scenario === "test-kit" ? "task @easter-review-desk-mcp/test-kit#test\\n\\n" : scenario === "root-only" ? "check " + fixture.affected + "\\n"
+    out(scenario === "test-kit" ? "task @easter-review-desk/test-kit#test\\n\\n" : scenario === "root-only" ? "check " + fixture.affected + "\\n"
       : scenario === "omitted" ? "task @scope/web#lint\\ntask @scope/web#test\\ntask @scope/web#typecheck\\ncheck " + fixture.affected + "\\n"
       : ["turbo-missing", "turbo-extra", "turbo-hit", "exact"].includes(scenario) ? "task @scope/server#build\\ntask @scope/web#build\\ntask @scope/web#test\\ncheck " + fixture.affected + "\\n"
       : "task @scope/web#test\\ncheck " + fixture.affected + "\\n")

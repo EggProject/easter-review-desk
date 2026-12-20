@@ -1,4 +1,4 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import {
   useEffect,
   useLayoutEffect,
@@ -7,9 +7,9 @@ import {
   type RefObject,
 } from "react"
 import { Schema } from "effect"
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { Frame } from "@easter-review-desk-mcp/contract/domain/media"
-import type { BatchResultRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { Frame } from "@easter-review-desk/contract/domain/media"
+import type { BatchResultRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { write } from "@/components/review/batch/batch-detail"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { screenAfterDecision } from "@/components/review/use-record-decision"

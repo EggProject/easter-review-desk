@@ -1,4 +1,4 @@
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import type { openSubmissionHttp } from "./http.ts"

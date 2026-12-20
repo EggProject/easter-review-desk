@@ -1,4 +1,4 @@
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 
 export const picturesIn = ({ sides, options, frames, current }: UploadMeta) => [
   ...(sides ?? []).flatMap(({ images }) => images),

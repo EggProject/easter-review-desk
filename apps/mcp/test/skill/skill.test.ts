@@ -1,11 +1,11 @@
 import { config } from "../../src/config.ts"
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { Buffer } from "node:buffer"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
-import { runWireProcess } from "@easter-review-desk-mcp/test-kit/stdio/wire-process"
+import { runWireProcess } from "@easter-review-desk/test-kit/stdio/wire-process"
 import { Schema } from "effect"
 import { startHttpFixture } from "../stdio/http-fixture.ts"
 

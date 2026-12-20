@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge"
-import type { HtmlBundle } from "@easter-review-desk-mcp/contract/domain/media"
+import type { HtmlBundle } from "@easter-review-desk/contract/domain/media"
 
 export function HtmlBadge({ bundle }: { bundle: HtmlBundle }) {
   return (

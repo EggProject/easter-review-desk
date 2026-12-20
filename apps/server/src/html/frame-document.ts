@@ -1,4 +1,4 @@
-import type { FrameBinding } from "@easter-review-desk-mcp/contract/frame/messages"
+import type { FrameBinding } from "@easter-review-desk/contract/frame/messages"
 
 const bootstrap = Bun.file(new URL("../../dist/html/frame-bootstrap.js", import.meta.url))
 const script = (await bootstrap.text())

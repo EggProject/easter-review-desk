@@ -1,5 +1,5 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { config as shared } from "../../src/config.ts"
 import { evidencePath, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"

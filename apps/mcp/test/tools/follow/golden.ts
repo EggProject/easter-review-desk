@@ -1,4 +1,4 @@
-import { TASK_POLL_INTERVAL_MS } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
+import { TASK_POLL_INTERVAL_MS } from "@easter-review-desk/contract/http/tasks/tasks"
 import { Predicate } from "effect"
 import { instant, title } from "./stimuli.ts"
 import { expectResult, result } from "./wire.ts"

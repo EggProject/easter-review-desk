@@ -29,7 +29,7 @@ const entry = (path: string, mode = "100644 blob") => [mode + " " + oid, path].j
 
 it.effect("matches the current literal pin and six local script prefixes", () => Effect.sync(() => {
   expect(Buffer.from(contents)).toEqual(bytes)
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe("062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36")
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe("ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37")
   expect(contents).toMatch(/^ +bunx turbo run test --affected$/mu)
   expect(contents.match(/_github\/scripts\//gu)).toHaveLength(6)
   expect(contents).not.toContain(".github/scripts/")
@@ -49,7 +49,7 @@ it.effect("rejects the retired workflow and its command-only edit", () => Effect
 `
   const commandOnly = contents.replace("        run: |\n          bunx turbo run build", comments + "        run: |\n          bunx turbo run build")
   const serial = commandOnly.replace("bunx turbo run test --affected", "bunx turbo run test --affected --concurrency=1")
-  expect(createHash("sha256").update(serial).digest("hex")).toBe("cbba4494382eba884e110e163a1e641687695219276a41c2e9b6bccbacab5278")
+  expect(createHash("sha256").update(serial).digest("hex")).toBe("d164fe255eab4a8eb95ec9a1c69e6e9fea5a9c9541d49f0d0374cb86052b9846")
   for (const candidate of [serial, commandOnly]) {
     expect(() => verifyWorkflow(reviewedWorkflow, candidate)).toThrow("differs from the reviewed workflow")
   }
@@ -117,7 +117,7 @@ it.effect("verifies the local-only head and rejects a mixed head in real bare Gi
 const head = "a".repeat(40)
 const main = "c".repeat(40)
 const comparison = "d".repeat(40)
-const browser = (suite: string) => `@easter-review-desk-mcp/test-kit#browser:${suite}`
+const browser = (suite: string) => `@easter-review-desk/test-kit#browser:${suite}`
 const builds: Record<string, readonly string[]> = {
   "@scope/web#build": ["@scope/contract#build"], "@scope/extension#build": [], "@scope/contract#build": [],
   [browser("alpha")]: ["@scope/extension#build", "@scope/web#build"], [browser("ci-browser-smoke")]: ["@scope/extension#build"],

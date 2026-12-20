@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
-import type { SaveMarkRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import type { Side } from "@easter-review-desk-mcp/contract/domain/media"
+import type { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import type { Side } from "@easter-review-desk/contract/domain/media"
 import { useReportDraft } from "@/components/review/leave-guard"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { toast } from "@/components/ui/toast"
@@ -13,7 +13,7 @@ import {
 } from "@/lib/image-view"
 import { markControls } from "@/lib/mark-view"
 import { defaultMarkColor } from "@/lib/mark-colors"
-import type { MarkColor, MarkShape } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkColor, MarkShape } from "@easter-review-desk/contract/domain/mark"
 import { saveImageMark } from "./image-mark-request"
 import { useRefreshedMarkers } from "./use-refreshed-markers"
 

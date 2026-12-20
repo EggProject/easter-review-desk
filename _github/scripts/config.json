@@ -1,6 +1,6 @@
 {
   "controller": {
-    "repository": "EggProject/easter-review-desk-mcp",
+    "repository": "EggProject/easter-review-desk",
     "host": "github.com",
     "branch": "main",
     "remote": "origin",
@@ -8,7 +8,7 @@
     "lock": "merge.lock",
     "guard": "merge.sqlite",
     "approval": "approved-controller",
-    "bootstrap": "249aa1a7b073b249cd8f3177f568111eea1daddb",
+    "bootstrap": "8e57efe5a7b50270ab4e1d44f51b721094cf6f12",
     "readDelaysMs": [5000, 15000, 30000],
     "mergeRetries": 12,
     "mergeDelayMs": 5000,
@@ -48,7 +48,7 @@
     "noTestInputs": [
       ".codex/rules/default.rules", "AGENTS.md", "README.md", "REVIEW.md", "_github/merge.md",
       "apps/extension/AGENTS.md", "apps/mcp/AGENTS.md", "apps/server/AGENTS.md", "apps/web/AGENTS.md",
-      "packages/test-kit/AGENTS.md", "docs/deployment/tailnet.md"
+      "packages/test-kit/AGENTS.md", "docs/deployment/tailnet.md", "mise.toml", "packages/test-kit/ci/commits/fake-gh.mts", "packages/mark-engine/AGENTS.md", "packages/contract/AGENTS.md", "docs/product/system.md", "docs/product/quickstart.md", "docs/artifact/site/index.html", "docs/artifact/site-src/pages/attekintes.html", "CHANGELOG.md", ".agents/skills/github-issue-workflow/SKILL.md"
     ],
     "discovery": {
       "extension": ["test/capture", "test/config", "test/screens/options", "test/live/capture", "test/live/submit"],

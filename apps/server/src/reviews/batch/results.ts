@@ -1,4 +1,4 @@
-import { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import { Frame } from "@easter-review-desk/contract/domain/media"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 

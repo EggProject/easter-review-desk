@@ -1,7 +1,7 @@
 import { openEvents } from "../live-page-submit/event-log.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { join } from "node:path"
-import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { archive, pair, text, widthWarning } from "../../../../apps/mcp/test/tools/review-send/samples.ts"

@@ -1,4 +1,4 @@
-import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/contract/domain/submission"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"

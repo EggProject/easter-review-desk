@@ -1,5 +1,5 @@
 import { expect } from "@effect/vitest"
-import { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect, Schema } from "effect"
 import { json } from "../intake/requests.ts"
 import type { webMarks } from "./http.ts"

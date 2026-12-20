@@ -1,4 +1,4 @@
-import { SessionIdRequired, SessionNotFound, SessionsGroup } from "@easter-review-desk-mcp/contract/http/sessions/group"
+import { SessionIdRequired, SessionNotFound, SessionsGroup } from "@easter-review-desk/contract/http/sessions/group"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { readSession, saveSession } from "../../sessions/store.ts"

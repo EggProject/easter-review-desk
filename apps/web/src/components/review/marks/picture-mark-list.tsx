@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { markColorClasses, markerColor } from "@/lib/mark-colors"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import {
   DeleteMarkButton,
   EditMarkButton,

@@ -1,5 +1,5 @@
 import { config } from "../config"
-import type { MarkColor, Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkColor, Marker } from "@easter-review-desk/contract/domain/mark"
 
 export const markColors: { color: MarkColor; name: string }[] = [
   { color: "red", name: "Piros" },

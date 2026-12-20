@@ -1,6 +1,6 @@
 import { config } from "../../src/config.ts"
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
-import { CommentResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
+import { CommentResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import recordedEvents from "../../../../packages/contract/test/http/events/samples.json"

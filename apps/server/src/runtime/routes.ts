@@ -1,4 +1,4 @@
-import { ReviewDeskApi } from "@easter-review-desk-mcp/contract/http/api"
+import { ReviewDeskApi } from "@easter-review-desk/contract/http/api"
 import { Layer } from "effect"
 import { deskRoutes } from "../http/desk-routes.ts"
 import { postCommitHandlers } from "../http/events/post-commit.ts"

@@ -1,4 +1,4 @@
-import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { config } from "../config"
 import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "@effect/vitest"

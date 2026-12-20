@@ -1,4 +1,4 @@
-import { prebuildStdio } from "@easter-review-desk-mcp/test-kit/stdio/bundle-feature"
+import { prebuildStdio } from "@easter-review-desk/test-kit/stdio/bundle-feature"
 import "../../build-frame.ts"
 import { fileURLToPath } from "node:url"
 

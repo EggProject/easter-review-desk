@@ -1,6 +1,6 @@
-import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
-import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { UploadRefused, UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
+import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { UploadRefused, UploadResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Schema } from "effect"
 import type { ReadServer } from "../../tools/review-get/server.ts"
 

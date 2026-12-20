@@ -1,4 +1,4 @@
-import type { DecisionFilters } from "@easter-review-desk-mcp/contract/http/queries/shapes"
+import type { DecisionFilters } from "@easter-review-desk/contract/http/queries/shapes"
 import { DateTime, Effect } from "effect"
 import { readDecisionRecords } from "./decision-records.ts"
 

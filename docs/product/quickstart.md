@@ -4,11 +4,11 @@ A példában egy HTML-fájlt küldesz a szervernek, majd ugyanazt a tételt megn
 
 ## Összeállítás
 
-Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-környezetben legyen Bun 1.4.5, mise, Chrome grafikus felülettel, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
+Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-környezetben legyen Bun 1.4.5, Node 26.13.1, Chrome grafikus felülettel, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
 
 ```sh
-mise exec node@24.21.0 -- bun install --frozen-lockfile
-mise exec node@24.21.0 -- bun run build
+bun install --frozen-lockfile
+bun run build
 ```
 
 A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A [szervert](../../apps/server/package.json#L6) és az [MCP-folyamatot](../../apps/mcp/package.json#L6) közvetlenül a TypeScript belépési pontjukról indítsd.
@@ -139,12 +139,12 @@ Közvetlenül a feltöltés után a várt `result.structuredContent` értéke `{
 
 ## Ellenőrzés Chrome-ban
 
-1. Nyisd meg a [Desket](http://127.0.0.1:3000/). A [Várakozók](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) listán válaszd ki a **Kosár összesítése** tételt.
-2. A [mentett HTML-oldalon](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) válaszd a **390 px** szélességet, majd kattints az **Illesztés** gombra. Az **Új fülön** gombbal megnyitott oldalon is keresd a **Fizetés** gombot.
+1. Nyisd meg a [Desket](http://127.0.0.1:3000/). A [Várakozók](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) listán válaszd ki a **Kosár összesítése** tételt.
+2. A [mentett HTML-oldalon](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) válaszd a **390 px** szélességet, majd kattints az **Illesztés** gombra. Az **Új fülön** gombbal megnyitott oldalon is keresd a **Fizetés** gombot.
 3. A Deskben kapcsold be a **Jelölés rajzolása** módot, kattints a **Fizetés** gombra, majd a **Mentés** gombbal mentsd el ezt a megjegyzést: „A gombon is szerepeljen a végösszeg.”
 4. A próbában a kliens még a jelölés előtt meghívta a `review_follow` eszközt ugyanazzal a `review_id` értékkel. A jelölés után a [teszt](../../packages/test-kit/test/docs/walkthrough.test.ts#L81-L99) HTTP-n mentette a döntést. A felületen írd be, hogy „A gomb feliratát pontosítsuk.”, majd kattints az **Elfogadom változtatással** gombra.
 5. Az új fülön kattints a rögzített ikonra. Az oldalpanelen válaszd a **Jelölés rajzolása** műveletet. Kattints a végösszegre, írd be, hogy „Legyen hangsúlyosabb a végösszeg.”, majd kattints a **Beküldés** gombra. A **Fizetés** gombot külön küldd be „Jelenjen meg a fizetési mód.” megjegyzéssel. Mindkét beküldésnél hagyd üresen a hozzárendelést.
-6. A Desk [Beküldések](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png) képernyőjén rendeld a második beküldést a `webshop` munkamenethez és a `SHOP-101` issue-hoz. Az első a **Nem hozzárendelt**, a második a **Hozzárendelt** csoportban látszik. A [próba](../../packages/test-kit/browser/product-docs/walkthrough.ts#L89-L128) a hozzárendelést PATCH kéréssel végezte.
+6. A Desk [Beküldések](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png) képernyőjén rendeld a második beküldést a `webshop` munkamenethez és a `SHOP-101` issue-hoz. Az első a **Nem hozzárendelt**, a második a **Hozzárendelt** csoportban látszik. A [próba](../../packages/test-kit/browser/product-docs/walkthrough.ts#L89-L128) a hozzárendelést PATCH kéréssel végezte.
 
 [Chrome-lépések](../../packages/test-kit/browser/product-docs/walkthrough.ts#L57-L128) · [Hozzárendelés](../../packages/test-kit/browser/submissions/submissions.spec.ts#L50-L87)
 
@@ -153,7 +153,7 @@ Közvetlenül a feltöltés után a várt `result.structuredContent` értéke `{
 A build után ugyanabban az elkülönített Linux-konténerben, a tároló gyökeréből futtasd a parancsot. A 3000-es port legyen szabad. A próba saját szervert és ideiglenes profilt indít. A futáshoz angol nyelvű Chrome for Testing, Xvfb (1920 × 1600, 24 bit), Openbox, D-Bus, AT-SPI, python3-pyatspi és xdotool kell. Állítsd a `DISPLAY` változót a futó Xvfb kijelzőjére, a `REVIEW_DESK_CHROME_FOR_TESTING` változót pedig a Chrome futtatható fájljára.
 
 ```sh
-ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-run-session -- mise exec node@24.21.0 -- bun run --cwd packages/test-kit test:docs
+ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-run-session -- bun run --cwd packages/test-kit test:docs
 ```
 
 A [próba](../../packages/test-kit/test/docs/walkthrough.test.ts#L37-L55) egy sikeres `walkthrough` tesztet adott Chrome for Testing 160.0.8195.19 verzióval. A [képernyőmentés](../../packages/test-kit/browser/product-docs/walkthrough.ts#L49-L55) felülírja a három 1400 × 1300 képpontos PNG-t a `docs/evidence/issue-87` mappában.

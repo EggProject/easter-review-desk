@@ -1,6 +1,6 @@
 import { storage } from "../../config.ts"
 import { join } from "node:path"
-import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkPicture } from "@easter-review-desk/contract/domain/mark"
 import { Effect, FileSystem } from "effect"
 import type { PixelArea } from "../../media/images/area.ts"
 import { ImageService } from "../../media/images/service.ts"

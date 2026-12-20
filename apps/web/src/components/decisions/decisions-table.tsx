@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { waitingLabel } from "@/lib/review-logic"
-import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import type { Decision } from "@easter-review-desk/contract/domain/decision"
 import { outcomeLabel } from "@/components/review/review-decision"
 
 type OpenDecision = (decisionId: string, opener: HTMLButtonElement) => void

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { file, type UploadFile } from "./api.ts"
 
 const serverFolder = fileURLToPath(new URL("../../../../apps/server", import.meta.url))

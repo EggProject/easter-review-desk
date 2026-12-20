@@ -1,6 +1,6 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { Schema } from "effect"
-import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { htmlBundleEntry, snapshotResponse, uploadBundle } from "../html-viewer/serve.ts"
 import { startFixture } from "../../scripts/browser/viewer.ts"
 import { CART_VARIANTS, cartVariantsMeta, variantBundleFiles } from "./samples.ts"

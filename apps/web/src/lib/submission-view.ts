@@ -1,6 +1,6 @@
-import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
-import { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
+import { AssignmentRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { Schema } from "effect"
 import type { DeskState } from "./types"
 

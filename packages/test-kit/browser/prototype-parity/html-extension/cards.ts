@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 import { expect, type Page } from "@playwright/test"
-import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/contract/domain/submission"
 
 export interface PictureRead {
   readonly width: number

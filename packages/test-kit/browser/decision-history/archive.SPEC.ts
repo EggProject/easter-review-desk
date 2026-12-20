@@ -1,5 +1,5 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
-import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { expect, type APIRequestContext } from "@playwright/test"

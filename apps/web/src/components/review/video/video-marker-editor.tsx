@@ -1,5 +1,5 @@
 import { useCallback, useState, type RefObject } from "react"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type {

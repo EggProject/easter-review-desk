@@ -1,6 +1,6 @@
-import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
-import { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
+import { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { expect, type BrowserContext } from "@playwright/test"
 import { Schema } from "effect"
 

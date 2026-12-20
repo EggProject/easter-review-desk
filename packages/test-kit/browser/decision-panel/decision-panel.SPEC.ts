@@ -1,7 +1,7 @@
 import { config as shared } from "../../src/config.ts"
 import { screenshotAnimations } from "../../playwright.config.ts"
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { evidenceUrl, suite } from "./config.ts"
 // The vitest run of this package filters paths by substring and this folder's name carries "ci",
 // so the upper-case extension keeps the browser suite out of it. Playwright collects it either way.

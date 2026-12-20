@@ -1,5 +1,5 @@
-import { tasksRoutes } from "@easter-review-desk-mcp/contract/http/tasks/group"
-import { ClosedTask, Task, TaskParams } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
+import { tasksRoutes } from "@easter-review-desk/contract/http/tasks/group"
+import { ClosedTask, Task, TaskParams } from "@easter-review-desk/contract/http/tasks/tasks"
 import { MissingRequiredClientCapabilityError } from "@modelcontextprotocol/server"
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server"
 import { Schema } from "effect"

@@ -117,9 +117,12 @@ async function graph(root: string, revision: string, directory: string, historic
     if (!manifest || typeof manifest !== "object" || !("name" in manifest) || typeof manifest.name !== "string") {
       throw new Error("Invalid workspace " + file)
     }
-    if (!/^@easter-review-desk-mcp\/[a-z-]+$/.test(manifest.name)) throw new Error("Invalid workspace " + manifest.name)
+    // An older revision is read as it was, so only the current revision has to use the current scope.
+    if (!historical && !/^@easter-review-desk\/[a-z-]+$/.test(manifest.name)) throw new Error("Invalid workspace " + manifest.name)
     packages.set(manifest.name, dirname(file))
   }
+  // Each revision names its own workspace scope, so imports are matched against the scopes it declares.
+  const scopes = new Set([...packages.keys()].map(name => name.split("/")[0]))
   const pending = new Set<string>()
   for (const [name, folder] of packages) {
     const config = ["vitest.config.ts", "vite.config.ts"].map(path => join(folder, path)).find(path => paths.has(path))
@@ -174,7 +177,7 @@ async function graph(root: string, revision: string, directory: string, historic
       for (const { path } of (file.endsWith("x") ? jsx : scanner).scan(source).imports) {
         let target = path
         if (path.startsWith("@/")) target = join(directory, file.split("/").slice(0, 2).join("/"), "src", path.slice(2))
-        else if (path.startsWith("@easter-review-desk-mcp/")) {
+        else if (scopes.has(path.split("/")[0])) {
           const name = path.split("/").slice(0, 2).join("/")
           const folder = packages.get(name)
           if (!folder) throw new Error("Unknown workspace " + name)

@@ -1,5 +1,5 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { options as settings } from "./config.ts"
 import { expect, test as base } from "@playwright/test"
 import { Schema } from "effect"

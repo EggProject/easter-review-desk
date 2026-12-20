@@ -1,4 +1,4 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { decodeLiveEvent } from "../snapshot-stream"
 import type { DeskEvent } from "../types"
 

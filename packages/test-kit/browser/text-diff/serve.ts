@@ -1,5 +1,5 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { config } from "../../src/config.ts"
 import { startService } from "../../src/browser/service.ts"
 

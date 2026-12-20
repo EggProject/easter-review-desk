@@ -1,6 +1,6 @@
 import { config as settings, tokenBytes } from "../../config.ts"
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
-import { FrameBinding, FrameRound, FrameToken, htmlBundleRoute, frameBindingPath, frameReceiptLimit } from "@easter-review-desk-mcp/contract/frame/messages"
+import { FrameBinding, FrameRound, FrameToken, htmlBundleRoute, frameBindingPath, frameReceiptLimit } from "@easter-review-desk/contract/frame/messages"
 import { ByteSize, Effect, Layer, Schema } from "effect"
 import { HttpIncomingMessage, HttpRouter, HttpServerResponse } from "effect/http"
 import { readBundleFile } from "../../html/bundle-file.ts"

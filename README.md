@@ -7,8 +7,8 @@ A Review Deskben képeket, mentett HTML-oldalakat, szövegeket és videókat né
 A tároló gyökerében, Bun 1.4.5-tel futtasd a következő parancsokat. A példához használd az [útmutatóban leírt Docker-környezetet](docs/product/quickstart.md#összeállítás).
 
 ```sh
-mise exec node@24.21.0 -- bun install --frozen-lockfile
-mise exec node@24.21.0 -- bun run build
+bun install --frozen-lockfile
+bun run build
 bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
 ```
 
@@ -20,7 +20,7 @@ Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0
 
 ## Képernyőképek
 
-[Várakozók](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) · [Mentett HTML-oldal](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) · [Beküldések](https://github.com/EggProject/easter-review-desk-mcp/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
+[Várakozók](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) · [Mentett HTML-oldal](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) · [Beküldések](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
 
 ### Forráskód
 

@@ -1,6 +1,6 @@
 import { cancelNoteOnEscape } from "../marks/note-escape"
 import { useId } from "react"
-import type { Passage } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Passage } from "@easter-review-desk/contract/domain/mark"
 import { Button } from "@/components/ui/button"
 import {
   Field,

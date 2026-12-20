@@ -1,4 +1,4 @@
-import { WorkingTask } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
+import { WorkingTask } from "@easter-review-desk/contract/http/tasks/tasks"
 import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { readItem } from "../reviews/lifecycle/item.ts"

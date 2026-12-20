@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { Outcome } from "@easter-review-desk-mcp/contract/domain/review"
+import type { Outcome } from "@easter-review-desk/contract/domain/review"
 
 type IssueOption = { value: string; label: string }
 

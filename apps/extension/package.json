@@ -1,5 +1,5 @@
 {
-  "name": "@easter-review-desk-mcp/extension",
+  "name": "@easter-review-desk/extension",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@easter-review-desk-mcp/contract": "workspace:*",
-    "@easter-review-desk-mcp/mark-engine": "workspace:*",
+    "@easter-review-desk/contract": "workspace:*",
+    "@easter-review-desk/mark-engine": "workspace:*",
     "@fontsource-variable/geist": "5.3.1",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",

@@ -1,6 +1,6 @@
 import { clampFraction } from "./mark-view-drag"
-import type { MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
-import type { Rect } from "@easter-review-desk-mcp/contract/frame/messages"
+import type { MarkPicture } from "@easter-review-desk/contract/domain/mark"
+import type { Rect } from "@easter-review-desk/contract/frame/messages"
 import { CaptureError } from "./capture-errors/reason"
 
 type Box = { left: number; top: number; width: number; height: number }

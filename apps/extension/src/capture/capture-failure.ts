@@ -1,4 +1,4 @@
-import type { CaptureReply } from "@easter-review-desk-mcp/contract/extension/reply"
+import type { CaptureReply } from "@easter-review-desk/contract/extension/reply"
 
 export function captureFailure(id: string, error: unknown): CaptureReply {
   return {

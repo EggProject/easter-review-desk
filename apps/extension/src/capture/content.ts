@@ -1,5 +1,5 @@
-import { decodeAppRequest, decodeRuntimeReply } from "@easter-review-desk-mcp/contract/extension/decode"
-import type { CaptureRequest } from "@easter-review-desk-mcp/contract/extension/request"
+import { decodeAppRequest, decodeRuntimeReply } from "@easter-review-desk/contract/extension/decode"
+import type { CaptureRequest } from "@easter-review-desk/contract/extension/request"
 import { Effect, Option } from "effect"
 import type { ServerAddressStorage } from "../config/server-address.ts"
 import { captureFailure } from "./capture-failure.ts"

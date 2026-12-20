@@ -1,7 +1,7 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { config as shared } from "../../src/config.ts"
 import { Effect, Schema } from "effect"
-import { Review } from "@easter-review-desk-mcp/contract/domain/review"
+import { Review } from "@easter-review-desk/contract/domain/review"
 import { picture } from "../../../../apps/server/test/reviews/intake/assets.ts"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
 import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"

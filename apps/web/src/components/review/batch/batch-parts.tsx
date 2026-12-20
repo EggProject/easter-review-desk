@@ -1,6 +1,6 @@
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
-import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import type { Frame } from "@easter-review-desk/contract/domain/media"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

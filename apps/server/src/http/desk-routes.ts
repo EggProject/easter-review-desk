@@ -1,4 +1,4 @@
-import { ReviewsGroup, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { ReviewsGroup, uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
 import { Effect, Layer } from "effect"
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"

@@ -1,4 +1,4 @@
-import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { writeHtmlProject } from "./project.ts"
 
 export function fixtureAppSource(viewSource: string): string {

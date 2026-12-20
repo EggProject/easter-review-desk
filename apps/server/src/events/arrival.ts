@@ -1,5 +1,5 @@
-import type { ArrivalOutcome } from "@easter-review-desk-mcp/contract/http/events/arrival"
-import type { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
+import type { ArrivalOutcome } from "@easter-review-desk/contract/http/events/arrival"
+import type { ArrivalResult } from "@easter-review-desk/contract/http/tasks/results"
 import { Clock, Context, Deferred, Effect, Layer } from "effect"
 
 export const arrivalDeadlineMs = 2_000

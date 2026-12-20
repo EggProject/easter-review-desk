@@ -1,5 +1,5 @@
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import type { InputMark } from "@easter-review-desk-mcp/contract/mcp/markers"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { InputMark } from "@easter-review-desk/contract/mcp/markers"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { picture } from "../../../../server/test/reviews/intake/assets.ts"

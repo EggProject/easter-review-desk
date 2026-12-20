@@ -7,7 +7,7 @@ import { body, expectSquash, title } from "./squash.ts"
 type MergeFixture = ReturnType<typeof localCiFixture>
 
 function expectCandidateChecks(fixture: MergeFixture, calls: readonly string[]) {
-  const digest = "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36"
+  const digest = "ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37"
   const path = "_github/workflows/ci.yml"
   const scripts = "_github/scripts"
   const inspect = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "ls-tree", "-z", fixture.head,
@@ -226,11 +226,11 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
     const merges = (lines: string[]) => lines.filter(line => line.startsWith('["gh","pr","merge"'))
     expect(merges(ordinary)).toEqual([JSON.stringify([
       "gh", "pr", "merge", "17", "--squash", "--match-head-commit", fixture.head,
-      "--repo", "EggProject/easter-review-desk-mcp", "--subject", title, "--body", body,
+      "--repo", "EggProject/easter-review-desk", "--subject", title, "--body", body,
     ])])
     expect(merges(version)).toEqual([JSON.stringify([
       "gh", "pr", "merge", "18", "--squash", "--match-head-commit", "1".repeat(40),
-      "--repo", "EggProject/easter-review-desk-mcp", "--subject", "chore(main): release 1.2.3", "--body", "Pull request #18",
+      "--repo", "EggProject/easter-review-desk", "--subject", "chore(main): release 1.2.3", "--body", "Pull request #18",
     ])])
     expect(version.join("\n")).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"bunx"|"checkout"/u)
     const phases = (lines: string[]) => lines.filter(line => line.startsWith("verified private release token file for "))
@@ -249,7 +249,7 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
       expect(run.log).toContain(`PR #${pr} merged as ${landed}`)
       if (pr === "17") {
         expect(ordinary).toContain(JSON.stringify([
-          "gh", "api", "--method", "POST", `repos/EggProject/easter-review-desk-mcp/statuses/${fixture.head}`,
+          "gh", "api", "--method", "POST", `repos/EggProject/easter-review-desk/statuses/${fixture.head}`,
           "-f", "state=success", "-f", "context=local-ci", "-f", `description=Local CI success (${run.name})`,
         ]))
       } else {

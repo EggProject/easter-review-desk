@@ -1,6 +1,6 @@
 import { join } from "node:path"
-import { ReviewSendResult } from "@easter-review-desk-mcp/contract/mcp/review-send"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { ReviewSendResult } from "@easter-review-desk/contract/mcp/review-send"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { paneFixture } from "./settings.ts"

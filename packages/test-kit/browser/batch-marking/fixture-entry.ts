@@ -1,6 +1,6 @@
 export const main = `import { createRoot } from "react-dom/client"
 import { Schema } from "effect"
-import { Batch } from "@easter-review-desk-mcp/contract/domain/review"
+import { Batch } from "@easter-review-desk/contract/domain/review"
 import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { ThemeProvider } from "@/components/theme-provider"

@@ -37,7 +37,7 @@ it.effect.each(["config.json", "config.ts", "check/run.ts"])("selects the CI con
     expect(browser.stdout).toBe('{"include":[]}\n')
     const expected: string[] = []
     if (file.endsWith(".ts")) expected.push("test-kit#typecheck")
-    expect(result.tasks).toEqual(expected.sort().map((task) => `@easter-review-desk-mcp/${task}`))
+    expect(result.tasks).toEqual(expected.sort().map((task) => `@easter-review-desk/${task}`))
   }))
 
 it.effect.each([

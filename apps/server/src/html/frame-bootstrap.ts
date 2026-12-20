@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 
-import { anchorCore } from "@easter-review-desk-mcp/mark-engine/anchor"
-import { frameMarks } from "@easter-review-desk-mcp/mark-engine/frame-marks"
-import type { BoundFrameReady } from "@easter-review-desk-mcp/contract/frame/messages"
+import { anchorCore } from "@easter-review-desk/mark-engine/anchor"
+import { frameMarks } from "@easter-review-desk/mark-engine/frame-marks"
+import type { BoundFrameReady } from "@easter-review-desk/contract/frame/messages"
 
 const script = document.currentScript
 if (script instanceof HTMLScriptElement) {

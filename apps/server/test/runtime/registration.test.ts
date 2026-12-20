@@ -1,6 +1,6 @@
 import { config as settings } from "../../src/config.ts"
-import { frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { frameBindingPath } from "@easter-review-desk/contract/frame/messages"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"

@@ -1,5 +1,5 @@
 import { config } from "../../../src/config.ts"
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { Effect } from "effect"
 import { openSubmissionHttp } from "../../../../server/test/submissions/http.ts"
 import { openSubmissionStore } from "../../../../server/test/submissions/store.ts"

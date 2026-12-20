@@ -1,5 +1,5 @@
 import { useId } from "react"
-import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import type { Frame } from "@easter-review-desk/contract/domain/media"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

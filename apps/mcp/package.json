@@ -1,5 +1,5 @@
 {
-  "name": "@easter-review-desk-mcp/mcp",
+  "name": "@easter-review-desk/mcp",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,11 +19,11 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@easter-review-desk-mcp/contract": "workspace:*",
+    "@easter-review-desk/contract": "workspace:*",
     "@modelcontextprotocol/server": "2.5.0"
   },
   "devDependencies": {
-    "@easter-review-desk-mcp/test-kit": "workspace:*",
+    "@easter-review-desk/test-kit": "workspace:*",
     "@effect/vitest": "4.2.1",
     "vitest": "5.1.2",
     "@types/bun": "1.4.5",

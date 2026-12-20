@@ -1,6 +1,6 @@
 import { config } from "../config"
 import { expect, it } from "vitest"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import {
   FALLBACK_FRAME_DURATION,
   formatTime,

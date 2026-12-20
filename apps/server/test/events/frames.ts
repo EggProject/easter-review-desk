@@ -1,4 +1,4 @@
-import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
+import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
 import { Effect, Stream } from "effect"
 import { Sse } from "effect/encoding"
 import type { openEventHttp } from "./http.ts"

@@ -1,4 +1,4 @@
-import { reviewsRoutes, uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
 import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"

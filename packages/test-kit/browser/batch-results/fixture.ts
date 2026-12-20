@@ -14,8 +14,8 @@ import {
   type Page,
 } from "@playwright/test"
 import { Schema } from "effect"
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { Batch } from "@easter-review-desk-mcp/contract/domain/review"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { Batch } from "@easter-review-desk/contract/domain/review"
 import { startService } from "../../src/browser/service.ts"
 
 const serviceUrl = Schema.decodeUnknownSync(

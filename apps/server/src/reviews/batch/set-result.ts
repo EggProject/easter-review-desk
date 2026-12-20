@@ -1,6 +1,6 @@
 import { storage } from "../../config.ts"
 import { join } from "node:path"
-import type { BatchResultRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { BatchResultRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { IntakeFolder } from "../intake/save.ts"

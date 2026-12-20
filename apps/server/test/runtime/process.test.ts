@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Cause, Effect, Fiber } from "effect"
 import { observeOutput, openProcess } from "./process.ts"

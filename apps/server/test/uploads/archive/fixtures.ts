@@ -1,5 +1,5 @@
-import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Schema } from "effect"
 import { join } from "node:path"

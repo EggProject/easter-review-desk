@@ -9,7 +9,7 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
     const calls = fixture.calls()
     expect(calls.match(/"pr","merge"/gu)).toHaveLength(2)
     expect(calls).toContain('"pr","merge","18","--squash","--match-head-commit","' + "1".repeat(40) +
-      '","--repo","EggProject/easter-review-desk-mcp","--subject","chore(main): release 1.2.3"')
+      '","--repo","EggProject/easter-review-desk","--subject","chore(main): release 1.2.3"')
     expect(calls.match(/state=success/gu)).toHaveLength(1)
     expect(calls.slice(calls.indexOf('["gh","pr","list"'))).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"checkout"/u)
     expect(calls.match(/verified private release token file for [\w-]+/gu)?.map(line => line.split(" ").at(-1)))

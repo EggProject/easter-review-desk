@@ -1,4 +1,4 @@
-import { AssignmentRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import { AssignmentRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { SubmissionNotFound, SubmissionRefusal } from "./refusal.ts"

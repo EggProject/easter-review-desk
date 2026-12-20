@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
+import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
 import webSettings from "../../../../apps/web/config.json" with { type: "json" }
 import { rendered, matches as sameValue, contains } from "../../src/browser/rendered.ts"
 import { config as defaults } from "../../src/config.ts"

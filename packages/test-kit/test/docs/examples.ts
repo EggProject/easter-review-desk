@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 
 export const meta = {
   sessionId: "webshop", title: "Kosár összesítése", question: "Egyértelmű a fizetendő összeg?",

@@ -1,4 +1,4 @@
-import type { DeskMessage, FrameMessage, Rect } from "@easter-review-desk-mcp/contract/frame/messages"
+import type { DeskMessage, FrameMessage, Rect } from "@easter-review-desk/contract/frame/messages"
 import type { anchorCore } from "./anchor.ts"
 import { pageMarks } from "./page-marks.ts"
 

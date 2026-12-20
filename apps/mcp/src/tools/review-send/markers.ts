@@ -1,5 +1,5 @@
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import type { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { ReviewSendInput } from "@easter-review-desk/contract/mcp/review-send"
 
 export function uploadMarkers(input: ReviewSendInput): UploadMeta["markers"] {
   return input.markers?.map(({ n, ...mark }) => {

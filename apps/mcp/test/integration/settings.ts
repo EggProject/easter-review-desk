@@ -1,4 +1,4 @@
-import { contractConfig } from "@easter-review-desk-mcp/contract/config"
+import { contractConfig } from "@easter-review-desk/contract/config"
 import { config, decodeConfig } from "../../src/config.ts"
 
 export function paneFixture(count: number) {

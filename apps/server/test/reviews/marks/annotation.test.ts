@@ -1,6 +1,6 @@
 import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
-import { AnnotationResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { AnnotationResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema, Struct } from "effect"
 import { HttpApiError } from "effect/http-api"

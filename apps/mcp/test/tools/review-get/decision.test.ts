@@ -1,4 +1,4 @@
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { decodeDecision, patchFrame } from "../../../../server/test/reviews/batch/requests.ts"

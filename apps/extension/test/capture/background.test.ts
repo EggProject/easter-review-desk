@@ -1,4 +1,4 @@
-import { contractConfig } from "@easter-review-desk-mcp/contract/config"
+import { contractConfig } from "@easter-review-desk/contract/config"
 import { expect, it, vi } from "@effect/vitest"
 import { Deferred, Effect } from "effect"
 import { createBackgroundHandler } from "@/capture/background.ts"

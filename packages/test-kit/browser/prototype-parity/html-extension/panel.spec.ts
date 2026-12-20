@@ -8,7 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { chromium, expect, type Page } from "@playwright/test"
-import { LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
+import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
 import { Schema } from "effect"
 import type { ChromeWithExtension } from "../../../src/browser/extension-loader.ts"
 import {

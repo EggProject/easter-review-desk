@@ -71,7 +71,7 @@ flowchart TD
 
 ### 4. Végrehajtás
 
-1. A koordinátor nem kódol. A kódoló és a review-futás a `codex-delegate` skill szerint indul, pontosan a munkaterület előírt Codex-beállításaival. `danger-full-access` soha; az indítási módra nem kérdezel rá újra, és nem javasolsz helyette mást.
+1. A kódolást, a javítást és a reviewt a koordinátor maga végzi. Codex-futás (`codex-delegate`) csak akkor indul, ha a tulajdonos kifejezetten kéri; akkor pontosan a munkaterület előírt Codex-beállításaival, `danger-full-access` nélkül.
 2. Az implementáció az issue szövegét követi. Ha munka közben bármi eltér (döntés, scope, bontás, blokkoló, halasztás), ugyanabban a lépésben javítod az issue-t: a Határok, az Elfogadási kritériumok és a Feladatbontás szakaszt átírod, és kommentben leírod, mi változott, miért, és ki döntötte el.
 3. **Ami az issue munkája közben derül ki, abba az issue-ba tartozik.** Egy regressziót vagy hibát ugyanabban az issue-ban és PR-ben javítotok, a megoldást az advisorral egyeztetve. Új issue és kerülőút (hack) nincs.
 4. Az elfogadási kritériumot soha nem gyengíted és nem írod át azért, hogy egy hibás vagy részleges megvalósítás átmenjen.

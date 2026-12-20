@@ -1,4 +1,4 @@
-import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import type { Decision } from "@easter-review-desk/contract/domain/decision"
 import type { DeskEvent, DeskState, Review } from "./types"
 
 export function upsert<T extends { id: string }>(items: readonly T[], item: T): readonly T[] {

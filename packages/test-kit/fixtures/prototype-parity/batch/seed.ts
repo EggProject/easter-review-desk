@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { basename } from "node:path"
 import { expect } from "@playwright/test"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { batch } from "./batch.ts"
 import { queueUploads, samples, seedQueue } from "../shell-navigation/uploads.ts"
 import { readDeskReviews } from "../../../browser/app-routes/api.ts"

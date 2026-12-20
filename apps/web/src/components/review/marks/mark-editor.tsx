@@ -11,7 +11,7 @@ import {
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { markerColor } from "@/lib/mark-colors"
 import { markerShape } from "@/lib/mark-view"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import { useMarkActions, type MarkChange } from "./mark-actions"
 import { PictureMarkForm } from "./picture-mark-form"
 

@@ -20,7 +20,7 @@ const skill = "apps/mcp/test/skill/skill.test.ts"
 const source = "apps/server/src/item.ts"
 const shared = kit + "/src/shared.ts"
 const probe = 'import { it, expect } from "vitest"\nit("runs", () => expect(true).toBe(true))\n'
-const tasks = (ids: string) => ids.split(" ").filter(Boolean).map(id => "@easter-review-desk-mcp/" + id).sort()
+const tasks = (ids: string) => ids.split(" ").filter(Boolean).map(id => "@easter-review-desk/" + id).sort()
 
 const consumers = ["check", "local-ci-release", "local-ci-status", "local-ci-workflow", "local-ci",
   "merge-lock", "merge-pr", "merge-release", "merge-validation", "merge-version", "version-pr"]
@@ -203,11 +203,11 @@ it.effect("uses the same workspace graph through a symlinked temporary root", ()
   const pkg = "packages/contract"
   const input = pkg + "/src/config.ts"
   fixture.write(pkg + "/package.json", JSON.stringify({
-    name: "@easter-review-desk-mcp/contract", exports: { "./config": "./src/config.ts" },
+    name: "@easter-review-desk/contract", exports: { "./config": "./src/config.ts" },
     scripts: { build: "echo build", test: "echo test" },
   }))
   fixture.write(input, "export {}")
-  fixture.write(server, 'import "@easter-review-desk-mcp/contract/config"')
+  fixture.write(server, 'import "@easter-review-desk/contract/config"')
   const base = fixture.commit("workspace export")
   fixture.append(input, "\n")
   const head = fixture.commit("workspace edit")
@@ -217,7 +217,7 @@ it.effect("uses the same workspace graph through a symlinked temporary root", ()
   const direct = select(fixture.root, [ci.planner.selectionFlag, base, head], physical)
   expect(direct.status, direct.stderr).toBe(0)
   expect(readSelection(direct.stdout, [], base, head).files).toEqual([
-    { file: server, owner: "@easter-review-desk-mcp/server#test", reasons: [input] },
+    { file: server, owner: "@easter-review-desk/server#test", reasons: [input] },
   ])
   const linked = select(fixture.root, [ci.planner.selectionFlag, base, head], link)
   expect(linked.status, linked.stderr).toBe(0)
@@ -271,7 +271,7 @@ it.effect("changes discovery through tracked settings and rejects stale director
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
   expect(readSelection(result.stdout, [], base, head).files).toEqual([
-    { file, owner: "@easter-review-desk-mcp/extension#test", reasons: [file] },
+    { file, owner: "@easter-review-desk/extension#test", reasons: [file] },
   ])
   fixture.write("_github/scripts/test-inputs.json", "{}")
   const missing = select(fixture.root, [head, fixture.commit("stale manual entry")])
@@ -321,3 +321,24 @@ it.effect("routes a planner-only edit through the package task on the trusted co
     expect(plan.checks).toEqual([ci.checks.affected])
     expect(plan.tasks.filter(id => id.endsWith("#test"))).toEqual([])
   }))
+
+it.effect("reads an older revision whose workspaces used another scope", () => withFixtureEffect(fixture => {
+  const path = "apps/server/package.json"
+  const current = readFileSync(join(fixture.root, path), "utf8")
+  const former = current.replace('"@easter-review-desk/server"', '"@former-scope/server"')
+  expect(former).not.toBe(current)
+  const consumer = "apps/mcp/test/scope.test.ts"
+  const imports = (scope: string) => `import "${scope}/server/src/index.ts"\n` + probe
+  fixture.write(path, former)
+  fixture.write(consumer, imports("@former-scope"))
+  const base = fixture.commit("former scope")
+  fixture.write(path, current)
+  fixture.write(consumer, imports("@easter-review-desk"))
+  const head = fixture.commit("current scope")
+  const renamed = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(renamed.status, renamed.stderr).toBe(0)
+  fixture.write(path, former)
+  const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("former scope again")])
+  expect(invalid.status).not.toBe(0)
+  expect(invalid.stderr).toContain("Invalid workspace @former-scope/server")
+}))

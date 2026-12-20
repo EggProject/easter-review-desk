@@ -1,4 +1,4 @@
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
 import { Schema } from "effect"
 
 const marksJson = Schema.fromJsonString(Submission.fields.marks)

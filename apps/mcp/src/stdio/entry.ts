@@ -1,5 +1,5 @@
 import { config } from "../config.ts"
-import { contractConfig } from "@easter-review-desk-mcp/contract/config"
+import { contractConfig } from "@easter-review-desk/contract/config"
 import { McpServer } from "@modelcontextprotocol/server"
 import { serveStdio } from "@modelcontextprotocol/server/stdio"
 import { configureServer } from "../config/server.ts"

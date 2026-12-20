@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react"
-import type { Marker, Passage } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Marker, Passage } from "@easter-review-desk/contract/domain/mark"
 import type { WordDiff } from "@/lib/text-view"
 import type { TextLayout } from "./text-controls"
 import { TextCard } from "./text-card"

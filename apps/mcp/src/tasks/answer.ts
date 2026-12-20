@@ -1,5 +1,5 @@
-import type { ItemResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
-import type { FollowAnswer } from "@easter-review-desk-mcp/contract/mcp/tasks"
+import type { ItemResult } from "@easter-review-desk/contract/http/tasks/results"
+import type { FollowAnswer } from "@easter-review-desk/contract/mcp/tasks"
 import type { ServerRequest } from "../config/server.ts"
 import { decisionAnswer } from "./decision.ts"
 

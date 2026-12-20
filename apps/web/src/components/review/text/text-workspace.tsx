@@ -1,5 +1,5 @@
 import { useRef, useState, type RefObject } from "react"
-import type { Passage } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { Passage } from "@easter-review-desk/contract/domain/mark"
 import {
   deleteReviewMark,
   editReviewMark,

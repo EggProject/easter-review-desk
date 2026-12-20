@@ -154,15 +154,15 @@ it.effect("uses the same main merge base for preplanning, browsers and packages 
     if (!base || !tip) throw new Error("missing published range")
     vi.mocked(selectedTasks).mockImplementation((root, from, to) => {
       const paths = changedFiles(root, { base: from, head: to })
-      return paths.some((path) => path.startsWith("packages/test-kit/")) ? ["@easter-review-desk-mcp/test-kit#test"] : []
+      return paths.some((path) => path.startsWith("packages/test-kit/")) ? ["@easter-review-desk/test-kit#test"] : []
     })
-    expect(selectedTasks(fixture.root, base, tip)).toContain("@easter-review-desk-mcp/test-kit#test")
+    expect(selectedTasks(fixture.root, base, tip)).toContain("@easter-review-desk/test-kit#test")
     vi.mocked(affectedTasks).mockImplementation((root, from, to, names, only) =>
       affected(names, changedFiles(root, { base: from, head: to }), only))
     vi.mocked(taskGraph).mockImplementation((_root, names) => graph(names))
     expect(browserPlan(fixture.root, base, tip)).toEqual({ include: [
-      { id: 1, suites: "image-pair", prerequisites: "@easter-review-desk-mcp/test-kit#build" },
-      { id: 2, suites: "video-marks", prerequisites: "@easter-review-desk-mcp/test-kit#build" },
+      { id: 1, suites: "image-pair", prerequisites: "@easter-review-desk/test-kit#build" },
+      { id: 2, suites: "video-marks", prerequisites: "@easter-review-desk/test-kit#build" },
     ] })
   }))
 

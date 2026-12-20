@@ -1,5 +1,5 @@
-import type { HtmlBundle, Shot } from "@easter-review-desk-mcp/contract/domain/media"
-import type { Option } from "@easter-review-desk-mcp/contract/domain/review"
+import type { HtmlBundle, Shot } from "@easter-review-desk/contract/domain/media"
+import type { Option } from "@easter-review-desk/contract/domain/review"
 import type { MarkRound } from "../reviews/marks/rounds.ts"
 
 const sideIds = ["a", "b"] as const

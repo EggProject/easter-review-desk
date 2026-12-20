@@ -1,4 +1,4 @@
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { runMain } from "../../src/runtime/run-main.ts"
 import { Effect } from "effect"
 import { inBatchStore } from "../reviews/batch/store.ts"

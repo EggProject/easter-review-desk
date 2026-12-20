@@ -2,7 +2,7 @@ import { storage } from "../../../../apps/server/src/config.ts"
 import { createHash } from "node:crypto"
 import { readFile, readdir } from "node:fs/promises"
 import { join, relative } from "node:path"
-import type { DeskSnapshot } from "@easter-review-desk-mcp/contract/http/events/events"
+import type { DeskSnapshot } from "@easter-review-desk/contract/http/events/events"
 import { openEvents } from "./event-log.ts"
 import type { DeskService } from "./service.ts"
 

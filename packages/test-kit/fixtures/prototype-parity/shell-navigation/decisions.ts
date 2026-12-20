@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { expect } from "@playwright/test"
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
 import { Schema } from "effect"
 import { queue } from "./queue.ts"
 import { deskUploads, samples, seedSubmissions } from "./uploads.ts"

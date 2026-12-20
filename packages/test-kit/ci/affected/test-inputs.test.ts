@@ -10,8 +10,8 @@ it.effect.each(["ci", "integration", "test"])("keeps test-kit %s changes out of 
     const head = fixture.commit(folder)
     const result = select(fixture.root, [fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks.filter((id) => id.endsWith("#test"))).toEqual(["@easter-review-desk-mcp/test-kit#test"])
-    expect(result.tasks).not.toContain("@easter-review-desk-mcp/test-kit#build")
+    expect(result.tasks.filter((id) => id.endsWith("#test"))).toEqual(["@easter-review-desk/test-kit#test"])
+    expect(result.tasks).not.toContain("@easter-review-desk/test-kit#build")
   }))
 
 const testOwners = {
@@ -25,7 +25,7 @@ const testOwners = {
 
 for (const [folder, name] of Object.entries(testOwners)) describe(`test edits in ${folder}`, () => {
   const file = folder + "/test/capture/example.test.ts"
-  const owner = "@easter-review-desk-mcp/" + name + "#test"
+  const owner = "@easter-review-desk/" + name + "#test"
   let root: string
   let base: string
   let head: string
@@ -63,7 +63,7 @@ it.effect("limits the reviewed workflow and commit fixture change to test-kit an
     const head = fixture.commit("workflow and commit fixtures")
     const result = select(fixture.root, [planner.selectionFlag, fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(["lint", "test", "typecheck"].map((task) => `@easter-review-desk-mcp/test-kit#${task}`))
+    expect(result.tasks).toEqual(["lint", "test", "typecheck"].map((task) => `@easter-review-desk/test-kit#${task}`))
     expect(result.checks).toEqual([])
   }))
 
@@ -82,6 +82,6 @@ it.effect.each([
     const result = select(fixture.root, [fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
     expect(result.tasks.filter((id) => id.endsWith("#test"))).toEqual(
-      consumers.map((name) => `@easter-review-desk-mcp/${name}#test`),
+      consumers.map((name) => `@easter-review-desk/${name}#test`),
     )
   }))

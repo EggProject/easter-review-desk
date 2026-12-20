@@ -3,7 +3,7 @@ import { suite, viewport, evidenceUrl } from "./config.ts"
 import { createHash } from "node:crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
 import { evidence, test } from "./fixture.ts"
 
 const decodeSubmission = Schema.decodeUnknownSync(Submission)

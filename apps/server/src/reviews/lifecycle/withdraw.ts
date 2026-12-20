@@ -1,4 +1,4 @@
-import type { WithdrawResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import type { WithdrawResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { LifecycleRefusal } from "./errors.ts"

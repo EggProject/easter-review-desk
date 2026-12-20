@@ -13,7 +13,7 @@
         "!**/*.test.{ts,tsx}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#build": {
+    "@easter-review-desk/test-kit#build": {
       "cache": false,
       "env": ["CI"],
       "outputs": ["dist/browser/**"],
@@ -21,7 +21,7 @@
         "package.json"
       ]
     },
-    "@easter-review-desk-mcp/web#build": {
+    "@easter-review-desk/web#build": {
       "dependsOn": [
         "^build"
       ],
@@ -37,7 +37,7 @@
         "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
-    "@easter-review-desk-mcp/extension#build": {
+    "@easter-review-desk/extension#build": {
       "dependsOn": [
         "^build"
       ],
@@ -55,7 +55,7 @@
         "^build"
       ]
     },
-    "@easter-review-desk-mcp/mcp#build": {
+    "@easter-review-desk/mcp#build": {
       "outputs": [
         "dist/integration/**"
       ],
@@ -78,12 +78,12 @@
         "$TURBO_ROOT$/apps/server/test/runtime/{bundle-assets,clock-entry}.ts"
       ]
     },
-    "@easter-review-desk-mcp/mcp#test": {
+    "@easter-review-desk/mcp#test": {
       "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
         "build",
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/web#build"
       ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/config.json",
@@ -112,7 +112,7 @@
         "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/media/recording.mp4"
       ]
     },
-    "@easter-review-desk-mcp/web#test": {
+    "@easter-review-desk/web#test": {
       "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
         "^build",
@@ -123,7 +123,7 @@
         "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
-    "@easter-review-desk-mcp/server#build": {
+    "@easter-review-desk/server#build": {
       "outputs": [
         "dist/runtime/**",
         "dist/html/**"
@@ -145,11 +145,11 @@
         "$TURBO_ROOT$/packages/test-kit/package.json"
       ]
     },
-    "@easter-review-desk-mcp/server#test": {
+    "@easter-review-desk/server#test": {
       "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
         "build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/web#build"
       ],
       "inputs": [
         "$TURBO_ROOT$/apps/mcp/config.json",
@@ -172,7 +172,7 @@
         "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/media/**"
       ]
     },
-    "@easter-review-desk-mcp/contract#test": {
+    "@easter-review-desk/contract#test": {
       "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": [
         "^build"
@@ -182,7 +182,7 @@
         "$TURBO_ROOT$/docs/artifact/site-src/diagrams.md"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#test": {
+    "@easter-review-desk/test-kit#test": {
       "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
       "inputs": [
         "$TURBO_ROOT$/apps/mcp/config.json",
@@ -221,7 +221,7 @@
         "$TURBO_ROOT$/scripts/quality/empty.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#typecheck": {
+    "@easter-review-desk/test-kit#typecheck": {
       "inputs": [
         "$TURBO_ROOT$/apps/mcp/config.json",
         "$TURBO_ROOT$/apps/server/config.json",
@@ -246,7 +246,7 @@
         "$TURBO_ROOT$/apps/web/src/config.ts"
       ]
     },
-    "@easter-review-desk-mcp/web#typecheck": {
+    "@easter-review-desk/web#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
@@ -267,7 +267,7 @@
         "$TURBO_ROOT$/eslint.config.mjs"
       ]
     },
-    "@easter-review-desk-mcp/web#lint": {
+    "@easter-review-desk/web#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
@@ -281,7 +281,7 @@
         "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#lint": {
+    "@easter-review-desk/test-kit#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -299,7 +299,7 @@
         "$TURBO_ROOT$/apps/web/src/config.ts"
       ]
     },
-    "@easter-review-desk-mcp/mark-engine#lint": {
+    "@easter-review-desk/mark-engine#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -309,7 +309,7 @@
         "$TURBO_ROOT$/packages/contract/package.json"
       ]
     },
-    "@easter-review-desk-mcp/server#lint": {
+    "@easter-review-desk/server#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -332,7 +332,7 @@
         "$TURBO_ROOT$/packages/test-kit/browser/decision-history/{bundle,cases}.ts"
       ]
     },
-    "@easter-review-desk-mcp/mcp#lint": {
+    "@easter-review-desk/mcp#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -359,7 +359,7 @@
         "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts"
       ]
     },
-    "@easter-review-desk-mcp/extension#lint": {
+    "@easter-review-desk/extension#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -372,7 +372,7 @@
         "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
-    "@easter-review-desk-mcp/mark-engine#typecheck": {
+    "@easter-review-desk/mark-engine#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -381,7 +381,7 @@
         "$TURBO_ROOT$/packages/contract/package.json"
       ]
     },
-    "@easter-review-desk-mcp/server#typecheck": {
+    "@easter-review-desk/server#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -403,7 +403,7 @@
         "$TURBO_ROOT$/packages/test-kit/browser/decision-history/{bundle,cases}.ts"
       ]
     },
-    "@easter-review-desk-mcp/mcp#typecheck": {
+    "@easter-review-desk/mcp#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -429,7 +429,7 @@
         "$TURBO_ROOT$/packages/test-kit/fixtures/decision-accent-search.ts"
       ]
     },
-    "@easter-review-desk-mcp/extension#typecheck": {
+    "@easter-review-desk/extension#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -441,12 +441,12 @@
         "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:assembled-mcp": {
+    "@easter-review-desk/test-kit#browser:assembled-mcp": {
       "dependsOn": [
-        "@easter-review-desk-mcp/mcp#build",
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/mcp#build",
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -583,11 +583,11 @@
         "$TURBO_ROOT$/_github/workflows/ci.yml"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:app-routes": {
+    "@easter-review-desk/test-kit#browser:app-routes": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -691,10 +691,10 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:app-shell": {
+    "@easter-review-desk/test-kit#browser:app-shell": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -769,9 +769,9 @@
         "fixtures/prototype/config.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:arrival-notification": {
+    "@easter-review-desk/test-kit#browser:arrival-notification": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -847,9 +847,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:arrival-report": {
+    "@easter-review-desk/test-kit#browser:arrival-report": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -906,9 +906,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:batch-editor": {
+    "@easter-review-desk/test-kit#browser:batch-editor": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -954,9 +954,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:batch-marking": {
+    "@easter-review-desk/test-kit#browser:batch-marking": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1030,9 +1030,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:batch-results": {
+    "@easter-review-desk/test-kit#browser:batch-results": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1108,9 +1108,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:batch-storage": {
+    "@easter-review-desk/test-kit#browser:batch-storage": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1158,9 +1158,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:chrome-driver": {
+    "@easter-review-desk/test-kit#browser:chrome-driver": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1180,9 +1180,9 @@
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:ci-browser-smoke": {
+    "@easter-review-desk/test-kit#browser:ci-browser-smoke": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1204,9 +1204,9 @@
         "src/browser/{extension-loader.ts,static-server.ts}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:command-palette": {
+    "@easter-review-desk/test-kit#browser:command-palette": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1256,9 +1256,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:decision-history": {
+    "@easter-review-desk/test-kit#browser:decision-history": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1346,9 +1346,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:decision-panel": {
+    "@easter-review-desk/test-kit#browser:decision-panel": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1421,10 +1421,10 @@
         "src/browser/rendered.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:extension-capture": {
+    "@easter-review-desk/test-kit#browser:extension-capture": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/extension#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1472,10 +1472,10 @@
         "config/frame-messages.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:frame-messages": {
+    "@easter-review-desk/test-kit#browser:frame-messages": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1560,9 +1560,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:html-anchor": {
+    "@easter-review-desk/test-kit#browser:html-anchor": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1589,11 +1589,11 @@
         "src/browser/{extension-loader.ts,service.ts}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:html-capture-errors": {
+    "@easter-review-desk/test-kit#browser:html-capture-errors": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/extension#build",
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1710,11 +1710,11 @@
         "config/html-mark-capture.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:html-mark-capture": {
+    "@easter-review-desk/test-kit#browser:html-mark-capture": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/extension#build",
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1827,10 +1827,10 @@
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:html-serving": {
+    "@easter-review-desk/test-kit#browser:html-serving": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1885,10 +1885,10 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:html-variants": {
+    "@easter-review-desk/test-kit#browser:html-variants": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -1987,10 +1987,10 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:html-viewer": {
+    "@easter-review-desk/test-kit#browser:html-viewer": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2075,9 +2075,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:image-crops": {
+    "@easter-review-desk/test-kit#browser:image-crops": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2100,9 +2100,9 @@
         "src/browser/service.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:image-marks": {
+    "@easter-review-desk/test-kit#browser:image-marks": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2165,9 +2165,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:image-pair": {
+    "@easter-review-desk/test-kit#browser:image-pair": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2236,9 +2236,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:image-variants": {
+    "@easter-review-desk/test-kit#browser:image-variants": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2313,10 +2313,10 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:inbox": {
+    "@easter-review-desk/test-kit#browser:inbox": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -2380,9 +2380,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:intake-observation": {
+    "@easter-review-desk/test-kit#browser:intake-observation": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2427,9 +2427,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:lifecycle-observation": {
+    "@easter-review-desk/test-kit#browser:lifecycle-observation": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2463,10 +2463,10 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:live-page-marks": {
+    "@easter-review-desk/test-kit#browser:live-page-marks": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/extension#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2514,12 +2514,12 @@
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:live-page-submit": {
+    "@easter-review-desk/test-kit#browser:live-page-submit": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/extension#build",
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -2668,9 +2668,9 @@
         "config/submissions.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:live-state": {
+    "@easter-review-desk/test-kit#browser:live-state": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2741,9 +2741,9 @@
         "config/arrival-notification.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:mark-storage": {
+    "@easter-review-desk/test-kit#browser:mark-storage": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2788,9 +2788,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:media-http": {
+    "@easter-review-desk/test-kit#browser:media-http": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -2821,12 +2821,12 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:prototype-parity": {
+    "@easter-review-desk/test-kit#browser:prototype-parity": {
       "dependsOn": [
-        "@easter-review-desk-mcp/extension#build",
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/extension#build",
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -2974,9 +2974,9 @@
         "config/submissions.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:query-observation": {
+    "@easter-review-desk/test-kit#browser:query-observation": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3037,9 +3037,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:review-changes": {
+    "@easter-review-desk/test-kit#browser:review-changes": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3131,9 +3131,9 @@
         "src/stdio/{feature-entry.ts,wire-process.ts}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:review-frame": {
+    "@easter-review-desk/test-kit#browser:review-frame": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3176,11 +3176,11 @@
         "$TURBO_ROOT$/packages/contract/src/http/tasks/results.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:review-send": {
+    "@easter-review-desk/test-kit#browser:review-send": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -3296,11 +3296,11 @@
         "src/stdio/{feature-entry.ts,wire-process.ts}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:server-mark-reload": {
+    "@easter-review-desk/test-kit#browser:server-mark-reload": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -3404,11 +3404,11 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:server-restart": {
+    "@easter-review-desk/test-kit#browser:server-restart": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -3538,11 +3538,11 @@
         "src/stdio/{feature-entry.ts,wire-process.ts}"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:session-announcement": {
+    "@easter-review-desk/test-kit#browser:session-announcement": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -3654,9 +3654,9 @@
         "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:sse-reconnect": {
+    "@easter-review-desk/test-kit#browser:sse-reconnect": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3715,9 +3715,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:submission-storage": {
+    "@easter-review-desk/test-kit#browser:submission-storage": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3788,10 +3788,10 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:submission-tools": {
+    "@easter-review-desk/test-kit#browser:submission-tools": {
       "dependsOn": [
-        "@easter-review-desk-mcp/mcp#build",
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/mcp#build",
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3888,9 +3888,9 @@
         "config/submissions.json"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:submissions": {
+    "@easter-review-desk/test-kit#browser:submissions": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [
@@ -3971,11 +3971,11 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:text-diff": {
+    "@easter-review-desk/test-kit#browser:text-diff": {
       "dependsOn": [
-        "@easter-review-desk-mcp/server#build",
-        "@easter-review-desk-mcp/test-kit#build",
-        "@easter-review-desk-mcp/web#build"
+        "@easter-review-desk/server#build",
+        "@easter-review-desk/test-kit#build",
+        "@easter-review-desk/web#build"
       ],
       "cache": false,
       "inputs": [
@@ -4082,9 +4082,9 @@
         "src/effect/temp-folder.ts"
       ]
     },
-    "@easter-review-desk-mcp/test-kit#browser:video-marks": {
+    "@easter-review-desk/test-kit#browser:video-marks": {
       "dependsOn": [
-        "@easter-review-desk-mcp/test-kit#build"
+        "@easter-review-desk/test-kit#build"
       ],
       "cache": false,
       "inputs": [

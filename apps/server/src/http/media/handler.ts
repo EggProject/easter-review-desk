@@ -1,5 +1,5 @@
-import { MediaGroup } from "@easter-review-desk-mcp/contract/http/media/group"
-import { RangeNotSatisfiable } from "@easter-review-desk-mcp/contract/http/media/responses"
+import { MediaGroup } from "@easter-review-desk/contract/http/media/group"
+import { RangeNotSatisfiable } from "@easter-review-desk/contract/http/media/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { openMedia, readBytes } from "../../media/files/read.ts"

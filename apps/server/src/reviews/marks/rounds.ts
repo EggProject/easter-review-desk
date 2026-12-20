@@ -1,5 +1,5 @@
-import { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import type { MarkerResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { RoundMedia } from "../intake/media.ts"

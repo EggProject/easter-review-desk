@@ -21,9 +21,9 @@ import { draftAfterDrag } from "@/lib/mark-view-drag"
 import type {
   MarkColor,
   MarkShape,
-} from "@easter-review-desk-mcp/contract/domain/mark"
-import type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
-import type { Option } from "@easter-review-desk-mcp/contract/domain/review"
+} from "@easter-review-desk/contract/domain/mark"
+import type { Shot } from "@easter-review-desk/contract/domain/media"
+import type { Option } from "@easter-review-desk/contract/domain/review"
 import type { VariantMarkControls } from "./variant-dialog"
 import { markersOfOption, type OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"

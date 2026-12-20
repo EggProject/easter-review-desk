@@ -1,6 +1,6 @@
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { Comment, type ReviewStatus } from "@easter-review-desk-mcp/contract/domain/review"
-import { ItemResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { Comment, type ReviewStatus } from "@easter-review-desk/contract/domain/review"
+import { ItemResult } from "@easter-review-desk/contract/http/tasks/results"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 

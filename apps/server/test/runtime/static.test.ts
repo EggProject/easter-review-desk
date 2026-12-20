@@ -1,7 +1,7 @@
 import { config as settings } from "../../src/config.ts"
 import { realpath } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { bundle as dist, document, loadStatic } from "../../src/runtime/static.ts"

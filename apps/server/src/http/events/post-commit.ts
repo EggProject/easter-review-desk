@@ -1,4 +1,4 @@
-import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
 import { Effect } from "effect"
 import { HttpServerResponse } from "effect/http"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"

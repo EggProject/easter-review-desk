@@ -1,4 +1,4 @@
-import type { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
+import type { Decision } from "@easter-review-desk/contract/domain/decision"
 import { filterReviews, normalizeText } from "@/lib/review-logic"
 import type { DeskState, Review } from "@/lib/types"
 

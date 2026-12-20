@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/contract
+# @easter-review-desk/contract
 
 The API shape package of Review Desk. It lives in `packages/contract`, and its manifest name is
-`@easter-review-desk-mcp/contract`.
+`@easter-review-desk/contract`.
 
 ## Purpose
 
@@ -20,13 +20,13 @@ API shape starts here.
 ## Does not own
 
 - Running the API, the store and the served application. They belong to
-  `@easter-review-desk-mcp/server`.
-- The stdio loop and the tool handlers. They belong to `@easter-review-desk-mcp/mcp`.
-- The views of the application. They belong to `@easter-review-desk-mcp/web`.
+  `@easter-review-desk/server`.
+- The stdio loop and the tool handlers. They belong to `@easter-review-desk/mcp`.
+- The views of the application. They belong to `@easter-review-desk/web`.
 - The picture capture and the live-page submission. They belong to
-  `@easter-review-desk-mcp/extension`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk-mcp/mark-engine`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
+  `@easter-review-desk/extension`.
+- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
+- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
 
@@ -45,7 +45,7 @@ The package contains the following contract sources and evidence.
 ## Entry points
 
 - The package has no process entry. It is entered through the export map of `package.json`:
-  `@easter-review-desk-mcp/contract/<path under src>` resolves to `src/<path>.ts`.
+  `@easter-review-desk/contract/<path under src>` resolves to `src/<path>.ts`.
 - `src/openapi/generate.ts` writes the OpenAPI description, and `bun run openapi:generate` starts
   it.
 - The generated `openapi.json` stands in the package root.

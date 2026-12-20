@@ -1,4 +1,4 @@
-import { AnnotationRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { AnnotationRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect, Schema } from "effect"
 import { HttpApiError } from "effect/http-api"
 import type { HttpApiEndpoint } from "effect/http-api"

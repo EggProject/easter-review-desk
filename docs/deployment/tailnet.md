@@ -54,7 +54,7 @@ A szolgáltatás egyetlen Bun folyamat két helyi figyelővel, egy közös adatm
 
 ## Előfeltételek
 
-- A tulajdonos Mac gépén: Tailscale bejelentkezve a tailnetre, Bun 1.4.5, `sqlite3`, `plutil`, `lsof`, és a `--html-port` kapcsolót tartalmazó, [a README szerint](../../README.md#indítás) felépített checkout. A checkout stabil helyen legyen, a szerver ebből fut.
+- A tulajdonos Mac gépén: Tailscale bejelentkezve a tailnetre, mise a gyökér `mise.toml` szerinti Bun 1.4.5-tel, `sqlite3`, `plutil`, `lsof`, és a `--html-port` kapcsolót tartalmazó, [a README szerint](../../README.md#indítás) felépített checkout. A checkout stabil helyen legyen, a szerver ebből fut.
 - Szabad helyi portok: 48051 és 45873. Szabad Serve portok: 54297 és 43344.
 - A szolgáltatást felügyelő eszközt a tulajdonos választja. Ez az útmutató nem ír elő felügyelőt, és nem tartalmaz indítófájlt. Közvetlen indításkor a parancs a saját munkamenetében marad nyitva, és ez a munkamenet nem garantál automatikus indulást bejelentkezéskor vagy összeomlás után.
 - A valódi tailnet nevet ne oszd meg. Megosztott kimenetben és képernyőképen mindenhol `<a gép tailnet neve>` álljon, a portszámok maradjanak meg. A nyers `status --json` kimenetet, a személyes profiladatokat és a gép egyéb adatait hagyd ki.
@@ -199,9 +199,9 @@ https://<a gép tailnet neve>:54297 (tailnet only)
 
 A képek a fenti futás Chrome-jából származnak, 1400 CSS-képpont szélesek, és a képeket tartalmazó commitra rögzített URL-ek.
 
-- [docs/evidence/issue-88/tailnet-access.png](https://github.com/EggProject/easter-review-desk-mcp/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-access.png): a másik csomópont várólistája.
-- [docs/evidence/issue-88/tailnet-html.png](https://github.com/EggProject/easter-review-desk-mcp/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-html.png): a külön címről betöltött HTML és a jelölés.
-- [docs/evidence/issue-88/tailnet-persisted.png](https://github.com/EggProject/easter-review-desk-mcp/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-persisted.png): az újraindítás után visszaolvasott döntés.
+- [docs/evidence/issue-88/tailnet-access.png](https://github.com/EggProject/easter-review-desk/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-access.png): a másik csomópont várólistája.
+- [docs/evidence/issue-88/tailnet-html.png](https://github.com/EggProject/easter-review-desk/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-html.png): a külön címről betöltött HTML és a jelölés.
+- [docs/evidence/issue-88/tailnet-persisted.png](https://github.com/EggProject/easter-review-desk/blob/2e31527e7bdb5522e5a056b3af90184716e31ff7/docs/evidence/issue-88/tailnet-persisted.png): az újraindítás után visszaolvasott döntés.
 
 ### README-hivatkozás kézi ellenőrzése
 

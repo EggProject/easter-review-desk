@@ -1,6 +1,6 @@
 import { storage } from "../config.ts"
 import { join } from "node:path"
-import type { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/contract/domain/submission"
 import { Effect, FileSystem } from "effect"
 import { selectionBytes } from "../reviews/marks/capture.ts"
 import { SubmissionRefusal } from "./refusal.ts"

@@ -1,4 +1,4 @@
-import { SessionIdentity } from "@easter-review-desk-mcp/contract/http/sessions/group"
+import { SessionIdentity } from "@easter-review-desk/contract/http/sessions/group"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 

@@ -1,5 +1,5 @@
 import { config } from "@/config"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import {
   useEffect,
   useId,
@@ -11,8 +11,8 @@ import {
 import { Bot, Info } from "lucide-react"
 import { cn } from "cn"
 import { Schema } from "effect"
-import { Comment } from "@easter-review-desk-mcp/contract/domain/review"
-import type { CommentRequest } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import { Comment } from "@easter-review-desk/contract/domain/review"
+import type { CommentRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"

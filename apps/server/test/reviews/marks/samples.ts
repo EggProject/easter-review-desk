@@ -1,4 +1,4 @@
-import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect, Struct } from "effect"
 import sharp from "sharp"
 import { member, picture, zipFile } from "../intake/assets.ts"

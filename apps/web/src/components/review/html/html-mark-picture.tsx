@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import type { MarkColor, MarkPicture } from "@easter-review-desk-mcp/contract/domain/mark"
+import type { MarkColor, MarkPicture } from "@easter-review-desk/contract/domain/mark"
 import { markColorClasses } from "@/lib/mark-colors"
 
 export function HtmlMarkPicture({ picture, color, onLoad }: {

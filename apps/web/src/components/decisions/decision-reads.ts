@@ -1,9 +1,9 @@
-import { queriesRoutes } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
 import {
   DecisionDetail,
   DecisionResults,
   type DecisionFilters,
-} from "@easter-review-desk-mcp/contract/http/queries/shapes"
+} from "@easter-review-desk/contract/http/queries/shapes"
 import { Schema } from "effect"
 
 const decodeError = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Struct({

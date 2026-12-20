@@ -1,4 +1,4 @@
-import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { config } from "../../config.ts"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"

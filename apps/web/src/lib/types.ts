@@ -1,7 +1,7 @@
-import type { DeskSnapshot, LiveEvent } from "@easter-review-desk-mcp/contract/http/events/events"
+import type { DeskSnapshot, LiveEvent } from "@easter-review-desk/contract/http/events/events"
 
-export type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
-export type { Review, ReviewKind, ReviewStatus } from "@easter-review-desk-mcp/contract/domain/review"
+export type { Shot } from "@easter-review-desk/contract/domain/media"
+export type { Review, ReviewKind, ReviewStatus } from "@easter-review-desk/contract/domain/review"
 
 export type Screen =
   | { name: "inbox" }

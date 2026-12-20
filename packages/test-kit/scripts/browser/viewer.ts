@@ -1,4 +1,4 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { Schema } from "effect"
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { startService } from "../../src/browser/service.ts"

@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { beforeAll } from "@effect/vitest"
 import { Effect } from "effect"
 import { copyFile } from "node:fs/promises"

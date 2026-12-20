@@ -1,8 +1,8 @@
 import { Schema } from "effect"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
-import { rawUploadLimit } from "@easter-review-desk-mcp/contract/http/reviews/upload-limit"
-import { ReviewSendInput } from "@easter-review-desk-mcp/contract/mcp/review-send"
-import { toUploadImage } from "@easter-review-desk-mcp/contract/mcp/send-media"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { rawUploadLimit } from "@easter-review-desk/contract/http/reviews/upload-limit"
+import { ReviewSendInput } from "@easter-review-desk/contract/mcp/review-send"
+import { toUploadImage } from "@easter-review-desk/contract/mcp/send-media"
 import { uploadMarkers } from "./markers.ts"
 
 const decodeInput = Schema.decodeUnknownSync(ReviewSendInput)

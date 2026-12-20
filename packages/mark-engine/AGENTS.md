@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/mark-engine
+# @easter-review-desk/mark-engine
 
 The shared HTML marking package of Review Desk. It lives in `packages/mark-engine`, and its
-manifest name is `@easter-review-desk-mcp/mark-engine`.
+manifest name is `@easter-review-desk/mark-engine`.
 
 ## Purpose
 
@@ -16,12 +16,12 @@ the live-page part of the extension.
 
 ## Does not own
 
-- The framed viewer and its messages. They belong to `@easter-review-desk-mcp/web`.
+- The framed viewer and its messages. They belong to `@easter-review-desk/web`.
 - The capture and the submission of a live page. They belong to
-  `@easter-review-desk-mcp/extension`.
-- The browser message contracts. They belong to `@easter-review-desk-mcp/contract`.
-- The served HTML and the store. They belong to `@easter-review-desk-mcp/server`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
+  `@easter-review-desk/extension`.
+- The browser message contracts. They belong to `@easter-review-desk/contract`.
+- The served HTML and the store. They belong to `@easter-review-desk/server`.
+- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
 
@@ -33,7 +33,7 @@ the live-page part of the extension.
 ## Entry points
 
 - The package has no process entry. It is entered through the export map of `package.json`:
-  `@easter-review-desk-mcp/mark-engine/<path under src>` resolves to `src/<path>.ts`.
+  `@easter-review-desk/mark-engine/<path under src>` resolves to `src/<path>.ts`.
 - The tests are entered under `test/`.
 
 ## Commands

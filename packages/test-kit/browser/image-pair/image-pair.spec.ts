@@ -1,5 +1,5 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
-import { reviewsRoutes } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { rendered } from "../../src/browser/rendered.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"

@@ -71,8 +71,8 @@ export const seededDraftNote =
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useId, useRef, useState } from "react"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
-import type { Frame } from "@easter-review-desk-mcp/contract/domain/media"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Frame } from "@easter-review-desk/contract/domain/media"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"

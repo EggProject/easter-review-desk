@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import type { UploadMeta } from "@easter-review-desk-mcp/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"

@@ -1,4 +1,4 @@
-import { QueriesGroup } from "@easter-review-desk-mcp/contract/http/queries/group"
+import { QueriesGroup } from "@easter-review-desk/contract/http/queries/group"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
 import { readDecisionDetail } from "../../queries/decision-detail.ts"

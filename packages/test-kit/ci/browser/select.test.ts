@@ -276,11 +276,11 @@ it.effect("includes the build prerequisites from the selected assembled MCP task
     const result = plan([`${suiteRoot}/assembled-mcp/assembled-mcp.spec.ts`])
     expect(suites(result)).toEqual(["assembled-mcp"])
     expect(result.include[0]?.prerequisites).toBe(
-      ["mcp", "server", "test-kit", "web"].map(name => `@easter-review-desk-mcp/${name}#build`).join(" "),
+      ["mcp", "server", "test-kit", "web"].map(name => `@easter-review-desk/${name}#build`).join(" "),
     )
   }))
 
-const prefix = "@easter-review-desk-mcp/test-kit#browser:"
+const prefix = "@easter-review-desk/test-kit#browser:"
 function task(taskId: string, ...dependencies: string[]) {
   return { taskId, dependencies }
 }
@@ -307,8 +307,8 @@ it.effect.each([...new Set(sizes.filter(size => size <= all.length))])("balances
   }))
 
 const pair = prefix + "image-pair"
-const web = "@easter-review-desk-mcp/web#build"
-const extension = "@easter-review-desk-mcp/extension#build"
+const web = "@easter-review-desk/web#build"
+const extension = "@easter-review-desk/extension#build"
 
 it.effect.each([
   { ids: [pair, pair], nodes: [task(pair)], error: "duplicate or foreign" },

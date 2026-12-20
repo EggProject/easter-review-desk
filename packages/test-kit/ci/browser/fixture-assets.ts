@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { Schema } from "effect"
 import ts from "typescript"
-import { Review } from "@easter-review-desk-mcp/contract/domain/review"
+import { Review } from "@easter-review-desk/contract/domain/review"
 import { shotAt, startWidth } from "../../../../apps/web/src/lib/image-view.ts"
 import { sortReviews } from "../../../../apps/web/src/lib/review-logic.ts"
 import { reviewShots, reviewThumbs } from "../../../../apps/web/src/lib/review-view.ts"

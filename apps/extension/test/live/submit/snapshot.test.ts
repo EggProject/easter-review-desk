@@ -1,4 +1,4 @@
-import { eventsRoutes } from "@easter-review-desk-mcp/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { config } from "@/config/settings.ts"
 import { expect, it, vi } from "@effect/vitest"
 import { saveServerAddress } from "@/config/server-address.ts"

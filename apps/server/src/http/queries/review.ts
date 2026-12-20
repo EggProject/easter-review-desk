@@ -1,5 +1,5 @@
-import { ReviewsGroup } from "@easter-review-desk-mcp/contract/http/reviews/group"
-import { ReviewNotFound } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
+import { ReviewNotFound } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import { readReview } from "../../queries/review.ts"

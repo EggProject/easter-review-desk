@@ -1,4 +1,4 @@
-import { mcpParseOptions, tools } from "@easter-review-desk-mcp/contract/mcp/tools"
+import { mcpParseOptions, tools } from "@easter-review-desk/contract/mcp/tools"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { Schema } from "effect"
 import type { ServerRequest } from "../../config/server.ts"

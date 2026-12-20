@@ -1,4 +1,4 @@
-import { DeskSnapshot } from "@easter-review-desk-mcp/contract/http/events/events"
+import { DeskSnapshot } from "@easter-review-desk/contract/http/events/events"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { inBatchStore } from "../reviews/batch/store.ts"

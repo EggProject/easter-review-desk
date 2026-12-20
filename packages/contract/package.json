@@ -1,5 +1,5 @@
 {
-  "name": "@easter-review-desk-mcp/contract",
+  "name": "@easter-review-desk/contract",
   "private": true,
   "type": "module",
   "scripts": {

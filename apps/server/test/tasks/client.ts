@@ -1,4 +1,4 @@
-import { WorkingTask } from "@easter-review-desk-mcp/contract/http/tasks/tasks"
+import { WorkingTask } from "@easter-review-desk/contract/http/tasks/tasks"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { form, json, uploadHeaders } from "../reviews/intake/requests.ts"

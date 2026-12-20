@@ -1,7 +1,7 @@
 import { storage } from "../../src/config.ts"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"

@@ -2,7 +2,7 @@ import { config as settings, fixtureLogs, storage } from "../../../src/config.ts
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { BunFileSystem } from "@effect/platform-bun"
-import { tempFolder } from "@easter-review-desk-mcp/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"

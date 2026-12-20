@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/extension
+# @easter-review-desk/extension
 
 The Chrome companion of Review Desk. It lives in `apps/extension`, and its manifest name
-is `@easter-review-desk-mcp/extension`.
+is `@easter-review-desk/extension`.
 
 ## Purpose
 
@@ -19,13 +19,13 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 
 ## Does not own
 
-- The Desk views. They belong to `@easter-review-desk-mcp/web`.
+- The Desk views. They belong to `@easter-review-desk/web`.
 - The HTTP API, the store and the served application. They belong to
-  `@easter-review-desk-mcp/server`.
+  `@easter-review-desk/server`.
 - The schemas, the HTTP group types and the browser message contracts. They belong to
-  `@easter-review-desk-mcp/contract`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk-mcp/mark-engine`.
-- Chrome installation checks, fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk-mcp/test-kit`.
+  `@easter-review-desk/contract`.
+- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
+- Chrome installation checks, fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
 

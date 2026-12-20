@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Schema } from "effect"
 import type { FeatureRegistration } from "../../../../apps/mcp/src/stdio/entry.ts"
 import type { ServerRequest } from "../../../../apps/mcp/src/config/server.ts"

@@ -16,7 +16,7 @@ import {
 export const reviewedWorkflow = {
   path: policy.workflow,
   scripts: policy.scripts,
-  sha256: "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36",
+  sha256: "ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37",
 } as const
 
 const forbiddenWorkflowPath = policy.legacyWorkflow
@@ -61,7 +61,7 @@ if (!nodeVersion) throw new Error("Missing reviewed Node version")
 const commitlintImage = "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a"
 const browserOutput = ["--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"] as const
 const excludedCapture = "(^| )ci-browser-smoke/extension\\.SPEC\\.ts the headed MV3 worker captures the reference colours and returns the request ID$"
-const browserTask = (suite: string) => `@easter-review-desk-mcp/test-kit#browser:${suite}`
+const browserTask = (suite: string) => `@easter-review-desk/test-kit#browser:${suite}`
 // The browser launcher installs the Linux packages next to the host ones off Linux, so one install serves both sides.
 const installFlags = process.platform === "linux" ? []
   : ["--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64"]

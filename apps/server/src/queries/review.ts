@@ -1,4 +1,4 @@
-import { SnapshotResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { readBatch } from "../reviews/batch/read.ts"

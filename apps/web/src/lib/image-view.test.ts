@@ -1,7 +1,7 @@
 import { config } from "../config"
 import { expect, it } from "vitest"
-import type { Marker } from "@easter-review-desk-mcp/contract/domain/mark"
-import type { Shot } from "@easter-review-desk-mcp/contract/domain/media"
+import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Shot } from "@easter-review-desk/contract/domain/media"
 import {
   availableWidths,
   draftAfterDrag,

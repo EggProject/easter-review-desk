@@ -1,4 +1,4 @@
-import { Refused } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
 import { Schema } from "effect"
 
 export type ReviewChangeRequest = (path: string, init: RequestInit & { method: "GET" | "POST" }) => Promise<Response>

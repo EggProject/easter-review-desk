@@ -1,5 +1,5 @@
-import { Decision } from "@easter-review-desk-mcp/contract/domain/decision"
-import { Comment, Outcome, Round } from "@easter-review-desk-mcp/contract/domain/review"
+import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { Comment, Outcome, Round } from "@easter-review-desk/contract/domain/review"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { commentId } from "./comment.ts"

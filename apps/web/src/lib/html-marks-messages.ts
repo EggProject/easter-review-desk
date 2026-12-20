@@ -1,13 +1,13 @@
 import { clampFraction } from "./mark-view-drag"
 import { config } from "../config"
 import { Predicate, Schema } from "effect"
-import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk-mcp/contract/extension/mark-limits"
+import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
 import {
   BoundFrameReady,
   FrameToken,
   type FrameMessage,
   type Rect,
-} from "@easter-review-desk-mcp/contract/frame/messages"
+} from "@easter-review-desk/contract/frame/messages"
 
 const width = Schema.Int.check(Schema.isBetween({
   minimum: config.messages.minWidthPx, maximum: config.messages.maxWidthPx,

@@ -1,7 +1,7 @@
 import { suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { UploadResponse } from "@easter-review-desk-mcp/contract/http/reviews/responses"
+import { UploadResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Schema } from "effect"
 import { expect, test, type Page } from "@playwright/test"
 import { readDeskReviews, sha256 } from "../app-routes/api.ts"

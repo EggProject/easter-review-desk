@@ -73,7 +73,7 @@ it.effect("leaves integration to the selected test-kit test", () => withProcessF
   const fixture = localCiFixture(root, "test-kit")
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
-  expect(fixture.calls()).toContain(JSON.stringify(["bunx", "turbo", "run", "@easter-review-desk-mcp/test-kit#test",
+  expect(fixture.calls()).toContain(JSON.stringify(["bunx", "turbo", "run", "@easter-review-desk/test-kit#test",
     "--only", "--cache=local:w", "--summarize"]))
   expect(fixture.calls()).not.toContain("test:ci-browser")
   expect(fixture.calls()).not.toContain("check/run.ts")
@@ -151,7 +151,7 @@ it.effect("reports the verified parallel workflow digest in standalone CI", () =
   expect(report).toMatchObject({
     head: fixture.head,
     workflowPath: "_github/workflows/ci.yml",
-    workflowSha256: "062dc43fbd3bbc0c229cf00cd8187bcc6195f7675df52d7aa79b8752efadef36",
+    workflowSha256: "ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37",
     verdict: "success",
   })
 }))

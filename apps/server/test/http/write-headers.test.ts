@@ -1,6 +1,6 @@
 import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { expect, it } from "@effect/vitest"
-import { ReviewDeskApi } from "@easter-review-desk-mcp/contract/http/api"
+import { ReviewDeskApi } from "@easter-review-desk/contract/http/api"
 import { Effect, Layer, Record } from "effect"
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"

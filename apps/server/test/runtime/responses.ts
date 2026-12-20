@@ -1,9 +1,9 @@
 import { config as settings } from "../../src/config.ts"
-import { ReviewDeskApi } from "@easter-review-desk-mcp/contract/http/api"
+import { ReviewDeskApi } from "@easter-review-desk/contract/http/api"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { HttpApi, HttpApiSchema } from "effect/http-api"
-import { uploadHeader } from "@easter-review-desk-mcp/contract/http/reviews/group"
+import { uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
 import { json } from "../reviews/intake/requests.ts"
 import type { start } from "./process.ts"
 

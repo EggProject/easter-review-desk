@@ -1,4 +1,4 @@
-import { htmlPrefix, frameBindingPath } from "@easter-review-desk-mcp/contract/frame/messages"
+import { htmlPrefix, frameBindingPath } from "@easter-review-desk/contract/frame/messages"
 import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"

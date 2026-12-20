@@ -1,5 +1,5 @@
 {
-  "name": "@easter-review-desk-mcp/mark-engine",
+  "name": "@easter-review-desk/mark-engine",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@easter-review-desk-mcp/contract": "workspace:*"
+    "@easter-review-desk/contract": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.1",

@@ -5,7 +5,7 @@ import { LeaveGuardProvider } from "../../components/review/leave-guard"
 import { ReviewHtmlScreen } from "../../screens/review-html"
 import { Schema } from "effect"
 import { vi } from "vitest"
-import { mediaPrefix } from "@easter-review-desk-mcp/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { describe, expect, it } from "vitest"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { HtmlReview } from "@/screens/review-html"
@@ -48,7 +48,7 @@ describe("html-entries", () => {
 
 it.each([1, 2])("preserves pane identity through entry resolution and decision reads with exactly %i panes", async (count) => {
   vi.resetModules()
-  vi.doMock(import("@easter-review-desk-mcp/contract/config"), async (original) => {
+  vi.doMock(import("@easter-review-desk/contract/config"), async (original) => {
     const contract = await original()
     return {
       ...contract,
@@ -56,7 +56,7 @@ it.each([1, 2])("preserves pane identity through entry resolution and decision r
     }
   })
   try {
-    const { Html } = await import("@easter-review-desk-mcp/contract/domain/review")
+    const { Html } = await import("@easter-review-desk/contract/domain/review")
     const { readDecisionDetail } = await import("../../components/decisions/decision-reads")
     const panes = ["a", "b"].map((id) => ({
       id, label: id, bundle: { ...bundle, id, flavor: "mockup", widths: [] },
@@ -98,7 +98,7 @@ it.each([1, 2])("preserves pane identity through entry resolution and decision r
     await expect(readDecisionDetail(allowed.decision.id, signal)).rejects.toThrow()
   } finally {
     vi.unstubAllGlobals()
-    vi.doUnmock(import("@easter-review-desk-mcp/contract/config"))
+    vi.doUnmock(import("@easter-review-desk/contract/config"))
     vi.resetModules()
   }
 })

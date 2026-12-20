@@ -1,4 +1,4 @@
-import type { DeskSnapshot } from "@easter-review-desk-mcp/contract/http/events/events"
+import type { DeskSnapshot } from "@easter-review-desk/contract/http/events/events"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { readAllSubmissions } from "../submissions/read.ts"

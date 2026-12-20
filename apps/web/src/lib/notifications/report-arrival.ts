@@ -1,5 +1,5 @@
-import { EventsGroup } from "@easter-review-desk-mcp/contract/http/events/group"
-import type { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
+import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
+import type { ArrivalResult } from "@easter-review-desk/contract/http/tasks/results"
 import { Effect } from "effect"
 import { FetchHttpClient, HttpClientError } from "effect/http"
 import { HttpApi, HttpApiClient } from "effect/http-api"

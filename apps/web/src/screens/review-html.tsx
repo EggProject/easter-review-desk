@@ -23,7 +23,7 @@ import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { Review } from "@/lib/types"
 import { marksOnPage } from "@/lib/html-marks"
-import type { HtmlPane } from "@easter-review-desk-mcp/contract/domain/media"
+import type { HtmlPane } from "@easter-review-desk/contract/domain/media"
 
 function reportMarkError(title: string, error: unknown) {
   toast.add({ type: "error", title, description: error instanceof Error ? error.message : String(error) })

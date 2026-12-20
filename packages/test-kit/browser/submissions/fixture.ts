@@ -1,14 +1,14 @@
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { suite as screen } from "./config.ts"
-import { submissionsRoutes } from "@easter-review-desk-mcp/contract/http/submissions/group"
+import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import { Submission } from "@easter-review-desk-mcp/contract/domain/submission"
-import { SubmitRequest } from "@easter-review-desk-mcp/contract/http/submissions/requests"
+import { Submission } from "@easter-review-desk/contract/domain/submission"
+import { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { startService } from "../../src/browser/service.ts"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))

@@ -1,4 +1,4 @@
-import type { ArrivalResult } from "@easter-review-desk-mcp/contract/http/tasks/results"
+import type { ArrivalResult } from "@easter-review-desk/contract/http/tasks/results"
 import type { Review } from "../types"
 
 type ArrivalOutcome = typeof ArrivalResult.Type

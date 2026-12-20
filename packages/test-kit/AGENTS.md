@@ -1,7 +1,7 @@
-# @easter-review-desk-mcp/test-kit
+# @easter-review-desk/test-kit
 
 The test support package of Review Desk. It lives in `packages/test-kit`, and its manifest name is
-`@easter-review-desk-mcp/test-kit`.
+`@easter-review-desk/test-kit`.
 
 ## Purpose
 
@@ -22,9 +22,9 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 ## Does not own
 
 - The behaviour the suites check. It belongs to the package that delivers it:
-  `@easter-review-desk-mcp/server`, `@easter-review-desk-mcp/web`,
-  `@easter-review-desk-mcp/mcp`, `@easter-review-desk-mcp/extension`,
-  `@easter-review-desk-mcp/contract` or `@easter-review-desk-mcp/mark-engine`.
+  `@easter-review-desk/server`, `@easter-review-desk/web`,
+  `@easter-review-desk/mcp`, `@easter-review-desk/extension`,
+  `@easter-review-desk/contract` or `@easter-review-desk/mark-engine`.
 - The product code that a launcher starts. It runs as a real process from its own package.
 
 ## Layout
@@ -60,7 +60,7 @@ in [an isolated Docker copy](../../docs/product/quickstart.md#automatikus-próba
 ## Entry points
 
 - The package is entered through the export map of `package.json`:
-  `@easter-review-desk-mcp/test-kit/<path under src>` resolves to `src/<path>.ts`.
+  `@easter-review-desk/test-kit/<path under src>` resolves to `src/<path>.ts`.
 - `playwright.config.ts` configures the browser suites, and each suite stands in `browser/<feature>/`.
 - `bun run browser <feature>` starts a suite from the repository root.
 
@@ -496,7 +496,7 @@ set `REVIEW_DESK_CHROME_FOR_TESTING` to English Chrome for Testing, leave port
 
 ```sh
 bun run build
-ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-run-session -- mise exec node@24.21.0 -- bun run --cwd packages/test-kit test:docs
+ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-run-session -- bun run --cwd packages/test-kit test:docs
 ```
 
 

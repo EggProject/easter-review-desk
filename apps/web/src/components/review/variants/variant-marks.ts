@@ -2,7 +2,7 @@ import type {
   MarkColor,
   MarkShape,
   Marker,
-} from "@easter-review-desk-mcp/contract/domain/mark"
+} from "@easter-review-desk/contract/domain/mark"
 import type { VariantsReview } from "./variants-review"
 
 /** The marks of one variant option, in drawing order. */

@@ -1,4 +1,4 @@
-import { config as kit } from "@easter-review-desk-mcp/test-kit/config"
+import { config as kit } from "@easter-review-desk/test-kit/config"
 import { Schema } from "effect"
 
 const decodeRequest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
