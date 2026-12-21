@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.54.0](https://github.com/EggProject/easter-review-desk/compare/v0.53.0...v0.54.0) (2026-12-21)
+
+
+### Features
+
+* **deploy:** generic NAS installer without secret input ([#538](https://github.com/EggProject/easter-review-desk/issues/538)) ([a02a513](https://github.com/EggProject/easter-review-desk/commit/a02a513d170cb29d2e31ca3fc8acb7ccf2da5126))
+
 ## [0.53.0](https://github.com/EggProject/easter-review-desk/compare/v0.52.0...v0.53.0) (2026-12-21)
 
 
