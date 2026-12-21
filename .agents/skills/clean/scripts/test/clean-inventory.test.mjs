@@ -385,6 +385,8 @@ test('sources, failed calls, pre-existing paths, other repositories and other fo
       ...toolLines('t7', 'Bash', { command: `true || mkdir ${s.temp}/busy-task.Ef34Gh` }),
       ...toolLines('t8', 'Bash', { command: `test -d x && mkdir ${s.temp}/old-task.Ab12Cd; echo done` }),
       ...toolLines('t10', 'Bash', { command: `false && mkdir ${s.temp}/busy-task.Ef34Gh || true` }),
+      // A build whose RUN step prints another image's id before the real last image line.
+      ...toolLines('t11', 'Bash', { command: 'docker build .' }, `#5 writing image sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n#6 writing image sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`),
       // A call whose result never came.
       JSON.stringify({ type: 'assistant', timestamp: TEST_START, message: { role: 'assistant', content: [{ type: 'tool_use', id: 't9', name: 'Bash', input: { command: `touch ${s.temp}/note.txt` } }] } }),
     ].join('\n') + '\n')
@@ -392,7 +394,11 @@ test('sources, failed calls, pre-existing paths, other repositories and other fo
     mkdirSync(join(sessionDir, 'x'), { recursive: true })
     const out = s.runInventory('--repo', s.repo, '--dir', s.temp, '--dir', sessionDir, '--docker', '--transcript', transcript, '--session', 'sess-1', '--json')
     assert.equal(out.status, 1, 'no transcript for sess-1 under the test home')
+    // Two images the build output names: only the last image line is the one the build wrote.
+    writeFileSync(join(s.root, 'tagged.jsonl'), [{ ID: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', Repository: 'spoof', Tag: 'x' }, { ID: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', Repository: 'real', Tag: 'x' }].map(i => JSON.stringify({ CreatedAt: '2020-01-01 00:00:00 +0000 UTC', Size: '1MB', Containers: '0', ...i })).join('\n') + '\n')
     const report = JSON.parse(s.runInventory('--repo', s.repo, '--dir', s.temp, '--dir', sessionDir, '--docker', '--transcript', transcript, '--json').stdout)
+    assert.equal(report.docker.images.find(i => i.name === 'spoof:x').own, null, 'named only by an earlier line of the build output')
+    assert.notEqual(report.docker.images.find(i => i.name === 'real:x').own, null, 'the last image line of a lone build')
     assert.ok(report.dirs.every(d => d.entries.every(e => e.own === null)), JSON.stringify(report.dirs))
     assert.equal(report.repos[0].branches.find(b => b.name === 'loose-branch').own, null)
     assert.equal(report.docker.containers.find(c => c.name === 'never').own, null)

@@ -409,6 +409,11 @@ function branchRecord(calls, name, folders, created) {
   return null
 }
 
+// The last line of a build's output that names the image it wrote.
+function lastImage(text) {
+  return text.split('\n').filter(l => /writing image sha256:|Successfully built /.test(l)).at(-1) ?? null
+}
+
 // docker prints CreatedAt as "2026-12-21 16:00:00 +0100 CET".
 function dockerTime(text) {
   const m = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)/.exec(text ?? '')
@@ -429,8 +434,10 @@ function dockerRecord(calls, id, names, verbs, flags, created) {
       if (cmd !== 'docker' || !verbs.includes(sub)) continue
       const named = names.some(n => n && args.some((a, i) => (flags.includes(a) && args[i + 1] === n) || flags.some(f => a === `${f}=${n}`)))
       if (named && inWindow(c, created)) return { transcript: c.file, record: snippet(seg) }
-      // Only a build prints the image it wrote; a tag is an alias, and other output of the call can name any image.
-      if (sub === 'build' && hex.length >= 12 && wrote.test(c.result)) return { transcript: c.file, record: `${snippet(seg)} -> ${hex.slice(0, 12)}` }
+      // Only a build prints the image it wrote; a tag is an alias, and other output (another command of
+      // the call, or a RUN step of the build) can name any image. So the call has to be the build alone,
+      // and its last image line names the image.
+      if (sub === 'build' && hex.length >= 12 && ran(c.input).length === 1 && lastImage(c.result) && wrote.test(lastImage(c.result))) return { transcript: c.file, record: `${snippet(seg)} -> ${hex.slice(0, 12)}` }
     }
   }
   return null
