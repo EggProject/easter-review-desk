@@ -6,7 +6,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"
 import { vi } from "vitest"
-import * as composition from "../../src/runtime/routes.ts"
+import { RouteFactory } from "../../src/runtime/routes.ts"
 import { serve } from "../../src/runtime/serve.ts"
 import { spawnEntry } from "./process.ts"
 
@@ -66,24 +66,22 @@ it.live.each([{ synchronous: true }, { synchronous: false }])("releases the list
   Effect.scoped(Effect.gen(function* () {
     const cause = new Error("Broken route registration")
     let port = 0
-    const routes = vi.spyOn(composition, "routes").mockImplementation((_folder, url) => {
+    const routes = Layer.succeed(RouteFactory, (_folder, url) => {
       port = Number(url.port)
       if (synchronous) throw cause
       return Layer.effectDiscard(Effect.flatMap(HttpRouter.HttpRouter, () => Effect.die(cause)))
     })
-    const log = vi.spyOn(console, "log")
-    try {
-      const error = yield* Effect.flip(serve({ host, port: 0, dataFolder: yield* tempFolder,
-      database: { driver: "sqlite" },
-    }))
-      expect(error).toMatchObject({ _tag: "RouterInitializationFailed", cause })
-      expect(log).not.toHaveBeenCalled()
-      expect(port).toBeGreaterThan(0)
-      expect(Number((yield* listener(port)).url.port)).toBe(port)
-    } finally {
-      log.mockRestore()
-      routes.mockRestore()
-    }
+    const log = yield* Effect.acquireRelease(
+      Effect.sync(() => vi.spyOn(console, "log")),
+      (spy) => Effect.sync(() => { spy.mockRestore() }),
+    )
+    const error = yield* Effect.flip(serve({
+      host, port: 0, dataFolder: yield* tempFolder, database: { driver: "sqlite" },
+    }).pipe(Effect.provide(routes)))
+    expect(error).toMatchObject({ _tag: "RouterInitializationFailed", cause })
+    expect(log).not.toHaveBeenCalled()
+    expect(port).toBeGreaterThan(0)
+    expect(Number((yield* listener(port)).url.port)).toBe(port)
   })))
 
 it.live("rejects a known authority collision before creating the data directory", () =>

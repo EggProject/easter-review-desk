@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import { rows } from "../../../../server/test/tasks/database.ts"
 import { completed, working } from "./golden.ts"
 import { startServer } from "./process.ts"
-import { answer, correction, note, question, reply, stimuli, waiting } from "./stimuli.ts"
+import { imageBlob, answer, correction, note, question, reply, stimuli, waiting } from "./stimuli.ts"
 import { call, expectResult, meta, poll, result, wire } from "./wire.ts"
 
 it.effect("repeats an undelivered owner comment from a fresh stdio connection without recording delivery", () =>
@@ -39,10 +39,12 @@ it.effect.each(["comment", "mark", "round"] as const)("renews following after th
     const id = `r-agent-${action}`
     const folder = yield* tempFolder
     const address = yield* startServer(folder, id)
+    const fixture = stimuli(address, id)
+    if (action === "mark") {
+      const picture = yield* imageBlob
+      yield* Effect.promise(() => fixture.image(0, picture))
+    } else yield* Effect.promise(() => fixture.text(0))
     yield* Effect.promise(async () => {
-      const fixture = stimuli(address, id)
-      if (action === "mark") await fixture.image(0)
-      else await fixture.text(0)
       const message = action === "mark" ? "Melyik gombot nézzem?" : action === "round" ? "Kérlek, igazítsd a gombot." : question
       await fixture.comment(1, "user", message)
       if (action === "comment") await fixture.comment(2, "agent", reply)

@@ -15,6 +15,8 @@ export const waiting = (comments: readonly string[] = []) => ({ status: "waiting
 export const answer = (structuredContent: object) => ({ content: [], structuredContent })
 export const option = { id: "b", label: "B", description: "Új változat", recommended: true }
 
+export const imageBlob = Effect.map(imageBytes, (bytes) => new Blob([bytes], { type: "image/png" }))
+
 export function stimuli(address: string, id: string) {
   const path = reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(id))
   const send = async (target: string, minute: number, init?: RequestInit): Promise<unknown> => {
@@ -34,9 +36,9 @@ export function stimuli(address: string, id: string) {
   return {
     submit,
     text: (minute: number, summary?: string) => submit(form({ ...textItem, reviewId: id, summary, options: [option] }), minute),
-    image: async (minute: number) => submit(form({
+    image: (minute: number, bytes: Blob) => submit(form({
       ...base, kind: "single", reviewId: id, sides: [imageSide], options: [option],
-    }, [image.path, new Blob([await Effect.runPromise(imageBytes)], { type: "image/png" })]), minute),
+    }, [image.path, bytes]), minute),
     snapshot: (minute: number) => send(path, minute),
     comment: (minute: number, author: "user" | "agent", text: string) => change(reviewsRoutes.comment, minute, { author, text }),
     mark: (minute: number, marker: object) => change(reviewsRoutes.saveMark, minute, marker),

@@ -25,7 +25,8 @@ it.effect.each(["success", "write-failure", "source-failure"] as const)(
       if (outcome === "source-failure") throw new Error("Member read failed")
     }
     const readable = Readable.from(source(), { highWaterMark: 1 })
-    vi.spyOn(zip, "openReadStreamPromise").mockResolvedValue(readable)
+    const stream = vi.spyOn(zip, "openReadStreamPromise").mockResolvedValue(readable)
+    yield* Effect.addFinalizer(() => Effect.sync(() => { stream.mockRestore() }))
 
     const staging = join("fixture", "staging")
     const target = join("fixture", "published")

@@ -125,13 +125,10 @@ for (const [side, decode] of sides) {
       expectDecodeFailure(decode, { reviewDesk: "refused", id: "refused-1", [Symbol("extra")]: true }))
 
     it.effect("refuses a version inherited from the object prototype", () =>
-      Effect.gen(function* () {
-        Object.defineProperty(Object.prototype, "version", { value: "1.0.0", configurable: true })
-        try {
-          yield* expectDecodeFailure(decode, { reviewDesk: "ready", id: "ready-1" })
-        } finally {
-          Reflect.deleteProperty(Object.prototype, "version")
-        }
-      }))
+      Effect.acquireUseRelease(
+        Effect.sync(() => Object.defineProperty(Object.prototype, "version", { value: "1.0.0", configurable: true })),
+        () => expectDecodeFailure(decode, { reviewDesk: "ready", id: "ready-1" }),
+        () => Effect.sync(() => { Reflect.deleteProperty(Object.prototype, "version") }),
+      ))
   })
 }

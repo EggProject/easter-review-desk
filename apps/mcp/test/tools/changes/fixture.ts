@@ -25,7 +25,7 @@ export interface ChangesContext {
 
 export const withChangesServer = <A, E, R>(
   use: (context: ChangesContext) => Effect.Effect<A, E, R>,
-  intercept?: (request: Request, handle: (request: Request) => Promise<Response>) => Promise<Response>,
+  intercept?: (request: Request) => Effect.Effect<void, unknown> | undefined,
 ) => inBatchStore((folder) => Effect.gen(function* () {
   const web = yield* openChangesHttp(folder)
   const server = yield* Effect.acquireRelease(
@@ -34,7 +34,8 @@ export const withChangesServer = <A, E, R>(
       port: kit.fixtures.port,
       fetch: (request) => {
         expect(request.headers.get("x-stdio-project-address")).toBe(stdioProjectAddress)
-        return intercept === undefined ? web.handler(request) : intercept(request, web.handler)
+        const before = intercept?.(request)
+        return before === undefined ? web.handler(request) : Effect.runPromise(before).then(() => web.handler(request))
       },
     })),
     (running) => Effect.promise(() => running.stop(true)),

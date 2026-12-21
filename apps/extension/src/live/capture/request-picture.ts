@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect"
+import { Option } from "effect"
 import { decodeCaptureReply } from "./messages.ts"
 
 export async function requestPicture(tabId: number): Promise<string | undefined> {
@@ -9,6 +9,6 @@ export async function requestPicture(tabId: number): Promise<string | undefined>
   } catch {
     return undefined
   }
-  const answer = Option.getOrUndefined(Effect.runSync(Effect.option(decodeCaptureReply(reply))))
+  const answer = Option.getOrUndefined(decodeCaptureReply(reply))
   return answer?.live === "captured" && answer.id === id ? answer.dataUrl : undefined
 }

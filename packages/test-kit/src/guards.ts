@@ -1,18 +1,12 @@
+import { Predicate } from "effect"
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
+  return Predicate.isObjectOrArray(value)
 }
 
-export function isNonArrayRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && !Array.isArray(value)
-}
-
-export function isString(value: unknown): value is string {
-  return typeof value === "string"
-}
-
-export function isNumber(value: unknown): value is number {
-  return typeof value === "number"
-}
+export const isNonArrayRecord = Predicate.isObject
+export const isString = Predicate.isString
+export const isNumber = Predicate.isNumber
 
 export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(isString)

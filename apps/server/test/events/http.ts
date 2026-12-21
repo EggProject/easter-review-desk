@@ -22,7 +22,7 @@ import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup, SubmissionsGroup)
 
-type EventProbe = (request: Request, arrival: Arrival["Service"], forward: (request: Request) => Promise<Response>) => Promise<Response> | undefined
+type EventProbe = (request: Request, arrival: Arrival["Service"], forward: (request: Request) => Promise<Response>) => Effect.Effect<Response> | undefined
 
 export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
   yield* migrate([tasksMigration, submissionsMigration])
@@ -48,7 +48,10 @@ export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
       hostname: kit.fixtures.host, port: kit.fixtures.port, idleTimeout: settings.idleSeconds,
-      fetch: (request) => probe?.(request, arrival, web.handler) ?? web.handler(request),
+      fetch: (request) => {
+        const response = probe?.(request, arrival, web.handler)
+        return response === undefined ? web.handler(request) : Effect.runPromise(response, { signal: request.signal })
+      },
     })),
     (running) => Effect.promise(() => running.stop(true)),
   )

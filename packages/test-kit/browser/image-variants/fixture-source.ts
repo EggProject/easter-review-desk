@@ -67,6 +67,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
+import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -82,10 +83,6 @@ const UPLOAD_KEY = "image-variants-review-v1"
 const PICTURE_PATH = "picture-18.svg"
 const PICTURE_WIDTH = 1280
 const PICTURE_COMMIT = "a1b2c3d"
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
 
 function readField(value: unknown, key: string): unknown {
   if (!isRecord(value)) throw new Error("expected an object while reading " + key)

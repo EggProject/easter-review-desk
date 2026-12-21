@@ -8,7 +8,7 @@ import { image, imageBytes, region } from "../../../../server/test/reviews/marks
 import { expectPicture, expectedCrop } from "../review-get/pictures.ts"
 import { completed, working, workingPoll } from "./golden.ts"
 import { startServer } from "./process.ts"
-import { correction, note, stimuli } from "./stimuli.ts"
+import { imageBlob, correction, note, stimuli } from "./stimuli.ts"
 import { call, expectResult, poll, result, wire } from "./wire.ts"
 
 const markNote = "Itt vágd."
@@ -39,7 +39,8 @@ it.effect.each(["image", "batch"] as const)("returns the archived %s decision an
     }))
     const address = yield* startServer(folder, id)
     const fixture = stimuli(address, id)
-    const submit = (minute: number, summary?: string) => archive === undefined ? fixture.image(minute)
+    const picture = archive ?? (yield* imageBlob)
+    const submit = (minute: number, summary?: string) => archive === undefined ? fixture.image(minute, picture)
       : fixture.submit(form({ ...base, kind: "batch", reviewId: id, summary, frames }, ["frames.zip", archive]), minute)
     yield* Effect.promise(() => submit(0))
 

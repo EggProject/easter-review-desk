@@ -7,7 +7,7 @@ import { storeLayer } from "../storage/store.ts"
 import type { ServerConfig } from "./config.ts"
 import { migrations } from "./migrations.ts"
 import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
-import { routes } from "./routes.ts"
+import { RouteFactory } from "./routes.ts"
 import { services } from "./services.ts"
 import { loadStatic } from "./static.ts"
 
@@ -65,6 +65,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
   if (trust instanceof ConflictingAuthority) return yield* trust
   if (config.htmlPort !== undefined) yield* listen(config.htmlPort, "html")
 
+  const routes = yield* RouteFactory
   const routerFailure = (cause: unknown) => new RouterInitializationFailed({ cause })
   const web = yield* Effect.acquireRelease(
     Effect.try({

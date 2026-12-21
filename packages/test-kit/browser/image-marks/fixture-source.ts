@@ -65,6 +65,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useId, useRef, useState } from "react"
+import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
 import { DeskProvider } from "@/lib/desk-context"
 import { LeaveGuardProvider, useReportDraft } from "@/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
@@ -109,10 +110,6 @@ type PictureDraft = MarkerRect & {
   note: string
   color: MarkColor
   shape: MarkShape
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
 }
 
 function readString(value: unknown, key: string): string {

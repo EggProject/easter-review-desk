@@ -67,6 +67,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useState } from "react"
+import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import {
   MarkActionsProvider,
@@ -89,10 +90,6 @@ const MEASURED_MISMATCH_REVIEW_ID = "r-measured-mismatch"
 const UPLOAD_PATH = "fixture.png"
 const UPLOAD_WIDTH = 390
 const UPLOAD_HEIGHT = 120
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
 
 function readString(value: unknown, key: string): string {
   if (!isRecord(value)) throw new Error("expected an object for " + key)

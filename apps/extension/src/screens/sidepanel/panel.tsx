@@ -1,6 +1,6 @@
 import { config } from "../../config/settings.ts"
 import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
-import { Effect, Option } from "effect"
+import { Option } from "effect"
 import { SquareDashedMousePointer } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -140,7 +140,7 @@ export function LivePanel() {
 
     const listener = (value: unknown, sender: chrome.runtime.MessageSender, respond: (response?: unknown) => void) => {
       if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined) return
-      const message = Option.getOrUndefined(Effect.runSync(Effect.option(decodePageMessage(value))))
+      const message = Option.getOrUndefined(decodePageMessage(value))
       if (!message) return
       respond(true)
       void accept(sender.tab.id, sender.tab.url, message.mark)

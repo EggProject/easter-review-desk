@@ -31,7 +31,7 @@ const openSendHttp = Effect.gen(function* () {
   const clock = yield* TestClock.make()
   return yield* makeEventHttp((request, _arrival, forward) => {
     if (!new URL(request.url).pathname.startsWith(eventsRoutes.getArrivalOutcome.replace(":reviewId", ""))) return undefined
-    return Effect.runPromise(clock.adjust(arrivalDeadlineMs)).then(() => forward(request))
+    return clock.adjust(arrivalDeadlineMs).pipe(Effect.andThen(Effect.promise(() => forward(request))))
   }).pipe(Effect.provideService(Clock.Clock, clock))
 })
 const send = (address: string, folder: string, input: Readonly<Record<string, unknown>>) => Effect.promise(async () => {

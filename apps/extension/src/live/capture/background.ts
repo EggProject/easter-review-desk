@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect"
+import { Option } from "effect"
 import { decodeCaptureRequest, type CaptureReply } from "./messages.ts"
 import { restrictedPage } from "./page-access.ts"
 
@@ -46,7 +46,7 @@ export function createLiveCaptureHandler(browser: LiveCaptureBrowser) {
   }
 
   return (value: unknown, sender: LiveSender): Promise<CaptureReply> | undefined => {
-    const request = Option.getOrUndefined(Effect.runSync(Effect.option(decodeCaptureRequest(value))))
+    const request = Option.getOrUndefined(decodeCaptureRequest(value))
     if (!request) return undefined
     if (sender.id !== browser.runtime.id) return undefined
     if (!fromPanel(sender)) return Promise.resolve({ live: "refused", id: request.id, reason: "panel" })

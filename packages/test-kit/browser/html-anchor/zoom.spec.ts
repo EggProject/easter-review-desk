@@ -214,7 +214,14 @@ test("holds the drawn box on the twentieth row at every browser zoom level", asy
       for (const level of options.zoomLevels) {
         const percent = String(Math.round(level * 100))
         await setBrowserZoom(page, level)
-        // A zoom acknowledgement can precede both viewport resize and the frame's width message.
+        // A fixed-width child can still report its previous scale after the parent resizes.
+        await frame.evaluate((ratio) => {
+          const resolution = matchMedia(`(resolution: ${String(ratio)}dppx)`)
+          if (resolution.matches) return
+          return new Promise<void>((resolve) => {
+            resolution.addEventListener("change", () => { resolve() }, { once: true })
+          })
+        }, level * options.deviceScaleFactor)
         const target = windowWidth / level
         const sample = await rendered(page, async () => ({
           viewport: await page.evaluate(() => window.innerWidth),

@@ -33,6 +33,7 @@ function mark(selector: string, id: string) {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })

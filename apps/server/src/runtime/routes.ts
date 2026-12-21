@@ -1,5 +1,5 @@
 import { ReviewDeskApi } from "@easter-review-desk/contract/http/api"
-import { Layer } from "effect"
+import { Context, Layer } from "effect"
 import { deskRoutes } from "../http/desk-routes.ts"
 import { postCommitHandlers } from "../http/events/post-commit.ts"
 import { eventHandlers } from "../http/events/stream.ts"
@@ -17,3 +17,7 @@ const apiRoutes = (folder: string) => deskRoutes(ReviewDeskApi).pipe(Layer.provi
 
 export const routes = (folder: string, deskAddress: URL) =>
   Layer.merge(apiRoutes(folder), htmlRoutes(folder, deskAddress))
+
+export const RouteFactory = Context.Reference<typeof routes>("server/runtime/RouteFactory", {
+  defaultValue: () => routes,
+})

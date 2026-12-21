@@ -63,7 +63,7 @@ export const captureReply = Schema.Union([
 
 export type CaptureReply = typeof captureReply.Type
 
-export const decodePageMessage = Schema.decodeUnknownEffect(pageMessage)
-export const decodePanelMessage = Schema.decodeUnknownEffect(panelMessage)
-export const decodeCaptureRequest = Schema.decodeUnknownEffect(captureRequest)
-export const decodeCaptureReply = Schema.decodeUnknownEffect(captureReply)
+export const decodePageMessage = Schema.decodeUnknownOption(pageMessage)
+export const decodePanelMessage = Schema.decodeUnknownOption(panelMessage)
+export const decodeCaptureRequest = Schema.decodeUnknownOption(captureRequest)
+export const decodeCaptureReply = Schema.decodeUnknownOption(captureReply)

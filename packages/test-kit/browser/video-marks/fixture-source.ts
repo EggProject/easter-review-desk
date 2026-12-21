@@ -68,6 +68,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useState } from "react"
+import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -88,10 +89,6 @@ const decidePath = ${JSON.stringify(reviewsRoutes.decide)}
 const readPath = ${JSON.stringify(mediaRoutes.read)}
 
 const REVIEW_KEY = "video-marks-review-v1"
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
 
 function readString(value: Record<string, unknown>, key: string): string {
   const field = value[key]

@@ -1,6 +1,6 @@
+/// <reference lib="es2024.promise" />
 import { contractConfig } from "@easter-review-desk/contract/config"
 import { expect, it, vi } from "@effect/vitest"
-import { Deferred, Effect } from "effect"
 import { createBackgroundHandler } from "@/capture/background.ts"
 import { saveServerAddress } from "@/config/server-address.ts"
 import { fakeStorage } from "../support/fake-storage.ts"
@@ -114,8 +114,7 @@ it("discards the PNG when the tab goes inactive during capture", async () => {
 
 it("passes Chrome's third capture error through while two concurrent captures can finish", async () => {
   const { handle, captureVisibleTab } = await setup()
-  const picture = Effect.runSync(Deferred.make<string>())
-  const pendingCapture = Effect.runPromise(Deferred.await(picture))
+  const { promise: pendingCapture, resolve } = Promise.withResolvers<string>()
   const error = "This request exceeds the MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota."
   captureVisibleTab.mockReturnValueOnce(pendingCapture).mockReturnValueOnce(pendingCapture)
     .mockRejectedValueOnce(new Error(error))
@@ -127,7 +126,7 @@ it("passes Chrome's third capture error through while two concurrent captures ca
   })
   expect(captureVisibleTab).toHaveBeenCalledTimes(3)
 
-  await Effect.runPromise(Deferred.succeed(picture, png))
+  resolve(png)
   expect(await Promise.all([first, second])).toEqual([
     { reviewDesk: "captured", id: "1", dataUrl: png },
     { reviewDesk: "captured", id: "2", dataUrl: png },

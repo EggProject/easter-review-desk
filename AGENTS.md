@@ -142,7 +142,18 @@ check names using its own checkout's settings. Keep secrets out of this file.
 
 ## Test rules
 
-- Tests use what Effect offers for testing.
+- Run Effect tests with [@effect/vitest](https://github.com/Effect-TS/effect/blob/main/packages/vitest/README.md)
+  and the pinned Effect guide. Use `it.effect`, scoped resources and shared layers where needed.
+  Advance simulated time with [TestClock](https://effect.website/docs/v4/testing/testclock).
+  Use `it.live` for integration tests that require live runtime services. Never run a nested runtime in a test.
+- Supply Effect services through [Context and Layer](https://effect.website/docs/v4/requirements-management/layers).
+  Replace the service with a test layer instead of mocking its module or overriding globals.
+- For browser, Node and third-party APIs use the library's test support or
+  [Vitest mocks](https://vitest.dev/api/vi). Restore spies and unstub globals after every test,
+  including on failure. Isolate module mocks and undo dynamic replacements.
+- Keep [Effect runners](https://effect.website/docs/v4/getting-started/running-effects) and
+  [ManagedRuntime](https://effect.website/docs/v4/runtime) at process, framework and external
+  callback boundaries. Compose effects inside those boundaries.
 - The coverage percentage is not the main measure. The objective proof of real behaviour is.
 - Smoke tests, golden tests and input and output based checks and measurements carry the weight.
 - Tests meet the quality bar for software built with LLM agents in 2026: deterministic, isolated from each other, and checking behaviour rather than implementation detail.

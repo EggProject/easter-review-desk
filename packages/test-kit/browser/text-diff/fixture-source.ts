@@ -85,6 +85,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
+import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import type { TextReview } from "@/components/review/text/text-review"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -94,10 +95,6 @@ import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
 import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import { ReviewTextScreen } from "@/screens/review-text"
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
 
 function readString(value: Record<string, unknown>, key: string): string {
   const field = value[key]

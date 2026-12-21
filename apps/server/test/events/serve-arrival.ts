@@ -12,16 +12,16 @@ const openTimedHttp = Effect.gen(function* () {
     const reviewId = url.searchParams.get("reviewId")
     const milliseconds = Number(url.searchParams.get("milliseconds"))
     if (!reviewId || !Number.isSafeInteger(milliseconds) || milliseconds <= 0) {
-      return Promise.resolve(new Response(null, { status: 400 }))
+      return Effect.succeed(new Response(null, { status: 400 }))
     }
-    return Effect.runPromise(Effect.gen(function* () {
+    return Effect.gen(function* () {
       const waiter = yield* arrival.wait(reviewId).pipe(Effect.forkChild({ startImmediately: true }))
       yield* clock.adjust(milliseconds)
       const exit = waiter.pollUnsafe()
       if (exit === undefined) return new Response(null, { status: 202 })
       if (Exit.isFailure(exit)) return new Response(null, { status: 500 })
       return Response.json(exit.value)
-    }).pipe(Effect.provideService(Clock.Clock, clock)), { signal: request.signal })
+    }).pipe(Effect.provideService(Clock.Clock, clock))
   }).pipe(Effect.provideService(Clock.Clock, clock))
 })
 

@@ -212,7 +212,7 @@ export function restoreRow(frame: Frame): Promise<void> {
   })
 }
 
-export function recentreRow(frame: Frame, offset: number): Promise<void> {
+export function recentreRow(frame: Frame, offset?: number): Promise<void> {
   return frame.evaluate((target) => {
     const box = document.getElementById("doboz")
     const row = document.getElementById("sor-20")
@@ -223,7 +223,8 @@ export function recentreRow(frame: Frame, offset: number): Promise<void> {
     return new Promise<void>((resolve) => {
       const resize = new ResizeObserver(() => {
         resize.disconnect()
-        box.scrollTop = row.offsetTop - box.offsetTop - target
+        const inset = target ?? Number.parseFloat(getComputedStyle(box).paddingTop)
+        box.scrollTop = row.offsetTop - box.offsetTop - inset
         resolve()
       })
       resize.observe(row)
@@ -246,25 +247,23 @@ export function scrollRowClearOfBar(frame: Frame, margin: number): Promise<void>
 }
 
 export async function expectRowInView(frame: Frame, note: string): Promise<void> {
-  const stable = await frame.evaluate(async () => {
+  await recentreRow(frame)
+  const samples = await frame.evaluate(async () => {
     const box = document.getElementById("doboz")
     const row = document.getElementById("sor-20")
-    if (!(box instanceof HTMLElement) || !(row instanceof HTMLElement)) {
-      throw new Error("no box or row")
+    if (!box || !row) throw new Error("no box or row")
+    const measure = async () => {
+      await new Promise(requestAnimationFrame)
+      const bounds = box.getBoundingClientRect()
+      const rect = row.getBoundingClientRect()
+      return { top: rect.top - bounds.top, bottom: bounds.bottom - rect.bottom }
     }
-    const inView = () => {
-      const boxRect = box.getBoundingClientRect()
-      const rowRect = row.getBoundingClientRect()
-      return rowRect.top >= boxRect.top && rowRect.bottom <= boxRect.bottom
-    }
-    // Position once and check both consecutive frames without moving the row again.
-    box.scrollTop = row.offsetTop - box.offsetTop - 8
-    await new Promise(requestAnimationFrame)
-    const first = inView()
-    await new Promise(requestAnimationFrame)
-    return first && inView()
+    return [await measure(), await measure()]
   })
-  expect(stable, note).toBe(true)
+  for (const sample of samples) {
+    expect(sample.top, note).toBeGreaterThanOrEqual(0)
+    expect(sample.bottom, note).toBeGreaterThanOrEqual(0)
+  }
 }
 
 interface RowGeometry {

@@ -53,14 +53,11 @@ for (const [side, decode] of sides) {
       }))
 
     it.effect("refuses an id inherited from the object prototype", () =>
-      Effect.gen(function* () {
-        Object.defineProperty(Object.prototype, "id", { value: "inherited", configurable: true })
-        try {
-          yield* expectDecodeFailure(decode, { reviewDesk: "hello" })
-        } finally {
-          Reflect.deleteProperty(Object.prototype, "id")
-        }
-      }))
+      Effect.acquireUseRelease(
+        Effect.sync(() => Object.defineProperty(Object.prototype, "id", { value: "inherited", configurable: true })),
+        () => expectDecodeFailure(decode, { reviewDesk: "hello" }),
+        () => Effect.sync(() => { Reflect.deleteProperty(Object.prototype, "id") }),
+      ))
 
     it.effect("accepts a request whose prototype is null", () =>
       Effect.gen(function* () {

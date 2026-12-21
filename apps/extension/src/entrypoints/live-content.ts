@@ -1,5 +1,5 @@
 import { config } from "../config/settings.ts"
-import { Effect, Option } from "effect"
+import { Option } from "effect"
 import { defineContentScript } from "wxt/utils/define-content-script"
 import { decodePanelMessage, livePanelPort, type LiveMark, type PageMessage } from "../live/capture/messages.ts"
 import { createLiveOverlay } from "../live/capture/overlay.ts"
@@ -27,7 +27,7 @@ export default defineContentScript({
 
     chrome.runtime.onMessage.addListener((value: unknown, sender, respond) => {
       if (sender.id !== chrome.runtime.id || sender.tab !== undefined) return
-      const message = Option.getOrUndefined(Effect.runSync(Effect.option(decodePanelMessage(value))))
+      const message = Option.getOrUndefined(decodePanelMessage(value))
       if (!message) return
       switch (message.live) {
         case "mode":

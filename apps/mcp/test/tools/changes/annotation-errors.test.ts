@@ -38,16 +38,16 @@ it.live.each([
 
 it.live("refuses a stale annotation after a new round opens between the read and write", () => {
   const requests: string[] = []
-  let openRound: (() => Promise<Effect.Success<ReturnType<typeof stored>>>) | undefined
+  let openRound: Effect.Effect<void, unknown> | undefined
   let beforeWrite: Effect.Success<ReturnType<typeof stored>> | undefined
   return withChangesServer(({ request, address, folder }) => Effect.gen(function* () {
     yield* uploadPair(request, folder, id)
     yield* decide(request, id, { outcome: "accepted-with-changes", note: "A gomb kerüljön feljebb." })
     const context = yield* Effect.context<SqlClient.SqlClient | FileSystem.FileSystem>()
-    openRound = () => Effect.runPromiseWith(context)(Effect.gen(function* () {
+    openRound = Effect.gen(function* () {
       yield* uploadPair(request, folder, id)
-      return yield* stored(folder)
-    }).pipe(Effect.scoped))
+      beforeWrite = yield* stored(folder)
+    }).pipe(Effect.scoped, Effect.provideContext(context))
     yield* Effect.promise(() => withStdio(address, async (call) => {
       expect(toolError(await call("review_annotate", {
         review_id: id, markers: [mark], comment,
@@ -56,11 +56,11 @@ it.live("refuses a stale annotation after a new round opens between the read and
     expect(requests).toStrictEqual([`GET ${base}`, `POST ${base}/annotation`])
     expect(beforeWrite?.review.rounds.map(({ n }) => n)).toStrictEqual([1, 2])
     expect(yield* stored(folder)).toStrictEqual(beforeWrite)
-  }), async (request, handle) => {
+  }), (request) => {
     const { pathname } = new URL(request.url)
     requests.push(`${request.method} ${pathname}`)
-    if (request.method === "POST" && pathname === reviewsRoutes.saveAnnotation.replace(":reviewId", encodeURIComponent(id))) beforeWrite = await openRound?.()
-    return handle(request)
+    if (request.method === "POST" && pathname === reviewsRoutes.saveAnnotation.replace(":reviewId", encodeURIComponent(id))) return openRound
+    return undefined
   })
 })
 

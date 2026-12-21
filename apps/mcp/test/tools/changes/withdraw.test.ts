@@ -5,8 +5,8 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { readLifecycle } from "../../../../server/src/reviews/lifecycle/read.ts"
 import { readMarks } from "../../../../server/src/reviews/marks/read.ts"
-import { SqlClient } from "effect/sql"
-import { toolError, withChangesServer, withStdio } from "./fixture.ts"
+import { openSession } from "../../stdio/session.ts"
+import { type Call, toolError, withChangesServer, withStdio } from "./fixture.ts"
 import type { QueryRequest } from "./http.ts"
 import { decide, readDecisions, readSnapshot } from "./seed.ts"
 import { uploadPair } from "./uploads.ts"
@@ -98,71 +98,69 @@ it.live("returns distinct tool errors for an empty reason, a malformed mark and 
     const before = yield* readSnapshot(request, "review-guard")
     const storedBefore = yield* readStoredHistory("review-guard")
     const decisionsBefore = yield* readDecisions(request)
-    const context = yield* Effect.context<SqlClient.SqlClient>()
+    const requestTool = yield* openSession<Call>((use) => withStdio(address, use))
+    const call = Effect.fnUntraced(function* (name: string, args: Record<string, unknown>) {
+      const reply = yield* Effect.promise(() => requestTool(name, args))
+      const stored = yield* readStoredHistory("review-guard")
+      expect(stored, name).toStrictEqual(storedBefore)
+      return reply
+    })
+    const empty = toolError(yield* call("review_withdraw", { review_id: "review-guard", reason: "" }))
+    expect(empty.isError).toBe(true)
+    expect(empty.content[0].text).toContain("review_withdraw")
+    expect(empty.content[0].text).toContain("reason")
+    expect(empty.content[0].text).toContain("a length of at least 1")
 
-    yield* Effect.promise(() => withStdio(address, async (requestTool) => {
-      const call: typeof requestTool = async (name, args) => {
-        const reply = await requestTool(name, args)
-        const stored = await Effect.runPromiseWith(context)(readStoredHistory("review-guard"))
-        expect(stored, name).toStrictEqual(storedBefore)
-        return reply
-      }
-      const empty = toolError(await call("review_withdraw", { review_id: "review-guard", reason: "" }))
-      expect(empty.isError).toBe(true)
-      expect(empty.content[0].text).toContain("review_withdraw")
-      expect(empty.content[0].text).toContain("reason")
-      expect(empty.content[0].text).toContain("a length of at least 1")
+    const blank = toolError(yield* call("review_withdraw", { review_id: "review-guard", reason: " \n" }))
+    expect(blank).toStrictEqual({
+      isError: true,
+      content: [{ type: "text", text: "review-guard: üres indok." }],
+    })
 
-      const blank = toolError(await call("review_withdraw", { review_id: "review-guard", reason: " \n" }))
-      expect(blank).toStrictEqual({
-        isError: true,
-        content: [{ type: "text", text: "review-guard: üres indok." }],
-      })
-
-      const missingWithdraw = toolError(await call("review_withdraw", {
-        review_id: "review-missing", reason: "A terv megváltozott.",
-      }))
-      expect(missingWithdraw).toStrictEqual({
-        isError: true,
-        content: [{ type: "text", text: "review-missing: ismeretlen tétel." }],
-      })
-
-      const missingAnnotate = toolError(await call("review_annotate", {
-        review_id: "review-missing",
-        markers: [{
-          n: 1, note: "Itt nézd a gombot.", sideId: "a", width: 390,
-          x: 0.1, y: 0.2, w: 0.3, h: 0.4,
-        }],
-      }))
-      expect(missingAnnotate).toStrictEqual({
-        isError: true,
-        content: [{ type: "text", text: "review-missing: ismeretlen tétel." }],
-      })
-
-      const malformed = toolError(await call("review_annotate", {
-        review_id: "review-guard",
-        markers: [{
-          n: 1, note: "Itt nézd a gombot.", sideId: "a", width: 390,
-          x: 2, y: 0, w: 0.5, h: 0.5,
-        }],
-      }))
-      expect(malformed.isError).toBe(true)
-      expect(malformed.content[0].text).toContain("review_annotate")
-      expect(malformed.content[0].text).toContain("markers.0.x")
-
-      const wrongKind = toolError(await call("review_annotate", {
-        review_id: "review-guard",
-        markers: [{ n: 1, note: "Röviden.", passage: { side: "before", quote: "Kosár" } }],
-      }))
-      expect(wrongKind).toStrictEqual({
-        isError: true,
-        content: [{ type: "text", text: "1: a(z) before-after tételhez ez a jelölés nem illik." }],
-      })
-
-      const emptyAnnotate = toolError(await call("review_annotate", { review_id: "review-guard" }))
-      expect(emptyAnnotate.isError).toBe(true)
-      expect(emptyAnnotate.content[0].text).toContain("review_annotate")
+    const missingWithdraw = toolError(yield* call("review_withdraw", {
+      review_id: "review-missing", reason: "A terv megváltozott.",
     }))
+    expect(missingWithdraw).toStrictEqual({
+      isError: true,
+      content: [{ type: "text", text: "review-missing: ismeretlen tétel." }],
+    })
+
+    const missingAnnotate = toolError(yield* call("review_annotate", {
+      review_id: "review-missing",
+      markers: [{
+        n: 1, note: "Itt nézd a gombot.", sideId: "a", width: 390,
+        x: 0.1, y: 0.2, w: 0.3, h: 0.4,
+      }],
+    }))
+    expect(missingAnnotate).toStrictEqual({
+      isError: true,
+      content: [{ type: "text", text: "review-missing: ismeretlen tétel." }],
+    })
+
+    const malformed = toolError(yield* call("review_annotate", {
+      review_id: "review-guard",
+      markers: [{
+        n: 1, note: "Itt nézd a gombot.", sideId: "a", width: 390,
+        x: 2, y: 0, w: 0.5, h: 0.5,
+      }],
+    }))
+    expect(malformed.isError).toBe(true)
+    expect(malformed.content[0].text).toContain("review_annotate")
+    expect(malformed.content[0].text).toContain("markers.0.x")
+
+    const wrongKind = toolError(yield* call("review_annotate", {
+      review_id: "review-guard",
+      markers: [{ n: 1, note: "Röviden.", passage: { side: "before", quote: "Kosár" } }],
+    }))
+    expect(wrongKind).toStrictEqual({
+      isError: true,
+      content: [{ type: "text", text: "1: a(z) before-after tételhez ez a jelölés nem illik." }],
+    })
+
+    const emptyAnnotate = toolError(yield* call("review_annotate", { review_id: "review-guard" }))
+    expect(emptyAnnotate.isError).toBe(true)
+    expect(emptyAnnotate.content[0].text).toContain("review_annotate")
+
 
     const after = yield* readSnapshot(request, "review-guard")
     const decisionsAfter = yield* readDecisions(request)

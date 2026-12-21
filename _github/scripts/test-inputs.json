@@ -1,4 +1,5 @@
 {
+  "packages/test-kit/browser/{image-marks,image-pair,image-variants,text-diff,video-marks}/fixture-source.ts": ["packages/test-kit/src/guards.ts"],
   "packages/contract/test/mcp/tools.test.ts": ["docs/artifact/site-src/diagrams.md"],
   "_github/scripts/config.ts": ["_github/scripts/config.json"],
   "packages/test-kit/test/extension-install/install-check.test.ts": ["apps/extension/package.json", "packages/test-kit/src/browser/extension-install/cli/index.ts"],

@@ -106,24 +106,23 @@ it.live("fails startup on an occupied HTML port and releases the Desk listener",
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const deskPort = yield* freePort
-    const log = vi.spyOn(console, "log")
-    try {
-      yield* Effect.scoped(Effect.gen(function* () {
-        const occupied = yield* listener(0)
-        const htmlPort = Number(occupied.url.port)
-        const error = yield* Effect.flip(serve({
-          host, port: deskPort, htmlPort, deskOrigin: desk, htmlOrigin: html, dataFolder: join(folder, "data"),
-          database: { driver: "sqlite" },
-        }))
-        expect(error).toMatchObject({ _tag: "ListenerBindingFailed", host, port: htmlPort })
-        expect(error).toHaveProperty("cause")
-        expect((yield* Effect.promise(() => fetch(occupied.url))).status).toBe(204)
+    const log = yield* Effect.acquireRelease(
+      Effect.sync(() => vi.spyOn(console, "log")),
+      (spy) => Effect.sync(() => { spy.mockRestore() }),
+    )
+    yield* Effect.scoped(Effect.gen(function* () {
+      const occupied = yield* listener(0)
+      const htmlPort = Number(occupied.url.port)
+      const error = yield* Effect.flip(serve({
+        host, port: deskPort, htmlPort, deskOrigin: desk, htmlOrigin: html, dataFolder: join(folder, "data"),
+        database: { driver: "sqlite" },
       }))
-      expect(log).not.toHaveBeenCalled()
-      expect(Number((yield* listener(deskPort)).url.port)).toBe(deskPort)
-    } finally {
-      log.mockRestore()
-    }
+      expect(error).toMatchObject({ _tag: "ListenerBindingFailed", host, port: htmlPort })
+      expect(error).toHaveProperty("cause")
+      expect((yield* Effect.promise(() => fetch(occupied.url))).status).toBe(204)
+    }))
+    expect(log).not.toHaveBeenCalled()
+    expect(Number((yield* listener(deskPort)).url.port)).toBe(deskPort)
   })))
 
 it.live("keeps the single shared listener without the HTML port", () =>
