@@ -65,20 +65,36 @@ On a conflict, merge `origin/<base>` into the branch, resolve the conflict, run 
 
 ### Checks before a push
 
-- **Everything is checked locally first; CI only runs it once more on the final head.** When its task is done and before each push, the coder runs every CI job whose inputs the change touches on the local machine, with the commands the project's agent instructions name, and they pass; a changed workflow file gets `actionlint` (`https://github.com/rhysd/actionlint`, a static checker for workflow files) and its changed jobs, run locally where they can be. That run counts only by the harness's own record of it. A pull request is marked ready only when all of these pass. CI is the final run on the final head, not the first test; while the account has no Actions minutes, a runner's local run on the final head is that final run ([references/no-actions-minutes.md](references/no-actions-minutes.md)). A red CI run, other than one whose jobs never started for lack of Actions minutes ([references/no-actions-minutes.md](references/no-actions-minutes.md)), is a finding about the local run: its cause is found and checked locally before the next push (the owner, in English: "we check everything locally, and CI is used only so that everything runs once more before the PR").
+- Run the checks that exercise the change before pushing. Validate changed workflows with [actionlint](https://github.com/rhysd/actionlint). Fix failures at their cause and repeat the affected checks. Where a trusted merge controller runs the complete verification after independent review, leave that single run to the controller. Otherwise run each affected job locally before the final verification. Record the commands and results.
 - **CI runs on the final head of a pull request.** The last commit sent to an open pull request carries no GitHub Actions skip marker and no skip-checks trailer in its message. A skip explicitly requested for intermediate work does not extend to the final verification, and a restriction on local CLI or model execution is no permission to skip CI. Keep the repository's normal CI enabled on the final head and report its actual results for that commit; while the account has no Actions minutes, a runner's local run on that head is the gate instead ([references/no-actions-minutes.md](references/no-actions-minutes.md)).
 
 ### Merge
 
-- Merge a pull request only with the user's permission. The user can give it ahead for a whole session; note it for yourself when given.
-- **Merge only a head that has no conflict with the current base branch and has green CI on it.** Right before `gh pr merge <n>`:
-  1. Require that GitHub reports no conflict: `gh pr view <n> --json mergeable --jq .mergeable` reads `MERGEABLE` ("The conflict check"). A head without a conflict is not updated with the base branch, even when the base branch has moved since its run.
-  2. Require green CI on that head for every CI run its files start, except while the account has no Actions minutes ([references/no-actions-minutes.md](references/no-actions-minutes.md)).
+```mermaid
+flowchart TD
+    Ready{"Authorized, reviewed and mergeable?"} -->|yes| Merge["Use the repository merge procedure"]
+    Ready -->|no| Stop["Resolve the blocker"]
+    Merge --> Verify["Identify every landed commit, including release commits"]
+    Verify --> Update{"Local base current and all commits present?"}
+    Update -->|no| Stop
+    Update -->|yes| Release{"Another authorized release pull request?"}
+    Release -->|yes| Ready
+    Release -->|no| Cleanup["Clean up and report"]
+```
 
-  A pull request whose every file is in the CI workflow's `paths-ignore` list starts no CI run and needs none: step 2 does not bind it. On `CONFLICTING`, merge the current base branch into the branch, resolve the conflict, push, and wait for green CI on the new head (while the account has no Actions minutes, a runner's local run on it, [references/no-actions-minutes.md](references/no-actions-minutes.md)).
-- After a pull request merges, check whether a version (release) pull request exists, and merge it too with the user's permission, or with the session permission already given.
-- **Pull the base branch after every merge**, a release pull request's included, into the local checkout before starting new work (the owner, in English: "after a PR merge main must always be pulled, so the change is local too, so nothing starts from an old state").
-- **Clean up a pull request's branch and worktrees once it has merged**, right after pulling the base branch. First check that it merged (`gh pr view <n> --json state,headRefName` reads `MERGED`) and that its head is in the base branch (`git merge-base --is-ancestor <head> origin/<base>` exits 0). Then delete its branch on GitHub (`git push origin --delete <branch>`; while the repository's `delete_branch_on_merge` setting is off, GitHub keeps it), remove every worktree that has the branch checked out (`git worktree remove <path>`, then `git worktree prune`), delete the local branch (`git branch -d <branch>`), and drop the remote-tracking refs of deleted branches (`git fetch --prune origin`). `git branch -a` and `git worktree list` then name neither the branch nor its worktree. The cleanup touches only that merged pull request's own branch and worktrees, never a tag ("Tags"). It never forces: `git branch -D` and `git worktree remove --force` are not used, so a branch with commits outside the base branch, or a worktree with uncommitted or untracked files, is left in place and reported as a blocker, never discarded. A stale branch or worktree makes it unclear what is still in progress and invites new work on an old base (the owner, in English: "after a PR is merged the remote branch must be deleted and the local one too, the worktree deleted, cleaned up").
+1. Confirm merge permission, including permission already granted for the session. Require independent review or the prescribed inspection for generated releases. Check that the exact reviewed head is mergeable ("The conflict check").
+2. Use the repository's authorized merge procedure. Never push directly to the base branch. When a trusted controller performs the final checks and merge together, use that controller once and retain its results. For hosted checks, require success for every applicable run on the exact head, subject to [the documented runner fallback](references/no-actions-minutes.md). A workflow excluded by its path filters has no run to verify.
+3. **Immediately after every merge, update the user's local base checkout.** Do this before cleanup, reporting completion or starting other work. Include release pull requests, even when one controller invocation lands both changes. If a later release step fails, still verify every merge that already landed.
+   - Read `gh pr view <number> --json state,baseRefName,headRefName,headRefOid,mergeCommit` for each pull request. Require `MERGED` and match `mergeCommit.oid` against the merge result. For a squash, use the full identifier of the squash commit. The original work branch head can have different ancestry.
+   - Locate the user's checkout of the actual base branch with `git worktree list --porcelain` and confirm its `origin` points to the merged repository. From this skill's directory run [update-local-base.sh](scripts/update-local-base.sh) with that checkout, the base branch and every landed commit on that branch.
+
+     ```sh
+     sh scripts/update-local-base.sh "$base_checkout" "$base_branch" "$landed_commit"
+     ```
+
+     Append `"$release_commit"` when the same operation merged a release too. Require exit status zero. The script verifies ancestry, fast-forwards the checked-out branch and compares its tip with the live remote. Preserve all local edits. If blocked, report the failed step, resolve the cause and repeat verification. Never substitute a different checkout, stash, reset or force an update.
+4. Check for an outstanding release pull request. Follow the same procedure for any authorized release still due, respecting the controller's release limit.
+5. Clean up only the merged work branch and its worktrees. Verify that neither the local nor remote branch has advanced beyond `headRefOid` before deleting either. Preserve worktrees with local changes. Use `git push origin --delete <work-branch>` for an existing remote work branch, `git worktree remove <path>` for each clean worktree, then `git worktree prune`, `git branch -d <work-branch>` and `git fetch --prune origin`. If Git refuses safe deletion, report what remains. Never force cleanup or delete tags.
 
 ### Tags
 
@@ -102,4 +118,5 @@ When a CI run's jobs report "not started because recent account payments have fa
 
 - A helyi alapbranch egyezik a frissen fetch-elt `origin/<base>`-zel, mielőtt a munkabranchet létrehozod.
 - Merge előtt a `gh pr view <n> --json mergeable --jq .mergeable` értéke `MERGEABLE`, és a fejen zöld a CI (kivéve a csak `paths-ignore` fájlokat érintő PR-t, amely nem indít CI-t).
+- Minden beolvasztás után a felhasználó helyi alapága egyezik a távoli ággal, és tartalmazza a beolvasztott commitokat a kiadási változtatásokkal együtt. Az ellenőrzés eredményét a „Merge” szakasz szerinti szkript adja.
 - Takarítás után a `git branch -a` és a `git worktree list` nem nevezi meg a merge-elt branchet és a worktree-jét.

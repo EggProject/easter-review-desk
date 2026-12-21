@@ -125,6 +125,7 @@ check names using its own checkout's settings. Keep secrets out of this file.
 
 ## Code rules
 
+- Use full, precise names without abbreviations for commands, tasks, files, functions, types and variables. Name each command for the action it performs and its target.
 - [Type assertions](https://typescript-eslint.io/rules/consistent-type-assertions/) (`value as T` and
   `<T>value`) are forbidden. Keep `as const` for literals. Use a typed declaration,
   [satisfies](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)

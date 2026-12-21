@@ -46,14 +46,11 @@ containerized commitlint and browser runs receive the Docker Desktop endpoint.
 Hosted job deadlines apply only on Actions. Local runs preserve command
 timeouts and stop on interruption.
 
-For ordinary PRs, before independent review, run
-`REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/local-ci.ts <pr-number>` on the final head.
-Record its run ID, head, target, fetched main, merge base and controller SHA.
-When smoke is selected, put the complete passing output from that diagnostic
-in the PR, including the passing headed MV3 capture line. Obtain independent
-review of that evidence. The orchestrator then runs the merge command, which
-executes the entire gate again including selected smoke. If any input changes,
-stop and repeat the diagnostic and review with the new inputs.
+For ordinary PRs, run focused checks and obtain independent review of the
+final changes. Repeat review if the inputs change. After approval, run
+`merge-pr.ts` once from trusted main. It runs the full local CI gate,
+including headed smoke when selected. Skip standalone `local-ci.ts` and
+separate smoke runs in the normal review and merge procedure.
 
 Git reference reads use the result of a single Git command. The controller retries read-only GitHub CLI queries
 after 5, 15 and 30 seconds for the GraphQL server error
@@ -88,14 +85,14 @@ For ordinary PRs the merge proceeds as follows.
    plan, commit check, affected gates and all selected browser groups with
    `CI=true`. Affected selection uses the merge base. Commit validation
    uses the PR target. A required unavailable check stops the merge.
-3. Review the retained report, sanitized log and failure artifacts under
-   `~/.local/state/review-desk/local-ci`. When the smoke suite is selected,
-   include the full passing local output with the headed MV3 check in the PR.
-   Record the run ID, head, target, fetched main and merge-base SHAs, results
-   and evidence location in the issue. The report and log identify the
-   selected candidate workflow path and its verified SHA-256. The status shows
-   the outcome for the tested SHA. The merge command requires its own current
-   execution.
+3. Use the report, sanitized log and any failure artifacts from that same
+   merge run under `~/.local/state/review-desk/local-ci`. Match the head,
+   target, fetched main, merge base and controller SHAs to the reviewed inputs.
+   Record these revisions, the run ID, results and evidence location in the
+   issue. When smoke is selected, include the run ID, revisions and complete
+   passing `bun run browser ci-browser-smoke` output in the PR, including
+   the headed MV3 capture line. The report and log identify the selected
+   workflow path and its verified SHA-256. The status identifies the tested SHA.
 4. After confirming the successful status, the script rereads the PR and
    main. An ordinary PR can proceed when main advances during the run,
    including between the initial PR read and fetch. The report retains
@@ -116,7 +113,7 @@ For ordinary PRs the merge proceeds as follows.
    failed phase and exit status or signal.
 
 The standalone `REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/local-ci.ts <pr-number>` command
-is for diagnostics. A prior local run, hosted run or commit status supplies
+is optional for troubleshooting. A prior local run, hosted run or commit status supplies
 no merge authorization.
 
 ## Reviewed CI workflow
