@@ -61,14 +61,22 @@ export async function drawRegion(page: Page, picture: Locator, { start, end }: P
     const { left, top, width, height } = element.getBoundingClientRect()
     return { left, top, width, height }
   })
-  const log = await page.evaluateHandle(() => {
-    const seen: { type: string; x: number; y: number }[] = []
-    for (const type of ["pointerdown", "pointerup"]) {
-      addEventListener(type, (event) => {
-        if (event instanceof PointerEvent) seen.push({ type, x: event.clientX, y: event.clientY })
-      }, true)
+  // Observe the drawing surface itself. Window-level events also include presses
+  // on unrelated elements and releases after the page loses pointer capture.
+  const surface = page.locator("[data-batch-detail] .cursor-crosshair")
+  await expect(surface).toBeVisible()
+  const gesture = await surface.evaluateHandle((element) => {
+    const points: { type: string; x: number; y: number }[] = []
+    const controller = new AbortController()
+    for (const type of ["pointerdown", "gotpointercapture", "pointercancel", "lostpointercapture", "pointerup"]) {
+      element.addEventListener(type, (event) => {
+        if (event instanceof PointerEvent) points.push({ type, x: event.clientX, y: event.clientY })
+      }, { signal: controller.signal })
     }
-    return seen
+    return () => {
+      controller.abort()
+      return points
+    }
   })
   await page.mouse.move(bounds.left + bounds.width * start.x, bounds.top + bounds.height * start.y)
   await page.mouse.down()
@@ -77,9 +85,11 @@ export async function drawRegion(page: Page, picture: Locator, { start, end }: P
   } finally {
     await page.mouse.up()
   }
-  const seen = await log.jsonValue()
-  const down = seen.filter(({ type }) => type === "pointerdown")
-  const up = seen.filter(({ type }) => type === "pointerup")
-  if (down.length !== 1 || up.length !== 1 || !down[0] || !up[0]) throw new Error("Expected one pointer press and release")
-  return { bounds, down: { x: down[0].x, y: down[0].y }, up: { x: up[0].x, y: up[0].y } }
+  const points = await gesture.evaluate((finish) => finish())
+  await gesture.dispose()
+  expect(points.map(({ type }) => type)).toEqual(["pointerdown", "gotpointercapture", "pointerup", "lostpointercapture"])
+  const [press, , release] = points
+  if (!press || !release) throw new Error("Missing drawing gesture")
+  await expect(page.locator("[data-batch-detail] [data-mark-draft]")).toBeVisible()
+  return { bounds, down: { x: press.x, y: press.y }, up: { x: release.x, y: release.y } }
 }

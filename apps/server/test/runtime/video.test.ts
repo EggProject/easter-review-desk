@@ -4,9 +4,9 @@ import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { Review } from "@easter-review-desk/contract/domain/review"
-import { SnapshotResponse, UploadRefused, UploadResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { SnapshotResponse, UploadRefused } from "@easter-review-desk/contract/http/reviews/responses"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
-import { expect, it } from "@effect/vitest"
+import { beforeEach, describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Schema } from "effect"
 import { openFrames } from "../events/frames.ts"
 import { base, decide, form, json, textItem, upload, uploadHeaders } from "../reviews/intake/requests.ts"
@@ -16,64 +16,60 @@ import { start } from "./process.ts"
 
 const recording = new URL("../../../../packages/test-kit/fixtures/prototype/media/recording.mp4", import.meta.url)
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
-const decodeUpload = Schema.decodeUnknownSync(UploadResponse)
 const decodeSnapshot = Schema.decodeUnknownSync(SnapshotResponse)
 
 const persistedVideo = Schema.Array(Schema.Struct({ review_id: Schema.String, n: Schema.Int }))
 
-it.live("commits an omitted raw source and reads it in a fresh production snapshot", () =>
-  Effect.scoped(Effect.gen(function* () {
-    const folder = yield* tempFolder
-    const request = yield* start(folder, entry)
-    const unrelated = yield* upload(request, form(textItem), "unrelated text")
-    const bytes = yield* Effect.promise(() => readFile(recording))
-    const response = yield* request("/api/reviews/", {
-      method: "POST", headers: uploadHeaders,
-      body: form({ ...base, kind: "video" }, ["recording.mp4", new Blob([bytes], { type: "video/mp4" })]),
-    })
-    const body = yield* Effect.promise(() => response.text())
-    const intake = rows(folder, "SELECT review_id, n, content, media FROM review_intake WHERE json_extract(content, '$.kind') = 'video'")
-    const [persisted] = Schema.decodeUnknownSync(persistedVideo)(intake)
-    const stored = yield* Effect.promise(async () => {
-      const root = join(folder, storage.media)
-      const paths = await readdir(root, { recursive: true, withFileTypes: true })
-      return Promise.all(paths.filter((path) => path.isFile()).map(async ({ parentPath, name }) => ({
-        name, hash: hash(await readFile(join(parentPath, name))),
-      })))
-    })
-    const item = persisted === undefined ? undefined : yield* request(`/api/reviews/${persisted.review_id}`)
-    const itemBody = item === undefined ? undefined : yield* Effect.promise(() => item.text())
-    const snapshot = yield* Effect.exit(Effect.scoped(Effect.gen(function* () {
-      const next = yield* openFrames(request)
-      return yield* next
-    })))
-    const evidence = {
-      bun: Bun.version,
-      status: response.status, body,
-      identities: rows(folder, "SELECT id FROM review_identity ORDER BY id"),
-      rounds: rows(folder, "SELECT review_id, n FROM review_round ORDER BY review_id, n"),
-      intake, stored, item: { status: item?.status, body: itemBody }, snapshot,
-    }
-    expect(response.status, JSON.stringify(evidence)).toBe(200)
-    const { reviewId, round } = decodeUpload(JSON.parse(body))
-    expect(persisted).toMatchObject({ review_id: reviewId, n: 1 })
-    expect(round).toBe(1)
-    expect(stored).toStrictEqual([{ name: storage.singleFile, hash: hash(bytes) }])
-    expect(item?.status).toBe(200)
-    const video = decodeSnapshot(JSON.parse(itemBody ?? "null"))
-    if (video.kind !== "video") throw new Error("Expected the saved video")
-    expect(video.id).toBe(reviewId)
-    const media = yield* request(video.src)
-    expect(media.status).toBe(200)
-    expect(hash(yield* Effect.promise(() => media.bytes()))).toBe(hash(bytes))
-    if (Exit.isFailure(snapshot)) return yield* snapshot
-    expect(snapshot.value).toMatchObject({ kind: "snapshot" })
-    if (snapshot.value.kind !== "snapshot") throw new Error("Expected a complete snapshot")
-    expect(snapshot.value.state.reviews.map(({ id }) => id).sort()).toStrictEqual([reviewId, unrelated.reviewId].sort())
-    expect(snapshot.value.state.reviews).toContainEqual(video)
-  })))
-
 type Request = Effect.Success<ReturnType<typeof start>>
+
+describe("raw video without a source", () => {
+  let folder: string
+  let request: Request
+
+  // Keep the child process and its authenticated client scoped to this test.
+  beforeEach(() => Effect.gen(function* () {
+    folder = yield* tempFolder
+    request = yield* start(folder, entry)
+  }))
+
+  it.live("commits an omitted raw source and reads it in a fresh production snapshot", () =>
+    Effect.gen(function* () {
+      const unrelated = yield* upload(request, form(textItem), "unrelated text")
+      const bytes = yield* Effect.promise(() => readFile(recording))
+      const videoFile = new Blob([bytes], { type: "video/mp4" })
+      const { reviewId, round } = yield* upload(request,
+        form({ ...base, kind: "video" }, ["recording.mp4", videoFile]), "video without src")
+      expect(round).toBe(1)
+
+      const expectedIds = [reviewId, unrelated.reviewId].sort()
+      expect(rows(folder, "SELECT id FROM review_identity ORDER BY id")).toStrictEqual(expectedIds.map((id) => ({ id })))
+      expect(rows(folder, "SELECT review_id, n FROM review_round ORDER BY review_id, n"))
+        .toStrictEqual(expectedIds.map((id) => ({ review_id: id, n: 1 })))
+      const intake = rows(folder, "SELECT review_id, n FROM review_intake WHERE json_extract(content, '$.kind') = 'video'")
+      expect(Schema.decodeUnknownSync(persistedVideo)(intake)).toStrictEqual([{ review_id: reviewId, n: round }])
+      const entries = yield* Effect.promise(() => readdir(join(folder, storage.media), { recursive: true, withFileTypes: true }))
+      const files = entries.filter((file) => file.isFile())
+      expect(files.map(({ name }) => name)).toStrictEqual([storage.singleFile])
+      const [stored] = files
+      if (!stored) throw new Error("Missing stored recording")
+      const persisted = yield* Effect.promise(() => readFile(join(stored.parentPath, stored.name)))
+      expect(hash(persisted)).toBe(hash(bytes))
+
+      const item = yield* request(`/api/reviews/${reviewId}`)
+      expect(item.status).toBe(200)
+      const video = decodeSnapshot(yield* json(item))
+      if (video.kind !== "video") throw new Error("Expected the saved video")
+      expect(video.id).toBe(reviewId)
+      const media = yield* request(video.src)
+      expect(media.status).toBe(200)
+      expect(hash(yield* Effect.promise(() => media.bytes()))).toBe(hash(bytes))
+
+      const snapshot = yield* Effect.flatMap(openFrames(request), (next) => next)
+      if (snapshot.kind !== "snapshot") throw new Error("Expected a complete first snapshot")
+      expect(snapshot.state.reviews.map(({ id }) => id).sort()).toStrictEqual(expectedIds)
+      expect(snapshot.state.reviews).toContainEqual(video)
+    }))
+})
 
 const checkDesk = Effect.fnUntraced(function* (
   request: Request, reviewId: string, ids: readonly string[], expectedBytes: Uint8Array,

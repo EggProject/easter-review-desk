@@ -52,6 +52,7 @@ const configSchema = Schema.Struct({
     accessTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
     refreshTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
     protocolVersion: Schema.Literal("2026-07-28"),
+    legacyProtocolVersion: Schema.Literal("2025-06-18"),
     scope: Schema.String.check(Schema.isPattern(/^[a-z][a-z:_-]*$/)),
   }),
   auth: Schema.Struct({

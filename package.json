@@ -12,6 +12,8 @@
     "packages/test-kit"
   ],
   "scripts": {
+    "help": "bun apps/deploy/src/cli/help.ts",
+    "deploy:synology": "bun apps/deploy/src/main.ts deploy:synology",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:sessions": "turbo run test:sessions",

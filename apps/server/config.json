@@ -4,7 +4,8 @@
     "skillUri": "skill://review-desk/SKILL.md",
     "types": ["image/png", "image/jpeg", "image/webp", "video/mp4", "video/webm", "application/zip"],
     "maxBytes": 250000000, "maxPending": 4, "transferSeconds": 300,
-    "accessTokenExpiresIn": 3600, "refreshTokenExpiresIn": 2592000, "protocolVersion": "2026-07-28", "scope": "desk"
+    "accessTokenExpiresIn": 3600, "refreshTokenExpiresIn": 2592000,
+    "protocolVersion": "2026-07-28", "legacyProtocolVersion": "2025-06-18", "scope": "desk"
   },
   "auth": { "secretFile": "auth.env", "secretBytes": 32, "attempts": 5, "lockMs": 900000 },
   "listener": {

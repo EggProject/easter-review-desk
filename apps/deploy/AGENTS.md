@@ -40,6 +40,7 @@ to `tailscale.env` directly on the NAS.
 ## Layout
 
 - `src/main.ts` starts the command. `src/cli` defines the Commander interface, localized help and exit codes.
+  The root command directory (`bun run help --parameters`) reuses the installer options.
 - `src/i18n` and `locales/` support English output by default and Hungarian with `--lang hu`.
   Preserve operator input, paths and other data when translating messages.
 - `src/config` holds the NAS settings: the keys and their checks (`nas-fields.ts`, `nas-config.ts`),
@@ -65,17 +66,22 @@ to `tailscale.env` directly on the NAS.
 
 ## Commands
 
-Run the package commands below from `apps/deploy` through `mise exec --` outside Docker.
+Run the NAS installer from the repository root. Set `CONFIG` to the absolute path of a settings
+file outside the repository, then run `mise exec -- bun run deploy:synology --lang hu --config "$CONFIG"`.
+Omit `--lang hu` for English.
+Without `--config`, the installer reads `REVIEW_DESK_NAS_CONFIG` if set and prompts for missing values.
+
+Use `mise exec -- bun run deploy:synology --help` for help without a NAS connection. The installer must leave
+its work directory untouched on help. Use `--check` for read-only inspection. `--insecure-tls` disables
+DSM certificate verification with an empty certificate name. `--funnel` enables public HTTPS for both
+hosts and persists `ACCESS=public`. Keep new installations private by default.
+
+Run the package checks below from `apps/deploy` through `mise exec --` outside Docker.
 
 - The whole test suite: `bun run test`. It uses a fake DSM (a local HTTPS server), stub
   `docker` and `git` commands on `PATH`, a fake address check and the local `openssl` and `tar`.
 - The Docker checks: `bun run test:docker`. They build the images and start real containers with
   the local Docker engine; they are not part of `test`.
-- Run `bun run nas --help` or `bun run nas --lang hu --help` without any NAS access or file writes.
-  `bun run nas` installs or updates. Supply an optional external file with `--config <file>` or
-  `REVIEW_DESK_NAS_CONFIG`. Use `--check` for read-only inspection. `--insecure-tls` disables DSM
-  certificate verification with an empty certificate name. `--funnel` enables public HTTPS for both
-  hosts and persists `ACCESS=public`. Keep new installations private by default.
 - Typecheck: `bun run typecheck`. Lint: `bun run lint`. Build: `bun run build` (a placeholder).
 
 The guides are [docs/deployment/docker.md](../../docs/deployment/docker.md) and

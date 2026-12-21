@@ -17,12 +17,15 @@ build, and sends live updates to the open window.
 - The live update stream of the open window.
 - The runtime that starts and wires these parts.
 
+- The server exposes Streamable HTTP at `/mcp`. Keep OAuth in Better Auth, tool registration in `src/mcp` and transport tests in `test/mcp`.
+  Use the SDK's stateless transport for Codex clients initializing with 2025-06-18.
+  Preserve 2026-07-28 discovery and apply the same OAuth resource and scope checks to both paths.
+
 ## Does not own
 
 - The API shape, the schemas and the tool shapes. They belong to
   `@easter-review-desk/contract`.
 - The views of the application. They belong to `@easter-review-desk/web`.
-- The server exposes Streamable HTTP at `/mcp`. Keep OAuth in Better Auth, tool registration in `src/mcp` and transport tests in `test/mcp`.
 - The picture capture and the live-page submission of the browser. They belong to
   `@easter-review-desk/extension`.
 - The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.

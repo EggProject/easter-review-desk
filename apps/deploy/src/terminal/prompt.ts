@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline"
-import { confirm, input, password, select } from "@inquirer/prompts"
+import { input, password, select } from "@inquirer/prompts"
 import { Context, Effect, Layer, Schema } from "effect"
 import type { Language } from "../cli/command.ts"
 import messages from "../cli/messages.json" with { type: "json" }
@@ -17,7 +17,6 @@ export class Prompt extends Context.Service<Prompt, {
   line(question: string): Answer
   secret(question: string): Answer
   select(question: string, choices: readonly string[], initial?: string): Answer
-  confirm(question: string): Answer
 }>()("@easter-review-desk/deploy/terminal/Prompt") {
   static forLanguage(language: Language) {
     if (process.stdin.isTTY) return Layer.succeed(Prompt, interactive(language))
@@ -36,7 +35,7 @@ export class Prompt extends Context.Service<Prompt, {
         },
         catch: () => new InputClosed({ question }),
       })
-      return Prompt.of({ line: ask, secret: ask, select: ask, confirm: ask })
+      return Prompt.of({ line: ask, secret: ask, select: ask })
     })))
   }
 }
@@ -57,12 +56,5 @@ function interactive(language: Language) {
         message, choices, ...(initial !== undefined && { default: initial }),
         theme: { style: { keysHelpTip: () => text.select } },
       }, { signal })),
-    confirm: (question) => ask(question, async (message, signal) => {
-      const accepted = await confirm({
-        message, default: false,
-        theme: { keywords: { yes: text.yes, no: text.no, error: () => text.retry } },
-      }, { signal })
-      return accepted ? "igen" : "nem"
-    }),
   })
 }

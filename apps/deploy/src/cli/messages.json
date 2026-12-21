@@ -10,12 +10,9 @@
     "insecure": "Skip DSM certificate verification when DSM_CERT_NAME is empty.",
     "help": "Show this help and exit.",
     "version": "Show the installer version.",
-    "invalid": "Invalid arguments. See bun run nas --help.",
+    "invalid": "Invalid arguments. See bun run deploy:synology --help.",
     "invalidLang": "Choose --lang en or --lang hu.",
     "error": "Error",
-    "yes": "Yes",
-    "no": "No",
-    "retry": "Enter yes or no.",
     "select": "Use ↑ and ↓ to choose, then press Enter."
   },
   "hu": {
@@ -29,12 +26,9 @@
     "insecure": "A DSM tanúsítványának ellenőrzése kimarad, ha a DSM_CERT_NAME üres.",
     "help": "A súgó megjelenítése és kilépés.",
     "version": "A telepítő verziójának megjelenítése.",
-    "invalid": "Hibás paraméterek. A súgóhoz futtasd a bun run nas --help --lang hu parancsot.",
+    "invalid": "Hibás paraméterek. A súgóhoz futtasd a bun run deploy:synology --help --lang hu parancsot.",
     "invalidLang": "A --lang értéke en vagy hu lehet.",
     "error": "Hiba",
-    "yes": "Igen",
-    "no": "Nem",
-    "retry": "Adj meg igen vagy nem választ.",
     "select": "Válassz a ↑ és ↓ nyilakkal, majd nyomj Entert."
   }
 }

@@ -1,0 +1,16 @@
+{
+  "en": {
+    "connection": "Synology connection",
+    "settings": "Deployment settings",
+    "build": "Docker images",
+    "project": "Container Manager",
+    "folder": "Folder"
+  },
+  "hu": {
+    "connection": "Kapcsolódás a Synology NAS-hoz",
+    "settings": "Telepítési beállítások",
+    "build": "Docker-képek",
+    "project": "Container Manager",
+    "folder": "Mappa"
+  }
+}

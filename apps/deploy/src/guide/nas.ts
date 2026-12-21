@@ -12,7 +12,6 @@ const permissionSteps = (folder: string, account: string) => [
   guideText("inherit"),
   guideText("restrict", account, account),
   guideText("save"),
-  guideText("inspect", account),
 ]
 
 // The project folder holds the settings and the secrets: only the deploying administrator may reach it.

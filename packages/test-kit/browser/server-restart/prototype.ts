@@ -69,8 +69,8 @@ const decodeSnapshot = Schema.decodeUnknownSync(Schema.Struct({ reviews: Schema.
 const decodePictures = Schema.decodeUnknownSync(Schema.Array(Schema.String))
 const serverFolder = fileURLToPath(new URL("../../../../apps/server/", import.meta.url))
 
-function rasterFiles() {
-  const sources = pictures.map((asset) => fileURLToPath(asset))
+export function rasterFiles(assets: readonly URL[]) {
+  const sources = assets.map((asset) => fileURLToPath(asset))
   const program = `
 import sharp from "sharp"
 const sources = ${JSON.stringify(sources)}
@@ -130,10 +130,10 @@ async function toUpload(review: Review, pictures: ReadonlyMap<string, UploadFile
 
 export async function prototypeUploads() {
   const { reviews } = decodeSnapshot(JSON.parse(await readFile(snapshot, "utf8")))
-  const pictures = rasterFiles()
+  const files = rasterFiles(pictures)
   return Promise.all(prototypeIds.map(async (prototypeId) => {
     const review = reviews.find(({ id }) => id === prototypeId)
     if (review === undefined) throw new Error(`Missing prototype review ${prototypeId}`)
-    return { prototypeId, ...await toUpload(review, pictures) }
+    return { prototypeId, ...await toUpload(review, files) }
   }))
 }

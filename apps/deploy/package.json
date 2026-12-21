@@ -6,14 +6,15 @@
     "build": "bun -e \"import './package.json'\"",
     "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/deploy.mjs\"; else set -- --passWithNoTests; fi; bun run --bun vitest run --pool=forks \"$@\"",
     "test:docker": "REVIEW_DESK_DOCKER_TESTS=1 bun run --bun vitest run --isolate --pool=forks --no-file-parallelism test/docker",
-    "nas": "bun src/main.ts nas",
+    "deploy:synology": "bun src/main.ts deploy:synology",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
     "@effect/platform-bun": "4.2.1",
     "@inquirer/prompts": "10.0.2",
-    "commander": "15.1.0"
+    "commander": "15.1.0",
+    "ora": "8.2.0"
   },
   "devDependencies": {
     "@easter-review-desk/test-kit": "workspace:*",

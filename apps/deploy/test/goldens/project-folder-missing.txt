@@ -12,7 +12,6 @@ Teendő: a projektmappa (/volume1/docker/review-desk) létrehozása, csak a(z) a
   4. Speciális beállítások (Advanced options) › Öröklött engedélyek kizárása (Exclude inherited permissions): így a szülőmappa jogai nem érvényesek rá.
   5. Csak a(z) admin fiók olvashassa és írhassa a projekt titkait. Szükség esetén válaszd a Létrehozás (Create) › admin › Olvasás/Írás (Read/Write) › Kész (Done) lehetőséget.
   6. Mentsd a módosítást (Save). Őrizd meg az alkalmazás felhasználójának külön jogosultságát az adatmappán.
-  7. Ellenőrzés: ugyanitt a Jogosultságvizsgáló (Permission Inspector) mutassa, hogy a(z) admin felhasználón kívül senki, a users csoport sem fér hozzá.
 Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát.
 A projektmappa még nincs meg a NAS-on: /volume1/docker/review-desk
 
@@ -22,6 +21,5 @@ Teendő: a projektmappa (/volume1/docker/review-desk) létrehozása, csak a(z) a
   3. Speciális beállítások (Advanced options) › Öröklött engedélyek kizárása (Exclude inherited permissions): így a szülőmappa jogai nem érvényesek rá.
   4. Csak a(z) admin fiók olvashassa és írhassa a projekt titkait. Szükség esetén válaszd a Létrehozás (Create) › admin › Olvasás/Írás (Read/Write) › Kész (Done) lehetőséget.
   5. Mentsd a módosítást (Save). Őrizd meg az alkalmazás felhasználójának külön jogosultságát az adatmappán.
-  6. Ellenőrzés: ugyanitt a Jogosultságvizsgáló (Permission Inspector) mutassa, hogy a(z) admin felhasználón kívül senki, a users csoport sem fér hozzá.
 Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát.
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)

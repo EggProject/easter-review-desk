@@ -29,13 +29,18 @@ A Desk és a beküldött HTML külön gépnevet kap, így az alkalmazás bejelen
 
 ## 3. Beállítások és indítás
 
-A repó gyökeréből lépj az `apps/deploy` mappába. A telepítő alapnyelve angol. A magyar súgó és az írás nélküli ellenőrzés így indítható.
+A telepítő összes parancsát a repó gyökeréből futtasd. A telepítő alapnyelve angol. A magyar súgó és az írás nélküli ellenőrzés így indítható.
 
 ```sh
-cd apps/deploy
-mise exec -- bun run nas --lang hu --help
-mise exec -- bun run nas --lang hu --check
+mise exec -- bun run deploy:synology --lang hu --help
+mise exec -- bun run deploy:synology --lang hu --check
 ```
+
+A telepítést és a frissítést ugyanaz a parancs végzi. A terminálban színes szakaszok és a Docker-műveletek alatt animált jelző mutatja a haladást. A `NO_COLOR=1` kikapcsolja mindkettő színezését és az animációt.
+
+A gyökérben a `bun run help` angolul sorolja fel a parancsokat. A `bun run help --lang hu --parameters` magyarul, a paraméterekkel együtt mutatja őket.
+
+Ha a Turbo terminálfelületét használod, a gyökérből a `mise exec -- bunx turbo run deploy:synology --ui=tui -- --lang hu` paranccsal indítsd a telepítőt. Az `i` billentyűvel kapcsolhatod be a bevitelt. A `bun run deploy:synology` közvetlenül a terminálban kérdez.
 
 A `--check` belép a DSM-be, és megvizsgálja a projektmappát és a projekt állapotát. A telepítő a [DSM belépési API-ját](https://kb.synology.com/en-eu/DG/DSM_Login_Web_API_Guide/2) és a [File Station API-t](https://global.download.synology.com/download/Document/Software/DeveloperGuide/Package/FileStation/All/enu/Synology_File_Station_API_Guide.pdf) használja. A DSM-jelszót és szükség esetén a második faktort minden futáskor bekéri. Üres tanúsítványnévvel a `--insecure-tls` kihagyja a kiszolgáló azonosítását. Ezzel a belépési adatok veszélybe kerülhetnek.
 
@@ -50,21 +55,20 @@ NAS_DIR=/volume1/docker/review-desk
 
 A [teljes minta](../../apps/deploy/docker/nas.env.example) további beállításokat is tartalmaz. Ne tegyél jelszót vagy kulcsot a beállítófájlba vagy a parancssorba. A telepítő a NAS processzorához illő Docker-képet épít. Intel és AMD esetén a `PLATFORM` értéke `linux/amd64`, ARM64 esetén `linux/arm64`. Az adatbázist nem kérdezi. A `DB=sqlite` beállítást elutasítja, a korábbi SQLite-adatokat nem alakítja át.
 
-Válassz **egy** indítási módot. A `CONFIG` változóba a saját fájlod útvonalát írd.
+A `CONFIG` változóba a saját beállítófájlod teljes útvonalát írd. A telepítéshez vagy frissítéshez futtasd a repó gyökeréből a következő parancsokat.
 
 ```sh
-# Kérdések alapján
-mise exec -- bun run nas --lang hu
-
-# Fájllal
 CONFIG="/a/saját/fájlod/útvonala"
-mise exec -- bun run nas --lang hu --config "$CONFIG"
-
-# Ugyanez környezeti változóval, ha nincs --config
-REVIEW_DESK_NAS_CONFIG="$CONFIG" mise exec -- bun run nas --lang hu
+mise exec -- bun run deploy:synology --lang hu --config "$CONFIG"
 ```
 
-A projektmappán a telepítő ellenőrzi a tényleges útvonalat és a hozzáférést. POSIX-jogoknál a bejelentkezett fiók legyen a tulajdonos, a mód `0700`. Hozzáférési listánál (ACL) a DSM válasza csak a hívó jogait mutatja. Ilyenkor a Jogosultságvizsgáló eredménye alapján válaszolj.
+A `--config` helyett a `REVIEW_DESK_NAS_CONFIG` környezeti változót is használhatod. Ha egyik sincs megadva, a `mise exec -- bun run deploy:synology --lang hu` kérdések alapján indul.
+
+```sh
+REVIEW_DESK_NAS_CONFIG="$CONFIG" mise exec -- bun run deploy:synology --lang hu
+```
+
+A projektmappán a telepítő ellenőrzi a tényleges útvonalat és a hozzáférést. POSIX-jogoknál a bejelentkezett fiók legyen a tulajdonos, a mód `0700`. Hozzáférési listánál (ACL) a DSM válasza csak a hívó jogait mutatja. A telepítő ezt jelzi, és automatikusan folytatja a munkát. A többi fiók hozzáférését külön ellenőrizd a File Stationben.
 
 ## 4. Első telepítés
 
@@ -102,16 +106,18 @@ mise exec -- codex mcp add review-desk --url https://review-desk.example.ts.net/
 mise exec -- codex mcp login review-desk
 ```
 
+Ha a projekt már beállította a `review-desk` szervert, az `add` lépést hagyd ki. A `codex mcp list` az OAuth állapotát jelzi. A kapcsolatot a Codexben a `/mcp` nézetben ellenőrizd. A `-32022 Unsupported protocol version: 2025-06-18` hiba esetén frissítsd a NAS-on a Review Desket, majd indíts új Codex-munkamenetet. A frissített szerver a 2026-07-28 mellett a Codex 2025-06-18 verzióját is kezeli.
+
 Új Codex-munkamenetben kérj egy próbabeküldést. A `session_open` munkamenetéhez tartozó `review_send` után töltsétek fel a próbafájlt, majd fejezzétek be a beküldést. A kapott címen hozz döntést. A `review_get` válaszában ugyanahhoz a tételhez kell visszaérkeznie a döntésednek. A feltöltéshez kapott aláírt címet és a belépési adatokat ne oszd meg.
 
 ## Frissítés
 
-Az `apps/deploy` mappából futtasd újra a telepítési parancsot az eredeti `NAS_DIR` értékkel. Előtte ellenőrizd a legutóbbi mentést. Az indításkor szükséges négy értéket a [külső fájlból](#3-beállítások-és-indítás) is megadhatod. A többit a telepítő a NAS-on tárolt `nas.env` fájlból olvassa. Ütközésnél ellenőrizd, hogy a megfelelő projektre mutat-e a helyi fájl. A már tárolt értékeket hagyd ki a helyi fájlból.
+A repó gyökeréből futtasd újra a telepítési parancsot az eredeti `NAS_DIR` értékkel. Előtte ellenőrizd a legutóbbi mentést. Az indításkor szükséges négy értéket a [külső fájlból](#3-beállítások-és-indítás) is megadhatod. A többit a telepítő a NAS-on tárolt `nas.env` fájlból olvassa. Ütközésnél ellenőrizd, hogy a megfelelő projektre mutat-e a helyi fájl. A már tárolt értékeket hagyd ki a helyi fájlból.
 
 A nyilvános elérés szándékos bekapcsolásához használd ezt a parancsot.
 
 ```sh
-mise exec -- bun run nas --lang hu --funnel
+mise exec -- bun run deploy:synology --lang hu --funnel
 ```
 
 A telepítő elmenti az `ACCESS=public` értéket. A kapcsoló elhagyása a következő futásnál nem teszi újra priváttá a címeket. Privát eléréshez a NAS-on a `nas.env` fájlban állítsd be az `ACCESS=tailscale` értéket, majd frissíts `--funnel` nélkül. Ellenőrizd mindkét címet a hálózaton kívülről is.

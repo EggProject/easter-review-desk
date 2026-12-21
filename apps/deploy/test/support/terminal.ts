@@ -32,7 +32,7 @@ export function terminal(answers: readonly Answer[]) {
     return Effect.forEach(matched, ({ done }) => Deferred.succeed(done, true), { discard: true })
   })
   const layer = Layer.mergeAll(
-    Layer.succeed(Prompt, Prompt.of({ line: ask(false), secret: ask(true), select: ask(false), confirm: ask(false) })),
+    Layer.succeed(Prompt, Prompt.of({ line: ask(false), secret: ask(true), select: ask(false) })),
     Layer.succeed(Report, Report.of({ line: print, problem: print })),
   )
   // Completes when a printed line matches: the waiting fiber is then at its next step.

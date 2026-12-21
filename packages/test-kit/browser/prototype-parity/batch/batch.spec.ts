@@ -20,7 +20,24 @@ import { drawRegion, expectedRegion, geometryMismatches } from "./region.ts"
 import { observe, openBatch, parts, play, saveMark, saveWhole, scenes } from "./scenes.ts"
 import { scrollAreas, staleThumbs, thumbBoxes, type ScrollArea } from "./thumbs.ts"
 
-const test = deskTest().extend<object, { fixture: BatchUpload }>({
+interface ComparisonPages {
+  reference: Page
+  probe: Page
+}
+
+const test = deskTest().extend<{ comparisons: ComparisonPages }, { fixture: BatchUpload }>({
+  // Each page gets its own storage and clock. The product keeps the standard test page.
+  comparisons: async ({ browser, locale, timezoneId }, use) => {
+    const open = () => browser.newPage({
+      viewport: batch.viewport, deviceScaleFactor: scale, colorScheme: batch.colorScheme, locale, timezoneId,
+    })
+    const [reference, probe] = await Promise.all([open(), open()])
+    try {
+      await use({ reference, probe })
+    } finally {
+      await Promise.all([reference.close(), probe.close()])
+    }
+  },
   // Only immutable source data is shared. Each Desk still gets a fresh database.
   fixture: [async ({}, use) => { await use(await batchUpload()) }, { scope: "worker" }],
   browser: [async ({ playwright, launchOptions, headless }, use) => {
@@ -289,7 +306,7 @@ for (const scene of scenes) {
   }
 
   const prepareProbe = async (
-    probe: Page, { snapshot }: BatchUpload, pictures: ReturnType<typeof batchPictures>,
+    probe: Page, { snapshot }: BatchUpload, pictures: ReturnType<typeof batchPictures>, interact = play,
   ) => {
     const reviewed: string[] = [...batch.approved, batch.first]
     if (expected.user.frameId === batch.second) reviewed.push(batch.second)
@@ -298,7 +315,7 @@ for (const scene of scenes) {
 
     await probe.clock.setFixedTime(new Date(batch.clock))
     await openPrototype(probe)
-    await play(probe, scene)
+    await interact(probe, scene)
     expect(await observe(probe)).toEqual(expected.facts)
     if (shell) await footer(probe, "Új tétel érkezése (demó)")
     await reflowBatch(probe, "s-w22", pictures, snapshot.issues)
@@ -341,58 +358,78 @@ for (const scene of scenes) {
     expect(differences(swappedBase, await shot(), masks)).toBeGreaterThan(0)
   })
 
-  test(`${scene} matches the prototype`, async ({ page, browser, deskUrl, fixture }, testInfo) => {
-    const { snapshot } = fixture
-    const pictures = batchPictures(fixture)
-    const readOriginal = async () => {
-      const headings = new Map<string, string>(snapshot.reviews.flatMap((review) => review.kind === "batch"
-        ? review.frames.map((frame) => [`${frame.page} · ${String(frame.shot.width)} px`, frame.id] as const) : []))
-      await page.clock.setFixedTime(new Date(batch.clock))
-      await openPrototype(page)
-      await play(page, scene)
-      if (shell) await settle(page)
-      const facts = await observe(page)
-      expect(facts).toEqual(expected.facts)
-      expect(headings.get(facts.heading ?? "")).toBe(expected.frame)
-      expect(page.viewportSize()).toEqual(batch.viewport)
-      expect(await page.evaluate(() => devicePixelRatio)).toBe(scale)
-      const originals = await artworkIds(page, pictures, "svg")
-      if (shell) await footer(page, "Új tétel érkezése (demó)")
-      const original = pixels(await capture(page, "batch", "reference", scene))
-      expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
-      const badges = page.locator(badgeSelector)
-      const names = await labels(badges)
-      expect(names.map(({ text }) => text)).toEqual([sessions["s-w22"]])
-      expect(await glyphBounds(page, badges, ["s-w22"], original, names)).toEqual(expected.rectangles)
-      return { original, originals }
-    }
+  async function originalScene(page: Page, fixture: BatchUpload, pictures: ReturnType<typeof batchPictures>, interact: typeof play) {
+    await page.clock.setFixedTime(new Date(batch.clock))
+    await openPrototype(page)
+    await interact(page, scene)
+    if (shell) await settle(page)
+    const [facts, ids, ratio] = await Promise.all([
+      observe(page), artworkIds(page, pictures, "svg"), page.evaluate(() => devicePixelRatio),
+    ])
+    const headings = new Map<string, string>(fixture.snapshot.reviews.flatMap((review) => review.kind === "batch"
+      ? review.frames.map((frame) => [`${frame.page} · ${String(frame.shot.width)} px`, frame.id] as const) : []))
+    expect(facts).toEqual(expected.facts)
+    expect(headings.get(facts.heading ?? "")).toBe(expected.frame)
+    expect(page.viewportSize()).toEqual(batch.viewport)
+    expect(ratio).toBe(scale)
+    if (shell) await footer(page, "Új tétel érkezése (demó)")
+    const original = pixels(await capture(page, "batch", "reference", scene))
+    expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
+    const badges = page.locator(badgeSelector)
+    const names = await labels(badges)
+    expect(names.map(({ text }) => text)).toEqual([sessions["s-w22"]])
+    expect(await glyphBounds(page, badges, ["s-w22"], original, names)).toEqual(expected.rectangles)
+    return { original, ids }
+  }
 
-    const [seeded, { original, originals }] = await Promise.all([seedBatch(deskUrl, fixture), readOriginal()])
-    const probe = await browser.newPage({ viewport: batch.viewport, deviceScaleFactor: scale, colorScheme: batch.colorScheme })
-    const { originals: reflowed, checking, checkingShot, reference } = await prepareProbe(probe, fixture, pictures)
-    expect(originals).toEqual(reflowed)
+  async function productScene(page: Page, deskUrl: string, fixture: BatchUpload, pictures: ReturnType<typeof batchPictures>, interact: typeof play) {
+    const [{ reviewId }] = await Promise.all([seedBatch(deskUrl, fixture), page.clock.setFixedTime(new Date(batch.clock))])
     await page.goto(deskUrl)
-    const drawn = await play(page, scene)
-    const observed = await observe(page)
-    expect(await frameOf(page)).toBe(expected.frame)
-    expect(await artworkIds(page, pictures, "png")).toEqual(originals)
+    const drawn = await interact(page, scene)
+    const [observed, frame, ids, review] = await Promise.all([
+      observe(page), frameOf(page), artworkIds(page, pictures, "png"), readBatch(deskUrl, reviewId),
+    ])
+    expect(frame).toBe(expected.frame)
     if (shell) await footer(page, "Értesítések engedélyezése")
-    const review = await readBatch(deskUrl, seeded.reviewId)
     expect(review.frames).toHaveLength(26)
-    const stored = storedFacts(review)
-    expect(stored.verdicts[expected.user.frameId]).toEqual(["change", expected.facts.whole || undefined])
-    expect(stored.agent).toEqual([{ ...agentMark, color: undefined, shape: undefined }])
-    expect(stored.user).toHaveLength(1)
-    const [marker] = stored.user
+    const { verdicts, agent, user } = storedFacts(review)
+    expect(verdicts[expected.user.frameId]).toEqual(["change", expected.facts.whole || undefined])
+    expect(agent).toEqual([{ ...agentMark, color: undefined, shape: undefined }])
+    expect(user).toHaveLength(1)
+    const [marker] = user
     if (!marker) throw new Error("Missing own mark")
-    const { x, y, w, h, ...user } = marker
-    expect(user).toEqual({ n: 2, author: "user", ...expected.user })
+    const { x, y, w, h, ...details } = marker
+    expect(details).toEqual({ n: 2, author: "user", ...expected.user })
     expect(geometryMismatches(expected.drawn, drawn, { x, y, w, h })).toEqual([])
     const actualShot = await capture(page, "batch", "result", scene)
-    const actual = pixels(actualShot)
     const product = await labels(page.locator(badgeSelector))
     expect(product.map(({ text }) => text)).toEqual(["s-w22"])
+    return { observed, ids, actualShot, product }
+  }
+
+  test(`${scene} matches the prototype`, async ({ page, comparisons, deskUrl, fixture }, testInfo) => {
+    const pictures = batchPictures(fixture)
+    const { probe } = comparisons
+    // Two simultaneous drags in headed Chrome can lose pointer capture in one tab.
+    // Share only the input sequence. Navigation, seeding, layout and captures overlap.
+    let previous = Promise.resolve()
+    const interact: typeof play = (target, name) => {
+      const current = previous.then(() => play(target, name))
+      previous = current.then(() => undefined, () => undefined)
+      return current
+    }
+    const [source, reflow, result] = await Promise.all([
+      originalScene(comparisons.reference, fixture, pictures, interact),
+      prepareProbe(probe, fixture, pictures, interact),
+      productScene(page, deskUrl, fixture, pictures, interact),
+    ])
+    const { original, ids } = source
+    const { checking, checkingShot, reference } = reflow
+    const { actualShot, observed, product } = result
+    expect(ids).toEqual(reflow.originals)
+    expect(result.ids).toEqual(ids)
     expect(compareLabels(reference, product)).toEqual([])
+    const actual = pixels(actualShot)
     if (expected.facts.dialog !== null) await proveFooterFootprint(page, checking, actual)
     const allowed = expected.facts.dialog === null ? masks : [overlayFooter.rectangle]
     const raw = differences(original, actual, [])
@@ -423,7 +460,6 @@ for (const scene of scenes) {
       changed[adjacent] = (changed[adjacent] ?? 0) ^ 1
       expect(differences(checking, { ...checking, data: changed }, allowed)).toBe(1)
     }
-    await probe.close()
     expect(observed).toEqual(expected.facts)
     expect(outside, "different pixels outside the allowed mask").toBe(0)
   })

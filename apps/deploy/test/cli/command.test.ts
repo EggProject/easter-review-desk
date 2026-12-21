@@ -10,17 +10,17 @@ import { config } from "../../src/settings.ts"
 
 const main = fileURLToPath(new URL("../../src/main.ts", import.meta.url))
 const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
-  spawnSync(process.execPath, [main, "nas", ...args], {
+  spawnSync(process.execPath, [main, "deploy:synology", ...args], {
     input: "", encoding: "utf8", env: { ...process.env, NO_COLOR: "1", ...env },
   })
 
 describe("the NAS command", () => {
   it("only requests public access on an explicit Funnel switch", () => {
-    expect(command(["nas"], undefined)).toEqual({
+    expect(command(["deploy:synology"], undefined)).toEqual({
       language: "en",
       operation: { kind: "deploy", options: { configFile: Option.none(), check: false, insecureTls: false, funnel: false } },
     })
-    expect(command(["nas", "--", "--lang=hu", "--funnel", "--insecure-tls"], "settings")).toEqual({
+    expect(command(["deploy:synology", "--", "--lang=hu", "--funnel", "--insecure-tls"], "settings")).toEqual({
       language: "hu",
       operation: { kind: "deploy", options: { configFile: Option.some("settings"), check: false, insecureTls: true, funnel: true } },
     })
@@ -39,7 +39,7 @@ describe("the NAS command", () => {
       const result = run(args, { TMPDIR: root, [config.configVariable]: join(root, "missing.env") })
       expect(result.status).toBe(0)
       expect(result.stderr).toBe("")
-      expect(result.stdout).toContain(`${heading}: bun run nas [${options}]`)
+      expect(result.stdout).toContain(`${heading}: bun run deploy:synology [${options}]`)
       for (const flag of ["--config", "--lang", "--help", "--version", "--check", "--funnel", "--insecure-tls"]) {
         expect(result.stdout).toContain(flag)
       }

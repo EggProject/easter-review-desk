@@ -1,11 +1,10 @@
-import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { basename } from "node:path"
 import { expect } from "@playwright/test"
 import type { Review } from "@easter-review-desk/contract/domain/review"
 import type { Submission } from "@easter-review-desk/contract/domain/submission"
 import { submitSample } from "../../../browser/app-routes/api.ts"
-import { queueUploads, samples, seedQueue } from "../shell-navigation/uploads.ts"
+import { queueUploads, raster, samples, seedQueue } from "../shell-navigation/uploads.ts"
 
 export const htmlKeys = ["r-cart-html", "r-cart-old-new-html", "r-cart-layout-html"] as const
 
@@ -24,10 +23,7 @@ async function annotate(url: string, reviewId: string, review: Review) {
 export function submissionPictures(submissions: readonly Submission[]) {
   return submissions.flatMap(({ marks }) => marks.map(({ picture: { src, width, height } }) => {
     const svg = readFileSync(new URL(`../../prototype/media/${basename(src)}`, import.meta.url))
-    const png = execFileSync("bun", ["-e", `
-      import sharp from "sharp"
-      await Bun.write(Bun.stdout, await sharp(await Bun.stdin.arrayBuffer()).png().toBuffer())
-    `], { cwd: new URL("../../../../../apps/server/", import.meta.url), input: svg })
+    const png = raster(src)
     return { src, width, height, svg, png }
   }))
 }

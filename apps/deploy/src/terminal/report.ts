@@ -1,23 +1,9 @@
-import { styleText } from "node:util"
 import { Console, Context, Effect, Layer } from "effect"
 import type { Language } from "../cli/command.ts"
-import messages from "../cli/messages.json" with { type: "json" }
-import { translate } from "../i18n/index.ts"
-
-function progress(language: Language, text: string) {
-  const line = translate(text, language)
-  if (!process.stdout.isTTY || process.env.NO_COLOR !== undefined) return line
-  if (text.startsWith("Teendő:")) return styleText("cyan", line)
-  if (/^(Figyelem|Hibás érték|Innen még nem érhető el)/.test(text)) return styleText("yellow", line)
-  if (/^(Kész:|Ellenőrzés kész|Tailscale: mindkét cím)/.test(text)) return styleText("green", line)
-  return line
-}
+import { formatReport } from "./format-report.ts"
 
 export function reportError(language: Language, text: string) {
-  const message = `${messages[language].error}: ${translate(text, language)}`
-  console.error(process.stderr.isTTY && process.env.NO_COLOR === undefined
-    ? styleText("red", message, { stream: process.stderr })
-    : message)
+  console.error(formatReport(language, process.stderr.isTTY, process.env.NO_COLOR).error(text))
 }
 
 export class Report extends Context.Service<Report, {
@@ -25,8 +11,9 @@ export class Report extends Context.Service<Report, {
   problem(text: string): Effect.Effect<void>
 }>()("@easter-review-desk/deploy/terminal/Report") {
   static forLanguage(language: Language) {
+    const output = formatReport(language, process.stdout.isTTY, process.env.NO_COLOR)
     return Layer.succeed(Report, Report.of({
-      line: (text) => Console.log(progress(language, text)),
+      line: (text) => Console.log(output.progress(text)),
       problem: (text) => Effect.sync(() => { reportError(language, text); }),
     }))
   }

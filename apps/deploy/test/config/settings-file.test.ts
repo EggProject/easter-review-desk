@@ -75,14 +75,14 @@ describe("the optional settings file", () => {
 describe("secrets on the command line", () => {
   it.effect.each([["--ts-authkey", "tskey-1"], ["--TS_AUTHKEY=tskey-1"], ["RESTIC_PASSWORD=x"], ["--better-auth-secret", "x"], ["--postgres-password=x"]])(
     "refuses %s with the key's name", (args) => Effect.sync(() => {
-      const refused = secretArguments(["nas", ...args])
+      const refused = secretArguments(["deploy:synology", ...args])
       expect(refused?.problems.map(({ key }) => key)).toHaveLength(1)
       expect(refused === undefined ? 0 : exitCode(refused)).toBe(65)
       expect(isSecretKey(refused?.problems[0]?.key ?? "")).toBe(true)
     }))
 
   it.effect("accepts the command's own flags", () => Effect.sync(() => {
-    expect(secretArguments(["nas", "--config", "/tmp/nas.env", "--check", "--insecure-tls"])).toBeUndefined()
+    expect(secretArguments(["deploy:synology", "--config", "/tmp/nas.env", "--check", "--insecure-tls"])).toBeUndefined()
   }))
 })
 

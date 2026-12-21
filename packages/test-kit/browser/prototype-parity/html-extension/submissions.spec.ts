@@ -191,95 +191,123 @@ async function settlePrototypeShell(page: Page) {
   }), sameValue({ overflow: true, contained: true, topError: 0, heightError: 0 }))).toEqual({ overflow: true, contained: true, topError: 0, heightError: 0 })
 }
 
+type Artwork = Awaited<ReturnType<typeof shownPictures>>
+
+async function openReference(page: Page, withDialog: boolean) {
+  await page.clock.setFixedTime(new Date(scene.clock))
+  await openPrototype(page)
+  await openSubmissions(page)
+  await settlePrototypeShell(page)
+  if (withDialog) await openAssignment(page)
+}
+
+async function normalize(page: Page, { snapshot, pngs }: Artwork) {
+  await reflow(page, substitutions(snapshot.issues))
+  const art = pictures(page)
+  const boxes = () => art.evaluateAll((nodes) => nodes.map((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return { x, y, width, height }
+  }))
+  const svgBoxes = await boxes()
+  const sources = pngs.map(({ data }) => "data:image/png;base64," + data)
+  await replaceArtwork(art, sources)
+  expect(await readPictures(page)).toEqual(pngs)
+  expect(await boxes()).toEqual(svgBoxes)
+  const demo = await checkFooter(page, "reference", submissionsScene.footerButton)
+  return { art, boxes, svgBoxes, sources, demo }
+}
+
+async function comparison(page: Page, withDialog: boolean, artwork: Artwork) {
+  const { demo } = await normalize(page, artwork)
+  const expected = await read(page)
+  expect(screenProblems(expected.screen, expectedScreen(submissionGroups.empty, artwork.snapshot.submissions))).toEqual([])
+  if (withDialog) expect(dialogProblems(expected.dialog, emptyDialog)).toEqual([])
+  else expect(expected.dialog).toBeNull()
+  const badges = await labels(sessionBadges(page, Object.keys(sessions)))
+  const checking = pixels(await page.screenshot(parity.screenshot))
+  if (!withDialog) return { expected, badges, checking }
+
+  // The dialog blurs exactly 51 changed pixels beyond the ordinary footer button.
+  await retext(demo, "Értesítések engedélyezése")
+  const notification = pixels(await page.screenshot(parity.screenshot))
+  expect(differences(checking, notification, [submissionsScene.footerButton])).toBe(51)
+  return { expected, badges, checking, notification }
+}
+
 for (const { filename, dialog: withDialog, rectangles, mask } of submissionScenes) {
   const masks = [mask]
-  test(`${filename}: Beküldések matches the prototype at 1440 × 1100`, async ({ page, browser, deskUrl }) => {
-    const { snapshot, svgs, pngs } = await shownPictures()
-    const map = substitutions(snapshot.issues)
-    const names = Object.values(sessions)
-    const ids = Object.keys(sessions)
-    await page.clock.setFixedTime(new Date(scene.clock))
-    await openPrototype(page)
-    await openSubmissions(page)
-    await settlePrototypeShell(page)
-    if (withDialog) await openAssignment(page)
-    const reference = await read(page)
-    expect(await readPictures(page)).toEqual(svgs)
-    await checkFooter(page, "reference", submissionsScene.footerButton)
-    const original = pixels(await capture(page, "html-extension", "reference", filename))
-    expect([original.width, original.height]).toEqual([submissionsScene.png.width, submissionsScene.png.height])
-    const shownNames = await labels(sessionBadges(page, names))
-    const bounds = await glyphBounds(page, sessionBadges(page, names), shownNames.map(({ text }) => productText(map, text)), original, shownNames)
-    console.log("OA2", filename, JSON.stringify({ names: shownNames.map(({ text }) => text), bounds }))
+  const controls = withDialog ? { ...faults, ...dialogFaults } : faults
+  for (const [fault, inject] of Object.entries(controls)) {
+    test(`${filename}: screenshot detects ${fault}`, async ({ page }) => {
+      const artwork = await shownPictures()
+      await openReference(page, withDialog)
+      await normalize(page, artwork)
+      const baseline = pixels(await page.screenshot(parity.screenshot))
+      const restore = await inject(page)
+      const changed = pixels(await page.screenshot(parity.screenshot))
+      expect(differences(baseline, changed, masks), fault).toBeGreaterThan(0)
+      await restore.evaluate((reset) => { reset() })
+      const restored = pixels(await page.screenshot(parity.screenshot))
+      expect(differences(baseline, restored, masks), fault).toBe(0)
+    })
+  }
 
-    const probe = await browser.newPage(settings)
-    await probe.clock.setFixedTime(new Date(scene.clock))
-    await openPrototype(probe)
-    await openSubmissions(probe)
-    await settlePrototypeShell(probe)
-    if (withDialog) await openAssignment(probe)
-    expect(await read(probe)).toEqual(reference)
-    await reflow(probe, map)
-    const art = pictures(probe)
-    const boxes = () => art.evaluateAll((nodes) => nodes.map((node) => {
-      const { x, y, width, height } = node.getBoundingClientRect()
-      return { x, y, width, height }
-    }))
-    const svgBoxes = await boxes()
-    const sources = pngs.map(({ data }) => "data:image/png;base64," + data)
-    await replaceArtwork(art, sources)
-    expect(await readPictures(probe)).toEqual(pngs)
-    expect(await boxes()).toEqual(svgBoxes)
+  test(`${filename}: geometry and artwork checks reject altered controls`, async ({ page }) => {
+    const artwork = await shownPictures()
+    await openReference(page, withDialog)
+    const { art, boxes, svgBoxes, sources, demo } = await normalize(page, artwork)
     await resize(art.first(), "50%")
     expect(await boxes(), "a resized picture").not.toEqual(svgBoxes)
     await resize(art.first(), "")
-    const demo = await checkFooter(probe, "reference", submissionsScene.footerButton)
+    expect(await boxes()).toEqual(svgBoxes)
     await resize(demo, "100px")
     expect(await demo.boundingBox(), "a resized footer button").not.toEqual(footerMask)
     await resize(demo, "")
-    const expected = await read(probe)
-    expect(screenProblems(expected.screen, expectedScreen(submissionGroups.empty, snapshot.submissions))).toEqual([])
-    if (withDialog) expect(dialogProblems(expected.dialog, emptyDialog)).toEqual([])
-    else expect(expected.dialog).toBeNull()
-    const expectedLabels = await labels(sessionBadges(probe, ids))
-    const checking = pixels(await probe.screenshot(parity.screenshot))
-    for (const [fault, inject] of Object.entries({ ...faults, ...(withDialog ? dialogFaults : {}) })) {
-      const restore = await inject(probe)
-      const changed = pixels(await probe.screenshot(parity.screenshot))
-      expect(differences(checking, changed, masks), fault).toBeGreaterThan(0)
-      await restore.evaluate((reset) => { reset() })
-    }
-    expect(differences(checking, pixels(await probe.screenshot(parity.screenshot)), masks)).toBe(0)
-    // Independently account for the blur beyond the ordinary button box.
-    let notification: Raster | undefined
-    if (withDialog) {
-      const restore = await retext(demo, "Értesítések engedélyezése")
-      notification = pixels(await probe.screenshot(parity.screenshot))
-      expect(differences(checking, notification, [submissionsScene.footerButton])).toBe(51)
-      expect(differences(checking, notification, masks)).toBe(0)
-      await restore.evaluate((reset) => { reset() })
-    }
+    expect(await demo.boundingBox()).toEqual(footerMask)
     await replaceArtwork(art, sources.toReversed())
-    expect(await readPictures(probe)).not.toEqual(pngs)
+    expect(await readPictures(page)).not.toEqual(artwork.pngs)
     await replaceArtwork(art, sources)
     await art.first().evaluate((node) => { node.remove() })
-    expect(await readPictures(probe)).not.toEqual(pngs)
-    await probe.close()
+    expect(await readPictures(page)).not.toEqual(artwork.pngs)
+  })
+
+  test(`${filename}: Beküldések matches the prototype at 1440 × 1100`, async ({ page, browser, deskUrl }) => {
+    const artwork = await shownPictures()
+    const map = substitutions(artwork.snapshot.issues)
+    await openReference(page, withDialog)
+    const reference = await read(page)
+    expect(await readPictures(page)).toEqual(artwork.svgs)
+    await checkFooter(page, "reference", submissionsScene.footerButton)
+    const original = pixels(await capture(page, "html-extension", "reference", filename))
+    expect([original.width, original.height]).toEqual([submissionsScene.png.width, submissionsScene.png.height])
+    const badges = sessionBadges(page, Object.values(sessions))
+    const names = await labels(badges)
+    const bounds = await glyphBounds(page, badges, names.map(({ text }) => productText(map, text)), original, names)
+    console.log("OA2", filename, JSON.stringify({ names: names.map(({ text }) => text), bounds }))
+    expect(bounds).toEqual(rectangles)
+
+    // glyphBounds modifies badge content. Compare against an independent, pristine page.
+    const probe = await browser.newPage(settings)
+    const { expected, checking, notification, badges: expectedLabels } = await (async () => {
+      await openReference(probe, withDialog)
+      expect(await read(probe)).toEqual(reference)
+      return comparison(probe, withDialog, artwork)
+    })().finally(() => probe.close())
+    if (notification) expect(differences(checking, notification, masks)).toBe(0)
 
     await seedDesk(deskUrl)
     await page.goto(deskUrl)
     await openSubmissions(page)
     if (withDialog) await openAssignment(page)
     const result = await read(page)
-    expect(await readPictures(page)).toEqual(pngs)
+    expect(await readPictures(page)).toEqual(artwork.pngs)
     await checkFooter(page, "result", submissionsScene.footerButton)
     const actual = pixels(await capture(page, "html-extension", "result", filename))
     const raw = differences(original, actual, [])
     const outside = differences(checking, actual, masks)
     console.log(filename, JSON.stringify({ result, raw, outside }))
     expect(result).toEqual(expected)
-    expect(compareLabels(expectedLabels, await labels(sessionBadges(page, ids)))).toEqual([])
-    expect(bounds).toEqual(rectangles)
+    expect(compareLabels(expectedLabels, await labels(sessionBadges(page, Object.keys(sessions))))).toEqual([])
     expect(outside, "different pixels outside the footer button").toBe(0)
     if (notification) expect(differences(notification, actual, [])).toBe(0)
     for (const { at, changed } of outsideMask(actual, mask)) {

@@ -253,27 +253,30 @@ test("shows HTML mockup and HTML prototípus badges, prototype order, and intera
   )
 })
 
-async function scrollViewerHorizontally(page: Page, pane: Locator, width: number) {
-  // The pane owns the one-pixel border. The inner document receives wheel input below it.
-  const target = await pane.evaluate((el) => {
-    const bounds = el.getBoundingClientRect()
-    const x = Math.floor(bounds.x + bounds.width / 2)
-    const y = Math.ceil(bounds.y)
-    const hit = document.elementFromPoint(x, y)
-    if (!hit || !el.contains(hit) || hit instanceof HTMLIFrameElement) throw new Error("Missing viewer border")
-    return { x, y, start: el.scrollLeft, end: el.scrollWidth - el.clientWidth }
-  })
-  expect(target.end, `horizontal overflow at ${String(width)} px`).toBeGreaterThan(target.start)
-  await page.mouse.move(target.x, target.y)
-  const movement = await pane.evaluateHandle((el) => ({
+async function scrollViewerHorizontally(pane: Locator, width: number) {
+  // The pane receives wheel input on its top border. One pixel below it the iframe owns the input.
+  const box = await requireBox(pane, "horizontal viewer viewport")
+  const point = { x: Math.floor(box.x + box.width / 2), y: Math.ceil(box.y) }
+  const mouse = pane.page().mouse
+  await mouse.move(point.x, point.y)
+  const { start, end } = await pane.evaluate((viewport, { x, y }) => {
+    const target = document.elementFromPoint(x, y)
+    if (!target || !viewport.contains(target) || target instanceof HTMLIFrameElement || !target.matches(":hover")) {
+      throw new Error("The pointer missed the HTML viewer border")
+    }
+    return { start: viewport.scrollLeft, end: viewport.scrollWidth - viewport.clientWidth }
+  }, point)
+  expect(end, `horizontal overflow at ${String(width)} px`).toBeGreaterThan(start)
+
+  const movement = await pane.evaluateHandle((viewport) => ({
     finished: new Promise<number>((resolve) => {
-      el.addEventListener("scrollend", () => { resolve(el.scrollLeft) }, { once: true })
+      viewport.addEventListener("scrollend", () => { resolve(viewport.scrollLeft) }, { once: true })
     }),
   }))
   try {
-    await page.mouse.wheel(target.end, 0)
+    await mouse.wheel(end - start, 0)
     const position = await movement.evaluate(({ finished }) => finished)
-    expect(position, `Chrome horizontal scroll at ${String(width)} px`).toBe(target.end)
+    expect(position, `Chrome horizontal scroll at ${String(width)} px`).toBe(end)
     console.log(`Viewer horizontal scrollLeft at ${String(width)} px: ${String(position)}`)
   } finally {
     await movement.dispose()
@@ -285,6 +288,8 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
 }) => {
   await page.setViewportSize(options.viewport)
   await openHtmlReview(page, idFor("r-orders-mockup"), { panel: "tabs" })
+  // This fixture has no extension. Its bridge alert inserts a row above the pane and moves the wheel target.
+  await expect(page.getByTestId("html-viewer").getByText("A jelöléshez bővítmény kell", { exact: true })).toBeVisible()
   const { iframe, frame } = await waitForFrameReady(page, "Rendelések")
   const paneViewport = page.locator(
     '[data-html-pane="a"] [data-slot="scroll-area-viewport"]'
@@ -353,7 +358,7 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
       el.ownerDocument.defaultView?.scrollBy(0, el.getBoundingClientRect().top)
     })
     if (width > availableWidth) {
-      await scrollViewerHorizontally(page, paneViewport, width)
+      await scrollViewerHorizontally(paneViewport, width)
     }
     await expect(
       details,

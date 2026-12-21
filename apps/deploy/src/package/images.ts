@@ -1,7 +1,8 @@
 import { dirname, join } from "node:path"
 import { Effect, Schema } from "effect"
 import type { NasConfig } from "../config/nas-config.ts"
-import { capture, runVisible } from "../process/command.ts"
+import { capture } from "../process/command.ts"
+import { runDocker } from "../process/docker.ts"
 import { repositoryRoot, source } from "../paths.ts"
 import { config } from "../settings.ts"
 import { say } from "../terminal/report.ts"
@@ -21,10 +22,10 @@ export const buildImages = Effect.fnUntraced(function* (settings: NasConfig, tag
   const [app, backup] = imageNames(settings, tag)
   const platform = settings.PLATFORM
   yield* say(`Az app image építése: ${app} (${platform})`)
-  yield* runVisible("docker", ["buildx", "build", "--platform", platform, "--build-arg", `BUN_IMAGE=${settings.BUN_IMAGE}`,
+  yield* runDocker("buildx build", app, ["--platform", platform, "--build-arg", `BUN_IMAGE=${settings.BUN_IMAGE}`,
     "-f", source("dockerfile"), "--load", "-t", app, repositoryRoot])
   yield* say(`A mentő image építése: ${backup} (${platform})`)
-  yield* runVisible("docker", ["buildx", "build", "--platform", platform, "--build-arg", `RESTIC_BASE_IMAGE=${settings.RESTIC_BASE_IMAGE}`,
+  yield* runDocker("buildx build", backup, ["--platform", platform, "--build-arg", `RESTIC_BASE_IMAGE=${settings.RESTIC_BASE_IMAGE}`,
     "-f", source("backupDockerfile"), "--load", "-t", backup, dirname(source("backupDockerfile"))])
   for (const image of [app, backup]) {
     const found = (yield* capture("docker", ["image", "inspect", "--platform", platform, "--format", "{{.Os}}/{{.Architecture}}", image])).trim()
@@ -32,6 +33,6 @@ export const buildImages = Effect.fnUntraced(function* (settings: NasConfig, tag
     if (found !== platform) return yield* new ImagePlatformMismatch({ image, found, expected: platform })
   }
   const archive = join(folder, config.output.images)
-  yield* runVisible("docker", ["save", "--platform", platform, "-o", archive, app, backup])
+  yield* runDocker("save", config.output.images, ["--platform", platform, "-o", archive, app, backup])
   yield* say(`Az image-csomag kész: ${config.output.images}`)
 })

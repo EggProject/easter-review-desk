@@ -5,6 +5,7 @@ import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, type Browser, type JSHandle, type Locator, type Page } from "@playwright/test"
+import { queue } from "../../../fixtures/prototype-parity/shell-navigation/queue.ts"
 import { seedDesk } from "../../../fixtures/prototype-parity/html-extension/uploads.ts"
 import { revealedMark, variantsSample } from "../../../fixtures/prototype-parity/html-extension/variants.ts"
 import { footerButton, scene, typeLabels, widthItems } from "../../../goldens/prototype-parity/html-extension/scenes.ts"
@@ -12,7 +13,7 @@ import { dialogWidths, variantsScene } from "../../../goldens/prototype-parity/h
 import { compareLabels, differences, pixels, type Raster, type Rectangle } from "../shared/compare.ts"
 import { capture } from "../shared/evidence.ts"
 import { glyphBounds, labels } from "../shared/reference.ts"
-import { deskTest } from "../shared/service.ts"
+import { deskTest, seededTest } from "../shared/service.ts"
 import { checkFooter, reflow, substitutions, type Substitutions } from "./checking.ts"
 import { newTabProblems } from "./frames.ts"
 import { prototypeFile } from "./reference.ts"
@@ -376,42 +377,49 @@ async function inspectVariant(page: Page, sample: VariantsSample, index: number)
   return { label, pressed, widths, tab, layout: document.layout }
 }
 
-test(`${filename}: labels, enlargement, shared width, fit and new tab match the prototype`, async ({ browser, page, deskUrl }) => {
-  const { review } = await variantsSample(key)
-  const order = review.options.map(({ label }) => label)
-  const expectedBadges = order.map(() => typeLabels.mockup)
+// Each option gets its own copy of the seeded desk. Both sides still show every
+// card and the full selector in sample order, but never inherit another dialog.
+const variantTest = seededTest(seedDesk, queue.clock)
 
-  async function observe(target: Page, side: "prototype" | "product") {
-    await target.clock.setFixedTime(new Date(scene.clock))
-    if (side === "prototype") await target.goto(prototypeFile(key))
-    else await openProduct(target, deskUrl)
-    const types = badge(target, "HTML (?:prototípus|mockup)")
-    await expect(types).toHaveText(expectedBadges, { useInnerText: true })
-    expect(await types.allInnerTexts()).toEqual(expectedBadges)
-    const observations = []
-    for (const [index, label] of order.entries()) {
-      observations.push(await test.step(`${side}: ${label}`, () => inspectVariant(target, review, index)))
-    }
-    return observations
-  }
+async function observeOption(page: Page, review: VariantsSample, index: number, navigate: () => Promise<unknown>) {
+  await page.clock.setFixedTime(new Date(scene.clock))
+  await navigate()
+  const types = badge(page, "HTML (?:prototípus|mockup)")
+  const expectedBadges = review.options.map(() => typeLabels.mockup)
+  await expect(types).toHaveText(expectedBadges, { useInnerText: true })
+  expect(await types.allInnerTexts()).toEqual(expectedBadges)
+  return inspectVariant(page, review, index)
+}
 
-  // Each side opens popups. Separate contexts keep their page events independent.
-  const readPrototype = async () => {
+for (const [index, layout] of variantsScene.layouts.entries()) {
+  variantTest(`${filename}: ${layout} labels, enlargement, shared width, fit and new tab match the prototype`, async ({ browser, page, deskUrl, seed }) => {
+    const { review } = await variantsSample(key)
+    expect(review.options).toHaveLength(variantsScene.layouts.length)
+    const label = review.options[index]?.label
+    if (!label) throw new Error(`Missing label for ${layout}`)
+
+    // Each side observes page events in its own context.
     const control = await browser.newPage({ viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme })
     try {
-      return await observe(control, "prototype")
+      const [reference, result] = await Promise.all([
+        variantTest.step(`prototype: ${label}`, () => observeOption(control, review, index, () => control.goto(prototypeFile(key)))),
+        variantTest.step(`product: ${label}`, () => observeOption(page, review, index, () => openReview(page, deskUrl, seed.ids))),
+      ])
+      console.log(filename, JSON.stringify({ index, reference, result }))
+      expect(result).toEqual(reference)
+      expect(result.layout).toContain(layout)
+      expect(result.pressed.filter(([, state]) => state === "true").map(([name]) => name)).toEqual([label])
     } finally {
       await control.close()
     }
-  }
-  const [reference, result] = await Promise.all([readPrototype(), observe(page, "product")])
-  console.log(filename, JSON.stringify({ reference, result }))
-  expect(result).toEqual(reference)
-  expect(result.map(({ layout }) => layout)).toEqual(variantsScene.layouts.map((layout) => expect.stringContaining(layout)))
-  const selected = result.map(({ pressed }) => pressed.filter(([, state]) => state === "true").map(([name]) => name))
-  expect(selected).toEqual(order.map((label) => [label]))
+  })
+}
 
-  const { panel, frame } = await enlarge(page, 0, order[0] ?? "")
+variantTest(`${filename}: detects an enlarged frame forced to the wrong width`, async ({ page, deskUrl, seed }) => {
+  const { review } = await variantsSample(key)
+  await page.clock.setFixedTime(new Date(scene.clock))
+  await openReview(page, deskUrl, seed.ids)
+  const { panel, frame } = await enlarge(page, 0, review.options[0]?.label ?? "")
   await selectWidth(panel, frame, "768 px")
   await frame.evaluate((element) => { element.style.width = "400px" })
   expect(await rendered(frame.contentFrame().locator("html"), async () => documentProblems(await readDocument(frame), 768), sameValue(["document 400, expected 768"]))).toEqual(["document 400, expected 768"])

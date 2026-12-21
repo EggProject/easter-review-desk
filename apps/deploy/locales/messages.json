@@ -47,10 +47,7 @@
   "Ellenőrzés kész; nem változtattam semmit.": "Checks complete. Nothing changed.",
   "A projektmappa még nincs meg a NAS-on: {0}": "No project folder yet at {0}",
   "A projektmappához más is hozzáférhet (tulajdonos: {0}, mód: {1}); csak a(z) {2} férhet hozzá (0700).": "Other users may have access (owner {0}, mode {1}). Restrict access to {2} with mode 0700.",
-  "A projektmappa ACL-jogokkal védett: {0}; a jogait a Jogosultságvizsgálóval kell ellenőrizni.": "The folder {0} uses an access control list (ACL). Check who has access in Permission Inspector.",
   "Projektmappa: {0} (0700, csak a(z) {1} férhet hozzá)": "Project folder {0} (0700, only {1} has access)",
-  "A File Station Jogosultságvizsgálója (Permission Inspector) szerint csak a(z) {0} fér hozzá a(z) {1} mappához és tartalmához? [igen/nem] ": "Does File Station › Permission Inspector show that only {0} can access {1} and its contents? [yes/no] ",
-  "Projektmappa: {0} (ACL, a Jogosultságvizsgálóval ellenőrizve)": "Project folder {0} verified with Permission Inspector (ACL)",
   "Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát. ": "Press Enter to check the folder again. ",
   "Az image már a NAS-on van ({0}): a feltöltés és az import kimarad.": "The NAS already has these images ({0}). Skipping upload and import.",
   "Funnel: a Desk és a HTML az internetről is elérhető lesz. A Tailscale szabályzatban a(z) {0} címkének funnel jogosultság kell.": "Funnel makes both Desk and HTML accessible over the internet. Allow the funnel attribute for {0} in the Tailscale policy.",
@@ -175,14 +172,12 @@
   "A konténerek és az ütemezett mentés időzónája, például Europe/Budapest.": "Enter the time zone for containers and scheduled backups, for example Europe/Budapest.",
   "A telepítő ezzel a két névvel építi az app és a mentő konténer lemezképét. A verziót automatikusan hozzáadja.": "Choose names for the app and backup images. The installer adds the version tag.",
   "Rögzített alapverziók az apphoz (Bun), a mentéshez (resticker) és a két Tailscale-géphez.": "Pin the base images for the app (Bun), backups (resticker) and both Tailscale machines.",
-  "A DSM csak a bejelentkezett fiók jogait mutatja. Ellenőrizd a projektmappát a File Station Jogosultságvizsgálójával, mielőtt titkok kerülnek bele.": "DSM shows only your own permissions. Check the project folder with File Station’s Permission Inspector before uploading secrets.",
-  "Válassz igent vagy nemet (i/n).": "Choose yes or no (y/n).",
-  "Következő teendő a projektmappa hozzáférésének beállítása.": "Next, set the permissions on the project folder.",
   "Cél: {0} • {1} • {2}": "Destination {0} • {1} • {2}",
   "A File Stationben hozd létre ezt a mappát: {0}. Adj írási és olvasási jogot ennek a felhasználónak: {1}.": "Create {0} in File Station and grant Read/Write to {1}.",
   "hiányzik, frissítés előtt állítsd vissza az eredeti fájlt": "Missing file. Restore the original before updating",
   "Ellenőrizd az app naplóját. Ha írási hibát látsz, a File Stationben a(z) {0} mappa Tulajdonságok › Engedély lapján adj olvasási és írási jogot ennek a felhasználónak: {1}.": "Check the app log. If it reports a write error, open File Station › {0} › Properties › Permission and grant Read/Write to {1}.",
   "a NAS-on csak PostgreSQL használható (DB=postgres), automatikus adatmigráció nincs": "The NAS requires PostgreSQL (DB=postgres). There is no automatic data migration",
   "{0}: a NAS-on {1}, megadva {2}": "{0} on NAS = {1}, provided = {2}",
-  "várakozás: {0}, {1}. lekérdezés": "Waiting for {0!} (check {1})"
+  "várakozás: {0}, {1}. lekérdezés": "Waiting for {0!} (check {1})",
+  "Projektmappa: {0} (ACL). A DSM csak a bejelentkezett fiók jogait mutatja.": "Project folder {0} uses an access control list (ACL). DSM reports only the signed-in account’s permissions."
 }

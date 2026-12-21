@@ -10,7 +10,7 @@ import { Schema } from "effect"
 import { queue } from "./queue.ts"
 import { seedReviews } from "../../../browser/prototype-parity/shared/service.ts"
 import { file, setClock, submitSample, type UploadFile } from "../../../browser/app-routes/api.ts"
-import { prototypeUploads } from "../../../browser/server-restart/prototype.ts"
+import { prototypeUploads, rasterFiles } from "../../../browser/server-restart/prototype.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.Struct({
   issues: Schema.Array(Schema.Struct({ key: Schema.String, title: Schema.String })),
@@ -39,13 +39,14 @@ const sources = [
   new URL("../../prototype/media/picture-54.svg", import.meta.url),
 ]
 
-function raster(src: string) {
-  const source = sources.find((url) => basename(url.pathname) === basename(src))
-  if (!source) throw new Error(`Missing queue asset ${src}`)
-  return execFileSync("bun", ["-e", `
-    import sharp from "sharp"
-    await Bun.write(Bun.stdout, await sharp(process.argv.at(-1)).png().toBuffer())
-  `, source.pathname], { cwd: new URL("../../../../../apps/server/", import.meta.url) })
+// Render the fixed assets together, once per worker. Give each upload its own bytes.
+let pictures: ReadonlyMap<string, UploadFile> | undefined
+
+export function raster(src: string) {
+  pictures ??= rasterFiles(sources)
+  const picture = pictures.get(basename(src))
+  if (!picture) throw new Error(`Missing queue asset ${src}`)
+  return Buffer.from(picture.bytes)
 }
 
 function checkoutImage(asset: UploadFile) {

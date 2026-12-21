@@ -46,7 +46,7 @@ export const installProject = Effect.fnUntraced(function* (
   where: string,
   funnel: boolean,
 ) {
-  yield* ensureProjectFolder(folder, account)
+  const initialFolderState = yield* ensureProjectFolder(folder, account)
   const { path, stored } = yield* readStored(folder)
   const input = new Map(known)
   if (funnel) {
@@ -71,7 +71,7 @@ export const installProject = Effect.fnUntraced(function* (
     yield* Dsm.use((dsm) => dsm.end)
     yield* say(`A DSM-munkamenet lejárt. Jelentkezz be újra: ${account}.`)
     yield* login(where, account)
-    yield* ensureProjectFolder(folder, account)
+    yield* ensureProjectFolder(folder, account, initialFolderState)
     return yield* readStored(folder)
   })))
   const inventory = Effect.gen(function* () {

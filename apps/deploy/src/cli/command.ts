@@ -11,18 +11,9 @@ type Operation =
   | { kind: "error"; text: string; code: number }
   | { kind: "deploy"; options: DeployOptions }
 
-// Resolve the language before formatting help or reporting a parse error.
-export function command(args: readonly string[], fallback: string | undefined): { language: Language; operation: Operation } {
-  const [name, ...tail] = args
-  const flags = tail[0] === "--" ? tail.slice(1) : tail
-  const language = flags.some((arg, i) => arg === "--lang=hu" || (arg === "--lang" && flags[i + 1] === "hu")) ? "hu" : "en"
+export function synologyCommand(language: Language) {
   const text = messages[language]
-  const error = (message: string, code = 1): { language: Language; operation: Operation } =>
-    ({ language, operation: { kind: "error", text: message, code } })
-  const refused = secretArguments(args)
-  if (refused !== undefined) return error(refused.message, 65)
-  if (name !== "nas") return error(text.invalid)
-  const nas = new Command("bun run nas")
+  return new Command("bun run deploy:synology")
     .description(text.description)
     .helpOption(false)
     .option("--lang <en|hu>", text.lang)
@@ -40,16 +31,30 @@ export function command(args: readonly string[], fallback: string | undefined): 
     })
     .configureOutput({ writeErr: () => undefined })
     .exitOverride()
+}
+
+// Resolve the language before formatting help or reporting a parse error.
+export function command(args: readonly string[], fallback: string | undefined): { language: Language; operation: Operation } {
+  const [name, ...tail] = args
+  const flags = tail[0] === "--" ? tail.slice(1) : tail
+  const language = flags.some((arg, i) => arg === "--lang=hu" || (arg === "--lang" && flags[i + 1] === "hu")) ? "hu" : "en"
+  const text = messages[language]
+  const error = (message: string, code = 1): { language: Language; operation: Operation } =>
+    ({ language, operation: { kind: "error", text: message, code } })
+  const refused = secretArguments(args)
+  if (refused !== undefined) return error(refused.message, 65)
+  if (name !== "deploy:synology") return error(text.invalid)
+  const installer = synologyCommand(language)
   try {
-    nas.parse(flags, { from: "user" })
+    installer.parse(flags, { from: "user" })
   } catch (cause) {
     if (!(cause instanceof CommanderError)) throw cause
     return error(cause.message.includes("--lang") ? text.invalidLang : text.invalid)
   }
-  const opts = nas.opts<Record<string, unknown>>()
+  const opts = installer.opts<Record<string, unknown>>()
   if (opts.lang !== undefined && opts.lang !== language) return error(text.invalidLang)
   if (opts.help === true || opts.version === true) {
-    return { language, operation: { kind: "print", text: opts.help === true ? nas.helpInformation() : config.version } }
+    return { language, operation: { kind: "print", text: opts.help === true ? installer.helpInformation() : config.version } }
   }
   return { language, operation: { kind: "deploy", options: {
     configFile: Option.fromNullishOr(typeof opts.config === "string" ? opts.config : fallback),

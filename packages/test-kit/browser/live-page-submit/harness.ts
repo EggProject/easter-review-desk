@@ -69,12 +69,11 @@ export async function prepareMarkingWindow(
     .toEqual({ width: panelWidth, height: totalHeight, dpr })
 }
 
-async function performMark(
-  panel: Panel,
-  expected: number,
-  action: () => Promise<void>,
-): Promise<void> {
-  await action()
+async function performMark(panel: Panel, expected: number, draw: () => Promise<void>): Promise<void> {
+  // The panel confirms picking only after the content script has installed its input handler.
+  const mode = () => panel.evaluate(`document.querySelector('button[aria-pressed="true"]')?.textContent`)
+  expect(await rendered(panel, mode, matches("Jelölés rajzolása"))).toBe("Jelölés rajzolása")
+  await draw()
   expect(await waitForMark(panel, expected)).toBe(true)
   expect(await readMarks(panel)).toHaveLength(expected)
 }

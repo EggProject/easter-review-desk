@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { nasDir, privateFolder } from "../support/fake-dsm.ts"
 import { golden } from "../support/golden.ts"
 import { exampleValues } from "../support/nas-settings.ts"
-import { installed, scenario, sequence, signIn } from "../support/deploy-run.ts"
+import { installed, password, scenario, sequence, signIn } from "../support/deploy-run.ts"
 
 const project = { id: "c0ffee-project", name: exampleValues.get("PROJECT_NAME") ?? "" }
 const folder = exampleValues.get("NAS_DIR") ?? ""
@@ -46,15 +46,50 @@ describe("the project folder", () => {
     expect(lastCheck).toBeLessThan(firstUpload)
   }))
 
-  it.effect("asks the operator to confirm ACL permissions and shows the steps until the answer is igen", () => Effect.gen(function* () {
-    const { io, run } = scenario({
-      script: { project, statuses, files: installed(), folders: { [nasDir]: { user: "admin", is_acl_mode: true, posix: 777 } } },
-      answers: [...signIn, "?", "N", "", "I"],
+  const accessControlledFolder = { [nasDir]: { user: "admin", is_acl_mode: true, posix: 777 } }
+  const accessNotice = `Projektmappa: ${folder} (ACL). A DSM csak a bejelentkezett fiók jogait mutatja.`
+
+  it.effect("a first install prepares secrets without a manual ACL confirmation", () => Effect.gen(function* () {
+    const { dsm, io, run } = scenario({
+      script: { folders: accessControlledFolder },
+      answers: [...signIn, "", ""],
     })
     yield* run
-    expect(io.questions.filter((question) => question.includes("Jogosultságvizsgálója (Permission Inspector)"))).toHaveLength(3)
-    expect(io.lines.filter((line) => line.includes("Következő teendő"))).toHaveLength(1)
-    expect(io.lines).toContain(`Projektmappa: ${folder} (ACL, a Jogosultságvizsgálóval ellenőrizve)`)
+    expect(io.lines.filter((line) => line.includes("ACL"))).toEqual([accessNotice])
+    expect(io.questions.slice(signIn.length)).toEqual([
+      "Ha eltetted, nyomj Entert.",
+      "Ha a NAS-on elmentetted mindkét kulcsot, nyomj Entert.",
+    ])
+    expect(sequence(dsm)).toContain("upload tailscale.env")
+    expect(sequence(dsm)).toContain("SYNO.Docker.Project create")
+  }))
+
+  it.effect.each([true, false])("continues without asking about ACL permissions (check=%s)", (check) => Effect.gen(function* () {
+    const { dsm, io, run } = scenario({
+      check,
+      script: { project, statuses, files: installed(), folders: accessControlledFolder },
+    })
+    yield* run
+    expect(io.questions).toHaveLength(signIn.length)
+    expect(io.lines.filter((line) => line.includes("ACL"))).toEqual([accessNotice])
+    expect(io.english.filter((line) => line.includes("ACL"))).toEqual([
+      `Project folder ${folder} uses an access control list (ACL). DSM reports only the signed-in account’s permissions.`,
+    ])
+    expect(sequence(dsm)).toContain("SYNO.FileStation.List getinfo")
+    expect(sequence(dsm).includes("SYNO.Docker.Project update")).toBe(!check)
+    expect(dsm.calls.some(({ method }) => method === "upload")).toBe(!check)
+  }))
+
+  it.effect("rechecks the folder after sign-in renewal and reports the ACL limitation only once", () => Effect.gen(function* () {
+    const { dsm, io, run } = scenario({
+      script: { project, statuses, files: installed(), folders: accessControlledFolder, afterBuildCode: 106 },
+      answers: [...signIn, password, ""],
+    })
+    yield* run
+    const inspections = dsm.calls.filter(({ method, params }) => method === "getinfo" && params.path === JSON.stringify([nasDir]))
+    expect(inspections).toHaveLength(2)
+    expect(io.lines.filter((line) => line.includes("ACL"))).toEqual([accessNotice])
+    expect(sequence(dsm)).toContain("SYNO.Docker.Project update")
   }))
 
   it.effect("--check prints the missing steps without waiting and without writing", () => Effect.gen(function* () {

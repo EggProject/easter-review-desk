@@ -13,7 +13,7 @@ const main = fileURLToPath(new URL("../../src/main.ts", import.meta.url))
 
 // The real command in its own process: answers arrive on stdin only after each question is printed.
 function runCommand(args: readonly string[]) {
-  const child = spawn(process.execPath, [main, "nas", "--lang", "hu", ...args], { stdio: ["pipe", "pipe", "pipe"] })
+  const child = spawn(process.execPath, [main, "deploy:synology", "--lang", "hu", ...args], { stdio: ["pipe", "pipe", "pipe"] })
   let output = ""
   const waiters: { text: string; resolve: () => void }[] = []
   const collect = (chunk: Buffer) => {

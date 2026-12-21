@@ -17,14 +17,6 @@ const started = (command: string) => (cause: unknown) => new CommandFailed({ com
 const finished = (command: string, code: number) =>
   code === 0 ? Effect.void : Effect.fail(new CommandFailed({ command, code }))
 
-// Runs a command with its output on this terminal, as docker buildx prints its progress.
-export const runVisible = Effect.fnUntraced(function* (command: string, args: readonly string[], cwd?: string) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const code = yield* spawner.exitCode(ChildProcess.make(command, args, { cwd, stdout: "inherit", stderr: "inherit" }))
-    .pipe(Effect.mapError(started(command)))
-  yield* finished(`${command} ${args[0] ?? ""}`.trim(), code)
-})
-
 // Runs a command and returns its standard output.
 export const capture = (command: string, args: readonly string[], cwd?: string) => Effect.scoped(Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner

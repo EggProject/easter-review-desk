@@ -4,6 +4,19 @@
     "affectedUsingTaskInputs": true
   },
   "tasks": {
+    "@easter-review-desk/deploy#deploy:synology": {
+      "dependsOn": [],
+      "cache": false,
+      "interactive": true,
+      "passThroughEnv": [
+        "REVIEW_DESK_NAS_CONFIG",
+        "NO_COLOR",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG",
+        "BUILDX_BUILDER"
+      ]
+    },
     "build": {
       "dependsOn": [
         "^build"
@@ -61,6 +74,11 @@
       "dependsOn": [
         "^build"
       ]
+    },
+    "@easter-review-desk/deploy#test": {
+      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
     },
     "@easter-review-desk/web#test": {
       "passThroughEnv": [

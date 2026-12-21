@@ -15,10 +15,6 @@
     "hu": "Mentsd a módosítást (Save). Őrizd meg az alkalmazás felhasználójának külön jogosultságát az adatmappán.",
     "en": "Click Save. Keep the app account's separate permissions on the data folder."
   },
-  "inspect": {
-    "hu": "Ellenőrzés: ugyanitt a Jogosultságvizsgáló (Permission Inspector) mutassa, hogy a(z) {0} felhasználón kívül senki, a users csoport sem fér hozzá.",
-    "en": "Use Permission Inspector here to verify that only {0} has access to the secrets. Check the users group too."
-  },
   "createFolder": {
     "hu": "a projektmappa ({0}) létrehozása, csak a(z) {1} számára",
     "en": "Create a private project folder ({0}) for {1}"
