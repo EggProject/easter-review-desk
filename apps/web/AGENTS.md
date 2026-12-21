@@ -6,7 +6,8 @@ The Chrome application of Review Desk. It lives in `apps/web`, and its manifest 
 ## Purpose
 
 The package holds the views and the interactions that a person uses to review items. The views
-are ported from the prototype in `docs/prototype`, and the application is bound to the server.
+were first ported from the prototype in `docs/prototype`. The developed application is now their
+reference, and it is bound to the server.
 
 ## Owns
 
@@ -117,7 +118,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- The screens are ported from `docs/prototype`, which decides their look and their interactions.
+- The developed application is the reference of its screens. `docs/prototype` is an earlier
+  reference that no longer decides their look or their behaviour.
 - A server shape or a tool shape used here comes from the contract package. A local second
   definition is a change in the wrong package.
 - The capture of a picture and the marking of a live page are not written here. They belong to the

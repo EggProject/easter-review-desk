@@ -7,7 +7,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 - The pull request answers exactly one leaf issue and changes only the files that issue's text names. A pull request that mixes two issues, or writes a file the issue does not name, fails.
 - Read the issue text before the diff. Its acceptance criteria are the contract.
 - The issue starts only after every issue it is blocked by is closed. A pull request for an issue with an open dependency fails.
-- The change serves the plan pages and the prototype. A behaviour that the plan or the prototype does not show fails.
+- The change serves the plan pages and the owner's decisions recorded in the issue. A behaviour that neither the plan, the issue nor the developed application shows fails.
 
 ## 2. Packages and their guides
 

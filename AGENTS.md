@@ -114,7 +114,7 @@ check names using its own checkout's settings. Keep secrets out of this file.
 - Every issue has real, detailed, task-specific acceptance criteria that are objectively checkable and state the behaviour and the result to prove.
 - Every function that can be checked in a browser has a real-browser test among the issue's mandatory acceptance criteria.
 - Where it makes sense, an issue carries detailed diagrams, pictures, screenshots, flowcharts or architecture diagrams.
-- Issues and their acceptance criteria follow the plan pages and the prototype strictly.
+- Issues and their acceptance criteria follow the plan pages, the owner's decisions recorded in the issue and the developed application strictly.
 - The full, safe dependency graph of execution is defined, with direct and indirect dependencies, and each dependency is an edge between the GitHub issues themselves.
 - The graph has no cycle and lets independent issues run in parallel safely.
 - An issue starts only when every issue it is blocked by is closed. Independent issues run in parallel, and dependent issues run in the order of the graph.
@@ -171,11 +171,12 @@ check names using its own checkout's settings. Keep secrets out of this file.
 - Screenshots of an issue are committed in its pull request under `docs/evidence/issue-<number>/`, where the number is the GitHub issue number.
 - The issue links a screenshot with a URL pinned to the exact commit that contains it, never to a branch.
 
-## Plan and prototype
+## Plan and reference
 
-- The plan pages in `docs/artifact/site-src/pages` and the prototype in `docs/prototype` and `docs/extension` decide what the product does and how it looks.
-- The prototype is the visual and functional reference of the implementation.
-- No solution is invented that differs from the accepted plan or the prototype.
+- The plan pages in `docs/artifact/site-src/pages` decide what the product does.
+- The developed application is the visual and functional reference. A change to its look or its behaviour is decided by the owner and recorded in its issue, and the application's approved screenshots prove it.
+- The prototype in `docs/prototype` and `docs/extension` is an earlier reference. It no longer decides the look or the behaviour.
+- No solution is invented that differs from the accepted plan, the owner's decisions recorded in the issue or the developed application.
 
 ## Failed gate
 
