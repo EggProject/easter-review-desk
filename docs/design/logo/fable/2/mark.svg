@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-label="Review Desk">
+  <path fill="#1F378E" d="M20 8H64V120H20A20 20 0 0 1 0 100V28A20 20 0 0 1 20 8z"/>
+  <path fill="#2E5BE0" d="M64 8H108A20 20 0 0 1 128 28V100A20 20 0 0 1 108 120H64z"/>
+  <rect x="56" width="16" height="128" rx="8" fill="#E3B563"/>
+  <circle cx="64" cy="64" r="24" fill="#E3B563"/>
+</svg>

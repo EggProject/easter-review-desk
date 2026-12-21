@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Review Desk">
+  <title>Review Desk</title>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#2E5BE0"/>
+  <rect x="26" y="28" width="50" height="10" rx="5" fill="#A8BFFA"/>
+  <rect x="26" y="46" width="32" height="10" rx="5" fill="#A8BFFA"/>
+  <rect x="39" y="67" width="58" height="36" rx="6" fill="none" stroke="#E3B563" stroke-width="10"/>
+  <circle cx="97" cy="67" r="17" fill="#2E5BE0"/>
+  <circle cx="97" cy="67" r="12" fill="#E3B563"/>
+</svg>

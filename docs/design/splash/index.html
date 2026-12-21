@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Desk – betöltőképernyő-tervek összevetése</title>
+<style>
+  :root {
+    --ep-ink-900: #0A1230;
+    --ep-blue-600: #2E5BE0;
+    --ep-yolk-500: #E3B563;
+    --ep-paper-50: #FBF9F4;
+    --ep-paper-200: #ECE7DA;
+    --ep-paper-300: #DCD5C3;
+    --ep-slate-500: #5C6981;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ep-ink-900);
+    background: var(--ep-paper-200);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; }
+  h1 { margin: 0 0 4px; font-size: 28px; font-weight: 700; }
+  .lead { margin: 0 0 24px; color: var(--ep-slate-500); max-width: 72ch; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .card { background: var(--ep-paper-50); border: 1px solid var(--ep-paper-300); border-radius: 16px; padding: 20px; }
+  .card header { display: flex; gap: 14px; align-items: center; }
+  .num { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+         background: var(--ep-yolk-500); color: var(--ep-ink-900); font-weight: 700; font-size: 22px; }
+  .model { margin: 0; font-size: 13px; color: var(--ep-slate-500); text-transform: uppercase; letter-spacing: .04em; }
+  h2 { margin: 2px 0 0; font-size: 22px; }
+  .idea { margin: 12px 0 16px; line-height: 1.45; max-width: 100ch; }
+  .views { display: flex; flex-wrap: wrap; gap: 20px; }
+  .view { margin: 0; display: flex; flex-direction: column; gap: 8px; width: 480px; max-width: 100%; }
+  .view figcaption { font-size: 13px; font-weight: 600; }
+  /* The splash is shown at a 1440 x 900 desktop viewport, scaled down to 480 x 300 (16:10). */
+  .frame { position: relative; width: 480px; aspect-ratio: 16 / 10; overflow: hidden;
+           border: 1px solid var(--ep-paper-300); border-radius: 10px; background: var(--ep-paper-200); }
+  .frame iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0;
+                  transform: scale(calc(1 / 3)); transform-origin: 0 0; }
+  .view a { font-size: 13px; color: var(--ep-blue-600); }
+  .round { margin: 0 0 40px; }
+  .round-title { margin: 8px 0 6px; font-size: 26px; }
+  .meta { margin: -6px 0 16px; font-size: 14px; color: var(--ep-slate-500); line-height: 1.45; max-width: 100ch; }
+  .phases { margin: 0 0 16px; padding-left: 20px; line-height: 1.5; max-width: 100ch; }
+  .phases b { font-variant-numeric: tabular-nums; }
+  .strip { margin: 20px 0 0; }
+  .strip figcaption { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .chosen { margin-left: auto; padding: 4px 12px; border-radius: 999px; background: var(--ep-blue-600); color: var(--ep-paper-50); font-size: 13px; font-weight: 700; }
+  .strip img { display: block; width: 100%; max-width: 1536px; height: auto; border: 1px solid var(--ep-paper-300); border-radius: 10px; }
+</style>
+</head>
+<body>
+  <h1>Review Desk – betöltőképernyő-tervek</h1>
+  <p class="lead">Két kör, összesen tizennyolc terv. Minden kártyán balra az álló, jobbra a mozgó változat látszik, asztali képernyőméretben (1440 × 900 képpont), kicsinyítve. A link alatta teljes méretben nyitja meg a fájlt.</p>
+  <section class="round" id="valasztott" aria-labelledby="valasztott-cim">
+  <h2 class="round-title" id="valasztott-cim">Választott splash</h2>
+  <p class="lead">A tulajdonos a C változatot választotta (fable, „Az arany vonal három élete”), egy módosítással: a végtelen részben a felirat és a jel áll, és csak a két szó közti arany vonal él. Ez a jóváhagyott, módosított változat.</p>
+  <div class="grid">
+  <article class="card" id="card-chosen-fable" data-model="fable">
+    <header>
+      <span class="num">C</span>
+      <div>
+        <p class="model">C · fable · final/fable</p>
+        <h2>Az arany vonal három élete</h2>
+      </div>
+      <span class="chosen">Választott</span>
+    </header>
+    <p class="idea">Az arany vonal háromszor vált szerepet: csúszka a szürkén felépülő jelben, összevető vonal, amely rugóval végigsöpör és kiszínezi a logót, végül a két szó közti választóvonal. A háttér az első képkockától végig a 13. terv grafitja (#111114).</p>
+    <ol class="phases">
+      <li><b>0–1750 ms</b> · 1. Felépülés szürkén (2. terv): a jel két fele, a csúszka, a fogantyú, a nyilak, a „Review”, a választóvonal és a „Desk” 700 ms-os lépésekben érkezik, szürkén és 40%-os átlátszósággal; 1500–2000 ms között a fogantyú nyilai széthúzódnak és visszazáródnak.</li>
+      <li><b>1750–1990 ms</b> · 2a. Leválás: az arany vonal a fogantyú közepéből a csúszka méretére nő.</li>
+      <li><b>1990–2350 ms</b> · 2b. Felhúzás: a vonal a logó bal széle elé húzódik, elvékonyodik, a logó magasságának 140%-ára nyúlik, és halvány arany fénye lesz.</li>
+      <li><b>2350–3680 ms</b> · 2c. Rugós söprés (13. terv, Material 3 rugó, csillapítás 0,6): balra színes, jobbra szürke logó. A csúcs 2842 ms-nál, a túlfutás az út 9,5%-a; a visszalengés 3306 ms-nál a cél alá, az út 0,9%-áig. A két szó közti hely szürke marad.</li>
+      <li><b>3680–4180 ms</b> · 2d. Hazatérés: a vonal a két szó közti szürke helyre megy, a választóvonal alakjára húzódik össze, és a fénye kialszik. 4180 ms-ra minden egyszeri mozgás véget ér.</li>
+      <li><b>4180 ms-tól végtelen</b> · 3. A választóvonal eseménye, 4800 ms-os ciklus, egyenletes sebességgel: 0–2400 ms nyugalom, 2400–2880 ms beszürkül, 2880–3360 ms a magassága 12%-ára húzódik össze, 3360–3840 ms kinyílik, 3840–4320 ms visszaarannyul, 4320–4800 ms nyugalom. A felirat és a jel közben nem mozdul, nem halványul és nem változik a mérete.</li>
+    </ol>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="final/fable/static.html" title="Választott splash – álló változat" loading="eager"></iframe></div>
+        <a href="final/fable/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="final/fable/animated.html" title="Választott splash – mozgó változat" loading="eager"></iframe></div>
+        <a href="final/fable/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+    <figure class="strip">
+      <figcaption>Képkockák a mozgó változatból (1440 × 900): felépülés szürkén, leválás, rugós söprés a túlfutással és a visszalengéssel, hazatérés, majd a választóvonal egy hurokciklusa</figcaption>
+      <a href="../../evidence/issue-529/splash-final-fable-strip.png" target="_blank" rel="noopener"><img src="../../evidence/issue-529/splash-final-fable-strip.png" alt="Választott splash: 15 képkocka a felépüléstől a söprésen és a hazatérésen át a választóvonal egy hurokciklusáig"></a>
+    </figure>
+  </article>
+  </div>
+  </section>
+  <section class="round" id="vegleges" aria-labelledby="vegleges-cim">
+  <h2 class="round-title" id="vegleges-cim">Végleges jelöltek – 2 → 13 → 9</h2>
+  <p class="lead">A tulajdonos döntése szerint egy sorozat: előbb a 2. terv felépülése, aztán a 13. terv söprése, amelyben az arany vonal rugós mozgással, látható túlfutással és visszalengéssel színesre váltja a szürke „előtte” logót, végül csak a 9. terv teljes mozgása fut végtelen hurokban, ugrás nélkül. A háttér végig a 13. terv grafit színe, és a szakaszok vágás és üres pillanat nélkül kapcsolódnak. Három jelölt, három különböző összefűzéssel.</p>
+  <div class="grid">
+  <article class="card" id="card-final-sonnet" data-model="sonnet">
+    <header>
+      <span class="num">A</span>
+      <div>
+        <p class="model">A · sonnet</p>
+        <h2>A vonal hazatér</h2>
+      </div>
+    </header>
+    <p class="idea">Egyetlen arany vonal viszi a történetet: a szürkén felépülő logóban csak a csúszka arany, ez nyúlik hosszú összevető vonallá, rugóval végigsöpör a logón és kiszínezi. Utána visszatér a két szó közé, beleolvad a választóvonalba, és onnan indul a 9. terv hurka.</p>
+    <ol class="phases">
+      <li><b>0–1750 ms</b> · 1. Felépülés szürkén (2. terv): a jel két fele, a fogantyú, a nyilak, a „Review”, a választóvonal és a „Desk” a 2. terv időzítésével érkezik; csak a csúszka arany. 1900 ms-ig áll.</li>
+      <li><b>1900–2300 ms</b> · 2a. Leválás: a csúszka 200 ms alatt hosszú arany vonallá nyúlik, majd 400 ms alatt a logó bal szélére húzódik.</li>
+      <li><b>2300–3500 ms</b> · 2b. Rugós söprés (13. terv): balra színes, jobbra szürke logó; a csúcs +9% 2870 ms-nál, a visszalengés −1% 3430 ms-nál.</li>
+      <li><b>3500–4060 ms</b> · 2c. Hazatérés: a vonal 560 ms alatt a két szó közé ér, és 3760–4060 ms között beleolvad a választóvonalba. 4060 ms-ra minden egyszeri mozgás véget ér.</li>
+      <li><b>4060 ms-tól végtelen</b> · 3. A 9. terv teljes hurka, 3400 ms-os ciklus: a szavak visszacsúsznak a vonalba, a vonal a magassága 30%-ára húzódik, a jel 20%-ra halványul; aztán a jel előtűnik, a vonal a közepéből kinő, a szavak kilépnek, a vonal 30%-ra lélegzik és vissza.</li>
+    </ol>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="final/sonnet/static.html" title="A · sonnet – álló változat" loading="eager"></iframe></div>
+        <a href="final/sonnet/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="final/sonnet/animated.html" title="A · sonnet – mozgó változat" loading="eager"></iframe></div>
+        <a href="final/sonnet/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+    <figure class="strip">
+      <figcaption>Képkockák a mozgó változatból (1440 × 900): felépülés, söprés a túlfutással és a visszalengéssel, két hurokciklus</figcaption>
+      <a href="../../evidence/issue-529/splash-final-sonnet-strip.png" target="_blank" rel="noopener"><img src="../../evidence/issue-529/splash-final-sonnet-strip.png" alt="A · sonnet: 16 képkocka a felépüléstől a söprésen át a két hurokciklusig"></a>
+    </figure>
+  </article>
+  <article class="card" id="card-final-opus" data-model="opus">
+    <header>
+      <span class="num">B</span>
+      <div>
+        <p class="model">B · opus</p>
+        <h2>Az arany vonal útja</h2>
+      </div>
+    </header>
+    <p class="idea">Az arany vonal végig ugyanaz a szereplő: a szürke jel csúszkájából emelkedik ki, a bal szélre húzódik, rugóval végigsöpör és kiszínezi a logót. Egy gyors rugóval visszapattan a két szó közé, a választóvonal alakjára zsugorodik, és onnan ő a választóvonal.</p>
+    <ol class="phases">
+      <li><b>0–1750 ms</b> · 1. Felépülés szürkén (2. terv): a jel két fele, a csúszka, a fogantyú, a nyilak, a „Review”, a választóvonal és a „Desk” 700 ms-os lépésekben.</li>
+      <li><b>1600–2000 ms</b> · 2a. Kiemelkedés: a vonal a szürke csúszkából a logó magasságának 140%-áig nő, és fényleni kezd.</li>
+      <li><b>2000–2450 ms</b> · 2b. Felhúzás a logó bal szélére.</li>
+      <li><b>2450–4250 ms</b> · 2c. Rugós söprés (13. terv): balra színes, jobbra szürke logó; a csúcs +9,5% 3110 ms-nál, a visszalengés −0,9% 3710 ms-nál.</li>
+      <li><b>4250–4700 ms</b> · 2d. Hazatalálás: gyors rugóval vissza a választóvonalra, kis túlfutással.</li>
+      <li><b>4550–4900 ms</b> · 2e. Dokkolás: a vonal a választóvonal alakjára zsugorodik, a fénye kialszik, és átadja a helyét.</li>
+      <li><b>4900 ms-tól végtelen</b> · 3. A 9. terv teljes hurka, 4400 ms-os ciklus: a szavak visszacsúsznak a vonalba és eltűnnek, a jel 30%-ra halványul, a vonal arany magjára húzódik; aztán a 9. terv sorrendjében a jel előtűnik, a vonal újra kinő, a szavak kilépnek, a vonal 30%-ra lélegzik és vissza.</li>
+    </ol>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="final/opus/static.html" title="B · opus – álló változat" loading="eager"></iframe></div>
+        <a href="final/opus/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="final/opus/animated.html" title="B · opus – mozgó változat" loading="eager"></iframe></div>
+        <a href="final/opus/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+    <figure class="strip">
+      <figcaption>Képkockák a mozgó változatból (1440 × 900): felépülés, söprés a túlfutással és a visszalengéssel, két hurokciklus</figcaption>
+      <a href="../../evidence/issue-529/splash-final-opus-strip.png" target="_blank" rel="noopener"><img src="../../evidence/issue-529/splash-final-opus-strip.png" alt="B · opus: 16 képkocka a felépüléstől a söprésen át a két hurokciklusig"></a>
+    </figure>
+  </article>
+  <article class="card" id="card-final-fable" data-model="fable" data-chosen="true">
+    <header>
+      <span class="num">C</span>
+      <div>
+        <p class="model">C · fable</p>
+        <h2>Az arany vonal három élete</h2>
+      </div>
+      <span class="chosen">Választott</span>
+    </header>
+    <p class="idea">Az arany vonal háromszor vált szerepet: csúszka a szürkén felépülő jelben, összevető vonal, amely rugóval végigsöpör és kiszínezi a logót, végül választóvonal. A söprés a két szó közti helyet szürkén hagyja, a vonal oda tér vissza, és ő lesz a választóvonal. A választás után módosítva: a végtelen részben a felirat és a jel áll, és csak a választóvonal él.</p>
+    <ol class="phases">
+      <li><b>0–1750 ms</b> · 1. Felépülés szürkén (2. terv), 700 ms-os lépésekben; 1500–2000 ms között a fogantyú nyilai széthúzódnak és visszazáródnak.</li>
+      <li><b>1750–2350 ms</b> · 2a. Leválás és felhúzás: a vonal a fogantyúból kinő, a logó bal széle elé húzódik, a magassága 140%, halvány fénnyel.</li>
+      <li><b>2350–3680 ms</b> · 2b. Rugós söprés (13. terv): balra színes, jobbra szürke logó; a csúcs +9,5% 2840 ms-nál, a visszalengés −0,9% 3310 ms-nál. A választóvonal helye szürke marad.</li>
+      <li><b>3680–4180 ms</b> · 2c. Hazatérés: a vonal a két szó közti szürke helyre megy, és a választóvonal alakjára húzódik össze.</li>
+      <li><b>4180 ms-tól végtelen</b> · 3. A választóvonal eseménye, 4800 ms-os ciklus, egyenletes sebességgel: nyugalom, aztán a vonal beszürkül, a magassága 12%-ára húzódik össze, kinyílik és visszaarannyul, majd újra nyugalom. A felirat és a jel áll.</li>
+    </ol>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="final/fable/static.html" title="C · fable – álló változat" loading="eager"></iframe></div>
+        <a href="final/fable/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="final/fable/animated.html" title="C · fable – mozgó változat" loading="eager"></iframe></div>
+        <a href="final/fable/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+    <figure class="strip">
+      <figcaption>Képkockák a módosított mozgó változatból (1440 × 900): felépülés, söprés a túlfutással és a visszalengéssel, hazatérés, a választóvonal egy hurokciklusa</figcaption>
+      <a href="../../evidence/issue-529/splash-final-fable-strip.png" target="_blank" rel="noopener"><img src="../../evidence/issue-529/splash-final-fable-strip.png" alt="C · fable: 15 képkocka a felépüléstől a söprésen át a választóvonal egy hurokciklusáig"></a>
+    </figure>
+  </article>
+  </div>
+  </section>
+  <section class="round" id="kor-2" aria-labelledby="kor-2-cim">
+  <h2 class="round-title" id="kor-2-cim">2. kör – végtelenített mozgás</h2>
+  <p class="lead">Kilenc új terv (10–18), modellenként három. Itt a mozgás sosem áll meg: nincs tartás a végeken és nincs pihenő, a kör vége pontosan a kör eleje, így a betöltőképernyő akármeddig futhat. A logó minden pillanatban olvasható.</p>
+  <div class="grid">
+  <article class="card" id="card-sonnet-4" data-model="sonnet" data-n="4">
+    <header>
+      <span class="num">10</span>
+      <div>
+        <p class="model">Modell: sonnet · 4. terv</p>
+        <h2>Végtelen összevetés</h2>
+      </div>
+    </header>
+    <p class="idea">Világos papír és sötét tinta sávok vonulnak át megállás nélkül a képernyőn, a középen álló logó pedig mindig az alatta lévő háttérhez illő színben látszik.</p>
+    <p class="meta">Erre épít az 1. körből: az 1. és a 7. terv kettéosztott képernyőjére. Egy kör hossza: 6 másodperc (6000 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="sonnet/4/static.html" title="sonnet 4. terv – álló változat" loading="eager"></iframe></div>
+        <a href="sonnet/4/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="sonnet/4/animated.html" title="sonnet 4. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="sonnet/4/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-sonnet-5" data-model="sonnet" data-n="5">
+    <header>
+      <span class="num">11</span>
+      <div>
+        <p class="model">Modell: sonnet · 5. terv</p>
+        <h2>Futószalag</h2>
+      </div>
+    </header>
+    <p class="idea">A logó áll középen, mint egy íróasztal, fölötte és alatta négy sor apró jelcsempe (az átnézendő anyagok) halad el ellentétes irányban, a szélek felé elhalványulva.</p>
+    <p class="meta">Erre épít az 1. körből: a 3. és a 8. terv csúszkás töltésjelzőjére, oda-vissza járás helyett folyamatos mozgással. Egy kör hossza: 4 másodperc (4000 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="sonnet/5/static.html" title="sonnet 5. terv – álló változat" loading="eager"></iframe></div>
+        <a href="sonnet/5/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="sonnet/5/animated.html" title="sonnet 5. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="sonnet/5/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-sonnet-6" data-model="sonnet" data-n="6">
+    <header>
+      <span class="num">12</span>
+      <div>
+        <p class="model">Modell: sonnet · 6. terv</p>
+        <h2>Előtte és utána, sötéten</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét tintán a szürkített „előtte” logó fölött arany csúszkavonal jár oda-vissza, és amerre halad, ott a színes „utána” logó látszik; a két állapot külön-külön is olvasható.</p>
+    <p class="meta">Erre épít az 1. körből: a 6. tervre (Előtte és utána), sötét háttérrel és végeken tartás nélkül. Egy kör hossza: 4,8 másodperc (4800 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="sonnet/6/static.html" title="sonnet 6. terv – álló változat" loading="eager"></iframe></div>
+        <a href="sonnet/6/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="sonnet/6/animated.html" title="sonnet 6. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="sonnet/6/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-opus-4" data-model="opus" data-n="4">
+    <header>
+      <span class="num">13</span>
+      <div>
+        <p class="model">Modell: opus · 4. terv</p>
+        <h2>Előtte és utána, éjszaka</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét grafiton a szürke, halvány „előtte” logó fölött arany vonal jár oda-vissza, és amerre halad, a színes „utána” logót tárja fel, a végeken megállás nélkül.</p>
+    <p class="meta">Erre épít az 1. körből: a 6. tervre (Előtte és utána), sötét grafit háttérre átírva. Egy kör hossza: 4,8 másodperc (4800 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="opus/4/static.html" title="opus 4. terv – álló változat" loading="eager"></iframe></div>
+        <a href="opus/4/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="opus/4/animated.html" title="opus 4. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="opus/4/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-opus-5" data-model="opus" data-n="5">
+    <header>
+      <span class="num">14</span>
+      <div>
+        <p class="model">Modell: opus · 5. terv</p>
+        <h2>Átvilágító sáv</h2>
+      </div>
+    </header>
+    <p class="idea">Világos papíron a logó alatt kis képernyőkártyák haladnak át egy álló arany csúszkán, és az áthaladáskor halvány „előtte” kártyából zafírkék, átnézett kártyává válnak.</p>
+    <p class="meta">Erre épít az 1. körből: új ötlet; a 3. és a 8. terv „csúszka a logó alatt” elrendezését viszi tovább. Egy kör hossza: 2,4 másodperc (2400 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="opus/5/static.html" title="opus 5. terv – álló változat" loading="eager"></iframe></div>
+        <a href="opus/5/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="opus/5/animated.html" title="opus 5. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="opus/5/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-opus-6" data-model="opus" data-n="6">
+    <header>
+      <span class="num">15</span>
+      <div>
+        <p class="model">Modell: opus · 6. terv</p>
+        <h2>A fogantyú visszhangja</h2>
+      </div>
+    </header>
+    <p class="idea">Mély tinta háttéren nagy jel, alatta a krémszínű szóvédjegy; a fogantyú mögül vékony arany körök indulnak és tágulnak kifelé, mindig kettő-három egyszerre.</p>
+    <p class="meta">Erre épít az 1. körből: új ötlet; az egymás alatti elrendezés (nagy jel, alatta a szóvédjegy) az 5. tervből ered. Egy kör hossza: 3,6 másodperc (3600 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="opus/6/static.html" title="opus 6. terv – álló változat" loading="eager"></iframe></div>
+        <a href="opus/6/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="opus/6/animated.html" title="opus 6. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="opus/6/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-fable-4" data-model="fable" data-n="4">
+    <header>
+      <span class="num">16</span>
+      <div>
+        <p class="model">Modell: fable · 4. terv</p>
+        <h2>Előtte és utána, sötétben</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét grafiton arany vonalak haladnak egy irányban, megállás és visszafordulás nélkül át a logón: az egyik áthaladás szürkére, a következő újra színesre váltja.</p>
+    <p class="meta">Erre épít az 1. körből: a 6. tervre (Előtte és utána), sötét háttérrel és körbe járó vonallal. Egy kör hossza: 5,6 másodperc (5600 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="fable/4/static.html" title="fable 4. terv – álló változat" loading="eager"></iframe></div>
+        <a href="fable/4/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="fable/4/animated.html" title="fable 4. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="fable/4/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-fable-5" data-model="fable" data-n="5">
+    <header>
+      <span class="num">17</span>
+      <div>
+        <p class="model">Modell: fable · 5. terv</p>
+        <h2>A lapok sora</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét tintán a logó alatt kis lapok sora csúszik át egy álló arany vonal alatt: jobbra papírszínűek (várnak), balra kitöltött zafírkékek (átnézve).</p>
+    <p class="meta">Erre épít az 1. körből: a 3., a 8. és az 5. terv csúszkás töltésjelzőjére, de itt a vonal áll és a tartalom halad. Egy kör hossza: 2 másodperc (2000 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="fable/5/static.html" title="fable 5. terv – álló változat" loading="eager"></iframe></div>
+        <a href="fable/5/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="fable/5/animated.html" title="fable 5. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="fable/5/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-fable-6" data-model="fable" data-n="6">
+    <header>
+      <span class="num">18</span>
+      <div>
+        <p class="model">Modell: fable · 6. terv</p>
+        <h2>Hullám a vonalból</h2>
+      </div>
+    </header>
+    <p class="idea">Világos papíron a jel a szóvédjegy fölött áll egy arany tengelyen, és ebből a tengelyből halk kék fényhullám fut kifelé mindkét irányba a betűkön és a jel két felén.</p>
+    <p class="meta">Erre épít az 1. körből: a 9. tervre (A választóvonalból), ahol a két szó a vonalból lépett ki. Egy kör hossza: 3,2 másodperc (3200 ms), utána a mozgás ugrás nélkül kezdődik újra.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="fable/6/static.html" title="fable 6. terv – álló változat" loading="eager"></iframe></div>
+        <a href="fable/6/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="fable/6/animated.html" title="fable 6. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="fable/6/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  </div>
+  </section>
+  <section class="round" id="kor-1" aria-labelledby="kor-1-cim">
+  <h2 class="round-title" id="kor-1-cim">1. kör</h2>
+  <p class="lead">Kilenc terv, modellenként három. Minden kártyán balra az álló, jobbra a mozgó változat látszik, asztali képernyőméretben (1440 × 900 képpont), kicsinyítve. A link alatta teljes méretben nyitja meg a fájlt.</p>
+  <main class="grid">
+  <article class="card" id="card-sonnet-1" data-model="sonnet" data-n="1">
+    <header>
+      <span class="num">1</span>
+      <div>
+        <p class="model">Modell: sonnet · 1. terv</p>
+        <h2>Kettéosztott képernyő</h2>
+      </div>
+    </header>
+    <p class="idea">A teljes képernyő egy összehasonlító nézet: bal oldalt sötét tinta, jobb oldalt világos papír, és a kettő határa pontosan a szóvédjegy arany vonala (a „Review | Desk” közti választó).</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="sonnet/1/static.html" title="sonnet 1. terv – álló változat" loading="eager"></iframe></div>
+        <a href="sonnet/1/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="sonnet/1/animated.html" title="sonnet 1. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="sonnet/1/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-sonnet-2" data-model="sonnet" data-n="2">
+    <header>
+      <span class="num">2</span>
+      <div>
+        <p class="model">Modell: sonnet · 2. terv</p>
+        <h2>A két állapot találkozik</h2>
+      </div>
+    </header>
+    <p class="idea">Világos papíron a jel két fele külön érkezik: a kék fél balról, a papír fél jobbról, aztán az arany csúszka és a fogantyú összefogja őket, végül a szóvédjegy két szava és a választóvonal jelenik meg.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="sonnet/2/static.html" title="sonnet 2. terv – álló változat" loading="eager"></iframe></div>
+        <a href="sonnet/2/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="sonnet/2/animated.html" title="sonnet 2. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="sonnet/2/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-sonnet-3" data-model="sonnet" data-n="3">
+    <header>
+      <span class="num">3</span>
+      <div>
+        <p class="model">Modell: sonnet · 3. terv</p>
+        <h2>A csúszka mint betöltésjelző</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét tintán áll a teljes logó (a sötét változat, krémszínű szöveggel), alatta egy vékony vízszintes sáv, amelyen az arany fogantyú vezet: bal oldalán a zafírkék kitöltés, jobb oldalán a halvány papírszín.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="sonnet/3/static.html" title="sonnet 3. terv – álló változat" loading="eager"></iframe></div>
+        <a href="sonnet/3/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="sonnet/3/animated.html" title="sonnet 3. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="sonnet/3/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-opus-1" data-model="opus" data-n="1">
+    <header>
+      <span class="num">4</span>
+      <div>
+        <p class="model">Modell: opus · 1. terv</p>
+        <h2>Osztott képernyő</h2>
+      </div>
+    </header>
+    <p class="idea">A képernyő maga a jel: a bal fele kitöltött zafír, a jobb fele papírszínű, a kettőt a teljes magasságú arany csúszka választja el, középen a fogantyúval.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="opus/1/static.html" title="opus 1. terv – álló változat" loading="eager"></iframe></div>
+        <a href="opus/1/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="opus/1/animated.html" title="opus 1. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="opus/1/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-opus-2" data-model="opus" data-n="2">
+    <header>
+      <span class="num">5</span>
+      <div>
+        <p class="model">Modell: opus · 2. terv</p>
+        <h2>Összeálló jel</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét tinta háttéren középen áll a teljes jel, alatta a krémszínű szóvédjegy (a logo-inverse.svg szövege és arany választóvonala), legalul egy vékony betöltésjelző sáv.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="opus/2/static.html" title="opus 2. terv – álló változat" loading="eager"></iframe></div>
+        <a href="opus/2/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="opus/2/animated.html" title="opus 2. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="opus/2/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-opus-3" data-model="opus" data-n="3">
+    <header>
+      <span class="num">6</span>
+      <div>
+        <p class="model">Modell: opus · 3. terv</p>
+        <h2>Előtte és utána</h2>
+      </div>
+    </header>
+    <p class="idea">Világos papír háttéren a teljes vízszintes logó (logo.svg) áll, és egy vékony arany csúszkavonal a halvány, színtelen „előtte” változat fölött tárja fel a színes „utána” logót.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="opus/3/static.html" title="opus 3. terv – álló változat" loading="eager"></iframe></div>
+        <a href="opus/3/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="opus/3/animated.html" title="opus 3. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="opus/3/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-fable-1" data-model="fable" data-n="1">
+    <header>
+      <span class="num">7</span>
+      <div>
+        <p class="model">Modell: fable · 1. terv</p>
+        <h2>Osztott képernyő</h2>
+      </div>
+    </header>
+    <p class="idea">Maga a képernyő az összehasonlító nézet: a bal fele a sötét téma grafitja, a jobb fele a világos téma papírja, a kettő között egy arany vonal fut végig.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="fable/1/static.html" title="fable 1. terv – álló változat" loading="eager"></iframe></div>
+        <a href="fable/1/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="fable/1/animated.html" title="fable 1. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="fable/1/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-fable-2" data-model="fable" data-n="2">
+    <header>
+      <span class="num">8</span>
+      <div>
+        <p class="model">Modell: fable · 2. terv</p>
+        <h2>Csúszka mint töltésjelző</h2>
+      </div>
+    </header>
+    <p class="idea">Világos papír háttéren középen áll a teljes logó (logo.svg, változatlanul), alatta egy vékony sáv, amely a jel ötletét ismétli meg fektetve: a fogantyútól balra zafírkék, jobbra papírszínű, a kettő között az arany csúszka a tintaszínű gyűrűvel.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="fable/2/static.html" title="fable 2. terv – álló változat" loading="eager"></iframe></div>
+        <a href="fable/2/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="fable/2/animated.html" title="fable 2. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="fable/2/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  <article class="card" id="card-fable-3" data-model="fable" data-n="3">
+    <header>
+      <span class="num">9</span>
+      <div>
+        <p class="model">Modell: fable · 3. terv</p>
+        <h2>A választóvonalból</h2>
+      </div>
+    </header>
+    <p class="idea">Sötét grafit háttéren a teljes logó (logo-inverse.svg, változatlan alakkal) a szóvédjegy arany választóvonalából épül fel: előbb a jel jelenik meg, aztán kinő a vonal, és a két szó a vonal két oldalára lép ki belőle.</p>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Álló változat</figcaption>
+        <div class="frame"><iframe src="fable/3/static.html" title="fable 3. terv – álló változat" loading="eager"></iframe></div>
+        <a href="fable/3/static.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+      <figure class="view">
+        <figcaption>Mozgó változat</figcaption>
+        <div class="frame"><iframe src="fable/3/animated.html" title="fable 3. terv – mozgó változat" loading="eager"></iframe></div>
+        <a href="fable/3/animated.html" target="_blank" rel="noopener">Megnyitás teljes méretben</a>
+      </figure>
+    </div>
+  </article>
+  </main>
+  </section>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Desk – logótervek összevetése</title>
+<style>
+  :root {
+    --ep-ink-900: #0A1230;
+    --ep-blue-600: #2E5BE0;
+    --ep-yolk-500: #E3B563;
+    --ep-paper-50: #FBF9F4;
+    --ep-paper-200: #ECE7DA;
+    --ep-paper-300: #DCD5C3;
+    --ep-slate-500: #5C6981;
+    --ep-graphite: #0C0D11;
+    --ep-graphite-edge: #2A3447;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ep-ink-900);
+    background: var(--ep-paper-200);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; }
+  h1 { margin: 0 0 4px; font-size: 28px; font-weight: 700; }
+  .lead { margin: 0 0 24px; color: var(--ep-slate-500); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .card { background: var(--ep-paper-50); border: 1px solid var(--ep-paper-300); border-radius: 16px; padding: 20px; }
+  .card header { display: flex; gap: 14px; align-items: center; }
+  .num { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+         background: var(--ep-yolk-500); color: var(--ep-ink-900); font-weight: 700; font-size: 22px; }
+  .model { margin: 0; font-size: 13px; color: var(--ep-slate-500); text-transform: uppercase; letter-spacing: .04em; }
+  h2 { margin: 2px 0 0; font-size: 22px; }
+  .idea { margin: 12px 0 16px; line-height: 1.45; }
+  .grounds { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ground { border-radius: 12px; padding: 16px; }
+  .ground h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; }
+  .light { background: var(--ep-paper-50); border: 1px solid var(--ep-paper-300); }
+  .dark { background: var(--ep-graphite); border: 1px solid var(--ep-graphite-edge); color: var(--ep-paper-200); }
+  .logo { display: block; height: 96px; width: auto; max-width: 100%; margin-bottom: 16px; }
+  .icons { display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px; }
+  .icon { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .icon img { image-rendering: auto; }
+  .icon figcaption { font-size: 12px; opacity: .75; }
+</style>
+</head>
+<body>
+  <h1>Review Desk – logótervek</h1>
+  <p class="lead">Kilenc terv, modellenként három. Minden kártyán: a logó világos papír és sötét grafit háttéren (sötéten az inverz változat, ha van), alatta a jel ikonjai valódi méretben: 128, 48, 32 és 16 képpont.</p>
+  <main class="grid">
+  <article class="card" id="card-sonnet-1" data-model="sonnet" data-n="1">
+    <header>
+      <span class="num">1</span>
+      <div>
+        <p class="model">Modell: sonnet · 1. terv</p>
+        <h2>Jelölt hely</h2>
+      </div>
+    </header>
+    <p class="idea">A szaffír csempe egy képernyőképet idéz, benne egy arany jelölődoboz, amilyet a felülvizsgáló a képre húz.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="sonnet/1/logo.svg" alt="Jelölt hely logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="sonnet/1/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="sonnet/1/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="sonnet/1/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="sonnet/1/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="sonnet/1/logo-inverse.svg" alt="Jelölt hely logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="sonnet/1/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="sonnet/1/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="sonnet/1/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="sonnet/1/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-sonnet-2" data-model="sonnet" data-n="2">
+    <header>
+      <span class="num">2</span>
+      <div>
+        <p class="model">Modell: sonnet · 2. terv</p>
+        <h2>Két állapot</h2>
+      </div>
+    </header>
+    <p class="idea">A jel két félből áll: balra szaffír, jobbra arany, köztük keskeny rés és egy összehasonlító csúszka fogantyúja.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="sonnet/2/logo.svg" alt="Két állapot logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="sonnet/2/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="sonnet/2/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="sonnet/2/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="sonnet/2/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="sonnet/2/logo-inverse.svg" alt="Két állapot logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="sonnet/2/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="sonnet/2/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="sonnet/2/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="sonnet/2/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-sonnet-3" data-model="sonnet" data-n="3">
+    <header>
+      <span class="num">3</span>
+      <div>
+        <p class="model">Modell: sonnet · 3. terv</p>
+        <h2>R-jelölő</h2>
+      </div>
+    </header>
+    <p class="idea">Az R betű, amelynek kerek hasa egy arany jelölődoboz: a felülvizsgálat (Review) kezdőbetűje és a megjelölt hely egy forma.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="sonnet/3/logo.svg" alt="R-jelölő logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="sonnet/3/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="sonnet/3/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="sonnet/3/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="sonnet/3/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="sonnet/3/logo-inverse.svg" alt="R-jelölő logó sötét háttéren">
+        <div class="icons"><figure class="icon"><img src="sonnet/3/mark-inverse.svg" width="128" height="128" alt="inverz jel"><figcaption>inverz jel (SVG, 128 px)</figcaption></figure></div>
+        <div class="icons"><figure class="icon"><img src="sonnet/3/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="sonnet/3/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="sonnet/3/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="sonnet/3/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-opus-1" data-model="opus" data-n="1">
+    <header>
+      <span class="num">4</span>
+      <div>
+        <p class="model">Modell: opus · 1. terv</p>
+        <h2>Jelölőkeret</h2>
+      </div>
+    </header>
+    <p class="idea">A jel azt mutatja, amit a termékben a legtöbbet csinálunk: egy pontos hely megjelölését.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="opus/1/logo.svg" alt="Jelölőkeret logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="opus/1/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="opus/1/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="opus/1/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="opus/1/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="opus/1/logo-inverse.svg" alt="Jelölőkeret logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="opus/1/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="opus/1/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="opus/1/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="opus/1/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-opus-2" data-model="opus" data-n="2">
+    <header>
+      <span class="num">5</span>
+      <div>
+        <p class="model">Modell: opus · 2. terv</p>
+        <h2>Két állapot</h2>
+      </div>
+    </header>
+    <p class="idea">A jel egy összehasonlító nézet: bal oldalt a kitöltött zafír, jobb oldalt a világos papír, a kettő ugyanannak a felületnek két állapota (előtte és utána, vagy világos és sötét).</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="opus/2/logo.svg" alt="Két állapot logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="opus/2/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="opus/2/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="opus/2/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="opus/2/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="opus/2/logo-inverse.svg" alt="Két állapot logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="opus/2/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="opus/2/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="opus/2/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="opus/2/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-opus-3" data-model="opus" data-n="3">
+    <header>
+      <span class="num">6</span>
+      <div>
+        <p class="model">Modell: opus · 3. terv</p>
+        <h2>Asztal és döntés</h2>
+      </div>
+    </header>
+    <p class="idea">Az asztalon egymásra rakott beküldések: hátul egy elfordított világoskék lap, elöl a zafír lap a tartalmával.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="opus/3/logo.svg" alt="Asztal és döntés logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="opus/3/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="opus/3/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="opus/3/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="opus/3/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="opus/3/logo-inverse.svg" alt="Asztal és döntés logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="opus/3/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="opus/3/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="opus/3/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="opus/3/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-fable-1" data-model="fable" data-n="1">
+    <header>
+      <span class="num">7</span>
+      <div>
+        <p class="model">Modell: fable · 1. terv</p>
+        <h2>Jelölt R</h2>
+      </div>
+    </header>
+    <p class="idea">Ez a jel egy R betű, amelynek az öble maga a jelölőkeret: az arany doboz a megjelölt hely, alatta a két világos láb teszi betűvé.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="fable/1/logo.svg" alt="Jelölt R logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="fable/1/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="fable/1/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="fable/1/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="fable/1/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="fable/1/logo-inverse.svg" alt="Jelölt R logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="fable/1/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="fable/1/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="fable/1/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="fable/1/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-fable-2" data-model="fable" data-n="2">
+    <header>
+      <span class="num">8</span>
+      <div>
+        <p class="model">Modell: fable · 2. terv</p>
+        <h2>Két állapot</h2>
+      </div>
+    </header>
+    <p class="idea">A jel egy lap két fele, a bal oldal árnyékban (előtte), a jobb oldal fényben (utána), köztük az arany csúszka, amelyet a kezeddel húzol.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="fable/2/logo.svg" alt="Két állapot logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="fable/2/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="fable/2/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="fable/2/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="fable/2/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="fable/2/logo-inverse.svg" alt="Két állapot logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="fable/2/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="fable/2/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="fable/2/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="fable/2/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  <article class="card" id="card-fable-3" data-model="fable" data-n="3">
+    <header>
+      <span class="num">9</span>
+      <div>
+        <p class="model">Modell: fable · 3. terv</p>
+        <h2>Döntéspont</h2>
+      </div>
+    </header>
+    <p class="idea">A jel három egymásba tett forma: a zafír lap az asztal, az arany csúcsára állított négyzet a döntés, a közepén a kis négyzet az, amiről döntesz.</p>
+    <div class="grounds">
+      <section class="ground light">
+        <h3>Világos papír háttér</h3>
+        <img class="logo" src="fable/3/logo.svg" alt="Döntéspont logó világos háttéren">
+        <div class="icons"><figure class="icon"><img src="fable/3/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="fable/3/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="fable/3/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="fable/3/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+      <section class="ground dark">
+        <h3>Sötét grafit háttér (inverz logó)</h3>
+        <img class="logo" src="fable/3/logo-inverse.svg" alt="Döntéspont logó sötét háttéren">
+        
+        <div class="icons"><figure class="icon"><img src="fable/3/icon-128.png" width="128" height="128" alt="128 px ikon"><figcaption>128 px</figcaption></figure><figure class="icon"><img src="fable/3/icon-48.png" width="48" height="48" alt="48 px ikon"><figcaption>48 px</figcaption></figure><figure class="icon"><img src="fable/3/icon-32.png" width="32" height="32" alt="32 px ikon"><figcaption>32 px</figcaption></figure><figure class="icon"><img src="fable/3/icon-16.png" width="16" height="16" alt="16 px ikon"><figcaption>16 px</figcaption></figure></div>
+      </section>
+    </div>
+  </article>
+  </main>
+</body>
+</html>

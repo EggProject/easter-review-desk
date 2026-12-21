@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Review Desk">
+  <title>Review Desk</title>
+  <defs>
+    <clipPath id="m3-gap">
+      <path clip-rule="evenodd" d="M0 0H128V128H0Z M94 65A29 29 0 1 0 94 123A29 29 0 1 0 94 65Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#m3-gap)">
+    <rect x="22" y="22" width="68" height="86" rx="10" transform="rotate(-12 56 65)" fill="#A8BFFA"/>
+    <rect x="34" y="14" width="68" height="86" rx="10" fill="#2E5BE0"/>
+    <rect x="46" y="30" width="42" height="10" rx="5" fill="#FBF9F4"/>
+    <rect x="46" y="48" width="28" height="10" rx="5" fill="#FBF9F4"/>
+  </g>
+  <circle cx="94" cy="94" r="22" fill="#E3B563"/>
+  <rect x="87" y="87" width="14" height="14" rx="2" transform="rotate(45 94 94)" fill="#0A1230"/>
+</svg>

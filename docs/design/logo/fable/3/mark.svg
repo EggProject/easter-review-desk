@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-label="Review Desk">
+  <rect width="128" height="128" rx="28" fill="#2E5BE0"/>
+  <path fill="#E3B563" stroke="#E3B563" stroke-width="8" stroke-linejoin="round" d="M64 16l48 48-48 48-48-48z"/>
+  <rect x="48" y="48" width="32" height="32" rx="4" fill="#2E5BE0"/>
+</svg>
