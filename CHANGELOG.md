@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.51.0](https://github.com/EggProject/easter-review-desk/compare/v0.50.1...v0.51.0) (2026-12-21)
+
+
+### Features
+
+* **deploy:** run Review Desk from Docker and deploy it to a Synology NAS ([#516](https://github.com/EggProject/easter-review-desk/issues/516)) ([8240c7f](https://github.com/EggProject/easter-review-desk/commit/8240c7f176ad2d9f942506c68900d4f8eb01eca2))
+
 ## [0.50.1](https://github.com/EggProject/easter-review-desk/compare/v0.50.0...v0.50.1) (2026-12-19)
 
 
