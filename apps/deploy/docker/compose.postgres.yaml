@@ -1,0 +1,78 @@
+# PostgreSQL for the local Docker run: add this file after compose.yaml.
+#   docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
+#     -f apps/deploy/docker/compose.postgres.yaml up -d --build
+# The database keeps its files in a named volume and has no published port; the app reaches it on the
+# project network and starts only after pg_isready reports it ready.
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE is required}
+    environment:
+      POSTGRES_DB: review_desk
+      POSTGRES_USER: review_desk
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      # Text sorts byte by byte as in SQLite; the server refuses a database with another collation.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C.UTF-8
+      TZ: ${TZ}
+    secrets:
+      - postgres_password
+    volumes:
+      - type: volume
+        source: postgres
+        target: /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '--host=127.0.0.1', '--username=review_desk', '--dbname=review_desk']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+
+  app:
+    command:
+      - bun
+      - apps/server/src/main.ts
+      - --data-dir
+      - /data
+      - --host
+      - 0.0.0.0
+      - --port
+      - '${DESK_PORT}'
+      - --html-port
+      - '${HTML_PORT}'
+      - --desk-origin
+      - 'http://127.0.0.1:${DESK_PORT}'
+      - --html-origin
+      - 'http://127.0.0.1:${HTML_PORT}'
+      - --database
+      - postgres
+      - --postgres-host
+      - postgres
+      - --postgres-database
+      - review_desk
+      - --postgres-user
+      - review_desk
+      - --postgres-password-file
+      - /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backup:
+    secrets:
+      - postgres_password
+    environment:
+      PGHOST: postgres
+      PGDATABASE: review_desk
+      PGUSER: review_desk
+      RESTIC_BACKUP_SOURCES: /snapshot/review_desk.dump /data/media
+      # pg_dump reads one consistent snapshot while the app keeps writing; the custom format restores with pg_restore.
+      PRE_COMMANDS: PGPASSWORD="$$(cat /run/secrets/postgres_password)" pg_dump --format=custom --file=/snapshot/review_desk.dump
+
+volumes:
+  postgres:
+
+secrets:
+  postgres_password:
+    environment: POSTGRES_PASSWORD

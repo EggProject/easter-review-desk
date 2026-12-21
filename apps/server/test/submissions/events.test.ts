@@ -5,7 +5,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, FileSystem, Layer } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
-import { storeLayer } from "../../src/storage/store.ts"
+import { testDialect, testStore } from "../storage/test-store.ts"
 import { listSubmissions, readSubmission } from "../../src/submissions/read.ts"
 import { openFrames } from "../events/frames.ts"
 import { cartSubmission, cartTargets } from "./cart.ts"
@@ -25,7 +25,10 @@ it.effect("streams one committed event per creation, assignment and reassignment
     const { request } = yield* openSubmissionHttp(folder)
     const next = yield* openFrames(request)
     expect((yield* next).kind).toBe("snapshot")
-    const observer = yield* Layer.build(storeLayer(folder))
+    // A second SQLite reader observes commits. PGlite serializes observers on its single connection.
+    const observer = testDialect === "sqlite"
+      ? yield* Layer.build(testStore(folder))
+      : yield* Effect.context<SqlClient.SqlClient>()
 
     const sample = yield* Effect.promise(cartSubmission)
     const posting = yield* Effect.forkScoped(write(request, "POST", "", sample))

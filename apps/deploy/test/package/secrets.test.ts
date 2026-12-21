@@ -12,7 +12,7 @@ import { terminal } from "../support/terminal.ts"
 const folder = () => mkdtempSync(join(tmpdir(), "nas-secrets-"))
 const run = (directory: string) => {
   const io = terminal([])
-  return { io, effect: Effect.exit(ensureSecrets(directory).pipe(Effect.provide(Layer.mergeAll(io.layer)))) }
+  return { io, effect: Effect.exit(ensureSecrets(directory, false).pipe(Effect.provide(Layer.mergeAll(io.layer)))) }
 }
 const message = <A, E>(exit: Exit.Exit<A, E>) => {
   if (Exit.isSuccess(exit)) throw new Error("expected a failure")
@@ -59,5 +59,35 @@ describe("secret env files", () => {
     writeFileSync(join(directory, config.output.resticEnv), `RESTIC_PASSWORD=${localPassword}\n`, { mode: config.output.secretMode })
     expect(message(yield* run(directory).effect)).toBe(
       `${join(directory, config.output.resticEnv)}: a RESTIC_PASSWORD a helyi fejlesztői jelszó, a NAS-ra nem kerülhet`)
+  }))
+
+  it.effect("creates the PostgreSQL password only with DB=postgres, once with mode 600, and keeps it afterwards", () => Effect.gen(function* () {
+    const directory = folder()
+    writeFileSync(join(directory, config.output.tailscaleEnv), "TS_AUTHKEY=tskey-auth-test\n", { mode: config.output.secretMode })
+    const file = join(directory, config.output.postgresPassword)
+    expect(Exit.isSuccess(yield* run(directory).effect)).toBe(true)
+    expect(() => statSync(file)).toThrow()
+    const io = terminal([])
+    const first = yield* Effect.exit(ensureSecrets(directory, true).pipe(Effect.provide(io.layer)))
+    expect(Exit.isSuccess(first)).toBe(true)
+    expect(statSync(file).mode & 0o777).toBe(config.output.secretMode)
+    const password = readFileSync(file, "utf8")
+    expect(password).toMatch(new RegExp(`^[a-f0-9]{${String(config.output.passwordBytes * 2)}}$`))
+    expect(io.lines.join("\n")).not.toContain(password)
+    const second = yield* Effect.exit(ensureSecrets(directory, true).pipe(Effect.provide(terminal([]).layer)))
+    expect(Exit.isSuccess(second)).toBe(true)
+    expect(readFileSync(file, "utf8")).toBe(password)
+  }))
+
+  it.effect("rejects the local development PostgreSQL password and an empty password file", () => Effect.gen(function* () {
+    const directory = folder()
+    writeFileSync(join(directory, config.output.tailscaleEnv), "TS_AUTHKEY=tskey-auth-test\n", { mode: config.output.secretMode })
+    const file = join(directory, config.output.postgresPassword)
+    const local = parseEnvFile(readFileSync(new URL("../../docker/local.env", import.meta.url), "utf8")).values.get("POSTGRES_PASSWORD") ?? ""
+    writeFileSync(file, `${local}\n`, { mode: config.output.secretMode })
+    const postgres = () => Effect.exit(ensureSecrets(directory, true).pipe(Effect.provide(terminal([]).layer)))
+    expect(message(yield* postgres())).toBe(`${file}: a PostgreSQL-jelszó a helyi fejlesztői jelszó, a NAS-ra nem kerülhet`)
+    writeFileSync(file, "\n")
+    expect(message(yield* postgres())).toBe(`${file}: egyetlen, szóköz nélküli jelszó lehet benne`)
   }))
 })

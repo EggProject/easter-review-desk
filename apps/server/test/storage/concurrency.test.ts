@@ -12,7 +12,11 @@ it.effect("keeps parallel transaction IDs and equal media paths distinct after r
   const results = yield* withStore(folder, Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     yield* prepare
-    yield* sql`CREATE TABLE fixture_writes (id INTEGER PRIMARY KEY AUTOINCREMENT, media TEXT NOT NULL)`
+    const id = sql.onDialectOrElse({
+      pg: () => sql`id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY`,
+      orElse: () => sql`id INTEGER PRIMARY KEY AUTOINCREMENT`,
+    })
+    yield* sql`CREATE TABLE fixture_writes (${id}, media TEXT NOT NULL)`
     const save = () => saveMedia(folder, bytes, (media) => Effect.gen(function* () {
       const rows = yield* sql<{ id: number }>`INSERT INTO fixture_writes (media) VALUES (${media}) RETURNING id`
       const row = rows[0]

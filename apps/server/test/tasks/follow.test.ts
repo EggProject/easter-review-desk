@@ -8,7 +8,7 @@ import {
   actedAt, answeredAt, expectWorking, followedAt, later, ownerComment, question, reply, reviewPath, sentAt,
   taskClient, taskPath,
 } from "./client.ts"
-import { rows } from "./database.ts"
+import { SqlClient } from "effect/sql"
 import { withTaskServer } from "./server.ts"
 
 it.effect("OA3 returns the same 10:01 owner comment at 10:02 and 10:03 without saving a task or delivery state", () =>
@@ -23,8 +23,8 @@ it.effect("OA3 returns the same 10:01 owner comment at 10:02 and 10:03 without s
       for (const at of [actedAt, followedAt]) {
         expect(yield* client.follow(id, at), at).toStrictEqual({ status: "waiting-user", comments: [comment] })
         expect(yield* client.review(id, at), at).toStrictEqual(snapshot)
-        expect(rows(folder, "SELECT * FROM follow_task"), at).toStrictEqual([])
-        expect(rows(folder, "SELECT * FROM review_comment"), at).toStrictEqual([
+        expect(yield* (yield* SqlClient.SqlClient)`SELECT * FROM follow_task`, at).toStrictEqual([])
+        expect(yield* (yield* SqlClient.SqlClient)`SELECT * FROM review_comment`, at).toStrictEqual([
           { review_id: id, n: 1, author: "user", text: question, at: answeredAt },
         ])
       }
@@ -87,7 +87,7 @@ it.effect("OA4 r-live gives concurrent callers the same working task and commits
       ], { concurrency: config.tests.fanoutConcurrency })
       expectWorking(first, "r-live:1", followedAt, "r-live first")
       expect(second, "r-live second").toStrictEqual(first)
-      expect(rows(folder, "SELECT task_id, status, created_at, last_updated_at FROM follow_task"), "r-live persisted row")
+      expect(yield* (yield* SqlClient.SqlClient)`SELECT task_id, status, created_at, last_updated_at FROM follow_task`, "r-live persisted row")
         .toStrictEqual([{ task_id: "r-live:1", status: "working", created_at: followedAt, last_updated_at: followedAt }])
     })))))
 
@@ -99,7 +99,7 @@ it.effect("reads the random review-derived ID and exact working metadata after r
       const { reviewId } = Schema.decodeUnknownSync(UploadResponse)(yield* client.send(sentAt))
       expect(reviewId).toMatch(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/)
       const task = expectWorking(yield* client.follow(reviewId, followedAt), `${reviewId}:1`, followedAt, "random review")
-      expect(rows(folder, "SELECT task_id, review_id, status, title, created_at, result FROM follow_task")).toStrictEqual([
+      expect(yield* (yield* SqlClient.SqlClient)`SELECT task_id, review_id, status, title, created_at, result FROM follow_task`).toStrictEqual([
         { task_id: task.taskId, review_id: reviewId, status: "working", title: task.title, created_at: followedAt, result: null },
       ])
       return { reviewId, task }
@@ -129,5 +129,5 @@ it.effect("rejects missing review and task IDs, an empty follow ID and a cancel 
         const method = "method" in init ? init.method : "GET"
         expect((yield* client.request(path, sentAt, init)).status, `${method} ${path}`).toBe(status)
       }
-      expect(rows(folder, "SELECT * FROM follow_task")).toStrictEqual([])
+      expect(yield* (yield* SqlClient.SqlClient)`SELECT * FROM follow_task`).toStrictEqual([])
     })))))

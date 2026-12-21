@@ -230,7 +230,7 @@ flowchart LR
     M1 -->|"hívások és feltöltés"| SV["Review Desk szerver, bárhová telepítve"]
     M2 -->|"hívások és feltöltés"| SV
     M3 -->|"hívások és feltöltés"| SV
-    SV --> S[("Egy közös tároló: SQLite és médiamappa")]
+    SV --> S[("Egy közös tároló: SQLite vagy PostgreSQL, és médiamappa")]
     SV --> W["Egy app ablak minden session tételeivel"]
     M1 -.->|"megnyitja"| W
     W -.->|"képet kér a jelöléshez"| EX["Review Desk bővítmény a Chrome-ban"]

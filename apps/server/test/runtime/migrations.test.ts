@@ -5,6 +5,7 @@ import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations } from "../../src/runtime/migrations.ts"
 import { services } from "../../src/runtime/services.ts"
+import { testStore } from "../storage/test-store.ts"
 import { migrate } from "../../src/storage/migrator.ts"
 import { rows } from "../tasks/database.ts"
 import { entry } from "./bundled-entry.ts"
@@ -36,7 +37,7 @@ const prepare = Effect.fnUntraced(function* (_folder: string, prefix: number, in
   if (insertTask) yield* sql`INSERT INTO follow_task (task_id, review_id, n, title, created_at)
     VALUES (${retainedTask.task_id}, ${retainedTask.review_id}, ${retainedTask.n}, ${retainedTask.title}, ${createdAt})`
   if (prefix === 8) yield* sql`UPDATE follow_task SET last_updated_at = ${updatedAt}`
-}, (effect, folder) => Effect.provide(effect, services(folder)))
+}, (effect, folder) => Effect.provide(effect, services(folder, testStore(folder))))
 
 it.live.each([7, 8])("rejects a migration-%i seed with no retained follow task", (prefix) =>
   Effect.scoped(Effect.gen(function* () {

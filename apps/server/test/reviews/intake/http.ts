@@ -16,7 +16,7 @@ import { reviewSnapshotHandler } from "../../../src/http/queries/review.ts"
 import { ImageService } from "../../../src/media/images/service.ts"
 import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
 import { marksMigration } from "../../../src/reviews/marks/migrations/marks.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
+import { migrate, type StoreMigrator } from "../../../src/storage/migrator.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { readState } from "./state.ts"
 
@@ -45,7 +45,7 @@ const routes = Layer.mergeAll(state, deskRoutes(api).pipe(Layer.provideMerge(han
 
 export const webIntake = Effect.gen(function* () {
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | StoreMigrator | IntakeFolder | ImageService | MediaFinalizer
   >()
   const requestContext = Context.make(Clock.Clock, yield* Clock.Clock)
   const application = routes.pipe(

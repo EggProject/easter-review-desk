@@ -6,6 +6,7 @@ import { Effect, FileSystem, Schema } from "effect"
 import { Multipart } from "effect/http"
 import { SqlClient } from "effect/sql"
 import { saveUpload } from "../../../src/reviews/intake/save.ts"
+import { createTrigger } from "../../../src/storage/sql/trigger.ts"
 import { hash, member, readMedia, zipFile } from "./assets.ts"
 import { webIntake } from "./http.ts"
 import { base, decide, form, json, upload, uploadHeaders } from "./requests.ts"
@@ -14,6 +15,17 @@ import { inIntakeStore } from "./store.ts"
 
 const video = { ...base, kind: "video" } as const
 const decodeRefused = Schema.decodeUnknownSync(UploadRefused)
+const decodeObserved = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
+  content: Schema.fromJsonString(Schema.Struct({ src: Schema.String })),
+  media: Schema.fromJsonString(Schema.Struct({ files: Schema.Array(Schema.Struct({ path: Schema.String })) })),
+})))
+
+// The source and the stored path of one media file, as the intake trigger saw the new round.
+const observed = Effect.fnUntraced(function* (reviewId: string, n: number, file: number) {
+  const sql = yield* SqlClient.SqlClient
+  const rows = decodeObserved(yield* sql`SELECT content, media FROM observed_intake WHERE review_id = ${reviewId} AND n = ${n}`)
+  return rows.map(({ content, media }) => ({ src: content.src, path: media.files[file]?.path }))
+})
 
 const durableState = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem
@@ -38,11 +50,11 @@ it.effect("matches raw and archive video names before the first insert and for c
     const sql = yield* SqlClient.SqlClient
     const request = yield* webIntake
     yield* sql`CREATE TABLE observed_intake (review_id TEXT, n INTEGER, content TEXT, media TEXT)`
-    yield* sql`
-      CREATE TRIGGER observe_video AFTER INSERT ON review_intake BEGIN
-        INSERT INTO observed_intake VALUES (NEW.review_id, NEW.n, NEW.content, NEW.media);
-      END
-    `
+    yield* createTrigger({
+      name: "observe_video",
+      event: sql`AFTER INSERT ON review_intake`,
+      body: sql`INSERT INTO observed_intake VALUES (NEW.review_id, NEW.n, NEW.content, NEW.media);`,
+    })
     const names = ["small-implicit.mp4", "small-explicit.mp4", "limit-implicit.mp4", "limit-explicit.mp4"]
     for (const [index, name] of names.entries()) {
       const bytes = Buffer.alloc(index < 2 ? 31 : 5_000_000, index + 10)
@@ -53,10 +65,7 @@ it.effect("matches raw and archive video names before the first insert and for c
       expect(state.src).toBe(name)
       const stored = yield* readMedia(folder, state.media.files, name)
       expect(hash(stored.bytes)).toBe(hash(bytes))
-      expect(yield* sql`
-        SELECT json_extract(content, '$.src') AS src, json_extract(media, '$.files[0].path') AS path
-        FROM observed_intake WHERE review_id = ${reviewId} AND n = 1
-      `).toStrictEqual([{ src: name, path: name }])
+      expect(yield* observed(reviewId, 1, 0)).toStrictEqual([{ src: name, path: name }])
       if (index >= 2) continue
       const correction = Buffer.alloc(index === 0 ? 32 : 5_000_001, index + 30)
       const src = "recordings/revised.mp4"
@@ -65,11 +74,7 @@ it.effect("matches raw and archive video names before the first insert and for c
       const revised = yield* readState(reviewId)
       expect(revised.src).toBe(src)
       expect(hash((yield* readMedia(folder, revised.media.files, src)).bytes)).toBe(hash(correction))
-      expect(yield* sql`
-        SELECT json_extract(content, '$.src') AS src,
-          json_extract(media, '$.files[1].path') AS path
-        FROM observed_intake WHERE review_id = ${reviewId} AND n = 2
-      `).toStrictEqual([{ src, path: src }])
+      expect(yield* observed(reviewId, 2, 1)).toStrictEqual([{ src, path: src }])
     }
   })))
 

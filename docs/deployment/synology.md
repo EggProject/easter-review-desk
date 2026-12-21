@@ -23,7 +23,7 @@ flowchart LR
 - A Review Desknek nincs bejelentkezése, ezért a NAS-on csak a tailnetről érhető el. Két Tailscale-konténer fut két külön gépnévvel: egy a Desknek, egy az elkülönített HTML-címnek. A két cím így két külön host, a böngésző sütijei nem keverednek ([RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5)).
 - Az app a Desk-konténer hálózatán figyel (`network_mode: service:tailscale-desk`), ezért a NAS-on nincs nyitott portja. A Desk-konténer Serve-je a Desk-portra továbbít, a HTML-konténeré a Desk-konténer szolgáltatásnevére és a HTML-portra (`http://tailscale-desk:<HTML_PORT>`). Mindkettő a 443-as porton, automatikus HTTPS-tanúsítvánnyal szolgál ki ([Tailscale: Docker](https://tailscale.com/kb/1282/docker), [Tailscale Serve](https://tailscale.com/kb/1312/serve)). Tailscale Funnel nincs.
 - A HTTPS azért kell, mert a böngésző nem localhost címen csak biztonságos kapcsolaton engedi a HTML-jelölés azonosítóját (`crypto.randomUUID`) és az értesítéseket ([MDN: Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)).
-- A mentés ugyanúgy működik, mint helyben: `sqlite3 .backup`, majd restic snapshot és `restic forget`.
+- A mentés ugyanúgy működik, mint helyben: `sqlite3 .backup`, illetve `DB=postgres` esetén `pg_dump`, majd restic snapshot és `restic forget`.
 
 ## Előfeltételek
 
@@ -56,6 +56,7 @@ A beállítófájl útvonalát a `REVIEW_DESK_NAS_CONFIG` környezeti változó 
 
 - `restic.env`: a mentés véletlen jelszava. Egyszer jön létre, a telepítő meglévőt nem ír felül, és a NAS-on sosem cseréli le. Őrizd meg: nélküle a mentés nem állítható vissza.
 - `tailscale.env`: `TS_AUTHKEY=` üres értékkel. Írd bele az auth key-t, majd futtasd újra a parancsot.
+- `postgres-password`: csak `DB=postgres` esetén, a PostgreSQL véletlen jelszava, egyedül a fájlban. Egyszer jön létre, a csomagoló meglévőt nem ír felül, és a telepítő csak akkor tölti fel, ha a NAS-on még nincs. A PostgreSQL a jelszót csak az első, üres köteten induláskor állítja be, ezért a fájlt őrizd meg.
 
 A csomagoló felépíti a két image-et a beállított platformra (`docker buildx build --platform`), elmenti őket egy archívumba (`docker save`), ellenőrzi az archívumban az image-ek architektúráját, és kitölti a [NAS compose-sablont](../../apps/deploy/docker/compose.nas.yaml) és a két [Serve-beállítást](../../apps/deploy/docker/tailscale/). A kitöltött compose fájlban nincs titok és nincs a csomagoló gépének abszolút útvonala: a titkos env fájlok egyszerű fájlnévvel szerepelnek, és a compose mellé kerülnek a projektmappába ([Docker: Set environment variables](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/)).
 
@@ -95,10 +96,21 @@ A DSM ezekre az állapotokra nem küld eseményt, ezért a telepítő lekérdez.
 
 A telepítés után a Desk a `https://<TS_DESK_HOSTNAME>.<TAILNET>` címen nyílik meg a tailnet bármely gépén, a mentett HTML-oldalak a `https://<TS_HTML_HOSTNAME>.<TAILNET>` címről töltődnek be. Az MCP a kliens gépén fut tovább, és a Desk címét kapja: `--server https://<TS_DESK_HOSTNAME>.<TAILNET>`. A Chrome-bővítmény beállításaiban ugyanez a Desk-cím szerepeljen.
 
+## PostgreSQL a NAS-on
+
+A beállítófájl `DB=postgres` értéke a [PostgreSQL-es NAS-sablont](../../apps/deploy/docker/compose.nas.postgres.yaml) választja, a `DB=sqlite` a változatlan SQLite-sablont. A PostgreSQL-sablon a `POSTGRES_IMAGE` rögzített hivatalos image-éből egy `postgres` szolgáltatást ad a projekthez:
+
+- Az adatbázis a Docker által kezelt `postgres` nevesített köteten van, nem a megosztott mappában, mert ott a DSM jogosultságai és `@eaDir` mappái zavarják a PostgreSQL-t. A kötetet a Container Manager kezeli, a telepítő nem hoz létre hozzá mappát.
+- Nincs nyitott portja. Az app a projekt hálózatán, a `postgres` néven éri el, és csak a `pg_isready` healthcheck sikere után indul.
+- A jelszó a projektmappába feltöltött `postgres-password` fájlból Compose-titokként jut a `postgres`, az `app` és a `backup` konténerbe ([Compose: secrets](https://docs.docker.com/reference/compose-file/secrets/)).
+- A mentő `pg_dump` dumpot készít, és a restic ezt menti a `media/` mappával. A visszaállítás lépései a [Docker-útmutató PostgreSQL-es visszaállításával](docker.md#visszaállítás-postgresql-lel) egyeznek.
+
+A telepítő a hivatalos `postgres` image-et fogadja el számmal kezdődő verziócímkével. Az `IS JSON` feltételhez legalább [PostgreSQL 16](https://www.postgresql.org/docs/16/functions-json.html) kell. A `POSTGRES_IMAGE` főverziója nem lehet újabb a mentő `pg_dump` parancsánál (17), mert a `pg_dump` újabb szervert nem ment ([pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)).
+
 ## Mentés és visszaállítás a NAS-on
 
 A mentő a `BACKUP_CRON` szerint és minden induláskor ment a `BACKUP_DIR` mappába, és a `RESTIC_FORGET_ARGS` szerint tartja meg a snapshotokat. A Container Managerben a `backup` konténer naplója mutatja a futásokat, a terminálja pedig a `restic snapshots` parancsot. A visszaállítás lépései megegyeznek a [Docker-útmutatóéval](docker.md#visszaállítás): a projekt leállítása után a `backup` image egy egyszeri konténerben a legutóbbi snapshotot egy üres adatmappába állítja vissza, majd a projekt erről az adatmappáról indul.
 
 ## A még igazolandó pontok
 
-A tulajdonos NAS-án és tailnetjén még igazolni kell, hogy a Desk és a HTML-cím a tailneten HTTPS-en, két külön gépnéven elérhető, a HTML-jelölés elkészül és az értesítés engedélyezhető, egy valódi telepítés és egy frissítés lefut, és az ütemezett mentés snapshotja megjelenik.
+A tulajdonos NAS-án és tailnetjén még igazolni kell, hogy a Desk és a HTML-cím a tailneten HTTPS-en, két külön gépnéven elérhető, a HTML-jelölés elkészül és az értesítés engedélyezhető, egy valódi telepítés és egy frissítés lefut, és az ütemezett mentés snapshotja megjelenik. `DB=postgres` esetén ugyanezt a PostgreSQL-sablonnal is igazolni kell, és azt is, hogy a Container Manager a projektmappa `postgres-password` fájlját az app felhasználója (`PUID`) számára olvashatóan csatolja.

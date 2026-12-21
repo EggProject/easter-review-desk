@@ -10,7 +10,7 @@ build, and sends live updates to the open window.
 
 ## Owns
 
-- The store: one SQLite database and one media folder.
+- The store: one database (a SQLite file by default, or a PostgreSQL database) and one media folder.
 - The upload, archive and image handling of submitted content.
 - The review domain: intake, lifecycle, marks, batch state and queries.
 - The HTTP API, the served HTML of an item, submissions, sessions and tasks.
@@ -49,14 +49,16 @@ build, and sends live updates to the open window.
   serves `/openapi.json`.
 - Browser suites can use their feature fixture entry at `test/<feature>/serve.ts`.
 - The tests are entered per folder under `test/`.
+- `--database postgres` selects PostgreSQL; [Database selection](#database-selection) lists its flags.
 
 ## Commands
 
 Run the package commands below from `apps/server`.
 
-- The whole test suite: `bun run test`.
+- The whole test suite: `bun run test`. It runs the suite on PGlite first and on SQLite last.
 - Single test scripts:
   - `bun run test:storage`
+  - `bun run test:pglite` runs the whole suite once on PGlite. Add a path to narrow it.
   - `bun run test:zip` checks all 4096 names, sizes and hashes on an isolated memfs volume. A separate native filesystem case checks two full write batches and the following member. Both read a real ZIP and require exclusive creation.
   - `bun run test:images`
   - `bun run test:intake`
@@ -111,6 +113,64 @@ and frame binding. Both listeners share one process and data folder. See the
 A `chrome-extension://` origin with a 32-letter (a–p) ID is allowed on `POST /api/submissions/`
 only. No flag names the extension.
 
+## Database selection
+
+The store runs on SQLite unless `--database postgres` or `database.driver` selects PostgreSQL.
+The media folder stays in the data directory with either database.
+
+| Flag | Meaning |
+| --- | --- |
+| `--database` | `sqlite` or `postgres`. The default comes from `database.driver`. |
+| `--postgres-host` | Host name, address or socket directory of the server. Required for PostgreSQL. |
+| `--postgres-port` | Port of the server. The default comes from `database.postgres.port`. |
+| `--postgres-database`, `--postgres-user` | Database and role names. Required for PostgreSQL. |
+| `--postgres-password-file` | File that holds only the password. Trailing line breaks are dropped. Required for PostgreSQL. |
+
+The password never appears on the command line, in the environment or in a log. A missing,
+unreadable or empty password file, a missing or invalid flag, an unreachable server and a database
+whose collation is not `C` stop the start-up with an error that names the flag or the cause. The
+server opens no retry loop and no timer. A container waits for the healthy database instead.
+
+The PostgreSQL database must use the `C` collation, so text sorts byte by byte as in SQLite.
+`maxConnections` stays 1, because the writers rely on serialized transactions as with the single
+SQLite connection. The client reads `BIGINT` values as JavaScript numbers and refuses values
+outside the safe integer range.
+
+### Portable SQL and the dialect branches
+
+Queries and migrations use SQL that both databases run the same way. Write camelCase aliases in
+double quotes, compare `EXISTS` through `CASE WHEN ... THEN 1 ELSE 0 END`, use
+`INSERT ... ON CONFLICT DO NOTHING`, and write a column type as `BIGINT` or `DOUBLE PRECISION`,
+which SQLite maps to its integer and real affinities. The largest of several values is
+`(SELECT MAX(column1) FROM (VALUES (a), (b)) AS x)`. Numbering that SQLite derived with `CAST`
+of a text ID is done in TypeScript.
+
+`sql.onDialectOrElse` appears only in these files, each for a reason the portable SQL cannot cover:
+
+| File | Branch | Reason |
+| --- | --- | --- |
+| `src/storage/sql/json.ts` | JSON members, array elements, objects, arrays, parsing, text and validity | SQLite uses `json_extract`, `json_each`, `json_object`, `json_group_array`, `json()` and `json_valid`; PostgreSQL uses `->>`, `json_array_elements`, `json_build_object`, `json_agg`, `CAST AS json` and `IS JSON`. |
+| `src/storage/sql/trigger.ts` | Creating and dropping a trigger | PostgreSQL runs a trigger body only through a PL/pgSQL function, and `DROP TRIGGER` names the table. |
+| `src/storage/sql/columns.ts` | Whether a table has a column | SQLite lists columns with `pragma_table_info`; PostgreSQL with `information_schema.columns`. |
+
+The tests add branches of their own only for test tables, catalog reads and a failing trigger:
+`test/storage/concurrency.test.ts`, `test/storage/migrations.test.ts` and
+`test/reviews/marks/annotation.test.ts`.
+
+### Tests on both databases
+
+PGlite stands in for the PostgreSQL server: the same dialect inside the test process, with no server.
+`test/storage/test-store.ts` opens SQLite, or PGlite when `REVIEW_DESK_TEST_DATABASE` is
+`pglite`. `bun run test` runs every test file on PGlite and then on SQLite, so the report of the
+local CI comes from the SQLite run. The PGlite run skips the files in `tests.database.sqliteOnly`:
+the SQLite WAL test and the runtime suite.
+Task and submission event tests use a second connection on SQLite and read through the single PGlite client on PostgreSQL. `test/storage/dialects.test.ts` opens both databases in one test
+and requires byte-identical API responses that match `test/storage/goldens/dialects.json`.
+`test/storage/triggers.test.ts` checks each trigger and a foreign key violation, and
+`test/storage/postgres.test.ts` checks the start-up failures of the PostgreSQL store without a server.
+`test/runtime/database.test.ts` starts the built entry with bad database flags and an unreachable
+server, and requires a non-zero exit that names the flag or the cause.
+
 ## Server settings
 
 Edit [config.json](config.json) and restart the process. The server decodes the JSON
@@ -129,6 +189,8 @@ always required on the command line. From this package, run
 | `wildcards` | Both `0.0.0.0` and `[::]` in URL notation. Neither can be a published origin or a trusted destination. |
 | `version` | CLI semantic version `0.0.0`. |
 | `idleSeconds` | Bun connection idle timeout in whole seconds from 0 to 255. Zero disables it. |
+| `database.driver` | `sqlite` or `postgres`, initially `sqlite`. The `--database` flag overrides it. |
+| `database.postgres.port`, `database.postgres.maxConnections`, `database.postgres.collation` | Default port 5432, one connection and the required `C` collation. Only the port can change. |
 | `storage.database`, `storage.media` | Database filename (`store.sqlite`) and media directory (`media`) under the data directory. Use a single alphanumeric, underscore or hyphen name with a `.sqlite` suffix for the database. Directory names start with a letter or digit. Changing names selects different paths and does not migrate existing data. |
 | `storage.intakePrefix`, `storage.archivePrefix`, `storage.submissionPrefix` | Staging directories use `.intake-`, `.archive-` and `.submission-`. Prefixes start with a dot, contain letters, digits, underscores or hyphens and end with a hyphen. |
 | `storage.payload`, `storage.singleFile`, `storage.pictures` | Staged names default to `payload`, `file` and `pictures`. They follow the media directory naming rule. Intake and submission directories are hidden siblings of their destinations under the media directory. Each prefix and its payload or pictures label together may occupy up to 248 characters, leaving space for a hyphen and six random characters. |
@@ -146,5 +208,7 @@ always required on the command line. From this package, run
 | `tests.recordingBytes`, `tests.blockBytes` | The 135266304-byte recording uses complete 1048576-byte blocks. Keep the recording above the baseline and below its multipart size. |
 | `tests.recordingCrc32`, `tests.recordingSha256`, `tests.multipartBytes` | Expected CRC-32, SHA-256 and exact multipart length for the fixture filled with byte 37. Update these together if the recording size changes. The multipart length must fit below the intake limit. |
 | `tests.archiveReadBytes` | Verification read size in bytes from 1 through 2147483647, initially 4194304. |
+| `tests.database.variable`, `tests.database.pglite`, `tests.database.pgliteDirectory` | The environment variable `REVIEW_DESK_TEST_DATABASE`, its value `pglite` and the PGlite folder under the test data directory. |
+| `tests.database.sqliteOnly` | Test file paths and globs the PGlite run skips. |
 | `tests.disableLogger` | Disable HTTP request logging by default. Set false for fixture request logs on stderr. |
 | `tests.shutdownMs`, `tests.disableListenLog` | Fixture shutdown grace in integer milliseconds from 0 (immediate) to 2147483647. Listen logging is disabled by default (true). Set false for addresses on stderr. Read the one JSON readiness line from stdout. |

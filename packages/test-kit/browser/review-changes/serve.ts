@@ -40,7 +40,7 @@ const seed = Effect.fnUntraced(function* (
 
   const at = (time: number) => (path: string, init?: RequestInit) => request(path, init, time)
 
-  yield* sql`INSERT OR IGNORE INTO review_identity (id) VALUES (${annotateCase.id})`
+  yield* sql`INSERT INTO review_identity (id) VALUES (${annotateCase.id}) ON CONFLICT (id) DO NOTHING`
   yield* upload(
     at(Date.parse("2026-01-01T09:00:00Z")),
     form(pairMeta(annotateCase.id, annotateCase.question, annotateCase.summary), ["pair.zip", archive]),
@@ -50,7 +50,7 @@ const seed = Effect.fnUntraced(function* (
   const round1 = Date.parse("2026-01-01T10:00:00Z")
   const decided = Date.parse("2026-01-01T11:00:00Z")
   const round2 = Date.parse("2026-01-02T10:00:00Z")
-  yield* sql`INSERT OR IGNORE INTO review_identity (id) VALUES (${withdrawCase.id})`
+  yield* sql`INSERT INTO review_identity (id) VALUES (${withdrawCase.id}) ON CONFLICT (id) DO NOTHING`
   yield* upload(
     at(round1),
     form(pairMeta(withdrawCase.id, withdrawCase.round1Question, withdrawCase.round1Summary), ["pair.zip", archive]),

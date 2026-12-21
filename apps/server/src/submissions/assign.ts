@@ -15,8 +15,8 @@ export const assignSubmission = Effect.fnUntraced(function* (
   const [saved] = submissionsFromRows(yield* sql`
     UPDATE submission SET issue_key = ${issueKey ?? null}, session_id = ${sessionId ?? null}
     WHERE id = ${id}
-    RETURNING id, page_url AS pageUrl, page_title AS pageTitle, sent_at AS sentAt,
-              marks, issue_key AS issueKey, session_id AS sessionId
+    RETURNING id, page_url AS "pageUrl", page_title AS "pageTitle", sent_at AS "sentAt",
+              marks, issue_key AS "issueKey", session_id AS "sessionId"
   `.pipe(Effect.orDie))
   return saved ?? (yield* new SubmissionNotFound({ id }))
 })

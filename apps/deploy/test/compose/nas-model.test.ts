@@ -6,6 +6,7 @@ import { BunServices } from "@effect/platform-bun"
 import { Effect, Layer, Schema } from "effect"
 import { parseEnvFile } from "../../src/config/env-file.ts"
 import { validateNasConfig } from "../../src/config/nas-config.ts"
+import { bindSources } from "../../src/compose/model.ts"
 import { preparePackage } from "../../src/package/assemble.ts"
 import { repositoryRoot } from "../../src/paths.ts"
 import { config } from "../../src/settings.ts"
@@ -26,8 +27,15 @@ const Service = Schema.Struct({
   environment: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   volumes: Schema.optional(Schema.Array(Schema.String)),
   depends_on: Schema.optional(Schema.Unknown),
+  secrets: Schema.optional(Schema.Array(Schema.String)),
+  healthcheck: Schema.optional(Schema.Struct({ test: Schema.Array(Schema.String) })),
 })
-const decodeCompose = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String, services: Schema.Record(Schema.String, Service) }))
+const decodeCompose = Schema.decodeUnknownSync(Schema.Struct({
+  name: Schema.String,
+  services: Schema.Record(Schema.String, Service),
+  volumes: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  secrets: Schema.optional(Schema.Record(Schema.String, Schema.Struct({ file: Schema.String }))),
+}))
 const decodeServe = Schema.decodeUnknownSync(Schema.Struct({
   Web: Schema.Record(Schema.String, Schema.Struct({ Handlers: Schema.Record(Schema.String, Schema.Struct({ Proxy: Schema.String })) })),
 }))
@@ -126,5 +134,56 @@ describe("the uploaded NAS compose model", () => {
     expect(environment.RESTIC_BACKUP_SOURCES).toBe(`/snapshot/${database} /data/${media}`)
     expect(environment.RUN_ON_STARTUP).toBe("true")
     expect(model.services.backup?.depends_on).toEqual({ app: { condition: "service_healthy" } })
+  }))
+})
+
+describe("the uploaded NAS compose model with DB=postgres", () => {
+  const postgres = { ...first, DB: "postgres", PACKAGE_DIR: mkdtempSync(join(tmpdir(), "nas-postgres-")) }
+  const databaseFlags = ["--database", "postgres", "--postgres-host", "postgres", "--postgres-database", "review_desk",
+    "--postgres-user", "review_desk", "--postgres-password-file", "/run/secrets/postgres_password"]
+
+  it.effect("adds the pinned PostgreSQL service on a named volume with no published port", () => Effect.gen(function* () {
+    const { model, pkg, settings } = yield* build(postgres)
+    expect(Object.keys(model.services).sort()).toEqual(["app", "backup", "postgres", "tailscale-desk", "tailscale-html"])
+    const database = model.services.postgres
+    expect(database?.image).toBe(settings.POSTGRES_IMAGE)
+    expect(database?.volumes).toEqual(["postgres:/var/lib/postgresql/data"])
+    expect(model.volumes).toHaveProperty("postgres")
+    expect(database?.environment?.POSTGRES_PASSWORD_FILE).toBe("/run/secrets/postgres_password")
+    expect(database?.environment?.POSTGRES_INITDB_ARGS).toContain(`--lc-collate=${serverSettings.database.postgres.collation}`)
+    for (const service of Object.values(model.services)) expect(service.ports).toBeUndefined()
+    // The named volume is Docker's: the installer creates only the host folders.
+    expect(bindSources(pkg.model).every((folder) => folder.startsWith("/volume"))).toBe(true)
+    expect(bindSources(pkg.model)).not.toContain("postgres")
+  }))
+
+  it.effect("starts the app on PostgreSQL only after pg_isready reports the database ready", () => Effect.gen(function* () {
+    const { model } = yield* build(postgres)
+    const { app } = model.services
+    expect(model.services.postgres?.healthcheck?.test).toEqual(["CMD", "pg_isready", "--host=127.0.0.1", "--username=review_desk", "--dbname=review_desk"])
+    expect(app?.depends_on).toEqual({ "tailscale-desk": { condition: "service_started" }, postgres: { condition: "service_healthy" } })
+    expect(app?.command?.slice(-databaseFlags.length)).toEqual(databaseFlags)
+    expect(app?.volumes).toEqual([`${postgres.DATA_DIR}:/data`])
+    expect(app?.secrets).toEqual(["postgres_password"])
+  }))
+
+  it.effect("backs up a pg_dump of the database with the media folder and reads the generated password file", () => Effect.gen(function* () {
+    const { model, uploaded, pkg } = yield* build(postgres)
+    const environment = model.services.backup?.environment ?? {}
+    // Compose turns $$ into $, so the shell of resticker reads the password file when the backup runs.
+    expect(environment.PRE_COMMANDS).toBe('PGPASSWORD="$$(cat /run/secrets/postgres_password)" pg_dump --format=custom --file=/snapshot/review_desk.dump')
+    expect(environment.RESTIC_BACKUP_SOURCES).toBe(`/snapshot/review_desk.dump /data/${serverSettings.storage.media}`)
+    expect(environment.PGHOST).toBe("postgres")
+    expect(model.secrets).toEqual({ postgres_password: { file: `./${config.output.postgresPassword}` } })
+    expect(pkg.secrets.postgres).toBe(join(postgres.PACKAGE_DIR, config.output.postgresPassword))
+    if (pkg.secrets.postgres === undefined) throw new Error("Missing PostgreSQL password file")
+    expect(statSync(pkg.secrets.postgres).mode & 0o777).toBe(config.output.secretMode)
+    expect(uploaded).not.toContain(readFileSync(pkg.secrets.postgres, "utf8"))
+  }))
+
+  it.effect("keeps the SQLite template and creates no PostgreSQL password with DB=sqlite", () => Effect.gen(function* () {
+    const { model, pkg } = yield* build({ ...first, PACKAGE_DIR: mkdtempSync(join(tmpdir(), "nas-sqlite-")) })
+    expect(model.services.postgres).toBeUndefined()
+    expect(pkg.secrets.postgres).toBeUndefined()
   }))
 })

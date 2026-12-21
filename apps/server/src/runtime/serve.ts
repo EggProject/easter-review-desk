@@ -3,6 +3,7 @@ import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"
 import { migrate } from "../storage/migrator.ts"
+import { storeLayer } from "../storage/store.ts"
 import type { ServerConfig } from "./config.ts"
 import { migrations } from "./migrations.ts"
 import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
@@ -32,7 +33,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     if (initial instanceof ConflictingAuthority) return yield* initial
   }
   const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin)
-  const context = yield* Layer.build(services(config.dataFolder))
+  const context = yield* Layer.build(services(config.dataFolder, storeLayer(config.dataFolder, config.database)))
   yield* migrate(migrations).pipe(Effect.provideContext(context))
   const clock = yield* Clock.Clock
 

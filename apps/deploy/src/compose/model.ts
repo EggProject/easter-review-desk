@@ -28,6 +28,8 @@ export const readComposeModel = (text: string) => Effect.try({
 }).pipe(Effect.flatMap((parsed) => decode(parsed).pipe(Effect.mapError((cause) => new ComposeInvalid({ cause })))))
 
 // The host folders of every bind mount, in first-use order: the installer creates them before the project.
+// A named volume (a source without a leading slash) belongs to Docker and is not a folder to create.
 export const bindSources = (model: ComposeModel): readonly string[] => [
-  ...new Set(Object.values(model.services).flatMap(({ volumes }) => (volumes ?? []).map((volume) => volume.split(":")[0] ?? ""))),
+  ...new Set(Object.values(model.services).flatMap(({ volumes }) => (volumes ?? []).map((volume) => volume.split(":")[0] ?? ""))
+    .filter((source) => source.startsWith("/"))),
 ]

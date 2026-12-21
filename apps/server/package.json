@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "bun test/runtime/prebuild.ts",
-    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/server.mjs\"; else set -- --passWithNoTests; fi; bun run --bun vitest run --pool=forks \"$@\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/server.mjs\"; else set --; fi; REVIEW_DESK_TEST_DATABASE=pglite bun run --bun vitest run --pool=forks --passWithNoTests \"$@\" && if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then bun run --bun vitest run --pool=forks \"$@\"; else bun run --bun vitest run --pool=forks --passWithNoTests; fi",
     "test:storage": "bun run --bun vitest run --isolate --pool=forks test/storage",
+    "test:pglite": "REVIEW_DESK_TEST_DATABASE=pglite bun run --bun vitest run --isolate --pool=forks",
     "test:zip": "bun run --bun vitest run --isolate --pool=forks test/uploads/archive",
     "test:images": "bun run --bun vitest run --isolate --pool=forks test/media/images",
     "test:intake": "bun run --bun vitest run --isolate --pool=forks test/reviews/intake",
@@ -27,6 +28,7 @@
     "@easter-review-desk/contract": "workspace:*",
     "@easter-review-desk/mark-engine": "workspace:*",
     "@effect/platform-bun": "4.2.1",
+    "@effect/sql-pg": "4.2.1",
     "@effect/sql-sqlite-bun": "4.2.1",
     "sharp": "0.35.6",
     "yauzl": "3.4.0"
@@ -34,11 +36,13 @@
   "devDependencies": {
     "@easter-review-desk/test-kit": "workspace:*",
     "@easter-review-desk/web": "workspace:*",
+    "@effect/sql-pglite": "4.2.1",
     "@effect/vitest": "4.2.1",
-    "vitest": "5.1.2",
+    "@electric-sql/pglite-prepopulatedfs": "0.5.17",
     "@types/bun": "1.4.5",
     "@types/node": "26.6.12",
     "@types/yauzl": "3.4.0",
-    "memfs": "4.80.1"
+    "memfs": "4.80.1",
+    "vitest": "5.1.2"
   }
 }

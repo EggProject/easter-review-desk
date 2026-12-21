@@ -1,6 +1,7 @@
 import type { WithdrawResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
+import { hasColumn } from "../../storage/sql/columns.ts"
 import { LifecycleRefusal } from "./errors.ts"
 import { readItem } from "./item.ts"
 
@@ -13,10 +14,9 @@ export const withdraw = Effect.fnUntraced(function* (reviewId: string, reason: s
       return yield* new LifecycleRefusal({ reason: "status" })
     }
     // Lifecycle stores can run independently of the task migrations.
-    const [withdrawnAtColumn] = yield* sql`SELECT name FROM pragma_table_info('review_lifecycle') WHERE name = 'withdrawn_at'`
-    const timestamp = withdrawnAtColumn === undefined
-      ? sql``
-      : sql`, withdrawn_at = ${DateTime.formatIso(yield* DateTime.now)}`
+    const timestamp = (yield* hasColumn("review_lifecycle", "withdrawn_at"))
+      ? sql`, withdrawn_at = ${DateTime.formatIso(yield* DateTime.now)}`
+      : sql``
     yield* sql`
       UPDATE review_lifecycle SET status = 'superseded', withdrawal_reason = ${reason}${timestamp}
       WHERE review_id = ${reviewId}

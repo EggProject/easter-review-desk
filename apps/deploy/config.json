@@ -5,9 +5,11 @@
     "dockerfile": "docker/Dockerfile",
     "backupDockerfile": "docker/backup/Dockerfile",
     "nasCompose": "docker/compose.nas.yaml",
+    "nasPostgresCompose": "docker/compose.nas.postgres.yaml",
     "serveDesk": "docker/tailscale/serve-desk.json",
     "serveHtml": "docker/tailscale/serve-html.json",
-    "localResticEnv": "docker/local.restic.env"
+    "localResticEnv": "docker/local.restic.env",
+    "localEnv": "docker/local.env"
   },
   "output": {
     "compose": "compose.yaml",
@@ -15,6 +17,7 @@
     "tag": "image-tag",
     "resticEnv": "restic.env",
     "tailscaleEnv": "tailscale.env",
+    "postgresPassword": "postgres-password",
     "serveDesk": "serve-desk.json",
     "serveHtml": "serve-html.json",
     "directoryMode": 448,
@@ -22,7 +25,8 @@
     "passwordBytes": 32
   },
   "nas": {
-    "serveFolder": "tailscale-config"
+    "serveFolder": "tailscale-config",
+    "pgDumpMajor": 17
   },
   "template": {
     "passthrough": [

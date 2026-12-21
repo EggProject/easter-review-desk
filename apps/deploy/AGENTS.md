@@ -14,10 +14,15 @@ in an env file; the NAS settings file lives outside the repository.
 
 - `docker/Dockerfile` (with `docker/Dockerfile.dockerignore`): the app image, built from the
   repository root for the configured platform. It runs as a non-root user.
-- `docker/backup/Dockerfile`: resticker with `sqlite3` for the online backup.
+- `docker/backup/Dockerfile`: resticker with `sqlite3` for the online SQLite backup and the
+  PostgreSQL 17 client for `pg_dump`. The Alpine release of the base has no newer client, so the
+  PostgreSQL image stays at major 17; `test/compose/postgres-version.test.ts` checks it.
 - `docker/compose.yaml`, `docker/local.env` and `docker/local.restic.env`: the local run on
-  `127.0.0.1`. The local restic password is a fixed development value, not a secret.
+  `127.0.0.1`. The local restic and PostgreSQL passwords are fixed development values, not secrets.
+- `docker/compose.postgres.yaml`: the local overlay that adds PostgreSQL on a named volume, with no
+  published port, the app after `pg_isready` and a `pg_dump` backup.
 - `docker/compose.nas.yaml` and `docker/tailscale/serve-*.json`: the NAS templates the packager fills.
+  `docker/compose.nas.postgres.yaml` is the complete template the packager chooses for `DB=postgres`.
 - `docker/nas.env.example`: every key of the NAS settings file with its explanation.
 - `src/`: the NAS command (TypeScript and Effect).
 
@@ -65,10 +70,14 @@ every field is required and unknown keys fail.
 
 - `version` is the CLI version. `configVariable` names the environment variable that gives the
   settings file when `--config` is missing.
-- `sources` are the Dockerfiles, templates and the local restic env file, relative to this package.
+- `sources` are the Dockerfiles, templates and the local env files, relative to this package.
+  `nasPostgresCompose` is the NAS template for `DB=postgres`; `localEnv` gives the local PostgreSQL
+  password that the packager refuses.
 - `output` names the files of the package folder. `directoryMode` (448, that is 0700) and
   `secretMode` (384, that is 0600) are the permission bits; `passwordBytes` is the length of the
-  generated restic password in random bytes (16 to 64).
+  generated restic and PostgreSQL passwords in random bytes (16 to 64). `postgresPassword` names the
+  PostgreSQL password file, which exists only with `DB=postgres`.
+- `nas.pgDumpMajor` matches the backup Dockerfile client and caps the server version accepted by the installer.
 - `nas.serveFolder` is the folder under `NAS_DIR` that holds the two serve files.
 - `template.passthrough` lists placeholders that the container resolves itself (`TS_CERT_DOMAIN`).
 - `dsm.entry` is the Web API path and `dsm.session` the session name of the sign-in.

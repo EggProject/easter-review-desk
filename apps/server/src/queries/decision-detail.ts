@@ -25,9 +25,9 @@ const decode = Schema.decodeUnknownSync(Schema.Struct({
 export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: string) {
   const sql = yield* SqlClient.SqlClient
   const [row] = yield* sql`
-    SELECT d.id, d.review_id AS reviewId, d.review_title AS reviewTitle, d.issue_key AS issueKey,
-      d.session_id AS sessionId, d.outcome, d.option_id AS optionId, d.option_label AS optionLabel,
-      d.note, d.at, i.n, r.at AS roundAt, i.content, i.media
+    SELECT d.id, d.review_id AS "reviewId", d.review_title AS "reviewTitle", d.issue_key AS "issueKey",
+      d.session_id AS "sessionId", d.outcome, d.option_id AS "optionId", d.option_label AS "optionLabel",
+      d.note, d.at, i.n, r.at AS "roundAt", i.content, i.media
     FROM review_decision d
     JOIN review_intake i ON i.decision_id = d.id
     JOIN review_round r ON r.review_id = i.review_id AND r.n = i.n

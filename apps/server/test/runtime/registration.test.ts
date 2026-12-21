@@ -6,6 +6,7 @@ import { Effect, Layer, Schema } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import { routes } from "../../src/runtime/routes.ts"
 import { services } from "../../src/runtime/services.ts"
+import { testStore } from "../storage/test-store.ts"
 import { json } from "../reviews/intake/requests.ts"
 import { openProcess } from "./process.ts"
 
@@ -38,7 +39,7 @@ const registrations = Effect.fnUntraced(function* (
   const observer = Layer.effect(HttpRouter.HttpRouter, Effect.map(HttpRouter.make, (router) => observe(router, registered)))
   const web = yield* Effect.acquireRelease(
     Effect.sync(() => HttpRouter.toWebHandler(Layer.merge(routes(folder, url), extra).pipe(
-      Layer.provideMerge(Layer.mergeAll(observer, services(folder))),
+      Layer.provideMerge(Layer.mergeAll(observer, services(folder, testStore(folder)))),
     ))),
     ({ dispose }) => Effect.promise(dispose),
   )

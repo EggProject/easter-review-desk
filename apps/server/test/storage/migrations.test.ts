@@ -14,7 +14,14 @@ it.effect("applies ordered fixture and review migrations once across reopen", ()
   yield* withStore(folder, Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     expect(yield* migrate(migrations)).toEqual([])
-    expect(yield* sql`SELECT name FROM migration_order ORDER BY rowid`).toEqual([{ name: "first" }, { name: "second" }])
-    expect(yield* sql`SELECT name FROM sqlite_master WHERE name IN ('review_identity', 'review_round') ORDER BY name`).toEqual([{ name: "review_identity" }, { name: "review_round" }])
+    // Each database keeps the insertion order of a heap table and its own catalog of tables.
+    const inserted = sql.onDialectOrElse({ pg: () => sql`ctid`, orElse: () => sql`rowid` })
+    expect(yield* sql`SELECT name FROM migration_order ORDER BY ${inserted}`).toEqual([{ name: "first" }, { name: "second" }])
+    const tables = sql.onDialectOrElse({
+      pg: () => sql`SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema()`,
+      orElse: () => sql`SELECT name FROM sqlite_master`,
+    })
+    expect(yield* sql`SELECT name FROM (${tables}) AS stored WHERE name IN ('review_identity', 'review_round') ORDER BY name`)
+      .toEqual([{ name: "review_identity" }, { name: "review_round" }])
   }))
 })))

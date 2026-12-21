@@ -8,7 +8,7 @@ import { lifecycleMigration } from "../../../src/reviews/lifecycle/migrations/li
 import { openRound } from "../../../src/reviews/lifecycle/open-round.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
 import { reviewMigration } from "../../../src/storage/migrations/review.ts"
-import { storeLayer } from "../../../src/storage/store.ts"
+import { testStore } from "../../storage/test-store.ts"
 
 export const prepare = migrate([
   { id: 1, name: "review", run: reviewMigration },
@@ -16,7 +16,7 @@ export const prepare = migrate([
 ])
 
 export const withStore = <A, E, R>(folder: string, program: Effect.Effect<A, E, R>) =>
-  program.pipe(Effect.provide(storeLayer(folder)), Effect.provide(BunFileSystem.layer))
+  program.pipe(Effect.provide(testStore(folder)), Effect.provide(BunFileSystem.layer))
 
 export const inFixtureStore = <A, E, R>(program: Effect.Effect<A, E, R>) =>
   Effect.scoped(Effect.gen(function* () {

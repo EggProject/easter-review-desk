@@ -13,6 +13,7 @@ import { changeMark, getCapture, send } from "./requests.ts"
 import { asAgent, htmlBundle, htmlMarkup, htmlSample, image, imageBytes, imageSide, region, textItem, textMark } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
 import { inMarkStore } from "./store.ts"
+import { jsonField } from "../../../src/storage/sql/json.ts"
 
 const options = [
   { id: "first", label: "First", description: "", recommended: false },
@@ -39,8 +40,8 @@ it.effect("targets the second HTML option when both archived pages contain the s
       optionId: Schema.String, note: Schema.String, page: Schema.String,
     })))
     const rows = decode(yield* sql`
-      SELECT json_extract(marker, '$.optionId') AS optionId,
-        json_extract(marker, '$.note') AS note, json_extract(marker, '$.htmlPage') AS page
+      SELECT ${jsonField(sql, sql`marker`, "optionId")} AS "optionId",
+        ${jsonField(sql, sql`marker`, "note")} AS note, ${jsonField(sql, sql`marker`, "htmlPage")} AS page
       FROM review_mark WHERE review_id = ${reviewId}
     `)
     expect(rows).toStrictEqual([{ optionId: "second", note: input.note, page: input.htmlPage }])

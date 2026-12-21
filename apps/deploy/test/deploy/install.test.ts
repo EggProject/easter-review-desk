@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Fiber, Schema } from "effect"
 import { TestClock } from "effect/testing"
@@ -117,5 +119,30 @@ describe("NAS install and update against the fake DSM", () => {
       "SYNO.Docker.Project build_stream", "SYNO.Docker.Project get", "SYNO.Docker.Project start_stream",
       "SYNO.Docker.Project get", "SYNO.API.Auth logout",
     ])
+  }))
+
+  it.effect("with DB=postgres generates the PostgreSQL password once, uploads it once and keeps it on update", () => Effect.gen(function* () {
+    const install = scenario({ settings: { DB: "postgres" } })
+    yield* install.run
+    const file = join(install.packageDir, config.output.postgresPassword)
+    const password = readFileSync(file, "utf8")
+    expect(password).toMatch(new RegExp(`^[a-f0-9]{${String(config.output.passwordBytes * 2)}}$`))
+    expect(statSync(file).mode & 0o777).toBe(config.output.secretMode)
+    const uploads = install.dsm.calls.filter(({ method }) => method === "upload").map(({ params }) => [params.file, params.overwrite])
+    expect(uploads).toContainEqual([config.output.postgresPassword, "false"])
+    expect(install.io.lines.join("\n")).not.toContain(password)
+    const created = install.dsm.calls.find(({ api, method }) => api === "SYNO.Docker.Project" && method === "create")?.params
+    expect(String(JSON.parse(created?.content ?? "\"\""))).toContain(`file: ./${config.output.postgresPassword}`)
+    expect(String(JSON.parse(created?.content ?? "\"\""))).not.toContain(password)
+
+    const update = scenario({
+      settings: { DB: "postgres", PACKAGE_DIR: install.packageDir },
+      script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING"],
+        files: { [nasDir]: ["restic.env", "tailscale.env", config.output.postgresPassword] } },
+    })
+    yield* update.run
+    expect(readFileSync(file, "utf8")).toBe(password)
+    expect(sequence(update.dsm)).not.toContain(`upload ${config.output.postgresPassword}`)
+    expect(sequence(update.dsm)).toContain("SYNO.Docker.Project update")
   }))
 })

@@ -17,7 +17,7 @@ export const readState = Effect.fnUntraced(function* (reviewId: string) {
   return yield* sql.withTransaction(Effect.gen(function* () {
     const lifecycle = yield* readLifecycle(reviewId)
     const rows = decodeRows(yield* sql`
-      SELECT n, content, media, decision_id AS decisionId
+      SELECT n, content, media, decision_id AS "decisionId"
       FROM review_intake WHERE review_id = ${reviewId} ORDER BY n
     `)
     const rounds = rows.map(({ n, content, media, decisionId }) => ({

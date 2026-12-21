@@ -20,7 +20,7 @@ const instant = (date: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(dat
 export const uploadReview = Effect.fnUntraced(function* (request: QueryRequest, id: string, item: UploadMeta, time: string = at) {
   const sql = yield* SqlClient.SqlClient
   // The intake allocates IDs for new items. Reserve a stable handle so the same fixture works in Chrome.
-  yield* sql`INSERT OR IGNORE INTO review_identity (id) VALUES (${id})`
+  yield* sql`INSERT INTO review_identity (id) VALUES (${id}) ON CONFLICT (id) DO NOTHING`
   const response = yield* request("/api/reviews", {
     method: "POST", headers: uploadHeaders, body: form({ ...item, reviewId: id }),
   }, instant(time))

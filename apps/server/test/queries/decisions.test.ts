@@ -93,7 +93,7 @@ const StoredLabel = Schema.Array(Schema.Struct({
 const readStoredLabel = Effect.fnUntraced(function* (decisionId: string) {
   const sql = yield* SqlClient.SqlClient
   return Schema.decodeUnknownSync(StoredLabel)(yield* sql`
-    SELECT outcome, option_id AS optionId, option_label AS optionLabel FROM review_decision WHERE id = ${decisionId}
+    SELECT outcome, option_id AS "optionId", option_label AS "optionLabel" FROM review_decision WHERE id = ${decisionId}
   `)
 })
 

@@ -13,6 +13,7 @@ import { changeMark, getCapture, send } from "./requests.ts"
 import { asAgent, htmlSample, image, imageBytes, imageSide, region, textItem, textMark } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
 import { inMarkStore } from "./store.ts"
+import { storedDatabase } from "../../storage/test-store.ts"
 
 const firstRoundMarks = (reviewId: string, agent: ReturnType<typeof asAgent>, own: MarkerResponse) =>
   Effect.gen(function* () {
@@ -143,7 +144,8 @@ it.effect("runs the prerequisite and mark migrations in order on an empty disk s
   inMarkStore((folder) => Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const fs = yield* FileSystem.FileSystem
-    expect((yield* fs.stat(join(folder, storage.database))).type).toBe("File")
+    const database = storedDatabase(folder)
+    expect((yield* fs.stat(database.path)).type).toBe(database.type)
     expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
       { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" },
     ])

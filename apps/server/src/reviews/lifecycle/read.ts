@@ -4,6 +4,7 @@ import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { commentId } from "./comment.ts"
 import { decisionOptionLabel } from "./decide.ts"
+import { decisionNumber } from "./decision-id.ts"
 import { readItem } from "./item.ts"
 
 const decodeRounds = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
@@ -31,10 +32,10 @@ export const readLifecycle = Effect.fnUntraced(function* (reviewId: string) {
       ...round, ...(outcome === null ? {} : { outcome }), ...(note === null ? {} : { note }),
     }))
     const decisions = decodeDecisions(yield* sql`
-      SELECT id, review_id AS reviewId, review_title AS reviewTitle, issue_key AS issueKey,
-        session_id AS sessionId, outcome, option_id AS optionId, option_label AS optionLabel, note, at
-      FROM review_decision WHERE review_id = ${reviewId} ORDER BY CAST(substr(id, 3) AS INTEGER)
-    `).map(({ optionId, ...decision }): Decision => ({
+      SELECT id, review_id AS "reviewId", review_title AS "reviewTitle", issue_key AS "issueKey",
+        session_id AS "sessionId", outcome, option_id AS "optionId", option_label AS "optionLabel", note, at
+      FROM review_decision WHERE review_id = ${reviewId} ORDER BY id
+    `).toSorted((left, right) => decisionNumber(left.id) - decisionNumber(right.id)).map(({ optionId, ...decision }): Decision => ({
       ...decision,
       optionLabel: decisionOptionLabel(decision.outcome, optionId, decision.optionLabel),
       ...(optionId === null ? {} : { optionId }),
@@ -48,6 +49,6 @@ export const readLifecycle = Effect.fnUntraced(function* (reviewId: string) {
 
 export const readWaiting = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
-  const rows = yield* sql`SELECT review_id AS reviewId FROM review_lifecycle WHERE status = 'waiting-user' ORDER BY review_id`
+  const rows = yield* sql`SELECT review_id AS "reviewId" FROM review_lifecycle WHERE status = 'waiting-user' ORDER BY review_id`
   return decodeWaiting(rows).map(({ reviewId }) => reviewId)
 })

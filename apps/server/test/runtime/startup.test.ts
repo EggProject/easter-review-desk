@@ -51,7 +51,9 @@ it.live("fails startup on an occupied address and releases the fixture listener"
       const port = Number(url.port)
       const args = ["--host", host, "--port", url.port, "--data-dir", join(folder, "child")]
       yield* probe(folder, args)
-      const error = yield* Effect.flip(serve({ host, port, dataFolder: join(folder, "in-process") }))
+      const error = yield* Effect.flip(serve({ host, port, dataFolder: join(folder, "in-process"),
+      database: { driver: "sqlite" },
+    }))
       expect(error).toMatchObject({ _tag: "ListenerBindingFailed", host, port })
       expect(error).toHaveProperty("cause")
       expect((yield* Effect.promise(() => fetch(url))).status).toBe(204)
@@ -71,7 +73,9 @@ it.live.each([{ synchronous: true }, { synchronous: false }])("releases the list
     })
     const log = vi.spyOn(console, "log")
     try {
-      const error = yield* Effect.flip(serve({ host, port: 0, dataFolder: yield* tempFolder }))
+      const error = yield* Effect.flip(serve({ host, port: 0, dataFolder: yield* tempFolder,
+      database: { driver: "sqlite" },
+    }))
       expect(error).toMatchObject({ _tag: "RouterInitializationFailed", cause })
       expect(log).not.toHaveBeenCalled()
       expect(port).toBeGreaterThan(0)
@@ -87,6 +91,7 @@ it.live("rejects a known authority collision before creating the data directory"
     const folder = yield* tempFolder
     const error = yield* Effect.flip(serve({
       host: "localhost", port: 8123, htmlOrigin: "https://localhost:8123", dataFolder: join(folder, "data"),
+      database: { driver: "sqlite" },
     }))
     expect(error).toMatchObject({ _tag: "ConflictingAuthority" })
     expect(yield* Effect.promise(() => readdir(folder))).toStrictEqual([])

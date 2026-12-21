@@ -12,6 +12,14 @@
   "wildcardDestination": "127.0.0.1",
   "protocols": ["http:", "https:"],
   "idleSeconds": 0,
+  "database": {
+    "driver": "sqlite",
+    "postgres": {
+      "port": 5432,
+      "maxConnections": 1,
+      "collation": "C"
+    }
+  },
   "storage": {
     "database": "store.sqlite",
     "media": "media",
@@ -60,6 +68,15 @@
     "blockBytes": 1048576,
     "archiveReadBytes": 4194304,
     "disableLogger": true,
-    "disableListenLog": true
+    "disableListenLog": true,
+    "database": {
+      "variable": "REVIEW_DESK_TEST_DATABASE",
+      "pglite": "pglite",
+      "pgliteDirectory": "pglite",
+      "sqliteOnly": [
+        "test/storage/wal.test.ts",
+        "test/runtime/**"
+      ]
+    }
   }
 }

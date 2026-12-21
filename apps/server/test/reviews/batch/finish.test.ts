@@ -1,5 +1,4 @@
-import { config, storage } from "../../../src/config.ts"
-import { join } from "node:path"
+import { config } from "../../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
@@ -12,13 +11,15 @@ import { decodeDecision, patchFrame, send } from "./requests.ts"
 import { batchUpload, firstNote, frames, ownMark, secondNote } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
 import { inBatchStore } from "./store.ts"
+import { storedDatabase } from "../../storage/test-store.ts"
 
 it.effect("runs all five migrations on an empty disk store and records one decision with frame-01 and frame-02 changed and frame-03 through frame-26 ok", () =>
   inBatchStore((folder) => Effect.gen(function* () {
     yield* TestClock.setTime(Date.UTC(2026, 0, 3))
     const sql = yield* SqlClient.SqlClient
     const fs = yield* FileSystem.FileSystem
-    expect((yield* fs.stat(join(folder, storage.database))).type).toBe("File")
+    const database = storedDatabase(folder)
+    expect((yield* fs.stat(database.path)).type).toBe(database.type)
     expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
       { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" }, { name: "batch" },
     ])

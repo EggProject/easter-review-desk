@@ -41,6 +41,13 @@ describe("NAS settings file", () => {
     expect(problems(nasSettings({ BACKUP_CRON: "0 15,45 */6 * JAN-MAR MON-FRI" }))).toEqual([])
   }))
 
+  it.effect("rejects PostgreSQL images without IS JSON or newer than the backup client", () => Effect.sync(() => {
+    for (const image of ["postgres:15.10", "postgres:18.1", "postgres:alpine"]) {
+      expect(problems(nasSettings({ DB: "postgres", POSTGRES_IMAGE: image })).map(({ key }) => key)).toEqual(["POSTGRES_IMAGE"])
+    }
+    expect(problems(nasSettings({ DB: "postgres", POSTGRES_IMAGE: "postgres:16.10" }))).toEqual([])
+  }))
+
   const cases: readonly (readonly [Readonly<Record<string, string | undefined>>, string, string])[] = [
     [{ DATA_DIR: "/volume1/docker" }, "DATA_DIR", "a csatolt mappa nem tartalmazhatja a NAS_DIR titkait"],
     [{ BACKUP_IMAGE: "review-desk" }, "BACKUP_IMAGE", "az APP_IMAGE és a BACKUP_IMAGE neve legyen különböző"],

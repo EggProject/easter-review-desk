@@ -47,18 +47,50 @@ const readSecret = Effect.fnUntraced(function* (file: string, key: string) {
   return values.get(key) ?? ""
 })
 
-const localPassword = Effect.tryPromise({
-  try: async () => parseEnvFile(await readFile(source("localResticEnv"), "utf8")).values.get("RESTIC_PASSWORD"),
-  catch: (cause) => new SecretProblem({ file: source("localResticEnv"), reason: "nem olvasható", cause }),
+const localValue = (name: "localResticEnv" | "localEnv", key: string) => Effect.tryPromise({
+  try: async () => parseEnvFile(await readFile(source(name), "utf8")).values.get(key),
+  catch: (cause) => new SecretProblem({ file: source(name), reason: "nem olvasható", cause }),
+})
+
+// The PostgreSQL password file holds the password alone, as the postgres image and the server read it.
+const readPasswordFile = Effect.fnUntraced(function* (file: string) {
+  const found = yield* exists(file)
+  if (found._tag === "None" || !found.value.isFile()) {
+    return yield* new SecretProblem({ file, reason: "a titok csak közönséges fájl lehet" })
+  }
+  const permissions = found.value.mode & 0o777
+  if (permissions !== config.output.secretMode) {
+    return yield* new SecretProblem({ file, reason: `a fájl módja ${mode(permissions)}, ${mode(config.output.secretMode)} kell (chmod ${mode(config.output.secretMode)})` })
+  }
+  const text = yield* Effect.tryPromise({ try: () => readFile(file, "utf8"), catch: (cause) => new SecretProblem({ file, reason: "nem olvasható", cause }) })
+  const password = text.replace(/[\r\n]+$/, "")
+  if (!/^[\x21-\x7e]+$/.test(password)) return yield* new SecretProblem({ file, reason: "egyetlen, szóköz nélküli jelszó lehet benne" })
+  return password
+})
+
+// DB=postgres: the password is generated once in the package folder and never written again.
+const ensurePostgresPassword = Effect.fnUntraced(function* (directory: string) {
+  const file = join(directory, config.output.postgresPassword)
+  if ((yield* exists(file))._tag === "None") {
+    yield* create(file, randomBytes(config.output.passwordBytes).toString("hex"))
+    yield* say(`Létrehozva: ${file} (generált PostgreSQL-jelszóval)`)
+  }
+  const password = yield* readPasswordFile(file)
+  if (password === (yield* localValue("localEnv", "POSTGRES_PASSWORD"))) {
+    return yield* new SecretProblem({ file, reason: "a PostgreSQL-jelszó a helyi fejlesztői jelszó, a NAS-ra nem kerülhet" })
+  }
+  return file
 })
 
 export interface SecretFiles {
   readonly restic: string
   readonly tailscale: string
+  readonly postgres: string | undefined
 }
 
-// The restic password is generated once and kept; the Tailscale auth key is filled in by hand.
-export const ensureSecrets = Effect.fnUntraced(function* (directory: string) {
+// The restic password (and with DB=postgres the PostgreSQL password) is generated once and kept;
+// the Tailscale auth key is filled in by hand.
+export const ensureSecrets = Effect.fnUntraced(function* (directory: string, postgresPassword: boolean) {
   const restic = join(directory, config.output.resticEnv)
   const tailscale = join(directory, config.output.tailscaleEnv)
   if ((yield* exists(restic))._tag === "None") {
@@ -67,7 +99,7 @@ export const ensureSecrets = Effect.fnUntraced(function* (directory: string) {
   }
   const password = yield* readSecret(restic, "RESTIC_PASSWORD")
   if (password === "") return yield* new SecretProblem({ file: restic, reason: "a RESTIC_PASSWORD üres" })
-  if (password === (yield* localPassword)) {
+  if (password === (yield* localValue("localResticEnv", "RESTIC_PASSWORD"))) {
     return yield* new SecretProblem({ file: restic, reason: "a RESTIC_PASSWORD a helyi fejlesztői jelszó, a NAS-ra nem kerülhet" })
   }
   if ((yield* exists(tailscale))._tag === "None") {
@@ -78,5 +110,6 @@ export const ensureSecrets = Effect.fnUntraced(function* (directory: string) {
   if (!key.startsWith("tskey-")) {
     return yield* new SecretProblem({ file: tailscale, reason: "a TS_AUTHKEY= után írd be a Tailscale auth key-t (tskey-…)" })
   }
-  return { restic, tailscale } satisfies SecretFiles
+  const postgres = postgresPassword ? yield* ensurePostgresPassword(directory) : undefined
+  return { restic, tailscale, postgres } satisfies SecretFiles
 })

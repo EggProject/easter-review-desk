@@ -43,6 +43,8 @@ export const nasFields = {
   BUN_IMAGE: image,
   RESTIC_BASE_IMAGE: image,
   TAILSCALE_IMAGE: image,
+  DB: pattern(/^(?:sqlite|postgres)$/, "sqlite vagy postgres kell"),
+  POSTGRES_IMAGE: image,
   BACKUP_CRON: rule(validCron, "hatmezős cron kifejezés kell (másodperc perc óra nap hónap hét napja)"),
   RESTIC_FORGET_ARGS: pattern(/^--[a-z][\w-]*(?: [\w.:-]+)*$/, "restic forget kapcsolók kellenek, például --keep-daily 7 --prune"),
   TZ: timeZone,

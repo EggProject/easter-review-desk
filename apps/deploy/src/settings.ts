@@ -13,9 +13,11 @@ const schema = Schema.Struct({
     dockerfile: relative,
     backupDockerfile: relative,
     nasCompose: relative,
+    nasPostgresCompose: relative,
     serveDesk: relative,
     serveHtml: relative,
     localResticEnv: relative,
+    localEnv: relative,
   }),
   output: Schema.Struct({
     compose: name,
@@ -23,6 +25,7 @@ const schema = Schema.Struct({
     tag: name,
     resticEnv: name,
     tailscaleEnv: name,
+    postgresPassword: name,
     serveDesk: name,
     serveHtml: name,
     // Owner-only permission bits in decimal: 448 is 0700 and 384 is 0600.
@@ -30,7 +33,7 @@ const schema = Schema.Struct({
     secretMode: Schema.Literal(384),
     passwordBytes: Schema.Int.check(Schema.isBetween({ minimum: 16, maximum: 64 })),
   }),
-  nas: Schema.Struct({ serveFolder: name }),
+  nas: Schema.Struct({ serveFolder: name, pgDumpMajor: positive }),
   template: Schema.Struct({ passthrough: Schema.Array(Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/))) }),
   dsm: Schema.Struct({
     entry: Schema.String.check(Schema.isPattern(/^\/[\w./-]+$/)),

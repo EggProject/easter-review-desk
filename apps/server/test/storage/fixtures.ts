@@ -4,7 +4,7 @@ import { SqlClient } from "effect/sql"
 import { migrate } from "../../src/storage/migrator.ts"
 import { reviewMigration } from "../../src/storage/migrations/review.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
-import { storeLayer } from "../../src/storage/store.ts"
+import { testStore } from "./test-store.ts"
 
 const first = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
@@ -27,7 +27,7 @@ export const migrations = [
 
 export const withStore = <A, E, R>(folder: string, program: Effect.Effect<A, E, R>) =>
   program.pipe(
-    Effect.provide(storeLayer(folder)),
+    Effect.provide(testStore(folder)),
     Effect.provide(MediaFinalizer.layer),
     Effect.provide(BunFileSystem.layer),
   )

@@ -18,7 +18,8 @@ export type ListenerRole = "shared" | "desk" | "html"
 const refuse = (reason: "UntrustedHost" | "UntrustedOrigin") =>
   Response.json({ _tag: "RequestRefused", reason }, { status: 403 })
 
-export const requestTrust = (config: ServerConfig, port: number) => {
+// Trust depends on the listener settings only, not on the database.
+export const requestTrust = (config: Omit<ServerConfig, "database">, port: number) => {
   const targets = new Map<string, URL>()
   const local = (name: string) => new URL(`http://${name}:${String(port)}`)
   const listener = local(config.host.includes(":") ? `[${config.host}]` : config.host)

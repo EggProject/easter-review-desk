@@ -33,7 +33,7 @@ const save = (file: string, text: string) => Effect.tryPromise({
   catch: (cause) => new PackageFileProblem({ file, reason: "nem írható", cause }),
 })
 
-const fill = Effect.fnUntraced(function* (name: "nasCompose" | "serveDesk" | "serveHtml", values: Readonly<Record<string, string>>) {
+const fill = Effect.fnUntraced(function* (name: "nasCompose" | "nasPostgresCompose" | "serveDesk" | "serveHtml", values: Readonly<Record<string, string>>) {
   const file = source(name)
   return yield* fillTemplate(config.sources[name], yield* read(file, "a sablon nem olvasható"), values)
 })
@@ -52,7 +52,7 @@ export const preparePackage = Effect.fnUntraced(function* (settings: NasConfig, 
   if ((resolved + "/").startsWith(repositoryRoot)) {
     return yield* new PackageFileProblem({ file: directory, reason: "a PACKAGE_DIR a repón kívül legyen" })
   }
-  const secrets = yield* ensureSecrets(directory)
+  const secrets = yield* ensureSecrets(directory, settings.DB === "postgres")
   const tagFile = join(directory, config.output.tag)
   const tag = build
     ? yield* imageTag
@@ -65,7 +65,8 @@ export const preparePackage = Effect.fnUntraced(function* (settings: NasConfig, 
   const images = imageNames(settings, tag)
   yield* verifyArchive(archive, images, settings.PLATFORM)
   const values = nasTemplateValues(settings, tag)
-  const compose = yield* fill("nasCompose", values)
+  // DB=postgres selects the template with the PostgreSQL service; the SQLite template stays as it was.
+  const compose = yield* fill(settings.DB === "postgres" ? "nasPostgresCompose" : "nasCompose", values)
   const serveDesk = yield* fill("serveDesk", values)
   const serveHtml = yield* fill("serveHtml", values)
   const files = {

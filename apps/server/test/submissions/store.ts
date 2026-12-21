@@ -9,7 +9,7 @@ import { marksMigration } from "../../src/reviews/marks/migrations/marks.ts"
 import { checkedPublication } from "../storage/publication.ts"
 import { reviewMigration } from "../../src/storage/migrations/review.ts"
 import { migrate } from "../../src/storage/migrator.ts"
-import { storeLayer } from "../../src/storage/store.ts"
+import { testStore } from "../storage/test-store.ts"
 import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
 import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
@@ -25,7 +25,7 @@ const prepare = migrate([
 
 export const openSubmissionStore = <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
   prepare.pipe(Effect.andThen(use), Effect.provide(Layer.mergeAll(
-    storeLayer(folder), checkedPublication, ImageService.layer,
+    testStore(folder), checkedPublication, ImageService.layer,
   ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
 
 export const inSubmissionStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>

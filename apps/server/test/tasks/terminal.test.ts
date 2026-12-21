@@ -3,7 +3,8 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { textItem } from "../reviews/marks/samples.ts"
 import { actedAt, answeredAt, expectWorking, later, reviewPath, sentAt, taskClient } from "./client.ts"
-import { rows } from "./database.ts"
+import { SqlClient } from "effect/sql"
+import { openBatchStore } from "../reviews/batch/store.ts"
 import { startTaskProcess } from "./process.ts"
 import { withTaskServer } from "./server.ts"
 
@@ -28,9 +29,10 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
       expect(yield* client.read(task.taskId, actedAt), `${outcome} completed`).toStrictEqual(terminal)
       yield* client.expectCancelConflict(task.taskId, actedAt)
       expect(yield* client.read(task.taskId, actedAt), `${outcome} after refused cancel`).toStrictEqual(terminal)
-      expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([{ task_id: task.taskId }])
       return terminal
     }))
+    const ids = yield* openBatchStore(folder, Effect.flatMap(SqlClient.SqlClient, (sql) => sql`SELECT task_id FROM follow_task`))
+    expect(ids).toStrictEqual([{ task_id: closed.taskId }])
     const client = taskClient(yield* startTaskProcess(folder))
     expect(yield* client.read(closed.taskId, later), `${outcome} after restart`).toStrictEqual(closed)
   })),
@@ -49,7 +51,7 @@ it.effect("returns the saved decision when following a withdrawn waiting-agent r
       expect(yield* client.post(`${reviewPath(id)}/withdrawal`, actedAt, { reason }))
         .toStrictEqual({ reviewId: id, status: "superseded", reason })
       expect(yield* client.follow(id, later)).toStrictEqual({ status: "decided", comments: [], decision })
-      expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+      expect(yield* (yield* SqlClient.SqlClient)`SELECT task_id FROM follow_task`).toStrictEqual([])
     })))))
 
 it.effect("completes withdrawal with the exact withdrawn result and retains it after a Bun restart", () =>
@@ -69,6 +71,8 @@ it.effect("completes withdrawal with the exact withdrawn result and retains it a
       expect(yield* client.follow(id, actedAt), `${id} follow after withdrawal`).toStrictEqual(terminal.result)
       return terminal
     }))
+    const ids = yield* openBatchStore(folder, Effect.flatMap(SqlClient.SqlClient, (sql) => sql`SELECT task_id FROM follow_task`))
+    expect(ids).toStrictEqual([{ task_id: closed.taskId }])
     const client = taskClient(yield* startTaskProcess(folder))
     expect(yield* client.read(closed.taskId, later), `${id} after restart`).toStrictEqual(closed)
   })))

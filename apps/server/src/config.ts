@@ -70,6 +70,16 @@ const configSchema = Schema.Struct({
   wildcardDestination: local,
   protocols: Schema.NonEmptyArray(Schema.Literals(["http:", "https:"])).check(Schema.makeFilter(unique)),
   idleSeconds: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 255 })),
+  database: Schema.Struct({
+    driver: Schema.Literals(["sqlite", "postgres"]),
+    postgres: Schema.Struct({
+      port: portNumber.check(Schema.isGreaterThan(0)),
+      // The store's writers rely on serialized transactions, as with the single SQLite connection.
+      maxConnections: Schema.Literal(1),
+      // Byte-order sorting keeps the API responses identical to SQLite's BINARY comparison.
+      collation: Schema.Literal("C"),
+    }),
+  }),
   archiveWriteConcurrency: Schema.Int.check(Schema.isGreaterThan(0)),
   archiveBatchChunks: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 })),
   maxRequestBytes: Schema.Int.check(Schema.isGreaterThan(0)),
@@ -108,6 +118,12 @@ const configSchema = Schema.Struct({
     disableLogger: Schema.Boolean,
     shutdownMs: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 ** 31 - 1 })),
     disableListenLog: Schema.Boolean,
+    database: Schema.Struct({
+      variable: Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
+      pglite: Schema.Literal("pglite"),
+      pgliteDirectory: segment,
+      sqliteOnly: Schema.Array(Schema.String.check(Schema.isPattern(/^test\/[\w./*-]+$/))).check(Schema.makeFilter(unique)),
+    }),
   }).check(Schema.makeFilter((t) =>
     (t.bunBodyLimit < t.recordingBytes && t.recordingBytes < t.multipartBytes &&
       t.multipartBytes < t.intakeBodyLimit && t.recordingBytes % t.blockBytes === 0) ||

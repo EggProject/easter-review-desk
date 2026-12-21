@@ -15,8 +15,8 @@ export const readDecisionRecords = Effect.fnUntraced(function* ({ issue, outcome
   const byIssue = issue === undefined ? sql`` : sql`AND d.issue_key = ${issue}`
   const byOutcome = outcome === undefined ? sql`` : sql`AND d.outcome = ${outcome}`
   const rows = decodeRows(yield* sql`
-    SELECT d.id, d.review_id AS reviewId, d.review_title AS reviewTitle, d.issue_key AS issueKey,
-      d.session_id AS sessionId, d.outcome, d.option_id AS optionId, d.option_label AS optionLabel,
+    SELECT d.id, d.review_id AS "reviewId", d.review_title AS "reviewTitle", d.issue_key AS "issueKey",
+      d.session_id AS "sessionId", d.outcome, d.option_id AS "optionId", d.option_label AS "optionLabel",
       d.note, d.at, i.page
     FROM review_decision d LEFT JOIN review_intake i ON i.decision_id = d.id
     WHERE 1 = 1 ${byIssue} ${byOutcome}

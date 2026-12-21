@@ -7,7 +7,7 @@ import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer, ManagedRuntime, Result } from "effect"
 import { ImageService } from "../../../src/media/images/service.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
-import { storeLayer } from "../../../src/storage/store.ts"
+import { testStore } from "../../storage/test-store.ts"
 import type { PixelArea } from "../../../src/media/images/area.ts"
 import { renderGridPng } from "./grid.ts"
 
@@ -31,7 +31,7 @@ const source = await renderGridPng()
 // A shared SQLite client queues crop transactions without blocking the active writer.
 const runtime = ManagedRuntime.make(Layer.mergeAll(
   ImageService.layer,
-  storeLayer(folder),
+  testStore(folder),
   MediaFinalizer.layer,
 ).pipe(Layer.provideMerge(BunFileSystem.layer)))
 

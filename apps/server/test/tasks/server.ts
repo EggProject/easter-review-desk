@@ -27,6 +27,7 @@ import { submissionsMigration } from "../../src/submissions/migrations/submissio
 import { taskUpdatedAtMigration } from "../../src/tasks/migrations/task-updated-at.ts"
 import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 import { openBatchStore } from "../reviews/batch/store.ts"
+import { testDialect } from "../storage/test-store.ts"
 import { rows } from "./database.ts"
 
 const reviewsApi = HttpApi.make("review-desk").add(ReviewsGroup)
@@ -51,7 +52,7 @@ const decodeFollow = Schema.decodeUnknownSync(FollowResponse)
 const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
   yield* migrate([tasksMigration, submissionsMigration, taskUpdatedAtMigration])
   const sql = yield* SqlClient.SqlClient
-  if (fixtureId !== undefined) yield* sql`INSERT OR IGNORE INTO review_identity (id) VALUES (${fixtureId})`
+  if (fixtureId !== undefined) yield* sql`INSERT INTO review_identity (id) VALUES (${fixtureId}) ON CONFLICT (id) DO NOTHING`
 
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
@@ -77,9 +78,12 @@ const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
         const response = yield* Effect.promise(() => web.handler(request))
         if (response.ok && request.method === "POST" && new URL(request.url).pathname === "/api/tasks") {
           const result = decodeFollow(yield* Effect.promise((): Promise<unknown> => response.clone().json()))
-          // A separate connection must see the row before Bun sends the handle.
-          if (result.status === "working" && rows(folder, "SELECT task_id FROM follow_task WHERE task_id = ?", result.taskId).length !== 1) {
-            return yield* Effect.die(new Error(`Follow returned an uncommitted task: ${result.taskId}`))
+          if (result.status === "working") {
+            // SQLite supports an independent reader. PGlite has one connection per store.
+            const saved = testDialect === "sqlite"
+              ? rows(folder, "SELECT task_id FROM follow_task WHERE task_id = ?", result.taskId)
+              : yield* sql`SELECT task_id FROM follow_task WHERE task_id = ${result.taskId}`
+            if (saved.length !== 1) return yield* Effect.die(new Error(`Follow returned an uncommitted task: ${result.taskId}`))
           }
         }
         return response

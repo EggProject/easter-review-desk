@@ -1,30 +1,31 @@
 import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { FrameResult } from "./results.ts"
+import { readFrameResults } from "./results.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.Struct({
   ...Decision.fields,
-  frames: Schema.fromJsonString(Schema.Array(Schema.Struct({
-    ...FrameResult.fields,
-    note: Schema.NullOr(Schema.String),
-  }))),
+  n: Schema.Int,
+  content: Schema.fromJsonString(UploadMeta),
 }))
 
 export const readBatchDecision = Effect.fnUntraced(function* (decisionId: string) {
   const sql = yield* SqlClient.SqlClient
   const [row] = yield* sql`
-    SELECT d.id, d.review_id AS reviewId, d.review_title AS reviewTitle, d.issue_key AS issueKey,
-      d.session_id AS sessionId, d.outcome, d.option_label AS optionLabel, d.note, d.at,
-      (SELECT json_group_array(json_object('id', r.frame_id, 'verdict', r.verdict, 'note', r.note) ORDER BY f.key)
-        FROM json_each(i.content, '$.frames') f JOIN review_frame_result r
-          ON r.review_id = i.review_id AND r.round = i.n AND r.frame_id = json_extract(f.value, '$.id')) AS frames
+    SELECT d.id, d.review_id AS "reviewId", d.review_title AS "reviewTitle", d.issue_key AS "issueKey",
+      d.session_id AS "sessionId", d.outcome, d.option_label AS "optionLabel", d.note, d.at, i.n, i.content
     FROM review_decision d JOIN review_intake i ON i.decision_id = d.id
-    WHERE d.id = ${decisionId} AND json_extract(i.content, '$.kind') = 'batch'
+    WHERE d.id = ${decisionId}
   `
   if (row === undefined) return undefined
-  const { frames, ...decision } = decode(row)
-  return { ...decision, frames: frames.map(({ note, ...frame }) => ({
-    ...frame, ...(note === null ? {} : { note }),
-  })) }
+  const { n, content, ...decision } = decode(row)
+  if (content.kind !== "batch") return undefined
+  // The archived results follow the order of the round's frames.
+  const results = yield* readFrameResults(decision.reviewId, n)
+  const frames = (content.frames ?? []).flatMap(({ id }) => {
+    const result = results.get(id)
+    return result === undefined ? [] : [result]
+  })
+  return { ...decision, frames }
 })

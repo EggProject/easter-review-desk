@@ -10,7 +10,7 @@ import { marksMigration } from "../../../src/reviews/marks/migrations/marks.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { reviewMigration } from "../../../src/storage/migrations/review.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { storeLayer } from "../../../src/storage/store.ts"
+import { testStore } from "../../storage/test-store.ts"
 
 const prepare = migrate([
   { id: 1, name: "review", run: reviewMigration },
@@ -22,7 +22,7 @@ const prepare = migrate([
 
 export const openBatchStore = <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
   prepare.pipe(Effect.andThen(use), Effect.provide(Layer.mergeAll(
-    storeLayer(folder), MediaFinalizer.layer, ImageService.layer,
+    testStore(folder), MediaFinalizer.layer, ImageService.layer,
     Layer.succeed(IntakeFolder, folder),
   ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
 

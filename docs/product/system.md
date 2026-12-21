@@ -16,7 +16,7 @@ Kapcsolódó oldalak:
 
 - A szerver egy folyamat. Indítása: `bun apps/server/src/main.ts --data-dir <mappa>`, alapértelmezett cím `127.0.0.1:3000` (`apps/server/AGENTS.md:46-50`).
 - Az MCP egy stdio folyamat. Indítása: `bun apps/mcp/src/main.ts --server <cím>`, a `CLAUDE_CODE_SESSION_ID` környezeti változóval (`apps/mcp/AGENTS.md:51-52`). A stdio átvitel szabálya: a szerver a stdout-ra csak érvényes MCP-üzenetet írhat, a naplózás a stderr-re mehet ([MCP transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)).
-- A tároló egy SQLite fájl és egy médiamappa: `store.sqlite` és `media/` az adatmappában (`storage/store.ts:10-11`).
+- A tároló egy adatbázis és egy médiamappa. Az adatbázis alapból a `store.sqlite` fájl az adatmappában, a `--database postgres` kapcsolóval egy PostgreSQL-adatbázis. A `media/` mindkét esetben az adatmappában van (`storage/store.ts:14-25`).
 - Minden íráshoz tartozik fejlécszabály. A feltöltés `multipart/form-data` és `x-review-desk: 1`, a többi írás `application/json`. Különben a válasz 415, illetve 403 (`http/desk-routes.ts:12-19`).
 - Az élő események típusai: `snapshot`, `review`, `decision`, `comment`, `mark`, `submission` (`contract/http/events/events.ts:9-16`). A mentéshez kötött eseményt a szerver csak a mentés véglegesítése után küldi (`events/live.ts:30-34`, `http/events/post-commit.ts:19-22`).
 - Az ábrák Mermaid blokkok. A szintaxis forrása: [Mermaid sequence diagrams](https://mermaid.js.org/syntax/sequenceDiagram.html) és [Mermaid flowcharts](https://mermaid.js.org/syntax/flowchart.html).
@@ -31,7 +31,7 @@ flowchart LR
     CC2["Claude Code session B"] -->|"stdio"| M2["Review Desk MCP B"]
     M1 -->|"HTTP: /api/sessions, /api/reviews, /api/tasks, /api/events"| SV["Review Desk szerver"]
     M2 -->|"HTTP"| SV
-    SV --> DB[("store.sqlite")]
+    SV --> DB[("store.sqlite vagy PostgreSQL")]
     SV --> MEDIA[("media/")]
     SV -->|"SSE: GET /api/events"| W["Desk a Chrome-ban"]
     M1 -->|"review_send: url"| CC1

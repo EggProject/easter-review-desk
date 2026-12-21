@@ -6,7 +6,7 @@ import { migrate } from "../../src/storage/migrator.ts"
 import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 import { openBatchStore } from "../reviews/batch/store.ts"
 import { actedAt, later, sentAt, taskClient, working } from "./client.ts"
-import { rows } from "./database.ts"
+import { hasColumn } from "../../src/storage/sql/columns.ts"
 import { startTaskProcess } from "./process.ts"
 
 it.effect("backfills existing closed and working tasks from creation when opening an old store", () =>
@@ -24,11 +24,14 @@ it.effect("backfills existing closed and working tasks from creation when openin
           (${closed.taskId}, ${id}, 1, ${closed.title}, ${closed.createdAt}, 'cancelled', ${JSON.stringify(closed.result)}),
           (${live.taskId}, ${id}, 2, ${live.title}, ${live.createdAt}, 'working', NULL)
       `
+      expect(yield* hasColumn("follow_task", "last_updated_at")).toBe(false)
     }))
-    expect(rows(folder, "SELECT name FROM pragma_table_info('follow_task') WHERE name = 'last_updated_at'")).toStrictEqual([])
-    const client = taskClient(yield* startTaskProcess(folder))
-    expect(yield* client.read(closed.taskId, later)).toStrictEqual(closed)
-    expect(yield* client.read(live.taskId, later)).toStrictEqual(live)
-    expect(rows(folder, "SELECT last_updated_at FROM follow_task ORDER BY n"))
-      .toStrictEqual([{ last_updated_at: sentAt }, { last_updated_at: actedAt }])
+    yield* Effect.scoped(Effect.gen(function* () {
+      const client = taskClient(yield* startTaskProcess(folder))
+      expect(yield* client.read(closed.taskId, later)).toStrictEqual(closed)
+      expect(yield* client.read(live.taskId, later)).toStrictEqual(live)
+    }))
+    const timestamps = yield* openBatchStore(folder, Effect.flatMap(SqlClient.SqlClient, (sql) =>
+      sql`SELECT last_updated_at FROM follow_task ORDER BY n`))
+    expect(timestamps).toStrictEqual([{ last_updated_at: sentAt }, { last_updated_at: actedAt }])
   })))

@@ -25,8 +25,8 @@ export type RoundFacts = Pick<typeof Item.Type, keyof typeof ItemFacts>
 export const readItem = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient
   const [row] = yield* sql`
-    SELECT kind, title, issue_key AS issueKey, session_id AS sessionId, options,
-      status, withdrawal_reason AS withdrawalReason
+    SELECT kind, title, issue_key AS "issueKey", session_id AS "sessionId", options,
+      status, withdrawal_reason AS "withdrawalReason"
     FROM review_lifecycle WHERE review_id = ${reviewId}
   `
   if (row === undefined) return yield* new MissingReview({ reviewId })

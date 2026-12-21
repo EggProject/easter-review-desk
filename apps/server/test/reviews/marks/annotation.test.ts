@@ -13,6 +13,7 @@ import { changeMark, getCapture, send } from "./requests.ts"
 import { asAgent, htmlBundle, htmlMarkup, image, imageBytes, imageSide, region, textItem, textMark } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
 import { inMarkStore } from "./store.ts"
+import { createTrigger } from "../../../src/storage/sql/trigger.ts"
 
 const imageMark = { ...region, kind: "single", sideId: "a", width: 390, n: 4, note: " Itt nézd. " } as const
 const text = { ...Struct.omit(textMark, ["author", "x", "y", "w", "h"]), n: 4 }
@@ -155,17 +156,36 @@ it.effect("refuses numbers already assigned to an uploaded mark or to a saved ma
     }
   })))
 
-it.effect("removes the crop and mark when SQLite refuses the comment after the mark insert", () =>
+it.effect("removes the crop and mark when the database refuses the comment after the mark insert", () =>
   inMarkStore((folder) => Effect.gen(function* () {
     const request = yield* webMarks(folder)
     const { reviewId, round } = yield* imageReview(request)
     const before = yield* stored(folder, reviewId)
     const sql = yield* SqlClient.SqlClient
-    yield* sql`
-      CREATE TRIGGER reject_annotation_comment BEFORE INSERT ON review_comment
-      WHEN EXISTS (SELECT 1 FROM review_mark WHERE review_id = NEW.review_id AND n = 4)
-      BEGIN SELECT RAISE(ABORT, 'Comment refused after mark insert'); END
-    `
+    // A refusing trigger is written in each database's own trigger language.
+    yield* sql.onDialectOrElse({
+      pg: () => Effect.gen(function* () {
+        yield* sql`
+          CREATE FUNCTION reject_annotation_comment() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM review_mark WHERE review_id = NEW.review_id AND n = 4) THEN
+              RAISE EXCEPTION 'Comment refused after mark insert';
+            END IF;
+            RETURN NEW;
+          END
+          $$
+        `
+        yield* sql`
+          CREATE TRIGGER reject_annotation_comment BEFORE INSERT ON review_comment
+          FOR EACH ROW EXECUTE FUNCTION reject_annotation_comment()
+        `
+      }),
+      orElse: () => sql`
+        CREATE TRIGGER reject_annotation_comment BEFORE INSERT ON review_comment
+        WHEN EXISTS (SELECT 1 FROM review_mark WHERE review_id = NEW.review_id AND n = 4)
+        BEGIN SELECT RAISE(ABORT, 'Comment refused after mark insert'); END
+      `,
+    })
     const error = yield* saveAnnotation(reviewId, {
       round, marks: [imageMark], comment: "Refused comment.",
     }).pipe(Effect.flip)
@@ -174,7 +194,7 @@ it.effect("removes the crop and mark when SQLite refuses the comment after the m
     expect(yield* stored(folder, reviewId)).toStrictEqual(before)
   })))
 
-it.effect("keeps the crop when SQLite reports an error at commit", () =>
+it.effect("keeps the crop when the database reports an error at commit", () =>
   inMarkStore((folder) => Effect.gen(function* () {
     const request = yield* webMarks(folder)
     const { reviewId, round } = yield* imageReview(request)
@@ -185,13 +205,15 @@ it.effect("keeps the crop when SQLite reports an error at commit", () =>
         mark_id TEXT REFERENCES review_mark(id) DEFERRABLE INITIALLY DEFERRED
       )
     `
-    yield* sql`
-      CREATE TRIGGER reject_annotation_at_commit AFTER INSERT ON review_mark
-      BEGIN INSERT INTO deferred_mark_check VALUES ('missing'); END
-    `
+    yield* createTrigger({
+      name: "reject_annotation_at_commit",
+      event: sql`AFTER INSERT ON review_mark`,
+      body: sql`INSERT INTO deferred_mark_check VALUES ('missing');`,
+    })
     const error = yield* saveAnnotation(reviewId, { round, marks: [imageMark] }).pipe(Effect.flip)
     expect(error._tag).toBe("SqlError")
-    if (error._tag === "SqlError") expect(String(error.reason.cause)).toContain("FOREIGN KEY constraint failed")
+    const violation = sql.onDialectOrElse({ pg: () => "violates foreign key constraint", orElse: () => "FOREIGN KEY constraint failed" })
+    if (error._tag === "SqlError") expect(String(error.reason.cause)).toContain(violation)
     const after = yield* stored(folder, reviewId)
     expect(after.state).toStrictEqual(before.state)
     expect(after.files.filter((file) => !before.files.includes(file))).toHaveLength(1)

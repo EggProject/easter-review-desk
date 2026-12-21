@@ -1,6 +1,7 @@
 import { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
+import { jsonElements, jsonField } from "../../storage/sql/json.ts"
 
 const MarkerData = Schema.fromJsonString(Schema.Struct({
   ...Struct.omit(MarkerResponse.fields, ["id", "n", "author"]),
@@ -33,17 +34,21 @@ export const readStoredMarkRows = Effect.fnUntraced(function* (reviewId: string,
 export const readOwnMarkRows = (reviewId: string, round: number) =>
   readStoredMarkRows(reviewId, round).pipe(Effect.map((rows) => rows.filter(({ marker }) => marker.author === "user")))
 
+// The agent's marks live in the round's stored request, numbered beside the saved marks.
+const agentMarkers = (sql: SqlClient.SqlClient) => jsonElements(sql, sql`content`, "markers", "marker")
+const agentNumber = (sql: SqlClient.SqlClient) => sql`CAST(${jsonField(sql, sql`marker.value`, "n")} AS BIGINT)`
+
 const decodeNumber = Schema.decodeUnknownSync(Schema.Struct({ n: Schema.Int }))
 
 export const nextMarkNumber = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient
   const [row] = yield* sql`
-    SELECT MAX(
-      COALESCE((SELECT MAX(n) FROM review_mark WHERE review_id = ${reviewId}), 0),
-      COALESCE((SELECT MAX(marker.value ->> '$.n')
-        FROM review_intake, json_each(content, '$.markers') AS marker
-        WHERE review_id = ${reviewId}), 0)
-    ) + 1 AS n
+    SELECT (SELECT MAX(column1) FROM (VALUES
+      (COALESCE((SELECT MAX(n) FROM review_mark WHERE review_id = ${reviewId}), 0)),
+      (COALESCE((SELECT MAX(${agentNumber(sql)})
+        FROM review_intake, ${agentMarkers(sql)}
+        WHERE review_id = ${reviewId}), 0))
+    ) AS numbers) + 1 AS n
   `
   return decodeNumber(row).n
 })
@@ -53,8 +58,8 @@ export const hasMarkNumber = Effect.fnUntraced(function* (reviewId: string, n: n
   const rows = yield* sql`
     SELECT 1 FROM review_mark WHERE review_id = ${reviewId} AND n = ${n}
     UNION ALL
-    SELECT 1 FROM review_intake, json_each(content, '$.markers') AS marker
-    WHERE review_id = ${reviewId} AND marker.value ->> '$.n' = ${n}
+    SELECT 1 FROM review_intake, ${agentMarkers(sql)}
+    WHERE review_id = ${reviewId} AND ${agentNumber(sql)} = ${n}
     LIMIT 1
   `
   return rows.length !== 0

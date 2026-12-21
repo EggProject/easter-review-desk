@@ -3,6 +3,7 @@ import { Comment, type ReviewStatus } from "@easter-review-desk/contract/domain/
 import { ItemResult } from "@easter-review-desk/contract/http/tasks/results"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
+import { jsonField } from "../storage/sql/json.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.Struct({
   decision: Schema.NullOr(Schema.fromJsonString(Decision)),
@@ -19,14 +20,14 @@ export const immediateResult = Effect.fnUntraced(function* (reviewId: string, st
         SELECT decision_id FROM review_intake WHERE review_id = ${reviewId} ORDER BY n DESC LIMIT 1
       )) AS decision,
       COALESCE((SELECT comments FROM follow_comments WHERE review_id = ${reviewId}), '[]') AS comments,
-      EXISTS (
+      CASE WHEN EXISTS (
         SELECT 1 FROM review_comment
-        WHERE review_id = ${reviewId} AND author = 'user' AND at > MAX(
-          COALESCE((SELECT MAX(at) FROM review_round WHERE review_id = ${reviewId}), ''),
-          COALESCE((SELECT MAX(at) FROM review_comment WHERE review_id = ${reviewId} AND author = 'agent'), ''),
-          COALESCE((SELECT MAX(json_extract(marker, '$.agentAt')) FROM review_mark WHERE review_id = ${reviewId}), '')
-        )
-      ) AS ownerWaiting
+        WHERE review_id = ${reviewId} AND author = 'user' AND at > (SELECT MAX(column1) FROM (VALUES
+          (COALESCE((SELECT MAX(at) FROM review_round WHERE review_id = ${reviewId}), '')),
+          (COALESCE((SELECT MAX(at) FROM review_comment WHERE review_id = ${reviewId} AND author = 'agent'), '')),
+          (COALESCE((SELECT MAX(${jsonField(sql, sql`marker`, "agentAt")}) FROM review_mark WHERE review_id = ${reviewId}), ''))
+        ) AS latest)
+      ) THEN 1 ELSE 0 END AS "ownerWaiting"
   `
   const { decision, comments, ownerWaiting } = decode(row)
   if (decision !== null) return itemResult({ status: "decided", comments, decision })
