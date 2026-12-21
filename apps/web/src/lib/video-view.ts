@@ -15,6 +15,8 @@ export type VideoReview = Extract<Review, { kind: "video" }>
 
 export type TimedMarker = Marker & { time: number }
 
+export const isTimedMarker = (marker: Marker): marker is TimedMarker => marker.time !== undefined
+
 /** Whether a frame was drawn for the mark. A video mark may stand for a moment only. */
 export function hasFrame(marker: Pick<Marker, "w" | "h">): boolean {
   return marker.w > 0 && marker.h > 0
@@ -47,7 +49,7 @@ export function timeMarkers(
   review: Pick<VideoReview, "markers">
 ): TimedMarker[] {
   return review.markers
-    .filter((marker): marker is TimedMarker => marker.time !== undefined)
+    .filter(isTimedMarker)
     .sort((a, b) => a.time - b.time)
 }
 

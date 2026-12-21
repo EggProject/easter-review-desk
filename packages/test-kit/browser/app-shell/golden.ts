@@ -1,3 +1,5 @@
+import { isNumber, isRecord, isString, isStringArray } from "../../src/guards.ts"
+export { isRecord } from "../../src/guards.ts"
 import { themeTokenNames, type CollapsedSidebar, type PreviewText, type ScrollGeometry, type SelectedRow, type ThemeTokens, type ViewportOverflow } from "./measure.ts"
 
 export interface PrototypeGolden {
@@ -27,27 +29,11 @@ export interface PrototypeGolden {
 
 export const goldenFile = new URL("../../goldens/app-shell/prototype.json", import.meta.url)
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
-
 function lookup(value: Record<string, unknown>, name: string): unknown {
   return Object.entries(value).find(([key]) => key === name)?.[1]
 }
 
-function isString(value: unknown): value is string {
-  return typeof value === "string"
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number"
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString)
-}
-
-function isThemeTokens(value: unknown): value is ThemeTokens {
+export function isThemeTokens(value: unknown): value is ThemeTokens {
   if (!isRecord(value)) return false
   for (const name of themeTokenNames) {
     if (!isString(lookup(value, name))) return false
@@ -55,7 +41,7 @@ function isThemeTokens(value: unknown): value is ThemeTokens {
   return true
 }
 
-function isSelectedRow(value: unknown): value is SelectedRow {
+export function isSelectedRow(value: unknown): value is SelectedRow {
   return (
     isRecord(value) &&
     isString(lookup(value, "id")) &&
@@ -64,7 +50,7 @@ function isSelectedRow(value: unknown): value is SelectedRow {
   )
 }
 
-function isPreviewText(value: unknown): value is PreviewText {
+export function isPreviewText(value: unknown): value is PreviewText {
   return (
     isRecord(value) &&
     isString(lookup(value, "title")) &&
@@ -75,7 +61,7 @@ function isPreviewText(value: unknown): value is PreviewText {
   )
 }
 
-function isCollapsedSidebar(value: unknown): value is CollapsedSidebar {
+export function isCollapsedSidebar(value: unknown): value is CollapsedSidebar {
   return (
     isRecord(value) &&
     isNumber(lookup(value, "gapWidth")) &&
@@ -85,7 +71,7 @@ function isCollapsedSidebar(value: unknown): value is CollapsedSidebar {
   )
 }
 
-function isViewportOverflow(value: unknown): value is ViewportOverflow {
+export function isViewportOverflow(value: unknown): value is ViewportOverflow {
   return (
     isRecord(value) &&
     isString(lookup(value, "selector")) &&
@@ -95,7 +81,7 @@ function isViewportOverflow(value: unknown): value is ViewportOverflow {
   )
 }
 
-function isScrollGeometry(value: unknown): value is ScrollGeometry {
+export function isScrollGeometry(value: unknown): value is ScrollGeometry {
   return isRecord(value) && [value.viewport, value.scrollbar, value.thumb].every(
     (part) => Array.isArray(part) && part.length === 4 && part.every(isNumber)
   ) && [value.scrollHeight, value.clientHeight, value.scrollTop].every(isNumber)

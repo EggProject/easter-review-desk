@@ -1,9 +1,5 @@
 import { config } from "../config.ts"
-import type { FeatureRegistration } from "../../../../apps/mcp/src/stdio/entry.ts"
-
-function hasRegistration(module: unknown): module is { register: FeatureRegistration } {
-  return typeof module === "object" && module !== null && "register" in module && typeof module.register === "function"
-}
+import { hasRegistration } from "./registration.ts"
 
 const { STDIO_FEATURE_MODULE, STDIO_PROJECT_ADDRESS, STDIO_FIXTURE_ADDRESS } = process.env
 const fixture = URL.parse(STDIO_FIXTURE_ADDRESS ?? "")

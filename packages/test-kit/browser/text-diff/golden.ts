@@ -1,3 +1,4 @@
+import { isNumber, isString, isStringArray } from "../../src/guards.ts"
 export type GoldenSide = "before" | "after"
 
 export interface TextDiffGolden {
@@ -38,19 +39,7 @@ function at(value: unknown, key: string): unknown {
   return Object.entries(value).find(([name]) => name === key)?.[1]
 }
 
-function isString(value: unknown): value is string {
-  return typeof value === "string"
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number"
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString)
-}
-
-function isStyle(value: unknown): value is GoldenStyle {
+export function isStyle(value: unknown): value is GoldenStyle {
   return (
     isString(at(value, "token")) &&
     isNumber(at(value, "alpha")) &&
@@ -58,7 +47,7 @@ function isStyle(value: unknown): value is GoldenStyle {
   )
 }
 
-function isSide(value: unknown): value is GoldenSide {
+export function isSide(value: unknown): value is GoldenSide {
   return value === "before" || value === "after"
 }
 

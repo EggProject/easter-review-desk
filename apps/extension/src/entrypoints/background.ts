@@ -30,7 +30,7 @@ async function registerLiveContent() {
   }
 }
 
-function isInstallEvent(event: Event): event is Event & { waitUntil(ready: Promise<void>): void } {
+export function isInstallEvent(event: Event): event is Event & { waitUntil(ready: Promise<void>): void } {
   return "waitUntil" in event && typeof event.waitUntil === "function"
 }
 

@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
@@ -44,12 +45,6 @@ process.on("SIGTERM", () => {
 process.on("SIGINT", () => {
   void shutdown()
 })
-
-function isServeLine(value: unknown): value is { url: string } {
-  return typeof value === "object" && value !== null
-    ? typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
-    : false
-}
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })

@@ -43,21 +43,26 @@ export interface PageMarks {
   reveal(id: string): void
 }
 
+export const colors = {
+  red: { value: "oklch(0.577 0.245 27.325)", foreground: "oklch(1 0 0)" },
+  blue: { value: "oklch(0.546 0.245 262.881)", foreground: "oklch(1 0 0)" },
+  green: { value: "oklch(0.627 0.194 149.214)", foreground: "oklch(1 0 0)" },
+  yellow: {
+    value: "oklch(0.852 0.199 91.936)",
+    foreground: "oklch(0.145 0 0)",
+  },
+  purple: { value: "oklch(0.558 0.288 302.321)", foreground: "oklch(1 0 0)" },
+}
+
+export function isColor(value: string): value is keyof typeof colors {
+  return Object.hasOwn(colors, value)
+}
+
 export function pageMarks(
   core: ReturnType<typeof anchorCore>,
   options: PageMarksOptions
 ): PageMarks {
   const { overlay, timing, geometry, cancel } = markConfig
-  const colors = {
-    red: { value: "oklch(0.577 0.245 27.325)", foreground: "oklch(1 0 0)" },
-    blue: { value: "oklch(0.546 0.245 262.881)", foreground: "oklch(1 0 0)" },
-    green: { value: "oklch(0.627 0.194 149.214)", foreground: "oklch(1 0 0)" },
-    yellow: {
-      value: "oklch(0.852 0.199 91.936)",
-      foreground: "oklch(0.145 0 0)",
-    },
-    purple: { value: "oklch(0.558 0.288 302.321)", foreground: "oklch(1 0 0)" },
-  }
   const layer = document.createElement("desk-marks-layer")
   layer.style.cssText =
     `position:fixed;inset:0;pointer-events:none;z-index:${String(overlay.zIndex)}`
@@ -102,9 +107,6 @@ export function pageMarks(
   // DOM lib types document.body as non-null, though it is null before the body element exists.
   function currentBody(): HTMLElement | null {
     return document.body
-  }
-  function isColor(value: string): value is keyof typeof colors {
-    return Object.hasOwn(colors, value)
   }
   function find(selector: string): Element | null {
     try {

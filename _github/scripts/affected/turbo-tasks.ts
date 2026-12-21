@@ -23,14 +23,14 @@ interface DryRun {
   readonly tasks: readonly DryRunTask[]
 }
 
-function isDryRunTask(value: unknown): value is DryRunTask {
+export function isDryRunTask(value: unknown): value is DryRunTask {
   return typeof value === "object" && value !== null && "taskId" in value && typeof value.taskId === "string"
     && /^[^#\s]+#[^#\s]+$/u.test(value.taskId)
     && "dependencies" in value && Array.isArray(value.dependencies)
     && value.dependencies.every((dependency) => typeof dependency === "string")
 }
 
-function isDryRun(value: unknown): value is DryRun {
+export function isDryRun(value: unknown): value is DryRun {
   if (typeof value !== "object" || value === null) {
     return false
   }

@@ -11,8 +11,10 @@ const collator = new Intl.Collator("hu", { numeric: true, sensitivity: "base" })
 const compareValues = (left: string, right: string) =>
   collator.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0)
 
+export const isKnownValue = (value: string | undefined): value is string => value !== undefined && value !== ""
+
 const knownValues = (values: ReadonlyArray<string | undefined>) =>
-  [...new Set(values.filter((value): value is string => value !== undefined && value !== ""))].sort(compareValues)
+  [...new Set(values.filter(isKnownValue))].sort(compareValues)
 
 export const readDeskSnapshot = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient

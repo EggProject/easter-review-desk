@@ -1,4 +1,4 @@
-import { planner } from "../../../../_github/scripts/config.ts"
+import { checks, planner } from "../../../../_github/scripts/config.ts"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readSelection } from "../../../../_github/scripts/commits/local-ci-plan.ts"
@@ -64,7 +64,7 @@ it.effect("limits the reviewed workflow and commit fixture change to test-kit an
     const result = select(fixture.root, [planner.selectionFlag, fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
     expect(result.tasks).toEqual(["lint", "test", "typecheck"].map((task) => `@easter-review-desk/test-kit#${task}`))
-    expect(result.checks).toEqual([])
+    expect(result.checks).toEqual([checks.lint])
   }))
 
 it.effect.each([

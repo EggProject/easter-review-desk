@@ -1,3 +1,4 @@
+import { isNonArrayRecord as isRecord, isNumber, isNumberArray, isString, isStringArray } from "../../src/guards.ts"
 export interface ImagePairReviewGolden {
   readonly kind: string
   readonly labels: readonly string[]
@@ -82,26 +83,6 @@ function at(value: unknown, key: string): unknown {
   return Object.entries(value).find(([name]) => name === key)?.[1]
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === "string"
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number"
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString)
-}
-
-function isNumberArray(value: unknown): value is number[] {
-  return Array.isArray(value) && value.every(isNumber)
-}
-
 function isStringMap(value: unknown): boolean {
   return isRecord(value) && Object.values(value).every(isString)
 }
@@ -110,7 +91,7 @@ function isPoint(value: unknown): boolean {
   return isNumber(at(value, "x")) && isNumber(at(value, "y"))
 }
 
-function isReview(value: unknown): value is ImagePairReviewGolden {
+export function isReview(value: unknown): value is ImagePairReviewGolden {
   return (
     isString(at(value, "kind")) &&
     isStringArray(at(value, "labels")) &&
@@ -120,7 +101,7 @@ function isReview(value: unknown): value is ImagePairReviewGolden {
   )
 }
 
-function isScene(value: unknown): value is ImagePairSceneGolden {
+export function isScene(value: unknown): value is ImagePairSceneGolden {
   const view = at(value, "view")
   const size = at(value, "size")
   const labels = at(value, "labels")

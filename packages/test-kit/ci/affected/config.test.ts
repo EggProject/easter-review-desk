@@ -31,7 +31,7 @@ it.effect.each(["config.json", "config.ts", "check/run.ts"])("selects the CI con
     const [plan, result, browser] = await planConsumers(fixture.root, base, head)
     expect(plan.status, plan.stderr).toBe(0)
     expect(plan.install).toBe("true")
-    expect(plan.checks).toEqual([checks.affected])
+    expect(plan.checks).toEqual([checks.lint, checks.affected])
     expect(result.status, result.stderr).toBe(0)
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toBe('{"include":[]}\n')

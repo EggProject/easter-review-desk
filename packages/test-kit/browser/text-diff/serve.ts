@@ -1,14 +1,8 @@
+import { isServeLine } from "../../src/guards.ts"
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { config } from "../../src/config.ts"
 import { startService } from "../../src/browser/service.ts"
-
-function isServeLine(value: unknown): value is { url: string } {
-  if (typeof value !== "object" || value === null) return false
-  return Object.entries(value).some(
-    ([key, field]) => key === "url" && typeof field === "string"
-  )
-}
 
 const snapshot = await Bun.file(
   new URL("../../fixtures/prototype/snapshot.json", import.meta.url)

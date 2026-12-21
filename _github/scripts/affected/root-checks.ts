@@ -24,6 +24,7 @@ export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
   const selected = new Set<RootCheckId>()
 
   for (const file of changedFiles) {
+    if (under(file, "_github/scripts")) selected.add(checks.lint)
     if (under(file, scripts)) {
       selected.add(checks.typecheck)
       selected.add(checks.lint)

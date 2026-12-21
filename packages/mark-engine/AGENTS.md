@@ -52,6 +52,8 @@ The single test script runs from the package folder, `packages/mark-engine`.
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - The framed viewer and the live-page marking load the same code from here. A copy inside either

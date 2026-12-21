@@ -10,7 +10,7 @@ export interface CheckoutWidthShot {
   readonly measuredWidth: number
 }
 
-function isCheckoutWidthShot(value: unknown): value is CheckoutWidthShot {
+export function isCheckoutWidthShot(value: unknown): value is CheckoutWidthShot {
   return (
     Predicate.isObject(value) &&
     typeof value.id === "string" &&

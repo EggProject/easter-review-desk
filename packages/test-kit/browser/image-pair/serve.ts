@@ -1,3 +1,4 @@
+import { isRecord, isServeLine } from "../../src/guards.ts"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
@@ -11,17 +12,6 @@ import { Schema } from "effect"
 import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import { config } from "../../src/config.ts"
-
-function isServeLine(value: unknown): value is { url: string } {
-  if (typeof value !== "object" || value === null) return false
-  return Object.entries(value).some(
-    ([key, field]) => key === "url" && typeof field === "string"
-  )
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
 
 type RefusalReason = Refused["reason"]
 const isRefusalReason = Schema.is(Refused.fields.reason)

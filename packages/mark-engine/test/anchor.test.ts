@@ -182,7 +182,7 @@ it("returns the root when no box through the root contains the rectangle", () =>
   expect(measure).not.toHaveBeenCalledWith(outside)
 })
 
-function isReconstructedCore(
+export function isReconstructedCore(
   value: unknown
 ): value is { selectorFor: ReturnType<typeof anchorCore>["selectorFor"] } {
   return (
@@ -203,4 +203,9 @@ it("can reconstruct the anchor functions from the exported function's source", (
   expect(reconstructed.selectorFor(button, root)).toBe(
     selectorFor(button, root)
   )
+})
+
+it("requires a callable reconstructed selector", () => {
+  for (const value of [undefined, null, 0, {}, { selectorFor: true }]) expect(isReconstructedCore(value)).toBe(false)
+  expect(isReconstructedCore({ selectorFor: vi.fn() })).toBe(true)
 })

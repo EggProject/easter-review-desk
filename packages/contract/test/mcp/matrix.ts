@@ -22,7 +22,7 @@ type Shape =
 const optional = (name: string) => name.endsWith("?")
 const required = (name: string) => optional(name) ? name.slice(0, -1) : name
 const definition = (name: string) => Object.hasOwn(definitions, name) ? definitions[name] : undefined
-const isUnion = (value: Definition): value is ReadonlyArray<string> => Array.isArray(value)
+export const isUnion = (value: Definition): value is ReadonlyArray<string> => Array.isArray(value)
 
 export function shapeOf(name: string): Shape {
   if (name.startsWith("=")) {

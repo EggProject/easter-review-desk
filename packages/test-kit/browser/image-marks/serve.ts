@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { config } from "../../src/config.ts"
@@ -6,11 +7,6 @@ import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { startService, type StartedService } from "../../src/browser/service.ts"
-
-function isServeLine(value: unknown): value is { url: string } {
-  if (typeof value !== "object" || value === null) return false
-  return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
-}
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })

@@ -79,6 +79,8 @@ Chrome browser.
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - The stdio entry forwards typed calls. It keeps no store and runs no API of its own.

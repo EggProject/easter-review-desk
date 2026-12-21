@@ -5,7 +5,7 @@ import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
 import { TasksCancelResponse, TasksGetResponse } from "../../src/mcp/tasks.ts"
 import { tools } from "../../src/mcp/tools.ts"
 import matrix from "./matrix.json" with { type: "json" }
-import { assertDeclaration, shapeOf } from "./matrix.ts"
+import { assertDeclaration, isUnion, shapeOf } from "./matrix.ts"
 import { alter, mutationsOf, rejectsAt, roundTrip } from "./payload.ts"
 import samples from "./tools.json" with { type: "json" }
 
@@ -37,7 +37,7 @@ it.effect("rejects malformed scalar values in the independent matrix", () => Eff
   }
 }))
 
-const isToolName = (name: string): name is keyof typeof tools => Object.hasOwn(tools, name)
+export const isToolName = (name: string): name is keyof typeof tools => Object.hasOwn(tools, name)
 const toolNames = Object.keys(tools).filter(isToolName)
 const assertRequiredAndTypes = (schema: Schema.Codec<unknown, unknown>, expected: string, value: unknown, label: string) => {
   for (const mutation of mutationsOf(shapeOf(expected), value, label)) {
@@ -123,3 +123,12 @@ it.effect("distinguishes protocol errors and tool errors from successful results
   roundTrip(ProtocolError, response, "parse error")
   rejectsAt(ToolError, response, ["isError"], "parse error")
 }))
+
+it("distinguishes matrix unions and declared tool names", () => {
+  expect(isUnion([])).toBe(true)
+  expect(isUnion(["a"])).toBe(true)
+  expect(isUnion({})).toBe(false)
+  for (const name of Object.keys(tools)) expect(isToolName(name)).toBe(true)
+  expect(isToolName("toString")).toBe(false)
+  expect(isToolName("")).toBe(false)
+})

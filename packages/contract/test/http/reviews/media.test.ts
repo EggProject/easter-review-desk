@@ -34,7 +34,7 @@ const Handlers = HttpApiBuilder.group(Api, "media", (handlers) =>
 const TestLayer = Layer.mergeAll(Handlers, HttpServer.layerServices)
 const makeClient = HttpApiTest.groups(Api, ["media"])
 
-const isRangeValue = (value: unknown): value is typeof RangeFileResponse.Type =>
+export const isRangeValue = (value: unknown): value is typeof RangeFileResponse.Type =>
   typeof value === "object" && value !== null && HttpApiSchema.WithHeadersValueTypeId in value
 
 it.effect("reads the whole file with the declared binary content type", () =>
@@ -90,3 +90,8 @@ it.effect("answers an unsatisfiable range with the declared 416 error", () =>
     }).pipe(Effect.flip)
     expect(error._tag).toBe("RangeNotSatisfiable")
   }).pipe(Effect.provide(TestLayer)))
+
+it("recognizes the range response header identifier", () => {
+  for (const value of [undefined, null, 0, {}]) expect(isRangeValue(value)).toBe(false)
+  expect(isRangeValue({ [HttpApiSchema.WithHeadersValueTypeId]: true })).toBe(true)
+})

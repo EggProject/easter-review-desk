@@ -1,19 +1,9 @@
+import { isRecord, isString } from "../../src/guards.ts"
 import { planner } from "../../../../_github/scripts/config.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { workspaceRoot, withFixtureEffect } from "./fixture.ts"
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
-
-function stringEntries(value: unknown): ReadonlyArray<[string, string]> {
-  if (!isRecord(value)) {
-    return []
-  }
-  return Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string")
-}
+import { stringEntries, workspaceRoot, withFixtureEffect } from "./fixture.ts"
 
 function workspaceVersions(value: unknown): ReadonlyArray<[string, string]> {
   return stringEntries(value).filter(([, version]) => version.startsWith("workspace:"))
@@ -24,7 +14,7 @@ function readWorkspaces(root: string): string[] {
   if (!isRecord(parsed) || !Array.isArray(parsed.workspaces)) {
     throw new Error(`${root}: no workspace list in the root manifest`)
   }
-  return parsed.workspaces.filter((entry): entry is string => typeof entry === "string")
+  return parsed.workspaces.filter(isString)
 }
 
 interface ManifestFacts {

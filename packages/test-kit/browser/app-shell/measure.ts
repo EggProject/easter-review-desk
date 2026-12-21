@@ -60,7 +60,7 @@ export interface CollapsedSidebar {
   containerStyleWidth: string
 }
 
-function isThemeTokensRecord(value: Record<string, string>): value is ThemeTokens {
+export function isThemeTokensRecord(value: Record<string, string>): value is ThemeTokens {
   return themeTokenNames.every((name) => value[name] !== undefined && value[name] !== "")
 }
 

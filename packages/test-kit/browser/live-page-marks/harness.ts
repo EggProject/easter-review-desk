@@ -45,7 +45,11 @@ export async function tabIdFor(worker: Worker, url: string): Promise<number> {
 
 export async function waitForLiveContent(worker: Worker): Promise<void> {
   const registered = await worker.evaluate(async () => {
-    const { registration } = globalThis as typeof globalThis & { registration: ServiceWorkerRegistration }
+    const scope: object = globalThis
+    if (!("registration" in scope) || !(scope.registration instanceof ServiceWorkerRegistration)) {
+      throw new Error("Missing worker registration")
+    }
+    const { registration } = scope
     if (!registration.installing && !registration.waiting && !registration.active) {
       await new Promise<void>((resolve) => {
         registration.addEventListener("updatefound", () => { resolve() }, { once: true })

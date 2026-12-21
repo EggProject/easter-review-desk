@@ -21,6 +21,10 @@ export function declaredInput(path: string) {
 const settings = "_github/scripts/config.json"
 const ledger = "_github/scripts/test-inputs.json"
 
+export function isInputPath(file: unknown): file is string {
+  return typeof file === "string" && !!file && !file.includes("..")
+}
+
 function readInputs(text: string | undefined) {
   if (text === undefined) return inputs
   const value: unknown = JSON.parse(text)
@@ -28,7 +32,7 @@ function readInputs(text: string | undefined) {
   const result = new Map<string, string[]>()
   for (const [pattern, files] of Object.entries(value)) {
     if (!pattern || !Array.isArray(files) || !files.length || new Set(files).size !== files.length ||
-      !files.every((file: unknown): file is string => typeof file === "string" && !!file && !file.includes(".."))) {
+      !files.every(isInputPath)) {
       throw new Error("Invalid inputs for " + pattern)
     }
     result.set(pattern, files)

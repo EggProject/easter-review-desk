@@ -113,6 +113,8 @@ share is calculated from the first so that the pair totals 100 percent.
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - The screens are ported from `docs/prototype`, which decides their look and their interactions.

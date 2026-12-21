@@ -75,7 +75,8 @@ export async function keppar({ page, browser, deskUrl }: Fixtures) {
   expect([original.width, original.height]).toEqual([desktop.width, desktop.height])
   const badges = page.locator(badgeSelector)
   const names = await labels(badges)
-  expect(names.map(({ text }) => text)).toEqual(ids.map((id) => golden.sessions[id as keyof typeof golden.sessions]))
+  const sessions: Readonly<Record<string, string>> = golden.sessions
+  expect(names.map(({ text }) => text)).toEqual(ids.map((id) => sessions[id]))
   expect(await glyphBounds(page, badges, ids, original, names)).toEqual(golden.rectangles[scene.filename])
   expect(await footer(page, demo)).toEqual(css(golden.footerButton))
 

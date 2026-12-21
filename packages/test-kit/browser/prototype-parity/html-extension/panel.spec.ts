@@ -754,8 +754,9 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     expect.soft(typography.loadedGeistFaces, "loaded Geist faces").toBeGreaterThan(0)
     for (const { name, size, weight, lineHeight, face } of typography.texts) {
       const role = name === "issue" ? "select" : name
-      if (role in declaredText) {
-        expect.soft({ size, weight, lineHeight }, `${name} text style`).toEqual(declaredText[role as keyof typeof declaredText])
+      const styles: Readonly<Record<string, unknown>> = declaredText
+      if (role in styles) {
+        expect.soft({ size, weight, lineHeight }, `${name} text style`).toEqual(styles[role])
       }
       if (face === null) continue
       expect.soft(face.width, `${name} drawn in Geist`).toBe(face.geist)

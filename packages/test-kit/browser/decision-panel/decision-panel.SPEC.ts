@@ -1,3 +1,5 @@
+import { isDecisionLine } from "./guards.ts"
+import { isUrlLine } from "../../src/guards.ts"
 import { config as shared } from "../../src/config.ts"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
@@ -23,30 +25,6 @@ const evidenceFolder = fileURLToPath(
 )
 
 const userComment = "Miért került lejjebb a gomb?"
-
-interface ServeLine {
-  readonly url: string
-  readonly reviews: Readonly<Record<string, string>>
-}
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null
-}
-
-function isUrlLine(value: unknown): value is { readonly url: string } {
-  return isRecord(value) && typeof value["url"] === "string"
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (!isRecord(value)) return false
-  const url = value["url"]
-  const listed = value["reviews"]
-  return (
-    typeof url === "string" &&
-    isRecord(listed) &&
-    Object.values(listed).every((id) => typeof id === "string")
-  )
-}
 
 function readField(value: unknown, name: string): unknown {
   if (typeof value !== "object" || value === null)
@@ -94,7 +72,7 @@ test.beforeAll(async () => {
     throw new Error(`unexpected serve line: ${JSON.stringify(intake.line)}`)
   process.env["REVIEW_DESK_INTAKE_URL"] = intake.line.url
   fixture = await startService("packages/test-kit/browser/decision-panel/serve.ts")
-  if (!isServeLine(fixture.line))
+  if (!isDecisionLine(fixture.line))
     throw new Error(`unexpected serve line: ${JSON.stringify(fixture.line)}`)
   baseUrl = fixture.line.url
   reviews = fixture.line.reviews

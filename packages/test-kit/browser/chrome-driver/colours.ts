@@ -8,7 +8,7 @@ export interface RecordedColour {
   readonly colour: string
 }
 
-function isRecordedColour(value: unknown): value is RecordedColour {
+export function isRecordedColour(value: unknown): value is RecordedColour {
   return (
     typeof value === "object" &&
     value !== null &&

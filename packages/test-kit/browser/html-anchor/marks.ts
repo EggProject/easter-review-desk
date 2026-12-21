@@ -1,3 +1,5 @@
+import { isElementRect, type ElementRect } from "../../src/guards.ts"
+export type { ElementRect } from "../../src/guards.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { options } from "./config.ts"
 import { expect } from "@playwright/test"
@@ -51,13 +53,6 @@ export function isServeLine(value: unknown): value is ServeLine {
   )
 }
 
-export interface ElementRect {
-  readonly left: number
-  readonly top: number
-  readonly width: number
-  readonly height: number
-}
-
 export interface DrawnBox extends ElementRect {
   readonly badge: ElementRect | null
   readonly backendNodeId: number
@@ -105,14 +100,6 @@ function collectBoxes(node: CdpNode, into: number[]): void {
   for (const child of node.children ?? []) collectBoxes(child, into)
 }
 
-function isElementRect(value: unknown): value is ElementRect {
-  return typeof value === "object" && value !== null &&
-    "left" in value && typeof value.left === "number" &&
-    "top" in value && typeof value.top === "number" &&
-    "width" in value && typeof value.width === "number" &&
-    "height" in value && typeof value.height === "number"
-}
-
 export async function drawnBoxes(session: CDPSession): Promise<DrawnBox[]> {
   const tree = await session.send("DOM.getDocument", { depth: -1, pierce: true })
   const nodes: number[] = []
@@ -143,7 +130,7 @@ export async function drawnBoxes(session: CDPSession): Promise<DrawnBox[]> {
       (typeof value.number !== "string" && value.number !== null)) return null
     return { ...value.rect, backendNodeId, badge: value.badge, dashed: value.dashed, number: value.number }
   }))
-  return boxes.filter((box): box is DrawnBox => box !== null)
+  return boxes.filter((box) => box !== null)
 }
 
 export function rectOf(frame: Frame, selector: string): Promise<ElementRect> {

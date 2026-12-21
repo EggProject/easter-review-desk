@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { config as web } from "../../../../apps/web/src/config.ts"
 import { rendered, withRelease } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
@@ -24,10 +25,6 @@ const buttonStep = 1 / web.video.framesPerSecond
 const allMarkerRequests = new RegExp(reviewsRoutes.saveMark.replace(":reviewId", ".+"), "u")
 const evidenceFolder = evidencePath(suite.evidence)
 
-interface ServeLine {
-  readonly url: string
-}
-
 interface StoredMark {
   readonly id: string
   readonly n: number
@@ -48,14 +45,6 @@ interface StoredState {
 
 let baseUrl = ""
 let golden: VideoMarksGolden
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return (
-    typeof Object.entries(value).find(([key]) => key === "url")?.[1] ===
-    "string"
-  )
-}
 
 function readField(value: unknown, name: string): unknown {
   if (typeof value !== "object" || value === null) {
@@ -366,16 +355,13 @@ async function trackPresentedFrames(page: Page): Promise<{
   waitForNext: (previous: PresentedFrame) => Promise<PresentedFrame>
 }> {
   await page.evaluate(() => {
-    interface State {
-      presentedFrame?: { count: number; mediaTime: number }
-    }
-    const state = window as unknown as State
+    const state = window
     state.presentedFrame = { count: 0, mediaTime: Number.NaN }
     const video = document.querySelector("video")
     if (!video || typeof video.requestVideoFrameCallback !== "function") return
     const watch = () => {
       video.requestVideoFrameCallback((_now, frame) => {
-        const presented = (window as unknown as State).presentedFrame
+        const presented = window.presentedFrame
         if (presented !== undefined) {
           presented.count += 1
           presented.mediaTime = frame.mediaTime
@@ -388,9 +374,7 @@ async function trackPresentedFrames(page: Page): Promise<{
   })
   const latest = (): Promise<PresentedFrame> =>
     page.evaluate(() => {
-      const state = window as unknown as {
-        presentedFrame?: { count: number; mediaTime: number }
-      }
+      const state = window
       return state.presentedFrame ?? { count: 0, mediaTime: Number.NaN }
     })
   return {
@@ -406,6 +390,8 @@ interface PresentationHoldState {
 
 declare global {
   interface Window {
+    presentedFrame?: { count: number; mediaTime: number }
+    noteOpening?: PresentedFrame | undefined
     videoPresentationHold?: PresentationHoldState
   }
 }
@@ -459,11 +445,7 @@ async function releasePresentations(page: Page): Promise<void> {
 /** Records which presented frame was on screen when the video note field first appeared. */
 async function trackNoteOpening(page: Page): Promise<void> {
   await page.evaluate(() => {
-    interface State {
-      presentedFrame?: { count: number; mediaTime: number }
-      noteOpening?: { count: number; mediaTime: number }
-    }
-    const state = window as unknown as State
+    const state = window
     state.noteOpening = undefined
     const hasNote = () =>
       Array.from(document.querySelectorAll("textarea")).some((field) =>
@@ -493,9 +475,7 @@ async function trackNoteOpening(page: Page): Promise<void> {
 
 async function noteOpening(page: Page): Promise<PresentedFrameRecord> {
   return page.evaluate(() => {
-    const state = window as unknown as {
-      noteOpening?: { count: number; mediaTime: number }
-    }
+    const state = window
     if (state.noteOpening === undefined) {
       throw new Error("the note field did not open")
     }

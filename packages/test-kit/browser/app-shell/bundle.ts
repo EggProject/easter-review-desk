@@ -2,17 +2,17 @@ import { readdir, readFile } from "node:fs/promises"
 import { join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type APIRequestContext } from "@playwright/test"
-import { isRecord } from "./golden.ts"
+import { isRecord, isString } from "../../src/guards.ts"
 
 const distFolder = new URL("../../../../dist/browser/web/", import.meta.url)
 const snapshotFile = new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
 
-function isFixtureReview(value: unknown): value is { id: string; status: string; title: string } {
+export function isFixtureReview(value: unknown): value is { id: string; status: string; title: string } {
   return isRecord(value) && typeof value.id === "string" &&
     typeof value.status === "string" && typeof value.title === "string"
 }
 
-function isFixtureIssue(value: unknown): value is { key: string } {
+export function isFixtureIssue(value: unknown): value is { key: string } {
   return isRecord(value) && typeof value.key === "string"
 }
 
@@ -48,7 +48,7 @@ export async function expectCleanBundle(request: APIRequestContext, origin: stri
     if (name === "index.html") {
       const scripts = [...contents.matchAll(/src="([^"]+\.js)"/g)]
         .map((match) => match[1])
-        .filter((script): script is string => script !== undefined)
+        .filter(isString)
       expect(scripts.length).toBeGreaterThan(0)
       for (const script of scripts) {
         const url = new URL(script, origin)

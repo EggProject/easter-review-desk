@@ -111,7 +111,7 @@ export function readBrowserMatrix(output: string): readonly BrowserGroup[] {
   return groups
 }
 
-function strings(value: unknown): value is readonly string[] {
+export function strings(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string")
 }
 
@@ -188,7 +188,7 @@ export function readSummary(output: string, expected: readonly string[]): TurboS
   return { turboVersion, tasks }
 }
 
-function record(value: unknown): value is Record<string, unknown> {
+export function record(value: unknown): value is Record<string, unknown> {
   return isObject(value) && !Array.isArray(value)
 }
 

@@ -64,7 +64,7 @@
         "!**/*.test.{ts,tsx}",
         "$TURBO_ROOT$/apps/server/src/**",
         "$TURBO_ROOT$/apps/server/config.json",
-        "$TURBO_ROOT$/packages/test-kit/src/stdio/{bundle-feature,feature-entry}.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/{bundle-feature,feature-entry,registration}.ts",
         "$TURBO_ROOT$/packages/test-kit/test/stdio/probe-feature.ts",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/contract/src/**",
@@ -99,7 +99,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_ROOT$/packages/mark-engine/package.json",
         "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
-        "$TURBO_ROOT$/packages/test-kit/src/stdio/{bundle-feature,feature-entry}.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/stdio/{bundle-feature,feature-entry,registration}.ts",
         "$TURBO_ROOT$/packages/test-kit/package.json",
         "$TURBO_ROOT$/apps/server/src/**",
         "$TURBO_ROOT$/apps/server/test/runtime/{bundle-assets,clock-entry}.ts",
@@ -702,6 +702,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "src/browser/rendered.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/components.json",
@@ -920,6 +921,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/package.json",
         "$TURBO_ROOT$/apps/web/build-options.ts",
@@ -1126,6 +1128,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -1368,6 +1371,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -2040,6 +2044,7 @@
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
         "browser/html-anchor/**",
+        "src/guards.ts",
         "goldens/html-anchor/**",
         "src/browser/rendered.ts",
         "playwright.config.ts",
@@ -2438,7 +2443,7 @@
         "browser/frame-messages/{capture-handshake.ts,instrumentation.ts}",
         "browser/html-mark-capture/fixture-app.ts",
         "browser/html-variants/**",
-        "browser/html-viewer/{assets.ts,fixture-source.ts,project.ts,samples.ts,serve.ts}",
+        "browser/html-viewer/{assets.ts,fixture-source.ts,guards.ts,project.ts,samples.ts,serve.ts}",
         "fixtures/prototype/snapshot.json",
         "goldens/html-variants/**",
         "src/browser/rendered.ts",
@@ -2551,6 +2556,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/media/images/{area.ts,service.ts}",
@@ -2577,6 +2583,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -2644,6 +2651,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -2717,6 +2725,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -2863,6 +2872,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/test/storage/publication.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
@@ -2912,6 +2922,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -3233,6 +3244,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -3536,6 +3548,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/mcp/package.json",
         "$TURBO_ROOT$/apps/mcp/src/config/server.ts",
@@ -3623,7 +3636,7 @@
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
-        "src/stdio/{feature-entry.ts,wire-process.ts}"
+        "src/stdio/{feature-entry.ts,registration.ts,wire-process.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:review-frame": {
@@ -3632,6 +3645,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/web/package.json",
         "$TURBO_ROOT$/apps/web/build-options.ts",
@@ -3790,7 +3804,7 @@
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
-        "src/stdio/{feature-entry.ts,wire-process.ts}"
+        "src/stdio/{feature-entry.ts,registration.ts,wire-process.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:server-mark-reload": {
@@ -4036,7 +4050,7 @@
         "$TURBO_ROOT$/apps/server/config.json",
         "$TURBO_ROOT$/apps/server/src/config.ts",
         "src/browser/service.ts",
-        "src/stdio/{feature-entry.ts,wire-process.ts}"
+        "src/stdio/{feature-entry.ts,registration.ts,wire-process.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:session-announcement": {
@@ -4153,7 +4167,7 @@
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
-        "src/stdio/{bundle-feature.ts,feature-entry.ts,wire-process.ts}",
+        "src/stdio/{bundle-feature.ts,feature-entry.ts,registration.ts,wire-process.ts}",
         "$TURBO_ROOT$/packages/contract/src/http/queries/group.ts"
       ]
     },
@@ -4392,7 +4406,7 @@
         "src/browser/compiler-runtime-alias.ts",
         "src/browser/service.ts",
         "src/effect/temp-folder.ts",
-        "src/stdio/{feature-entry.ts,wire-process.ts}",
+        "src/stdio/{feature-entry.ts,registration.ts,wire-process.ts}",
         "browser/submissions/config.ts",
         "config/submissions.json"
       ]
@@ -4490,6 +4504,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/package.json",
@@ -4601,6 +4616,7 @@
       ],
       "cache": false,
       "inputs": [
+        "src/guards.ts",
         "src/browser/rendered.ts",
         "$TURBO_ROOT$/apps/server/src/runtime/run-main.ts",
         "$TURBO_ROOT$/_github/workflows/ci.yml",

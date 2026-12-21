@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { config as shared } from "../../src/config.ts"
@@ -8,10 +9,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = evidencePath(suite.evidence)
-
-interface ServeLine {
-  readonly url: string
-}
 
 interface StoredMark {
   readonly id: string
@@ -32,11 +29,6 @@ interface StoredState {
 
 let service: StartedService | undefined
 let baseUrl = ""
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
-}
 
 function readField(value: unknown, name: string): unknown {
   if (typeof value !== "object" || value === null) {

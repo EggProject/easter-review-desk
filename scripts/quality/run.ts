@@ -1,6 +1,6 @@
 import manifest from "../../package.json" with { type: "json" }
 import { execFileSync, spawnSync } from "node:child_process"
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs"
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
@@ -57,6 +57,30 @@ try {
     symlinkSync(join(root, modules), join(project, modules), "dir")
   }
   const probes = mkdtempSync(join(project, "scripts/quality/probe-"))
+  const guard = join(probes, "uncovered.ts")
+  writeFileSync(guard, "export function uncovered(value: unknown): value is string { return typeof value === 'string' }\n")
+  check("untested guard", ["scripts/quality/guards.ts", guard], /Untested type guard: .*uncovered\.ts uncovered$/, project)
+  const factory = join(probes, "factory.test.ts")
+  const definition = "export function create() { return (v: unknown): v is number => typeof v === 'number' }\n"
+  writeFileSync(factory, definition + "const guard = create()\n")
+  check("unused guard", ["scripts/quality/guards.ts", factory], /Untested type guard: .*factory\.test\.ts create$/, project)
+  writeFileSync(factory, definition + "const guard = create()\nguard(1)\n")
+  check("returned guard", ["scripts/quality/guards.ts", factory], undefined, project)
+  unlinkSync(factory)
+  unlinkSync(guard)
+  check("guard calls", ["scripts/quality/guards.ts"])
+
+  const assertion = join(probes, "assertion.ts")
+  const banned = /@typescript-eslint\/consistent-type-assertions$/
+  writeFileSync(assertion, "export const value = 1 as number\n")
+  check("assertion.ts", ["x", "eslint", assertion], banned, project)
+  writeFileSync(assertion, "export const value = [1] as const satisfies readonly number[]\n")
+  check("literal and satisfies", ["x", "eslint", assertion], undefined, project)
+  const controller = join(project, "_github/scripts/assertion.ts")
+  writeFileSync(controller, "export const value = <number>1\n")
+  check("controller assertion", ["x", "eslint", controller], banned, project)
+  unlinkSync(controller)
+
   const parameter = join(probes, "parameter.ts")
   copyFileSync(join(root, fixtures, "parameter.ts"), parameter)
   check("root scripts typecheck", ["run", "typecheck"], implicitParameter, project)

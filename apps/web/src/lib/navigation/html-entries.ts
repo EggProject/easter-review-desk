@@ -2,11 +2,21 @@ import { bundlePath } from "@easter-review-desk/contract/frame/messages"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import type { HtmlBundle } from "@easter-review-desk/contract/domain/media"
 import type { VariantHtmlEntries, VariantHtmlEntry } from "@/components/review/html/variant-html"
-import type { VariantsReview } from "@/components/review/variants/variants-review"
-import type { HtmlPaneEntries, HtmlReview } from "@/screens/review-html"
+import type { HtmlPaneEntries } from "@/screens/review-html"
 
-export function htmlOrigin(page: Pick<ParentNode, "querySelector">, location: Pick<Location, "origin">): string {
-  return page.querySelector<HTMLMetaElement>('meta[name="review-desk-html-origin"]')?.content ?? location.origin
+interface EntryReview {
+  readonly id: string
+  readonly rounds: readonly { readonly n: number }[]
+}
+
+interface EntryItem {
+  readonly id: string
+  readonly bundle?: Pick<HtmlBundle, "files" | "entry"> | undefined
+}
+
+export function htmlOrigin(page: { querySelector(selector: string): Element | { content: string } | null }, location: Pick<Location, "origin">): string {
+  const meta = page.querySelector('meta[name="review-desk-html-origin"]')
+  return meta && "content" in meta && typeof meta.content === "string" ? meta.content : location.origin
 }
 
 function storedPath(mediaUrl: string | undefined): string | undefined {
@@ -21,13 +31,13 @@ function storedPath(mediaUrl: string | undefined): string | undefined {
   return slash === -1 ? undefined : name.slice(slash + 1)
 }
 
-function buildEntries<Id extends string>(
-  review: Pick<HtmlReview, "id" | "rounds">,
+function buildEntries(
+  review: EntryReview,
   origin: string,
-  items: readonly { readonly id: Id; readonly bundle?: HtmlBundle | undefined }[]
-): Partial<Record<Id, VariantHtmlEntry>> {
+  items: readonly EntryItem[]
+): Partial<Record<string, VariantHtmlEntry>> {
   const round = review.rounds.at(-1)?.n
-  const entries: Partial<Record<Id, VariantHtmlEntry>> = {}
+  const entries: Partial<Record<string, VariantHtmlEntry>> = {}
   Object.setPrototypeOf(entries, null)
   if (round === undefined) return entries
   for (const item of items) {
@@ -42,10 +52,10 @@ function buildEntries<Id extends string>(
   return entries
 }
 
-export function htmlPaneEntries(review: HtmlReview, origin: string): HtmlPaneEntries {
+export function htmlPaneEntries(review: EntryReview & { readonly panes: readonly EntryItem[] }, origin: string): HtmlPaneEntries {
   return buildEntries(review, origin, review.panes)
 }
 
-export function variantHtmlEntries(review: VariantsReview, origin: string): VariantHtmlEntries {
+export function variantHtmlEntries(review: EntryReview & { readonly options: readonly EntryItem[] }, origin: string): VariantHtmlEntries {
   return buildEntries(review, origin, review.options)
 }

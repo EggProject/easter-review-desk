@@ -83,6 +83,8 @@ real Chrome browser.
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - An API shape or another shared shape comes from the contract package. This package adds no

@@ -1,6 +1,6 @@
 import { expect, it, vi } from "@effect/vitest"
 import { config } from "@/config/settings.ts"
-import worker from "@/entrypoints/background.ts"
+import worker, { isInstallEvent } from "../../src/entrypoints/background.ts"
 
 const script = {
   id: "review-desk-live-content",
@@ -39,4 +39,11 @@ it.each(["absent", "current", "stale"])("applies panel and script policy when re
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+it("only extends installation for an event with callable waitUntil", () => {
+  const event = new Event("install")
+  expect(isInstallEvent(event)).toBe(false)
+  expect(isInstallEvent(Object.assign(event, { waitUntil: 1 }))).toBe(false)
+  expect(isInstallEvent(Object.assign(event, { waitUntil: vi.fn() }))).toBe(true)
 })

@@ -1,0 +1,59 @@
+import { it, expect } from "@effect/vitest"
+import * as shell from "../browser/app-shell/golden.ts"
+import { isThemeTokensRecord, themeTokenNames } from "../browser/app-shell/measure.ts"
+import { isImagePairGolden, isReview, isScene } from "../browser/image-pair/golden.ts"
+import { isImageVariantsGolden } from "../browser/image-variants/golden.ts"
+import { isTextDiffGolden, isStyle, isSide } from "../browser/text-diff/golden.ts"
+import { isVideoMarksGolden, isGoldenMarker } from "../browser/video-marks/golden.ts"
+import app from "../goldens/app-shell/prototype.json"
+import pair from "../goldens/image-pair/prototype.json"
+import variants from "../goldens/image-variants/prototype.json"
+import text from "../goldens/text-diff/prototype.json"
+import video from "../goldens/video-marks/prototype.json"
+import { checkShape } from "./guard-cases.ts"
+
+it("validates each shell measurement and both theme token representations", () => {
+  checkShape(value => shell.isPrototypeGolden(value), app, true)
+  checkShape(value => shell.isSelectedRow(value), app.light.firstRow)
+  checkShape(value => shell.isPreviewText(value), app.light.preview)
+  const preview = app.light.preview
+  expect(shell.isPreviewText({ ...preview, images: [] })).toBe(true)
+  expect(shell.isPreviewText({ ...preview, images: [null] })).toBe(false)
+  for (const image of preview.images) {
+    checkShape(value => shell.isPreviewText({ ...preview, images: [value] }), image)
+  }
+  checkShape(value => shell.isThemeTokens(value), app.light.tokens)
+  checkShape(value => shell.isCollapsedSidebar(value), app.sidebar.light)
+  checkShape(value => shell.isViewportOverflow(value), app.scroll.list)
+  checkShape(value => shell.isScrollGeometry(value), app.scroll.geometry)
+  expect(shell.isScrollGeometry({ ...app.scroll.geometry, thumb: [0] })).toBe(false)
+  expect(shell.isScrollGeometry({ ...app.scroll.geometry, viewport: [0, 0, 0, ""] })).toBe(false)
+  expect(isThemeTokensRecord(app.dark.tokens)).toBe(true)
+  for (const key of themeTokenNames) {
+    const tokens: Record<string, string> = { ...app.dark.tokens }
+    Reflect.deleteProperty(tokens, key)
+    expect(isThemeTokensRecord(tokens)).toBe(false)
+    tokens[key] = ""
+    expect(isThemeTokensRecord(tokens)).toBe(false)
+  }
+})
+
+it("checks picture and variant golden data including optional scene fields", () => {
+  checkShape(value => isImageVariantsGolden(value), variants, true)
+  checkShape(value => isImagePairGolden(value), pair, true)
+  for (const review of Object.values(pair.reviews)) checkShape(value => isReview(value), review)
+  const scene = { reviewId: "", width: 1, sources: [""] }
+  checkShape(value => isScene(value), scene)
+  expect(isScene({ ...scene, view: "", size: "", labels: [""] })).toBe(true)
+  for (const key of ["view", "size", "labels"]) expect(isScene({ ...scene, [key]: 1 })).toBe(false)
+})
+
+it("checks text and video goldens", () => {
+  checkShape(value => isTextDiffGolden(value), text, true)
+  checkShape(value => isStyle(value), text.added)
+  expect(isSide("before")).toBe(true)
+  expect(isSide("after")).toBe(true)
+  for (const value of [undefined, null, 0, "other"]) expect(isSide(value)).toBe(false)
+  checkShape(value => isVideoMarksGolden(value), video, true)
+  for (const marker of video.markers) checkShape(value => isGoldenMarker(value), marker)
+})

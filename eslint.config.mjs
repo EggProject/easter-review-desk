@@ -1,7 +1,17 @@
 import { defineConfig, globalIgnores } from "eslint/config"
 import tseslint from "typescript-eslint"
 
+const assertionRules = {
+  "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+}
+
 export default defineConfig(
+  {
+    files: ["_github/scripts/**/*.{ts,tsx,mts,cts}"],
+    languageOptions: { parser: tseslint.parser },
+    plugins: { "@typescript-eslint": tseslint.plugin },
+    rules: assertionRules,
+  },
   globalIgnores(["**/dist/", "**/.output/", "**/.wxt/"]),
   // Registry files are kept as the shadcn CLI wrote them, so they are not linted.
   globalIgnores([
@@ -17,6 +27,7 @@ export default defineConfig(
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],
     extends: [tseslint.configs.strictTypeChecked],
+    rules: assertionRules,
     languageOptions: {
       parserOptions: {
         projectService: true,

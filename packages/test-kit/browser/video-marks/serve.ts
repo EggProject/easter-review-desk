@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -19,13 +20,6 @@ process.once("SIGINT", () => { shutdown.resolve(undefined) })
 const tmpRoot = await mkdtemp(join(tmpdir(), "video-marks-fixture-"))
 let marks: Awaited<ReturnType<typeof startService>> | undefined
 
-
-function isServeLine(value: unknown): value is { url: string } {
-  if (typeof value !== "object" || value === null) return false
-  return Object.entries(value).some(
-    ([key, field]) => key === "url" && typeof field === "string"
-  )
-}
 
 let marksUrl = ""
 

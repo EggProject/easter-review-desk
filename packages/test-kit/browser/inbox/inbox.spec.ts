@@ -1,3 +1,4 @@
+import { isInboxLine } from "./guards.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
@@ -9,7 +10,6 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
-import { Predicate } from "effect"
 import { startService } from "../../src/browser/service.ts"
 import type { StartedService } from "../../src/browser/service.ts"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
@@ -57,14 +57,6 @@ const evidenceFolder = fileURLToPath(
 )
 const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.url)
 
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  return Predicate.isObject(value) && typeof value.url === "string"
-}
-
 let bundleDirectory: string | undefined
 let service: StartedService | undefined
 let deskUrl = ""
@@ -78,7 +70,7 @@ test.beforeAll(async () => {
   } finally {
     delete process.env.INBOX_BROWSER_BUNDLE
   }
-  if (!isServeLine(service.line)) {
+  if (!isInboxLine(service.line)) {
     throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   }
   deskUrl = service.line.url

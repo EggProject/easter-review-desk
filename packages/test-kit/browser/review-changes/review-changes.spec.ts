@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { suite as scenario } from "./config.ts"
 import { config } from "../../src/config.ts"
@@ -14,15 +15,6 @@ const entry = fileURLToPath(new URL("../../../../packages/test-kit/src/stdio/fea
 const feature = new URL("../../../../apps/mcp/test/tools/changes/feature.ts", import.meta.url).href
 const evidence = new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 const meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
-
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  return typeof value === "object" && value !== null &&
-    Object.entries(value).some(([key, field]) => key === "url" && typeof field === "string")
-}
 
 let service: StartedService | undefined
 let deskUrl = ""

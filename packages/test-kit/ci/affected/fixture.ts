@@ -1,3 +1,4 @@
+import { isRecord } from "../../src/guards.ts"
 import { ci, planner, telemetry } from "../../../../_github/scripts/config.ts"
 import { execFile, execFileSync, spawnSync } from "node:child_process"
 import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -51,15 +52,15 @@ interface PackageDefinition {
   readonly devDependencies: Readonly<Record<string, string>>
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
+export function isStringEntry(entry: [string, unknown]): entry is [string, string] {
+  return typeof entry[1] === "string"
 }
 
-function stringEntries(value: unknown): ReadonlyArray<[string, string]> {
+export function stringEntries(value: unknown): ReadonlyArray<[string, string]> {
   if (!isRecord(value)) {
     return []
   }
-  return Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+  return Object.entries(value).filter(isStringEntry)
 }
 
 function workspaceVersions(value: unknown): Record<string, string> {

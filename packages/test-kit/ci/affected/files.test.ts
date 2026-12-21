@@ -44,6 +44,7 @@ const cases: [string, string[], string][] = [
 ]
 
 for (const [path, expected, ids] of cases) describe(`affected files for ${path}`, () => {
+  const initial = path === "six" ? [ci.checks.lint] : []
   let root: string
   let base: string
   let head: string
@@ -104,16 +105,16 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
     expect(first.status, first.stderr).toBe(0)
     expect(second.status, second.stderr).toBe(0)
     expect(second.stdout).toBe(first.stdout)
-    const plan = readSelection(first.stdout, [], base, head)
+    const plan = readSelection(first.stdout, initial, base, head)
     expect(plan.files.map(item => item.file).sort()).toEqual(expected.toSorted())
-    expect(plan.checks).toEqual(path === "mixed" ? [ci.checks.affected] : [])
+    expect(plan.checks).toEqual(path === "mixed" ? [ci.checks.affected] : initial)
     expect(plan.tasks.toSorted()).toEqual(tasks(ids))
   }))
 
   it.effect("executes exactly the selected files in Vitest", () => Effect.promise(async () => {
     const result = await selectAsync(root, base, head)
     expect(result.status, result.stderr).toBe(0)
-    const plan = readSelection(result.stdout, [], base, head)
+    const plan = readSelection(result.stdout, initial, base, head)
     expect(plan.files.map(file => file.file).sort()).toEqual(expected.toSorted())
     if (!expected.length) return
     symlinkSync(join(workspaceRoot, kit, "node_modules"), join(root, "node_modules"))

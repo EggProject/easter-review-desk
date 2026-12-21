@@ -7,8 +7,6 @@ import { Schema } from "effect"
 import { vi } from "vitest"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { describe, expect, it } from "vitest"
-import type { VariantsReview } from "@/components/review/variants/variants-review"
-import type { HtmlReview } from "@/screens/review-html"
 import { htmlOrigin, htmlPaneEntries, variantHtmlEntries } from "./html-entries"
 
 const desk = { origin: "https://review.example:8443" }
@@ -19,7 +17,7 @@ function page(content: string | undefined) {
     selectors.push(selector)
     return content === undefined ? null : { content }
   }
-  return { selectors, document: { querySelector } as unknown as Pick<ParentNode, "querySelector"> }
+  return { selectors, document: { querySelector } }
 }
 
 const bundle = { entry: "index.html", files: { "index.html": `${mediaPrefix}r%201/old%20page/index.html` } }
@@ -39,8 +37,8 @@ describe("html-entries", () => {
 
   it("builds ordinary and variant HTML entries on the resolved HTML origin", () => {
     const origin = htmlOrigin(page("https://review.example:10000").document, desk)
-    const html = { ...review, panes: [{ id: "old", bundle }] } as unknown as HtmlReview
-    const variants = { ...review, options: [{ id: "a", bundle }, { id: "b" }] } as unknown as VariantsReview
+    const html = { ...review, panes: [{ id: "old", bundle }] }
+    const variants = { ...review, options: [{ id: "a", bundle }, { id: "b" }] }
     expect({ ...htmlPaneEntries(html, origin) }).toStrictEqual({ old: expected })
     expect({ ...variantHtmlEntries(variants, origin) }).toStrictEqual({ a: expected })
   })

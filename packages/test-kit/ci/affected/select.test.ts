@@ -227,7 +227,7 @@ it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-
     const paths = [`_github/scripts/commits/${file}.ts`]
     const selected = affected([kit], paths, true)
     setup({ paths, after: selected.map(({ taskId }) => node(taskId, [build])).concat(node(build)) })
-    expect((await select()).output).toEqual([`task ${build}`, `task ${kit}`, `check ${checks.affected}`])
+    expect((await select()).output).toEqual([`task ${build}`, `task ${kit}`, `check ${checks.lint}`, `check ${checks.affected}`])
   }))
 
 const lint = node(`${web}#lint`)
@@ -333,10 +333,6 @@ function lines(output: string): string[] {
   return output.trimEnd() === "" ? [] : output.trimEnd().split("\n")
 }
 
-function isTaskId(value: unknown): value is string {
-  return typeof value === "string" && taskId.test(value)
-}
-
 function readPlan(output: string): Plan {
   const [install, ...rest] = lines(output)
   const checks = rest.map((line) => line.startsWith("check ") ? line.slice(6) : "")
@@ -350,7 +346,7 @@ function readPlan(output: string): Plan {
 function readTasks(output: string, checks: readonly RootCheckId[]): readonly string[] {
   const entries = lines(output)
   const tasks = entries.filter((entry) => entry.startsWith("task ")).map((entry) => entry.slice(5))
-  if (!unique(tasks) || !tasks.every(isTaskId) ||
+  if (!unique(tasks) || !tasks.every(id => taskId.test(id)) ||
       JSON.stringify(entries) !== JSON.stringify([
         ...tasks.map((id) => `task ${id}`), ...checks.map((id) => `check ${id}`),
       ])) {

@@ -3,10 +3,10 @@ import { createServer } from "node:http"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
-import { markConfig } from "../../src/config.ts"
+import { markConfig, record } from "../../src/config.ts"
 import { anchorCore } from "../../src/anchor.ts"
-import { frameMarks } from "../../src/frame-marks.ts"
-import { pageMarks } from "../../src/page-marks.ts"
+import { frameMarks, incoming, rect } from "../../src/frame-marks.ts"
+import { colors, isColor, pageMarks } from "../../src/page-marks.ts"
 
 const folder = dirname(fileURLToPath(import.meta.url))
 const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -18,6 +18,11 @@ function framedDocument(page: string, origin: string): string {
     document.currentScript.remove();
     const markConfig = ${JSON.stringify(markConfig)};
     const MARK_TEXT_LIMIT = ${JSON.stringify(MARK_TEXT_LIMIT)};
+    const colors = ${JSON.stringify(colors)};
+    const isColor = ${isColor.toString()};
+    const record = ${record.toString()};
+    const rect = ${rect.toString()};
+    const incoming = ${incoming.toString()};
     const pageMarks = ${pageMarks.toString()};
     (${frameMarks.toString()})((${anchorCore.toString()})(), ${JSON.stringify(token)}, ${JSON.stringify(origin)});
   })();`

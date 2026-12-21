@@ -207,6 +207,8 @@ emulated one. Screenshots go to `evidenceDirectory` (`issue-516`).
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - A launcher here starts the real service, the real stdio entry or the real Chrome. It does not

@@ -493,7 +493,12 @@ test("full screen: the same save and reopening in a clean profile without the ex
   const page = await context.newPage()
   await page.clock.setFixedTime(new Date(batch.clock))
   await drawFullScreen(page, deskUrl, fixture)
-  expect(await page.evaluate(() => typeof (globalThis as { chrome?: { runtime?: { id?: string } } }).chrome?.runtime?.id)).toBe("undefined")
+  expect(await page.evaluate(() => {
+    const scope: object = globalThis
+    if (!("chrome" in scope) || !scope.chrome || typeof scope.chrome !== "object" || !("runtime" in scope.chrome)) return "undefined"
+    const runtime = scope.chrome.runtime
+    return runtime && typeof runtime === "object" && "id" in runtime ? typeof runtime.id : "undefined"
+  })).toBe("undefined")
   await context.close()
 })
 

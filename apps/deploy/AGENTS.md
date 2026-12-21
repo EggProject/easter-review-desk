@@ -87,6 +87,8 @@ every field is required and unknown keys fail.
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - No deployment value in code, in the Compose files or in the Dockerfiles: it comes from the env

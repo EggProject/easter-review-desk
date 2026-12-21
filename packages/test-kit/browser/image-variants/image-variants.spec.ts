@@ -1,3 +1,4 @@
+import { isRecord, isServeLine } from "../../src/guards.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
@@ -13,18 +14,6 @@ import type { Refused } from "@easter-review-desk/contract/http/reviews/response
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = evidencePath(suite.evidence)
-
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return (
-    typeof Object.entries(value).find(([key]) => key === "url")?.[1] ===
-    "string"
-  )
-}
 
 interface StoredMarker {
   readonly id: string
@@ -112,10 +101,6 @@ async function openGrid(
   await expect(
     page.getByRole("button", { name: "Nyilak a cím sorában: Ezt választom" })
   ).toBeVisible()
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
 }
 
 function readField(value: unknown, name: string): unknown {

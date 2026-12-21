@@ -2,7 +2,7 @@ import { vi } from "vitest"
 import { checks } from "../../../../_github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readBrowserMatrix, readGraph, readPlan, readSummary, readTasks } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+import { isTaskId, record, strings, readBrowserMatrix, readGraph, readPlan, readSummary, readTasks } from "../../../../_github/scripts/commits/local-ci-plan.ts"
 
 // These fixtures exercise a four-group matrix, including its overflow boundary.
 vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
@@ -31,7 +31,7 @@ it.effect("rejects malformed, contradictory and duplicate selections", () => Eff
 }))
 
 const group = (id: number, suites: string, prerequisites = "") => ({ id, suites, prerequisites })
-const matrix = (...include: ReturnType<typeof group>[]) => JSON.stringify({ include })
+const matrix = (...include: unknown[]) => JSON.stringify({ include })
 
 it.effect("accepts four round-robin groups and rejects a fifth, unbalanced or reordered groups", () => Effect.sync(() => {
   expect(readBrowserMatrix(matrix(group(1, "a e", "@x/web#build"), group(2, "b"), group(3, "c"), group(4, "d"))))
@@ -51,7 +51,7 @@ it.effect("accepts four round-robin groups and rejects a fifth, unbalanced or re
 
 it.effect("rejects malformed group IDs, suites and prerequisite IDs", () => Effect.sync(() => {
   for (const bad of [
-    matrix(group(2, "a")), matrix({ ...group(1, "a"), id: "1" as unknown as number }), matrix(group(1, "A")),
+    matrix(group(2, "a")), matrix({ ...group(1, "a"), id: "1" }), matrix(group(1, "A")),
     matrix(group(1, "a", "web#build ")), matrix(group(1, "a", "@x/web#build @x/api#build")),
     matrix(group(1, "a", "@x/web#build @x/web#build")), matrix(group(1, "a", "@X/web#build")),
     matrix(group(1, "a", "-x#build")), matrix(group(1, "a", "@-x/web#build")), matrix(group(1, "a", "@x/web#test")),
@@ -86,3 +86,19 @@ it.effect("accepts only a dry-run graph closed over the requested tasks", () => 
   expect(() => readGraph(summary(task("@x/web#build", { dependencies: ["@x/contract#build"] })), ["@x/web#build"])).toThrow("not closed")
   expect(() => readGraph(summary(task("@x/contract#build")), ["@x/web#build"])).toThrow("not closed")
 }))
+
+it("checks the task wire format and collection shapes", () => {
+  for (const value of [undefined, null, 1, false]) {
+    expect(isTaskId(value)).toBe(false)
+    expect(record(value)).toBe(false)
+    expect(strings(value)).toBe(false)
+  }
+  expect(isTaskId("a#test")).toBe(true)
+  expect(isTaskId("@a/b#test:x")).toBe(true)
+  for (const id of ["", "a", "#test", "a#", "A#test", "a#b#c"]) expect(isTaskId(id)).toBe(false)
+  expect(record({})).toBe(true)
+  expect(record([])).toBe(false)
+  expect(strings([])).toBe(true)
+  expect(strings([""])).toBe(true)
+  expect(strings(["", 1])).toBe(false)
+})

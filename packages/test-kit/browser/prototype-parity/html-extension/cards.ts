@@ -180,6 +180,7 @@ export function screenProblems(read: ScreenRead, expected: ScreenRead) {
 
 export function dialogProblems(read: DialogRead | null, expected: DialogRead) {
   if (!read) return ["no assignment dialog"]
-  return (Object.keys(expected) as (keyof DialogRead)[]).flatMap((field) =>
-    read[field] === expected[field] ? [] : [`${field} ${String(read[field])}`])
+  const actual: Record<string, unknown> = { ...read }
+  return Object.entries(expected).flatMap(([field, value]) =>
+    actual[field] === value ? [] : [`${field} ${String(actual[field])}`])
 }

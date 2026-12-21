@@ -41,7 +41,11 @@ function readWorkspaces(root: string): string[] {
   if (!Array.isArray(workspaces)) {
     return []
   }
-  return workspaces.filter((entry): entry is string => typeof entry === "string")
+  return workspaces.filter(isWorkspaceName)
+}
+
+export function isWorkspaceName(entry: unknown): entry is string {
+  return typeof entry === "string"
 }
 
 function isWorkspaceFile(path: string, workspaces: readonly string[]): boolean {

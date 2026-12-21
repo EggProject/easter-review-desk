@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { rendered } from "../../src/browser/rendered.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
@@ -39,16 +40,6 @@ const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.
 const webFolder = new URL("../../../../apps/web/", import.meta.url)
 const listViewport = 'section[aria-label="Várakozók"] [data-slot="scroll-area-viewport"]'
 const previewViewport = 'section[aria-label="Előnézet"] [data-slot="scroll-area-viewport"]'
-
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  const entries = Object.entries(value)
-  return typeof entries.find(([key]) => key === "url")?.[1] === "string"
-}
 
 function isEventsRequest(request: Request): boolean {
   return new URL(request.url()).pathname === eventsRoutes.stream

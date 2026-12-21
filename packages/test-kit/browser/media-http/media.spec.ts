@@ -1,3 +1,4 @@
+import { isMediaLine } from "./guards.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { rendered } from "../../src/browser/rendered.ts"
 import { assertFrameQuality } from "./frame-quality.ts"
@@ -7,23 +8,10 @@ import { startService } from "../../src/browser/service.ts"
 
 const evidenceScreenshot = resolveEvidence(settings.evidence)
 
-interface ServeLine {
-  readonly url: string
-  readonly png: string
-  readonly video: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  const entries = Object.entries(value)
-  const field = (name: string): unknown => entries.find(([key]) => key === name)?.[1]
-  return typeof field("url") === "string" && typeof field("png") === "string" && typeof field("video") === "string"
-}
-
 test("opens the served picture and seeks the recording to the third second", async ({ page }) => {
   const service = await startService("apps/server/test/http/media/serve.ts")
   try {
-    if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
+    if (!isMediaLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url, png, video } = service.line
     await page.route(`${url}/probe/**`, async (route) => {
       const name = new URL(route.request().url()).pathname.replace(/^\/probe\//, "")

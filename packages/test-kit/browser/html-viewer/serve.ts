@@ -1,9 +1,10 @@
+import { isHtmlServiceLine, isRawSnapshot } from "./guards.ts"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { reviewsRoutes, uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { config as shared } from "../../src/config.ts"
-import { Effect, Predicate, Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { rmSync } from "node:fs"
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -18,14 +19,6 @@ interface DeskFixture {
   readonly events: (request: Request) => Response | Promise<Response>
   readonly config: () => Response
   readonly log: (viewerOrigin: string) => Record<string, unknown>
-}
-
-function isHtmlServiceLine(value: unknown): value is { desk: string; entry: string } {
-  return (
-    Predicate.isObject(value) &&
-    typeof value.desk === "string" &&
-    typeof value.entry === "string"
-  )
 }
 
 const isUploadResponse = Schema.is(Schema.Struct({
@@ -52,20 +45,6 @@ const decodeStoredMedia = Schema.decodeUnknownSync(Schema.Struct({
     files: Schema.Array(Schema.Struct({ path: Schema.String, name: Schema.String })),
   }),
 }))
-
-interface RawSnapshot {
-  reviews: Record<string, unknown>[]
-  [key: string]: unknown
-}
-
-function isRawSnapshot(value: unknown): value is RawSnapshot {
-  return (
-    Predicate.isObject(value) &&
-    "reviews" in value &&
-    Array.isArray(value.reviews) &&
-    value.reviews.every(Predicate.isObject)
-  )
-}
 
 function normalizeFolderPrefix(folder: string): string {
   return folder === "" || folder === "." ? "" : `${folder.replace(/\/+$/, "")}/`

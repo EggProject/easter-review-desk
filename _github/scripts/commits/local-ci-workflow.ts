@@ -119,7 +119,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   const { head, target, main, comparison, workflow: { scripts } } = inputs
   const select = `${scripts}/affected/select.ts`
   const check = `${scripts}/commits/check.mts`
-  const registry = new Registry()
+  const registry = new Registry<{ checkout: Snapshot; install: Snapshot; image: string; build: BuildOutput }>()
   const store = join(worker.folder, "registry")
   const run = (step: string, job: Job, cwd: string, argv: readonly [string, ...string[]], env?: Record<string, string>) =>
     execution.run(step, cwd, argv, { job, env })
@@ -240,7 +240,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     for (const task of summary.tasks) {
       const identity = buildIdentity(summary.tasks, summary.turboVersion, install, task.taskId)
       if (identity === undefined || registry.has("build", identity)) continue
-      const claim = registry.claim<BuildOutput>("build", identity, install === undefined ? [] : [install])
+      const claim = registry.claim("build", identity, install === undefined ? [] : [install])
       try {
         claim.resolve(capture(cwd, claim.key, outputFolders(task) ?? []))
       } catch (error) {
@@ -275,13 +275,13 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     registry.counts.build.bypassed += produced.filter(({ taskId }) => identities.get(taskId) === undefined).length
     const claims = new Map(produced.flatMap(({ taskId }) => {
       const identity = identities.get(taskId)
-      return identity === undefined ? [] : [[taskId, registry.claim<BuildOutput>("build", identity, install === undefined ? [] : [install])] as const]
+      return identity === undefined ? [] : [[taskId, registry.claim("build", identity, install === undefined ? [] : [install])] as const]
     }))
     try {
       for (const task of tasks.filter((item) => !produced.includes(item))) {
         const identity = identities.get(task.taskId)
         const key = registry.key("build", identity)
-        const output = await registry.get<BuildOutput>("build", identity)
+        const output = await registry.get("build", identity)
         const intact = treeManifest(output.path, output.outputs, true).digest === output.manifest.digest
         if (intact) for (const folder of output.outputs) materialize(join(output.path, folder), join(cwd, folder))
         if (intact && treeManifest(cwd, output.outputs, true).digest === output.manifest.digest) {
@@ -290,7 +290,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
         }
         registry.reject("build", key)
         produced.push(task)
-        if (!registry.has("build", identity)) claims.set(task.taskId, registry.claim<BuildOutput>("build", identity, install === undefined ? [] : [install]))
+        if (!registry.has("build", identity)) claims.set(task.taskId, registry.claim("build", identity, install === undefined ? [] : [install]))
       }
       if (!produced.length) {
         execution.skip(`${job.name} prerequisites`, "every prerequisite output was reused from a verified build")

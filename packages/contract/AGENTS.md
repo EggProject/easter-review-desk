@@ -112,6 +112,8 @@ coordinates outside the closed unit interval. Views can clamp with the same boun
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
 - A change of an API shape, a tool shape or a message starts here, and the consuming packages

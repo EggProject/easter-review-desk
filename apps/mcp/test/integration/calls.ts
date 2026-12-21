@@ -25,8 +25,9 @@ export async function send(rpc: Rpc, settle: Settle, extra: object = {}, round =
   if (!Predicate.hasProperty(result, "structuredContent") || !Predicate.hasProperty(result.structuredContent, "id") ||
     typeof result.structuredContent.id !== "string") throw new Error(JSON.stringify(result))
   const { id } = result.structuredContent
+  const url: unknown = expect.stringMatching(/^http:\/\/[^/]+\/\?review=.+$/)
   check(frame, { content: [], structuredContent: {
-    id, url: expect.stringMatching(/^http:\/\/[^/]+\/\?review=.+$/) as unknown, round, delivery: "neither",
+    id, url, round, delivery: "neither",
     warnings: ["No browser reported the notification outcome."], previousDecisions: [],
   } })
   return id

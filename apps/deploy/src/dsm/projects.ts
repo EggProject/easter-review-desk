@@ -20,8 +20,8 @@ type Entry = typeof Project.Type
 type Listing = readonly Entry[] | Readonly<Record<string, Entry>>
 type Entries = Listing | { readonly projects: Listing }
 
-const isList = (value: Listing): value is readonly Entry[] => Array.isArray(value)
-const hasProjects = (value: Entries): value is { readonly projects: Listing } => !Array.isArray(value) && "projects" in value
+export const isList = (value: Listing): value is readonly Entry[] => Array.isArray(value)
+export const hasProjects = (value: Entries): value is { readonly projects: Listing } => !Array.isArray(value) && "projects" in value
 
 const unexpected = (step: string) => (cause: unknown) => new DsmUnexpected({ step, cause })
 const project = (id: string) => ({ id: JSON.stringify(id) })

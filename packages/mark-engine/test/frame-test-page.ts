@@ -122,7 +122,8 @@ function makePageShape(
   posted: PostedMessage[],
   parent: { postMessage: (message: PostedMessage) => number },
   listeners: Map<string, Listener>,
-  documentListeners: Map<string, () => void>
+  documentListeners: Map<string, () => void>,
+  hit: StubNode | null = null
 ) {
   return {
     body,
@@ -133,7 +134,7 @@ function makePageShape(
     parent,
     listeners,
     documentListeners,
-    hit: null as StubNode | null,
+    hit,
     send: (data: DeskMessage) =>
       listeners.get("message")?.({
         source: parent,

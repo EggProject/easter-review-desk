@@ -47,9 +47,7 @@ async function traceImports(): Promise<Map<string, string>> {
 }
 
 function functionBody(file: ts.SourceFile, name: string): ts.Block {
-  const declaration = file.statements.find(
-    (node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === name
-  )
+  const declaration = file.statements.filter(ts.isFunctionDeclaration).find((node) => node.name?.text === name)
   if (declaration?.body === undefined) throw new Error(`${file.fileName} has no function body in ${name}`)
   return declaration.body
 }
@@ -105,13 +103,13 @@ function importsScrollAreaPrimitive(file: ts.SourceFile): boolean {
 function withScrollAreaContent(prototypeText: string): string {
   const file = ts.createSourceFile("src/App.tsx", prototypeText, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
   const scrollArea = exactlyOne(
-    collect(functionBody(file, "AppShell"), (node): node is ts.JsxElement =>
-      ts.isJsxElement(node) && node.openingElement.tagName.getText(file) === "ScrollArea"
+    collect(functionBody(file, "AppShell"), ts.isJsxElement).filter((node) =>
+      node.openingElement.tagName.getText(file) === "ScrollArea"
     ),
     "the prototype AppShell ScrollArea"
   )
   const wrapper = exactlyOne(
-    scrollArea.children.filter((node): node is ts.JsxElement | ts.JsxSelfClosingElement =>
+    scrollArea.children.filter((node) =>
       (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
       (ts.isJsxElement(node) ? node.openingElement : node).tagName.getText(file) === "div"
     ),

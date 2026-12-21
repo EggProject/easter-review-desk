@@ -33,7 +33,7 @@ it.effect("maps changed root files to the checks that read them", () =>
     expect(rootChecks([planner.manifest])).toEqual([checks.quality])
     expect(rootChecks([planner.graph])).toEqual([checks.affected])
     expect(rootChecks(["_github/workflows/ci.yml"])).toEqual([checks.affected])
-    expect(rootChecks(["_github/scripts/affected/select.ts"])).toEqual([checks.affected])
+    expect(rootChecks(["_github/scripts/affected/select.ts"])).toEqual([checks.lint, checks.affected])
     expect(rootChecks([`${ci.root.prototype}/src/index.html`])).toEqual([checks.prototype])
     expect(rootChecks([`${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, `${ci.root.prototype}/src/index.html`, "tsconfig.base.json"])).toEqual([
       checks.typecheck,

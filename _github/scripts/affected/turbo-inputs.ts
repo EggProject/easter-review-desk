@@ -8,7 +8,7 @@ interface TaskConfig {
   readonly inputs?: readonly string[]
 }
 
-function isTaskConfig(value: unknown): value is TaskConfig {
+export function isTaskConfig(value: unknown): value is TaskConfig {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false
   }
@@ -23,7 +23,7 @@ interface TurboConfig {
   readonly tasks: Readonly<Record<string, TaskConfig>>
 }
 
-function isTurboConfig(value: unknown): value is TurboConfig {
+export function isTurboConfig(value: unknown): value is TurboConfig {
   if (typeof value !== "object" || value === null || !("tasks" in value)) {
     return false
   }

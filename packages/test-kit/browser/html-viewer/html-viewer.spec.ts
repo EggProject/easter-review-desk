@@ -1,10 +1,10 @@
+import { isViewerLine } from "./guards.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { evidence, options } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type FrameLocator, type Locator, type Page } from "@playwright/test"
-import { Predicate } from "effect"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = fileURLToPath(evidence)
@@ -13,21 +13,6 @@ const evidenceFolder = fileURLToPath(evidence)
 // deviceScaleFactor of 2 (crbug.com/590505184, microsoft/playwright#44446).
 // SHORTCUT: deviceScaleFactor 1; return to the config default once Chromium fixes it.
 test.use({ deviceScaleFactor: options.deviceScaleFactor })
-
-interface ServeLine {
-  readonly url: string
-  readonly htmlOrigin: string
-  readonly reviewIds: Readonly<Record<string, string>>
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (!Predicate.isObject(value)) return false
-  if (typeof value.url !== "string" || typeof value.htmlOrigin !== "string") {
-    return false
-  }
-  if (!Predicate.isObject(value.reviewIds)) return false
-  return Object.values(value.reviewIds).every((entry) => typeof entry === "string")
-}
 
 let service: StartedService | undefined
 let baseUrl: string
@@ -48,7 +33,7 @@ function expectedEntryUrl(reviewId: string, entryPath: string): string {
 
 test.beforeAll(async () => {
   service = await startService("packages/test-kit/browser/html-viewer/serve.ts")
-  if (!isServeLine(service.line)) {
+  if (!isViewerLine(service.line)) {
     throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   }
   baseUrl = service.line.url

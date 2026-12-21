@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
 import { suite } from "./config.ts"
@@ -9,15 +10,6 @@ import {
   isImageVariantsGolden,
   type ImageVariantsGolden,
 } from "./golden.ts"
-
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
-}
 
 let service: StartedService | undefined
 let baseUrl = ""

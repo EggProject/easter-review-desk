@@ -1,3 +1,4 @@
+import { isNumber, isString, isStringArray } from "../../src/guards.ts"
 export interface GoldenAgentMarker {
   readonly n: number
   readonly time: number
@@ -31,19 +32,7 @@ function at(value: unknown, key: string): unknown {
   return Object.entries(value).find(([name]) => name === key)?.[1]
 }
 
-function isString(value: unknown): value is string {
-  return typeof value === "string"
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number"
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString)
-}
-
-function isGoldenMarker(value: unknown): value is GoldenAgentMarker {
+export function isGoldenMarker(value: unknown): value is GoldenAgentMarker {
   return (
     isNumber(at(value, "n")) &&
     isNumber(at(value, "time")) &&

@@ -1,20 +1,6 @@
+import { isFixture, type Fixture } from "./guards.ts"
 import { expect, test as base, type Page } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
-
-interface Fixture {
-  readonly desk: string
-  readonly entry: string
-  readonly targetId: string
-  readonly targetData: object
-}
-
-function isFixture(value: unknown): value is Fixture {
-  return typeof value === "object" && value !== null &&
-    "desk" in value && typeof value.desk === "string" &&
-    "entry" in value && typeof value.entry === "string" &&
-    "targetId" in value && typeof value.targetId === "string" &&
-    "targetData" in value && typeof value.targetData === "object" && value.targetData !== null
-}
 
 export const test = base.extend<{ fixture: Fixture }>({
   fixture: async ({}, use) => {

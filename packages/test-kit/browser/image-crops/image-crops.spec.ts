@@ -1,3 +1,5 @@
+import { isCropMeasurements, isInteriorGolden, type InteriorGolden } from "./guards.ts"
+import { isUrlLine as isServeLine } from "../../src/guards.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { evidencePath, suite } from "./config.ts"
 import { readFile } from "node:fs/promises"
@@ -7,100 +9,6 @@ import { startService } from "../../src/browser/service.ts"
 
 const goldenFile = fileURLToPath(new URL("../../../../apps/server/test/media/images/interior-crop.json", import.meta.url))
 const evidenceScreenshot = evidencePath(suite.evidence)
-
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  return typeof value === "object" && value !== null && "url" in value && typeof value.url === "string"
-}
-
-interface GoldenArea {
-  readonly left: number
-  readonly top: number
-  readonly width: number
-  readonly height: number
-}
-
-function isGoldenArea(value: unknown): value is GoldenArea {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "left" in value &&
-    typeof value.left === "number" &&
-    "top" in value &&
-    typeof value.top === "number" &&
-    "width" in value &&
-    typeof value.width === "number" &&
-    "height" in value &&
-    typeof value.height === "number"
-  )
-}
-
-interface InteriorGolden {
-  readonly area: GoldenArea
-  readonly width: number
-  readonly height: number
-  readonly rgba: readonly number[]
-}
-
-function isNumberArray(value: unknown): value is readonly number[] {
-  if (!Array.isArray(value)) return false
-  return value.every((entry: unknown) => typeof entry === "number")
-}
-
-function isInteriorGolden(value: unknown): value is InteriorGolden {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "area" in value &&
-    isGoldenArea(value.area) &&
-    "width" in value &&
-    typeof value.width === "number" &&
-    "height" in value &&
-    typeof value.height === "number" &&
-    "rgba" in value &&
-    isNumberArray(value.rgba)
-  )
-}
-
-interface CropMeasurements {
-  readonly sourceWidth: number
-  readonly sourceHeight: number
-  readonly interiorWidth: number
-  readonly interiorHeight: number
-  readonly interiorRgba: readonly number[]
-  readonly cornerWidth: number
-  readonly cornerHeight: number
-  readonly cornerRgba: readonly number[]
-  readonly sourcePixel: readonly number[]
-}
-
-function isCropMeasurements(value: unknown): value is CropMeasurements {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "sourceWidth" in value &&
-    typeof value.sourceWidth === "number" &&
-    "sourceHeight" in value &&
-    typeof value.sourceHeight === "number" &&
-    "interiorWidth" in value &&
-    typeof value.interiorWidth === "number" &&
-    "interiorHeight" in value &&
-    typeof value.interiorHeight === "number" &&
-    "interiorRgba" in value &&
-    isNumberArray(value.interiorRgba) &&
-    "cornerWidth" in value &&
-    typeof value.cornerWidth === "number" &&
-    "cornerHeight" in value &&
-    typeof value.cornerHeight === "number" &&
-    "cornerRgba" in value &&
-    isNumberArray(value.cornerRgba) &&
-    "sourcePixel" in value &&
-    isNumberArray(value.sourcePixel)
-  )
-}
 
 interface CropInput {
   readonly golden: InteriorGolden

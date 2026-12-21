@@ -178,8 +178,8 @@ export interface ArtifactCounts {
   bypassed: number
 }
 
-interface Entry {
-  readonly promise: Promise<unknown>
+interface Entry<T> {
+  readonly promise: Promise<T>
   readonly parents: readonly string[]
 }
 
@@ -203,31 +203,34 @@ export function digest(value: unknown): string {
 }
 
 // Run-scoped: entries live only as long as one controller run, so nothing outlives the inputs it was verified against.
-export class Registry {
+export class Registry<Values extends Record<ArtifactKind, unknown> = Record<ArtifactKind, string>> {
   readonly counts: Record<ArtifactKind, ArtifactCounts> = {
     checkout: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
     install: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
     image: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
     build: { produced: 0, materialized: 0, rejected: 0, bypassed: 0 },
   }
-  private readonly entries = new Map<string, Entry>()
+  private readonly entries: { [K in ArtifactKind]: Map<string, Entry<Values[K]>> } = {
+    checkout: new Map(), install: new Map(), image: new Map(), build: new Map(),
+  }
 
   key(kind: ArtifactKind, identity: unknown): string {
     return `${kind}-${digest({ kind, identity })}`
   }
 
   has(kind: ArtifactKind, identity: unknown): boolean {
-    return this.entries.has(this.key(kind, identity))
+    return this.entries[kind].has(this.key(kind, identity))
   }
 
-  claim<T>(kind: ArtifactKind, identity: unknown, parents: readonly string[] = []): Claim<T> {
+  claim<K extends ArtifactKind>(kind: K, identity: unknown, parents: readonly string[] = []): Claim<Values[K]> {
+    type T = Values[K]
     const key = this.key(kind, identity)
-    if (this.entries.has(key)) throw new Error(`artifact ${key} already has a producer`)
+    if (this.entries[kind].has(key)) throw new Error(`artifact ${key} already has a producer`)
     let settle: Pick<Claim<T>, "resolve" | "reject"> | undefined
     const promise = new Promise<T>((resolve, reject) => { settle = { resolve, reject } })
     promise.catch(() => undefined)
     const entry = { promise, parents }
-    this.entries.set(key, entry)
+    this.entries[kind].set(key, entry)
     return {
       key,
       resolve: (value) => {
@@ -235,16 +238,16 @@ export class Registry {
         settle?.resolve(value)
       },
       reject: (error) => {
-        if (this.entries.get(key) === entry) this.entries.delete(key)
+        if (this.entries[kind].get(key) === entry) this.entries[kind].delete(key)
         settle?.reject(error)
       },
     }
   }
 
-  async get<T>(kind: ArtifactKind, identity: unknown): Promise<T> {
-    const entry = this.entries.get(this.key(kind, identity))
+  async get<K extends ArtifactKind>(kind: K, identity: unknown): Promise<Values[K]> {
+    const entry = this.entries[kind].get(this.key(kind, identity))
     if (entry === undefined) throw new Error(`no ${kind} artifact for the requested identity`)
-    return await (entry.promise as Promise<T>)
+    return await entry.promise
   }
 
   reject(kind: ArtifactKind, key: string): void {
@@ -252,9 +255,11 @@ export class Registry {
     const doomed = [key]
     for (let index = 0; index < doomed.length; index++) {
       const current = doomed[index]
-      this.entries.delete(current ?? "")
-      for (const [other, { parents }] of this.entries) {
-        if (current !== undefined && parents.includes(current) && !doomed.includes(other)) doomed.push(other)
+      for (const entries of Object.values(this.entries)) {
+        entries.delete(current ?? "")
+        for (const [other, { parents }] of entries) {
+          if (current !== undefined && parents.includes(current) && !doomed.includes(other)) doomed.push(other)
+        }
       }
     }
   }
@@ -264,9 +269,9 @@ export class Registry {
   }
 
   // identity undefined means the complete input identity is unknown, so the artifact is produced without reuse.
-  async use<T, R>(
-    kind: ArtifactKind, identity: unknown, produce: (key: string) => Promise<T>,
-    consume: (value: T, fresh: boolean) => Promise<R>, parents: readonly string[] = [],
+  async use<K extends ArtifactKind, R>(
+    kind: K, identity: unknown, produce: (key: string) => Promise<Values[K]>,
+    consume: (value: Values[K], fresh: boolean) => Promise<R>, parents: readonly string[] = [],
   ): Promise<R> {
     if (identity === undefined) {
       this.counts[kind].bypassed++
@@ -274,10 +279,10 @@ export class Registry {
     }
     const key = this.key(kind, identity)
     for (;;) {
-      const existing = this.entries.get(key)
+      const existing = this.entries[kind].get(key)
       let fresh = false
       if (existing === undefined) {
-        const claim = this.claim<T>(kind, identity, parents)
+        const claim = this.claim(kind, identity, parents)
         fresh = true
         try {
           claim.resolve(await produce(key))
@@ -286,13 +291,14 @@ export class Registry {
           throw error
         }
       }
-      const entry = this.entries.get(key)
-      const value = await (entry?.promise as Promise<T>)
+      const entry = this.entries[kind].get(key)
+      if (!entry) continue
+      const value = await entry.promise
       try {
         return await consume(value, fresh)
       } catch (error) {
         if (fresh || !(error instanceof VerificationFailed)) throw error
-        if (this.entries.get(key) === entry) this.reject(kind, key)
+        if (this.entries[kind].get(key) === entry) this.reject(kind, key)
       }
     }
   }
@@ -344,12 +350,15 @@ export function materialize(source: string, destination: string): void {
 export async function bounded<T>(items: readonly T[], limit: number, signal: AbortSignal,
   work: (item: T) => Promise<void>): Promise<unknown[]> {
   const failures: unknown[] = []
+  const queue = items.values()
   let next = 0
   async function lane(): Promise<void> {
     while (next < items.length && !signal.aborted) {
-      const item = items[next++] as T
+      const item = queue.next()
+      if (item.done) return
+      next++
       try {
-        await work(item)
+        await work(item.value)
       } catch (error) {
         failures.push(error)
       }

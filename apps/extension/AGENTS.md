@@ -69,6 +69,8 @@ suite of `packages/test-kit/browser/<feature>/` in a real Chrome browser.
 
 ## Rules
 
+Follow the root type assertion ban and unit test every exported type guard as specified there.
+
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the
   common rules. Follow them first.
 - The messages between the extension and the Desk tab come from the contract package. This package

@@ -2,8 +2,12 @@ import { config } from "@/config/settings.ts"
 import { expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 
+function initialOptions(): { onDraft(draft: unknown): void } | undefined {
+  return undefined
+}
+
 const engine = vi.hoisted(() => ({
-  options: undefined as undefined | { onDraft(draft: unknown): void },
+  options: initialOptions(),
   setMarks: vi.fn<(state: { marks: readonly unknown[] }) => void>(),
   setPicking: vi.fn(),
   clearHover: vi.fn(),

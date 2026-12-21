@@ -8,15 +8,15 @@ function fields(value: unknown, ...keys: string[]): Record<string, unknown> {
   return value
 }
 
-function record(value: unknown): value is Record<string, unknown> {
+export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function integer(value: unknown, minimum: number, maximum = Number.MAX_SAFE_INTEGER): value is number {
+export function integer(value: unknown, minimum: number, maximum = Number.MAX_SAFE_INTEGER): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum && value <= maximum
 }
 
-function widths(value: unknown): value is [number, ...number[]] {
+export function widths(value: unknown): value is [number, ...number[]] {
   return Array.isArray(value) && value.length > 0 &&
     Array.from(value).every((width: unknown) => integer(width, 1)) && new Set(value).size === value.length
 }

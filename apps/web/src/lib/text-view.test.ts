@@ -7,7 +7,7 @@ function textAt(value: unknown, key: string): unknown {
   return Object.entries(value).find(([name]) => name === key)?.[1]
 }
 
-function isArray(value: unknown): value is unknown[] {
+export function isArray(value: unknown): value is unknown[] {
   return Array.isArray(value)
 }
 
@@ -120,4 +120,10 @@ describe("side parts", () => {
       { type: "same", text: "phrase stays" },
     ])
   })
+})
+
+it("recognizes snapshot arrays", () => {
+  for (const value of [undefined, null, false, {}, ""]) expect(isArray(value)).toBe(false)
+  expect(isArray([])).toBe(true)
+  expect(isArray([1])).toBe(true)
 })

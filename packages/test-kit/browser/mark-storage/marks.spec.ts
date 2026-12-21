@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { rendered } from "../../src/browser/rendered.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
@@ -8,10 +9,6 @@ import type { Locator, Page } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
 const evidenceScreenshot = resolveEvidence(settings.evidence)
-
-interface ServeLine {
-  readonly url: string
-}
 
 interface StoredMark {
   readonly raw: unknown
@@ -39,11 +36,6 @@ interface StoredState {
   readonly kind: string
   readonly markers: ReadonlyArray<StoredMark>
   readonly media: { readonly files: ReadonlyArray<StoredMediaFile> }
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
 }
 
 function readField(value: unknown, name: string): unknown {

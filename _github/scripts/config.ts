@@ -2,22 +2,28 @@ import { readFileSync } from "node:fs"
 
 type Guard<T> = (value: unknown) => value is T
 
-function object<T extends object>(fields: { [K in keyof T]: Guard<T[K]> }): Guard<Readonly<T>> {
+type Fields<T> = { [K in keyof T]: Guard<T[K]> }
+
+export function object<T extends object>(fields: Fields<T>, report?: (message: string) => void): Guard<Readonly<T>> {
   return (value): value is Readonly<T> => {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return false
     for (const key in fields) {
       if (!Object.hasOwn(value, key) || !fields[key](Reflect.get(value, key))) {
-        throw new Error(`Invalid or missing CI setting: ${key}`)
+        report?.(`Invalid or missing CI setting: ${key}`)
+        return false
       }
     }
     const extra = Object.keys(value).find((key) => !Object.hasOwn(fields, key))
-    if (extra !== undefined) throw new Error(`Unknown CI setting: ${extra}`)
+    if (extra !== undefined) {
+      report?.(`Unknown CI setting: ${extra}`)
+      return false
+    }
     Object.freeze(value)
     return true
   }
 }
 
-function list<T>(valid: Guard<T>): Guard<readonly T[]> {
+export function list<T>(valid: Guard<T>): Guard<readonly T[]> {
   return (value): value is readonly T[] => {
     if (!Array.isArray(value) || !value.length || !value.every(valid)) return false
     Object.freeze(value)
@@ -25,11 +31,11 @@ function list<T>(valid: Guard<T>): Guard<readonly T[]> {
   }
 }
 
-function matches(pattern: RegExp): Guard<string> {
+export function matches(pattern: RegExp): Guard<string> {
   return (value): value is string => typeof value === "string" && pattern.test(value)
 }
 
-const positive: Guard<number> = (value): value is number =>
+export const positive: Guard<number> = (value): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0
 const name = matches(/^[a-z][a-z0-9-]*$/u)
 const path = matches(/^(?!-)(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/u)
@@ -37,22 +43,26 @@ const args = list(matches(/^[\w.:-]+$/u))
 const script = matches(/^[a-z][a-z0-9:-]*$/u)
 const bit = matches(/^[01]$/u)
 
-const command: Guard<readonly string[]> = (value): value is readonly string[] =>
+export const command: Guard<readonly string[]> = (value): value is readonly string[] =>
   args(value) && name(value[0])
 
-const prototypeStep: Guard<readonly string[]> = (value): value is readonly string[] =>
+export const prototypeStep: Guard<readonly string[]> = (value): value is readonly string[] =>
   command(value) && (value[0] !== "run" || script(value[1]))
 
-function fixed<const T extends string | readonly string[]>(expected: T): Guard<T> {
+export function fixed<const T extends string | readonly string[]>(expected: T): Guard<T> {
   return (value): value is T => JSON.stringify(value) === JSON.stringify(expected) && Object.isFrozen(Object.freeze(value))
 }
 
-const delay: Guard<number> = (value): value is number => positive(value) && value <= 2 ** 31 - 1
-const count: Guard<number> = (value): value is number =>
+export const delay: Guard<number> = (value): value is number => positive(value) && value <= 2 ** 31 - 1
+export const count: Guard<number> = (value): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 2 ** 31 - 1
 
-const valid = object({
-  controller: object({
+function settings<T extends object>(fields: Fields<T>) {
+  return object(fields, message => { throw new Error(message) })
+}
+
+const valid = settings({
+  controller: settings({
     repository: matches(/^[A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w.-]*$/u),
     host: fixed("github.com"),
     branch: fixed("main"),
@@ -68,7 +78,7 @@ const valid = object({
     historyDepth: count,
     browserSlots: positive,
     paritySlots: positive,
-    browserWorkers: object({ host: positive, docker: positive, perJob: positive }),
+    browserWorkers: settings({ host: positive, docker: positive, perJob: positive }),
     parityBranches: list(matches(/^(?:html-extension|ordinary-viewers|shell-navigation|batch)$/u)),
     workflow: fixed("_github/workflows/ci.yml"),
     legacyWorkflow: fixed(".github/workflows/ci.yml"),
@@ -97,21 +107,21 @@ const valid = object({
     manifestFile: fixed("--manifest-file"),
     head: fixed("--head"),
   }),
-  planner: object({
+  planner: settings({
     noTestInputs: list(path),
-    discovery: object({ optIn: list(path), extension: list(path), testKit: list(path), optionalTestKit: list(path), affected: path }),
+    discovery: settings({ optIn: list(path), extension: list(path), testKit: list(path), optionalTestKit: list(path), affected: path }),
     maxBrowserGroups: positive, parityShards: positive, maxBufferBytes: positive, selectionFlag: matches(/^--selection$/u), planFlag: matches(/^--plan$/u),
     manifest: path, lockfile: path, graph: path, additionalGlobals: list(path),
     // These names are public environment interfaces. Never redirect process lookups to arbitrary variables.
     turboOverride: matches(/^TURBO_BIN$/u), localTurbo: path, turboPackage: name,
     baseVariable: matches(/^TURBO_SCM_BASE$/u), headVariable: matches(/^TURBO_SCM_HEAD$/u),
-    telemetry: object({ TURBO_TELEMETRY_DISABLED: bit, DO_NOT_TRACK: bit }),
+    telemetry: settings({ TURBO_TELEMETRY_DISABLED: bit, DO_NOT_TRACK: bit }),
     affectedFlag: matches(/^--affected$/u), onlyFlag: matches(/^--only$/u),
     cloneFlags: list(matches(/^--(?:shared|no-checkout)$/u)),
   }),
   bunx: name,
-  checks: object({ typecheck: name, lint: name, quality: name, affected: name, prototype: name }),
-  root: object({
+  checks: settings({ typecheck: name, lint: name, quality: name, affected: name, prototype: name }),
+  root: settings({
     scripts: path, qualityDir: path, qualityFiles: list(path), ciDirs: list(path), warningPolicy: path,
     project: path, fixtures: path, testKit: path, prototype: path, compiler: command, linter: name,
     excludeFlag: matches(/^--ignore-pattern$/u), bun: name, qualityScript: script, affectedScript: script,

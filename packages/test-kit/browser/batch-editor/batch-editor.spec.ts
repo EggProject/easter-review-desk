@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { rendered, matches } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
 import { suite as scenario } from "./config.ts"
@@ -11,16 +12,6 @@ import { seededDraftNote } from "./fixture-source.ts"
 const evidenceFolder = fileURLToPath(
   new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 )
-
-interface ServeLine {
-  readonly url: string
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  const entries = Object.entries(value)
-  return typeof entries.find(([key]) => key === "url")?.[1] === "string"
-}
 
 let service: StartedService | undefined
 let baseUrl: string

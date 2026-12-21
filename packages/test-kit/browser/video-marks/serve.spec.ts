@@ -73,6 +73,7 @@ const test = baseTest.extend<{
           `${suiteDir}/fixture-source.ts`,
           "packages/test-kit/src/browser/compiler-runtime-alias.ts",
           "packages/test-kit/src/browser/service.ts",
+          "packages/test-kit/src/guards.ts",
         ]) {
           copyFileSync(join(repositoryRoot, file), join(copy, file))
         }

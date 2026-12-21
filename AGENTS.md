@@ -126,7 +126,13 @@ check names using its own checkout's settings. Keep secrets out of this file.
 
 ## Code rules
 
-- Strongly typed TypeScript with proper generics, interfaces and type guards.
+- [Type assertions](https://typescript-eslint.io/rules/consistent-type-assertions/) (`value as T` and
+  `<T>value`) are forbidden. Keep `as const` for literals. Use a typed declaration,
+  [satisfies](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)
+  or a [type guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates).
+  Export and share guards within each package. Call each guard in unit tests that expect true for
+  every accepted shape and false for each violated condition, including null, undefined, primitives,
+  missing fields and incorrect field types where applicable.
 - TypeScript is strict and the lint rules are strict.
 - One TypeScript file has exactly one well defined responsibility.
 - The inner structure of each package is logical and maintainable. Code is grouped by responsibility, and not everything goes into one folder.

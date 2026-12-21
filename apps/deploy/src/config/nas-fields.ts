@@ -51,5 +51,5 @@ export const nasFields = {
 }
 
 export type NasKey = keyof typeof nasFields
-export const nasKeys: readonly NasKey[] = Object.keys(nasFields).filter((key): key is NasKey => key in nasFields)
 export const isNasKey = (key: string): key is NasKey => key in nasFields
+export const nasKeys: readonly NasKey[] = Object.keys(nasFields).filter(isNasKey)

@@ -17,7 +17,7 @@ const steps: Record<RootCheckId, readonly CheckStep[]> = {
   [checks.typecheck]: [{ command: ci.bunx, args: [...settings.compiler, `${qualityPath}/${settings.project}`], cwd: root }],
   [checks.lint]: [{
     command: ci.bunx,
-    args: [settings.linter, settings.scripts, settings.excludeFlag, `${qualityPath}/${settings.fixtures}/`],
+    args: [settings.linter, settings.scripts, "_github/scripts", settings.excludeFlag, `${qualityPath}/${settings.fixtures}/`],
     cwd: root,
   }],
   [checks.quality]: [{ command: settings.bun, args: ["run", settings.qualityScript], cwd: root }],

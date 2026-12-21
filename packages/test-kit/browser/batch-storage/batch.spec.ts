@@ -1,3 +1,4 @@
+import { isServeLine } from "../../src/guards.ts"
 import { rendered } from "../../src/browser/rendered.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { suite as scenario } from "./config.ts"
@@ -7,10 +8,6 @@ import type { Page } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 
 const evidenceScreenshot = fileURLToPath(new URL(`../../../../docs/evidence/${scenario.evidence}/stored-batch-result.png`, import.meta.url))
-
-interface ServeLine {
-  readonly url: string
-}
 
 interface StoredFrame {
   readonly id: string
@@ -25,11 +22,6 @@ interface StoredDecision {
 interface StoredState {
   readonly frames: ReadonlyArray<StoredFrame>
   readonly decisions: ReadonlyArray<StoredDecision>
-}
-
-function isServeLine(value: unknown): value is ServeLine {
-  if (typeof value !== "object" || value === null) return false
-  return typeof Object.entries(value).find(([key]) => key === "url")?.[1] === "string"
 }
 
 function readField(value: unknown, name: string): unknown {

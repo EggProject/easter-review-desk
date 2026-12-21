@@ -1,3 +1,4 @@
+import { isNumber, isString, isStringArray } from "../../src/guards.ts"
 export interface ImageVariantsGolden {
   readonly recordedWith: string
   readonly viewport: {
@@ -32,18 +33,6 @@ export const goldenFile = new URL(
 function at(value: unknown, key: string): unknown {
   if (typeof value !== "object" || value === null) return undefined
   return Object.entries(value).find(([name]) => name === key)?.[1]
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === "string"
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number"
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString)
 }
 
 function isViewport(value: unknown): boolean {
