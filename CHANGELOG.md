@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.55.0](https://github.com/EggProject/easter-review-desk/compare/v0.54.0...v0.55.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deploy:** simplify Synology setup with PostgreSQL and Funnel ([#518](https://github.com/EggProject/easter-review-desk/issues/518))
+
+### Features
+
+* **deploy:** simplify Synology setup with PostgreSQL and Funnel ([#518](https://github.com/EggProject/easter-review-desk/issues/518)) ([60bd04b](https://github.com/EggProject/easter-review-desk/commit/60bd04b3bc199736b9e23e62867c3d0923f3b36f))
+
 ## [0.54.0](https://github.com/EggProject/easter-review-desk/compare/v0.53.0...v0.54.0) (2026-12-21)
 
 
