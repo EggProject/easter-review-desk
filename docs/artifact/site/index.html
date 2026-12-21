@@ -1370,6 +1370,15 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   </tr>
 </table>
 </div>
+
+<h2>Futtatás Dockerben és Synology NAS-on</h2>
+<p>A szerver egy Docker image-ből fut, helyben egy <code>docker compose</code> paranccsal, Synology NAS-on a Container Managerben. Az adat (az SQLite adatbázis és a média) nem a konténerben van, hanem egy kívülről csatolt mappában, és egy külön szolgáltatás ütemezetten menti. Minden telepítésenként eltérő érték egy beállítófájlban van, a NAS-é a repón kívül. <span class="src decided">döntötted</span></p>
+<ul>
+  <li><strong>Helyben:</strong> a két port csak a <code>127.0.0.1</code> címre kötődik. A böngésző a localhostot HTTP-n is biztonságos kontextusnak tekinti, ezért a HTML-jelölés Tailscale nélkül is működik. A leírás a <a href="https://github.com/EggProject/easter-review-desk/blob/main/docs/deployment/docker.md">Docker-útmutatóban</a> van.</li>
+  <li><strong>A NAS-on:</strong> a Tailscale kötelező. Két Tailscale-konténer fut két külön gépnévvel, egy a Desknek, egy az elkülönített HTML-címnek, így a két cím két külön host. Az app a Desk-konténer hálózatán figyel, a NAS-on nincs nyitott portja. Mindkét cím tailnet-only, a 443-as porton, a Tailscale Serve tanúsítványával. Funnel nincs, mert a szervernek nincs bejelentkezése. A telepítő a DSM Web API-n dolgozik, SSH nélkül, és a jelszót minden futáskor bekéri. A leírás a <a href="https://github.com/EggProject/easter-review-desk/blob/main/docs/deployment/synology.md">Synology-útmutatóban</a> van. <span class="src decided">döntötted</span></li>
+  <li><strong>Mentés:</strong> a mentő az élő adatbázisról <code>sqlite3 .backup</code> másolatot készít, majd a másolatot és a média mappát restic snapshotba menti, és a megőrzési szabályok szerint törli a régieket. A fájlmásolás nem tranzakcióbiztos, ezért nem használjuk. <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> írás közben készült mentés visszaállított adatbázisán a <code>PRAGMA integrity_check</code> eredménye <code>ok</code>.</li>
+</ul>
+<p>Források: <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">Docker: Variable interpolation</a>, <a href="https://docs.docker.com/engine/storage/bind-mounts/">Docker: Bind mounts</a>, <a href="https://sqlite.org/backup.html">SQLite Online Backup API</a>, <a href="https://sqlite.org/wal.html">SQLite: WAL</a>, <a href="https://github.com/djmaze/resticker">resticker</a>, <a href="https://restic.readthedocs.io/en/stable/060_forget.html">restic: forget</a>, <a href="https://tailscale.com/kb/1282/docker">Tailscale: Docker</a>, <a href="https://tailscale.com/kb/1312/serve">Tailscale Serve</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts">MDN: Secure contexts</a>.</p>
 <div class="pager"><a href="#rendezes">← Rendezés és keresés</a><a href="#bovitmeny">Bővítmény →</a></div>
 </section>
 <section id="bovitmeny">

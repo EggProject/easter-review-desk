@@ -1,0 +1,19 @@
+# Only the sources the app image builds from. Generated files and secrets stay out.
+*
+!package.json
+!bun.lock
+!tsconfig.base.json
+!apps/server/**
+!apps/web/**
+!apps/mcp/package.json
+!apps/extension/package.json
+!apps/deploy/package.json
+!packages/contract/**
+!packages/mark-engine/**
+!packages/test-kit/package.json
+!scripts/warnings/**
+**/node_modules
+**/dist
+**/.turbo
+**/*.env
+**/test/**

@@ -184,6 +184,27 @@ a filename ending in `.png`.
   with the same segment rules. The first segment cannot be api, assets or probe.
 - `sse-reconnect` uses `screenshot` (`issue-34/sse-reconnect.png`).
 
+### Docker deployment suite
+
+`bun run browser docker-deploy` runs `browser/docker-deploy/` against the app
+image of `apps/deploy`. Turbo supplies the web, server frame and extension
+builds. The test-kit prebuild requires no Docker endpoint. Only the browser
+step uses [Buildx named contexts](https://docs.docker.com/reference/cli/docker/buildx/build/#build-context)
+to substitute the prebuilt web and frame for the Dockerfile's `build` stage.
+The launcher reads the app command and health check from `composeFile` and
+the local values from `envFile`. It verifies the image ID and platform, creates
+a private network under `projectPrefix` and passes the app template to the
+Playwright container through `targetVariable`. Each test binds both loopback
+proxies on OS-assigned ports and holds the sockets until cleanup. The Engine
+API creates an app named with the `service` prefix on that network with its
+own data directory and no published ports. The app listeners and origins
+use the reserved ports. The spec starts and restarts the app through `socket`.
+Each time it waits
+for `started` followed by `healthy`. Loopback proxies keep Chrome in a secure
+context at the configured origins. The launcher removes the container, network
+and data when Playwright exits. `scaleFlag` gives Chrome the native scale that matches the
+emulated one. Screenshots go to `evidenceDirectory` (`issue-516`).
+
 ## Rules
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common

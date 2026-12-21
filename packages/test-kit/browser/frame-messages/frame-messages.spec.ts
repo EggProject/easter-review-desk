@@ -442,7 +442,13 @@ test("applies the largest frame status and clears its badge on the next report",
   expect(fixture.writes).toEqual([])
 })
 
-test("rejects malformed or unauthenticated messages and confines valid messages to temporary drafts", async ({ page, fixture }) => {
+interface DraftFixture {
+  open(): Promise<void>
+  state(): Promise<unknown>
+  readonly writes: readonly string[]
+}
+
+async function startDrawing(page: Page, fixture: DraftFixture) {
   await observeFrames(page)
   const before = await fixture.state()
   await fixture.open()
@@ -482,45 +488,79 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
   ]
   await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
   await expect(bDoc).toHaveCSS("touch-action", "none")
+  return { aDoc, bDoc, b, draft, invalid, check, output }
+}
+
+test("rejects wrong-pane and invalid messages before a draft exists", async ({ page, fixture }) => {
+  const { aDoc, bDoc, draft, invalid, check } = await startDrawing(page, fixture)
   await check(draft, "null", aDoc)
   for (const message of invalid) await check(message, "null")
   await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
   await expect(bDoc).toHaveCSS("touch-action", "auto")
   await screenshot(page, "rejected-frame-state.png")
+})
 
-  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+async function openTemporaryDraft(page: Page, fixture: DraftFixture) {
+  const { b, draft, invalid, check, output } = await startDrawing(page, fixture)
   const firstText = "".padEnd(MARK_TEXT_LIMIT, "sz")
   const longAnchor = { text: firstText + " további szöveg", selector: "x".repeat(MARK_SELECTOR_LIMIT) }
-  await sendFrameMessage(page, bDoc, { ...draft, width: maxWidthPx, anchor: longAnchor }, ++sequence)
-  await commit(page)
+  const message = { ...draft, width: maxWidthPx, anchor: longAnchor }
   const expectedDraft = (fields: object) => JSON.stringify({
     sideId: "b", htmlPage: "new/index.html",
     mark: { desk: "draft", width: maxWidthPx, anchor: { selector: longAnchor.selector, text: firstText },
       ...rect, view: rect, ...fields },
   })
-  await expect(output).toHaveText(expectedDraft({}))
-  expect(await fixture.state()).toEqual(before)
+  const expected = expectedDraft({})
+  await check(message, expected)
+  await expect(output).toHaveText(expected)
+  return { b, draft, message, invalid, check, expected, expectedDraft }
+}
+
+test("keeps a maximum-width draft temporary and truncates its anchor text", async ({ page, fixture }) => {
+  await openTemporaryDraft(page, fixture)
+  await expectCapturePicture(page)
+})
+
+test("preserves the current draft on invalid draft and status messages", async ({ page, fixture }) => {
+  const { invalid, check, expected } = await openTemporaryDraft(page, fixture)
+  for (const message of invalid) await check(message, expected)
+})
+
+test("preserves the current draft on missing tokens and unexpected message types", async ({ page, fixture }) => {
+  const { draft, check, expected } = await openTemporaryDraft(page, fixture)
   const missingSignal = { ...draft }
   Reflect.deleteProperty(missingSignal, "token")
-  for (const message of [
-    ...invalid, { ...draft, desk: "unknown" }, missingSignal, { desk: "ready", token },
-    { ...draft, anchor: { selector: anchor.selector } }, { ...draft, anchor: { ...anchor, text: 17 } },
-  ]) await check(message, expectedDraft({}))
-  for (const field of ["x", "y", "w", "h"]) {
+  await check(missingSignal, expected)
+  await check({ ...draft, desk: "unknown" }, expected)
+  await check({ desk: "ready", token: draft.token }, expected)
+})
+
+test("preserves the current draft when anchor text is missing or non-text", async ({ page, fixture }) => {
+  const { draft, check, expected } = await openTemporaryDraft(page, fixture)
+  await check({ ...draft, anchor: { selector: anchor.selector } }, expected)
+  await check({ ...draft, anchor: { ...anchor, text: 17 } }, expected)
+})
+
+for (const field of ["x", "y", "w", "h"]) {
+  test(`rejects missing and non-finite ${field} in the draft and its view`, async ({ page, fixture }) => {
+    const { draft, check, expected } = await openTemporaryDraft(page, fixture)
     const outer = { ...draft }
     const view = { ...rect }
     Reflect.deleteProperty(outer, field)
     Reflect.deleteProperty(view, field)
-    await check(outer, expectedDraft({}))
-    await check({ ...draft, view }, expectedDraft({}))
+    await check(outer, expected)
+    await check({ ...draft, view }, expected)
     for (const value of [NaN, Infinity]) {
-      await check({ ...draft, [field]: value }, expectedDraft({}))
-      await check({ ...draft, view: { ...rect, [field]: value } }, expectedDraft({}))
+      await check({ ...draft, [field]: value }, expected)
+      await check({ ...draft, view: { ...rect, [field]: value } }, expected)
     }
-  }
-  for (const field of ["w", "h"]) {
+  })
+}
+
+for (const field of ["w", "h"]) {
+  test(`clamps ${field} in the temporary draft and its view without saving`, async ({ page, fixture }) => {
+    const { b, message, check, expectedDraft } = await openTemporaryDraft(page, fixture)
     for (const [value, clamped] of [[-0.25, 0], [1.25, 1]]) {
-      const message = { ...draft, width: maxWidthPx, anchor: longAnchor }
       await expectCapturePicture(page)
       await b.iframe.scrollIntoViewIfNeeded()
       await check({ ...message, [field]: value }, expectedDraft({ [field]: clamped }))
@@ -528,7 +568,11 @@ test("rejects malformed or unauthenticated messages and confines valid messages 
       await b.iframe.scrollIntoViewIfNeeded()
       await check({ ...message, view: { ...rect, [field]: value } }, expectedDraft({ view: { ...rect, [field]: clamped } }))
     }
-  }
+  })
+}
+
+test("cancels the temporary draft and keeps focus on repeated cancellation", async ({ page, fixture }) => {
+  const { draft: { token }, check } = await openTemporaryDraft(page, fixture)
   await check({ desk: "draft-cancel", token }, "null")
   const width = page.getByRole("button", { name: "390 px", exact: true })
   await width.focus()

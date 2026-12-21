@@ -9,6 +9,7 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/web` | `apps/web` |
 | `@easter-review-desk/server` | `apps/server` |
 | `@easter-review-desk/mcp` | `apps/mcp` |
+| `@easter-review-desk/deploy` | `apps/deploy` |
 | `@easter-review-desk/extension` | `apps/extension` |
 | `@easter-review-desk/contract` | `packages/contract` |
 | `@easter-review-desk/mark-engine` | `packages/mark-engine` |

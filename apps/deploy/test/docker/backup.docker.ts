@@ -1,0 +1,121 @@
+import { spawn } from "node:child_process"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { describe, expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { decide, readItem, sendItem } from "./desk.ts"
+import { composeFile, makeStack, snapshots, type Stack } from "./stack.ts"
+
+// The restore of docs/deployment/docker.md: the latest snapshot into an empty data folder, owned by PUID:PGID.
+const restoreScript = 'restic restore latest --target /tmp/restore && cp /tmp/restore/snapshot/store.sqlite /data/store.sqlite && cp -R /tmp/restore/data/media /data/media && chown -R "$PUID:$PGID" /data'
+
+describe("the backup service", () => {
+  it.effect("takes a snapshot on start with the online backup copy and the media folder", () => Effect.promise(async () => {
+    const stack = await makeStack("startup")
+    try {
+      stack.compose("up", "-d", "--build", "--wait")
+      // resticker logs this line after the startup backup and before it schedules the next one.
+      await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      const [first] = snapshots(stack)
+      expect(first?.paths).toEqual(["/data/media", "/snapshot/store.sqlite"])
+      const listed = stack.compose("exec", "-T", "backup", "restic", "ls", "latest")
+      expect(listed).toContain("/snapshot/store.sqlite")
+      expect(listed).toContain("/data/media")
+      expect(stack.compose("logs", "--no-log-prefix", "backup")).toContain(`new cron: ${stack.values.get("BACKUP_CRON") ?? ""}`)
+    } finally {
+      stack.down()
+    }
+  }))
+
+  it.effect("backs up the live WAL database while the app writes, and the restored copy passes integrity_check", () => Effect.promise(async () => {
+    const stack = await makeStack("consistent")
+    try {
+      stack.compose("up", "-d", "--build", "--wait")
+      await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      const previous = snapshots(stack).map(({ id }) => id)
+      expect(stack.compose("exec", "-T", "backup", "sqlite3", "/data/store.sqlite", "PRAGMA journal_mode").trim()).toBe("wal")
+      const state = { finished: false }
+      const backup = new Promise<number | null>((resolve) => {
+        spawn("docker", ["compose", "--env-file", stack.env, "-f", composeFile, "exec", "-T", "backup", "backup"], { stdio: "ignore" })
+          .on("close", (code) => { state.finished = true; resolve(code) })
+      })
+      // Items go in, five at a time, for as long as the backup runs.
+      const writes: PromiseSettledResult<unknown>[] = []
+      for (let batch = 0; !state.finished; batch++) {
+        writes.push(...await Promise.allSettled(Array.from({ length: 5 }, (_, index) => sendItem(stack.desk, `Párhuzamos ${String(batch)}-${String(index)}`))))
+      }
+      expect(await backup).toBe(0)
+      expect(snapshots(stack).some(({ id }) => !previous.includes(id))).toBe(true)
+      expect(writes.length).toBeGreaterThan(0)
+      expect(writes.filter(({ status }) => status === "rejected")).toEqual([])
+      stack.compose("exec", "-T", "backup", "restic", "restore", "latest", "--target", "/tmp/check")
+      expect(stack.compose("exec", "-T", "backup", "sqlite3", "/tmp/check/snapshot/store.sqlite", "PRAGMA integrity_check").trim()).toBe("ok")
+    } finally {
+      stack.down()
+    }
+  }))
+
+  it.effect("keeps as many snapshots as RESTIC_FORGET_ARGS says", () => Effect.promise(async () => {
+    const stack = await makeStack("retention", { RESTIC_FORGET_ARGS: "--keep-last 2 --prune" })
+    try {
+      stack.compose("up", "-d", "--build", "--wait")
+      await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      for (let run = 0; run < 3; run++) stack.compose("exec", "-T", "backup", "backup")
+      expect(snapshots(stack)).toHaveLength(2)
+    } finally {
+      stack.down()
+    }
+  }))
+
+  it.effect("restores the latest snapshot into an empty data folder with item, mark and decision", () => Effect.promise(async () => {
+    const stack = await makeStack("restore")
+    try {
+      stack.compose("up", "-d", "--build", "--wait")
+      await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      const { reviewId } = await sendItem(stack.desk)
+      await decide(stack.desk, reviewId)
+      const saved = await readItem(stack.desk, reviewId)
+      stack.compose("exec", "-T", "backup", "backup")
+      stack.compose("down")
+      const empty = join(mkdtempSync(join(tmpdir(), "rd-restored-")), "data")
+      const restored = await makeStack("restore", { PROJECT_NAME: stack.values.get("PROJECT_NAME") ?? "",
+        APP_IMAGE: stack.values.get("APP_IMAGE") ?? "", BACKUP_IMAGE: stack.values.get("BACKUP_IMAGE") ?? "", DATA_DIR: empty, BACKUP_DIR: stack.values.get("BACKUP_DIR") ?? "",
+        DESK_PORT: stack.values.get("DESK_PORT") ?? "", HTML_PORT: stack.values.get("HTML_PORT") ?? "" })
+      restored.compose("run", "--rm", "--no-deps", "--entrypoint", "sh",
+        "-e", `PUID=${restored.values.get("PUID") ?? ""}`, "-e", `PGID=${restored.values.get("PGID") ?? ""}`, "backup", "-ec", restoreScript)
+      restored.compose("up", "-d", "--wait")
+      expect(await readItem(restored.desk, reviewId)).toEqual(saved)
+    } finally {
+      stack.down()
+    }
+  }))
+
+  it.effect("logs an error and takes no snapshot with a wrong restic password", () => Effect.promise(async () => {
+    const stack = await makeStack("password")
+    try {
+      stack.compose("up", "-d", "--build", "--wait")
+      await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      const before = snapshots(stack).length
+      const wrong = stack.attempt("run", "--rm", "--no-deps", "-e", "RESTIC_PASSWORD=not-the-password", "-e", "BACKUP_CRON=0 0 3 * * *", "backup")
+      expect(wrong.status).not.toBe(0)
+      expect(wrong.output).toContain("wrong password")
+      expect(snapshots(stack)).toHaveLength(before)
+    } finally {
+      stack.down()
+    }
+  }))
+})
+
+// Follows the service log until the line appears: the wait ends on the log event itself.
+async function waitForLog(stack: Stack, line: string) {
+  await new Promise<void>((resolve, reject) => {
+    const follow = spawn("docker", ["compose", "--env-file", stack.env, "-f", composeFile, "logs", "--follow", "--no-log-prefix", "backup"])
+    let output = ""
+    follow.stdout.on("data", (chunk: Buffer) => {
+      output += chunk.toString()
+      if (output.includes(line)) { follow.kill(); resolve() }
+    })
+    follow.on("close", () => { if (!output.includes(line)) reject(new Error(`backup log ended without: ${line}\n${output}`)) })
+  })
+}

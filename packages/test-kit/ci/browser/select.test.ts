@@ -71,12 +71,12 @@ const cases = [
   { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: [] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "image-pair", "inbox", "live-page-submit",
+    "app-routes", "app-shell", "assembled-mcp", "docker-deploy", "image-pair", "inbox", "live-page-submit",
     "prototype-parity", "review-changes", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
-    "chrome-driver", "ci-browser-smoke", "extension-capture", "html-anchor", "html-capture-errors",
+    "chrome-driver", "ci-browser-smoke", "docker-deploy", "extension-capture", "html-anchor", "html-capture-errors",
     "html-mark-capture", "live-page-marks", "live-page-submit", "prototype-parity",
   ] },
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
@@ -86,7 +86,7 @@ const cases = [
   { path: "packages/contract/src/domain/mark.ts", expected: [
     "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor", "batch-marking",
     "batch-results", "batch-storage", "command-palette", "decision-history",
-    "decision-panel", "extension-capture", "frame-messages", "html-anchor",
+    "decision-panel", "docker-deploy", "extension-capture", "frame-messages", "html-anchor",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
     "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
@@ -96,7 +96,7 @@ const cases = [
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
   { path: "apps/extension/src/entrypoints/background.ts", expected: [
-    "extension-capture", "html-capture-errors", "html-mark-capture",
+    "docker-deploy", "extension-capture", "html-capture-errors", "html-mark-capture",
     "live-page-marks", "live-page-submit", "prototype-parity",
   ] },
   { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement"] },
@@ -109,20 +109,20 @@ const cases = [
     "sse-reconnect", "text-diff",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
-    "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "frame-messages",
+    "app-routes", "assembled-mcp", "batch-marking", "decision-history", "decision-panel", "docker-deploy", "frame-messages",
     "html-serving", "html-variants", "html-viewer", "prototype-parity", "review-changes",
     "review-send", "server-mark-reload", "server-restart", "text-diff",
   ] },
   { path: "apps/web/src/components/app-header.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
-    "command-palette", "decision-history", "decision-panel", "frame-messages",
+    "command-palette", "decision-history", "decision-panel", "docker-deploy", "frame-messages",
     "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-tools", "submissions", "text-diff",
   ] },
   ...["app-sidebar", "nav-main"].map((name) => ({ path: `apps/web/src/components/${name}.tsx`, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-results",
-    "command-palette", "decision-history", "decision-panel", "frame-messages",
+    "command-palette", "decision-history", "decision-panel", "docker-deploy", "frame-messages",
     "html-variants", "html-viewer", "inbox", "live-page-submit", "prototype-parity",
     "review-changes", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-tools", "submissions", "text-diff",
@@ -138,7 +138,7 @@ const cases = [
   { path: `${suiteRoot}/html-mark-capture/fixture-app.ts`, expected: ["html-capture-errors", "html-mark-capture", "html-variants", "prototype-parity"] },
   { path: "apps/web/src/components/theme-provider.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "batch-editor", "batch-marking", "batch-results",
-    "command-palette", "decision-history", "decision-panel", "frame-messages",
+    "command-palette", "decision-history", "decision-panel", "docker-deploy", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
     "image-variants", "inbox", "live-page-submit", "prototype-parity", "review-changes",
     "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "submission-tools",
@@ -146,12 +146,12 @@ const cases = [
   ] },
   { path: "apps/web/src/components/app-providers.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "batch-marking", "batch-results", "command-palette",
-    "decision-history", "decision-panel", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
+    "decision-history", "decision-panel", "docker-deploy", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
     "live-page-submit", "prototype-parity", "review-changes", "review-send",
     "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "text-diff",
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "frame-messages",
+    "app-routes", "app-shell", "assembled-mcp", "docker-deploy", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-variants", "inbox",
     "live-page-submit", "prototype-parity", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "text-diff",
@@ -177,7 +177,7 @@ const cases = [
     "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   { path: "apps/server/test/runtime/prebuild.ts", expected: ["assembled-mcp", "server-restart", "session-announcement"] },
-  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "live-page-submit", "server-restart"] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "docker-deploy", "live-page-submit", "server-restart"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "apps/extension/test/live/submit/desk-url.test.ts", expected: [] },
@@ -218,7 +218,7 @@ it.effect("selects the browser suites affected by the review query changes", () 
     expect(suites(result)).toEqual([
       "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "batch-editor",
       "batch-marking", "batch-results", "batch-storage", "command-palette",
-      "decision-history", "decision-panel", "frame-messages", "html-capture-errors",
+      "decision-history", "decision-panel", "docker-deploy", "frame-messages", "html-capture-errors",
       "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-submit",
       "live-state", "mark-storage", "prototype-parity", "query-observation", "review-changes",
@@ -269,6 +269,15 @@ it.effect("uses the merge base and keeps both paths of a rename", () =>
     const mocked = plan([source, destination])
     expect(suites(mocked)).toEqual(["image-pair", "video-marks"])
     expect(result.stdout).toBe(`${JSON.stringify(mocked)}\n`)
+  }))
+
+it.effect("supplies the prebuilt web, frame and extension to docker-deploy", () =>
+  Effect.sync(() => {
+    const result = plan([`${suiteRoot}/docker-deploy/deploy.spec.ts`])
+    expect(suites(result)).toEqual(["docker-deploy"])
+    expect(result.include[0]?.prerequisites).toBe(
+      ["extension", "server", "test-kit", "web"].map(name => `@easter-review-desk/${name}#build`).join(" "),
+    )
   }))
 
 it.effect("includes the build prerequisites from the selected assembled MCP task", () =>

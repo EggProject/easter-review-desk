@@ -1,0 +1,86 @@
+# Review Desk on the local machine: the app and its backup, both ports on 127.0.0.1 only.
+#   docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml up -d --build
+# Every value comes from the env file; a missing one stops Compose with the variable's name.
+name: ${PROJECT_NAME:?PROJECT_NAME is required}
+
+services:
+  app:
+    image: ${APP_IMAGE:?APP_IMAGE is required}
+    build:
+      context: ../../..
+      dockerfile: apps/deploy/docker/Dockerfile
+      args:
+        BUN_IMAGE: ${BUN_IMAGE:?BUN_IMAGE is required}
+    user: '${PUID:?PUID is required}:${PGID:?PGID is required}'
+    command:
+      - bun
+      - apps/server/src/main.ts
+      - --data-dir
+      - /data
+      - --host
+      - 0.0.0.0
+      - --port
+      - '${DESK_PORT:?DESK_PORT is required}'
+      - --html-port
+      - '${HTML_PORT:?HTML_PORT is required}'
+      - --desk-origin
+      - 'http://127.0.0.1:${DESK_PORT}'
+      - --html-origin
+      - 'http://127.0.0.1:${HTML_PORT}'
+    ports:
+      - '127.0.0.1:${DESK_PORT}:${DESK_PORT}'
+      - '127.0.0.1:${HTML_PORT}:${HTML_PORT}'
+    environment:
+      TZ: ${TZ:?TZ is required}
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?DATA_DIR is required}
+        target: /data
+        bind:
+          create_host_path: true
+    healthcheck:
+      test: ['CMD', 'bun', '-e', 'const r = await fetch("http://127.0.0.1:${DESK_PORT}/openapi.json"); process.exit(r.ok ? 0 : 1)']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+
+  backup:
+    image: ${BACKUP_IMAGE:?BACKUP_IMAGE is required}
+    build:
+      context: ./backup
+      args:
+        RESTIC_BASE_IMAGE: ${RESTIC_BASE_IMAGE:?RESTIC_BASE_IMAGE is required}
+    # restic groups snapshots by host name, so the name stays fixed.
+    hostname: ${PROJECT_NAME}-backup
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file:
+      - local.restic.env
+    environment:
+      RESTIC_REPOSITORY: /repository
+      RESTIC_BACKUP_SOURCES: /snapshot/store.sqlite /data/media
+      # The online backup API copies the live WAL database consistently; cp is not transaction safe.
+      PRE_COMMANDS: sqlite3 /data/store.sqlite ".backup /snapshot/store.sqlite"
+      BACKUP_CRON: ${BACKUP_CRON:?BACKUP_CRON is required}
+      RUN_ON_STARTUP: 'true'
+      RESTIC_FORGET_ARGS: ${RESTIC_FORGET_ARGS:?RESTIC_FORGET_ARGS is required}
+      TZ: ${TZ}
+    volumes:
+      - type: bind
+        source: ${DATA_DIR}
+        target: /data
+        bind:
+          create_host_path: true
+      - type: bind
+        source: ${BACKUP_DIR:?BACKUP_DIR is required}
+        target: /repository
+        bind:
+          create_host_path: true
+    # A failed pre command leaves resticker's lock behind; a restart clears it.
+    tmpfs:
+      - /snapshot
+      - /run/lock
+    restart: unless-stopped

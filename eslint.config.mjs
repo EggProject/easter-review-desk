@@ -11,7 +11,7 @@ export default defineConfig(
   ]),
   {
     files: [
-      "apps/{web,server,mcp}/**/*.{ts,tsx,mts,cts}",
+      "apps/{web,server,mcp,deploy}/**/*.{ts,tsx,mts,cts}",
       "apps/extension/**/*.{ts,tsx,mts,cts}",
       "packages/{contract,mark-engine,test-kit}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",

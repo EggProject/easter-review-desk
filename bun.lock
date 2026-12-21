@@ -13,6 +13,19 @@
         "typescript-eslint": "8.75.0",
       },
     },
+    "apps/deploy": {
+      "name": "@easter-review-desk/deploy",
+      "dependencies": {
+        "@effect/platform-bun": "4.2.1",
+      },
+      "devDependencies": {
+        "@easter-review-desk/test-kit": "workspace:*",
+        "@effect/vitest": "4.2.1",
+        "@types/bun": "1.4.5",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "apps/extension": {
       "name": "@easter-review-desk/extension",
       "dependencies": {
@@ -261,6 +274,8 @@
     "@dotenvx/primitives": ["@dotenvx/primitives@0.8.0", "", {}, "sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg=="],
 
     "@easter-review-desk/contract": ["@easter-review-desk/contract@workspace:packages/contract"],
+
+    "@easter-review-desk/deploy": ["@easter-review-desk/deploy@workspace:apps/deploy"],
 
     "@easter-review-desk/extension": ["@easter-review-desk/extension@workspace:apps/extension"],
 

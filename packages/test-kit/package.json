@@ -30,6 +30,7 @@
     "browser:command-palette": "bun --cwd ../.. run browser command-palette --update-snapshots=none",
     "browser:decision-history": "bun --cwd ../.. run browser decision-history --update-snapshots=none",
     "browser:decision-panel": "bun --cwd ../.. run browser decision-panel --update-snapshots=none",
+    "browser:docker-deploy": "bun --cwd ../.. run browser docker-deploy --update-snapshots=none",
     "browser:extension-capture": "bun --cwd ../.. run browser extension-capture --update-snapshots=none",
     "browser:frame-messages": "bun --cwd ../.. run browser frame-messages --update-snapshots=none",
     "browser:html-anchor": "bun --cwd ../.. run browser html-anchor --update-snapshots=none",

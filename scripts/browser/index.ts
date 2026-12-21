@@ -92,15 +92,27 @@ if (import.meta.main) {
       if (process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) throw new Error("Invalid browser installation")
       const { consume } = await import("./prebuild.ts")
       await consume(suites)
-      process.exitCode = launch(filters, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+      process.exitCode = await run(filters, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else if (process.env.REVIEW_DESK_STANDALONE === repositoryRoot) {
       const { produce, consume } = await import("./prebuild.ts")
       await produce(suites, null)
       await consume(suites, true)
-      process.exitCode = launch(filters, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+      process.exitCode = await run(filters, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else {
       process.exitCode = await standalone(process.argv.slice(2))
     }
+  }
+}
+
+// The Docker deployment suite runs against an isolated app container that lives as long as the Playwright container.
+async function run(filters: readonly string[], suites: readonly string[], imageId?: string): Promise<number> {
+  if (!suites.includes("docker-deploy")) return launch(filters, imageId)
+  const { startDeployStack } = await import("./deploy-stack.ts")
+  const stack = startDeployStack(platform)
+  try {
+    return launch(filters, imageId, stack.dockerArgs)
+  } finally {
+    stack.stop()
   }
 }
 
@@ -142,7 +154,7 @@ async function standalone(args: string[]) {
   }
 }
 
-export function launch(filters: readonly string[], imageId?: string): number {
+export function launch(filters: readonly string[], imageId?: string, dockerArgs: readonly string[] = []): number {
   if (process.env.REVIEW_DESK_STANDALONE !== repositoryRoot && process.platform !== "linux" && process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) {
     const install = spawnSync("bun", [
       "install", "--frozen-lockfile", "--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64",
@@ -154,7 +166,7 @@ export function launch(filters: readonly string[], imageId?: string): number {
   // Standalone runs already have a private checkout. The parent retains its evidence.
   const isolated = process.env.REVIEW_DESK_STANDALONE === repositoryRoot
   const result = spawnSync("docker", [
-    "run", "--platform", platform, "--rm", "--init", "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
+    "run", "--platform", platform, "--rm", "--init", ...dockerArgs, "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
     ...(isolated ? [] : ["-v", `${repositoryRoot}/docs/evidence:/evidence-source:ro`, "--tmpfs", "/repo/docs/evidence"]),
     "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
     ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),

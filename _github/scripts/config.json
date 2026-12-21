@@ -48,7 +48,7 @@
     "noTestInputs": [
       ".codex/rules/default.rules", "AGENTS.md", "README.md", "REVIEW.md", "_github/merge.md",
       "apps/extension/AGENTS.md", "apps/mcp/AGENTS.md", "apps/server/AGENTS.md", "apps/web/AGENTS.md",
-      "packages/test-kit/AGENTS.md", "docs/deployment/tailnet.md", "mise.toml", "packages/test-kit/ci/commits/fake-gh.mts", "packages/mark-engine/AGENTS.md", "packages/contract/AGENTS.md", "docs/product/system.md", "docs/product/quickstart.md", "docs/artifact/site/index.html", "docs/artifact/site-src/pages/attekintes.html", "CHANGELOG.md", ".agents/skills/github-issue-workflow/SKILL.md"
+      "packages/test-kit/AGENTS.md", "docs/deployment/tailnet.md", "mise.toml", ".gitignore", "apps/deploy/test/docker/desk.ts", "apps/deploy/test/docker/stack.ts", "apps/deploy/test/docker/image.docker.ts", "apps/deploy/test/docker/backup.docker.ts", "apps/deploy/test/docker/local.docker.ts", "docs/evidence/issue-516/docker-html-submitted.png", "docs/evidence/issue-516/docker-html-marked.png", "docs/evidence/issue-516/docker-html-decided.png", "docs/evidence/issue-516/docker-html-after-restart.png", "docs/deployment/synology.md", "docs/deployment/docker.md", "docs/artifact/site-src/pages/architektura.html", "apps/deploy/tsconfig.json", "apps/deploy/AGENTS.md", "packages/test-kit/ci/commits/fake-gh.mts", "packages/mark-engine/AGENTS.md", "packages/contract/AGENTS.md", "docs/product/system.md", "docs/product/quickstart.md", "docs/artifact/site/index.html", "docs/artifact/site-src/pages/attekintes.html", "CHANGELOG.md", ".agents/skills/github-issue-workflow/SKILL.md"
     ],
     "discovery": {
       "extension": ["test/capture", "test/config", "test/screens/options", "test/live/capture", "test/live/submit"],

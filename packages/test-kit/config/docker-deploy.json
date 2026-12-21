@@ -1,0 +1,12 @@
+{
+  "evidenceDirectory": "issue-516",
+  "composeFile": "apps/deploy/docker/compose.yaml",
+  "envFile": "apps/deploy/docker/local.env",
+  "service": "app",
+  "projectPrefix": "review-desk-browser",
+  "socket": "/var/run/docker.sock",
+  "targetVariable": "REVIEW_DESK_DEPLOY",
+  "healthy": "health_status: healthy",
+  "started": "start",
+  "scaleFlag": "--force-device-scale-factor"
+}

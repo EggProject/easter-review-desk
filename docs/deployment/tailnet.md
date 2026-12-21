@@ -2,6 +2,8 @@
 
 Az útmutató bemutatja, hogyan fut tartósan a Review Desk a tulajdonos Mac gépén a Tailscale Serve mögött. A korábbi telepítés mérései és képernyőképei az eredmények között maradtak.
 
+A Dockerből futó változat leírása a [Docker-útmutatóban](docker.md) van, a Synology NAS-ra telepítésé, két Tailscale-konténerrel, a [Synology-útmutatóban](synology.md).
+
 Az ábra és a hozzárendelések a **tervezett** állapotot mutatják, nem mért értékeket. A mért értékek a [Telepítési eredmény](#telepítési-eredmény) szakaszban vannak.
 
 ## Tervezett felépítés

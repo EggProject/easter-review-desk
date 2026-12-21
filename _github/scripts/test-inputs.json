@@ -4,6 +4,8 @@
   "packages/test-kit/src/browser/extension-install/macos/window-events.ts": ["packages/test-kit/src/browser/extension-install/macos/window-events.swift"],
   "packages/test-kit/test/harness/service.test.ts": ["packages/test-kit/test/harness/service-fixtures/{exits-without-line,prints-and-waits,prints-non-json-and-waits}.ts"],
   "_github/scripts/commits/local-ci-workflow.ts": ["_github/workflows/ci.yml"],
+  "apps/deploy/test/**/*.test.ts": ["apps/deploy/docker/{Dockerfile,Dockerfile.dockerignore,compose.yaml,compose.nas.yaml,local.env,local.restic.env,nas.env.example}", "apps/deploy/docker/backup/Dockerfile", "apps/deploy/docker/tailscale/{serve-desk,serve-html}.json"],
+  "apps/deploy/test/deploy/password.test.ts": ["apps/deploy/src/main.ts"],
   "apps/mcp/test/integration/bundle-feature.test.ts": ["packages/test-kit/test/stdio/bundle-probe.ts", "packages/test-kit/test/stdio/probe-feature.ts", "apps/mcp/test/integration/prebuild.ts", "packages/test-kit/test/stdio/probe-runner.ts"],
   "apps/mcp/test/integration/bundle.ts": ["apps/server/test/runtime/clock-entry.ts", "apps/mcp/src/main.ts", "apps/mcp/test/integration/observed-clock.ts", "apps/mcp/test/integration/prebuild.ts"],
   "apps/mcp/test/integration/wire.ts": ["apps/mcp/src/main.ts", "apps/mcp/test/integration/prebuild.ts"],

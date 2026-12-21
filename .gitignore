@@ -4,3 +4,4 @@ dist/
 .output/
 .wxt/
 /.r88-run/
+apps/deploy/docker/.local/

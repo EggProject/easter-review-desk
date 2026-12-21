@@ -1,0 +1,99 @@
+# Review Desk on a Synology NAS (Container Manager project), reachable only on the tailnet.
+# Template: the packager fills every placeholder from the NAS settings file and uploads the result.
+# Two Tailscale nodes give the Desk and the HTML address two host names; the app has no port on the NAS.
+name: '${PROJECT_NAME}'
+
+services:
+  tailscale-desk:
+    image: ${TAILSCALE_IMAGE}
+    hostname: '${TS_DESK_HOSTNAME}'
+    env_file:
+      - tailscale.env
+    environment:
+      TS_HOSTNAME: '${TS_DESK_HOSTNAME}'
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve-desk.json
+      TS_AUTH_ONCE: 'true'
+      TS_USERSPACE: 'true'
+    volumes:
+      - ${NAS_DIR}/tailscale-desk:/var/lib/tailscale
+      - ${NAS_DIR}/tailscale-config:/config:ro
+    restart: unless-stopped
+
+  tailscale-html:
+    image: ${TAILSCALE_IMAGE}
+    hostname: '${TS_HTML_HOSTNAME}'
+    env_file:
+      - tailscale.env
+    environment:
+      TS_HOSTNAME: '${TS_HTML_HOSTNAME}'
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve-html.json
+      TS_AUTH_ONCE: 'true'
+      TS_USERSPACE: 'true'
+    volumes:
+      - ${NAS_DIR}/tailscale-html:/var/lib/tailscale
+      - ${NAS_DIR}/tailscale-config:/config:ro
+    restart: unless-stopped
+
+  app:
+    image: ${APP_IMAGE}:${IMAGE_TAG}
+    # The app listens in the Desk node's network: no published port on the NAS.
+    network_mode: service:tailscale-desk
+    depends_on:
+      - tailscale-desk
+    user: '${PUID}:${PGID}'
+    command:
+      - bun
+      - apps/server/src/main.ts
+      - --data-dir
+      - /data
+      - --host
+      - 0.0.0.0
+      - --port
+      - '${DESK_PORT}'
+      - --html-port
+      - '${HTML_PORT}'
+      - --desk-origin
+      - 'https://${TS_DESK_HOSTNAME}.${TAILNET}'
+      - --html-origin
+      - 'https://${TS_HTML_HOSTNAME}.${TAILNET}'
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ${DATA_DIR}:/data
+    healthcheck:
+      test: ['CMD', 'bun', '-e', 'const r = await fetch("http://127.0.0.1:${DESK_PORT}/openapi.json"); process.exit(r.ok ? 0 : 1)']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+
+  backup:
+    image: ${BACKUP_IMAGE}:${IMAGE_TAG}
+    # restic groups snapshots by host name, so the name stays fixed.
+    hostname: '${PROJECT_NAME}-backup'
+    # The project runs only after the app reports healthy.
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file:
+      - restic.env
+    environment:
+      RESTIC_REPOSITORY: /repository
+      RESTIC_BACKUP_SOURCES: /snapshot/store.sqlite /data/media
+      # The online backup API copies the live WAL database consistently; cp is not transaction safe.
+      PRE_COMMANDS: sqlite3 /data/store.sqlite ".backup /snapshot/store.sqlite"
+      BACKUP_CRON: '${BACKUP_CRON}'
+      RUN_ON_STARTUP: 'true'
+      RESTIC_FORGET_ARGS: '${RESTIC_FORGET_ARGS}'
+      TZ: ${TZ}
+    volumes:
+      - ${DATA_DIR}:/data
+      - ${BACKUP_DIR}:/repository
+    # A failed pre command leaves resticker's lock behind; a restart clears it.
+    tmpfs:
+      - /snapshot
+      - /run/lock
+    restart: unless-stopped

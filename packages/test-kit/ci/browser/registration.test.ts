@@ -37,7 +37,7 @@ const suiteConfigs = new Set([
   "app-routes", "app-shell", "arrival-notification", "assembled-mcp",
   "batch-editor", "batch-marking", "batch-results", "batch-storage",
   "chrome-driver", "ci-browser-smoke", "command-palette", "decision-history",
-  "decision-panel", "extension-capture", "frame-messages", "html-anchor",
+  "decision-panel", "docker-deploy", "extension-capture", "frame-messages", "html-anchor",
   "html-capture-errors", "html-mark-capture", "html-serving", "html-variants",
   "html-viewer", "image-crops", "image-marks", "image-pair",
   "image-variants", "inbox", "intake-observation", "lifecycle-observation",

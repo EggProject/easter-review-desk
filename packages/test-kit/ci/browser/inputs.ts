@@ -231,6 +231,11 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   if (["submissions", "submission-tools", "live-page-submit"].includes(suite)) entries.push("scripts/browser/submissions-project.ts")
   if (suite === "frame-messages") entries.push(web, `${own}fixture-view.ts`, `${kit}browser/html-viewer/fixture-source.ts`)
   if (suite === "video-marks") entries.push(web, `${own}fixture-source.ts`)
+  // The browser step packages the prebuilt web and frame with the server sources.
+  if (suite === "docker-deploy") {
+    entries.push("apps/server/src/main.ts", "apps/server/build-frame.ts", `${web}/dist`,
+      ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
+  }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
   const inputs = dependencies(entries)
   // The runtime build also emits the worker used by the session suite.

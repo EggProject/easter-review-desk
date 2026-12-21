@@ -1,0 +1,50 @@
+{
+  "version": "0.0.0",
+  "configVariable": "REVIEW_DESK_NAS_CONFIG",
+  "sources": {
+    "dockerfile": "docker/Dockerfile",
+    "backupDockerfile": "docker/backup/Dockerfile",
+    "nasCompose": "docker/compose.nas.yaml",
+    "serveDesk": "docker/tailscale/serve-desk.json",
+    "serveHtml": "docker/tailscale/serve-html.json",
+    "localResticEnv": "docker/local.restic.env"
+  },
+  "output": {
+    "compose": "compose.yaml",
+    "images": "images.tar",
+    "tag": "image-tag",
+    "resticEnv": "restic.env",
+    "tailscaleEnv": "tailscale.env",
+    "serveDesk": "serve-desk.json",
+    "serveHtml": "serve-html.json",
+    "directoryMode": 448,
+    "secretMode": 384,
+    "passwordBytes": 32
+  },
+  "nas": {
+    "serveFolder": "tailscale-config"
+  },
+  "template": {
+    "passthrough": [
+      "TS_CERT_DOMAIN"
+    ]
+  },
+  "dsm": {
+    "entry": "/webapi/entry.cgi",
+    "session": "review-desk-deploy"
+  },
+  "waits": {
+    "image": {
+      "intervalMs": 5000,
+      "attempts": 720
+    },
+    "stopped": {
+      "intervalMs": 2000,
+      "attempts": 150
+    },
+    "running": {
+      "intervalMs": 2000,
+      "attempts": 300
+    }
+  }
+}
