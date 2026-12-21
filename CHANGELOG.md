@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.56.0](https://github.com/EggProject/easter-review-desk/compare/v0.55.0...v0.56.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deploy:** deploy to Synology and support Codex MCP ([#518](https://github.com/EggProject/easter-review-desk/issues/518))
+
+### Features
+
+* **deploy:** deploy to Synology and support Codex MCP ([#518](https://github.com/EggProject/easter-review-desk/issues/518)) ([463b11f](https://github.com/EggProject/easter-review-desk/commit/463b11f719fb16c2502bb96c783afe0d1882a867))
+
 ## [0.55.0](https://github.com/EggProject/easter-review-desk/compare/v0.54.0...v0.55.0) (2026-12-21)
 
 
