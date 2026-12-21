@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.53.0](https://github.com/EggProject/easter-review-desk/compare/v0.52.0...v0.53.0) (2026-12-21)
+
+
+### Features
+
+* sign-in with Better Auth and the server MCP over HTTP ([#468](https://github.com/EggProject/easter-review-desk/issues/468), [#475](https://github.com/EggProject/easter-review-desk/issues/475)) ([14f4b94](https://github.com/EggProject/easter-review-desk/commit/14f4b940e76890974a4fdba6b1b74bd1e6008b21))
+
 ## [0.52.0](https://github.com/EggProject/easter-review-desk/compare/v0.51.0...v0.52.0) (2026-12-21)
 
 
