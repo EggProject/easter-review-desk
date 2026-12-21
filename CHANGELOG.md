@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.52.0](https://github.com/EggProject/easter-review-desk/compare/v0.51.0...v0.52.0) (2026-12-21)
+
+
+### Features
+
+* **server:** select SQLite or PostgreSQL by configuration ([#517](https://github.com/EggProject/easter-review-desk/issues/517)) ([5f4a03f](https://github.com/EggProject/easter-review-desk/commit/5f4a03fcbd35fa53de87bbb5b1b631ed828ada3e))
+
 ## [0.51.0](https://github.com/EggProject/easter-review-desk/compare/v0.50.1...v0.51.0) (2026-12-21)
 
 
