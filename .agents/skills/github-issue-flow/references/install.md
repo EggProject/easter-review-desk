@@ -24,11 +24,11 @@ Labelek, amelyeket a szkript létrehoz, vagy a színüket és leírásukat helyr
 | Label | Szín | Leírás |
 |---|---|---|
 | `needs-human` | `c8371e` | Az ágens elakadt, emberre vár |
-| `area/<név>` (2-4 darab, a `--area` adja) | `5b6b7a` | nincs |
+| `area/<név>` (legalább 2, felső határ nincs, a `--area` adja) | `5b6b7a` | nincs |
 
 Hogy az ágens felveheti-e az issue-t, azt a státusz mondja meg, ezért más jelző label nincs. Régi labelek, amelyeket a típus és a státusz vált ki: `bug`, `enhancement`, `duplicate`, `invalid`, `wontfix`, `question`. A törlésük a telepítés része: a szkript előbb labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is, és csak `--apply` mellett töröl. A `good first issue` és a `help wanted` marad.
 
-Milestone: csak kiadás, `v<szám>.<szám>` névvel; az első a `--milestone` értéke, alapból `v0.1`. A leírásába egy mondat kerül arról, mit tud majd a kiadás: ezt a `--milestone-description` adja. Új milestone-hoz kötelező: nélküle (vagy üres értékkel) a szkript semmit nem ír, és 2-vel kilép. Meglévő milestone-hoz nem nyúl.
+Milestone: kiadás vagy nagyobb cél, bármilyen névvel; az első a `--milestone` értéke, alapból `v0.1`. A leírásába egy mondat kerül arról, mit tud majd a kiadás: ezt a `--milestone-description` adja. Új milestone-hoz kötelező: nélküle (vagy üres értékkel) a szkript semmit nem ír, és 2-vel kilép. Meglévő milestone-hoz nem nyúl.
 
 Project: egy darab, a címe a `--project-title` értéke, alapból a repó neve. A Status mező opciói pontosan ebben a sorrendben: Draft, Backlog, Todo, In progress, In review, Done. A repó linkelve, a státusz-szinkron és az Auto-add workflow bekapcsolva. Az Auto-add a már meglévő issue-kat nem veszi fel, ezért a Board üres marad, amíg issue nem jön létre vagy nem változik. A meglévő nyitott issue-kat a `--add-existing` kapcsoló teszi be (lásd lent).
 
@@ -39,8 +39,10 @@ Nézetek, amelyeket a szkript létrehoz, ha nincs ilyen nevű nézet:
 | Board | Board, oszlopok a Status szerint | nincs | napi kép: mi hol tart |
 | Agent-ready | Table | `status:Backlog,Todo no:assignee` | amit ágens felvehet (a Projectbe került issue-k közül) |
 | Rád vár | Table | `label:needs-human` | ahol az ágens elakadt |
+| Táblázat | Table, milestone-onként csoportosítva | nincs | minden issue egy listában, kiadásonként; látszó mezők: Title, Status, Labels, Linked pull requests, Milestone |
+| Milestone-kanban | Board, oszlopok a Status szerint, sávok milestone-onként | nincs | kártyás tábla milestone-onként külön sávban; látszó mezők: Title, Assignees, Status, Linked pull requests, Sub-issues progress |
 
-A nézet szűrőjében a vessző VAGY-ot jelent ugyanazon a mezőn, a szóköz ÉS-t a mezők között; a `no:assignee` a senkihez nem rendelt elemeket mutatja. A reviewra váró munka a Board In review oszlopában látszik. Egy Project, három nézet: ha a szkript most hozta létre a Projectet, a három nézet létrehozása után törli a GitHub által adott alapnézetet (GraphQL `deleteProjectV2View`; nézetet törlő REST-végpont nincs). Meglévő Project nézetéhez nem nyúl, mert azt valaki használhatja: ha a háromon kívül más nézet is van, `megmarad:` sort ír, és a verify hibának jelzi.
+A nézet szűrőjében a vessző VAGY-ot jelent ugyanazon a mezőn, a szóköz ÉS-t a mezők között; a `no:assignee` a senkihez nem rendelt elemeket mutatja. A reviewra váró munka a Board In review oszlopában látszik. A Táblázat és a Milestone-kanban látszó mezőit (`visible_fields`), csoportosító mezőjét (`group_by`) és oszlopmezőjét (`vertical_group_by`) a szkript a Project REST mezőlistájából kiolvasott egész azonosítókkal küldi. Egy Project, öt nézet: ha a szkript most hozta létre a Projectet, az öt nézet létrehozása után törli a GitHub által adott alapnézetet (GraphQL `deleteProjectV2View`; nézetet törlő REST-végpont nincs). Meglévő Project nézetéhez nem nyúl, mert azt valaki használhatja: ha az ötön kívül más nézet is van, `megmarad:` sort ír, és a verify hibának jelzi.
 
 ## Előfeltétel: gh és token
 
@@ -64,7 +66,7 @@ A Project tulajdonosa és a repó tulajdonosa egyezzen (kis- és nagybetűtől f
 Próbafutás (alapértelmezés, semmit nem ír, csak olvas):
 
 ```bash
-node scripts/github-issue-management.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --milestone-description 'Az eval lefut.'
+node scripts/github-issue-flow.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --milestone-description 'Az eval lefut.'
 ```
 
 Kimenet egy repón, ahol csak a `bug` label van meg (két issue-n), és még nincs milestone és Project:
@@ -82,14 +84,14 @@ terv: gh api -X POST repos/o/r/milestones -f title=v0.1 -f 'description=Az eval 
 terv: gh project create --owner o --title r --format json
 terv: gh project link '<SZÁM>' --owner o --repo o/r
 terv: a Status opciók beállítása: Draft, Backlog, Todo, In progress, In review, Done (a project létrehozása után, gh api graphql --input -, updateProjectV2Field)
-terv: a nézetek létrehozása: Board, Agent-ready, Rád vár (a project létrehozása után, gh api -X POST .../projectsV2/<SZÁM>/views --input -)
-terv: a GitHub által adott alapnézet törlése a három nézet létrehozása után (gh api graphql --input -, deleteProjectV2View)
+terv: a nézetek létrehozása: Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban (a project létrehozása után, gh api -X POST .../projectsV2/<SZÁM>/views --input -)
+terv: a GitHub által adott alapnézet törlése a nézetek létrehozása után (gh api graphql --input -, deleteProjectV2View)
 
 Kézi lépések a webes felületen (a script ezeket nem végzi el):
 1. Státusz-szinkron: ...
 ```
 
-Kimenet, ha a Project (#3) már megvan, de nincs linkelve, a Status opciói az új Project alapjai, és nincs nézete a három közül:
+Kimenet, ha a Project (#3) már megvan, de nincs linkelve, a Status opciói az új Project alapjai, és nincs nézete az öt közül:
 
 ```text
 ok: "r" project megvan (#3)
@@ -98,6 +100,8 @@ terv: gh api graphql --input - <<< '{"query":"mutation($field: ID!, ...","variab
 terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Board","layout":"board","vertical_group_by":[102]}'
 terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Agent-ready","layout":"table","filter":"status:Backlog,Todo no:assignee"}'
 terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Rád vár","layout":"table","filter":"label:needs-human"}'
+terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Táblázat","layout":"table","visible_fields":[101,102,104,105,106],"group_by":[106]}'
+terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Milestone-kanban","layout":"board","visible_fields":[101,103,102,105,107],"group_by":[106],"vertical_group_by":[102]}'
 ```
 
 - `terv:` sor: ezt futtatná; a `<<<` után a kérés JSON-törzse áll, ahogy a szabványos bemenetre megy. `ok:` sor: már rendben van, nem nyúl hozzá. Ha a Project még nincs meg, a link, a Status, a nézetek és az alapnézet törlésének parancsa a létrehozás után dől el, ezért a próbafutás csak jelzi őket. `figyelmeztetés:` sor: egy lista elérte a korlátját (például 1000 label), ezért lehet, hogy nem teljes.
@@ -114,7 +118,7 @@ terv: a repó nyitott issue-inak hozzáadása a nézetek után (a project létre
 
 `--add-existing` nélkül az install nem olvassa a Project elemeit, és issue-t nem tesz be.
 
-További kapcsolók: `--project-title T`, `--milestone v0.2`. A teljes súgó: `node scripts/github-issue-management.mjs install --help`.
+További kapcsolók: `--project-title T`, `--milestone v0.2`. A teljes súgó: `node scripts/github-issue-flow.mjs install --help`.
 
 ## A szkript lépései nyers parancsokkal
 
@@ -155,10 +159,10 @@ A szkript ezeket a parancsokat futtatja. Az olvasók mindig futnak, mind az els�
    gh project create --owner OWNER --title TITLE --format json
    ```
 
-6. A Project linkelt repói, Status mezője, nézetei és workflow-i. A kimenet `data.node.repositories.nodes[].nameWithOwner`, `data.node.field.options[]` (`id`, `name`, `color`, `description`), `data.node.views.nodes[]` (`id`, `name`, `layout`, `filter`, `verticalGroupByFields.nodes[].name`) és `data.node.workflows.nodes[]` (`name`, `enabled`). Ha egy lista eléri a `first:` korlátját, `figyelmeztetés:` sor jön.
+6. A Project linkelt repói, Status mezője, nézetei és workflow-i. A kimenet `data.node.repositories.nodes[].nameWithOwner`, `data.node.field.options[]` (`id`, `name`, `color`, `description`), `data.node.views.nodes[]` (`id`, `name`, `layout`, `filter`, `verticalGroupByFields.nodes[].name`, `groupByFields.nodes[].name`, `fields.nodes[].name`) és `data.node.workflows.nodes[]` (`name`, `enabled`). Ha egy lista eléri a `first:` korlátját, `figyelmeztetés:` sor jön.
 
    ```bash
-   gh api graphql -f query='query($id: ID!) { node(id: $id) { ... on ProjectV2 { number title repositories(first: 100) { nodes { nameWithOwner } } field(name: "Status") { ... on ProjectV2SingleSelectField { id name options { id name color description } } } views(first: 50) { nodes { id name layout filter verticalGroupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } } } } workflows(first: 50) { nodes { name enabled } } } } }' -f id=PROJECT_NODE_ID
+   gh api graphql -f query='query($id: ID!) { node(id: $id) { ... on ProjectV2 { number title repositories(first: 100) { nodes { nameWithOwner } } field(name: "Status") { ... on ProjectV2SingleSelectField { id name options { id name color description } } } views(first: 50) { nodes { id name layout filter verticalGroupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } } groupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } } fields(first: 50) { nodes { ... on ProjectV2FieldCommon { name } } } } } workflows(first: 50) { nodes { name enabled } } } } }' -f id=PROJECT_NODE_ID
    ```
 
 7. Repó linkelése, ha a 6. lépés listájában nincs benne.
@@ -184,21 +188,25 @@ A szkript ezeket a parancsokat futtatja. Az olvasók mindig futnak, mind az els�
 
    A `color` értéke a `ProjectV2SingleSelectFieldOptionColor` enum egyike (GRAY, BLUE, GREEN, YELLOW, ORANGE, RED, PINK, PURPLE); egyező opciónál a meglévő színe marad, az új opció színét a szkript választja. Írás előtt a szkript ellenőrzi, hogy minden meglévő opció `id`-je a küldött listában van; ha nincs (más nevű opció, vagy egy név kétszer, például `In progress` és `in progress`), semmit nem ír, és kiírja, melyik az: arról ember dönt, vagy az ágens a user kérésére, mert az opció törlésével a rajta álló elemek Status értéke elvész.
 
-9. Ha a Board nézet hiányzik, a Status mező egész REST-azonosítója: a mezőlista elemenként `id` (egész), `name`, `data_type`; a szkript a `Status` nevű, `single_select` típusú mezőt veszi.
+9. Ha egy mezőt használó nézet hiányzik (Board, Táblázat, Milestone-kanban), a nézetek mezőinek egész REST-azonosítója: a mezőlista elemenként `id` (egész), `name`, `data_type`. A szkript minden mezőt név és típus szerint vesz: `Title` (`title`), `Assignees` (`assignees`), `Status` (`single_select`), `Labels` (`labels`), `Linked pull requests` (`linked_pull_requests`), `Milestone` (`milestone`), `Sub-issues progress` (`sub_issues_progress`). Ha egy hiányzik, semmit nem ír, és 1-gyel kilép.
 
    ```bash
    gh api --paginate --slurp orgs/OWNER/projectsV2/N/fields
    ```
 
-10. A hiányzó nézetek létrehozása REST-en, mert a GraphQL `createProjectV2View` szűrőt és board-oszlopmezőt nem fogad, nézetenként egy hívás (felhasználói Projectnél az útvonal a következő szakasz szerint):
+10. A hiányzó nézetek létrehozása REST-en, mert a GraphQL `createProjectV2View` szűrőt, board-oszlopmezőt, csoportosítást és látszó mezőket nem fogad, nézetenként egy hívás (felhasználói Projectnél az útvonal a következő szakasz szerint):
 
     ```bash
     gh api -X POST orgs/OWNER/projectsV2/N/views --input - <<< '{"name":"Board","layout":"board","vertical_group_by":[STATUS_FIELD_ID]}'
     gh api -X POST orgs/OWNER/projectsV2/N/views --input - <<< '{"name":"Agent-ready","layout":"table","filter":"status:Backlog,Todo no:assignee"}'
     gh api -X POST orgs/OWNER/projectsV2/N/views --input - <<< '{"name":"Rád vár","layout":"table","filter":"label:needs-human"}'
+    gh api -X POST orgs/OWNER/projectsV2/N/views --input - <<< '{"name":"Táblázat","layout":"table","visible_fields":[TITLE_ID,STATUS_FIELD_ID,LABELS_ID,LINKED_PRS_ID,MILESTONE_ID],"group_by":[MILESTONE_ID]}'
+    gh api -X POST orgs/OWNER/projectsV2/N/views --input - <<< '{"name":"Milestone-kanban","layout":"board","visible_fields":[TITLE_ID,ASSIGNEES_ID,STATUS_FIELD_ID,LINKED_PRS_ID,SUB_ISSUES_ID],"group_by":[MILESTONE_ID],"vertical_group_by":[STATUS_FIELD_ID]}'
     ```
 
-11. Csak az ebben a futásban létrehozott Projectnél: a háromon kívüli nézetek (a GitHub által adott alapnézet) törlése, nézetenként egy hívás, a 6. lépés `views.nodes[].id` értékével:
+    A `group_by` és a `vertical_group_by` egy mezőt fogad; a Title, a Linked pull requests és a Sub-issues progress szerint nem lehet csoportosítani, ezért ezek csak látszó mezők.
+
+11. Csak az ebben a futásban létrehozott Projectnél: az ötön kívüli nézetek (a GitHub által adott alapnézet) törlése, nézetenként egy hívás, a 6. lépés `views.nodes[].id` értékével:
 
     ```bash
     gh api graphql --input - <<'JSON'

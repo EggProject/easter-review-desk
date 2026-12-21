@@ -21,8 +21,8 @@ Egy jellemző eset: egy issue párhuzamos egységei után sok worktree marad a w
 
 ## Alapszabályok
 
-1. **Csak a saját maradékodhoz nyúlsz.** Saját az, amit ez a munkamenet, egy korábbi munkameneted vagy egy általad indított ágens hozott létre, és ezt rekord igazolja: a létrehozó parancs kimenete (a `mktemp -d` kiírt útvonala, a `git worktree add` útvonala és branche, a `docker build` vagy `docker run` azonosítója, a háttérfeladat azonosítója), a munkamenet transcriptje vagy az ágens jelentése. A név, a kor és a hasonlóság nem igazolás.
-2. **Ami nem igazolhatóan saját, az marad.** A jelentés megnevezi (útvonal vagy azonosító, kor), és a törléséről a tulajdonos dönt.
+1. **Csak a saját maradékodhoz nyúlsz.** Saját az, amit ez a munkamenet, egy korábbi munkameneted vagy egy általad indított ágens hozott létre, és ezt rekord igazolja: a létrehozó parancs kimenete (a `mktemp -d` kiírt útvonala, a `git worktree add` útvonala és branche, a `docker build` vagy `docker run` azonosítója, a háttérfeladat azonosítója), a munkamenet transcriptje vagy az ágens jelentése. A rekordot a leltár szkriptje keresi meg a munkamenet naplójában és a subagentjeiében (`own=yes`, a `record:` sor a létrehozó hívás), ezért nem kell emlékezned rá. A név, a kor és a hasonlóság nem igazolás.
+2. **Ami nem igazolhatóan saját, az marad, hacsak a tulajdonos egy közös kérdésben jóvá nem hagyja.** A nem igazolt, de nem használt jelöltekről egyetlen kérdés szól, számozott listával (útvonal vagy azonosító, kor); amit a tulajdonos kiválaszt, az törölhető, a többit a jelentés megnevezi.
 3. **Futó munkamenethez nem nyúlsz.** Egy worktree, könyvtár vagy konténer, amelyben más folyamata dolgozik, marad, akkor is, ha te hoztad létre.
 4. **A nem commitolt munka nem vész el.** Nincs `--force`, `git branch -D`, `git stash`, `git reset`, `git checkout -- .` és `git clean`. A változást tartalmazó worktree és a be nem olvadt branch marad, blokkolóként jelented, és megkérdezed a tulajdonost, hogyan őrződjön meg a munka.
 5. **Törlés csak pontos, teljes útvonallal vagy azonosítóval**, soha változóval vagy wildcarddal. Jó: `rm -rf <temp mappa>/mermaid-check.vUmHjK`. Rossz: `rm -rf $T/used-story-*`. A gép- vagy repository-szintű prune parancs (`docker image prune`, `docker container prune`, `docker system prune`, `git worktree prune`) nem használható, mert minden munkamenet egyező objektumát törli, nem csak a tiédet.
@@ -38,16 +38,18 @@ Egy jellemző eset: egy issue párhuzamos egységei után sok worktree marad a w
 | A munkamenet munkakönyvtárát tartalmazó könyvtár törlése (például a worktree, amelyben a munkamenet indult) | kell |
 | Saját temp vagy scratchpad bejegyzés törlése pontos útvonallal | nem kell |
 | Saját, nem futó konténer és saját image törlése azonosítóval | nem kell |
-| Nem saját vagy nem igazolható maradék törlése | nem törlöd: jelented, a tulajdonos dönt |
+| Nem igazolható, de nem használt jelölt törlése | egyetlen közös kérdés, listával; csak a kiválasztott tétel törölhető |
+| Más folyamata által használt, vagy biztosan nem saját maradék | nem törlöd: jelented, a tulajdonos dönt |
 | Változást tartalmazó worktree, be nem olvadt branch | marad: kérdés, hogyan őrződjön meg |
 
 ## Eljárás
 
 ```mermaid
 flowchart TD
-    A["Leltár előtte: clean-inventory --json"] --> B["Saját lista a rekordból"]
-    B --> C["Saját háttérfeladatok és monitorok leállítása"]
-    C --> D{"Tétel: saját és igazolt?"}
+    A["Leltár előtte: clean-inventory --session --json"] --> B["Saját lista: own=yes a naplóból"]
+    B --> P["Egy közös kérdés a nem igazolt, nem használt jelöltekről"]
+    P --> C["Saját háttérfeladatok és monitorok leállítása"]
+    C --> D{"Tétel: own=yes, vagy a kérdésben jóváhagyva?"}
     D -->|nem| R["Marad, a jelentésbe kerül"]
     D -->|igen| E{"Más folyamata dolgozik benne (inUse)?"}
     E -->|"igen vagy unknown"| R
@@ -65,16 +67,18 @@ flowchart TD
     J --> K(["Jelentés"])
 ```
 
-1. **A mappák.** A worktree mappa, a temp mappa és a scratchpad útvonalát a munkaterület mappakonfigurációja adja (ebben a munkaterületben: worktree `~/projects/mi-working/worktrees-<repo>/<branch>`, temp `~/projects/mi-temp/<task>.XXXXXX`, scratchpad `~/projects/mi-scratchpad`). A worktree mappában a konfiguráció szerint review- és futásmappák is állnak (például egy futás jelentésmappája): ami ezekben nem worktree, azt a leltár `--dir` kapcsolóval listázza. A projekt checkoutja az a repository, amelyből a worktree-k készültek.
+1. **A mappák.** A worktree mappa, a temp mappa és a scratchpad útvonalát a munkaterület mappakonfigurációja adja (ebben a munkaterületben: worktree `~/projects/mi-working/worktrees-<repo>/<branch>`, temp `~/projects/mi-temp/<task>.XXXXXX`, scratchpad `~/projects/mi-scratchpad`). A worktree mappában a konfiguráció szerint review- és futásmappák is állnak (például egy futás jelentésmappája): ami ezekben nem worktree, azt a leltár `--dir` kapcsolóval listázza. A projekt checkoutja az a repository, amelyből a worktree-k készültek. A Claude Code munkamenet saját scratchpadje (a rendszerprompt „Scratchpad directory” sora, `…/<munkamenet-azonosító>/scratchpad`) is egy `--dir`.
 2. **Leltár előtte**, egy saját `mktemp -d` könyvtárba, a skill mappájából futtatva ([scripts/clean-inventory.mjs](scripts/clean-inventory.mjs), csak olvas):
 
    ```bash
-   node scripts/clean-inventory.mjs --repo <checkout> --dir <temp mappa> --dir <scratchpad> --docker --json > <saját temp könyvtár>/before.json
-   node scripts/clean-inventory.mjs --repo <checkout> --dir <temp mappa> --dir <scratchpad> --docker
+   node scripts/clean-inventory.mjs --repo <checkout> --dir <temp mappa> --dir <scratchpad> --docker --session current --json > <saját temp könyvtár>/before.json
+   node scripts/clean-inventory.mjs --repo <checkout> --dir <temp mappa> --dir <scratchpad> --docker --session current
    ```
 
+   A `--session current` a Claude Code munkamenet naplóját olvassa (`$CLAUDE_CODE_SESSION_ID`, a fájl `~/.claude/projects/<projekt>/<azonosító>.jsonl`, a subagentekével együtt), és `own=yes` jelöli azt a tételt, amelyet egy sikeres, naplózott hívás hozott létre: a hívás a tétel útvonalát hozta létre (célként, nem forrásként), a tétel a hívás alatt született, a `mktemp` kiírta épp ezt az útvonalat, egy branch pedig ugyanabban a repositoryban készült. A munkamenet scratchpadjében (`…/claude-<uid>/<projekt>/<azonosító>/scratchpad`) minden tétel saját. Egy kódcella (REPL) shell parancsait a napló külön sorként, a kimenetükkel együtt őrzi, a szkript ezekből olvas. Ha a `CLAUDE_CONFIG_DIR` be van állítva, a napló az alatt van. Egy korábbi munkamenethez `--session <azonosító>` kell: az azonosítók a `ls -t ~/.claude/projects/<projekt>/*.jsonl` listában vannak, dátum szerint; ha a kérés nem nevezi meg egyértelműen a munkamenetet, a lehetséges munkamenetek is a közös kérdésbe kerülnek. Más harness naplójához `--transcript <fájl>`.
+
    Minden worktree-nél megadja a branchet, a változások számát (`changes`), a zárolást és azt, mely folyamatok dolgoznak benne (`inUse`: pid-ek, `no` vagy `unknown`), minden bejegyzésnél a kort napban (egy nem olvasható bejegyzésnél az `error` mezőt), a Dockerből az image-eket (a dangling image-eket `dangling=yes` jelöli) és a nem futó konténereket.
-3. **Saját lista.** A rekordból (1. alapszabály) kiírod a saját tételeket. Minden leltársor vagy ezen a listán van, vagy marad.
+3. **Saját lista és egy közös kérdés.** Saját a leltár `own=yes` tétele (a `record:` sor megmondja, melyik hívás hozta létre), és amit a saját rekordod igazol (1. alapszabály). A többi jelöltről, amely a kérés körébe esik, `inUse=no`, és worktree-nél `changes=0` (például a temp mappa egy régi bejegyzése, amelyet a napló nem köt hozzád), egyetlen kérdést teszel fel, számozott listával: útvonal vagy azonosító, kor, és ahol a leltár megadja, méret. A válasz lehet „mind”, „egyik sem” vagy sorszámok; amit a tulajdonos kiválaszt, az a saját listára kerül. Minden leltársor vagy a saját listán van, vagy marad.
 4. **Háttérfeladatok és monitorok.** A saját háttérfeladatokat és monitorokat a harness leállító eszközével, a feladat azonosítójával állítod le, egy saját folyamatot a rekordban szereplő pid-jével. Ez az első lépés, mert egy futó feladat újra létrehozhatja vagy fogva tarthatja a többit. Ami szolgáltatás (dev szerver, futó konténer), az a táblázat szerint kérdés.
 5. **Worktree-k.** Saját worktree, ha `inUse=no` és `changes=0`: `git -C <checkout> worktree remove <pontos útvonal>`. Ha a git visszautasítja (változás, zárolás), a worktree marad, és blokkoló. A sikeres `git worktree remove` a worktree adminisztratív fájljait is törli, így utána nincs több takarítanivaló. A `git worktree prune` az 5. alapszabály alá esik.
 6. **Branchek.** Saját branch, amelyet már egy worktree sem használ: `git -C <checkout> branch -d <branch>`. Ha a git azt mondja, hogy nincs beolvadva, a branch marad, és blokkoló.
@@ -91,6 +95,8 @@ flowchart TD
 
 ## Buktatók
 
+- **Rekord nélkül minden marad:** ha az ágens maga keresi a létrehozó parancsot, nem találja (egy korábbi munkamenet nincs a kontextusában, a kódcella változóval írja az útvonalat), ezért csak jelentést ír, és semmit nem töröl. Ezért a leltár szkriptje olvassa a munkamenet és a subagentjei naplóját (`--session`), és ami így sem igazolható, arról egyetlen közös kérdés dönt.
+- **Egy útvonal említése nem rekord:** ha a napló bármely parancsa, amely az útvonalat és egy létrehozó szót tartalmaz, rekordnak számít, idegen tétel is sajátnak látszik: a `cp` forrása, egy `echo mkdir …` szövege, egy `||` után ki sem futó parancs, egy kódcella JavaScript-írása (a szövegéből nem látszik, lefutott-e), egy már meglévő mappára futó `mkdir -p`, egy elbukott `docker run --name`, egy másik repository azonos nevű branche, vagy egy másik folyamat mappája, amely csak a `mktemp` mintájára illik. Ezért a szkript csak a sikeres hívás célútvonalát, a hívás alatti születési időt, a `mktemp` kiírt útvonalát és a repository egyezését fogadja el, minden mást a közös kérdés dönt el.
 - **`inUse=unknown`:** az `lsof` nem futott, így nem tudni, dolgozik-e benne folyamat. Úgy kezeled, mint egy futó munkamenetet: a tétel marad.
 - **A gépszintű prune szűrővel sem a létrehozót választja:** a `docker image prune` a gép minden dangling image-ét törli, és a `--filter` csak kor (`until`) vagy címke (`label`) szerint szűkít, így más munkamenet egyező image-ét is viszi. Ezért csak azonosítóval törölsz.
 - **A `git status` írhat:** alapból frissíti és kiírja az indexet, és az ehhez vett `index.lock` egy másik munkamenet git parancsát megbuktathatja abban a worktree-ben. Ezért a leltár a `git --no-optional-locks status` alakot használja, és egy kézi ellenőrzés is így fut.

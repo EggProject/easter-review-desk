@@ -4,7 +4,7 @@ Mikor kap egy skill paramétert, hogyan kell megírni, mire kell vigyázni, és 
 
 ## Mikor kap paramétert a skill
 
-1. Paramétert kap minden művelet, amelyet a user név szerint, célzott bemenettel indít (alparancs, repo, issue-szám, fájl), akkor is, ha a skillt máskor a modell magától tölti be: `$ARGUMENTS` a törzsbe, mellé pedig a parancs alakja (például `/skill-név <parancs> [kapcsolók]`). Sem `argument-hint` (se legfelső szinten, se a `metadata:` alatt), sem `arguments` kulcs nem kerül a frontmatterbe. Az ok a Más harnessek szakaszban áll. Példa: `/code-review high --fix`, `/github-issue-management install --repo OWNER/REPO`.
+1. Paramétert kap minden művelet, amelyet a user név szerint, célzott bemenettel indít (alparancs, repo, issue-szám, fájl), akkor is, ha a skillt máskor a modell magától tölti be: `$ARGUMENTS` a törzsbe, mellé pedig a parancs alakja (például `/skill-név <parancs> [kapcsolók]`). Sem `argument-hint` (se legfelső szinten, se a `metadata:` alatt), sem `arguments` kulcs nem kerül a frontmatterbe. Az ok a Más harnessek szakaszban áll. Példa: `/code-review high --fix`, `/github-issue-flow install --repo OWNER/REPO`.
 2. Nem kap paramétert a tiszta tudás- vagy szabályskill.
 3. A `disable-model-invocation: true` csak a user kérésére kerül a skillbe. Ha valahol nagyon szükséges, alskill készül, de csak ha szükséges, mert növeli a skillek számát.
 4. Ha az argumentum üres, vagy szó szerint `$ARGUMENTS` maradt (Codex, agy), az ágens a user üzenetéből veszi a bemenetet, vagy rákérdez. Argumentum soha nem kerül `` !`parancs` `` sorba.

@@ -15,6 +15,10 @@
 - [Szabad-e még az issue: free](#szabad-e-még-az-issue-free)
 - [Minden nyitott issue: list](#minden-nyitott-issue-list)
 - [Mi vár emberre: waiting](#mi-vár-emberre-waiting)
+- [Indítás visszaolvasása: start](#indítás-visszaolvasása-start)
+- [Függőségi hibák: problems](#függőségi-hibák-problems)
+- [Issue-nkénti beállítás: settings](#issue-nkénti-beállítás-settings)
+- [Helyi pid fájlok: pid, pid-delete](#helyi-pid-fájlok-pid-pid-delete)
 - [Meglévő issue-k a Projectbe: add-existing](#meglévő-issue-k-a-projectbe-add-existing)
 - [Egy issue státusza](#egy-issue-státusza)
 - [Lezárás Not planned vagy Duplicate okkal](#lezárás-not-planned-vagy-duplicate-okkal)
@@ -28,13 +32,17 @@
 | `draft --repo OWNER/REPO N` | Draftra állítja az issue-t | ember, vagy ágens a user kérésére |
 | `needs-human --repo OWNER/REPO N` | felteszi a `needs-human` labelt | az ágens, amikor elakad, a kérdések megírása után |
 | `answered --repo OWNER/REPO N` | leveszi a `needs-human` labelt | ember, vagy ágens a user kérésére, a válasz után |
-| `queue --repo OWNER/REPO [--milestone vX.Y]` | listázza a kört, amelyből az ágens a user kérésére munkát vesz fel | ágens, vagy ember |
+| `queue --repo OWNER/REPO [--milestone NÉV]` | listázza a kört, amelyből az ágens a user kérésére munkát vesz fel, a blokkolt issue-k nélkül | ágens, vagy ember |
 | `free --repo OWNER/REPO N` | felvétel előtt újra megnézi, szabad-e még az issue | ágens, vagy ember |
 | `list --repo OWNER/REPO` | listázza a repó összes nyitott issue-ját, és a `needs-human` issue-knál, jött-e komment a label óta | ágens, vagy ember |
 | `waiting --repo OWNER/REPO` | listázza, mi vár emberre | ágens, vagy ember |
+| `start --repo OWNER/REPO N [--branch NÉV]` | a draft PR után visszaolvassa az In progresst, ha kell, beállítja, a szülőét is | az ágens, a draft PR után |
+| `problems --repo OWNER/REPO` | jelzi a függőségi hibákat (blokkolt, de elindult issue, szülő állapota) | ágens, vagy ember |
+| `settings --repo OWNER/REPO N [--set K=V] [--unset K]` | az issue-nkénti beállítás olvasása és írása | az ágens, amikor a user más szabályt kér |
+| `pid`, `pid-delete` | a helyi pid fájlok listázása, keresése és törlése | ágens, vagy ember |
 | `add-existing --repo OWNER/REPO --project-owner OWNER --project N` | a repó nyitott issue-it a Projectbe teszi, ami már bent van, azt kihagyja | ágens a user kérésére, vagy ember |
 
-Az író parancsok (`ready`, `draft`, `needs-human`, `answered`, `add-existing`) `--apply` nélkül csak kiírják a `gh` parancsot (`terv:` sor), és 0-val lépnek ki. A `ready` és a `draft` előtte kiolvassa az issue státuszát. Az olvasó parancsok (`queue`, `free`, `list`, `waiting`) csak olvasnak. Ha egy lista eléri a korlátját (`--limit 100`, GraphQL `first:`), a szkript `figyelmeztetés:` sort ír, mert a lista lehet, hogy nem teljes. Minden parancsnak saját súgója van: `node scripts/github-issue-management.mjs <parancs> --help`. Kilépési kód: 0 rendben, 1 egy ellenőrzés elbukott, a gh hibát adott vagy váratlan hiba történt, 2 használati hiba.
+Az író parancsok (`ready`, `draft`, `needs-human`, `answered`, `add-existing`, `start`, a `settings` `--set` és `--unset` mellett, `pid-delete`) `--apply` nélkül csak kiírják a `gh` parancsot (`terv:` sor), és 0-val lépnek ki. A `ready` és a `draft` előtte kiolvassa az issue státuszát. Az olvasó parancsok (`queue`, `free`, `list`, `waiting`, `problems`, `pid`) csak olvasnak; a `settings` kapcsoló nélkül csak a helyi pid fájlt frissíti. Ha egy lista eléri a korlátját (`--limit 100`, GraphQL `first:`), a szkript `figyelmeztetés:` sort ír, mert a lista lehet, hogy nem teljes. Minden parancsnak saját súgója van: `node scripts/github-issue-flow.mjs <parancs> --help`. Kilépési kód: 0 rendben, 1 egy ellenőrzés elbukott, a gh hibát adott vagy váratlan hiba történt, 2 használati hiba.
 
 A státuszt (Todo, In progress, In review, Done) a GitHub az ember hozzárendelésével és a kapcsolódó PR-rel magától lépteti. Az ágens senkit nem rendel az issue-hoz, mert ugyanazzal a GitHub-fiókkal dolgozik, mint a user; nála a draft PR lépteti In progressre:
 
@@ -95,7 +103,7 @@ A sub-issue is issue: rá is a Draft kapu vonatkozik. Ágens magától csak olya
 A Draft issue-t Backlogra állítja; onnantól ágens felveheti. Ha az issue nem Draft, semmit nem ír, és 1-gyel kilép (`hiba: a #N státusza Todo, nem Draft: semmi nem íródott`). Írás után visszaolvassa a státuszt.
 
 ```bash
-node scripts/github-issue-management.mjs ready --repo OWNER/REPO N --apply
+node scripts/github-issue-flow.mjs ready --repo OWNER/REPO N --apply
 ```
 
 Nyers parancsok, sorrendben: az issue státusza (`{id, name, category}` vagy `null`; csak a státusz, a cím és a leírás nem), a választható státuszok (innen veszi a `backlog` kategóriájú, nem Draft státusz nevét), a módosítás, majd újra az első, és az új státusz `id`-jét hasonlítja. A többi státuszt a kategóriája alapján ismeri fel, mert a státusz neve változhat; a Draftot a `0` `id`-je alapján, mert a kategóriája (`backlog`) ugyanaz, mint a Backlogé.
@@ -111,7 +119,7 @@ gh api -X PATCH repos/OWNER/REPO/issues/N -f status=Backlog --jq .status.name
 Draftra állítja az issue-t, ugyanazzal a három hívással, a `0` `id`-jű státusz nevével (alapból `status=Draft`). Ha már Draft, nem ír semmit. Csak nyitott issue-n ír (`backlog`, `planned` vagy `started` kategória: Backlog, Todo, In progress, In review), mert egy lezárt issue Draftra állítása a lezárás okát írná felül; lezárt (Done, Not planned, Duplicate) vagy státusz nélküli issue-n semmit nem ír, és 1-gyel kilép (`hiba: a #N státusza Done, Draftra csak nyitott issue állítható (backlog, planned, started kategória): semmi nem íródott`).
 
 ```bash
-node scripts/github-issue-management.mjs draft --repo OWNER/REPO N --apply
+node scripts/github-issue-flow.mjs draft --repo OWNER/REPO N --apply
 ```
 
 ## Az ágens elakadt: needs-human
@@ -126,7 +134,7 @@ gh issue comment N --repo OWNER/REPO --body-file kerdesek.md
 Csak utána teszi fel a `needs-human` labelt; az issue megjelenik a Rád vár nézetben.
 
 ```bash
-node scripts/github-issue-management.mjs needs-human --repo OWNER/REPO N --apply
+node scripts/github-issue-flow.mjs needs-human --repo OWNER/REPO N --apply
 ```
 
 Nyers parancs:
@@ -153,7 +161,7 @@ Az ember ugyanott válaszol (ugyanabban a PR-ben vagy issue-ban), és leveszi a 
 Leveszi a `needs-human` labelt; az ágens folytathatja. Ember futtatja a válasz után, vagy az ágens a user kérésére.
 
 ```bash
-node scripts/github-issue-management.mjs answered --repo OWNER/REPO N --apply
+node scripts/github-issue-flow.mjs answered --repo OWNER/REPO N --apply
 ```
 
 Nyers parancs:
@@ -164,10 +172,10 @@ gh issue edit N --repo OWNER/REPO --remove-label needs-human
 
 ## Mit vehet fel az ágens: queue
 
-A nyitott, Backlog vagy Todo státuszú issue-k minden milestone-ból (és milestone nélkül), amelyekhez nincs senki rendelve, szám szerint növekvő sorrendben: ebből a körből veszi fel az ágens a munkát, amikor a user kéri. Több milestone is futhat egyszerre. A `--milestone` egy milestone-ra szűkíti a listát, bármelyikre.
+A nyitott, Backlog vagy Todo státuszú issue-k minden milestone-ból (és milestone nélkül), amelyekhez nincs senki rendelve, és amelyeknek nincs nyitott blokkolója és nyitott sub-issue-ja, szám szerint növekvő sorrendben: ebből a körből veszi fel az ágens a munkát, amikor a user kéri. Több milestone is futhat egyszerre. A `--milestone` egy milestone-ra szűkíti a listát, bármelyikre.
 
 ```bash
-node scripts/github-issue-management.mjs queue --repo OWNER/REPO [--milestone v0.2]
+node scripts/github-issue-flow.mjs queue --repo OWNER/REPO [--milestone v0.2]
 ```
 
 Kimenet:
@@ -175,10 +183,11 @@ Kimenet:
 ```text
 #4 Az issue címe https://github.com/OWNER/REPO/issues/4
 #9 Egy másik issue https://github.com/OWNER/REPO/issues/9
+kihagyva: #12 Egy blokkolt issue: nyitott blokkoló: #4
 státusz nélküli nyitott issue: 3 (ezeket ágens nem veszi fel)
 ```
 
-Ha nincs felvehető issue: `nincs felvehető issue`, `--milestone v0.2` mellett `nincs felvehető issue a v0.2 milestone-ban`.
+Ha nincs felvehető issue: `nincs felvehető issue`, `--milestone v0.2` mellett `nincs felvehető issue a v0.2 milestone-ban`. A `kihagyva:` sor a Backlog vagy Todo, de még nem indítható issue-t mutatja az okkal: nyitott blokkoló, nyitott sub-issue, vagy 50-nél több blokkoló vagy sub-issue (ezt kézzel nézed meg). A függőségeket csak akkor olvassa, ha a keresés talált issue-t; a nyers lekérdezés: [Függőségi hibák: problems](#függőségi-hibák-problems).
 
 Legalább 2.79.0-s `gh` kell; a szkript ezt nem ellenőrzi. A keresés dokumentációja a `status:` és a `no:status` minősítőt a többi minősítő közt sorolja fel, és nem köti az advanced searchhöz: advanced search csak ahhoz kell, hogy `AND`, `OR` és zárójelek kapcsolják össze őket, amit a `queue` nem használ. A skill keresései viszont advanced searchcsel futnak, és a `gh issue list --search` a 2.79.0 óta keres így (`ISSUE_ADVANCED` keresési típus); a régi keresés viselkedése a `status:` minősítővel nincs ellenőrizve.
 
@@ -195,10 +204,10 @@ A keresés kihagyja a `needs-human` labelű issue-kat (`-label:needs-human`), me
 
 ## Szabad-e még az issue: free
 
-Felvétel előtt, közvetlenül a draft PR előtt fut, mert a `queue` óta az issue-hoz rendelhettek valakit, visszakerülhetett Draftba, vagy egy másik session felvehette. Csak olvas. Szabad, ha nyitott issue (nem PR), a státusza Backlog vagy Todo (`backlog` vagy `planned` kategória, nem a `0` `id`-jű Draft), bármelyik milestone-ban vagy milestone nélkül, senkihez nincs rendelve, nincs rajta `needs-human` label (a PR nélkül feltett kérdések az issue-ban várnak válaszra, és a label alatt írt komment válasznak számítana), és nincs kapcsolódó nyitott PR-je. 0-val lép ki, ha szabad; 1-gyel, ha nem, és minden okot kiír. PR számán és lezárt issue-n a kapcsolódó PR-eket nem keresi, mert a GraphQL `issue(number:)` PR számára nem ad issue-t.
+Felvétel előtt, közvetlenül a draft PR előtt fut, mert a `queue` óta az issue-hoz rendelhettek valakit, visszakerülhetett Draftba, vagy egy másik session felvehette. Csak olvas. Szabad, ha nyitott issue (nem PR), a státusza Backlog vagy Todo (`backlog` vagy `planned` kategória, nem a `0` `id`-jű Draft), bármelyik milestone-ban vagy milestone nélkül, senkihez nincs rendelve, nincs rajta `needs-human` label (a PR nélkül feltett kérdések az issue-ban várnak válaszra, és a label alatt írt komment válasznak számítana), nincs kapcsolódó nyitott PR-je, nincs nyitott blokkolója és nyitott sub-issue-ja. 0-val lép ki, ha szabad; 1-gyel, ha nem, és minden okot kiír. PR számán és lezárt issue-n a kapcsolódó PR-eket nem keresi, mert a GraphQL `issue(number:)` PR számára nem ad issue-t.
 
 ```bash
-node scripts/github-issue-management.mjs free --repo OWNER/REPO N
+node scripts/github-issue-flow.mjs free --repo OWNER/REPO N
 ```
 
 Kimenet:
@@ -212,7 +221,7 @@ Nyers parancsok: az issue (`state`, `status`, `assignees`, `labels`, és a PR-ek
 
 ```bash
 gh api repos/OWNER/REPO/issues/N
-gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { closedByPullRequestsReferences(first: 20) { nodes { number repository { nameWithOwner } } } } } }' -f owner=OWNER -f name=REPO -F number=N
+gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { closedByPullRequestsReferences(first: 20) { nodes { number repository { nameWithOwner } } } blockedBy(first: 50) { totalCount nodes { number state } } subIssues(first: 50) { totalCount nodes { number state status { category { key } } } } } } }' -f owner=OWNER -f name=REPO -F number=N
 ```
 
 ## Minden nyitott issue: list
@@ -220,7 +229,7 @@ gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) {
 A repó összes nyitott issue-ja, minden milestone-ból, a Draft issue-k is, szám szerint növekvő sorrendben, soronként egy. Csak olvas. A `needs-human` issue-k sorának végén áll, jött-e nem-bot komment a label utolsó felrakása óta az issue-n vagy a kapcsolódó nyitott PR-en (issue-komment, beküldött review kommentje és beküldött review).
 
 ```bash
-node scripts/github-issue-management.mjs list --repo OWNER/REPO
+node scripts/github-issue-flow.mjs list --repo OWNER/REPO
 ```
 
 Kimenet (`#szám | státusz | milestone | labelek | hozzárendeltek | cím`, a hiányzó lista helyén `-`):
@@ -244,7 +253,7 @@ Minden `needs-human` issue-nál: az issue eseményei (a `needs-human` label utol
 
 ```bash
 gh api --paginate --slurp 'repos/OWNER/REPO/issues/N/events?per_page=100'
-gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { closedByPullRequestsReferences(first: 20) { nodes { number repository { nameWithOwner } } } } } }' -f owner=OWNER -f name=REPO -F number=N
+gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { closedByPullRequestsReferences(first: 20) { nodes { number repository { nameWithOwner } } } blockedBy(first: 50) { totalCount nodes { number state } } subIssues(first: 50) { totalCount nodes { number state status { category { key } } } } } } }' -f owner=OWNER -f name=REPO -F number=N
 gh api --paginate --slurp 'repos/OWNER/REPO/issues/N/comments?per_page=100'
 gh api --paginate --slurp 'repos/OWNER/REPO/issues/PR/comments?per_page=100'
 gh api --paginate --slurp 'repos/OWNER/REPO/pulls/PR/reviews?per_page=100'
@@ -258,13 +267,13 @@ Egy komment akkor válasz, ha nem bot írta (a `user.type` nem `Bot`), és a `cr
 A nyitott `needs-human` issue-k, `#szám cím url` alakban. Ha nincs ilyen: `nincs emberre váró issue`.
 
 ```bash
-node scripts/github-issue-management.mjs waiting --repo OWNER/REPO
+node scripts/github-issue-flow.mjs waiting --repo OWNER/REPO
 ```
 
-Nyers parancs (legfeljebb 100 issue; ha 100 jön, a szkript `figyelmeztetés:` sort ír):
+Nyers parancs: a REST issue-lista minden oldala, a PR-ek nélkül (a `pull_request` kulcs alapján). Nem a `gh issue list --label`, mert az egy label változása után egy ideig még a régi állapotot adhatja:
 
 ```bash
-gh issue list --repo OWNER/REPO --state open --json number,title,url --limit 100 --label needs-human
+gh api --paginate --slurp 'repos/OWNER/REPO/issues?state=open&labels=needs-human&per_page=100'
 ```
 
 ## Meglévő issue-k a Projectbe: add-existing
@@ -272,7 +281,7 @@ gh issue list --repo OWNER/REPO --state open --json number,title,url --limit 100
 Az Auto-add workflow csak az új vagy módosított issue-t teszi a Projectbe, a már meglévőt nem. Az `add-existing` a repó minden nyitott issue-ját (minden milestone, a Draftok is) beteszi a Project N-be, lezárt issue-t nem. Előbb kiolvassa a Project elemeit és a nyitott issue-kat, és csak utána ír. Ami már a Projectben van (az elem `content.url` értéke kis- és nagybetűtől függetlenül egyezik az issue `html_url` értékével), arra `ok:` sort ír, és nem hívja rá újra a `gh project item-add` parancsot. A Project saját draft eleme és más repó issue-ja nem számít.
 
 ```bash
-node scripts/github-issue-management.mjs add-existing --repo OWNER/REPO --project-owner OWNER --project N
+node scripts/github-issue-flow.mjs add-existing --repo OWNER/REPO --project-owner OWNER --project N
 ```
 
 Kimenet (próbafutás):
@@ -296,6 +305,78 @@ gh project item-add N --owner OWNER --url https://github.com/OWNER/REPO/issues/5
 ```
 
 A `gh project item-list` a `--limit` értékéig maga lapoz (oldalanként 100 elem). A kimenete `{"items":[...],"totalCount":...}`, egy issue-elem `content` mezője `{"type":"Issue","number":...,"repository":"OWNER/REPO","url":...,"title":...,"body":...}`, a draft elemé `"type":"DraftIssue"`. A `--jq` szűrő ebből csak a `type` és az `url` értéket hagyja meg, elemenként egy objektumban. Az egyezést a cím adja, nem a `--repo` értéke, mert mindkét oldal a repó mostani nevével adja a címet: egy átnevezett repó régi nevével megadott `--repo` mellett a bent lévő issue így sem kerül be újra. A szkript a gh kimenetéből legfeljebb 64 MiB-ot olvas (a Node alapértéke 1 MiB): 50 000 elem így szűkítve legfeljebb nagyjából 10 MB.
+
+## Indítás visszaolvasása: start
+
+A draft PR megnyitása után futtatod. A draft PR csak akkor lépteti In progressre az issue-t, ha a PR az issue repójában vagy publikus repóban van, és a PR nyitója választhat státuszt; a `start` ezért visszaolvassa a státuszt. Ha már `started` kategóriájú (In progress, In review), `ok:` sort ír. Ha Backlog vagy Todo, a repó első `started` kategóriájú státuszára állítja (In progress), és visszaolvassa. Utána a szülő issue-t is In progressre állítja, ha nyitott és még nem az; ha a szülő Draft vagy nem állítható, `figyelmeztetés:` sort ír, de a gyerek állapotán nem változtat. Draft, lezárt vagy státusz nélküli issue-n semmit nem ír, és 1-gyel kilép.
+
+```bash
+node scripts/github-issue-flow.mjs start --repo OWNER/REPO N --branch BRANCH_NÉV --apply
+```
+
+`--apply` mellett a helyi pid fájlba írja a branch nevét, a kapcsolódó nyitott PR-eket, a státuszt és az indítás idejét. Nyers parancsok: a státusz kiolvasása (`gh api repos/OWNER/REPO/issues/N --jq .status`), a szülő (`gh api repos/OWNER/REPO/issues/N/parent --jq '{number, state}'`, 404, ha nincs), a választható státuszok (`gh api repos/OWNER/REPO/planning-statuses`) és az írás:
+
+```bash
+gh api -X PATCH repos/OWNER/REPO/issues/N -f 'status=In progress' --jq .status.name
+```
+
+## Függőségi hibák: problems
+
+Csak olvas. A nyitott, nem Draft issue-k közül jelzi:
+
+- `hiba:` egy elindult (`started` kategóriájú) issue-nak nyitott blokkolója van;
+- `hiba:` egy szülő nem In progress, pedig egy gyereke már elindult;
+- `hiba:` egy szülő nyitva van, pedig minden sub-issue-ja lezárult;
+- `figyelmeztetés:` egy issue-nak 50-nél több blokkolója vagy sub-issue-ja van, ezt kézzel nézed meg.
+
+A Draft issue-król csak a darabszámot írja ki, a tartalmukat nem olvassa. 0-val lép ki, ha nincs `hiba:` sor. Indítás, státuszváltás, merge és lezárás után érdemes újra futtatni.
+
+```bash
+node scripts/github-issue-flow.mjs problems --repo OWNER/REPO
+```
+
+Nyers parancs: a nyitott issue-k a blokkolóikkal és sub-issue-ikkal, minden oldalról (ugyanezt olvassa a `queue` is):
+
+```bash
+gh api graphql --paginate --slurp -f owner=OWNER -f name=REPO -f query='query($owner: String!, $name: String!, $endCursor: String) { repository(owner: $owner, name: $name) { issues(states: OPEN, first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { number status { name category { key } } parent { number } blockedBy(first: 50) { totalCount nodes { number state } } subIssues(first: 50) { totalCount nodes { number state status { category { key } } } } } } } }'
+```
+
+## Issue-nkénti beállítás: settings
+
+Ha a user egy issue-ra más szabályt kér, az ágens azt követi, és a `settings` paranccsal az issue egy megjelölt kommentjébe írja, hogy egy másik session vagy gép is lássa. A komment első sora `<!-- github-issue-flow:settings -->`; ezt csak a szkript írja. Ismert kulcsok:
+
+| Kulcs | Értékek | Jelentése |
+|---|---|---|
+| `merge` | `agent`, `user` | ki mergel a független review után (alapból az ágens) |
+| `stuck` | `advisor`, `issue` | elakadáskor előbb az advisor dönt, vagy minden kérdés rögtön az issue-ba megy (alapból `advisor`) |
+
+Más kisbetűs kulcs (`a-z`, `0-9`, `-`) bármilyen egysoros értéket kaphat, például egy lépésre vonatkozó külön szabályt. Kapcsoló nélkül csak olvas, és frissíti a helyi pid fájlt; `--set` és `--unset` mellett a kommentet írja (ha még nincs, létrehozza), `--apply` mellett utána a pid fájlt is:
+
+Beállításkommentnek csak az a megjelölt komment számít, amelynek a szerzője írhat a repóba (`author_association`: `OWNER`, `MEMBER` vagy `COLLABORATOR`), mert a jelölést bárki beírhatja, aki kommentelhet. Más megjelölt kommentet a szkript sima kommentnek vesz, és nem olvas belőle szabályt. Egy ismert kulcs ismeretlen értékét (például `merge: everyone`) `figyelmeztetés:` sorral kihagyja.
+
+```bash
+node scripts/github-issue-flow.mjs settings --repo OWNER/REPO N
+node scripts/github-issue-flow.mjs settings --repo OWNER/REPO N --set merge=user --set stuck=issue --apply
+node scripts/github-issue-flow.mjs settings --repo OWNER/REPO N --unset stuck --apply
+```
+
+A beállításkomment nem számít válasznak a `needs-human` után (a `list` kihagyja). Nyers parancsok: a kommentek (`gh api --paginate --slurp 'repos/OWNER/REPO/issues/N/comments?per_page=100'`), új komment (`gh api -X POST repos/OWNER/REPO/issues/N/comments -f body=...`), meglévő frissítése (`gh api -X PATCH repos/OWNER/REPO/issues/comments/KOMMENT_ID -f body=...`).
+
+## Helyi pid fájlok: pid, pid-delete
+
+A pid fájl issue-nként egy JSON fájl a gépen: a repó, az issue száma, a branch, a kapcsolódó PR-ek, a státusz, a beállítások és a frissítés ideje. Gyorsítótár: a mérvadó adat a GitHubon van, és a pid fájlt csak a szkript írja (`start`, `settings`), olvassa, keresi és törli. Az ágens a fájlokat közvetlenül nem nyitja meg és nem szerkeszti.
+
+A helye a projekt `.github-issue-flow/` mappája: a projekt az a git repó, amelynek a mappájából (vagy almappájából) a szkript fut, azon belül `<owner>/<repo>/<szám>.json` (kisbetűvel). Az első pid fájl írásakor a szkript a projekt `.gitignore`-jába felveszi a `.github-issue-flow/` sort (ha a fájl nincs meg, létrehozza), kivéve ha a git a mappát már figyelmen kívül hagyja; ezt egy `ok: a .gitignore-ba felvéve` sor jelzi. Így a pid fájlok soha nem kerülnek commitba. Git repón kívül és a skill saját mappájából futtatva a pid parancsok semmit nem írnak, és 2-vel kilépnek.
+
+```bash
+node scripts/github-issue-flow.mjs pid
+node scripts/github-issue-flow.mjs pid --repo OWNER/REPO --issue N
+node scripts/github-issue-flow.mjs pid --find merge=user
+node scripts/github-issue-flow.mjs pid-delete --repo OWNER/REPO --closed --apply
+node scripts/github-issue-flow.mjs pid-delete --repo OWNER/REPO --issue N --apply
+```
+
+A `pid` soronként ír: `#szám | repó | branch | PR-ek | státusz | beállítások | frissítve`. A `--find KULCS=ÉRTÉK` a beállítások és a mezők (`branch`, `status`) között keres. A `pid-delete --closed` egyenként kiolvassa a pid fájlok issue-it a GitHubról, és a lezártakét törli; `--apply` nélkül csak kiírja, mit törölne.
 
 ## Egy issue státusza
 
@@ -328,7 +409,7 @@ Mindkét státusz lezárt státusz: a nyitott issue-t a státusz kiválasztása 
 
 ## Új milestone
 
-A milestone egy kiadás: a neve `v<szám>.<szám>`, a leírásába egy mondat kerül arról, mit tud majd a kiadás. Leírás nélkül nem hozod létre; a verify az üres leírást hibának jelzi.
+A milestone egy kiadás vagy egy nagyobb cél. A neve bármi lehet (például `v0.2` vagy `Bejelentkezés`), a leírásába egy mondat kerül arról, mit tud majd a kiadás. Leírás nélkül nem hozod létre; a verify az üres leírást hibának jelzi.
 
 ```bash
 gh api -X POST repos/OWNER/REPO/milestones -f title=v0.2 -f description='Az eval üres prompt fájlon is lefut.'

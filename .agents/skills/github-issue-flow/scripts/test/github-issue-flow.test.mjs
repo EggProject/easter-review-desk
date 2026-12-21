@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-const script = fileURLToPath(new URL('../github-issue-management.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../github-issue-flow.mjs', import.meta.url));
 
 // The fake gh records its argv, stdin and the size of its answer as one JSON line, then answers with the first rule whose
 // text the joined argv and stdin contain. A rule marked once answers a single call only. A rule marked jq holds the
@@ -46,8 +46,21 @@ test('jq is on the PATH for the fake gh', () => {
   assert.equal(jq.status, 0);
 });
 
-function run(args, rules = []) {
-  const dir = mkdtempSync(join(tmpdir(), 'github-issue-management-'));
+// A temporary git repository: the project the pid files go into.
+function gitProject() {
+  const dir = mkdtempSync(join(tmpdir(), 'github-issue-flow-project-'));
+  const out = spawnSync('git', ['init', '-q'], { cwd: dir, encoding: 'utf8', env: GIT_ENV });
+  assert.equal(out.status, 0, out.stderr);
+  return dir;
+}
+
+// No global or system git config, so a global ignore file cannot hide the .gitignore step.
+const GIT_ENV = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
+const pidFile = (project, ...parts) => join(project, '.github-issue-flow', ...parts);
+
+function run(args, rules = [], { cwd } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'github-issue-flow-'));
   try {
     const bin = join(dir, 'gh');
     writeFileSync(bin, fakeGh);
@@ -55,8 +68,15 @@ function run(args, rules = []) {
     const log = join(dir, 'calls.jsonl');
     const rulesFile = join(dir, 'rules.json');
     writeFileSync(rulesFile, JSON.stringify(rules.map(([match, out, extra = {}]) => ({ match, stdout: typeof out === 'string' ? out : JSON.stringify(out), ...extra }))));
-    const env = { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, FAKE_GH_LOG: log, FAKE_GH_RULES: rulesFile };
-    const out = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+    // The pid files go to a project of the run unless the test keeps them across runs.
+    let project = cwd;
+    if (!project) {
+      project = join(dir, 'project');
+      mkdirSync(project);
+      assert.equal(spawnSync('git', ['init', '-q'], { cwd: project, env: GIT_ENV }).status, 0);
+    }
+    const env = { ...GIT_ENV, PATH: `${dir}${delimiter}${process.env.PATH}`, FAKE_GH_LOG: log, FAKE_GH_RULES: rulesFile };
+    const out = spawnSync(process.execPath, [script, ...args], { cwd: project, encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
     const records = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
     return { code: out.status, stdout: out.stdout, stderr: out.stderr, calls: records.map(r => r.args), records };
   } finally {
@@ -130,6 +150,8 @@ const goodViews = [
   { id: 'PVTV_b', name: 'Board', layout: 'BOARD_LAYOUT', filter: null, verticalGroupByFields: { nodes: [{ name: 'Status' }] } },
   { id: 'PVTV_a', name: 'Agent-ready', layout: 'TABLE_LAYOUT', filter: 'status:Backlog,Todo no:assignee', verticalGroupByFields: { nodes: [] } },
   { id: 'PVTV_r', name: 'Rád vár', layout: 'TABLE_LAYOUT', filter: 'label:needs-human', verticalGroupByFields: { nodes: [] } },
+  { id: 'PVTV_t', name: 'Táblázat', layout: 'TABLE_LAYOUT', filter: '', verticalGroupByFields: { nodes: [] }, groupByFields: { nodes: [{ name: 'Milestone' }] }, fields: { nodes: ['Title', 'Status', 'Labels', 'Linked pull requests', 'Milestone'].map(name => ({ name })) } },
+  { id: 'PVTV_m', name: 'Milestone-kanban', layout: 'BOARD_LAYOUT', filter: '', verticalGroupByFields: { nodes: [{ name: 'Status' }] }, groupByFields: { nodes: [{ name: 'Milestone' }] }, fields: { nodes: ['Title', 'Assignees', 'Status', 'Linked pull requests', 'Sub-issues progress'].map(name => ({ name })) } },
 ];
 const defaultView = { id: 'PVTV_default', name: 'View 1', layout: 'TABLE_LAYOUT', filter: null, verticalGroupByFields: { nodes: [] } };
 const autoAdd = [{ name: 'Auto-add to project', enabled: true }, { name: 'Item closed', enabled: true }];
@@ -138,7 +160,21 @@ const projectNode = ({ repos = ['o/r'], options = sixOptions, views = goodViews,
 });
 const listedProject = (extra = {}) => ({ number: 3, title: 'r', id: 'PVT_x', closed: false, owner: { type: 'Organization', login: 'o' }, ...extra });
 // Two pages, as gh api --paginate --slurp wraps them: the Status field is on the second.
-const statusFields = [[{ id: 101, name: 'Title', data_type: 'title' }], [{ id: 102, name: 'Status', data_type: 'single_select' }]];
+const statusFields = [
+  [{ id: 101, name: 'Title', data_type: 'title' }, { id: 108, name: 'Status', data_type: 'text' }],
+  [
+    { id: 102, name: 'Status', data_type: 'single_select' },
+    { id: 103, name: 'Assignees', data_type: 'assignees' },
+    { id: 104, name: 'Labels', data_type: 'labels' },
+    { id: 105, name: 'Linked pull requests', data_type: 'linked_pull_requests' },
+    { id: 106, name: 'Milestone', data_type: 'milestone' },
+    { id: 107, name: 'Sub-issues progress', data_type: 'sub_issues_progress' },
+  ],
+];
+const NEW_VIEW_BODIES = [
+  { name: 'Táblázat', layout: 'table', visible_fields: [101, 102, 104, 105, 106], group_by: [106] },
+  { name: 'Milestone-kanban', layout: 'board', visible_fields: [101, 103, 102, 105, 107], group_by: [106], vertical_group_by: [102] },
+];
 const allStatuses = ['Draft', 'Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'];
 // The ids and categories GitHub returns: Draft shares the backlog category with Backlog, and only its id 0 tells it apart.
 const CATEGORY = { Draft: 'backlog', Backlog: 'backlog', Todo: 'planned', 'In progress': 'started', 'In review': 'started', Done: 'completed', 'Not planned': 'not_planned', Duplicate: 'duplicate' };
@@ -161,6 +197,7 @@ const installed = ({ labels = goodLabels, node = projectNode(), projects = [list
   ['projectsV2/3/fields', statusFields],
   ['users/o --jq .id', '42\n'],
   ['api repos/o/r/planning-statuses', planningStatuses(statuses)],
+  ['contents/.github/workflows', []],
 ];
 const freshNode = projectNode({ repos: [], options: [option('a', 'Todo', 'GREEN'), option('b', 'In Progress', 'YELLOW'), option('c', 'Done', 'PURPLE')], views: [defaultView], workflows: [] });
 const fresh = [
@@ -174,7 +211,7 @@ const fresh = [
 const DESCRIPTION = 'Az eval lefut egy üres prompt fájlon is.';
 const install = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone-description', DESCRIPTION];
 const verifyArgs = ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', '3'];
-const SUBCOMMANDS = ['install', 'add-existing', 'verify', 'ready', 'draft', 'needs-human', 'answered', 'queue', 'free', 'list', 'waiting'];
+const SUBCOMMANDS = ['install', 'add-existing', 'verify', 'ready', 'draft', 'needs-human', 'answered', 'queue', 'free', 'list', 'start', 'problems', 'settings', 'pid', 'pid-delete', 'waiting'];
 
 test('--help lists every subcommand and exits 0', () => {
   const { code, stdout, calls } = run(['--help']);
@@ -187,7 +224,7 @@ test('every subcommand has its own --help', () => {
   for (const name of SUBCOMMANDS) {
     const { code, stdout } = run([name, '--help']);
     assert.equal(code, 0, name);
-    assert.match(stdout, new RegExp(`használat: node github-issue-management.mjs ${name} `));
+    assert.match(stdout, new RegExp(`használat: node github-issue-flow.mjs ${name} `));
   }
 });
 
@@ -199,9 +236,9 @@ test('install without --apply on an empty repo prints the commands and runs no w
   assert.match(stdout, /^terv: gh label create area\/evals --repo o\/r --color 5b6b7a$/m);
   assert.match(stdout, /^terv: gh api -X POST repos\/o\/r\/milestones -f title=v0\.1 -f 'description=Az eval lefut egy üres prompt fájlon is\.'$/m);
   assert.match(stdout, /^terv: gh project create --owner o --title r --format json$/m);
-  assert.match(stdout, /^terv: a GitHub által adott alapnézet törlése a három nézet létrehozása után/m);
+  assert.match(stdout, /^terv: a GitHub által adott alapnézet törlése a nézetek létrehozása után/m);
   assert.match(stdout, /^terv: gh project link '<SZÁM>' --owner o --repo o\/r$/m);
-  assert.match(stdout, /^terv: a nézetek létrehozása: Board, Agent-ready, Rád vár/m);
+  assert.match(stdout, /^terv: a nézetek létrehozása: Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban /m);
   assert.equal(stdout.match(/^terv: gh label create /gm).length, 3, 'only needs-human and the two area labels');
   assert.match(stdout, /Kézi lépések a webes felületen/);
   assert.doesNotMatch(stdout, /Show agent sessions/);
@@ -226,7 +263,7 @@ test('install --apply on an empty repo runs the expected writes in order and del
     ['project', 'create', '--owner', 'o', '--title', 'r', '--format', 'json'],
     ['project', 'link', '7', '--owner', 'o', '--repo', 'o/r'],
   ]);
-  assert.equal(done.length, 11);
+  assert.equal(done.length, 13);
   assert.deepEqual(done[6].args, ['api', 'graphql', '--input', '-']);
   const body = JSON.parse(done[6].stdin);
   assert.match(body.query, /^mutation\(\$field: ID!, \$options: \[ProjectV2SingleSelectFieldOptionInput!\]\) \{ updateProjectV2Field\(input: \{fieldId: \$field, singleSelectOptions: \$options\}\)/);
@@ -241,14 +278,15 @@ test('install --apply on an empty repo runs the expected writes in order and del
       { id: 'c', name: 'Done', color: 'PURPLE', description: '' },
     ],
   });
-  assert.deepEqual(done.slice(7, 10).map(r => r.args), Array(3).fill(['api', '-X', 'POST', 'orgs/o/projectsV2/7/views', '--input', '-']));
-  assert.deepEqual(done.slice(7, 10).map(r => JSON.parse(r.stdin)), [
+  assert.deepEqual(done.slice(7, 12).map(r => r.args), Array(5).fill(['api', '-X', 'POST', 'orgs/o/projectsV2/7/views', '--input', '-']));
+  assert.deepEqual(done.slice(7, 12).map(r => JSON.parse(r.stdin)), [
     { name: 'Board', layout: 'board', vertical_group_by: [102] },
     { name: 'Agent-ready', layout: 'table', filter: 'status:Backlog,Todo no:assignee' },
     { name: 'Rád vár', layout: 'table', filter: 'label:needs-human' },
+    ...NEW_VIEW_BODIES,
   ]);
-  assert.deepEqual(done[10].args, ['api', 'graphql', '--input', '-']);
-  const deletion = JSON.parse(done[10].stdin);
+  assert.deepEqual(done[12].args, ['api', 'graphql', '--input', '-']);
+  const deletion = JSON.parse(done[12].stdin);
   assert.equal(deletion.query, 'mutation($view: ID!) { deleteProjectV2View(input: {viewId: $view}) { projectV2View { name } } }');
   assert.deepEqual(deletion.variables, { view: 'PVTV_default' });
   const calls = records.map(r => r.args);
@@ -279,7 +317,7 @@ test('install --apply on a finished setup creates nothing again', () => {
   assert.match(stdout, /^ok: "r" project megvan \(#3\)$/m);
   assert.match(stdout, /^ok: a o\/r repó linkelve$/m);
   assert.match(stdout, /^ok: a Status opciói: Draft, Backlog, Todo, In progress, In review, Done$/m);
-  assert.match(stdout, /^ok: a nézetek megvannak: Board, Agent-ready, Rád vár$/m);
+  assert.match(stdout, /^ok: a nézetek megvannak: Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban$/m);
 });
 
 test('install dry run on an existing project that needs a link, Status options and views prints them and writes nothing', () => {
@@ -292,6 +330,7 @@ test('install dry run on an existing project that needs a link, Status options a
   assert.match(stdout, /^terv: gh api -X POST orgs\/o\/projectsV2\/3\/views --input - <<< '\{"name":"Board","layout":"board","vertical_group_by":\[102\]\}'$/m);
   assert.match(stdout, /^terv: gh api -X POST orgs\/o\/projectsV2\/3\/views --input - <<< '\{"name":"Agent-ready","layout":"table","filter":"status:Backlog,Todo no:assignee"\}'$/m);
   assert.match(stdout, /^ok: a Rád vár nézet megvan$/m);
+  for (const body of NEW_VIEW_BODIES) assert.ok(stdout.includes(`terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '${JSON.stringify(body)}'`), body.name);
 });
 
 test('an existing project keeps a view beyond the three: install deletes nothing and says so', () => {
@@ -308,7 +347,7 @@ test('a user-owned project creates its views on the user id path', () => {
   assert.equal(code, 0, stderr);
   const calls = records.map(r => r.args);
   assert.ok(calls.some(c => c.join(' ') === 'api --paginate --slurp users/o/projectsV2/3/fields'));
-  assert.deepEqual(writes(records), Array(3).fill(['api', '-X', 'POST', 'users/42/projectsV2/3/views', '--input', '-']));
+  assert.deepEqual(writes(records), Array(5).fill(['api', '-X', 'POST', 'users/42/projectsV2/3/views', '--input', '-']));
 });
 
 test('the project owner is compared without letter case', () => {
@@ -394,9 +433,11 @@ test('verify passes on a finished setup and lists the manual checks', () => {
   const { code, stdout, records } = run(verifyArgs, installed());
   assert.equal(code, 0, stdout);
   assert.doesNotMatch(stdout, /^hiba:/m);
-  assert.equal(stdout.match(/^ok:/gm).length, 15);
-  assert.match(stdout, /^ok: a v<szám>\.<szám> milestone-ok leírása nem üres$/m);
-  assert.match(stdout, /^ok: csak a három nézet van \(Board, Agent-ready, Rád vár\)$/m);
+  assert.equal(stdout.match(/^ok:/gm).length, 19);
+  assert.match(stdout, /^ok: CI: az alapértelmezett branchen nincs workflow-fájl a \.github\/workflows alatt$/m);
+  assert.match(stdout, /^ok: CI: draft PR-re egy job sem indul/m);
+  assert.match(stdout, /^ok: a milestone-ok leírása nem üres$/m);
+  assert.match(stdout, /^ok: nincs más nézet az öt mellett \(Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban\)$/m);
   assert.match(stdout, /^ok: az "Auto-add to project" workflow be van kapcsolva$/m);
   assert.equal(stdout.match(/^kézi ellenőrzés kell:/gm).length, 2);
   assert.deepEqual(writes(records), []);
@@ -416,24 +457,27 @@ test('verify fails on a disabled issue type, a missing issue field, the area cou
   assert.equal(code, 1);
   assert.match(stdout, /^hiba: issue típusok \(Bug, Feature, Task\): hiányzik vagy ki van kapcsolva: Bug$/m);
   assert.match(stdout, /^hiba: issue mezők \(Priority, Effort\): hiányzik: Effort$/m);
-  assert.match(stdout, /^hiba: area\/ labelek \(2-4 darab, 5b6b7a\): 1 darab van: area\/evals$/m);
+  assert.match(stdout, /^hiba: area\/ labelek \(legalább 2 darab, 5b6b7a\): 1 darab van: area\/evals$/m);
   assert.match(stdout, /^hiba: régi labelek törölve .*: megvan: Bug$/m);
 });
 
-test('verify fails without a version milestone and on a version milestone with an empty description', () => {
-  const none = run(verifyArgs, installed({ milestones: [[{ number: 1, title: 'misc', state: 'open', description: 'x' }]] }));
+test('verify fails without a milestone and on a milestone with an empty description, whatever its name', () => {
+  const none = run(verifyArgs, installed({ milestones: [[]] }));
   assert.equal(none.code, 1);
-  assert.match(none.stdout, /^hiba: van v<szám>\.<szám> milestone: nincs ilyen nevű milestone$/m);
+  assert.match(none.stdout, /^hiba: van milestone: egy sincs$/m);
+  const named = run(verifyArgs, installed({ milestones: [[{ number: 1, title: 'Bejelentkezés', state: 'open', description: 'A user be tud lépni.' }]] }));
+  assert.equal(named.code, 0, named.stdout);
+  assert.match(named.stdout, /^ok: van milestone$/m);
   const empty = run(verifyArgs, installed({ milestones: [[{ number: 1, title: 'v0.1', state: 'closed', description: 'Kész.' }], [{ number: 2, title: 'v0.2', state: 'open', description: '' }, { number: 3, title: 'v0.3', state: 'open', description: null }]] }));
   assert.equal(empty.code, 1);
-  assert.match(empty.stdout, /^ok: van v<szám>\.<szám> milestone$/m);
-  assert.match(empty.stdout, /^hiba: a v<szám>\.<szám> milestone-ok leírása nem üres: üres a leírása: v0\.2, v0\.3$/m);
+  assert.match(empty.stdout, /^ok: van milestone$/m);
+  assert.match(empty.stdout, /^hiba: a milestone-ok leírása nem üres: üres a leírása: v0\.2, v0\.3$/m);
 });
 
-test('verify fails on a view beyond the three and on a missing or disabled Auto-add workflow', () => {
+test('verify fails on a view beyond the six and on a missing or disabled Auto-add workflow', () => {
   const extra = run(verifyArgs, installed({ node: projectNode({ views: [...goodViews, defaultView] }) }));
   assert.equal(extra.code, 1);
-  assert.match(extra.stdout, /^hiba: csak a három nézet van \(Board, Agent-ready, Rád vár\): más nézet is van: View 1$/m);
+  assert.match(extra.stdout, /^hiba: nincs más nézet az öt mellett \(Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban\): más nézet is van: View 1$/m);
   const off = run(verifyArgs, installed({ node: projectNode({ workflows: [{ name: 'Auto-add to project', enabled: false }] }) }));
   assert.equal(off.code, 1);
   assert.match(off.stdout, /^hiba: az "Auto-add to project" workflow be van kapcsolva: ki van kapcsolva$/m);
@@ -471,20 +515,25 @@ test('verify fails when the Status options differ and the repo is not linked', (
   assert.match(stdout, /^hiba: a o\/r repó linkelve a Projecthez: nincs linkelve$/m);
 });
 
-test('verify checks the name, layout, filter and Board column field of the three views', () => {
+test('verify checks the name, layout, filter, column and group fields and visible fields of the six views', () => {
   const views = [
     { name: 'Board', layout: 'TABLE_LAYOUT', filter: null, verticalGroupByFields: { nodes: [] } },
     { name: 'Agent-ready', layout: 'TABLE_LAYOUT', filter: 'status:Backlog,Todo', verticalGroupByFields: { nodes: [] } },
+    { ...goodViews[3], groupByFields: { nodes: [] } },
+    { ...goodViews[4], fields: { nodes: [{ name: 'Title' }, { name: 'Status' }] } },
   ];
   const { code, stdout } = run(verifyArgs, installed({ node: projectNode({ views }) }));
   assert.equal(code, 1);
-  assert.match(stdout, /^ok: csak a három nézet van/m);
+  assert.match(stdout, /^ok: nincs más nézet az öt mellett/m);
   assert.match(stdout, /^hiba: Board nézet \(board, szűrő nélkül, oszlopok: Status\): az elrendezése TABLE_LAYOUT; az oszlopmezője: nincs$/m);
   assert.match(stdout, /^hiba: Agent-ready nézet \(table, szűrő: status:Backlog,Todo no:assignee\): a szűrője "status:Backlog,Todo"$/m);
   assert.match(stdout, /^hiba: Rád vár nézet \(table, szűrő: label:needs-human\): nincs ilyen nevű nézet$/m);
+  assert.match(stdout, /^hiba: Táblázat nézet \(table, szűrő nélkül, csoportok: Milestone, mezők: Title, Status, Labels, Linked pull requests, Milestone\): a csoportosító mezője: nincs$/m);
+  assert.match(stdout, /^hiba: Milestone-kanban nézet \(board, szűrő nélkül, oszlopok: Status, csoportok: Milestone, mezők: .*\): nem látszó mező: Assignees, Linked pull requests, Sub-issues progress$/m);
 });
 
-const status = value => (value === null ? 'null\n' : `${JSON.stringify(typeof value === 'string' ? statusObject(value) : value)}\n`);
+// gh --jq prints nothing for a null value.
+const status = value => (value === null ? '' : `${JSON.stringify(typeof value === 'string' ? statusObject(value) : value)}\n`);
 const statusRules = (before, after = before, statuses = planningStatuses(allStatuses)) => [
   ['repos/o/r/issues/12 --jq .status', status(before), { once: true }],
   ['repos/o/r/issues/12 --jq .status', status(after)],
@@ -508,7 +557,8 @@ test('ready refuses an issue that is not Draft and writes nothing', () => {
   for (const before of ['Todo', null]) {
     const { code, stderr, records } = run(['ready', '--repo', 'o/r', '12', '--apply'], statusRules(before));
     assert.equal(code, 1);
-    assert.match(stderr, /^hiba: a #12 státusza .*, nem Draft/m);
+    assert.match(stderr, before === null ? /^hiba: a #12 státusza nincs, / : /^hiba: a #12 státusza .*, nem Draft/m);
+    assert.doesNotMatch(stderr, /váratlan hiba/);
     assert.deepEqual(writes(records), []);
   }
 });
@@ -594,7 +644,17 @@ test('draft on a closed issue or one without status writes nothing and exits 1',
   }
 });
 
-const queueRules = (statuses = planningStatuses(allStatuses)) => [
+// The open issues with their blockers and sub-issues, as gh api graphql --paginate --slurp returns them.
+const depPages = (...nodes) => [{ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } } }];
+const depNode = (number, { blockers = [], subs = [], status = null, parent = null } = {}) => ({
+  number,
+  status,
+  parent: parent && { number: parent },
+  blockedBy: { totalCount: blockers.length, nodes: blockers.map(([n, state]) => ({ number: n, state })) },
+  subIssues: { totalCount: subs.length, nodes: subs.map(([n, state, category = null]) => ({ number: n, state, status: category && { category: { key: category } } })) },
+});
+const queueRules = (statuses = planningStatuses(allStatuses), deps = depPages()) => [
+  ['issues(states: OPEN', deps],
   ['planning-statuses', statuses],
   ['status:Backlog', [{ number: 9, title: 'Kilenc', url: 'u9' }]],
   ['status:Todo', [{ number: 4, title: 'Négy', url: 'u4' }]],
@@ -607,8 +667,10 @@ test('queue lists the unassigned Backlog and Todo issues of every milestone and 
   assert.deepEqual(calls[0], ['api', 'repos/o/r/planning-statuses']);
   assert.deepEqual(calls[1], ['issue', 'list', '--repo', 'o/r', '--state', 'open', '--json', 'number,title,url', '--limit', '100', '--search', 'status:Backlog no:assignee -label:needs-human']);
   assert.deepEqual(calls[2].at(-1), 'status:Todo no:assignee -label:needs-human');
-  assert.deepEqual(calls[3], ['api', '-X', 'GET', 'search/issues', '-f', 'q=repo:o/r is:issue is:open no:status', '-f', 'advanced_search=true', '--jq', '.total_count']);
-  assert.equal(calls.length, 4, 'no milestone is read');
+  assert.deepEqual(calls[3].slice(0, 4), ['api', 'graphql', '--paginate', '--slurp']);
+  assert.match(calls[3][5], /^query=query\(\$owner: String!, \$name: String!, \$endCursor: String\) \{ repository\(owner: \$owner, name: \$name\) \{ issues\(states: OPEN, first: 100, after: \$endCursor\)/);
+  assert.deepEqual(calls[4], ['api', '-X', 'GET', 'search/issues', '-f', 'q=repo:o/r is:issue is:open no:status', '-f', 'advanced_search=true', '--jq', '.total_count']);
+  assert.equal(calls.length, 5, 'no milestone is read');
   assert.equal(stdout, '#4 Négy u4\n#9 Kilenc u9\nstátusz nélküli nyitott issue: 3 (ezeket ágens nem veszi fel)\n');
   assert.deepEqual(writes(records), []);
 });
@@ -691,7 +753,7 @@ test('list prints every open issue with status, milestone, labels and assignees,
   const linked = calls.find(c => c.includes('number=9'));
   assert.deepEqual(linked.slice(0, 3), ['api', 'graphql', '-f']);
   assert.deepEqual(linked.slice(4), ['-f', 'owner=o', '-f', 'name=r', '-F', 'number=9']);
-  assert.match(linked[3], /^query=query\(\$owner: String!, \$name: String!, \$number: Int!\) \{ repository\(owner: \$owner, name: \$name\) \{ issue\(number: \$number\) \{ closedByPullRequestsReferences\(first: 20\) \{ nodes \{ number repository \{ nameWithOwner \} \} \} \} \} \}$/);
+  assert.match(linked[3], /^query=query\(\$owner: String!, \$name: String!, \$number: Int!\) \{ repository\(owner: \$owner, name: \$name\) \{ issue\(number: \$number\) \{ closedByPullRequestsReferences\(first: 20\) \{ nodes \{ number repository \{ nameWithOwner \} \} \} blockedBy\(first: 50\) /);
   for (const path of ['repos/o/r/issues/9/events?per_page=100', 'repos/o/r/issues/9/comments?per_page=100', 'repos/o/r/issues/30/comments?per_page=100', 'repos/o/r/pulls/30/comments?per_page=100']) {
     assert.ok(calls.some(c => c.join(' ') === `api --paginate --slurp ${path}`), path);
   }
@@ -862,11 +924,15 @@ test('free stops before the linked pull request query on a pull request number o
   }
 });
 
-test('waiting lists the open needs-human issues', () => {
-  const { code, stdout, calls } = run(['waiting', '--repo', 'o/r'], [['issue list', []]]);
-  assert.equal(code, 0);
-  assert.deepEqual(calls, [['issue', 'list', '--repo', 'o/r', '--state', 'open', '--json', 'number,title,url', '--limit', '100', '--label', 'needs-human']]);
-  assert.equal(stdout, 'nincs emberre váró issue\n');
+test('waiting lists the open needs-human issues from the REST issue list, without the pull requests', () => {
+  const empty = run(['waiting', '--repo', 'o/r'], [['issues?state=open&labels=needs-human', [[]]]]);
+  assert.equal(empty.code, 0);
+  assert.deepEqual(empty.calls, [['api', '--paginate', '--slurp', 'repos/o/r/issues?state=open&labels=needs-human&per_page=100']]);
+  assert.equal(empty.stdout, 'nincs emberre váró issue\n');
+  const pages = [[repoIssue(7), { ...repoIssue(8), pull_request: {} }], [repoIssue(3)]];
+  const listed = run(['waiting', '--repo', 'o/r'], [['issues?state=open&labels=needs-human', pages]]);
+  assert.equal(listed.code, 0, listed.stderr);
+  assert.equal(listed.stdout, '#3 t3 https://github.com/o/r/issues/3\n#7 t7 https://github.com/o/r/issues/7\n');
 });
 
 test('a gh error exits 1 and prints its stderr', () => {
@@ -958,13 +1024,13 @@ test('install --add-existing on an existing project adds the open issues after t
   const { code, stdout, stderr, records } = run([...install, '--add-existing', '--apply'], [...addExistingRules(), ...installed({ node })]);
   assert.equal(code, 0, stderr);
   const done = writes(records);
-  assert.deepEqual(done.slice(0, 3), Array(3).fill(['api', '-X', 'POST', 'orgs/o/projectsV2/3/views', '--input', '-']));
-  assert.deepEqual(done.slice(3), [itemAdd(5), itemAdd(6)]);
+  assert.deepEqual(done.slice(0, 5), Array(5).fill(['api', '-X', 'POST', 'orgs/o/projectsV2/3/views', '--input', '-']));
+  assert.deepEqual(done.slice(5), [itemAdd(5), itemAdd(6)]);
   assert.ok(stdout.indexOf('nyitott issue: 3, már a Projectben: 1, hozzáadás: 2') < stdout.indexOf('Kézi lépések a webes felületen'));
   const dry = run([...install, '--add-existing'], [...addExistingRules(), ...installed()]);
   assert.equal(dry.code, 0, dry.stderr);
   assert.deepEqual(writes(dry.records), []);
-  assert.match(dry.stdout, /^ok: a nézetek megvannak: Board, Agent-ready, Rád vár\nok: a #4 már a Projectben van\nterv: gh project item-add 3 --owner o --url https:\/\/github\.com\/o\/r\/issues\/5\n/m);
+  assert.match(dry.stdout, /^ok: a nézetek megvannak: Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban\nok: a #4 már a Projectben van\nterv: gh project item-add 3 --owner o --url https:\/\/github\.com\/o\/r\/issues\/5\n/m);
   assert.doesNotMatch(dry.stdout, /Próbafutás: a parancs nem futott le/);
 });
 
@@ -992,16 +1058,32 @@ test('install --add-existing on a new project: the dry run prints one plan line,
   assert.deepEqual(done.at(-3)[0], 'api', 'the default view is deleted before the issues are added');
 });
 
+test('install takes more than four areas and a milestone name that is not a version', () => {
+  const args = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'api,web,cli,docs,evals,prompts', '--milestone', 'Bejelentkezés', '--milestone-description', 'A user be tud lépni.'];
+  const { code, stdout, stderr, records } = run(args, fresh);
+  assert.equal(code, 0, stderr);
+  assert.deepEqual(writes(records), []);
+  assert.equal(stdout.match(/^terv: gh label create area\//gm).length, 6);
+  assert.match(stdout, /^terv: gh api -X POST repos\/o\/r\/milestones -f 'title=Bejelentkezés' -f 'description=A user be tud lépni\.'$/m);
+});
+
+test('install writes nothing and exits 1 when a field a missing view needs is not in the project', () => {
+  const rules = installed({ node: projectNode({ views: [] }) }).map(rule => (rule[0] === 'projectsV2/3/fields' ? [rule[0], [statusFields[0], statusFields[1].filter(f => f.name !== 'Milestone')]] : rule));
+  const { code, stderr, records } = run([...install, '--apply'], rules);
+  assert.equal(code, 1);
+  assert.match(stderr, /nincs Milestone nevű, milestone típusú mező/);
+  assert.deepEqual(writes(records), []);
+});
+
 test('usage errors exit 2 and call no gh', () => {
   const bad = [
     [],
     ['nope'],
     ['install', '--repo', 'o/r', '--project-owner', 'o'],
     ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals'],
-    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'a,b,c,d,e'],
     ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,Evals'],
     ['install', '--repo', 'o/r', '--project-owner', 'other', '--area', 'evals,prompts'],
-    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone', 'sprint-1'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone', '  '],
     ['install', '--repo', 'r', '--project-owner', 'o', '--area', 'evals,prompts'],
     ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--unknown'],
     ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', 'x'],
@@ -1009,12 +1091,18 @@ test('usage errors exit 2 and call no gh', () => {
     ['ready', '--repo', 'o/r', 'abc'],
     ['draft', '--repo', 'o/r', '0'],
     ['queue', '--repo', 'o/r', '5'],
-    ['queue', '--repo', 'o/r', '--milestone', 'sprint-1'],
+    ['queue', '--repo', 'o/r', '--milestone', ''],
     ['free', '--repo', 'o/r'],
     ['free', '--repo', 'o/r', 'abc'],
     ['list', '--repo', 'o/r', '5'],
     ['list', '--repo', 'o/r', '--milestone', 'v0.2'],
     ['add-existing', '--repo', 'o/r', '--project-owner', 'o'],
+    ['settings', '--repo', 'o/r', '4', '--set', 'merge=maybe'],
+    ['settings', '--repo', 'o/r', '4', '--set', 'Merge=user'],
+    ['settings', '--repo', 'o/r', '4', '--set', 'note='],
+    ['pid-delete', '--repo', 'o/r'],
+    ['pid-delete', '--repo', 'o/r', '--issue', '3', '--closed'],
+    ['start', '--repo', 'o/r'],
     ['add-existing', '--repo', 'o/r', '--project-owner', 'o', '--project', 'x'],
     ['add-existing', '--repo', 'o/r', '--project', '3'],
     ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', '3', '--add-existing'],
@@ -1025,4 +1113,274 @@ test('usage errors exit 2 and call no gh', () => {
     assert.deepEqual(calls, [], args.join(' '));
     assert.match(stderr, /^hiba: /);
   }
+});
+
+test('queue skips an issue with an open blocker or an open sub-issue, and says why', () => {
+  const deps = depPages(depNode(9, { blockers: [[3, 'OPEN'], [2, 'CLOSED']] }), depNode(4, { subs: [[7, 'OPEN'], [8, 'CLOSED']] }), depNode(5, { blockers: [[1, 'CLOSED']] }));
+  const rules = [['status:Backlog', [{ number: 9, title: 'Kilenc', url: 'u9' }, { number: 5, title: 'Öt', url: 'u5' }]], ...queueRules(undefined, deps)];
+  const { code, stdout, records } = run(['queue', '--repo', 'o/r'], rules);
+  assert.equal(code, 0);
+  assert.equal(stdout, [
+    '#5 Öt u5',
+    'kihagyva: #4 Négy: nyitott sub-issue: #7',
+    'kihagyva: #9 Kilenc: nyitott blokkoló: #3',
+    'státusz nélküli nyitott issue: 3 (ezeket ágens nem veszi fel)',
+    '',
+  ].join('\n'));
+  assert.deepEqual(writes(records), []);
+});
+
+test('queue reads no dependencies when nothing is pickable', () => {
+  const rules = [['status:Backlog', []], ['status:Todo', []], ...queueRules()];
+  const { code, stdout, calls } = run(['queue', '--repo', 'o/r'], rules);
+  assert.equal(code, 0);
+  assert.match(stdout, /^nincs felvehető issue$/m);
+  assert.equal(calls.some(c => c.join(' ').includes('issues(states: OPEN')), false);
+});
+
+test('free refuses an issue with an open blocker, an open sub-issue, or too many to read', () => {
+  const links = extra => ({ data: { repository: { issue: { closedByPullRequestsReferences: { nodes: [] }, ...extra } } } });
+  const cases = [
+    [{ blockedBy: { totalCount: 1, nodes: [{ number: 3, state: 'OPEN' }] } }, /nyitott blokkoló: #3/],
+    [{ subIssues: { totalCount: 1, nodes: [{ number: 7, state: 'OPEN' }] } }, /nyitott sub-issue: #7/],
+    [{ blockedBy: { totalCount: 51, nodes: [] } }, /több mint 50 blokkoló vagy sub-issue/],
+  ];
+  for (const [extra, reason] of cases) {
+    const { code, stdout } = run(['free', '--repo', 'o/r', '4'], [['repos/o/r/issues/4', freeIssue()], ['number=4', links(extra)]]);
+    assert.equal(code, 1, stdout);
+    assert.match(stdout, reason);
+  }
+  const closed = run(['free', '--repo', 'o/r', '4'], [['repos/o/r/issues/4', freeIssue()], ['number=4', links({ blockedBy: { totalCount: 1, nodes: [{ number: 3, state: 'CLOSED' }] } })]]);
+  assert.equal(closed.code, 0, closed.stdout);
+});
+
+test('problems reports a started issue with an open blocker, a parent not started, a parent with every sub-issue closed, and skips Draft', () => {
+  const started = { name: 'In progress', category: { key: 'started' } };
+  const deps = depPages(
+    depNode(1, { status: started, blockers: [[2, 'OPEN']] }),
+    depNode(3, { status: { name: 'Todo', category: { key: 'planned' } }, subs: [[4, 'OPEN', 'started']] }),
+    depNode(5, { status: started, subs: [[6, 'CLOSED']] }),
+    depNode(7, { status: { name: 'Draft', category: { key: 'backlog' } }, blockers: [[2, 'OPEN']], subs: [[8, 'CLOSED']] }),
+    depNode(9, { status: started, blockers: [[2, 'CLOSED']] }),
+  );
+  const { code, stdout, records } = run(['problems', '--repo', 'o/r'], [['planning-statuses', planningStatuses(allStatuses)], ['issues(states: OPEN', deps]]);
+  assert.equal(code, 1);
+  assert.equal(stdout, [
+    'Draft issue: 1 (ezeket nem nézi)',
+    'hiba: a #1 elindult, de nyitott blokkolója van: #2',
+    'hiba: a #3 szülő nem In progress, pedig elindult a gyereke: #4',
+    'hiba: a #5 szülő nyitva van, pedig minden sub-issue-ja lezárult',
+    '',
+  ].join('\n'));
+  assert.deepEqual(writes(records), []);
+  const clean = run(['problems', '--repo', 'o/r'], [['planning-statuses', planningStatuses(allStatuses)], ['issues(states: OPEN', depPages(depNode(9, { status: started }))]]);
+  assert.equal(clean.code, 0);
+  assert.match(clean.stdout, /^ok: nincs függőségi hiba$/m);
+});
+
+const noParent = ['issues/12/parent', '', { code: 1, stderr: 'gh: No parent issue found (HTTP 404)\n' }];
+const startLinks = ['number=12', linkedPulls(30)];
+
+test('start sets a Todo issue to In progress, reads it back, and writes the pid file', () => {
+  const state = gitProject();
+  try {
+    const env = { cwd: state };
+    const dry = run(['start', '--repo', 'o/r', '12'], [noParent, startLinks, ...statusRules('Todo')], env);
+    assert.equal(dry.code, 0, dry.stderr);
+    assert.deepEqual(writes(dry.records), []);
+    assert.match(dry.stdout, /^terv: gh api -X PATCH repos\/o\/r\/issues\/12 -f 'status=In progress' --jq \.status\.name$/m);
+    assert.equal(existsSync(pidFile(state, 'o', 'r', '12.json')), false, 'a dry run writes no pid file');
+    const applied = run(['start', '--repo', 'o/r', '12', '--branch', 'issue-12', '--apply'], [noParent, startLinks, ...statusRules('Todo', 'In progress')], env);
+    assert.equal(applied.code, 0, applied.stderr);
+    assert.deepEqual(writes(applied.records), [['api', '-X', 'PATCH', 'repos/o/r/issues/12', '-f', 'status=In progress', '--jq', '.status.name']]);
+    assert.match(applied.stdout, /^ok: a #12 státusza In progress$/m);
+    const saved = JSON.parse(readFileSync(pidFile(state, 'o', 'r', '12.json'), 'utf8'));
+    assert.equal(saved.branch, 'issue-12');
+    assert.deepEqual(saved.pulls, ['o/r#30']);
+    assert.equal(saved.status, 'In progress');
+    assert.equal(saved.issue, 12);
+  } finally {
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('start leaves an issue the draft PR already moved, refuses Draft, and moves the parent too', () => {
+  const moved = run(['start', '--repo', 'o/r', '12'], [noParent, startLinks, ...statusRules('In progress')]);
+  assert.equal(moved.code, 0, moved.stderr);
+  assert.deepEqual(writes(moved.records), []);
+  assert.match(moved.stdout, /^ok: a #12 státusza már In progress$/m);
+  const draft = run(['start', '--repo', 'o/r', '12', '--apply'], [noParent, ...statusRules('Draft')]);
+  assert.equal(draft.code, 1);
+  assert.match(draft.stderr, /^hiba: a #12 státusza Draft, In progressre csak Backlog vagy Todo issue állítható/m);
+  assert.deepEqual(writes(draft.records), []);
+  const parent = run(['start', '--repo', 'o/r', '12'], [['issues/12/parent', { number: 3, state: 'open' }], ['repos/o/r/issues/3 --jq .status', status('Backlog')], startLinks, ...statusRules('In progress')]);
+  assert.equal(parent.code, 0, parent.stderr);
+  assert.match(parent.stdout, /^terv: gh api -X PATCH repos\/o\/r\/issues\/3 -f 'status=In progress'/m);
+  const draftParent = run(['start', '--repo', 'o/r', '12'], [['issues/12/parent', { number: 3, state: 'open' }], ['repos/o/r/issues/3 --jq .status', status('Draft')], startLinks, ...statusRules('In progress')]);
+  assert.equal(draftParent.code, 0, draftParent.stderr);
+  assert.match(draftParent.stdout, /^figyelmeztetés: a szülő #3 státusza Draft/m);
+});
+
+const settingsComment = (id, lines, author_association = 'OWNER') => ({ id, body: ['<!-- github-issue-flow:settings -->', 'x', '', ...lines].join('\n'), user: { type: 'User' }, author_association, created_at: '2026-12-21T10:00:00Z' });
+
+test('settings reads the marked comment, and writes it with the script alone, keeping the other settings', () => {
+  const state = gitProject();
+  try {
+    const env = { cwd: state };
+    const comments = ['issues/12/comments', [[{ id: 1, body: 'egy komment', user: { type: 'User' } }, settingsComment(77, ['- merge: user', '- note: kézi'])]]];
+    const read = run(['settings', '--repo', 'o/r', '12'], [comments], env);
+    assert.equal(read.code, 0, read.stderr);
+    assert.match(read.stdout, /^merge: user\nnote: kézi\nok: a \.gitignore-ba felvéve: \.github-issue-flow\/ \(.*\)\npid fájl: /m);
+    assert.deepEqual(writes(read.records), []);
+    assert.deepEqual(JSON.parse(readFileSync(pidFile(state, 'o', 'r', '12.json'), 'utf8')).settings, { merge: 'user', note: 'kézi' });
+    const edited = run(['settings', '--repo', 'o/r', '12', '--set', 'stuck=issue', '--unset', 'note', '--apply'], [comments, ['issues/comments/77', { id: 77 }]], env);
+    assert.equal(edited.code, 0, edited.stderr);
+    const [patch] = writes(edited.records);
+    assert.deepEqual(patch.slice(0, 4), ['api', '-X', 'PATCH', 'repos/o/r/issues/comments/77']);
+    assert.equal(patch[5], 'body=<!-- github-issue-flow:settings -->\n**github-issue-flow beállítások** (a szkript írja a settings paranccsal, kézzel ne szerkeszd)\n\n- merge: user\n- stuck: issue');
+    assert.deepEqual(JSON.parse(readFileSync(pidFile(state, 'o', 'r', '12.json'), 'utf8')).settings, { merge: 'user', stuck: 'issue' });
+    const fresh = run(['settings', '--repo', 'o/r', '12', '--set', 'merge=agent'], [['issues/12/comments', [[]]]], env);
+    assert.equal(fresh.code, 0, fresh.stderr);
+    assert.deepEqual(writes(fresh.records), []);
+    assert.match(fresh.stdout, /^terv: gh api -X POST repos\/o\/r\/issues\/12\/comments -f /m);
+  } finally {
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('pid lists, finds and deletes only through the script, and --closed deletes the closed issues only', () => {
+  const state = gitProject();
+  try {
+    const env = { cwd: state };
+    for (const [n, merge] of [[3, 'user'], [4, 'agent']]) {
+      const r = run(['settings', '--repo', 'O/R', String(n)], [[`issues/${n}/comments`, [[settingsComment(n, [`- merge: ${merge}`])]]]], env);
+      assert.equal(r.code, 0, r.stderr);
+    }
+    const all = run(['pid'], [], env);
+    assert.match(all.stdout, /^#3 \| o\/r \| - \| - \| - \| merge=user \| /m);
+    assert.match(all.stdout, /^#4 \| o\/r \| - \| - \| - \| merge=agent \| /m);
+    const found = run(['pid', '--find', 'merge=agent'], [], env);
+    assert.equal(found.stdout.trim().split('\n').length, 1);
+    assert.match(found.stdout, /^#4 /);
+    const dry = run(['pid-delete', '--repo', 'o/r', '--closed'], [['issues/3 --jq', { state: 'closed' }], ['issues/4 --jq', { state: 'open' }]], env);
+    assert.match(dry.stdout, /^terv: törlés: .*3\.json$/m);
+    assert.equal(existsSync(pidFile(state, 'o', 'r', '3.json')), true);
+    const done = run(['pid-delete', '--repo', 'o/r', '--closed', '--apply'], [['issues/3 --jq', { state: 'closed' }], ['issues/4 --jq', { state: 'open' }]], env);
+    assert.match(done.stdout, /^törölve: .*3\.json$/m);
+    assert.equal(existsSync(pidFile(state, 'o', 'r', '3.json')), false);
+    assert.equal(existsSync(pidFile(state, 'o', 'r', '4.json')), true);
+    assert.deepEqual(writes(done.records), []);
+    const none = run(['pid', '--repo', 'o/r', '--issue', '9'], [], env);
+    assert.equal(none.stdout, 'nincs pid fájl\n');
+  } finally {
+    rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('list does not take the settings comment for an answer to needs-human', () => {
+  const item = { number: 4, title: 'Négy', status: { id: 2, name: 'Backlog', category: 'backlog' }, milestone: null, labels: [{ name: 'needs-human' }], assignees: [] };
+  const rules = [
+    openIssuePages([[item]]),
+    ['issues/4/events', [[{ event: 'labeled', label: { name: 'needs-human' }, created_at: '2026-12-21T09:00:00Z' }]]],
+    ['issues/4/comments', [[settingsComment(5, ['- merge: user'])]]],
+    ['number=4', linkedPulls()],
+  ];
+  const { code, stdout } = run(['list', '--repo', 'o/r'], rules);
+  assert.equal(code, 0);
+  assert.match(stdout, /nincs komment a needs-human óta$/m);
+});
+
+const workflowRules = files => [
+  ...files.map(([name, text]) => [`contents/.github/workflows/${name}`, { content: `${Buffer.from(text).toString('base64')}\n`, encoding: 'base64' }]),
+  ['contents/.github/workflows', files.map(([name]) => ({ name, path: `.github/workflows/${name}`, type: 'file' }))],
+];
+const GOOD_CI = [
+  'name: CI',
+  'on:',
+  '  pull_request:',
+  '    types: [opened, synchronize, reopened, ready_for_review]',
+  'concurrency:',
+  "  group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || 'ci' }}",
+  '  cancel-in-progress: true',
+  'jobs:',
+  '  test:',
+  "    if: github.event_name != 'pull_request' || !github.event.pull_request.draft",
+  '    runs-on: ubuntu-latest',
+  '    steps:',
+  '      - run: echo ok # comment',
+].join('\n');
+const BAD_CI = ['on: [push, pull_request]', 'concurrency:', '  group: ci', '  cancel-in-progress: true', 'jobs:', '  lint:', '    runs-on: ubuntu-latest', '  test:', '    if: always()', '    runs-on: ubuntu-latest'].join('\n');
+
+test('verify reads the workflows and fails on a pull request job that runs on a draft', () => {
+  const base = installed().filter(r => r[0] !== 'contents/.github/workflows');
+  const good = run(verifyArgs, [...workflowRules([['ci.yml', GOOD_CI], ['release.yml', 'on:\n  push:\n    tags: [v*]\njobs:\n  build:\n    runs-on: ubuntu-latest\n']]), ...base]);
+  assert.equal(good.code, 0, good.stdout);
+  assert.match(good.stdout, /^ok: CI: draft PR-re egy job sem indul/m);
+  assert.doesNotMatch(good.stdout, /nincs workflow-fájl/);
+  const bad = run(verifyArgs, [...workflowRules([['ci.yml', BAD_CI]]), ...base]);
+  assert.equal(bad.code, 1);
+  assert.match(bad.stdout, /^hiba: CI: draft PR-re egy job sem indul \(\.github\/workflows\): ci\.yml: a pull_request types listájából hiányzik a ready_for_review; ci\.yml: a lint jobnak nincs draftot kihagyó if: feltétele; ci\.yml: a test jobnak nincs draftot kihagyó if: feltétele; ci\.yml: a cancel-in-progress concurrency-csoport nem választja külön a draft futást$/m);
+  assert.deepEqual(writes(bad.records), []);
+});
+
+test('the pid files go into the .github-issue-flow folder of the project, which the .gitignore lists once', () => {
+  const project = gitProject();
+  try {
+    writeFileSync(join(project, '.gitignore'), 'node_modules/');
+    const comments = n => [`issues/${n}/comments`, [[settingsComment(n, ['- merge: user'])]]];
+    const first = run(['settings', '--repo', 'o/r', '3'], [comments(3)], { cwd: project });
+    assert.equal(first.code, 0, first.stderr);
+    assert.equal(existsSync(pidFile(project, 'o', 'r', '3.json')), true);
+    const second = run(['settings', '--repo', 'o/r', '4'], [comments(4)], { cwd: project });
+    assert.equal(second.code, 0, second.stderr);
+    assert.doesNotMatch(second.stdout, /gitignore/);
+    assert.equal(readFileSync(join(project, '.gitignore'), 'utf8'), 'node_modules/\n.github-issue-flow/\n');
+    const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: project, encoding: 'utf8', env: GIT_ENV });
+    assert.equal(status.stdout, '?? .gitignore\n', 'only the .gitignore shows, the pid files are ignored');
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test('the .gitignore stays untouched when git already ignores the folder, and a subfolder run uses the project root', () => {
+  const project = gitProject();
+  try {
+    writeFileSync(join(project, '.gitignore'), '.github-issue-flow\n');
+    mkdirSync(join(project, 'src'));
+    const r = run(['settings', '--repo', 'o/r', '5'], [['issues/5/comments', [[settingsComment(5, ['- merge: user'])]]]], { cwd: join(project, 'src') });
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(readFileSync(join(project, '.gitignore'), 'utf8'), '.github-issue-flow\n');
+    assert.equal(existsSync(pidFile(project, 'o', 'r', '5.json')), true);
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test('the pid commands refuse to run outside a git repository and from the skill folder', () => {
+  const plain = mkdtempSync(join(tmpdir(), 'github-issue-flow-plain-'));
+  try {
+    const outside = run(['pid'], [], { cwd: plain });
+    assert.equal(outside.code, 2);
+    assert.match(outside.stderr, /nincs git repóban: a projekt mappájából futtasd/);
+    const skill = run(['pid'], [], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
+    assert.equal(skill.code, 2);
+    assert.match(skill.stderr, /a parancs a skill mappájából fut/);
+  } finally {
+    rmSync(plain, { recursive: true, force: true });
+  }
+});
+
+test('settings ignores a marked comment by someone without write access, and a known key with an unknown value', () => {
+  const comments = ['issues/12/comments', [[settingsComment(1, ['- merge: user']), settingsComment(2, ['- merge: agent', '- deploy: now'], 'NONE'), settingsComment(3, ['- merge: user'], 'CONTRIBUTOR')]]];
+  const read = run(['settings', '--repo', 'o/r', '12'], [comments]);
+  assert.equal(read.code, 0, read.stderr);
+  assert.match(read.stdout, /^merge: user\n/);
+  assert.doesNotMatch(read.stdout, /deploy/);
+  const edited = run(['settings', '--repo', 'o/r', '12', '--set', 'stuck=issue', '--apply'], [comments, ['issues/comments/1', { id: 1 }]]);
+  assert.equal(edited.code, 0, edited.stderr);
+  assert.deepEqual(writes(edited.records)[0].slice(0, 4), ['api', '-X', 'PATCH', 'repos/o/r/issues/comments/1']);
+  const bad = run(['settings', '--repo', 'o/r', '12'], [['issues/12/comments', [[settingsComment(4, ['- merge: everyone', '- note: ok'])]]]]);
+  assert.equal(bad.code, 0, bad.stderr);
+  assert.match(bad.stdout, /^figyelmeztetés: a beállításkommentben a merge értéke everyone, nem agent vagy user: kihagyva$/m);
+  assert.match(bad.stdout, /^note: ok$/m);
 });
