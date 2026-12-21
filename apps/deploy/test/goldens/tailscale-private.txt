@@ -1,0 +1,15 @@
+Innen még nem érhető el: https://review-desk.example.ts.net, https://review-desk-html.example.ts.net
+
+Teendő: a két Tailscale-gép (review-desk, review-desk-html) jóváhagyása a(z) example.ts.net tailneten
+  1. Tailscale admin konzol › DNS (https://login.tailscale.com/admin/dns): a MagicDNS legyen bekapcsolva, a HTTPS Certificates résznél kattints: Enable HTTPS. A Tailnet name itt: example.ts.net.
+  2. Container Manager › Konténer (Container) › review-desk-tailscale-desk-1 › Részletek (Details) › Napló (Log): keresd a legutolsó „To authenticate, visit:” sort, nyisd meg az alatta álló https://login.tailscale.com/a/… linket, lépj be a tailnet fiókodba, és kattints a Connect gombra. Belépés nélkül a konténer percenként újraindul és új linket ír: mindig a legfrissebbet használd.
+  3. Container Manager › Konténer (Container) › review-desk-tailscale-html-1 › Részletek (Details) › Napló (Log): keresd a legutolsó „To authenticate, visit:” sort, nyisd meg az alatta álló https://login.tailscale.com/a/… linket, lépj be a tailnet fiókodba, és kattints a Connect gombra. Belépés nélkül a konténer percenként újraindul és új linket ír: mindig a legfrissebbet használd.
+  4. Tailscale admin konzol › Machines (https://login.tailscale.com/admin/machines): a(z) review-desk és a(z) review-desk-html gép Connected. Mindkettőnél: ⋯ › Disable key expiry, különben a tailnetben beállított érvényességi idő végén újra be kell lépni. Ha a gép neve -1 végződést kapott, töröld a régi, azonos nevű gépet, és nevezd át (⋯ › Edit machine name).
+  A telepítő ezután újraindítja a projektet, és innen ellenőrzi a két címet: https://review-desk.example.ts.net és https://review-desk-html.example.ts.net.
+Ha kész, nyomj Entert. Ha ez a gép nincs a tailneten, és nem tudja ellenőrizni, írd be: kihagyom 
+A projekt újraindítása, hogy az app a Tailscale-konténer mostani hálózatában fusson.
+Projekt leállítása…
+Projekt leállítva: STOPPED
+Újraépítés és indítás…
+Projekt állapota: RUNNING
+Tailscale: mindkét cím válaszol (https://review-desk.example.ts.net, https://review-desk-html.example.ts.net).

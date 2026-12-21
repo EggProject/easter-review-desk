@@ -7,8 +7,10 @@ The Docker images, the Compose files and the Synology NAS installer of Review De
 
 Review Desk runs from one Docker image. Locally one `docker compose` command starts it with its
 backup. On a Synology NAS one command packages the images and installs or updates the Container
-Manager project through the DSM Web API, without SSH. Every value that differs per installation is
-in an env file; the NAS settings file lives outside the repository.
+Manager project through the DSM Web API, without SSH. The NAS settings come from an optional file
+outside the repository, from questions with the `config.json` defaults, and on an update from the
+`nas.env` the last install stored in the project folder. No secret can be given: the installer
+generates the missing ones in a work folder under the system temp folder.
 
 ## Owns
 
@@ -23,7 +25,8 @@ in an env file; the NAS settings file lives outside the repository.
   published port, the app after `pg_isready` and a `pg_dump` backup.
 - `docker/compose.nas.yaml` and `docker/tailscale/serve-*.json`: the NAS templates the packager fills.
   `docker/compose.nas.postgres.yaml` is the complete template the packager chooses for `DB=postgres`.
-- `docker/nas.env.example`: every key of the NAS settings file with its explanation.
+- `docker/nas.env.example`: every key of the NAS settings with its Hungarian explanation; the
+  installer prints the explanation above each question.
 - `src/`: the NAS command (TypeScript and Effect).
 
 ## Does not own
@@ -36,15 +39,22 @@ in an env file; the NAS settings file lives outside the repository.
 ## Layout
 
 - `src/main.ts` starts the command; `src/cli` defines it and maps errors to exit codes.
-- `src/config` reads and checks the NAS settings file (`env-file.ts`, `nas-fields.ts`,
-  `nas-config.ts`, `read.ts`).
+- `src/config` holds the NAS settings: the keys and their checks (`nas-fields.ts`, `nas-config.ts`),
+  the file and the stored text (`env-file.ts`, `read.ts`, `stored.ts`), the refused secret keys
+  (`secret-keys.ts`), the defaults and explanations (`defaults.ts`, `help.ts`), the questions
+  (`ask.ts`, `complete.ts`) and the conflict with the stored settings (`conflict.ts`).
 - `src/compose` fills the templates and reads the filled compose model.
-- `src/package` builds and saves the images, reads the image archive, keeps the secret files and
-  assembles the package folder.
+- `src/package` makes the work folder (`work.ts`), generates the missing secrets, builds and saves
+  the images, reads the image archive and fills the files to upload.
 - `src/dsm` is the DSM Web API: the client, the sign-in, File Station, images and projects.
-- `src/deploy` runs `--check`, the install and the update, and holds the polling helper.
+- `src/deploy` runs `--check`, the install and the update: the project folder check, the settings
+  of the run, the Tailscale check, and the polling helper.
+- `src/guide` holds the numbered operator steps (DSM, File Station, Container Manager, Tailscale
+  admin) with the concrete values, and prints them; `src/tailnet` checks whether an address answers.
 - `src/terminal` asks the operator and prints the progress; `src/process` runs local commands.
-- `test/` mirrors `src/`; `test/support` holds the fake DSM, the fixtures and the scripted terminal.
+- `test/` mirrors `src/`; `test/support` holds the fake DSM, the stub `docker` and `git`, the
+  fixtures and the scripted terminal. `test/goldens` holds the recorded installer output; `vitest -u`
+  writes it, CI only compares.
 - `test/docker` holds the real Docker checks (`*.docker.ts`) that only `test:docker` runs; CI does not
   select them, because they build images and start containers on the local engine.
 
@@ -53,11 +63,11 @@ in an env file; the NAS settings file lives outside the repository.
 Run the package commands below from `apps/deploy`.
 
 - The whole test suite: `bun run test`. It uses a fake DSM (a local HTTPS server), stub
-  `docker` and `git` commands on `PATH` and the local `openssl` and `tar`.
+  `docker` and `git` commands on `PATH`, a fake address check and the local `openssl` and `tar`.
 - The Docker checks: `bun run test:docker`. They build the images and start real containers with
   the local Docker engine; they are not part of `test`.
-- The NAS command: `bun run nas -- --config <file>` (or `REVIEW_DESK_NAS_CONFIG=<file>`), with
-  `--check`, `--no-build` and `--insecure-tls`.
+- The NAS command: `bun run nas`, optionally `-- --config <file>` (or `REVIEW_DESK_NAS_CONFIG=<file>`),
+  with `--check` and `--insecure-tls`.
 - Typecheck: `bun run typecheck`. Lint: `bun run lint`. Build: `bun run build` (a placeholder).
 
 The guides are [docs/deployment/docker.md](../../docs/deployment/docker.md) and
@@ -69,14 +79,16 @@ Edit [config.json](config.json). [src/settings.ts](src/settings.ts) decodes it w
 every field is required and unknown keys fail.
 
 - `version` is the CLI version. `configVariable` names the environment variable that gives the
-  settings file when `--config` is missing.
-- `sources` are the Dockerfiles, templates and the local env files, relative to this package.
-  `nasPostgresCompose` is the NAS template for `DB=postgres`; `localEnv` gives the local PostgreSQL
-  password that the packager refuses.
-- `output` names the files of the package folder. `directoryMode` (448, that is 0700) and
-  `secretMode` (384, that is 0600) are the permission bits; `passwordBytes` is the length of the
-  generated restic and PostgreSQL passwords in random bytes (16 to 64). `postgresPassword` names the
-  PostgreSQL password file, which exists only with `DB=postgres`.
+  optional settings file when `--config` is missing.
+- `sources` are the Dockerfiles, the templates and the example settings, relative to this package.
+  `nasPostgresCompose` is the NAS template for `DB=postgres`.
+- `output` names the work folder under the system temp folder (`workFolder`) and the files in it
+  and in the project folder; `settings` is the stored `nas.env`. `directoryMode` (448, that is
+  0700) and `secretMode` (384, that is 0600) are the permission bits; `passwordBytes` is the length
+  of the generated secrets in random bytes (16 to 64). `postgresPassword` exists only with
+  `DB=postgres`.
+- `secretKeys` are the keys the settings file and the command line refuse.
+- `defaults` are the values the questions offer; `${KEY}` is filled from a value asked before.
 - `nas.pgDumpMajor` matches the backup Dockerfile client and caps the server version accepted by the installer.
 - `nas.serveFolder` is the folder under `NAS_DIR` that holds the two serve files.
 - `template.passthrough` lists placeholders that the container resolves itself (`TS_CERT_DOMAIN`).
@@ -91,9 +103,13 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- No deployment value in code, in the Compose files or in the Dockerfiles: it comes from the env
-  file. The NAS settings of a real installation never enter the repository.
+- No deployment value in code, in the Compose files or in the Dockerfiles: it comes from the NAS
+  settings. The NAS settings of a real installation never enter the repository, and the installer
+  writes nothing into the checkout.
 - No `as` casts. DSM answers, the image archive and the filled compose model are decoded with Schema.
-- A secret never reaches the output, the uploaded compose file or a command line. The password
-  is asked on every run and kept only in memory.
+- No secret is accepted from the operator. A secret never reaches the uploaded compose file or a
+  command line, and reaches the output only once: the restic password when it is created. The DSM
+  password is asked on every run and kept only in memory.
+- Every step the operator does by hand is a numbered guide in `src/guide` with the concrete values,
+  checked afterwards where the DSM or the address check can tell.
 - Tests fake the DSM and stub `docker` and `git`; a wait is driven by the test clock.

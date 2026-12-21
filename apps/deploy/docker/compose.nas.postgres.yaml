@@ -1,5 +1,5 @@
 # Review Desk with PostgreSQL on a Synology NAS (Container Manager project), access selected by ACCESS.
-# Template: the packager chooses it for DB=postgres, fills every placeholder from the NAS settings file
+# Template: the installer chooses it for DB=postgres, fills every placeholder from the NAS settings
 # and uploads the result. The SQLite installation uses compose.nas.yaml.
 # PostgreSQL keeps its files in a Docker named volume, not in a shared folder, where DSM permissions and
 # @eaDir folders would disturb it. It has no published port; the app reaches it on the project network.
@@ -10,8 +10,7 @@ services:
   tailscale-desk:
     image: ${TAILSCALE_IMAGE}
     hostname: '${TS_DESK_HOSTNAME}'
-    env_file:
-      - tailscale.env
+    # No auth key: the node logs in once through the link in this container's log and keeps its state.
     environment:
       TS_HOSTNAME: '${TS_DESK_HOSTNAME}'
       TS_STATE_DIR: /var/lib/tailscale
@@ -26,8 +25,7 @@ services:
   tailscale-html:
     image: ${TAILSCALE_IMAGE}
     hostname: '${TS_HTML_HOSTNAME}'
-    env_file:
-      - tailscale.env
+    # No auth key: the node logs in once through the link in this container's log and keeps its state.
     environment:
       TS_HOSTNAME: '${TS_HTML_HOSTNAME}'
       TS_STATE_DIR: /var/lib/tailscale

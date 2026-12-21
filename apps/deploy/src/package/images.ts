@@ -17,7 +17,7 @@ export class PlatformUnknown extends Schema.TaggedError<PlatformUnknown>()("Plat
 }
 
 // Builds both images for the NAS platform, checks their platform and saves them into one archive.
-export const buildImages = Effect.fnUntraced(function* (settings: NasConfig, tag: string, directory: string) {
+export const buildImages = Effect.fnUntraced(function* (settings: NasConfig, tag: string, folder: string) {
   const [app, backup] = imageNames(settings, tag)
   const platform = settings.PLATFORM
   yield* say(`Az app image építése: ${app} (${platform})`)
@@ -31,7 +31,7 @@ export const buildImages = Effect.fnUntraced(function* (settings: NasConfig, tag
     if (found === "") return yield* new PlatformUnknown({ image })
     if (found !== platform) return yield* new ImagePlatformMismatch({ image, found, expected: platform })
   }
-  const archive = join(directory, config.output.images)
+  const archive = join(folder, config.output.images)
   yield* runVisible("docker", ["save", "--platform", platform, "-o", archive, app, backup])
-  yield* say(`Az image-csomag kész: ${archive}`)
+  yield* say(`Az image-csomag kész: ${config.output.images}`)
 })

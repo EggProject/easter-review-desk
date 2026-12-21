@@ -1,32 +1,40 @@
 import { isIPv6 } from "node:net"
-import { Effect } from "effect"
-import { readNasConfig } from "../config/read.ts"
+import { Effect, Option } from "effect"
+import { askMissing } from "../config/ask.ts"
+import { accessKeys, type NasKey } from "../config/nas-fields.ts"
+import { readSettingsFile } from "../config/read.ts"
 import { Dsm } from "../dsm/client.ts"
 import { InsecureTlsRefused } from "../dsm/errors.ts"
 import { login, logout } from "../dsm/session.ts"
-import { preparePackage } from "../package/assemble.ts"
+import { workFolder } from "../package/work.ts"
 import { say } from "../terminal/report.ts"
 import { checkProject } from "./check.ts"
 import { installProject } from "./install.ts"
 
 export interface DeployOptions {
-  readonly configFile: string
+  readonly configFile: Option.Option<string>
   readonly check: boolean
-  readonly build: boolean
   readonly insecureTls: boolean
 }
 
-// The NAS command: settings, package, sign-in, then --check, install or update.
+// The NAS command: the optional settings file, the values that reach the NAS, the sign-in, then --check, the
+// install or the update. The work folder of a run lives in the system temp folder.
 export const deploy = Effect.fn("deploy")(function* (options: DeployOptions) {
-  const settings = yield* readNasConfig(options.configFile)
-  if (settings.DSM_CERT_NAME === "" && !options.insecureTls) return yield* new InsecureTlsRefused()
-  if (settings.DSM_CERT_NAME === "") yield* say("Figyelem: --insecure-tls, a DSM tanúsítványát nem ellenőrzöm.")
-  const pkg = options.check ? undefined : yield* preparePackage(settings, options.build)
-  const host = isIPv6(settings.NAS_HOST) ? `[${settings.NAS_HOST}]` : settings.NAS_HOST
-  const where = `${host}:${settings.DSM_PORT}`
-  const tls = settings.DSM_CERT_NAME === "" ? { rejectUnauthorized: false } : { serverName: settings.DSM_CERT_NAME }
-  yield* Effect.acquireUseRelease(login(where), (account) =>
-    pkg === undefined ? checkProject(settings, account) : installProject(settings, pkg, account), () => logout).pipe(
-    Effect.provide(Dsm.layer({ origin: `https://${where}`, tls })),
-  )
+  const given = Option.isSome(options.configFile) ? yield* readSettingsFile(options.configFile.value) : new Map<NasKey, string>()
+  const { values, asked } = yield* askMissing(accessKeys, given)
+  const value = (key: NasKey) => values.get(key) ?? ""
+  if (value("DSM_CERT_NAME") === "" && !options.insecureTls) return yield* new InsecureTlsRefused()
+  if (value("DSM_CERT_NAME") === "") yield* say("Figyelem: --insecure-tls, a DSM tanúsítványát nem ellenőrzöm.")
+  const host = isIPv6(value("NAS_HOST")) ? `[${value("NAS_HOST")}]` : value("NAS_HOST")
+  const where = `${host}:${value("DSM_PORT")}`
+  const tls = value("DSM_CERT_NAME") === "" ? { rejectUnauthorized: false } : { serverName: value("DSM_CERT_NAME") }
+  const folder = value("NAS_DIR")
+  const dsm = Dsm.layer({ origin: `https://${where}`, tls })
+  if (options.check) {
+    return yield* Effect.acquireUseRelease(login(where), (account) => checkProject(folder, account, values), () => logout).pipe(Effect.provide(dsm))
+  }
+  yield* Effect.scoped(Effect.gen(function* () {
+    const work = yield* workFolder
+    yield* Effect.acquireUseRelease(login(where), (account) => installProject(values, asked, folder, account, work, where), () => logout)
+  })).pipe(Effect.provide(dsm))
 })

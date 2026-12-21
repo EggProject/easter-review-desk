@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readNasConfig } from "../../src/config/read.ts"
+import { readSettingsFile } from "../../src/config/read.ts"
 import { deployRoot } from "../../src/paths.ts"
 import { parseEnvFile } from "../../src/config/env-file.ts"
 import { nasKeys } from "../../src/config/nas-fields.ts"
@@ -29,14 +29,12 @@ describe("NAS settings file", () => {
     expect(problems(exampleText)).toEqual([])
   }))
 
-  it.effect("defaults to private access and rejects unknown modes", () => Effect.sync(() => {
-    const result = validateNasConfig(parseEnvFile(nasSettings({ ACCESS: undefined })).values)
-    expect(result).toMatchObject({ _tag: "Valid", config: { ACCESS: "tailscale" } })
-    expect(problems(nasSettings({ ACCESS: "unknown" })).map(({ key }) => key)).toEqual(["ACCESS"])
+  it.effect("rejects unknown access modes", () => Effect.sync(() => {
+    expect(problems(nasSettings({ ACCESS: "unknown" }))).toEqual([{ key: "ACCESS", message: "tailscale vagy public kell, kapott érték: unknown" }])
   }))
 
   it.effect("keeps the active settings outside the checkout", () => Effect.gen(function* () {
-    const error = yield* Effect.flip(readNasConfig(deployRoot + "docker/nas.env.example"))
+    const error = yield* Effect.flip(readSettingsFile(deployRoot + "docker/nas.env.example"))
     expect(error.message).toContain("repón kívül")
   }))
 
@@ -55,6 +53,7 @@ describe("NAS settings file", () => {
   }))
 
   const cases: readonly (readonly [Readonly<Record<string, string | undefined>>, string, string])[] = [
+    [{ BACKUP_DIR: "/volume1/docker/review-desk/data/copy" }, "BACKUP_DIR", "a DATA_DIR és a BACKUP_DIR nem fedheti egymást"],
     [{ DATA_DIR: "/volume1/docker" }, "DATA_DIR", "a csatolt mappa nem tartalmazhatja a NAS_DIR titkait"],
     [{ BACKUP_IMAGE: "review-desk" }, "BACKUP_IMAGE", "az APP_IMAGE és a BACKUP_IMAGE neve legyen különböző"],
     [{ EXTRA_KEY: "1" }, "EXTRA_KEY", "ismeretlen kulcs"],
@@ -68,7 +67,9 @@ describe("NAS settings file", () => {
     [{ PLATFORM: "linux/386" }, "PLATFORM", "linux/amd64 vagy linux/arm64 kell, kapott érték: linux/386"],
     [{ NAS_DIR: "docker/review-desk" }, "NAS_DIR", "abszolút NAS-út kell, például /volume1/docker/review-desk, kapott érték: docker/review-desk"],
     [{ DATA_DIR: "/volume1/docker/../data" }, "DATA_DIR", "abszolút NAS-út kell, például /volume1/docker/review-desk, kapott érték: /volume1/docker/../data"],
-    [{ PACKAGE_DIR: "nas-package" }, "PACKAGE_DIR", "a csomagoló gép abszolút útja kell, kapott érték: nas-package"],
+    [{ APP_USER: "Review Desk" }, "APP_USER", "kisbetűs DSM-felhasználónév kell (betű, szám, pont, kötőjel, aláhúzás), kapott érték: Review Desk"],
+    [{ ACCESS: undefined }, "ACCESS", "hiányzik"],
+    [{ DSM_CERT_NAME: "Not A Name" }, "DSM_CERT_NAME", "üres vagy a DSM tanúsítványának DNS-neve kell, kapott érték: Not A Name"],
     [{ PUID: "0" }, "PUID", "1 és 2147483647 közötti egész szám kell (a 0 a root), kapott érték: 0"],
     [{ TAILNET: "example.com" }, "TAILNET", "a tailnet DNS-neve kell, például example.ts.net, kapott érték: example.com"],
     [{ TZ: "Mars/Olympus" }, "TZ", "IANA időzóna kell, például Europe/Budapest, kapott érték: Mars/Olympus"],

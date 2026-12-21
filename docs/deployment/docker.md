@@ -46,7 +46,7 @@ A helyi értékek a commitolt [local.env](../../apps/deploy/docker/local.env) f�
 | `POSTGRES_IMAGE` | A PostgreSQL rögzített image-e, digesttel; csak a `compose.postgres.yaml` használja |
 | `POSTGRES_PASSWORD` | A helyi PostgreSQL rögzített fejlesztői jelszava; csak a `compose.postgres.yaml` használja |
 
-A restic jelszava a [local.restic.env](../../apps/deploy/docker/local.restic.env) fájlban van. Ez rögzített fejlesztői érték, nem titok: csak a helyi, eldobható mentési mappát védi. A NAS-telepítő ezt a fájlt soha nem tölti fel, és ezt az értéket NAS-on elutasítja.
+A restic jelszava a [local.restic.env](../../apps/deploy/docker/local.restic.env) fájlban van. Ez rögzített fejlesztői érték, nem titok: csak a helyi, eldobható mentési mappát védi. A NAS-telepítő ezt a fájlt soha nem tölti fel: a NAS-on saját, véletlen jelszót hoz létre.
 
 ## Indítás
 
@@ -128,7 +128,7 @@ A projekt minden további parancsa ugyanezt a két `-f` kapcsolót kapja. A kieg
 - Egy `postgres` szolgáltatást a `POSTGRES_IMAGE` rögzített hivatalos image-éből ([postgres image](https://hub.docker.com/_/postgres)). Az adatai a `postgres` nevű Docker-köteten vannak, nem az adatmappában. Nincs nyitott portja, az app a projekt hálózatán, a `postgres` néven éri el.
 - Az adatbázis első induláskor, üres köteten jön létre `C` rendezéssel (`POSTGRES_INITDB_ARGS`), így a szöveg bájtonként rendeződik, mint SQLite-ban. A szerver induláskor ellenőrzi a rendezést, és más rendezésű adatbázissal nem indul el.
 - Az app csak akkor indul, amikor a `pg_isready` healthcheck sikeres ([Compose: Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)). A szerver nem vár és nem próbálkozik újra: ha az adatbázis nem érhető el, a hibát kiírja és kilép.
-- A jelszó Compose-titokként jut a konténerekbe ([Compose: secrets](https://docs.docker.com/reference/compose-file/secrets/)), a `/run/secrets/postgres_password` fájlban. Helyben a `local.env` `POSTGRES_PASSWORD` értéke a forrása. Ez rögzített fejlesztői érték, mint a helyi restic-jelszó: csak az eldobható helyi kötetet védi, és a NAS-telepítő elutasítja.
+- A jelszó Compose-titokként jut a konténerekbe ([Compose: secrets](https://docs.docker.com/reference/compose-file/secrets/)), a `/run/secrets/postgres_password` fájlban. Helyben a `local.env` `POSTGRES_PASSWORD` értéke a forrása. Ez rögzített fejlesztői érték, mint a helyi restic-jelszó: csak az eldobható helyi kötetet védi; a NAS-telepítő a NAS-on saját, véletlen jelszót hoz létre.
 - A mentő a `pg_dump` paranccsal ment ([pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)). A dump egy pillanatkép, ezért az app írása közben is konzisztens. A restic a `/snapshot/review_desk.dump` fájlt és a `media/` mappát menti.
 
 A `pg_dump` nem menthet a sajátjánál újabb főverziójú szervert. A mentő image-e a resticker Alpine-kiadásának legújabb kliensét, a 17-est telepíti, ezért a `POSTGRES_IMAGE` is a 17-es főverzión marad. Az `apps/deploy/test/compose/postgres-version.test.ts` ezt a rögzített image-verziókból ellenőrzi.
@@ -167,5 +167,5 @@ Az app a visszatöltött migrációs előzményeket látja, ezért nem futtat ú
 
 ## Ellenőrzés
 
-- `cd apps/deploy && bun run test:docker`: felépíti az image-eket amd64-re és arm64-re, elindítja a stacket, és ellenőrzi az adat helyét, a tulajdonost, a mentést írás közben, a megőrzést, a visszaállítást és a hibás jelszót.
+- `cd apps/deploy && bun run test:docker`: felépíti az image-eket amd64-re és arm64-re, elindítja a stacket, és ellenőrzi az adat helyét, a tulajdonost, a mentést írás közben, a megőrzést, a visszaállítást és a hibás jelszót, a NAS-sablon Tailscale-konténerét pedig auth key nélkül, egy zárt helyi belépési szerverrel indítja el.
 - `bun run browser docker-deploy`: valódi Chrome-ban, a Dockerből futó appon végigmegy egy HTML-tétel beküldésén, jelölésén és döntésén, újraindítja a konténert, és visszaolvassa a döntést.

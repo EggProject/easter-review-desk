@@ -3,7 +3,8 @@ import { posix } from "node:path"
 import { Schema } from "effect"
 import { validCron } from "./cron.ts"
 
-// Every key of the NAS settings file with the check of its value. The example file documents the same keys.
+// Every key of the NAS settings with the check of its value, in the order the installer asks them.
+// The example file documents the same keys.
 const rule = (test: (value: string) => boolean, message: string) =>
   Schema.String.check(Schema.makeFilter((value: string) => test(value) || message))
 
@@ -22,14 +23,15 @@ const timeZone = rule((value) => {
 }, "IANA időzóna kell, például Europe/Budapest")
 
 export const nasFields = {
-  PROJECT_NAME: pattern(/^[a-z0-9][a-z0-9_-]*$/, "kisbetűs projektnév kell (betű, szám, kötőjel, aláhúzás)"),
   NAS_HOST: rule((value) => isIP(value) !== 0 || dnsName.test(value), "a NAS IP-címe vagy DNS-neve kell"),
   DSM_PORT: port,
   DSM_CERT_NAME: rule((value) => value === "" || dnsName.test(value), "üres vagy a DSM tanúsítványának DNS-neve kell"),
   NAS_DIR: nasPath,
+  PROJECT_NAME: pattern(/^[a-z0-9][a-z0-9_-]*$/, "kisbetűs projektnév kell (betű, szám, kötőjel, aláhúzás)"),
+  ACCESS: pattern(/^(?:tailscale|public)$/, "tailscale vagy public kell"),
   DATA_DIR: nasPath,
   BACKUP_DIR: nasPath,
-  PACKAGE_DIR: rule((value) => posix.isAbsolute(value) && posix.normalize(value) === value, "a csomagoló gép abszolút útja kell"),
+  APP_USER: pattern(/^[a-z0-9_][a-z0-9._-]{0,63}$/, "kisbetűs DSM-felhasználónév kell (betű, szám, pont, kötőjel, aláhúzás)"),
   PUID: id,
   PGID: id,
   PLATFORM: pattern(/^linux\/(?:amd64|arm64)$/, "linux/amd64 vagy linux/arm64 kell"),
@@ -38,19 +40,21 @@ export const nasFields = {
   TS_DESK_HOSTNAME: label,
   TS_HTML_HOSTNAME: label,
   TAILNET: pattern(/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net$/, "a tailnet DNS-neve kell, például example.ts.net"),
-  APP_IMAGE: repository,
-  BACKUP_IMAGE: repository,
-  BUN_IMAGE: image,
-  RESTIC_BASE_IMAGE: image,
-  TAILSCALE_IMAGE: image,
-  ACCESS: Schema.Literals(["tailscale", "public"]),
   DB: pattern(/^(?:sqlite|postgres)$/, "sqlite vagy postgres kell"),
   POSTGRES_IMAGE: image,
   BACKUP_CRON: rule(validCron, "hatmezős cron kifejezés kell (másodperc perc óra nap hónap hét napja)"),
   RESTIC_FORGET_ARGS: pattern(/^--[a-z][\w-]*(?: [\w.:-]+)*$/, "restic forget kapcsolók kellenek, például --keep-daily 7 --prune"),
   TZ: timeZone,
+  APP_IMAGE: repository,
+  BACKUP_IMAGE: repository,
+  BUN_IMAGE: image,
+  RESTIC_BASE_IMAGE: image,
+  TAILSCALE_IMAGE: image,
 }
 
 export type NasKey = keyof typeof nasFields
 export const isNasKey = (key: string): key is NasKey => key in nasFields
 export const nasKeys: readonly NasKey[] = Object.keys(nasFields).filter(isNasKey)
+
+// The keys that reach the NAS. They are asked before the sign-in and are not stored on the NAS.
+export const accessKeys: readonly NasKey[] = ["NAS_HOST", "DSM_PORT", "DSM_CERT_NAME", "NAS_DIR"]

@@ -8,16 +8,15 @@
     "nasPostgresCompose": "docker/compose.nas.postgres.yaml",
     "serveDesk": "docker/tailscale/serve-desk.json",
     "serveHtml": "docker/tailscale/serve-html.json",
-    "localResticEnv": "docker/local.restic.env",
-    "localEnv": "docker/local.env"
+    "nasExample": "docker/nas.env.example"
   },
   "output": {
+    "workFolder": "review-desk-nas",
+    "settings": "nas.env",
     "compose": "compose.yaml",
     "images": "images.tar",
-    "tag": "image-tag",
     "authEnv": "auth.env",
     "resticEnv": "restic.env",
-    "tailscaleEnv": "tailscale.env",
     "postgresPassword": "postgres-password",
     "serveDesk": "serve-desk.json",
     "serveHtml": "serve-html.json",
@@ -25,8 +24,39 @@
     "secretMode": 384,
     "passwordBytes": 32
   },
+  "secretKeys": [
+    "TS_AUTHKEY",
+    "TS_AUTH_KEY",
+    "RESTIC_PASSWORD",
+    "BETTER_AUTH_SECRET",
+    "POSTGRES_PASSWORD"
+  ],
+  "defaults": {
+    "DSM_PORT": "5001",
+    "DSM_CERT_NAME": "${NAS_HOST}",
+    "NAS_DIR": "/volume1/docker/review-desk",
+    "PROJECT_NAME": "review-desk",
+    "ACCESS": "tailscale",
+    "DATA_DIR": "${NAS_DIR}/data",
+    "BACKUP_DIR": "${NAS_DIR}/backup",
+    "APP_USER": "${PROJECT_NAME}",
+    "PLATFORM": "linux/amd64",
+    "DESK_PORT": "3000",
+    "HTML_PORT": "3001",
+    "TS_DESK_HOSTNAME": "${PROJECT_NAME}",
+    "TS_HTML_HOSTNAME": "${PROJECT_NAME}-html",
+    "DB": "sqlite",
+    "POSTGRES_IMAGE": "postgres:17.12-trixie@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a",
+    "BACKUP_CRON": "0 30 3 * * *",
+    "RESTIC_FORGET_ARGS": "--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune",
+    "TZ": "Europe/Budapest",
+    "APP_IMAGE": "review-desk",
+    "BACKUP_IMAGE": "review-desk-backup",
+    "BUN_IMAGE": "oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643",
+    "RESTIC_BASE_IMAGE": "mazzolino/restic:1.8.2@sha256:685293a0bc77eb054b74b207561e7d2eda6cfc910984c5a93db8f253055118e2",
+    "TAILSCALE_IMAGE": "tailscale/tailscale:v1.106.6"
+  },
   "nas": {
-    "defaultAccess": "tailscale",
     "serveFolder": "tailscale-config",
     "pgDumpMajor": 17
   },

@@ -1,5 +1,5 @@
 # Review Desk on a Synology NAS (Container Manager project), access selected by ACCESS.
-# Template: the packager fills every placeholder from the NAS settings file and uploads the result.
+# Template: the installer fills every placeholder from the NAS settings and uploads the result.
 # Two Tailscale nodes give the Desk and the HTML address two host names; the app has no port on the NAS.
 name: '${PROJECT_NAME}'
 
@@ -7,8 +7,7 @@ services:
   tailscale-desk:
     image: ${TAILSCALE_IMAGE}
     hostname: '${TS_DESK_HOSTNAME}'
-    env_file:
-      - tailscale.env
+    # No auth key: the node logs in once through the link in this container's log and keeps its state.
     environment:
       TS_HOSTNAME: '${TS_DESK_HOSTNAME}'
       TS_STATE_DIR: /var/lib/tailscale
@@ -23,8 +22,7 @@ services:
   tailscale-html:
     image: ${TAILSCALE_IMAGE}
     hostname: '${TS_HTML_HOSTNAME}'
-    env_file:
-      - tailscale.env
+    # No auth key: the node logs in once through the link in this container's log and keeps its state.
     environment:
       TS_HOSTNAME: '${TS_HTML_HOSTNAME}'
       TS_STATE_DIR: /var/lib/tailscale

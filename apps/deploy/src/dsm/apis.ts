@@ -5,6 +5,7 @@ export const apis = {
   upload: { api: "SYNO.FileStation.Upload", version: 2 },
   list: { api: "SYNO.FileStation.List", version: 2 },
   remove: { api: "SYNO.FileStation.Delete", version: 2 },
+  download: { api: "SYNO.FileStation.Download", version: 2 },
   image: { api: "SYNO.Docker.Image", version: 1 },
   project: { api: "SYNO.Docker.Project", version: 1 },
 }

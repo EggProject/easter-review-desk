@@ -4,11 +4,11 @@ import { TestClock } from "effect/testing"
 import { errorText } from "../../src/cli/exit.ts"
 import { config } from "../../src/settings.ts"
 import { exampleValues } from "../support/nas-settings.ts"
-import { archived, password, scenario, sequence } from "../support/deploy-run.ts"
+import { archived, installed, password, scenario, sequence, signIn } from "../support/deploy-run.ts"
 
 const project = { id: "c0ffee-project", name: exampleValues.get("PROJECT_NAME") ?? "" }
-const nasDir = (exampleValues.get("NAS_DIR") ?? "").replace(/^\/volume\d+/, "")
-const kept = { [nasDir]: ["restic.env", "tailscale.env"] }
+const kept = installed()
+const firstInstall = [...signIn, "", ""]
 
 const failure = <A, E>(exit: Exit.Exit<A, E>) => {
   if (Exit.isSuccess(exit)) throw new Error("expected a failure")
@@ -23,7 +23,7 @@ describe("DSM codes", () => {
     expect(io.questions.at(-1)).toBe(`A DSM kétlépcsős kódot kér (DSM-hibakód: ${String(code)}). Add meg a 6 jegyű kódot: `)
     const logins = dsm.calls.filter(({ method }) => method === "login")
     expect(logins.map(({ params }) => params.otp_code)).toEqual([undefined, "123456"])
-    expect(sequence(dsm)[2]).toBe("SYNO.Docker.Project list")
+    expect(sequence(dsm)[2]).toBe("SYNO.FileStation.List getinfo")
   }))
 
   const refusals: readonly (readonly [number, string])[] = [
@@ -46,13 +46,13 @@ describe("DSM codes", () => {
   }))
 
   it.effect("refuses a failed build even if the previous project is running", () => Effect.gen(function* () {
-    const { dsm, run } = scenario({ script: { buildCode: 1300 } })
+    const { dsm, run } = scenario({ answers: firstInstall, script: { buildCode: 1300 } })
     expect(failure(yield* Effect.exit(run))).toContain("1300")
     expect(sequence(dsm).slice(-2)).toEqual(["SYNO.Docker.Project build_stream", "SYNO.API.Auth logout"])
   }))
 
   it.effect("waits after 117 until the imported image appears, then goes on", () => Effect.gen(function* () {
-    const { dsm, io, run } = scenario({ script: { importCode: 117 } })
+    const { dsm, io, run } = scenario({ answers: firstInstall, script: { importCode: 117 } })
     const fiber = yield* Effect.forkChild(run)
     yield* io.printed(/várakozás: az importált image megjelenése, 1\. lekérdezés/)
     dsm.finishImport()
@@ -77,7 +77,7 @@ describe("DSM codes", () => {
   }))
 
   it.effect("gives a named error when the project never runs within the configured queries", () => Effect.gen(function* () {
-    const { dsm, io, run } = scenario({ script: { statuses: ["STARTING"] } })
+    const { dsm, io, run } = scenario({ answers: firstInstall, script: { statuses: ["STARTING"] } })
     const fiber = yield* Effect.forkChild(Effect.exit(run))
     for (let attempt = 1; attempt < config.waits.running.attempts; attempt++) {
       yield* io.printed(new RegExp(`várakozás: a projekt futása \\(az app healthcheckje\\), ${String(attempt)}\\. lekérdezés$`))
@@ -91,25 +91,19 @@ describe("DSM codes", () => {
 })
 
 describe("before the DSM", () => {
-  it.effect.each([true, false])("blocks broad permissions before uploads (check=%s)", (check) => Effect.gen(function* () {
-    const { dsm, run } = scenario({ check, script: { project, permission: { is_acl_mode: false, posix: 750 } } })
-    expect(failure(yield* Effect.exit(run))).toContain("jogosultságokat")
-    expect(sequence(dsm).slice(-2)).toEqual(["SYNO.FileStation.List getinfo", "SYNO.API.Auth logout"])
-    expect(dsm.calls.some(({ method }) => method === "upload")).toBe(false)
-  }))
-
-  it.effect("requires explicit ACL confirmation even when the POSIX field looks private", () => Effect.gen(function* () {
-    const { dsm, run } = scenario({ answers: ["admin", password, "", ""], script: { permission: { is_acl_mode: true, posix: 700 } } })
-    expect(failure(yield* Effect.exit(run))).toContain("jogosultságokat")
-    expect(sequence(dsm).slice(-2)).toEqual(["SYNO.FileStation.List getinfo", "SYNO.API.Auth logout"])
-  }))
-
-  it.effect("--check signs in, prints the project state and makes no writing call", () => Effect.gen(function* () {
-    const { dsm, io, run } = scenario({ check: true, script: { project, statuses: ["RUNNING"] } })
+  it.effect("--check signs in, prints the folder and the project state and makes no writing call", () => Effect.gen(function* () {
+    const { dsm, io, run } = scenario({ check: true, script: { project, statuses: ["RUNNING"], files: kept } })
     yield* run
-    expect(sequence(dsm)).toEqual(["SYNO.API.Auth login", "SYNO.Docker.Project list", "SYNO.Docker.Project get", "SYNO.FileStation.List getinfo", "SYNO.API.Auth logout"])
+    expect(sequence(dsm)).toEqual(["SYNO.API.Auth login", "SYNO.FileStation.List getinfo", "SYNO.FileStation.List list",
+      "SYNO.FileStation.Download download", "SYNO.Docker.Project list", "SYNO.Docker.Project get", "SYNO.API.Auth logout"])
     expect(io.lines).toContain(`Projekt: ${project.name} (${project.id}), állapot: RUNNING → frissítés következne`)
     expect(io.lines.at(-1)).toBe("Ellenőrzés kész; nem változtattam semmit.")
+  }))
+
+  it.effect("--check without stored settings reports a first install", () => Effect.gen(function* () {
+    const { io, run } = scenario({ check: true })
+    yield* run
+    expect(io.lines).toContain(`Nincs tárolt beállítás (${exampleValues.get("NAS_DIR") ?? ""}/nas.env) → első telepítés következne`)
   }))
 
   it.effect("does not sign in without a DSM certificate name unless --insecure-tls is given", () => Effect.gen(function* () {
@@ -128,10 +122,10 @@ describe("before the DSM", () => {
   }))
 
   it.effect("rejects an image of the wrong architecture before any upload", () => Effect.gen(function* () {
-    const { dsm, io, run } = scenario({ settings: { PLATFORM: "linux/amd64" }, archivePlatform: "linux/arm64" })
+    const { dsm, run } = scenario({ settings: { PLATFORM: "linux/amd64" }, archivePlatform: "linux/arm64", answers: [...signIn, ""] })
     const exit = yield* Effect.exit(run)
     expect(failure(exit)).toBe(`a(z) ${archived[0] ?? ""} image platformja linux/arm64, a PLATFORM pedig linux/amd64: a NAS-on nem futna, ezért nem töltöm fel`)
-    expect(dsm.calls).toEqual([])
-    expect(io.questions).toEqual([])
+    expect(dsm.calls.some(({ method }) => method === "upload")).toBe(false)
+    expect(sequence(dsm).at(-1)).toBe("SYNO.API.Auth logout")
   }))
 })

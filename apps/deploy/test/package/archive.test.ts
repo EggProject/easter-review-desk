@@ -33,7 +33,7 @@ describe("image archive", () => {
     expect(failure(yield* Effect.exit(verifyArchive(file, ["app:1", "backup:1"], "linux/amd64"))))
       .toBe("a(z) backup:1 image platformja linux/arm64, a PLATFORM pedig linux/amd64: a NAS-on nem futna, ezért nem töltöm fel")
     expect(failure(yield* Effect.exit(verifyArchive(file, ["app:2"], "linux/amd64"))))
-      .toBe("a(z) app:2 image nincs az image-csomagban; készítsd újra a csomagot --no-build nélkül")
+      .toBe("a(z) app:2 image nincs az image-csomagban; ellenőrizd a docker save kimenetét, majd futtasd újra a telepítőt")
     expect(failure(yield* Effect.exit(verifyArchive(join(tmpdir(), "missing-archive.tar"), ["app:1"], "linux/amd64"))))
       .toContain("az image-csomag nem olvasható")
   }))

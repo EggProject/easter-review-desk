@@ -2,45 +2,82 @@ import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { BunServices } from "@effect/platform-bun"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Option } from "effect"
+import { parseEnvFile } from "../../src/config/env-file.ts"
+import { validateNasConfig } from "../../src/config/nas-config.ts"
+import { storedText } from "../../src/config/stored.ts"
 import { deploy } from "../../src/deploy/run.ts"
 import { ExtraCertificates } from "../../src/dsm/client.ts"
-import { startFakeDsm, type FakeDsmScript } from "./fake-dsm.ts"
+import { WorkRoot } from "../../src/package/work.ts"
+import { config } from "../../src/settings.ts"
+import { Reach } from "../../src/tailnet/reach.ts"
+import { nasDir, startFakeDsm, type FakeDsm, type FakeDsmScript } from "./fake-dsm.ts"
 import { nasSettings, exampleValues } from "./nas-settings.ts"
-import { writePackage } from "./package-fixture.ts"
-import { terminal } from "./terminal.ts"
+import { imageArchive, testTag } from "./package-fixture.ts"
+import { stubTools } from "./stubs.ts"
+import { terminal, type Answer } from "./terminal.ts"
 
-export const tag = "20261221-abc1234"
-export const archived = [`${exampleValues.get("APP_IMAGE") ?? ""}:${tag}`, `${exampleValues.get("BACKUP_IMAGE") ?? ""}:${tag}`]
+export const archived = [`${exampleValues.get("APP_IMAGE") ?? ""}:${testTag}`, `${exampleValues.get("BACKUP_IMAGE") ?? ""}:${testTag}`]
 export const password = "dsm-password-must-stay-private"
+export const signIn: readonly Answer[] = ["admin", password, ""]
 
 export interface Scenario {
   readonly script?: FakeDsmScript
-  readonly answers?: readonly string[]
-  readonly settings?: Readonly<Record<string, string | undefined>>
+  readonly answers?: readonly Answer[] | ((dsm: FakeDsm) => readonly Answer[])
+  // The settings file: changes to the example, or null for a run without a settings file.
+  readonly settings?: Readonly<Record<string, string | undefined>> | null
   readonly archivePlatform?: string
   readonly check?: boolean
   readonly insecureTls?: boolean
+  // What the two addresses answer, in the order the installer asks; true when the list runs out.
+  readonly reach?: readonly boolean[]
 }
 
-// One NAS command run against the fake DSM, with a prepared package and scripted answers.
+// One NAS command run against the fake DSM, with stub docker and git, a fake reachability check and
+// scripted answers. The work folder is made under a fresh temp folder of the test.
 export function scenario(options: Scenario = {}) {
   const dsm = startFakeDsm(options.script ?? {}, archived)
   const platform = options.settings?.PLATFORM ?? exampleValues.get("PLATFORM") ?? ""
-  const packageDir = writePackage(tag, archived, options.archivePlatform ?? platform)
+  stubTools({ platform, archive: imageArchive(archived, options.archivePlatform ?? platform) })
+  const workRoot = mkdtempSync(join(tmpdir(), "nas-work-"))
   const file = join(mkdtempSync(join(tmpdir(), "nas-settings-")), "nas.env")
-  writeFileSync(file, nasSettings({
-    NAS_HOST: "127.0.0.1", DSM_PORT: dsm.port, DSM_CERT_NAME: dsm.serverName, PACKAGE_DIR: packageDir, ...options.settings,
+  if (options.settings !== null) {
+    writeFileSync(file, nasSettings({ NAS_HOST: "127.0.0.1", DSM_PORT: dsm.port, DSM_CERT_NAME: dsm.serverName, ...options.settings }))
+  }
+  const io = terminal(typeof options.answers === "function" ? options.answers(dsm) : options.answers ?? signIn)
+  const reach = [...(options.reach ?? [])]
+  const probes: string[] = []
+  const reachLayer = Layer.succeed(Reach, Reach.of({
+    reachable: (url) => Effect.sync(() => {
+      probes.push(url)
+      return reach.shift() ?? true
+    }),
   }))
-  const io = terminal(options.answers ?? ["admin", password, ""])
-  const run = deploy({ configFile: file, check: options.check ?? false, build: false, insecureTls: options.insecureTls ?? false }).pipe(
-    Effect.provide(Layer.mergeAll(BunServices.layer, io.layer)),
+  const run = deploy({
+    configFile: options.settings === null ? Option.none() : Option.some(file),
+    check: options.check ?? false,
+    insecureTls: options.insecureTls ?? false,
+  }).pipe(
+    Effect.provide(Layer.mergeAll(BunServices.layer, io.layer, reachLayer)),
     Effect.provideService(ExtraCertificates, dsm.certificate),
+    Effect.provideService(WorkRoot, workRoot),
     Effect.ensuring(Effect.promise(() => dsm.stop())),
   )
-  return { dsm, io, run, packageDir, file }
+  return { dsm, io, run, file, probes, work: join(workRoot, config.output.workFolder) }
 }
 
+// The example settings with changes, as the last install stored them in the project folder.
+export function storedSettings(changes: Readonly<Record<string, string | undefined>> = {}) {
+  const result = validateNasConfig(parseEnvFile(nasSettings(changes)).values)
+  if (result._tag === "Invalid") throw new Error(JSON.stringify(result.problems))
+  return storedText(result.config)
+}
+
+// The project folder of an earlier install: the stored settings and the two secrets.
+export const installed = (changes: Readonly<Record<string, string | undefined>> = {}, extra: Readonly<Record<string, string>> = {}) => ({
+  [nasDir]: { [config.output.settings]: storedSettings(changes), [config.output.authEnv]: "BETTER_AUTH_SECRET=kept\n", [config.output.resticEnv]: "RESTIC_PASSWORD=kept\n", ...extra },
+})
+
 // The calls in order, with the uploaded file name for uploads.
-export const sequence = (dsm: ReturnType<typeof startFakeDsm>) =>
+export const sequence = (dsm: FakeDsm) =>
   dsm.calls.map(({ api, method, params }) => api === "SYNO.FileStation.Upload" ? `upload ${params.file ?? ""}` : `${api} ${method}`)

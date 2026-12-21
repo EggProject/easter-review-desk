@@ -12,8 +12,8 @@ import { archived, password } from "../support/deploy-run.ts"
 const main = fileURLToPath(new URL("../../src/main.ts", import.meta.url))
 
 // The real command in its own process: answers arrive on stdin only after each question is printed.
-function runCommand(file: string) {
-  const child = spawn(process.execPath, [main, "nas", "--config", file, "--check", "--insecure-tls"], { stdio: ["pipe", "pipe", "pipe"] })
+function runCommand(args: readonly string[]) {
+  const child = spawn(process.execPath, [main, "nas", ...args], { stdio: ["pipe", "pipe", "pipe"] })
   let output = ""
   const waiters: { text: string; resolve: () => void }[] = []
   const collect = (chunk: Buffer) => {
@@ -39,7 +39,7 @@ describe("the DSM password", () => {
     try {
       const file = join(mkdtempSync(join(tmpdir(), "nas-settings-")), "nas.env")
       writeFileSync(file, nasSettings({ NAS_HOST: "127.0.0.1", DSM_PORT: dsm.port, DSM_CERT_NAME: "" }))
-      const run = runCommand(file)
+      const run = runCommand(["--config", file, "--check", "--insecure-tls"])
       await run.printed("DSM-felhasználó")
       run.child.stdin.write("admin\n")
       await run.printed("DSM-jelszó")
@@ -57,5 +57,12 @@ describe("the DSM password", () => {
     } finally {
       await dsm.stop()
     }
+  }))
+
+  it.effect("a secret on the command line stops the command with the key's name before any question", () => Effect.promise(async () => {
+    const run = runCommand(["--ts-authkey", "tskey-auth-0123456789"])
+    expect(await run.exited).toBe(65)
+    expect(run.output()).toContain("TS_AUTHKEY: titkot nem lehet megadni")
+    expect(run.output()).not.toContain("NAS_HOST")
   }))
 })

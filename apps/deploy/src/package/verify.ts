@@ -13,7 +13,7 @@ export class ImagePlatformMismatch extends Schema.TaggedError<ImagePlatformMisma
 
 export class ImageMissing extends Schema.TaggedError<ImageMissing>()("ImageMissing", { image: Schema.String }) {
   override get message() {
-    return `a(z) ${this.image} image nincs az image-csomagban; készítsd újra a csomagot --no-build nélkül`
+    return `a(z) ${this.image} image nincs az image-csomagban; ellenőrizd a docker save kimenetét, majd futtasd újra a telepítőt`
   }
 }
 

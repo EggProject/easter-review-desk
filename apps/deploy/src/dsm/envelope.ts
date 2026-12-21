@@ -15,6 +15,8 @@ export const dsmCodes = {
   otpRequired: [403, 406],
   badOtp: 404,
   blocked: 407,
+  expiredSession: [106, 107, 119],
   busy: 117,
+  noSuchFile: 408,
   alreadyStopped: 1202,
 }

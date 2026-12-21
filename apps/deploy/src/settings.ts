@@ -4,11 +4,12 @@ import settings from "../config.json" with { type: "json" }
 const name = Schema.String.check(Schema.isPattern(/^[\w-][\w.-]*$/))
 const relative = Schema.String.check(Schema.isPattern(/^[\w-][\w.-]*(?:\/[\w-][\w.-]*)*$/))
 const positive = Schema.Int.check(Schema.isGreaterThan(0))
+const variable = Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/))
 const wait = Schema.Struct({ intervalMs: positive, attempts: positive })
 
 const schema = Schema.Struct({
   version: Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/)),
-  configVariable: Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
+  configVariable: variable,
   sources: Schema.Struct({
     dockerfile: relative,
     backupDockerfile: relative,
@@ -16,16 +17,15 @@ const schema = Schema.Struct({
     nasPostgresCompose: relative,
     serveDesk: relative,
     serveHtml: relative,
-    localResticEnv: relative,
-    localEnv: relative,
+    nasExample: relative,
   }),
   output: Schema.Struct({
+    workFolder: name,
+    settings: name,
     compose: name,
     images: name,
-    tag: name,
     authEnv: name,
     resticEnv: name,
-    tailscaleEnv: name,
     postgresPassword: name,
     serveDesk: name,
     serveHtml: name,
@@ -34,8 +34,10 @@ const schema = Schema.Struct({
     secretMode: Schema.Literal(384),
     passwordBytes: Schema.Int.check(Schema.isBetween({ minimum: 16, maximum: 64 })),
   }),
-  nas: Schema.Struct({ defaultAccess: Schema.Literal("tailscale"), serveFolder: name, pgDumpMajor: positive }),
-  template: Schema.Struct({ passthrough: Schema.Array(Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/))) }),
+  secretKeys: Schema.Array(variable),
+  defaults: Schema.Record(variable, Schema.String),
+  nas: Schema.Struct({ serveFolder: name, pgDumpMajor: positive }),
+  template: Schema.Struct({ passthrough: Schema.Array(variable) }),
   dsm: Schema.Struct({
     entry: Schema.String.check(Schema.isPattern(/^\/[\w./-]+$/)),
     session: name,

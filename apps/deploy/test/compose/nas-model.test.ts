@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, statSync } from "node:fs"
+import { mkdtempSync, readFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
@@ -12,10 +12,11 @@ import { repositoryRoot } from "../../src/paths.ts"
 import { config } from "../../src/settings.ts"
 import serverSettings from "../../../server/config.json" with { type: "json" }
 import { nasSettings } from "../support/nas-settings.ts"
-import { secretValues, writePackage } from "../support/package-fixture.ts"
+import { imageArchive, testTag } from "../support/package-fixture.ts"
+import { stubTools } from "../support/stubs.ts"
 import { terminal } from "../support/terminal.ts"
 
-const tag = "20261221-abc1234"
+const tag = testTag
 const Service = Schema.Struct({
   image: Schema.String,
   hostname: Schema.optional(Schema.String),
@@ -45,11 +46,12 @@ const build = (changes: Readonly<Record<string, string>>) => Effect.gen(function
   const result = validateNasConfig(parseEnvFile(nasSettings(changes)).values)
   if (result._tag === "Invalid") throw new Error(JSON.stringify(result.problems))
   const settings = result.config
-  writePackage(tag, [`${settings.APP_IMAGE}:${tag}`, `${settings.BACKUP_IMAGE}:${tag}`], settings.PLATFORM, settings.PACKAGE_DIR)
-  const pkg = yield* preparePackage(settings, false).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, terminal([]).layer)))
+  stubTools({ platform: settings.PLATFORM, archive: imageArchive([`${settings.APP_IMAGE}:${tag}`, `${settings.BACKUP_IMAGE}:${tag}`], settings.PLATFORM) })
+  const folder = mkdtempSync(join(tmpdir(), "nas-package-"))
+  const pkg = yield* preparePackage(settings, folder).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, terminal([]).layer)))
   const uploaded = readFileSync(pkg.files.compose, "utf8")
   return {
-    settings, pkg, uploaded,
+    settings, pkg, uploaded, folder,
     model: decodeCompose(Bun.YAML.parse(uploaded)),
     serveDesk: decodeServe(JSON.parse(readFileSync(pkg.files.serveDesk, "utf8"))),
     serveHtml: decodeServe(JSON.parse(readFileSync(pkg.files.serveHtml, "utf8"))),
@@ -57,13 +59,13 @@ const build = (changes: Readonly<Record<string, string>>) => Effect.gen(function
 })
 
 const first = {
-  PROJECT_NAME: "desk-one", PACKAGE_DIR: mkdtempSync(join(tmpdir(), "nas-one-")), NAS_DIR: "/volume1/docker/desk-one",
+  PROJECT_NAME: "desk-one", NAS_DIR: "/volume1/docker/desk-one",
   DATA_DIR: "/volume1/docker/desk-one/data", BACKUP_DIR: "/volume2/backup/desk-one", PUID: "1030", PGID: "101",
   DESK_PORT: "4100", HTML_PORT: "4101", TS_DESK_HOSTNAME: "desk-one", TS_HTML_HOSTNAME: "desk-one-html",
   TAILNET: "first.ts.net", BACKUP_CRON: "0 15 2 * * *", RESTIC_FORGET_ARGS: "--keep-last 3 --prune", TZ: "UTC",
 }
 const second = {
-  PROJECT_NAME: "desk-two", PACKAGE_DIR: mkdtempSync(join(tmpdir(), "nas-two-")), NAS_DIR: "/volume3/apps/desk-two",
+  PROJECT_NAME: "desk-two", NAS_DIR: "/volume3/apps/desk-two",
   DATA_DIR: "/volume3/apps/desk-two/data", BACKUP_DIR: "/volume3/apps/desk-two/backup", PUID: "2001", PGID: "2002",
   DESK_PORT: "5200", HTML_PORT: "5300", TS_DESK_HOSTNAME: "review", TS_HTML_HOSTNAME: "review-pages",
   TAILNET: "second-net.ts.net", BACKUP_CRON: "0 0 */6 * * *", RESTIC_FORGET_ARGS: "--keep-daily 14 --prune", TZ: "America/New_York",
@@ -73,7 +75,7 @@ const second = {
 describe("the uploaded NAS compose model", () => {
   it.effect("sets Funnel on each HTTPS address only for public access", () => Effect.gen(function* () {
     for (const ACCESS of ["public", "tailscale"]) {
-      const { serveDesk, serveHtml, model } = yield* build({ ...first, ACCESS, PACKAGE_DIR: mkdtempSync(join(tmpdir(), "access-")) })
+      const { serveDesk, serveHtml, model } = yield* build({ ...first, ACCESS })
       for (const node of [serveDesk, serveHtml]) {
         expect(node.AllowFunnel).toEqual({ "${TS_CERT_DOMAIN}:443": ACCESS === "public" })
       }
@@ -127,14 +129,21 @@ describe("the uploaded NAS compose model", () => {
   }))
 
   it.effect("holds no secret and no path of the packing machine, and lists env files by name", () => Effect.gen(function* () {
-    const { uploaded, model, pkg } = yield* build(first)
-    for (const secret of [secretValues.restic, secretValues.tailscale, first.PACKAGE_DIR, repositoryRoot, homedir(), tmpdir()]) {
-      expect(uploaded).not.toContain(secret)
-    }
+    const { uploaded, model, folder } = yield* build(first)
+    for (const path of [folder, repositoryRoot, homedir(), tmpdir()]) expect(uploaded).not.toContain(path)
     const envFiles = Object.values(model.services).flatMap(({ env_file }) => env_file ?? [])
     expect(envFiles.every((name) => typeof name === "string" && !name.includes("/"))).toBe(true)
-    expect([...new Set(envFiles)].sort()).toEqual([config.output.authEnv, config.output.resticEnv, config.output.tailscaleEnv].sort())
-    for (const file of [pkg.secrets.restic, pkg.secrets.tailscale]) expect(statSync(file).mode & 0o777).toBe(config.output.secretMode)
+    expect([...new Set(envFiles)].sort()).toEqual([config.output.authEnv, config.output.resticEnv].sort())
+  }))
+
+  it.effect("starts both Tailscale nodes without an auth key, once logged in through the link in their log", () => Effect.gen(function* () {
+    const { model, uploaded } = yield* build(first)
+    for (const node of [model.services["tailscale-desk"], model.services["tailscale-html"]]) {
+      expect(node?.env_file).toBeUndefined()
+      expect(Object.keys(node?.environment ?? {}).sort()).toEqual(["TS_AUTH_ONCE", "TS_HOSTNAME", "TS_SERVE_CONFIG", "TS_STATE_DIR", "TS_USERSPACE"])
+      expect(node?.environment?.TS_AUTH_ONCE).toBe("true")
+    }
+    for (const key of config.secretKeys) expect(uploaded).not.toContain(key)
   }))
 
   it.effect("backs up the database and media folder names of the server settings with the online backup", () => Effect.gen(function* () {
@@ -149,7 +158,7 @@ describe("the uploaded NAS compose model", () => {
 })
 
 describe("the uploaded NAS compose model with DB=postgres", () => {
-  const postgres = { ...first, DB: "postgres", PACKAGE_DIR: mkdtempSync(join(tmpdir(), "nas-postgres-")) }
+  const postgres = { ...first, DB: "postgres" }
   const databaseFlags = ["--database", "postgres", "--postgres-host", "postgres", "--postgres-database", "review_desk",
     "--postgres-user", "review_desk", "--postgres-password-file", "/run/secrets/postgres_password"]
 
@@ -179,22 +188,18 @@ describe("the uploaded NAS compose model with DB=postgres", () => {
   }))
 
   it.effect("backs up a pg_dump of the database with the media folder and reads the generated password file", () => Effect.gen(function* () {
-    const { model, uploaded, pkg } = yield* build(postgres)
+    const { model } = yield* build(postgres)
     const environment = model.services.backup?.environment ?? {}
     // Compose turns $$ into $, so the shell of resticker reads the password file when the backup runs.
     expect(environment.PRE_COMMANDS).toBe('PGPASSWORD="$$(cat /run/secrets/postgres_password)" pg_dump --format=custom --file=/snapshot/review_desk.dump')
     expect(environment.RESTIC_BACKUP_SOURCES).toBe(`/snapshot/review_desk.dump /data/${serverSettings.storage.media}`)
     expect(environment.PGHOST).toBe("postgres")
     expect(model.secrets).toEqual({ postgres_password: { file: `./${config.output.postgresPassword}` } })
-    expect(pkg.secrets.postgres).toBe(join(postgres.PACKAGE_DIR, config.output.postgresPassword))
-    if (pkg.secrets.postgres === undefined) throw new Error("Missing PostgreSQL password file")
-    expect(statSync(pkg.secrets.postgres).mode & 0o777).toBe(config.output.secretMode)
-    expect(uploaded).not.toContain(readFileSync(pkg.secrets.postgres, "utf8"))
   }))
 
-  it.effect("keeps the SQLite template and creates no PostgreSQL password with DB=sqlite", () => Effect.gen(function* () {
-    const { model, pkg } = yield* build({ ...first, PACKAGE_DIR: mkdtempSync(join(tmpdir(), "nas-sqlite-")) })
+  it.effect("keeps the SQLite template with DB=sqlite", () => Effect.gen(function* () {
+    const { model } = yield* build(first)
     expect(model.services.postgres).toBeUndefined()
-    expect(pkg.secrets.postgres).toBeUndefined()
+    expect(model.secrets).toBeUndefined()
   }))
 })

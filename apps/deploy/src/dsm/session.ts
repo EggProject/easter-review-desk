@@ -29,9 +29,9 @@ const refusal = (answer: Envelope) => {
 }
 
 // Asks for the account, the password and the two-step code on every run; none of them is saved.
-export const login = Effect.fn("login")(function* (where: string) {
+export const login = Effect.fn("login")(function* (where: string, previous?: string) {
   const prompt = yield* Prompt
-  const account = (yield* prompt.line("DSM-felhasználó (rendszergazda): ")).trim()
+  const account = previous ?? (yield* prompt.line("DSM-felhasználó (rendszergazda): ")).trim()
   if (account === "") return yield* new LoginRefused({ reason: "no-user" })
   const password = yield* prompt.secret("DSM-jelszó: ")
   if (password === "") return yield* new LoginRefused({ reason: "no-password" })

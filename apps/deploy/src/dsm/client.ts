@@ -27,6 +27,7 @@ export class Dsm extends Context.Service<Dsm, {
   call(step: string, api: Api, method: string, params?: Params): Effect.Effect<unknown, DsmUnreachable | DsmUnexpected | DsmRefused>
   stream(step: string, api: Api, method: string, params?: Params): Effect.Effect<void, DsmUnreachable | DsmUnexpected | DsmRefused>
   upload(step: string, folder: string, file: string, overwrite: boolean): Effect.Effect<void, DsmUnreachable | DsmUnexpected | DsmRefused>
+  download(step: string, path: string): Effect.Effect<string, DsmUnreachable | DsmUnexpected | DsmRefused>
   begin(session: DsmSession): Effect.Effect<void>
   end: Effect.Effect<void>
 }>()("@easter-review-desk/deploy/dsm/Dsm") {
@@ -95,11 +96,24 @@ export class Dsm extends Context.Service<Dsm, {
         const body = new FormData()
         body.set("path", folder)
         body.set("create_parents", "true")
-        body.set("overwrite", String(overwrite))
+        // Upload v2 silently skips an existing file with false. Omit the field to get a conflict instead.
+        if (overwrite) body.set("overwrite", "true")
         body.set("file", Bun.file(file), basename(file))
         const answer = yield* envelope(step, yield* send(step, { body, query }))
         yield* succeed(step)(answer)
       }),
+      // File Station answers a download with the file itself, and a refused one with the JSON envelope.
+      download: (step, path) => form(apis.download, "download", { path, mode: "download" }).pipe(
+        Effect.flatMap((body) => send(step, { body })),
+        Effect.flatMap((response) => Effect.gen(function* () {
+          if ((response.headers.get("content-type") ?? "").includes("json")) {
+            yield* succeed(step)(yield* envelope(step, response))
+            return yield* new DsmUnexpected({ step, cause: "a letöltés JSON-választ adott" })
+          }
+          if (!response.ok) return yield* new DsmUnexpected({ step, cause: response.status })
+          return yield* Effect.tryPromise({ try: () => response.text(), catch: (cause) => new DsmUnreachable({ step, cause }) })
+        })),
+      ),
       begin: (value) => Ref.set(session, Option.some(value)),
       end: Ref.set(session, Option.none()),
     })
