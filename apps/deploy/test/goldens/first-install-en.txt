@@ -1,0 +1,45 @@
+Work folder <work>
+DSM administrator username: admin
+DSM password: ******
+Six-digit two-factor code (leave blank if disabled): ******
+Signing in as admin at 127.0.0.1:<port>
+Project folder /volume1/docker/review-desk (0700, only admin has access)
+First installation. No settings at /volume1/docker/review-desk/nas.env yet. Enter the missing values below.
+Destination /volume1/docker/review-desk • https://review-desk.example.ts.net • https://review-desk-html.example.ts.net
+Building app image review-desk:19700101-abc1234 (linux/amd64)
+Building backup image review-desk-backup:19700101-abc1234 (linux/amd64)
+Image archive ready (images.tar)
+Package ready (tag 19700101-abc1234)
+Creating project review-desk in Container Manager
+Preparing folders /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/backup
+Uploading auth.env → /docker/review-desk
+Uploading restic.env → /docker/review-desk
+
+Action required • Save the restic backup password now. It appears only once.
+  1. Save this password under Review Desk restic (review-desk) in your password manager. Password = <backup-password>
+  2. The NAS keeps a copy in /volume1/docker/review-desk/restic.env. If you lose the NAS, you will need this password to restore /volume1/docker/review-desk/backup.
+Press Enter once you have saved the password.
+Uploading tailscale.env → /docker/review-desk
+
+Action required • Register each Tailscale machine with its own key
+  1. In Tailscale admin › Access controls › Tags, check that tagOwners allows you to use tag:review-desk.
+  2. Go to Tailscale admin › Settings › Keys › Generate auth key. Generate two separate one-off keys with Reusable off and tag tag:review-desk. Select Pre-approved if device approval is required.
+  3. In File Station open /volume1/docker/review-desk/tailscale.env. On separate lines put the Desk key after TS_AUTHKEY= and the HTML key after TS_AUTHKEY2= and save the file. Keep both keys out of this terminal.
+Save both keys on the NAS, then press Enter.
+Uploading postgres-password → /docker/review-desk
+Uploading serve-desk.json → /docker/review-desk/tailscale-config
+Uploading serve-html.json → /docker/review-desk/tailscale-config
+Uploading images.tar → /docker/review-desk
+Importing images review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234
+Creating project review-desk in /docker/review-desk
+Rebuilding and starting the project…
+Project status is RUNNING
+Uploading nas.env → /docker/review-desk
+Both Tailscale addresses responded (https://review-desk.example.ts.net, https://review-desk-html.example.ts.net).
+
+Action required • Create the first administrator account
+  1. Open Container Manager › Container › review-desk-app-1 › Details › Open terminal › Create › Launch with command. Enter sh.
+  2. Run this example in the interactive terminal with your own email address. cd /app/apps/server && bun run seed:admin admin@example.com
+  3. Enter your admin password at the password prompt. The server confirms creation of the administrator account.
+  4. Open https://review-desk.example.ts.net and sign in with that email and password.
+Running on the NAS (review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234). Open Desk at https://review-desk.example.ts.net

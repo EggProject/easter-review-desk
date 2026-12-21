@@ -1,7 +1,7 @@
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): 
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
 Bejelentkezés: admin @ 127.0.0.1:<port>
 A projektmappa még nincs meg a NAS-on: /volume1/docker/review-desk
 
@@ -10,18 +10,18 @@ Teendő: a projektmappa (/volume1/docker/review-desk) létrehozása, csak a(z) a
   2. File Station: nyisd meg a(z) /docker mappát, és hozd létre benne a(z) /docker/review-desk mappát: Létrehozás (Create) › Mappa létrehozása (Create folder), mélyebb útnál mappánként.
   3. File Station: kattints jobb gombbal a(z) /docker/review-desk mappára › Tulajdonságok (Properties) › Engedély (Permission) fül.
   4. Speciális beállítások (Advanced options) › Öröklött engedélyek kizárása (Exclude inherited permissions): így a szülőmappa jogai nem érvényesek rá.
-  5. Törölj minden sort, kivéve a(z) admin felhasználóét (Törlés / Delete). Ha a(z) admin nincs a listán: Létrehozás (Create) › Felhasználó vagy csoport: admin › Olvasás/Írás (Read/Write) › Kész (Done).
-  6. Jelöld be: Alkalmazás erre a mappára, almappákra és fájlokra (Apply to this folder, sub-folders and files), majd Mentés (Save).
+  5. Csak a(z) admin fiók olvashassa és írhassa a projekt titkait. Szükség esetén válaszd a Létrehozás (Create) › admin › Olvasás/Írás (Read/Write) › Kész (Done) lehetőséget.
+  6. Mentsd a módosítást (Save). Őrizd meg az alkalmazás felhasználójának külön jogosultságát az adatmappán.
   7. Ellenőrzés: ugyanitt a Jogosultságvizsgáló (Permission Inspector) mutassa, hogy a(z) admin felhasználón kívül senki, a users csoport sem fér hozzá.
-Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát. 
+Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát.
 A projektmappa még nincs meg a NAS-on: /volume1/docker/review-desk
 
 Teendő: a projektmappa (/volume1/docker/review-desk) létrehozása, csak a(z) admin számára
   1. File Station: nyisd meg a(z) /docker mappát, és hozd létre benne a(z) /docker/review-desk mappát: Létrehozás (Create) › Mappa létrehozása (Create folder), mélyebb útnál mappánként.
   2. File Station: kattints jobb gombbal a(z) /docker/review-desk mappára › Tulajdonságok (Properties) › Engedély (Permission) fül.
   3. Speciális beállítások (Advanced options) › Öröklött engedélyek kizárása (Exclude inherited permissions): így a szülőmappa jogai nem érvényesek rá.
-  4. Törölj minden sort, kivéve a(z) admin felhasználóét (Törlés / Delete). Ha a(z) admin nincs a listán: Létrehozás (Create) › Felhasználó vagy csoport: admin › Olvasás/Írás (Read/Write) › Kész (Done).
-  5. Jelöld be: Alkalmazás erre a mappára, almappákra és fájlokra (Apply to this folder, sub-folders and files), majd Mentés (Save).
+  4. Csak a(z) admin fiók olvashassa és írhassa a projekt titkait. Szükség esetén válaszd a Létrehozás (Create) › admin › Olvasás/Írás (Read/Write) › Kész (Done) lehetőséget.
+  5. Mentsd a módosítást (Save). Őrizd meg az alkalmazás felhasználójának külön jogosultságát az adatmappán.
   6. Ellenőrzés: ugyanitt a Jogosultságvizsgáló (Permission Inspector) mutassa, hogy a(z) admin felhasználón kívül senki, a users csoport sem fér hozzá.
-Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát. 
+Ha kész, nyomj Entert: a telepítő újra ellenőrzi a mappát.
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)

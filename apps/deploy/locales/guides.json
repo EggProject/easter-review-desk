@@ -1,0 +1,146 @@
+{
+  "permissions": {
+    "hu": "File Station: kattints jobb gombbal a(z) {0} mappára › Tulajdonságok (Properties) › Engedély (Permission) fül.",
+    "en": "In File Station, right-click {0} and open Properties › Permission."
+  },
+  "inherit": {
+    "hu": "Speciális beállítások (Advanced options) › Öröklött engedélyek kizárása (Exclude inherited permissions): így a szülőmappa jogai nem érvényesek rá.",
+    "en": "Choose Advanced options › Exclude inherited permissions to remove access inherited from the parent folder."
+  },
+  "restrict": {
+    "hu": "Csak a(z) {0} fiók olvashassa és írhassa a projekt titkait. Szükség esetén válaszd a Létrehozás (Create) › {1} › Olvasás/Írás (Read/Write) › Kész (Done) lehetőséget.",
+    "en": "Only {0} should have access to the project secrets. If necessary, choose Create › {1} › Read/Write › Done."
+  },
+  "save": {
+    "hu": "Mentsd a módosítást (Save). Őrizd meg az alkalmazás felhasználójának külön jogosultságát az adatmappán.",
+    "en": "Click Save. Keep the app account's separate permissions on the data folder."
+  },
+  "inspect": {
+    "hu": "Ellenőrzés: ugyanitt a Jogosultságvizsgáló (Permission Inspector) mutassa, hogy a(z) {0} felhasználón kívül senki, a users csoport sem fér hozzá.",
+    "en": "Use Permission Inspector here to verify that only {0} has access to the secrets. Check the users group too."
+  },
+  "createFolder": {
+    "hu": "a projektmappa ({0}) létrehozása, csak a(z) {1} számára",
+    "en": "Create a private project folder ({0}) for {1}"
+  },
+  "checkFolder": {
+    "hu": "a projektmappa ({0}) jogai",
+    "en": "Check permissions on the project folder ({0})"
+  },
+  "createShare": {
+    "hu": "DSM › Vezérlőpult (Control Panel) › Megosztott mappa (Shared Folder) › Létrehozás (Create): Név: {0}, Hely: {1}. kötet (Volume {2}). A varázsló többi lépését hagyd az alapértéken; a jogosultságoknál a(z) {3} kapjon Olvasás/Írás (Read/Write) jogot.",
+    "en": "Open DSM › Control Panel › Shared Folder › Create. Name the share {0} on Volume {1}. Leave the remaining defaults and grant Read/Write to {3}."
+  },
+  "createPath": {
+    "hu": "File Station: nyisd meg a(z) {0} mappát, és hozd létre benne a(z) {1} mappát: Létrehozás (Create) › Mappa létrehozása (Create folder), mélyebb útnál mappánként.",
+    "en": "In File Station open {0}. Choose Create › Create folder and make {1}, one folder at a time."
+  },
+  "appUser": {
+    "hu": "az app DSM-felhasználója ({0}) és azonosítói (PUID, PGID)",
+    "en": "Find the user and group IDs (PUID, PGID) of the app account {0}"
+  },
+  "createUser": {
+    "hu": "Ha már előkészítetted a fiókot és megvannak az azonosítók, írd be őket a következő két kérdésnél. Új fiókhoz DSM › Vezérlőpult (Control Panel) › Felhasználó és csoport (User & Group) › Felhasználó (User) › Létrehozás (Create): Név: {0}. Jelszónak adj hosszú, véletlen jelszót; ezzel a felhasználóval senki nem lép be.",
+    "en": "If you already have both IDs, enter them at the next two prompts. Otherwise create {0} in DSM › Control Panel › User & Group › User › Create. Assign a long random password. Nobody needs to sign in as this account."
+  },
+  "restrictUser": {
+    "hu": "A varázslóban a csoport csak a users legyen; a megosztott mappáknál ne adj jogot, az alkalmazásoknál mindent tilts le (Deny), majd Kész (Done).",
+    "en": "Assign only the users group, grant no shared folder access, deny all applications and click Done."
+  },
+  "task": {
+    "hu": "Vezérlőpult › Feladatütemező (Task Scheduler) › Létrehozás (Create) › Ütemezett feladat (Scheduled Task) › Felhasználó által megadott parancsfájl (User-defined script). Általános (General): Feladat: {0}-id, Felhasználó: root. Feladatbeállítások (Task Settings) › Parancs (Run command): id {1} › OK.",
+    "en": "Go to Control Panel › Task Scheduler › Create › Scheduled Task › User-defined script. In General, name the task {0}-id and select root. Enter id {1} under Task Settings › Run command and click OK."
+  },
+  "runTask": {
+    "hu": "Jelöld ki a feladatot › Futtatás (Run), majd Művelet (Action) › Eredmények megtekintése (View Result). A kimenet alakja: uid=<PUID>({0}) gid=<PGID>(users). Az uid utáni szám a PUID, a gid utáni a PGID. Ha az eredmény üres: Feladatütemező › Beállítások (Settings) › Kimeneti eredmények mentése (Save output results), és futtasd újra.",
+    "en": "Select the task and choose Run › Action › View Result. In uid=<PUID>({0}) gid=<PGID>(users), copy the numbers after uid and gid. If empty, choose Task Scheduler › Settings › Save output results and rerun the task."
+  },
+  "deleteTask": {
+    "hu": "Töröld a feladatot (Törlés / Delete).",
+    "en": "Delete the temporary task."
+  },
+  "confirmIds": {
+    "hu": "Ezt a telepítő nem tudja ellenőrizni. A PUID és a PGID az itt látott két szám legyen.",
+    "en": "Use the numbers from the task for PUID and PGID. The installer cannot verify them."
+  },
+  "restic": {
+    "hu": "a mentés jelszavának (restic) eltétele; csak most jelenik meg",
+    "en": "Save the restic backup password now. It appears only once."
+  },
+  "storePassword": {
+    "hu": "Mentsd el egy jelszókezelőbe „Review Desk restic ({0})” néven: {1}",
+    "en": "Save this password under Review Desk restic ({0}) in your password manager. Password = {1}"
+  },
+  "backupCopy": {
+    "hu": "A NAS-on is megvan ({0}/{1}), de ha a NAS elvész, a mentés ({2}) csak ezzel a jelszóval állítható vissza.",
+    "en": "The NAS keeps a copy in {0}/{1}. If you lose the NAS, you will need this password to restore {2}."
+  },
+  "admin": {
+    "hu": "az első admin fiók létrehozása",
+    "en": "Create the first administrator account"
+  },
+  "openTerminal": {
+    "hu": "Container Manager › Konténer (Container) › {0} › Részletek (Details) › Terminál megnyitása (Open terminal) › Létrehozás (Create) › Indítás paranccsal (Launch with command): sh",
+    "en": "Open Container Manager › Container › {0} › Details › Open terminal › Create › Launch with command. Enter sh."
+  },
+  "seed": {
+    "hu": "A saját e-mail-címeddel futtasd ezt a példát az interaktív terminálban. cd /app/apps/server && bun run seed:admin admin@example.com",
+    "en": "Run this example in the interactive terminal with your own email address. cd /app/apps/server && bun run seed:admin admin@example.com"
+  },
+  "signInPassword": {
+    "hu": "A „Jelszó” kérdésre add meg az admin jelszavát. Ezt kell látnod: Az adminisztrátor létrejött.",
+    "en": "Enter your admin password at the password prompt. The server confirms creation of the administrator account."
+  },
+  "signIn": {
+    "hu": "Nyisd meg a(z) {0} címet, és lépj be ezzel az e-mail-címmel és jelszóval.",
+    "en": "Open {0} and sign in with that email and password."
+  },
+  "keys": {
+    "hu": "a két gép külön Tailscale-kulcsa",
+    "en": "Register each Tailscale machine with its own key"
+  },
+  "tagOwner": {
+    "hu": "Tailscale admin › Access controls › Tags. Ellenőrizd, hogy a tagOwners szabály szerint jogosult vagy a(z) {0} címke használatára.",
+    "en": "In Tailscale admin › Access controls › Tags, check that tagOwners allows you to use {0}."
+  },
+  "generateKeys": {
+    "hu": "A Tailscale admin › Settings › Keys › Generate auth key menüben hozz létre két külön egyszer használatos auth key-t (Reusable kikapcsolva, címke {0}). Ha a hálózat jóváhagyást kér, válaszd a Pre-approved lehetőséget.",
+    "en": "Go to Tailscale admin › Settings › Keys › Generate auth key. Generate two separate one-off keys with Reusable off and tag {0}. Select Pre-approved if device approval is required."
+  },
+  "saveKeys": {
+    "hu": "A File Stationben nyisd meg a {0}/{1} fájlt. Külön sorba írd a Desk kulcsát a TS_AUTHKEY= után, a HTML kulcsát a TS_AUTHKEY2= után, majd mentsd el. A terminálba ne írd be.",
+    "en": "In File Station open {0}/{1}. On separate lines put the Desk key after TS_AUTHKEY= and the HTML key after TS_AUTHKEY2= and save the file. Keep both keys out of this terminal."
+  },
+  "checkNodes": {
+    "hu": "a két Tailscale-gép ({0}, {1}) ellenőrzése a(z) {2} tailneten",
+    "en": "Check Tailscale machines {0} and {1} on {2}"
+  },
+  "dns": {
+    "hu": "Tailscale admin konzol › DNS (https://login.tailscale.com/admin/dns): a MagicDNS legyen bekapcsolva, a HTTPS Certificates résznél kattints: Enable HTTPS. A Tailnet name itt: {0}.",
+    "en": "Open Tailscale admin › DNS (https://login.tailscale.com/admin/dns). Verify the tailnet name ({0}), enable MagicDNS and choose HTTPS Certificates › Enable HTTPS."
+  },
+  "policy": {
+    "hu": "A https://login.tailscale.com/admin/acls oldalon ellenőrizd, hogy a nodeAttrs szabályok engedélyezik-e a funnel attribútumot a(z) {0} címkének. A nyilvános DNS frissítése több percet is igénybe vehet.",
+    "en": "At https://login.tailscale.com/admin/acls verify that nodeAttrs grants the funnel attribute to {0}. Public DNS updates can take several minutes."
+  },
+  "logs": {
+    "hu": "Container Manager › Konténer › Részletek › Napló. Ellenőrizd mindkét konténert ({0}, {1}).",
+    "en": "Open Container Manager › Container › Details › Log for both containers ({0}, {1})."
+  },
+  "loginFailure": {
+    "hu": "Belépési hiba esetén ellenőrizd a {0}/{1} fájlt. A Desk a TS_AUTHKEY, a HTML a TS_AUTHKEY2 kulcsot használja. Az első belépéshez két külön, még fel nem használt kulcs kell {2} címkével. A két gép állapotmappáját őrizd meg. Kulcscsere után futtasd újra a telepítőt.",
+    "en": "If sign-in fails, check {0}/{1}. Desk uses TS_AUTHKEY and HTML uses TS_AUTHKEY2. Each machine needs an unused key tagged {2} for its first sign-in. Keep both state folders. Rerun the installer after replacing a key."
+  },
+  "machines": {
+    "hu": "A Tailscale admin konzol Machines oldalán ellenőrizd, hogy mindkét gép Connected állapotú, és a nevük pontosan {0} és {1}.",
+    "en": "In Tailscale admin › Machines verify that both machines show Connected and their names are exactly {0} and {1}."
+  },
+  "retry": {
+    "hu": "Az Enter újra ellenőrzi a címeket a projekt újraindítása nélkül.",
+    "en": "Press Enter to check the addresses again without restarting the project."
+  },
+  "restart": {
+    "hu": "A telepítő ezután újraindítja a projektet, és innen ellenőrzi a két címet: {0} és {1}.",
+    "en": "The installer will restart the project and check {0} and {1} from this computer."
+  }
+}

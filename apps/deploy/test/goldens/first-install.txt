@@ -1,31 +1,17 @@
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): 
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
 Bejelentkezés: admin @ 127.0.0.1:<port>
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)
 Első telepítés: a(z) /volume1/docker/review-desk/nas.env még nincs meg, ezért a hiányzó beállításokat most kérdezem meg.
-
-Teendő: az app DSM-felhasználója (review-desk) és azonosítói (PUID, PGID)
-  1. DSM › Vezérlőpult (Control Panel) › Felhasználó és csoport (User & Group) › Felhasználó (User) › Létrehozás (Create): Név: review-desk. Jelszónak adj hosszú, véletlen jelszót; ezzel a felhasználóval senki nem lép be.
-  2. A varázslóban a csoport csak a users legyen; a megosztott mappáknál ne adj jogot, az alkalmazásoknál mindent tilts le (Deny), majd Kész (Done).
-  3. Vezérlőpult › Feladatütemező (Task Scheduler) › Létrehozás (Create) › Ütemezett feladat (Scheduled Task) › Felhasználó által megadott parancsfájl (User-defined script). Általános (General): Feladat: review-desk-id, Felhasználó: root. Feladatbeállítások (Task Settings) › Parancs (Run command): id review-desk › OK.
-  4. Jelöld ki a feladatot › Futtatás (Run), majd Művelet (Action) › Eredmények megtekintése (View Result). A kimenet alakja: uid=<PUID>(review-desk) gid=<PGID>(users). Az uid utáni szám a PUID, a gid utáni a PGID. Ha az eredmény üres: Feladatütemező › Beállítások (Settings) › Kimeneti eredmények mentése (Save output results), és futtasd újra.
-  5. Töröld a feladatot (Törlés / Delete).
-  Ezt a telepítő nem tudja ellenőrizni. A PUID és a PGID az itt látott két szám legyen.
+Cél: /volume1/docker/review-desk • https://review-desk.example.ts.net • https://review-desk-html.example.ts.net
 Az app image építése: review-desk:19700101-abc1234 (linux/amd64)
 A mentő image építése: review-desk-backup:19700101-abc1234 (linux/amd64)
 Az image-csomag kész: images.tar
 A csomag kész (címke: 19700101-abc1234)
 Projekt: „review-desk” még nincs a Container Managerben → telepítés
-Mappák: /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/data, /docker/review-desk/backup
-
-Teendő: az adatmappa (/volume1/docker/review-desk/data) joga a(z) review-desk számára
-  1. File Station: kattints jobb gombbal a(z) /docker/review-desk/data mappára › Tulajdonságok (Properties) › Engedély (Permission) › Létrehozás (Create).
-  2. Felhasználó vagy csoport: review-desk; Engedély: Olvasás/Írás (Read/Write); Alkalmazás erre: ez a mappa, almappák és fájlok (This folder, sub-folders and files) › Kész (Done) › Mentés (Save).
-  3. Engedély › Speciális beállítások (Advanced options) › Jogosultságvizsgáló (Permission Inspector): review-desk olvashatja és írhatja a(z) /volume1/docker/review-desk/data mappát. A projektmappára (/volume1/docker/review-desk) ne adj neki jogot.
-  Ezt a telepítő nem tudja ellenőrizni: ha kimarad, az app nem tud írni, nem lesz egészséges, és a telepítő a futására várva hibával áll le.
-Ha kész, nyomj Entert. 
+Mappák: /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/backup
 Feltöltés: auth.env → /docker/review-desk
 Feltöltés: restic.env → /docker/review-desk
 
@@ -33,6 +19,14 @@ Teendő: a mentés jelszavának (restic) eltétele; csak most jelenik meg
   1. Mentsd el egy jelszókezelőbe „Review Desk restic (review-desk)” néven: <restic-jelszó>
   2. A NAS-on is megvan (/volume1/docker/review-desk/restic.env), de ha a NAS elvész, a mentés (/volume1/docker/review-desk/backup) csak ezzel a jelszóval állítható vissza.
 Ha eltetted, nyomj Entert.
+Feltöltés: tailscale.env → /docker/review-desk
+
+Teendő: a két gép külön Tailscale-kulcsa
+  1. Tailscale admin › Access controls › Tags. Ellenőrizd, hogy a tagOwners szabály szerint jogosult vagy a(z) tag:review-desk címke használatára.
+  2. A Tailscale admin › Settings › Keys › Generate auth key menüben hozz létre két külön egyszer használatos auth key-t (Reusable kikapcsolva, címke tag:review-desk). Ha a hálózat jóváhagyást kér, válaszd a Pre-approved lehetőséget.
+  3. A File Stationben nyisd meg a /volume1/docker/review-desk/tailscale.env fájlt. Külön sorba írd a Desk kulcsát a TS_AUTHKEY= után, a HTML kulcsát a TS_AUTHKEY2= után, majd mentsd el. A terminálba ne írd be.
+Ha a NAS-on elmentetted mindkét kulcsot, nyomj Entert.
+Feltöltés: postgres-password → /docker/review-desk
 Feltöltés: serve-desk.json → /docker/review-desk/tailscale-config
 Feltöltés: serve-html.json → /docker/review-desk/tailscale-config
 Feltöltés: images.tar → /docker/review-desk
@@ -45,7 +39,7 @@ Tailscale: mindkét cím válaszol (https://review-desk.example.ts.net, https://
 
 Teendő: az első admin fiók létrehozása
   1. Container Manager › Konténer (Container) › review-desk-app-1 › Részletek (Details) › Terminál megnyitása (Open terminal) › Létrehozás (Create) › Indítás paranccsal (Launch with command): sh
-  2. A terminálba írd be: cd /app/apps/server && bun run seed:admin <a te e-mail-címed>
+  2. A saját e-mail-címeddel futtasd ezt a példát az interaktív terminálban. cd /app/apps/server && bun run seed:admin admin@example.com
   3. A „Jelszó” kérdésre add meg az admin jelszavát. Ezt kell látnod: Az adminisztrátor létrejött.
   4. Nyisd meg a(z) https://review-desk.example.ts.net címet, és lépj be ezzel az e-mail-címmel és jelszóval.
 Kész: review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234 fut a NAS-on. Desk: https://review-desk.example.ts.net

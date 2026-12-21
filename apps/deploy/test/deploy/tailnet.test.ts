@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { nasDir } from "../support/fake-dsm.ts"
 import { golden } from "../support/golden.ts"
 import { exampleValues } from "../support/nas-settings.ts"
 import { installed, scenario, sequence, signIn } from "../support/deploy-run.ts"
@@ -9,6 +10,21 @@ const desk = "https://review-desk.example.ts.net"
 const html = "https://review-desk-html.example.ts.net"
 
 describe("the two Tailscale nodes", () => {
+  it.effect("switches an existing private Postgres project to Funnel without replacing its keys", () => Effect.gen(function* () {
+    const { dsm, run } = scenario({
+      funnel: true,
+      settings: { DB: "postgres", ACCESS: undefined },
+      script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING"], files: installed({ DB: "postgres" }, { "postgres-password": "kept" }) },
+    })
+    yield* run
+    expect(dsm.file(`${nasDir}/nas.env`)).toContain("ACCESS=public")
+    for (const service of ["desk", "html"]) {
+      expect(dsm.file(`${nasDir}/tailscale-config/serve-${service}.json`)).toContain('"AllowFunnel": { "${TS_CERT_DOMAIN}:443": true }')
+    }
+    expect(sequence(dsm)).not.toContain("upload tailscale.env")
+    expect(sequence(dsm)).not.toContain("upload postgres-password")
+  }))
+
   it.effect("prints the approval steps until both addresses answer, restarting the project after each round", () => Effect.gen(function* () {
     const { dsm, io, run, probes } = scenario({
       script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING", "STOPPED", "RUNNING"], files: installed() },
@@ -29,13 +45,14 @@ describe("the two Tailscale nodes", () => {
   }))
 
   it.effect("with ACCESS=public adds the Funnel step and names only the address that still fails", () => Effect.gen(function* () {
-    const { io, run } = scenario({
+    const { io, run, dsm } = scenario({
       settings: { ACCESS: "public" },
       script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING", "STOPPED", "RUNNING"], files: installed({ ACCESS: "public" }) },
       reach: [true, false, true, true],
       answers: [...signIn, ""],
     })
     yield* run
+    expect(sequence(dsm).filter((call) => call === "SYNO.Docker.Project stop")).toHaveLength(1)
     expect(io.lines).toContain(`Innen még nem érhető el: ${html}`)
     const start = io.transcript.indexOf(`Innen még nem érhető el: ${html}`)
     yield* golden("tailscale-public", io.transcript.slice(start, start + 11), {})

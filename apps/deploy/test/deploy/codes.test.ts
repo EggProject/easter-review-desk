@@ -91,6 +91,13 @@ describe("DSM codes", () => {
 })
 
 describe("before the DSM", () => {
+  it.effect("checks Docker before asking for credentials or contacting the NAS", () => Effect.gen(function* () {
+    const { dsm, io, run } = scenario({ noEngine: true })
+    expect(failure(yield* Effect.exit(run))).toContain("docker info")
+    expect(io.questions).toEqual([])
+    expect(dsm.calls).toEqual([])
+  }))
+
   it.effect("--check signs in, prints the folder and the project state and makes no writing call", () => Effect.gen(function* () {
     const { dsm, io, run } = scenario({ check: true, script: { project, statuses: ["RUNNING"], files: kept } })
     yield* run

@@ -51,7 +51,7 @@ describe("the local compose file and its env file", () => {
     const postgres = parseEnvFile(read("local.env")).values.get(secretVariable) ?? ""
     for (const password of [restic, postgres]) expect(password).not.toBe("")
     expect(postgres).not.toBe(restic)
-    for (const name of ["compose.nas.yaml", "compose.nas.postgres.yaml", "nas.env.example", "tailscale/serve-desk.json", "tailscale/serve-html.json"]) {
+    for (const name of ["compose.nas.postgres.yaml", "nas.env.example", "tailscale/serve-desk.json", "tailscale/serve-html.json"]) {
       for (const password of [restic, postgres]) expect(read(name)).not.toContain(password)
       expect(read(name)).not.toContain("local.restic.env")
     }

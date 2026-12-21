@@ -1,30 +1,31 @@
 
-A NAS címe, amelyen a telepítő a DSM-et eléri: IP-cím vagy DNS-név.
+A NAS helyi IP-címe vagy DNS-neve, például 192.168.1.10. A DSM tanúsítványának nevét külön kérjük.
 NAS_HOST: 127.0.0.1
 
-A DSM HTTPS-portja (Vezérlőpult › Bejelentkezési portál › DSM, HTTPS-port).
+A DSM HTTPS-portját a Vezérlőpult › Bejelentkezési portál › DSM alatt találod.
 DSM_PORT [5001]: <port>
 
-A DSM tanúsítványán szereplő DNS-név. A jelszót a telepítő csak ennek ellenőrzése után küldi el.
-Üresen csak az --insecure-tls kapcsolóval használható, amely kihagyja az ellenőrzést.
-DSM_CERT_NAME [127.0.0.1]: dsm.test
+A tanúsítványon szereplő DNS-név kell, például otthon.synology.me. Nincs alapérték.
+DSM › Vezérlőpult › Biztonság › Tanúsítvány vagy Külső hozzáférés › DDNS. Üresen csak az ellenőrzést kikapcsoló --insecure-tls mellett hagyhatod.
+DSM_CERT_NAME: dsm.test
 
-A projektmappa a NAS-on: a compose fájl, a tárolt beállítás (nas.env) és a titkok helye.
-Csak a telepítő rendszergazda férhet hozzá; a telepítő ellenőrzi, és kiírja, hogyan állítsd be.
-NAS_DIR [/volume1/docker/review-desk]: 
+A projektmappa tartalmazza a beállításokat és a titkokat. Ezekhez csak a telepítő rendszergazda férhet hozzá.
+Frissítéshez elegendő a NAS_HOST, DSM_PORT, DSM_CERT_NAME és NAS_DIR. A többi értéket a NAS-on tárolt nas.env adja.
+NAS_DIR [/volume1/docker/review-desk]:
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): 
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
 Bejelentkezés: admin @ 127.0.0.1:<port>
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)
 Frissítés: a beállításokat a NAS-ról olvastam vissza (/volume1/docker/review-desk/nas.env).
+Cél: /volume1/docker/review-desk • https://review-desk.second-net.ts.net • https://review-desk-html.second-net.ts.net
 Az app image építése: review-desk:19700101-abc1234 (linux/amd64)
 A mentő image építése: review-desk-backup:19700101-abc1234 (linux/amd64)
 Az image-csomag kész: images.tar
 A csomag kész (címke: 19700101-abc1234)
 Projekt: review-desk (c0ffee-project), állapot: RUNNING → frissítés
-Mappák: /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/data, /docker/review-desk/backup
+Mappák: /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/backup
 Feltöltés: serve-desk.json → /docker/review-desk/tailscale-config
 Feltöltés: serve-html.json → /docker/review-desk/tailscale-config
 Feltöltés: images.tar → /docker/review-desk

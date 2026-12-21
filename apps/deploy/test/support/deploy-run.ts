@@ -27,6 +27,8 @@ export interface Scenario {
   // The settings file: changes to the example, or null for a run without a settings file.
   readonly settings?: Readonly<Record<string, string | undefined>> | null
   readonly archivePlatform?: string
+  readonly funnel?: boolean
+  readonly noEngine?: boolean
   readonly check?: boolean
   readonly insecureTls?: boolean
   // What the two addresses answer, in the order the installer asks; true when the list runs out.
@@ -38,7 +40,7 @@ export interface Scenario {
 export function scenario(options: Scenario = {}) {
   const dsm = startFakeDsm(options.script ?? {}, archived)
   const platform = options.settings?.PLATFORM ?? exampleValues.get("PLATFORM") ?? ""
-  stubTools({ platform, archive: imageArchive(archived, options.archivePlatform ?? platform) })
+  stubTools({ platform, noEngine: options.noEngine ?? false, archive: imageArchive(archived, options.archivePlatform ?? platform) })
   const workRoot = mkdtempSync(join(tmpdir(), "nas-work-"))
   const file = join(mkdtempSync(join(tmpdir(), "nas-settings-")), "nas.env")
   if (options.settings !== null) {
@@ -55,6 +57,7 @@ export function scenario(options: Scenario = {}) {
   }))
   const run = deploy({
     configFile: options.settings === null ? Option.none() : Option.some(file),
+    funnel: options.funnel ?? false,
     check: options.check ?? false,
     insecureTls: options.insecureTls ?? false,
   }).pipe(
@@ -73,9 +76,9 @@ export function storedSettings(changes: Readonly<Record<string, string | undefin
   return storedText(result.config)
 }
 
-// The project folder of an earlier install: the stored settings and the two secrets.
+// The project folder of an earlier install: the stored settings and its secret files.
 export const installed = (changes: Readonly<Record<string, string | undefined>> = {}, extra: Readonly<Record<string, string>> = {}) => ({
-  [nasDir]: { [config.output.settings]: storedSettings(changes), [config.output.authEnv]: "BETTER_AUTH_SECRET=kept\n", [config.output.resticEnv]: "RESTIC_PASSWORD=kept\n", ...extra },
+  [nasDir]: { [config.output.settings]: storedSettings(changes), [config.output.postgresPassword]: "kept", [config.output.authEnv]: "BETTER_AUTH_SECRET=kept\n", [config.output.resticEnv]: "RESTIC_PASSWORD=kept\n", [config.output.tailscaleEnv]: "TS_AUTHKEY=fake-kept-desk\nTS_AUTHKEY2=fake-kept-html\n", ...extra },
 })
 
 // The calls in order, with the uploaded file name for uploads.

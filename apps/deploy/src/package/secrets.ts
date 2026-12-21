@@ -30,7 +30,7 @@ export interface NewSecrets {
 
 // Generates in the work folder only the secrets the NAS project folder does not hold yet. An existing secret on
 // the NAS is never generated again, so it is never uploaded again or replaced.
-export const createMissingSecrets = Effect.fnUntraced(function* (folder: string, present: readonly string[], postgres: boolean) {
+export const createMissingSecrets = Effect.fnUntraced(function* (folder: string, present: readonly string[]) {
   const missing = (name: string) => !present.includes(name)
   const files: string[] = []
   if (missing(config.output.authEnv)) {
@@ -42,7 +42,11 @@ export const createMissingSecrets = Effect.fnUntraced(function* (folder: string,
     files.push(yield* create(join(folder, config.output.resticEnv), `RESTIC_PASSWORD=${password}\n`))
     resticPassword = Option.some(password)
   }
-  if (postgres && missing(config.output.postgresPassword)) {
+  // Empty key file: the user writes the Tailscale auth key into it on the NAS; the installer never takes a key.
+  if (missing(config.output.tailscaleEnv)) {
+    files.push(yield* create(join(folder, config.output.tailscaleEnv), "TS_AUTHKEY=\nTS_AUTHKEY2=\n"))
+  }
+  if (missing(config.output.postgresPassword)) {
     files.push(yield* create(join(folder, config.output.postgresPassword), generated()))
   }
   return { files, resticPassword } satisfies NewSecrets

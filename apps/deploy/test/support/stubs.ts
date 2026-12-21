@@ -8,6 +8,7 @@ const folder = mkdtempSync(join(tmpdir(), "deploy-stubs-"))
 const log = join(folder, "calls.log")
 writeFileSync(join(folder, "docker"), `#!/bin/sh
 printf 'docker %s\\n' "$*" >> "${log}"
+if [ "$1" = info ] && [ "$STUB_NO_ENGINE" = yes ]; then exit 1; fi
 if [ "$1" = image ]; then echo "$STUB_PLATFORM"; fi
 if [ "$1" = save ]; then cp "$STUB_ARCHIVE" "$5"; fi
 `)
@@ -24,6 +25,7 @@ process.env.PATH = `${folder}${delimiter}${originalPath}`
 export interface StubAnswers {
   readonly platform: string
   readonly archive: string
+  readonly noEngine?: boolean
   readonly status?: string
 }
 
@@ -32,6 +34,7 @@ export function stubTools(answers: StubAnswers) {
   writeFileSync(log, "")
   process.env.STUB_PLATFORM = answers.platform
   process.env.STUB_ARCHIVE = answers.archive
+  process.env.STUB_NO_ENGINE = answers.noEngine ? "yes" : "no"
   process.env.STUB_STATUS = answers.status ?? ""
 }
 

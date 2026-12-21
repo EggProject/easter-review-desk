@@ -1,6 +1,5 @@
 # Review Desk with PostgreSQL on a Synology NAS (Container Manager project), access selected by ACCESS.
-# Template: the installer chooses it for DB=postgres, fills every placeholder from the NAS settings
-# and uploads the result. The SQLite installation uses compose.nas.yaml.
+# The NAS installer fills the placeholders and uploads this PostgreSQL project.
 # PostgreSQL keeps its files in a Docker named volume, not in a shared folder, where DSM permissions and
 # @eaDir folders would disturb it. It has no published port; the app reaches it on the project network.
 # Two Tailscale nodes give the Desk and the HTML address two host names; the app has no port on the NAS.
@@ -10,13 +9,24 @@ services:
   tailscale-desk:
     image: ${TAILSCALE_IMAGE}
     hostname: '${TS_DESK_HOSTNAME}'
-    # No auth key: the node logs in once through the link in this container's log and keeps its state.
+    # Override the other node's key before Docker creates this container.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+          test -n "$$TS_AUTHKEY" || { echo "Missing TS_AUTHKEY" >&2; exit 1; }
+          unset TS_AUTHKEY2
+          exec /usr/local/bin/containerboot
     environment:
+      TS_AUTHKEY2: ''
       TS_HOSTNAME: '${TS_DESK_HOSTNAME}'
       TS_STATE_DIR: /var/lib/tailscale
       TS_SERVE_CONFIG: /config/serve-desk.json
       TS_AUTH_ONCE: 'true'
       TS_USERSPACE: 'true'
+      TS_EXTRA_ARGS: '--advertise-tags=${TS_TAG}'
+    env_file:
+      - ${TAILSCALE_FILENAME}
     volumes:
       - ${NAS_DIR}/tailscale-desk:/var/lib/tailscale
       - ${NAS_DIR}/tailscale-config:/config:ro
@@ -25,13 +35,25 @@ services:
   tailscale-html:
     image: ${TAILSCALE_IMAGE}
     hostname: '${TS_HTML_HOSTNAME}'
-    # No auth key: the node logs in once through the link in this container's log and keeps its state.
+    # Override the other node's key before Docker creates this container.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+          test -n "$$TS_AUTHKEY2" || { echo "Missing TS_AUTHKEY2" >&2; exit 1; }
+          export TS_AUTHKEY="$$TS_AUTHKEY2"
+          unset TS_AUTHKEY2
+          exec /usr/local/bin/containerboot
     environment:
+      TS_AUTHKEY: ''
       TS_HOSTNAME: '${TS_HTML_HOSTNAME}'
       TS_STATE_DIR: /var/lib/tailscale
       TS_SERVE_CONFIG: /config/serve-html.json
       TS_AUTH_ONCE: 'true'
       TS_USERSPACE: 'true'
+      TS_EXTRA_ARGS: '--advertise-tags=${TS_TAG}'
+    env_file:
+      - ${TAILSCALE_FILENAME}
     volumes:
       - ${NAS_DIR}/tailscale-html:/var/lib/tailscale
       - ${NAS_DIR}/tailscale-config:/config:ro

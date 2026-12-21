@@ -6,6 +6,8 @@ it("recognizes declared NAS fields", () => {
   for (const key of Object.keys(nasFields)) expect(isNasKey(key)).toBe(true)
   expect(isNasKey("")).toBe(false)
   expect(isNasKey("missing")).toBe(false)
+  expect(isNasKey("constructor")).toBe(false)
+  expect(isNasKey("__proto__")).toBe(false)
 })
 
 it("distinguishes decoded project lists, dictionaries and wrappers", () => {

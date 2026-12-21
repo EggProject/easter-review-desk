@@ -22,25 +22,31 @@ const timeZone = rule((value) => {
   catch { return false }
 }, "IANA időzóna kell, például Europe/Budapest")
 
+export const choices = {
+  ACCESS: ["tailscale", "public"],
+  PLATFORM: ["linux/amd64", "linux/arm64"],
+} satisfies Record<string, string[]>
+
 export const nasFields = {
   NAS_HOST: rule((value) => isIP(value) !== 0 || dnsName.test(value), "a NAS IP-címe vagy DNS-neve kell"),
   DSM_PORT: port,
   DSM_CERT_NAME: rule((value) => value === "" || dnsName.test(value), "üres vagy a DSM tanúsítványának DNS-neve kell"),
   NAS_DIR: nasPath,
   PROJECT_NAME: pattern(/^[a-z0-9][a-z0-9_-]*$/, "kisbetűs projektnév kell (betű, szám, kötőjel, aláhúzás)"),
-  ACCESS: pattern(/^(?:tailscale|public)$/, "tailscale vagy public kell"),
+  ACCESS: rule((value) => choices.ACCESS.includes(value), "tailscale vagy public kell"),
   DATA_DIR: nasPath,
   BACKUP_DIR: nasPath,
   APP_USER: pattern(/^[a-z0-9_][a-z0-9._-]{0,63}$/, "kisbetűs DSM-felhasználónév kell (betű, szám, pont, kötőjel, aláhúzás)"),
   PUID: id,
   PGID: id,
-  PLATFORM: pattern(/^linux\/(?:amd64|arm64)$/, "linux/amd64 vagy linux/arm64 kell"),
+  PLATFORM: rule((value) => choices.PLATFORM.includes(value), "linux/amd64 vagy linux/arm64 kell"),
   DESK_PORT: port,
   HTML_PORT: port,
   TS_DESK_HOSTNAME: label,
   TS_HTML_HOSTNAME: label,
+  TS_TAG: pattern(/^tag:[a-z0-9][a-z0-9-]*$/, "Tailscale tag kell, például tag:review-desk"),
   TAILNET: pattern(/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net$/, "a tailnet DNS-neve kell, például example.ts.net"),
-  DB: pattern(/^(?:sqlite|postgres)$/, "sqlite vagy postgres kell"),
+  DB: pattern(/^postgres$/, "a NAS-on csak PostgreSQL használható (DB=postgres), automatikus adatmigráció nincs"),
   POSTGRES_IMAGE: image,
   BACKUP_CRON: rule(validCron, "hatmezős cron kifejezés kell (másodperc perc óra nap hónap hét napja)"),
   RESTIC_FORGET_ARGS: pattern(/^--[a-z][\w-]*(?: [\w.:-]+)*$/, "restic forget kapcsolók kellenek, például --keep-daily 7 --prune"),
@@ -53,7 +59,7 @@ export const nasFields = {
 }
 
 export type NasKey = keyof typeof nasFields
-export const isNasKey = (key: string): key is NasKey => key in nasFields
+export const isNasKey = (key: string): key is NasKey => Object.hasOwn(nasFields, key)
 export const nasKeys: readonly NasKey[] = Object.keys(nasFields).filter(isNasKey)
 
 // The keys that reach the NAS. They are asked before the sign-in and are not stored on the NAS.

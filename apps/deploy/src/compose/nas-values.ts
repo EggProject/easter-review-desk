@@ -7,4 +7,5 @@ export const nasTemplateValues = (settings: NasConfig, tag: string): Readonly<Re
   FUNNEL: String(settings.ACCESS === "public"),
   IMAGE_TAG: tag,
   POSTGRES_PASSWORD_FILENAME: config.output.postgresPassword,
+  TAILSCALE_FILENAME: config.output.tailscaleEnv,
 })

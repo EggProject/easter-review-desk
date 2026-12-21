@@ -20,7 +20,7 @@ export class WorkFolderProblem extends Schema.TaggedError<WorkFolderProblem>()("
   }
 }
 
-const secretNames = [config.output.authEnv, config.output.resticEnv, config.output.postgresPassword]
+const secretNames = [config.output.authEnv, config.output.resticEnv, config.output.postgresPassword, config.output.tailscaleEnv]
 
 const removeSecrets = (folder: string) => Effect.forEach(secretNames, (name) => Effect.tryPromise({
   try: () => rm(join(folder, name), { force: true }),

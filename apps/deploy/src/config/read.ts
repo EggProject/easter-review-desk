@@ -1,5 +1,8 @@
 import { realpath, readFile } from "node:fs/promises"
+import { basename, dirname, join, sep } from "node:path"
 import { Effect, Schema } from "effect"
+import { WorkRoot } from "../package/work.ts"
+import { config } from "../settings.ts"
 import { repositoryRoot } from "../paths.ts"
 import { parseEnvFile, type EnvProblem } from "./env-file.ts"
 import { fieldProblem } from "./nas-config.ts"
@@ -37,7 +40,16 @@ export const parseSettings = Effect.fnUntraced(function* (text: string, source: 
 // Reads the optional settings file, which lives outside the repository.
 export const readSettingsFile = Effect.fnUntraced(function* (file: string) {
   const unreadable = () => new ConfigInvalid({ source: file, problems: [{ key: "fájl", message: "nem olvasható" }] })
-  const path = yield* Effect.tryPromise({ try: () => realpath(file), catch: unreadable })
+  const root = yield* WorkRoot
+  const [path, parent, temporary] = yield* Effect.tryPromise({
+    try: () => Promise.all([realpath(file), realpath(dirname(file)), realpath(root)]),
+    catch: unreadable,
+  })
+  // Both the supplied directory entry and its target must survive work-folder cleanup.
+  const work = join(temporary, config.output.workFolder)
+  if ([path, join(parent, basename(file))].some((entry) => entry === work || entry.startsWith(work + sep))) {
+    return yield* new ConfigInvalid({ source: file, problems: [{ key: "fájl", message: "válassz a telepítő ideiglenes munkamappáján kívüli beállítófájlt" }] })
+  }
   if (path.startsWith(repositoryRoot)) {
     return yield* new ConfigInvalid({ source: file, problems: [{ key: "fájl", message: "a repón kívül kell lennie" }] })
   }

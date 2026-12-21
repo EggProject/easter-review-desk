@@ -32,9 +32,12 @@ const logLine = (container: string, text: string) => new Promise<string | undefi
 })
 
 // Each node of the filled NAS template, started on the local engine. Its login server is a closed local port,
-// so it reaches no Tailscale service: the check is that it starts and goes to the interactive login, keyless.
+// so it reaches no Tailscale service: check the selected dummy key in the running process.
 describe("the Tailscale node of the NAS template", () => {
-  it.effect.each(["tailscale-desk", "tailscale-html"])("%s starts without an auth key and runs tailscale up for the interactive login", (service) => Effect.gen(function* () {
+  it.effect.each([
+    { template: "nasPostgresCompose", service: "tailscale-desk" },
+    { template: "nasPostgresCompose", service: "tailscale-html" },
+  ] as const)("$template $service runs tailscale up with only its own one-off key", ({ template, service }) => Effect.gen(function* () {
     const folder = mkdtempSync(join(tmpdir(), "rd-tailscale-"))
     const project = basename(folder).toLowerCase()
     const result = validateNasConfig(parseEnvFile(nasSettings({ PROJECT_NAME: project })).values)
@@ -45,18 +48,24 @@ describe("the Tailscale node of the NAS template", () => {
       yield* fillTemplate(config.sources.serveDesk, readFileSync(source("serveDesk"), "utf8"), values))
     writeFileSync(join(folder, config.nas.serveFolder, config.output.serveHtml),
       yield* fillTemplate(config.sources.serveHtml, readFileSync(source("serveHtml"), "utf8"), values))
-    writeFileSync(join(folder, "compose.yaml"), yield* fillTemplate(config.sources.nasCompose, readFileSync(source("nasCompose"), "utf8"), values))
+    writeFileSync(join(folder, "compose.yaml"), yield* fillTemplate(config.sources[template], readFileSync(source(template), "utf8"), values))
     writeFileSync(join(folder, "login.yaml"), `services:\n  ${service}:\n    environment:\n      TS_EXTRA_ARGS: --login-server=http://127.0.0.1:9\n`)
     for (const name of [config.output.authEnv, config.output.resticEnv]) writeFileSync(join(folder, name), "")
+    writeFileSync(join(folder, config.output.tailscaleEnv), "TS_AUTHKEY=fake-desk\nTS_AUTHKEY2=fake-html\n")
     const compose = (...args: string[]) => execFileSync("docker", ["compose", "-f", "compose.yaml", "-f", "login.yaml", ...args],
       { cwd: folder, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     try {
       compose("up", "-d", "--no-deps", service)
       const container = compose("ps", "-q", service).trim()
       const env = decodeEnv(JSON.parse(execFileSync("docker", ["inspect", "--format", "{{json .Config.Env}}", container], { encoding: "utf8" })))
-      for (const key of config.secretKeys) expect(env.some((entry) => entry.startsWith(`${key}=`)), key).toBe(false)
+      const expected = service === "tailscale-desk" ? "fake-desk" : "fake-html"
+      const other = service === "tailscale-desk" ? "fake-html" : "fake-desk"
+      expect(env.join("\n")).not.toContain(other)
       expect(env).toContain("TS_AUTH_ONCE=true")
       expect(yield* Effect.promise(() => logLine(container, "Running 'tailscale up'"))).toBeDefined()
+      const processEnv = compose("exec", "-T", service, "cat", "/proc/1/environ").split("\0")
+      expect(processEnv).toContain(`TS_AUTHKEY=${expected}`)
+      expect(processEnv.some((entry) => entry.startsWith("TS_AUTHKEY2="))).toBe(false)
     } finally {
       spawnSync("docker", ["compose", "-f", "compose.yaml", "-f", "login.yaml", "down", "--volumes", "--remove-orphans"], { cwd: folder })
     }

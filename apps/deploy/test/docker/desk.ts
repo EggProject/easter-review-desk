@@ -1,3 +1,6 @@
+import { mkdirSync } from "node:fs"
+import type { Stack } from "./stack.ts"
+import { createReader, deskFetch } from "@easter-review-desk/test-kit/browser/login"
 import { Schema } from "effect"
 
 // A text item with an agent mark, its decision and the read back state, through the real HTTP API.
@@ -20,14 +23,14 @@ export const item = {
 export async function sendItem(desk: string, title = item.title) {
   const body = new FormData()
   body.set("meta", JSON.stringify({ ...item, title }))
-  const response = await fetch(`${desk}/api/reviews/`, { method: "POST", headers: { "x-review-desk": "1" }, body })
+  const response = await deskFetch(`${desk}/api/reviews/`, { method: "POST", headers: { "x-review-desk": "1" }, body })
   const text = await response.text()
   if (!response.ok) throw new Error(`upload ${String(response.status)} ${text}`)
   return Uploaded(JSON.parse(text))
 }
 
 export async function decide(desk: string, reviewId: string) {
-  const response = await fetch(`${desk}/api/reviews/${encodeURIComponent(reviewId)}/decisions`, {
+  const response = await deskFetch(`${desk}/api/reviews/${encodeURIComponent(reviewId)}/decisions`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ outcome: "accepted", note: "Mehet így." }),
   })
@@ -35,8 +38,16 @@ export async function decide(desk: string, reviewId: string) {
 }
 
 export async function readItem(desk: string, reviewId: string) {
-  const response = await fetch(`${desk}/api/reviews/${encodeURIComponent(reviewId)}`)
+  const response = await deskFetch(`${desk}/api/reviews/${encodeURIComponent(reviewId)}`)
   if (!response.ok) throw new Error(`read ${String(response.status)}`)
   const { id, title, markers, decision } = Snapshot(await response.json())
   return { id, title, markers: markers.map(({ note, passage }) => ({ note, quote: passage?.quote })), decision }
+}
+
+// The host and Docker VM cannot share SQLite's WAL index. Finish seeding before Compose starts.
+export function seedReader(stack: Stack) {
+  const data = stack.values.get("DATA_DIR")
+  if (!data) throw new Error("Missing test data folder")
+  mkdirSync(data)
+  return { data, reader: createReader(data, stack.desk) }
 }

@@ -1,10 +1,11 @@
+import { login } from "@easter-review-desk/test-kit/browser/login"
 import { spawn } from "node:child_process"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { decide, readItem, sendItem } from "./desk.ts"
+import { seedReader, decide, readItem, sendItem } from "./desk.ts"
 import { composeFile, makeStack, snapshots, type Stack } from "./stack.ts"
 
 // The restore of docs/deployment/docker.md: the latest snapshot into an empty data folder, owned by PUID:PGID.
@@ -30,11 +31,14 @@ describe("the backup service", () => {
 
   it.effect("backs up the live WAL database while the app writes, and the restored copy passes integrity_check", () => Effect.promise(async () => {
     const stack = await makeStack("consistent")
+    const { data, reader } = seedReader(stack)
+    let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       await waitForLog(stack, "Scheduling backup job according to cron expression.")
       const previous = snapshots(stack).map(({ id }) => id)
       expect(stack.compose("exec", "-T", "backup", "sqlite3", "/data/store.sqlite", "PRAGMA journal_mode").trim()).toBe("wal")
+      release = await login(data, stack.desk, reader)
       const state = { finished: false }
       const backup = new Promise<number | null>((resolve) => {
         spawn("docker", ["compose", "--env-file", stack.env, "-f", composeFile, "exec", "-T", "backup", "backup"], { stdio: "ignore" })
@@ -52,6 +56,7 @@ describe("the backup service", () => {
       stack.compose("exec", "-T", "backup", "restic", "restore", "latest", "--target", "/tmp/check")
       expect(stack.compose("exec", "-T", "backup", "sqlite3", "/tmp/check/snapshot/store.sqlite", "PRAGMA integrity_check").trim()).toBe("ok")
     } finally {
+      release?.()
       stack.down()
     }
   }))
@@ -70,9 +75,12 @@ describe("the backup service", () => {
 
   it.effect("restores the latest snapshot into an empty data folder with item, mark and decision", () => Effect.promise(async () => {
     const stack = await makeStack("restore")
+    const { data, reader } = seedReader(stack)
+    let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      release = await login(data, stack.desk, reader)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)
       const saved = await readItem(stack.desk, reviewId)
@@ -85,8 +93,11 @@ describe("the backup service", () => {
       restored.compose("run", "--rm", "--no-deps", "--entrypoint", "sh",
         "-e", `PUID=${restored.values.get("PUID") ?? ""}`, "-e", `PGID=${restored.values.get("PGID") ?? ""}`, "backup", "-ec", restoreScript)
       restored.compose("up", "-d", "--wait")
+      release()
+      release = await login(empty, restored.desk, reader)
       expect(await readItem(restored.desk, reviewId)).toEqual(saved)
     } finally {
+      release?.()
       stack.down()
     }
   }))

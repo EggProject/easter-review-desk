@@ -1,122 +1,116 @@
 
-A NAS címe, amelyen a telepítő a DSM-et eléri: IP-cím vagy DNS-név.
+A NAS helyi IP-címe vagy DNS-neve, például 192.168.1.10. A DSM tanúsítványának nevét külön kérjük.
 NAS_HOST: 127.0.0.1
 
-A DSM HTTPS-portja (Vezérlőpult › Bejelentkezési portál › DSM, HTTPS-port).
+A DSM HTTPS-portját a Vezérlőpult › Bejelentkezési portál › DSM alatt találod.
 DSM_PORT [5001]: <port>
 
-A DSM tanúsítványán szereplő DNS-név. A jelszót a telepítő csak ennek ellenőrzése után küldi el.
-Üresen csak az --insecure-tls kapcsolóval használható, amely kihagyja az ellenőrzést.
-DSM_CERT_NAME [127.0.0.1]: dsm.test
+A tanúsítványon szereplő DNS-név kell, például otthon.synology.me. Nincs alapérték.
+DSM › Vezérlőpult › Biztonság › Tanúsítvány vagy Külső hozzáférés › DDNS. Üresen csak az ellenőrzést kikapcsoló --insecure-tls mellett hagyhatod.
+DSM_CERT_NAME: dsm.test
 
-A projektmappa a NAS-on: a compose fájl, a tárolt beállítás (nas.env) és a titkok helye.
-Csak a telepítő rendszergazda férhet hozzá; a telepítő ellenőrzi, és kiírja, hogyan állítsd be.
-NAS_DIR [/volume1/docker/review-desk]: 
+A projektmappa tartalmazza a beállításokat és a titkokat. Ezekhez csak a telepítő rendszergazda férhet hozzá.
+Frissítéshez elegendő a NAS_HOST, DSM_PORT, DSM_CERT_NAME és NAS_DIR. A többi értéket a NAS-on tárolt nas.env adja.
+NAS_DIR [/volume1/docker/review-desk]:
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): 
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
 Bejelentkezés: admin @ 127.0.0.1:<port>
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)
 Első telepítés: a(z) /volume1/docker/review-desk/nas.env még nincs meg, ezért a hiányzó beállításokat most kérdezem meg.
 
-A Container Manager projekt neve, egyben a Compose projektnév. Kisbetű, szám, - és _.
+A projekt neve a Container Managerben. Kisbetűket, számokat, kötőjelet és aláhúzást használhatsz.
 PROJECT_NAME [review-desk]: Review Desk
 Hibás érték, PROJECT_NAME: kisbetűs projektnév kell (betű, szám, kötőjel, aláhúzás), kapott érték: Review Desk. Add meg újra.
-PROJECT_NAME [review-desk]: 
+PROJECT_NAME [review-desk]:
 
-Az elérés: tailscale csak a tailneten (Serve), public a teljes interneten is (Funnel, HTTPS 443).
-ACCESS [tailscale]: 
+A tailscale csak a saját Tailscale-hálózatból enged elérést (Serve). A public mindkét címet elérhetővé teszi az interneten (Funnel).
+ACCESS [tailscale]:
 
-Az adatmappa a NAS-on: store.sqlite és media/. A NAS saját kötetén legyen, ne SMB- vagy NFS-megosztáson.
-DATA_DIR [/volume1/docker/review-desk/data]: 
+A feltöltött média mappája a NAS-on. Az app felhasználója itt olvashat és írhat. A PostgreSQL külön köteten tárolja az adatbázist.
+DATA_DIR [/volume1/docker/review-desk/data]:
 
-A mentések restic repositoryja a NAS-on.
-BACKUP_DIR [/volume1/docker/review-desk/backup]: 
+A restic ide menti az adatbázist és a médiát. Az adatmappától külön mappát válassz.
+BACKUP_DIR [/volume1/docker/review-desk/backup]:
 
-Az app DSM-felhasználója: az adatfájlok tulajdonosa. Külön, rendszergazdai jog nélküli felhasználó legyen.
-APP_USER [review-desk]: 
+Az apphoz előkészített DSM-felhasználó neve. Ez a fiók nem lehet rendszergazda.
+APP_USER [review-desk]:
 
 Teendő: az app DSM-felhasználója (review-desk) és azonosítói (PUID, PGID)
-  1. DSM › Vezérlőpult (Control Panel) › Felhasználó és csoport (User & Group) › Felhasználó (User) › Létrehozás (Create): Név: review-desk. Jelszónak adj hosszú, véletlen jelszót; ezzel a felhasználóval senki nem lép be.
+  1. Ha már előkészítetted a fiókot és megvannak az azonosítók, írd be őket a következő két kérdésnél. Új fiókhoz DSM › Vezérlőpult (Control Panel) › Felhasználó és csoport (User & Group) › Felhasználó (User) › Létrehozás (Create): Név: review-desk. Jelszónak adj hosszú, véletlen jelszót; ezzel a felhasználóval senki nem lép be.
   2. A varázslóban a csoport csak a users legyen; a megosztott mappáknál ne adj jogot, az alkalmazásoknál mindent tilts le (Deny), majd Kész (Done).
   3. Vezérlőpult › Feladatütemező (Task Scheduler) › Létrehozás (Create) › Ütemezett feladat (Scheduled Task) › Felhasználó által megadott parancsfájl (User-defined script). Általános (General): Feladat: review-desk-id, Felhasználó: root. Feladatbeállítások (Task Settings) › Parancs (Run command): id review-desk › OK.
   4. Jelöld ki a feladatot › Futtatás (Run), majd Művelet (Action) › Eredmények megtekintése (View Result). A kimenet alakja: uid=<PUID>(review-desk) gid=<PGID>(users). Az uid utáni szám a PUID, a gid utáni a PGID. Ha az eredmény üres: Feladatütemező › Beállítások (Settings) › Kimeneti eredmények mentése (Save output results), és futtasd újra.
   5. Töröld a feladatot (Törlés / Delete).
   Ezt a telepítő nem tudja ellenőrizni. A PUID és a PGID az itt látott két szám legyen.
 
-Az APP_USER felhasználó azonosítója (uid). Nem lehet 0: az app soha nem fut rootként.
+Az alkalmazás felhasználójának száma (uid). A 0 a rendszergazdai root fióké, ezért nem használható.
 PUID: 0
 Hibás érték, PUID: 1 és 2147483647 közötti egész szám kell (a 0 a root), kapott érték: 0. Add meg újra.
 PUID: 1030
 
-Az APP_USER felhasználó csoportjának azonosítója (gid), a DSM-ben általában 100 (users).
+A felhasználó csoportjának száma (gid). A DSM users csoportjánál ez gyakran 100.
 PGID: 100
 
-A NAS processzora: linux/amd64 Intel és AMD, linux/arm64 ARM modelleknél.
-PLATFORM [linux/amd64]: 
+A NAS processzorát a DSM › Vezérlőpult › Információs központ › Általános lapon találod. Intel vagy AMD esetén linux/amd64, 64 bites ARM esetén linux/arm64 kell.
+PLATFORM [linux/amd64]:
 
-A két port, amelyen az app a Desk Tailscale-konténerének hálózatában figyel. A NAS-on nem nyílnak meg.
-DESK_PORT [3000]: 
+A Desk és a HTML külön belső portot használ. Ezeket a NAS nem nyitja meg a helyi hálózat felé.
+DESK_PORT [3000]:
 
-A két port, amelyen az app a Desk Tailscale-konténerének hálózatában figyel. A NAS-on nem nyílnak meg.
+A Desk és a HTML külön belső portot használ. Ezeket a NAS nem nyitja meg a helyi hálózat felé.
 HTML_PORT [3001]: 3000
 
-A két Tailscale-gépnév: egy a Desknek, egy az elkülönített HTML-címnek. Különbözzenek.
-TS_DESK_HOSTNAME [review-desk]: 
+A Desk és a beküldött HTML két külön gépnevet kap, hogy a bejelentkezési süti a Desknél maradjon.
+TS_DESK_HOSTNAME [review-desk]:
 
-A két Tailscale-gépnév: egy a Desknek, egy az elkülönített HTML-címnek. Különbözzenek.
-TS_HTML_HOSTNAME [review-desk-html]: 
+A Desk és a beküldött HTML két külön gépnevet kap, hogy a bejelentkezési süti a Desknél maradjon.
+TS_HTML_HOSTNAME [review-desk-html]:
 
-A tailnet DNS-neve (Tailscale admin › DNS › Tailnet name), .ts.net végződéssel.
+A két gép közös Tailscale-címkéje. A tagOwners szabály engedélyezze a használatát. Mindkét egyszer használatos kulcs ezt a címkét kapja.
+TS_TAG [tag:review-desk]: tag:review-desk
+
+Tailscale admin › DNS › Tailnet name. A teljes, .ts.net végű nevet írd be.
 TAILNET: example.ts.net
 
-Az adatbázis: sqlite (store.sqlite a DATA_DIR-ben) vagy postgres (PostgreSQL-konténer Docker-kötettel).
-DB [sqlite]: 
+A PostgreSQL rögzített verziója. A mentéshez használt pg_dump legalább ilyen új legyen.
+POSTGRES_IMAGE [postgres:17.12-trixie@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a]:
 
-A rögzített PostgreSQL-image, csak DB=postgres esetén. Főverziója nem lehet újabb a mentő pg_dump-jánál (17).
-POSTGRES_IMAGE [postgres:17.12-trixie@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a]: 
+A mentés időpontja hat mezővel, az első a másodperc. A minta minden nap 03:30-kor indít mentést.
+BACKUP_CRON [0 30 3 * * *]:
 
-A mentés ideje: hatmezős cron-kifejezés, az első mező a másodperc (itt minden nap 03:30).
-BACKUP_CRON [0 30 3 * * *]: 
+A restic forget kapcsolói szabják meg, mely mentéseket tartjuk meg.
+RESTIC_FORGET_ARGS [--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune]:
 
-A restic forget kapcsolói: mely snapshotok maradnak meg minden mentés után.
-RESTIC_FORGET_ARGS [--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune]: 
+A konténerek és az ütemezett mentés időzónája, például Europe/Budapest.
+TZ [Europe/Budapest]:
 
-A konténerek és a mentés ütemezésének időzónája (IANA-név).
-TZ [Europe/Budapest]: 
+A telepítő ezzel a két névvel építi az app és a mentő konténer lemezképét. A verziót automatikusan hozzáadja.
+APP_IMAGE [review-desk]:
 
-A két image neve, amelyet a telepítő épít; a dátumozott címke mindkettőre rákerül.
-APP_IMAGE [review-desk]: 
+A telepítő ezzel a két névvel építi az app és a mentő konténer lemezképét. A verziót automatikusan hozzáadja.
+BACKUP_IMAGE [review-desk-backup]:
 
-A két image neve, amelyet a telepítő épít; a dátumozott címke mindkettőre rákerül.
-BACKUP_IMAGE [review-desk-backup]: 
+Rögzített alapverziók az apphoz (Bun), a mentéshez (resticker) és a két Tailscale-géphez.
+BUN_IMAGE [oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643]:
 
-A rögzített alap-image-ek: Bun az apphoz, resticker a mentéshez, Tailscale a két gépnévhez.
-BUN_IMAGE [oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643]: 
+Rögzített alapverziók az apphoz (Bun), a mentéshez (resticker) és a két Tailscale-géphez.
+RESTIC_BASE_IMAGE [mazzolino/restic:1.8.2@sha256:685293a0bc77eb054b74b207561e7d2eda6cfc910984c5a93db8f253055118e2]:
 
-A rögzített alap-image-ek: Bun az apphoz, resticker a mentéshez, Tailscale a két gépnévhez.
-RESTIC_BASE_IMAGE [mazzolino/restic:1.8.2@sha256:685293a0bc77eb054b74b207561e7d2eda6cfc910984c5a93db8f253055118e2]: 
-
-A rögzített alap-image-ek: Bun az apphoz, resticker a mentéshez, Tailscale a két gépnévhez.
-TAILSCALE_IMAGE [tailscale/tailscale:v1.106.6]: 
+Rögzített alapverziók az apphoz (Bun), a mentéshez (resticker) és a két Tailscale-géphez.
+TAILSCALE_IMAGE [tailscale/tailscale:v1.106.6]:
 Hibás érték, HTML_PORT: a HTML-port nem lehet azonos a Desk-porttal (DESK_PORT). Add meg újra.
 
-A két port, amelyen az app a Desk Tailscale-konténerének hálózatában figyel. A NAS-on nem nyílnak meg.
-HTML_PORT [3001]: 
+A Desk és a HTML külön belső portot használ. Ezeket a NAS nem nyitja meg a helyi hálózat felé.
+HTML_PORT [3001]:
+Cél: /volume1/docker/review-desk • https://review-desk.example.ts.net • https://review-desk-html.example.ts.net
 Az app image építése: review-desk:19700101-abc1234 (linux/amd64)
 A mentő image építése: review-desk-backup:19700101-abc1234 (linux/amd64)
 Az image-csomag kész: images.tar
 A csomag kész (címke: 19700101-abc1234)
 Projekt: „review-desk” még nincs a Container Managerben → telepítés
-Mappák: /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/data, /docker/review-desk/backup
-
-Teendő: az adatmappa (/volume1/docker/review-desk/data) joga a(z) review-desk számára
-  1. File Station: kattints jobb gombbal a(z) /docker/review-desk/data mappára › Tulajdonságok (Properties) › Engedély (Permission) › Létrehozás (Create).
-  2. Felhasználó vagy csoport: review-desk; Engedély: Olvasás/Írás (Read/Write); Alkalmazás erre: ez a mappa, almappák és fájlok (This folder, sub-folders and files) › Kész (Done) › Mentés (Save).
-  3. Engedély › Speciális beállítások (Advanced options) › Jogosultságvizsgáló (Permission Inspector): review-desk olvashatja és írhatja a(z) /volume1/docker/review-desk/data mappát. A projektmappára (/volume1/docker/review-desk) ne adj neki jogot.
-  Ezt a telepítő nem tudja ellenőrizni: ha kimarad, az app nem tud írni, nem lesz egészséges, és a telepítő a futására várva hibával áll le.
-Ha kész, nyomj Entert. 
+Mappák: /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/backup
 Feltöltés: auth.env → /docker/review-desk
 Feltöltés: restic.env → /docker/review-desk
 
@@ -124,6 +118,14 @@ Teendő: a mentés jelszavának (restic) eltétele; csak most jelenik meg
   1. Mentsd el egy jelszókezelőbe „Review Desk restic (review-desk)” néven: <restic-jelszó>
   2. A NAS-on is megvan (/volume1/docker/review-desk/restic.env), de ha a NAS elvész, a mentés (/volume1/docker/review-desk/backup) csak ezzel a jelszóval állítható vissza.
 Ha eltetted, nyomj Entert.
+Feltöltés: tailscale.env → /docker/review-desk
+
+Teendő: a két gép külön Tailscale-kulcsa
+  1. Tailscale admin › Access controls › Tags. Ellenőrizd, hogy a tagOwners szabály szerint jogosult vagy a(z) tag:review-desk címke használatára.
+  2. A Tailscale admin › Settings › Keys › Generate auth key menüben hozz létre két külön egyszer használatos auth key-t (Reusable kikapcsolva, címke tag:review-desk). Ha a hálózat jóváhagyást kér, válaszd a Pre-approved lehetőséget.
+  3. A File Stationben nyisd meg a /volume1/docker/review-desk/tailscale.env fájlt. Külön sorba írd a Desk kulcsát a TS_AUTHKEY= után, a HTML kulcsát a TS_AUTHKEY2= után, majd mentsd el. A terminálba ne írd be.
+Ha a NAS-on elmentetted mindkét kulcsot, nyomj Entert.
+Feltöltés: postgres-password → /docker/review-desk
 Feltöltés: serve-desk.json → /docker/review-desk/tailscale-config
 Feltöltés: serve-html.json → /docker/review-desk/tailscale-config
 Feltöltés: images.tar → /docker/review-desk
@@ -136,7 +138,7 @@ Tailscale: mindkét cím válaszol (https://review-desk.example.ts.net, https://
 
 Teendő: az első admin fiók létrehozása
   1. Container Manager › Konténer (Container) › review-desk-app-1 › Részletek (Details) › Terminál megnyitása (Open terminal) › Létrehozás (Create) › Indítás paranccsal (Launch with command): sh
-  2. A terminálba írd be: cd /app/apps/server && bun run seed:admin <a te e-mail-címed>
+  2. A saját e-mail-címeddel futtasd ezt a példát az interaktív terminálban. cd /app/apps/server && bun run seed:admin admin@example.com
   3. A „Jelszó” kérdésre add meg az admin jelszavát. Ezt kell látnod: Az adminisztrátor létrejött.
   4. Nyisd meg a(z) https://review-desk.example.ts.net címet, és lépj be ezzel az e-mail-címmel és jelszóval.
 Kész: review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234 fut a NAS-on. Desk: https://review-desk.example.ts.net

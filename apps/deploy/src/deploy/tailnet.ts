@@ -19,8 +19,13 @@ export const confirmTailnet = Effect.fnUntraced(function* (settings: NasConfig, 
     if (failed.length === 0) return yield* say(`Tailscale: mindkét cím válaszol (${desk}, ${html}).`)
     yield* say(`Innen még nem érhető el: ${failed.join(", ")}`)
     yield* instruct(tailscaleGuide(settings))
+    if (settings.ACCESS === "public") {
+      const retry = yield* waitForOperator("Enter az újabb próbához, kihagyom az ellenőrzés kihagyásához.")
+      if (retry === "kihagyom" || retry === "skip") return yield* say("A nyilvános címek ellenőrzése kimaradt.")
+      continue
+    }
     const answer = yield* waitForOperator("Ha kész, nyomj Entert. Ha ez a gép nincs a tailneten, és nem tudja ellenőrizni, írd be: kihagyom ")
-    if (answer === "kihagyom") return yield* say(`A két cím ellenőrzése kimaradt; nyisd meg egy tailnetes gépen: ${desk}`)
+    if (answer === "kihagyom" || answer === "skip") return yield* say(`A két cím ellenőrzése kimaradt; nyisd meg egy tailnetes gépen: ${desk}`)
     yield* say("A projekt újraindítása, hogy az app a Tailscale-konténer mostani hálózatában fusson.")
     yield* stopProject(id)
     yield* buildAndStart(id)

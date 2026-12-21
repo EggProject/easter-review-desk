@@ -28,6 +28,7 @@ export interface FakeDsmScript {
   // Folders by share path; undefined removes a default folder. By default the share and the project folder exist.
   folders?: Record<string, FolderSpec | undefined>
   // Files by share path of their folder: name and content.
+  resticAfterBuild?: boolean
   files?: Record<string, Record<string, string>>
 }
 
@@ -60,7 +61,7 @@ export function startFakeDsm(script: FakeDsmScript, archived: readonly string[])
   const calls: DsmCall[] = []
   const images = new Set(script.images ?? [])
   const files = new Map(Object.entries(script.files ?? {}).map(([folder, entries]) => [folder, new Map(Object.entries(entries))]))
-  const folders = new Map<string, FolderSpec>([["/docker", privateFolder], [nasDir, privateFolder]])
+  const folders = new Map<string, FolderSpec>([["/docker", privateFolder], [nasDir, privateFolder], [nasDir + "/data", privateFolder]])
   for (const [path, spec] of Object.entries(script.folders ?? {})) {
     if (spec === undefined) folders.delete(path)
     else folders.set(path, spec)
@@ -120,6 +121,7 @@ export function startFakeDsm(script: FakeDsmScript, archived: readonly string[])
         }) })
       case "SYNO.FileStation.List list": {
         lists++
+        if (lists === 2 && script.resticAfterBuild) files.set(nasDir, new Map([["restic.env", "RESTIC_PASSWORD=kept\n"]]))
         if (lists === 2 && script.afterBuildCode !== undefined) return fail(script.afterBuildCode)
         const folder = text(decodeJson(params.folder_path))
         if (!folders.has(folder)) return fail(408)

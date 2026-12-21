@@ -58,6 +58,9 @@ const build = (changes: Readonly<Record<string, string>>) => Effect.gen(function
   }
 })
 
+const databaseFlags = ["--database", "postgres", "--postgres-host", "postgres", "--postgres-database", "review_desk",
+    "--postgres-user", "review_desk", "--postgres-password-file", "/run/secrets/postgres_password"]
+
 const first = {
   PROJECT_NAME: "desk-one", NAS_DIR: "/volume1/docker/desk-one",
   DATA_DIR: "/volume1/docker/desk-one/data", BACKUP_DIR: "/volume2/backup/desk-one", PUID: "1030", PGID: "101",
@@ -90,14 +93,14 @@ describe("the uploaded NAS compose model", () => {
       const desk = model.services["tailscale-desk"]
       const html = model.services["tailscale-html"]
       expect(model.name).toBe(values.PROJECT_NAME)
-      expect(Object.keys(model.services).sort()).toEqual(["app", "backup", "tailscale-desk", "tailscale-html"])
+      expect(Object.keys(model.services).sort()).toEqual(["app", "backup", "postgres", "tailscale-desk", "tailscale-html"])
       expect(app?.image).toBe(`review-desk:${tag}`)
       expect(backup?.image).toBe(`review-desk-backup:${tag}`)
       expect(app?.user).toBe(`${values.PUID}:${values.PGID}`)
       expect(app?.command).toEqual(["bun", "apps/server/src/main.ts", "--data-dir", "/data", "--host", "0.0.0.0",
         "--port", values.DESK_PORT, "--html-port", values.HTML_PORT,
         "--desk-origin", `https://${values.TS_DESK_HOSTNAME}.${values.TAILNET}`,
-        "--html-origin", `https://${values.TS_HTML_HOSTNAME}.${values.TAILNET}`])
+        "--html-origin", `https://${values.TS_HTML_HOSTNAME}.${values.TAILNET}`, ...databaseFlags])
       expect(app?.volumes).toEqual([`${values.DATA_DIR}:/data`])
       expect(backup?.volumes).toEqual([`${values.DATA_DIR}:/data`, `${values.BACKUP_DIR}:/repository`])
       expect(backup?.environment?.BACKUP_CRON).toBe(values.BACKUP_CRON)
@@ -133,25 +136,33 @@ describe("the uploaded NAS compose model", () => {
     for (const path of [folder, repositoryRoot, homedir(), tmpdir()]) expect(uploaded).not.toContain(path)
     const envFiles = Object.values(model.services).flatMap(({ env_file }) => env_file ?? [])
     expect(envFiles.every((name) => typeof name === "string" && !name.includes("/"))).toBe(true)
-    expect([...new Set(envFiles)].sort()).toEqual([config.output.authEnv, config.output.resticEnv].sort())
+    expect([...new Set(envFiles)].sort()).toEqual([config.output.authEnv, config.output.resticEnv, config.output.tailscaleEnv].sort())
   }))
 
-  it.effect("starts both Tailscale nodes without an auth key, once logged in through the link in their log", () => Effect.gen(function* () {
-    const { model, uploaded } = yield* build(first)
-    for (const node of [model.services["tailscale-desk"], model.services["tailscale-html"]]) {
-      expect(node?.env_file).toBeUndefined()
-      expect(Object.keys(node?.environment ?? {}).sort()).toEqual(["TS_AUTH_ONCE", "TS_HOSTNAME", "TS_SERVE_CONFIG", "TS_STATE_DIR", "TS_USERSPACE"])
+  it.effect("selects separate one-off keys from the NAS file", () => Effect.gen(function* () {
+    const { model, uploaded, settings } = yield* build(first)
+    for (const [service, selected, excluded] of [
+      ["tailscale-desk", "TS_AUTHKEY", "TS_AUTHKEY2"],
+      ["tailscale-html", "TS_AUTHKEY2", "TS_AUTHKEY"],
+    ] as const) {
+      const node = model.services[service]
+      expect(node?.env_file).toEqual([config.output.tailscaleEnv])
+      expect(node?.environment?.[excluded]).toBe("")
+      expect(node?.environment?.[selected]).toBeUndefined()
+      expect(node?.environment?.TS_EXTRA_ARGS).toBe(`--advertise-tags=${settings.TS_TAG}`)
       expect(node?.environment?.TS_AUTH_ONCE).toBe("true")
+      expect(node?.command?.[2]).toContain(`"$$${selected}"`)
     }
-    for (const key of config.secretKeys) expect(uploaded).not.toContain(key)
+    for (const service of Object.values(model.services)) {
+      for (const key of config.secretKeys) expect(service.environment?.[key] ?? "").toBe("")
+    }
+    expect(uploaded).not.toContain("tskey-")
   }))
 
   it.effect("backs up the database and media folder names of the server settings with the online backup", () => Effect.gen(function* () {
     const { model } = yield* build(first)
     const environment = model.services.backup?.environment ?? {}
-    const { database, media } = serverSettings.storage
-    expect(environment.PRE_COMMANDS).toBe(`sqlite3 /data/${database} ".backup /snapshot/${database}"`)
-    expect(environment.RESTIC_BACKUP_SOURCES).toBe(`/snapshot/${database} /data/${media}`)
+    expect(environment.RESTIC_BACKUP_SOURCES).toBe(`/snapshot/review_desk.dump /data/${serverSettings.storage.media}`)
     expect(environment.RUN_ON_STARTUP).toBe("true")
     expect(model.services.backup?.depends_on).toEqual({ app: { condition: "service_healthy" } })
   }))
@@ -159,8 +170,7 @@ describe("the uploaded NAS compose model", () => {
 
 describe("the uploaded NAS compose model with DB=postgres", () => {
   const postgres = { ...first, DB: "postgres" }
-  const databaseFlags = ["--database", "postgres", "--postgres-host", "postgres", "--postgres-database", "review_desk",
-    "--postgres-user", "review_desk", "--postgres-password-file", "/run/secrets/postgres_password"]
+
 
   it.effect("adds the pinned PostgreSQL service on a named volume with no published port", () => Effect.gen(function* () {
     const { model, pkg, settings } = yield* build(postgres)
@@ -197,9 +207,8 @@ describe("the uploaded NAS compose model with DB=postgres", () => {
     expect(model.secrets).toEqual({ postgres_password: { file: `./${config.output.postgresPassword}` } })
   }))
 
-  it.effect("keeps the SQLite template with DB=sqlite", () => Effect.gen(function* () {
-    const { model } = yield* build(first)
-    expect(model.services.postgres).toBeUndefined()
-    expect(model.secrets).toBeUndefined()
+  it.effect("rejects SQLite before packaging a NAS deployment", () => Effect.sync(() => {
+    const result = validateNasConfig(parseEnvFile(nasSettings({ DB: "sqlite" })).values)
+    expect(result._tag === "Invalid" && result.problems.map(({ key }) => key)).toEqual(["DB"])
   }))
 })

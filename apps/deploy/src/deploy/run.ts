@@ -6,6 +6,7 @@ import { readSettingsFile } from "../config/read.ts"
 import { Dsm } from "../dsm/client.ts"
 import { InsecureTlsRefused } from "../dsm/errors.ts"
 import { login, logout } from "../dsm/session.ts"
+import { capture } from "../process/command.ts"
 import { workFolder } from "../package/work.ts"
 import { say } from "../terminal/report.ts"
 import { checkProject } from "./check.ts"
@@ -13,6 +14,7 @@ import { installProject } from "./install.ts"
 
 export interface DeployOptions {
   readonly configFile: Option.Option<string>
+  readonly funnel: boolean
   readonly check: boolean
   readonly insecureTls: boolean
 }
@@ -21,6 +23,13 @@ export interface DeployOptions {
 // install or the update. The work folder of a run lives in the system temp folder.
 export const deploy = Effect.fn("deploy")(function* (options: DeployOptions) {
   const given = Option.isSome(options.configFile) ? yield* readSettingsFile(options.configFile.value) : new Map<NasKey, string>()
+  // Check build prerequisites before requesting DSM credentials or replacing the work folder.
+  if (!options.check) {
+    yield* capture("git", ["--version"])
+    yield* capture("tar", ["--version"])
+    yield* capture("docker", ["buildx", "version"])
+    yield* capture("docker", ["info", "--format", "{{.ServerVersion}}"])
+  }
   const { values, asked } = yield* askMissing(accessKeys, given)
   const value = (key: NasKey) => values.get(key) ?? ""
   if (value("DSM_CERT_NAME") === "" && !options.insecureTls) return yield* new InsecureTlsRefused()
@@ -35,6 +44,6 @@ export const deploy = Effect.fn("deploy")(function* (options: DeployOptions) {
   }
   yield* Effect.scoped(Effect.gen(function* () {
     const work = yield* workFolder
-    yield* Effect.acquireUseRelease(login(where), (account) => installProject(values, asked, folder, account, work, where), () => logout)
+    yield* Effect.acquireUseRelease(login(where), (account) => installProject(values, asked, folder, account, work, where, options.funnel), () => logout)
   })).pipe(Effect.provide(dsm))
 })

@@ -11,7 +11,9 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.2.1"
+    "@effect/platform-bun": "4.2.1",
+    "@inquirer/prompts": "10.0.2",
+    "commander": "15.1.0"
   },
   "devDependencies": {
     "@easter-review-desk/test-kit": "workspace:*",

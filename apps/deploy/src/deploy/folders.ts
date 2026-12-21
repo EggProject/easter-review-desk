@@ -2,6 +2,7 @@ import { Effect, Option } from "effect"
 import { folderInfo } from "../dsm/files.ts"
 import { projectFolderGuide } from "../guide/nas.ts"
 import { instruct, waitForOperator } from "../guide/print.ts"
+import { Prompt } from "../terminal/prompt.ts"
 import { say } from "../terminal/report.ts"
 
 export type FolderState =
@@ -42,8 +43,15 @@ export const ensureProjectFolder = Effect.fnUntraced(function* (folder: string, 
     const found = yield* inspectProjectFolder(folder, account)
     if (found._tag === "Private") return yield* say(describeFolder(folder, account, found))
     if (found._tag === "Acl") {
-      const answer = yield* waitForOperator(`A File Station Jogosultságvizsgálója (Permission Inspector) szerint csak a(z) ${account} fér hozzá a(z) ${folder} mappához és tartalmához? [igen/nem] `)
-      if (answer === "igen") return yield* say(`Projektmappa: ${folder} (ACL, a Jogosultságvizsgálóval ellenőrizve)`)
+      yield* say("A DSM csak a bejelentkezett fiók jogait mutatja. Ellenőrizd a projektmappát a File Station Jogosultságvizsgálójával, mielőtt titkok kerülnek bele.")
+      const prompt = yield* Prompt
+      const answer = (yield* prompt.confirm(`A File Station Jogosultságvizsgálója (Permission Inspector) szerint csak a(z) ${account} fér hozzá a(z) ${folder} mappához és tartalmához? [igen/nem] `)).trim().toLowerCase()
+      if (["igen", "i", "yes", "y"].includes(answer)) return yield* say(`Projektmappa: ${folder} (ACL, a Jogosultságvizsgálóval ellenőrizve)`)
+      if (!["nem", "n", "no"].includes(answer)) {
+        yield* say("Válassz igent vagy nemet (i/n).")
+        continue
+      }
+      yield* say("Következő teendő a projektmappa hozzáférésének beállítása.")
     } else {
       yield* say(describeFolder(folder, account, found))
     }

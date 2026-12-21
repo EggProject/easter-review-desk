@@ -1,0 +1,40 @@
+{
+  "en": {
+    "description": "Install or update Review Desk in Synology Container Manager.",
+    "usage": "Usage",
+    "options": "Options",
+    "config": "Read settings from a file outside the repository. Missing values are requested.",
+    "lang": "Use English (en, default) or Hungarian (hu).",
+    "check": "Check the NAS folder and project without making changes.",
+    "funnel": "Publish both HTTPS addresses on the internet and save ACCESS=public.",
+    "insecure": "Skip DSM certificate verification when DSM_CERT_NAME is empty.",
+    "help": "Show this help and exit.",
+    "version": "Show the installer version.",
+    "invalid": "Invalid arguments. See bun run nas --help.",
+    "invalidLang": "Choose --lang en or --lang hu.",
+    "error": "Error",
+    "yes": "Yes",
+    "no": "No",
+    "retry": "Enter yes or no.",
+    "select": "Use ↑ and ↓ to choose, then press Enter."
+  },
+  "hu": {
+    "description": "A Review Desk telepítése vagy frissítése a Synology Container Managerben.",
+    "usage": "Használat",
+    "options": "Kapcsolók",
+    "config": "Beállítások beolvasása a repón kívüli fájlból. A hiányzó értékeket a telepítő megkérdezi.",
+    "lang": "A telepítő nyelve angol (en, alapértelmezett) vagy magyar (hu).",
+    "check": "A NAS mappájának és a projektnek az ellenőrzése módosítás nélkül.",
+    "funnel": "Mindkét HTTPS-cím közzététele az interneten és az ACCESS=public beállítás mentése.",
+    "insecure": "A DSM tanúsítványának ellenőrzése kimarad, ha a DSM_CERT_NAME üres.",
+    "help": "A súgó megjelenítése és kilépés.",
+    "version": "A telepítő verziójának megjelenítése.",
+    "invalid": "Hibás paraméterek. A súgóhoz futtasd a bun run nas --help --lang hu parancsot.",
+    "invalidLang": "A --lang értéke en vagy hu lehet.",
+    "error": "Hiba",
+    "yes": "Igen",
+    "no": "Nem",
+    "retry": "Adj meg igen vagy nem választ.",
+    "select": "Válassz a ↑ és ↓ nyilakkal, majd nyomj Entert."
+  }
+}

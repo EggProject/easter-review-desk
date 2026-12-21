@@ -1,8 +1,9 @@
+import { login } from "@easter-review-desk/test-kit/browser/login"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { decide, item, readItem, sendItem } from "./desk.ts"
+import { seedReader, decide, item, readItem, sendItem } from "./desk.ts"
 import { makeStack } from "./stack.ts"
 
 const decodeConfig = Schema.decodeUnknownSync(Schema.Struct({
@@ -30,10 +31,13 @@ describe("the local Compose run", () => {
 
   it.effect("keeps the data in the bound folder as PUID:PGID and keeps item, mark and decision over down and up", () => Effect.promise(async () => {
     const stack = await makeStack("persist")
+    const { data, reader } = seedReader(stack)
+    let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       const home = await fetch(`${stack.desk}/`)
       expect(home.status).toBe(200)
+      release = await login(data, stack.desk, reader)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)
       const before = await readItem(stack.desk, reviewId)
@@ -49,6 +53,7 @@ describe("the local Compose run", () => {
       stack.compose("up", "-d", "--wait")
       expect(await readItem(stack.desk, reviewId)).toEqual(before)
     } finally {
+      release?.()
       stack.down()
     }
   }))

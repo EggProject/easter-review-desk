@@ -33,7 +33,7 @@ const save = (file: string, text: string) => Effect.tryPromise({
   catch: (cause) => new PackageFileProblem({ file, reason: "nem írható", cause }),
 }).pipe(Effect.as(file))
 
-const fill = Effect.fnUntraced(function* (name: "nasCompose" | "nasPostgresCompose" | "serveDesk" | "serveHtml", values: Readonly<Record<string, string>>) {
+const fill = Effect.fnUntraced(function* (name: "nasPostgresCompose" | "serveDesk" | "serveHtml", values: Readonly<Record<string, string>>) {
   const file = source(name)
   return yield* fillTemplate(config.sources[name], yield* read(file, "a sablon nem olvasható"), values)
 })
@@ -47,8 +47,7 @@ export const preparePackage = Effect.fnUntraced(function* (settings: NasConfig, 
   const images = imageNames(settings, tag)
   yield* verifyArchive(archive, images, settings.PLATFORM)
   const values = nasTemplateValues(settings, tag)
-  // DB=postgres selects the template with the PostgreSQL service; the SQLite template stays as it was.
-  const compose = yield* fill(settings.DB === "postgres" ? "nasPostgresCompose" : "nasCompose", values)
+  const compose = yield* fill("nasPostgresCompose", values)
   const files = {
     compose: yield* save(join(folder, config.output.compose), compose),
     serveDesk: yield* save(join(folder, config.output.serveDesk), yield* fill("serveDesk", values)),

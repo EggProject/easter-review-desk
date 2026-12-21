@@ -21,7 +21,8 @@ export const readStored = Effect.fnUntraced(function* (folder: string) {
     const values = stored.value
     const problems = nasKeys.flatMap((key) => {
       const access = accessKeys.includes(key)
-      return values.has(key) === access ? [{ key, message: access ? "nem tárolható" : "hiányzik" }] : []
+      if (!access && key !== "TS_TAG" && !values.has(key)) return [{ key, message: "hiányzik" }]
+      return access && values.has(key) ? [{ key, message: "nem tárolható" }] : []
     })
     if (problems.length > 0) return yield* new ConfigInvalid({ source: path, problems })
   }
@@ -42,10 +43,13 @@ export const resolveSettings = Effect.fnUntraced(function* (
     const conflicts = conflictsOf(known, stored.value)
     if (conflicts.length > 0) return yield* new SettingsConflict({ stored: path, conflicts })
     yield* say(`Frissítés: a beállításokat a NAS-ról olvastam vissza (${path}).`)
-    return yield* completeSettings({ values: new Map([...known, ...stored.value]), asked: new Set() }, path)
+    // Only the tag is new. Missing original settings still indicate a damaged file.
+    return yield* completeSettings(yield* askMissing(["TS_TAG"], new Map([...known, ...stored.value])), path)
   }
   yield* say(`Első telepítés: a(z) ${path} még nincs meg, ezért a hiányzó beállításokat most kérdezem meg.`)
-  const first = yield* askMissing(beforeUser, known, asked)
-  yield* instruct(appUserGuide(first.values.get("APP_USER") ?? ""))
+  const initial = new Map(known)
+  initial.set("DB", config.defaults.DB ?? "postgres")
+  const first = yield* askMissing(beforeUser, initial, asked)
+  if (!first.values.has("PUID") || !first.values.has("PGID")) yield* instruct(appUserGuide(first.values.get("APP_USER") ?? ""))
   return yield* completeSettings(yield* askMissing(nasKeys, first.values, first.asked), "a megadott beállítások")
 })

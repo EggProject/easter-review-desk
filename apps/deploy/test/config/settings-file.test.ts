@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
@@ -11,6 +11,7 @@ import { fieldProblem } from "../../src/config/nas-config.ts"
 import { isNasKey, nasKeys, type NasKey } from "../../src/config/nas-fields.ts"
 import { parseSettings, readSettingsFile } from "../../src/config/read.ts"
 import { isSecretKey, secretRefusal } from "../../src/config/secret-keys.ts"
+import { WorkRoot } from "../../src/package/work.ts"
 import { config } from "../../src/settings.ts"
 import { exampleValues } from "../support/nas-settings.ts"
 
@@ -28,6 +29,31 @@ describe("the optional settings file", () => {
     const values = yield* readSettingsFile(file("NAS_HOST=nas.example.com\nTZ=UTC\n"))
     expect([...values]).toEqual([["NAS_HOST", "nas.example.com"], ["TZ", "UTC"]])
     expect((yield* parseSettings("", "üres")).size).toBe(0)
+  }))
+
+  it.effect("protects the operator file and symlinks from installer cleanup", () => Effect.gen(function* () {
+    const root = mkdtempSync(join(tmpdir(), "nas-config-"))
+    try {
+      const work = join(root, config.output.workFolder)
+      const inside = join(work, "settings")
+      const sibling = join(work + "-settings")
+      const alias = join(root, "alias")
+      const link = join(work, "link")
+      mkdirSync(work)
+      writeFileSync(inside, "DSM_PORT=5001")
+      writeFileSync(sibling, "DSM_PORT=5002")
+      symlinkSync(inside, alias)
+      symlinkSync(sibling, link)
+      const read = (path: string) => readSettingsFile(path).pipe(Effect.provideService(WorkRoot, root))
+      for (const path of [inside, alias, link]) {
+        const error = yield* Effect.flip(read(path))
+        expect(error.message).toContain("ideiglenes munkamappáján kívüli")
+      }
+      expect(readFileSync(inside, "utf8")).toBe("DSM_PORT=5001")
+      expect((yield* read(sibling)).get("DSM_PORT")).toBe("5002")
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   }))
 
   it.effect.each(config.secretKeys)("refuses the secret key %s with its name and a non-zero exit code", (key) => Effect.gen(function* () {
@@ -79,7 +105,9 @@ describe("defaults and explanations", () => {
     expect(defaultFor("DATA_DIR", new Map([["NAS_DIR", "/volume2/apps/desk"]]))).toBe("/volume2/apps/desk/data")
     expect(defaultFor("TS_HTML_HOSTNAME", new Map([["PROJECT_NAME", "desk"]]))).toBe("desk-html")
     expect(defaultFor("DATA_DIR", new Map())).toBeUndefined()
-    expect(defaultFor("DSM_CERT_NAME", new Map([["NAS_HOST", "::1"]]))).toBeUndefined()
+    for (const host of ["::1", "192.168.1.1", "nas.example.com"]) {
+      expect(defaultFor("DSM_CERT_NAME", new Map([["NAS_HOST", host]]))).toBeUndefined()
+    }
     expect(defaultFor("TAILNET", example)).toBeUndefined()
   }))
 

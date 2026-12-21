@@ -13,7 +13,6 @@ const schema = Schema.Struct({
   sources: Schema.Struct({
     dockerfile: relative,
     backupDockerfile: relative,
-    nasCompose: relative,
     nasPostgresCompose: relative,
     serveDesk: relative,
     serveHtml: relative,
@@ -27,6 +26,7 @@ const schema = Schema.Struct({
     authEnv: name,
     resticEnv: name,
     postgresPassword: name,
+    tailscaleEnv: name,
     serveDesk: name,
     serveHtml: name,
     // Owner-only permission bits in decimal: 448 is 0700 and 384 is 0600.

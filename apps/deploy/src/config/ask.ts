@@ -4,7 +4,7 @@ import { say } from "../terminal/report.ts"
 import { defaultFor } from "./defaults.ts"
 import { keyHelp } from "./help.ts"
 import { fieldProblem } from "./nas-config.ts"
-import type { NasKey } from "./nas-fields.ts"
+import { choices, type NasKey } from "./nas-fields.ts"
 
 export interface Answers {
   readonly values: ReadonlyMap<NasKey, string>
@@ -18,7 +18,10 @@ export const askValue = Effect.fnUntraced(function* (key: NasKey, known: Readonl
   yield* say("")
   for (const line of keyHelp(key)) yield* say(line)
   for (;;) {
-    const answer = (yield* prompt.line(`${key}${offered === undefined ? "" : ` [${offered}]`}: `)).trim()
+    const question = `${key}${offered === undefined ? "" : ` [${offered}]`}: `
+    const answer = (yield* (key === "ACCESS" || key === "PLATFORM"
+      ? prompt.select(question, choices[key], offered)
+      : prompt.line(question))).trim()
     const value = answer === "" ? offered ?? "" : answer
     const problem = fieldProblem(key, value)
     if (problem === undefined) return value

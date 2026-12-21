@@ -1,0 +1,40 @@
+
+Enter the local NAS IP address or DNS name, for example 192.168.1.10. The certificate name comes later.
+NAS_HOST: 127.0.0.1
+
+Find the DSM HTTPS port in Control Panel › Login Portal › DSM.
+DSM_PORT [5001]: <port>
+
+Use the DNS name on the certificate, for example home.synology.me. There is no default.
+Check DSM › Control Panel › Security › Certificate or External Access › DDNS. Leaving this blank requires --insecure-tls, which disables certificate verification.
+DSM_CERT_NAME: dsm.test
+
+The project folder holds settings and secrets. Restrict access to the installing administrator.
+For updates supply only NAS_HOST, DSM_PORT, DSM_CERT_NAME and NAS_DIR. The installer reads the other values from nas.env on the NAS.
+NAS_DIR [/volume1/docker/review-desk]:
+Work folder <work>
+DSM administrator username: admin
+DSM password: ******
+Six-digit two-factor code (leave blank if disabled): ******
+Signing in as admin at 127.0.0.1:<port>
+Project folder /volume1/docker/review-desk (0700, only admin has access)
+Updating with the settings from /volume1/docker/review-desk/nas.env on the NAS.
+Destination /volume1/docker/review-desk • https://review-desk.second-net.ts.net • https://review-desk-html.second-net.ts.net
+Building app image review-desk:19700101-abc1234 (linux/amd64)
+Building backup image review-desk-backup:19700101-abc1234 (linux/amd64)
+Image archive ready (images.tar)
+Package ready (tag 19700101-abc1234)
+Updating project review-desk (c0ffee-project). Current status is RUNNING.
+Preparing folders /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/backup
+Uploading serve-desk.json → /docker/review-desk/tailscale-config
+Uploading serve-html.json → /docker/review-desk/tailscale-config
+Uploading images.tar → /docker/review-desk
+Importing images review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234
+Stopping the project…
+Project stopped (STOPPED)
+Updating Compose…
+Rebuilding and starting the project…
+Project status is RUNNING
+Uploading nas.env → /docker/review-desk
+Both Tailscale addresses responded (https://review-desk.second-net.ts.net, https://review-desk-html.second-net.ts.net).
+Running on the NAS (review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234). Open Desk at https://review-desk.second-net.ts.net

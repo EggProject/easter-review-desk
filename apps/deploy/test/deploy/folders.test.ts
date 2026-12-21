@@ -25,7 +25,7 @@ describe("the project folder", () => {
     yield* run
     const checks = sequence(dsm).filter((call) => call === "SYNO.FileStation.List getinfo")
     // missing folder and share, missing folder with the share, then private
-    expect(checks).toHaveLength(5)
+    expect(checks).toHaveLength(6)
     expect(io.lines.filter((line) => line === `A projektmappa még nincs meg a NAS-on: ${folder}`)).toHaveLength(2)
     expect(io.lines.filter((line) => line.includes("Megosztott mappa (Shared Folder) › Létrehozás (Create): Név: docker"))).toHaveLength(1)
     expect(io.lines).toContain(`Projektmappa: ${folder} (0700, csak a(z) admin férhet hozzá)`)
@@ -49,10 +49,11 @@ describe("the project folder", () => {
   it.effect("asks the operator to confirm ACL permissions and shows the steps until the answer is igen", () => Effect.gen(function* () {
     const { io, run } = scenario({
       script: { project, statuses, files: installed(), folders: { [nasDir]: { user: "admin", is_acl_mode: true, posix: 777 } } },
-      answers: [...signIn, "nem", "", "igen"],
+      answers: [...signIn, "?", "N", "", "I"],
     })
     yield* run
-    expect(io.questions.filter((question) => question.includes("Jogosultságvizsgálója (Permission Inspector)"))).toHaveLength(2)
+    expect(io.questions.filter((question) => question.includes("Jogosultságvizsgálója (Permission Inspector)"))).toHaveLength(3)
+    expect(io.lines.filter((line) => line.includes("Következő teendő"))).toHaveLength(1)
     expect(io.lines).toContain(`Projektmappa: ${folder} (ACL, a Jogosultságvizsgálóval ellenőrizve)`)
   }))
 

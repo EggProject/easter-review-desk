@@ -9,13 +9,13 @@ import { Dsm } from "../dsm/client.ts"
 import { dsmCodes } from "../dsm/envelope.ts"
 import { login } from "../dsm/session.ts"
 import { sharePath } from "../dsm/apis.ts"
-import { createFolders, removeFile, uploadFile } from "../dsm/files.ts"
+import { createFolders, folderInfo, removeFile, uploadFile } from "../dsm/files.ts"
 import { importImages, imagesPresent } from "../dsm/images.ts"
 import { buildAndStart, createProject, findProject, projectStatus, stopProject, updateProject } from "../dsm/projects.ts"
 import { adminGuide } from "../guide/admin.ts"
-import { dataFolderGuide, resticGuide } from "../guide/nas.ts"
+import { resticGuide } from "../guide/nas.ts"
 import { instruct, waitForOperator } from "../guide/print.ts"
-import { nodeAddress } from "../guide/tailscale.ts"
+import { keyGuide, nodeAddress } from "../guide/tailscale.ts"
 import { preparePackage, type NasPackage } from "../package/assemble.ts"
 import { createMissingSecrets } from "../package/secrets.ts"
 import { config } from "../settings.ts"
@@ -44,10 +44,26 @@ export const installProject = Effect.fnUntraced(function* (
   account: string,
   work: string,
   where: string,
+  funnel: boolean,
 ) {
   yield* ensureProjectFolder(folder, account)
   const { path, stored } = yield* readStored(folder)
-  const settings = yield* resolveSettings(known, asked, stored, path)
+  const input = new Map(known)
+  if (funnel) {
+    if (Option.isSome(stored)) input.delete("ACCESS")
+    else input.set("ACCESS", "public")
+  }
+  const original = yield* resolveSettings(input, asked, stored, path)
+  const settings = funnel ? { ...original, ACCESS: "public" } : original
+  if (settings.ACCESS === "public") {
+    yield* say(`Funnel: a Desk és a HTML az internetről is elérhető lesz. A Tailscale szabályzatban a(z) ${settings.TS_TAG} címkének funnel jogosultság kell.`)
+  }
+  yield* say(`Cél: ${settings.NAS_DIR} • ${nodeAddress(settings, settings.TS_DESK_HOSTNAME)} • ${nodeAddress(settings, settings.TS_HTML_HOSTNAME)}`)
+  if (Option.isNone(yield* folderInfo(settings.DATA_DIR))) {
+    return yield* new ConfigInvalid({ source: settings.NAS_DIR, problems: [{
+      key: "DATA_DIR", message: `A File Stationben hozd létre ezt a mappát: ${settings.DATA_DIR}. Adj írási és olvasási jogot ennek a felhasználónak: ${settings.APP_USER}.`,
+    }] })
+  }
   const pkg = yield* preparePackage(settings, work)
   // Refresh the inventory after the local build. Retry only the read, never a project mutation.
   const refresh = readStored(folder).pipe(Effect.catchTag("DsmRefused", Effect.fnUntraced(function* (error) {
@@ -64,28 +80,33 @@ export const installProject = Effect.fnUntraced(function* (
       return yield* new ConfigInvalid({ source: path, problems: [{ key: config.output.settings, message: "építés közben megváltozott" }] })
     }
     if (Option.isSome(current.stored)) {
-      const conflicts = conflictsOf(new Map(Object.entries(settings)), current.stored.value)
+      const conflicts = conflictsOf(new Map(Object.entries(original)), current.stored.value)
       if (conflicts.length > 0) return yield* new SettingsConflict({ stored: path, conflicts })
     }
     return current.names
   })
-  let names = yield* inventory
+  const names = yield* inventory
   const existing = yield* findProject(settings.PROJECT_NAME)
   if (Option.isNone(existing)) {
     yield* say(`Projekt: „${settings.PROJECT_NAME}” még nincs a Container Managerben → telepítés`)
   } else {
     yield* say(`Projekt: ${settings.PROJECT_NAME} (${existing.value}), állapot: ${yield* projectStatus(existing.value)} → frissítés`)
   }
-  yield* createFolders(bindSources(pkg.model).filter((bound) => bound !== settings.NAS_DIR))
-  if (Option.isNone(stored)) {
-    yield* instruct(dataFolderGuide(settings))
-    yield* waitForOperator("Ha kész, nyomj Entert. ")
-    names = yield* inventory
+  if (Option.isSome(stored) || Option.isSome(existing)) {
+    const missing = [config.output.authEnv, config.output.resticEnv, config.output.postgresPassword].filter((name) => !names.includes(name))
+    if (missing.length > 0) return yield* new ConfigInvalid({
+      source: settings.NAS_DIR, problems: missing.map((key) => ({ key, message: "hiányzik, frissítés előtt állítsd vissza az eredeti fájlt" })),
+    })
   }
+  yield* createFolders(bindSources(pkg.model).filter((bound) => bound !== settings.NAS_DIR && bound !== settings.DATA_DIR))
   // A secret goes up only when the NAS has none, so an existing one is never replaced.
-  const secrets = yield* createMissingSecrets(work, names, settings.DB === "postgres")
+  const secrets = yield* createMissingSecrets(work, names)
   for (const file of secrets.files) {
     yield* uploadFile(file, settings.NAS_DIR, false)
+    if (basename(file) === config.output.tailscaleEnv) {
+      yield* instruct(keyGuide(settings))
+      yield* waitForOperator("Ha a NAS-on elmentetted mindkét kulcsot, nyomj Entert.")
+    }
     if (basename(file) === config.output.resticEnv && Option.isSome(secrets.resticPassword)) {
       yield* instruct(resticGuide(settings, secrets.resticPassword.value))
       yield* waitForOperator("Ha eltetted, nyomj Entert.")
@@ -102,7 +123,8 @@ export const installProject = Effect.fnUntraced(function* (
     yield* stopProject(id)
     yield* updateProject(id, pkg.compose)
   }
-  yield* buildAndStart(id)
+  yield* buildAndStart(id).pipe(Effect.tapErrorTag("WaitLimitExceeded", () =>
+    say(`Ellenőrizd az app naplóját. Ha írási hibát látsz, a File Stationben a(z) ${settings.DATA_DIR} mappa Tulajdonságok › Engedély lapján adj olvasási és írási jogot ennek a felhasználónak: ${settings.APP_USER}.`)))
   yield* uploadFile(pkg.files.settings, settings.NAS_DIR)
   yield* confirmTailnet(settings, id)
   if (Option.isNone(existing)) yield* instruct(adminGuide(settings))

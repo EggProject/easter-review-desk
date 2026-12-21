@@ -1,0 +1,144 @@
+
+Enter the local NAS IP address or DNS name, for example 192.168.1.10. The certificate name comes later.
+NAS_HOST: 127.0.0.1
+
+Find the DSM HTTPS port in Control Panel › Login Portal › DSM.
+DSM_PORT [5001]: <port>
+
+Use the DNS name on the certificate, for example home.synology.me. There is no default.
+Check DSM › Control Panel › Security › Certificate or External Access › DDNS. Leaving this blank requires --insecure-tls, which disables certificate verification.
+DSM_CERT_NAME: dsm.test
+
+The project folder holds settings and secrets. Restrict access to the installing administrator.
+For updates supply only NAS_HOST, DSM_PORT, DSM_CERT_NAME and NAS_DIR. The installer reads the other values from nas.env on the NAS.
+NAS_DIR [/volume1/docker/review-desk]:
+Work folder <work>
+DSM administrator username: admin
+DSM password: ******
+Six-digit two-factor code (leave blank if disabled): ******
+Signing in as admin at 127.0.0.1:<port>
+Project folder /volume1/docker/review-desk (0700, only admin has access)
+First installation. No settings at /volume1/docker/review-desk/nas.env yet. Enter the missing values below.
+
+Name this project in Container Manager using lowercase letters, digits, hyphens and underscores.
+PROJECT_NAME [review-desk]: Review Desk
+Invalid value for PROJECT_NAME. Use lowercase letters, digits, hyphens and underscores for the project name. Received Review Desk. Try again.
+PROJECT_NAME [review-desk]:
+
+Choose tailscale for private access within your Tailscale network (Serve) or public to expose both addresses on the internet (Funnel).
+ACCESS [tailscale]:
+
+Use the NAS folder prepared for media uploads. The app user needs read and write access here. PostgreSQL stores the database on a separate volume.
+DATA_DIR [/volume1/docker/review-desk/data]:
+
+Choose a separate folder for restic backups of the database and media.
+BACKUP_DIR [/volume1/docker/review-desk/backup]:
+
+Enter the dedicated DSM account for the app. Use a non-administrator account.
+APP_USER [review-desk]:
+
+Action required • Find the user and group IDs (PUID, PGID) of the app account review-desk
+  1. If you already have both IDs, enter them at the next two prompts. Otherwise create review-desk in DSM › Control Panel › User & Group › User › Create. Assign a long random password. Nobody needs to sign in as this account.
+  2. Assign only the users group, grant no shared folder access, deny all applications and click Done.
+  3. Go to Control Panel › Task Scheduler › Create › Scheduled Task › User-defined script. In General, name the task review-desk-id and select root. Enter id review-desk under Task Settings › Run command and click OK.
+  4. Select the task and choose Run › Action › View Result. In uid=<PUID>(review-desk) gid=<PGID>(users), copy the numbers after uid and gid. If empty, choose Task Scheduler › Settings › Save output results and rerun the task.
+  5. Delete the temporary task.
+  Use the numbers from the task for PUID and PGID. The installer cannot verify them.
+
+Enter the numeric user ID (uid) of the app account. Zero belongs to root and cannot be used.
+PUID: 0
+Invalid value for PUID. Enter an integer from 1 to 2147483647. Zero belongs to root. Received 0. Try again.
+PUID: 1030
+
+Enter the numeric group ID (gid) of the app account. The DSM users group often has ID 100.
+PGID: 100
+
+Check the NAS processor in DSM › Control Panel › Info Center › General. Choose linux/amd64 for Intel or AMD and linux/arm64 for 64-bit ARM.
+PLATFORM [linux/amd64]:
+
+Desk and HTML use different internal ports. The NAS does not expose these ports on your local network.
+DESK_PORT [3000]:
+
+Desk and HTML use different internal ports. The NAS does not expose these ports on your local network.
+HTML_PORT [3001]: 3000
+
+Give Desk and submitted HTML different machine names to keep the sign-in cookie on Desk.
+TS_DESK_HOSTNAME [review-desk]:
+
+Give Desk and submitted HTML different machine names to keep the sign-in cookie on Desk.
+TS_HTML_HOSTNAME [review-desk-html]:
+
+Use one Tailscale tag for both machines. Check tagOwners for permission to use this tag and apply it to both one-off keys.
+TS_TAG [tag:review-desk]: tag:review-desk
+
+Copy the full name ending in .ts.net from Tailscale admin › DNS › Tailnet name.
+TAILNET: example.ts.net
+
+Pin the PostgreSQL image. The pg_dump backup tool must support this server version.
+POSTGRES_IMAGE [postgres:17.12-trixie@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a]:
+
+Enter a six-field backup schedule starting with seconds. The example runs daily at 03:30.
+BACKUP_CRON [0 30 3 * * *]:
+
+Use restic forget options to choose which snapshots to retain.
+RESTIC_FORGET_ARGS [--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune]:
+
+Enter the time zone for containers and scheduled backups, for example Europe/Budapest.
+TZ [Europe/Budapest]:
+
+Choose names for the app and backup images. The installer adds the version tag.
+APP_IMAGE [review-desk]:
+
+Choose names for the app and backup images. The installer adds the version tag.
+BACKUP_IMAGE [review-desk-backup]:
+
+Pin the base images for the app (Bun), backups (resticker) and both Tailscale machines.
+BUN_IMAGE [oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643]:
+
+Pin the base images for the app (Bun), backups (resticker) and both Tailscale machines.
+RESTIC_BASE_IMAGE [mazzolino/restic:1.8.2@sha256:685293a0bc77eb054b74b207561e7d2eda6cfc910984c5a93db8f253055118e2]:
+
+Pin the base images for the app (Bun), backups (resticker) and both Tailscale machines.
+TAILSCALE_IMAGE [tailscale/tailscale:v1.106.6]:
+Invalid value for HTML_PORT. Use a different port from DESK_PORT. Try again.
+
+Desk and HTML use different internal ports. The NAS does not expose these ports on your local network.
+HTML_PORT [3001]:
+Destination /volume1/docker/review-desk • https://review-desk.example.ts.net • https://review-desk-html.example.ts.net
+Building app image review-desk:19700101-abc1234 (linux/amd64)
+Building backup image review-desk-backup:19700101-abc1234 (linux/amd64)
+Image archive ready (images.tar)
+Package ready (tag 19700101-abc1234)
+Creating project review-desk in Container Manager
+Preparing folders /docker/review-desk/tailscale-desk, /docker/review-desk/tailscale-config, /docker/review-desk/tailscale-html, /docker/review-desk/backup
+Uploading auth.env → /docker/review-desk
+Uploading restic.env → /docker/review-desk
+
+Action required • Save the restic backup password now. It appears only once.
+  1. Save this password under Review Desk restic (review-desk) in your password manager. Password = <backup-password>
+  2. The NAS keeps a copy in /volume1/docker/review-desk/restic.env. If you lose the NAS, you will need this password to restore /volume1/docker/review-desk/backup.
+Press Enter once you have saved the password.
+Uploading tailscale.env → /docker/review-desk
+
+Action required • Register each Tailscale machine with its own key
+  1. In Tailscale admin › Access controls › Tags, check that tagOwners allows you to use tag:review-desk.
+  2. Go to Tailscale admin › Settings › Keys › Generate auth key. Generate two separate one-off keys with Reusable off and tag tag:review-desk. Select Pre-approved if device approval is required.
+  3. In File Station open /volume1/docker/review-desk/tailscale.env. On separate lines put the Desk key after TS_AUTHKEY= and the HTML key after TS_AUTHKEY2= and save the file. Keep both keys out of this terminal.
+Save both keys on the NAS, then press Enter.
+Uploading postgres-password → /docker/review-desk
+Uploading serve-desk.json → /docker/review-desk/tailscale-config
+Uploading serve-html.json → /docker/review-desk/tailscale-config
+Uploading images.tar → /docker/review-desk
+Importing images review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234
+Creating project review-desk in /docker/review-desk
+Rebuilding and starting the project…
+Project status is RUNNING
+Uploading nas.env → /docker/review-desk
+Both Tailscale addresses responded (https://review-desk.example.ts.net, https://review-desk-html.example.ts.net).
+
+Action required • Create the first administrator account
+  1. Open Container Manager › Container › review-desk-app-1 › Details › Open terminal › Create › Launch with command. Enter sh.
+  2. Run this example in the interactive terminal with your own email address. cd /app/apps/server && bun run seed:admin admin@example.com
+  3. Enter your admin password at the password prompt. The server confirms creation of the administrator account.
+  4. Open https://review-desk.example.ts.net and sign in with that email and password.
+Running on the NAS (review-desk:19700101-abc1234, review-desk-backup:19700101-abc1234). Open Desk at https://review-desk.example.ts.net
