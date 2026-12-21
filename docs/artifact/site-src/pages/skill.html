@@ -50,6 +50,11 @@ description: &gt;-
   time in a video. You make marks to show where to look. The user makes
   marks to show what is wrong.
 
+## Desk session
+Call session_open once at the beginning of the session. Keep session_id in
+the session summary and reuse it after resuming or compacting. Pass it to
+review_send and to review_get when listing reviews.
+
 ## Procedure
 ```mermaid
 flowchart TD
@@ -57,7 +62,7 @@ flowchart TD
     A --&gt;|to know what they decided before| S["decisions_search"]
     B --&gt; C{"Is there a valid decision?"}
     C --&gt;|yes| D(["Work by it and do not ask again"])
-    C --&gt;|no| E["review_send: one question, the path of the file or the zip, options, marks"]
+    C --&gt;|no| E["review_send: one question, the upload reference, options, marks"]
     E --&gt; U["Write the returned url to the user, every time"]
     U --&gt; F{"Did it return a warning?"}
     F --&gt;|yes| G["Fix the picture and send it again to the same review"]
@@ -77,7 +82,11 @@ flowchart TD
 2. One review, one question. If you have two questions, send two reviews.
    After every review_send, write the returned url to the user. Nothing opens
    the app for them.
-3. Send one non-HTML file of at most 5 MB (5,000,000 bytes) by its path.
+3. Call review_send with session_id and file (name, type and size in bytes).
+   Run the returned curl command in the file's directory. Call review_send
+   again with session_id and review, setting review.upload to the returned
+   upload reference. For text only, send session_id and review directly.
+   Run the download commands from review_get to save crops temporarily.
    For HTML, multiple files or a file over 5 MB, create one zip and name
    each file by its path inside the zip. Give the width each picture was
    taken at and the commit it shows.
@@ -154,6 +163,9 @@ description: &gt;-
   megmutasd, hová kell nézni. A user azért jelöl, hogy megmutassa, mi a
   hiba.
 
+## Munkamenet
+A session_open munkamenetenként egyszer ad azonosítót. Az agent az összefoglalóban megőrzi, és session_id néven adja át. A közös munkatérben másik bejelentkezett felhasználó is használhatja.
+
 ## Eljárás
 ```mermaid
 flowchart TD
@@ -161,7 +173,7 @@ flowchart TD
     A --&gt;|tudni, mit döntött korábban| S["decisions_search"]
     B --&gt; C{"Van érvényes döntés?"}
     C --&gt;|igen| D(["Aszerint dolgozol, nem kérdezel újra"])
-    C --&gt;|nem| E["review_send: egy kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések"]
+    C --&gt;|nem| E["review_send: egy kérdés, a feltöltés azonosítója, javaslatok, jelölések"]
     E --&gt; U["Minden alkalommal kiírod a felhasználónak a visszakapott címet"]
     U --&gt; F{"Figyelmeztetést adott vissza?"}
     F --&gt;|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
@@ -182,7 +194,7 @@ flowchart TD
 2. Egy tétel, egy kérdés. Ha két kérdésed van, két tételt küldj.
    Minden review_send után írd ki a felhasználónak a visszakapott címet. Semmi
    nem nyitja meg neki az appot.
-3. Egyetlen, legfeljebb 5 MB-os, nem HTML-fájlt az útvonalával adj át.
+3. A review_send a fájl nevére, típusára és méretére egyszer használható, aláírt címet és kész curl parancsot ad. A feltöltés után az agent a kapott hivatkozással újra meghívja az eszközt. A review_get aláírt letöltési címet és curl parancsot ad a jelölések képeihez. Mindkét cím rövid ideig él.
    HTML, több fájl vagy 5 MB-nál nagyobb fájl esetén készíts egy zipet.
    A hívásban minden fájlt a zipen belüli útvonalával nevezz meg.
    Add meg, milyen szélességen készült az egyes kép, és melyik commitot

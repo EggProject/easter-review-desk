@@ -1,3 +1,5 @@
+import { client } from "./client.ts"
+import { authenticate, login } from "../../src/browser/login.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config } from "../../src/config.ts"
 import { suite } from "./config.ts"
@@ -9,7 +11,7 @@ import { ReviewSendResult } from "@easter-review-desk/contract/mcp/review-send"
 import { startService } from "@easter-review-desk/test-kit/browser/service"
 import { expect, test, type Page } from "@playwright/test"
 import { Predicate, Schema } from "effect"
-import { body, withMcp, type Frame } from "../../../../apps/mcp/test/integration/wire.ts"
+import { body, type Frame } from "../../../../apps/server/test/mcp/integration/wire.ts"
 import tasks from "../../../contract/test/mcp/tasks.json" with { type: "json" }
 import pair from "../../fixtures/assembled-mcp/pair.json" with { type: "json" }
 import golden from "../../goldens/assembled-mcp/decision.json" with { type: "json" }
@@ -26,12 +28,13 @@ function exact({ raw, id }: Frame, result: object) {
 }
 
 async function review(address: string, folder: string, page: Page) {
+  const withMcp = client(folder, address)
   let taskId = ""
   let reviewId = ""
   const task = () => ({ ...tasks.cancelledWorking, createdAt: at, lastUpdatedAt: at, statusMessage: title, taskId })
   await page.goto(address)
   await expect(page.locator("section[aria-label=\"Várakozók\"]")).toBeVisible()
-  await withMcp(address, folder, "worker-27", async (rpc) => {
+  await withMcp("worker-27", async (rpc) => {
     const sent = await rpc("tools/call", tool("review_send", { ...pair, upload: await pictures(folder) }))
     const { id, url } = Schema.decodeUnknownSync(ReviewSendResult)(body(sent)).structuredContent
     reviewId = id
@@ -71,19 +74,19 @@ async function review(address: string, folder: string, page: Page) {
     await mkdir(evidence, { recursive: true })
     await page.screenshot({ path: fileURLToPath(new URL("assembled-mcp-decision.png", evidence)), animations: config.rendering.animations })
     const get = await rpc("tools/call", tool("review_get", { review_id: reviewId }))
-    exact(get, await expected(folder, body(get)))
+    exact(get, await expected(address, body(get), decision, true))
   })
-  await withMcp(address, folder, "reader", async (rpc) => {
+  await withMcp("reader", async (rpc) => {
     const frame = await rpc("tasks/get", { taskId })
     const completed = body(frame)
     if (!Predicate.hasProperty(completed, "result")) throw new Error(JSON.stringify(completed))
-    exact(frame, { ...task(), status: "completed", resultType: "complete", result: await expected(folder, completed.result) })
+    exact(frame, { ...task(), status: "completed", resultType: "complete", result: await expected(address, completed.result) })
     const get = await rpc("tools/call", tool("review_get", { review_id: reviewId }))
-    exact(get, await expected(folder, body(get)))
+    exact(get, await expected(address, body(get), decision, true))
   })
 }
 
-test("review-assembled preserves the Chrome decision and crop across product stdio clients", async ({ page }) => {
+test("review-assembled preserves the Chrome decision and crop across product HTTP clients", async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), "assembled-"))
   try {
     const server = await startService("apps/server/dist/runtime/clock-entry.js", [
@@ -91,7 +94,13 @@ test("review-assembled preserves the Chrome decision and crop across product std
     ])
     try {
       const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.URLFromString }))(server.line)
-      await review(url.origin, folder, page)
+      const release = await login(folder, url.origin)
+      try {
+        await authenticate(page.context(), url.origin)
+        await review(url.origin, folder, page)
+      } finally {
+        release()
+      }
     } finally {
       await server.stop()
     }

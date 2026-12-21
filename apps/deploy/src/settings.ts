@@ -23,6 +23,7 @@ const schema = Schema.Struct({
     compose: name,
     images: name,
     tag: name,
+    authEnv: name,
     resticEnv: name,
     tailscaleEnv: name,
     postgresPassword: name,
@@ -33,7 +34,7 @@ const schema = Schema.Struct({
     secretMode: Schema.Literal(384),
     passwordBytes: Schema.Int.check(Schema.isBetween({ minimum: 16, maximum: 64 })),
   }),
-  nas: Schema.Struct({ serveFolder: name, pgDumpMajor: positive }),
+  nas: Schema.Struct({ defaultAccess: Schema.Literal("tailscale"), serveFolder: name, pgDumpMajor: positive }),
   template: Schema.Struct({ passthrough: Schema.Array(Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/))) }),
   dsm: Schema.Struct({
     entry: Schema.String.check(Schema.isPattern(/^\/[\w./-]+$/)),

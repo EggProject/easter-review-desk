@@ -76,11 +76,12 @@ test("a prototype file URL has no bridge", async ({ chrome, prototypeOrigin }) =
   await expect(drawButton(page)).toBeDisabled()
 })
 
-test("the extension refuses an origin other than its saved Desk address on both sides", async ({ chrome, prototypeOrigin, deskUrl, seed }) => {
-  for (const page of [
-    await chrome.open(deskUrl, prototypeAt(prototypeOrigin, key)),
-    await chrome.open(prototypeOrigin, productUrl(deskUrl, seed.ids)),
-  ]) {
+test("the extension refuses the other origin in independent Desk and prototype profiles", async ({
+  chrome, referenceChrome, prototypeOrigin, deskUrl, seed,
+}) => {
+  const reference = await referenceChrome.open(deskUrl, prototypeAt(prototypeOrigin, key))
+  const product = await chrome.open(prototypeOrigin, productUrl(deskUrl, seed.ids))
+  for (const page of [reference, product]) {
     await expect(page.getByText(refused, { exact: true })).toBeVisible()
     await expect(drawButton(page)).toBeDisabled()
   }

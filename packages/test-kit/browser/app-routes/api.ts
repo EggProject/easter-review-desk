@@ -1,3 +1,4 @@
+import { deskFetch } from "../../src/browser/login.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
@@ -44,7 +45,7 @@ function clockHeaders(at: string | undefined): Record<string, string> {
 }
 
 export async function setClock(url: string, at: string): Promise<void> {
-  const response = await fetch(`${url}/fixture/clock`, {
+  const response = await deskFetch(`${url}/fixture/clock`, {
     method: "POST",
     headers: { "x-test-clock": at },
   })
@@ -69,7 +70,7 @@ export async function uploadReview(
   if (single) {
     body.append("file", new Blob([Uint8Array.from(single.bytes)], { type: single.type }), single.name)
   }
-  const response = await fetch(`${url}${reviewsRoutes.upload}/`, {
+  const response = await deskFetch(`${url}${reviewsRoutes.upload}/`, {
     method: "POST",
     headers: { "x-review-desk": "1", ...clockHeaders(at) },
     body,
@@ -85,7 +86,7 @@ export async function postDecision(
   payload: { readonly outcome: Outcome; readonly optionId?: string; readonly note: string },
   at?: string
 ): Promise<{ readonly id: string; readonly note: string; readonly outcome: string }> {
-  const response = await fetch(`${url}${reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(reviewId))}`, {
+  const response = await deskFetch(`${url}${reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(reviewId))}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...clockHeaders(at) },
     body: JSON.stringify(payload),
@@ -101,7 +102,7 @@ export async function postComment(
   text: string,
   at?: string
 ): Promise<unknown> {
-  const response = await fetch(`${url}${reviewsRoutes.comment.replace(":reviewId", encodeURIComponent(reviewId))}`, {
+  const response = await deskFetch(`${url}${reviewsRoutes.comment.replace(":reviewId", encodeURIComponent(reviewId))}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...clockHeaders(at) },
     body: JSON.stringify({ author: "user", text }),
@@ -112,14 +113,14 @@ export async function postComment(
 }
 
 export async function readDecisionDetail(url: string, decisionId: string) {
-  const response = await fetch(`${url}${queriesRoutes.decisionDetail.replace(":decisionId", encodeURIComponent(decisionId))}`)
+  const response = await deskFetch(`${url}${queriesRoutes.decisionDetail.replace(":decisionId", encodeURIComponent(decisionId))}`)
   if (!response.ok) throw new Error(`decision detail refused: ${String(response.status)}`)
   return decodeDetail(JSON.parse(await response.text()))
 }
 
 export async function readDeskReviews(url: string) {
   const controller = new AbortController()
-  const response = await fetch(`${url}${eventsRoutes.stream}`, { signal: controller.signal })
+  const response = await deskFetch(`${url}${eventsRoutes.stream}`, { signal: controller.signal })
   if (!response.ok || response.body === null) throw new Error(`snapshot stream refused: ${String(response.status)}`)
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -152,7 +153,7 @@ export async function attemptDecision(
   reviewId: string,
   payload: { readonly outcome: Outcome; readonly optionId?: string; readonly note: string }
 ): Promise<{ readonly status: number; readonly body: string }> {
-  const response = await fetch(`${url}${reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(reviewId))}`, {
+  const response = await deskFetch(`${url}${reviewsRoutes.decide.replace(":reviewId", encodeURIComponent(reviewId))}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
@@ -165,7 +166,7 @@ export async function submitSample(
   payload: typeof SubmitRequest.Type,
   at?: string
 ): Promise<{ readonly id: string }> {
-  const response = await fetch(`${url}${submissionsRoutes.submit}/`, {
+  const response = await deskFetch(`${url}${submissionsRoutes.submit}/`, {
     method: "POST",
     headers: { "content-type": "application/json", ...clockHeaders(at) },
     body: JSON.stringify(payload),

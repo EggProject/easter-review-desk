@@ -24,11 +24,10 @@ const root = fileURLToPath(new URL("../../../../", import.meta.url))
 const kit = fileURLToPath(new URL("../../", import.meta.url))
 const rootPrefix = "$TURBO_ROOT$/"
 
-// These entry points reach storage, stdio, web settings and the installed extension.
+// These entry points reach storage, HTTP MCP, web settings and the installed extension.
 // Comparing generated UI sources alone (live-page-marks) does not run the web app.
 const applications = [
   { app: "server", sources: ["storage/store.ts"] },
-  { app: "mcp", sources: ["config/server.ts"] },
   { app: "web", sources: ["lib/review-logic.ts", "lib/mark-colors.ts"] },
   { app: "extension", sources: ["config/server-address.ts"] },
 ]
@@ -250,7 +249,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
   const webConfig = "$TURBO_ROOT$/apps/web/config.json"
   expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== webConfig)) }).toThrow(webConfig)
-  for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/apps/mcp/src/config.ts"]) {
+  for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/apps/server/src/mcp/config/server.ts"]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }
   const manifestPath = "$TURBO_ROOT$/apps/web/components.json"

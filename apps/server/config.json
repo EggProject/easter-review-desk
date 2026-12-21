@@ -1,5 +1,12 @@
 {
   "version": "0.0.0",
+  "mcp": {
+    "skillUri": "skill://review-desk/SKILL.md",
+    "types": ["image/png", "image/jpeg", "image/webp", "video/mp4", "video/webm", "application/zip"],
+    "maxBytes": 250000000, "maxPending": 4, "transferSeconds": 300,
+    "accessTokenExpiresIn": 3600, "refreshTokenExpiresIn": 2592000, "protocolVersion": "2026-07-28", "scope": "desk"
+  },
+  "auth": { "secretFile": "auth.env", "secretBytes": 32, "attempts": 5, "lockMs": 900000 },
   "listener": {
     "host": "127.0.0.1",
     "port": 3000,
@@ -44,7 +51,7 @@
     "keyBytes": 32,
     "tokenBytes": 16,
     "cacheControl": "no-store",
-    "sandbox": "sandbox allow-scripts",
+    "sandbox": "sandbox allow-scripts allow-same-site-none-cookies",
     "contentTypeOptions": "nosniff"
   },
   "static": {
@@ -56,6 +63,7 @@
     "documentPath": "/openapi.json"
   },
   "tests": {
+    "minifyMcp": true,
     "shutdownMs": 0,
     "pairConcurrency": 2,
     "fanoutConcurrency": "unbounded",
@@ -75,7 +83,12 @@
       "pgliteDirectory": "pglite",
       "sqliteOnly": [
         "test/storage/wal.test.ts",
-        "test/runtime/**"
+        "test/runtime/**",
+        "test/mcp/integration/**",
+        "test/mcp/skill/**",
+        "test/mcp/tools/follow/immediate.test.ts",
+        "test/mcp/tools/follow/protocol.test.ts",
+        "test/mcp/tools/follow/restart.test.ts"
       ]
     }
   }

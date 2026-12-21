@@ -1,4 +1,4 @@
-# Review Desk on a Synology NAS (Container Manager project), reachable only on the tailnet.
+# Review Desk on a Synology NAS (Container Manager project), access selected by ACCESS.
 # Template: the packager fills every placeholder from the NAS settings file and uploads the result.
 # Two Tailscale nodes give the Desk and the HTML address two host names; the app has no port on the NAS.
 name: '${PROJECT_NAME}'
@@ -37,6 +37,8 @@ services:
     restart: unless-stopped
 
   app:
+    env_file:
+      - ${AUTH_FILENAME}
     image: ${APP_IMAGE}:${IMAGE_TAG}
     # The app listens in the Desk node's network: no published port on the NAS.
     network_mode: service:tailscale-desk

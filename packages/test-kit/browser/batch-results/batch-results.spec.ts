@@ -1,6 +1,6 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
-import { expect } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import {
   clickWithMouse,
   drag,
@@ -13,38 +13,83 @@ import { evidence, test } from "./fixture.ts"
 
 test.use({ viewport: { width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight }, colorScheme: shared.rendering.colorScheme })
 
-test("starts with 26 unreviewed pictures, empty reviewed list, and disabled close until zero remain", async ({
-  page,
-  batch,
-}) => {
-  await batch.open()
+async function holdPicture(page: Page, src: string) {
+  const release = Promise.withResolvers<undefined>()
+  await page.route((url) => url.pathname === src, async (route) => {
+    await release.promise
+    await route.continue()
+  })
+  return () => { release.resolve(undefined) }
+}
+
+test("handles the edit shortcut the instant the button becomes enabled", async ({ page, batch }) => {
+  const first = (await batch.review()).frames[0]
+  const release = await holdPicture(page, first.shot.src)
+  const opening = batch.open()
   const ui = editor(page)
-
-  await expect(ui.reviewedHeading).toHaveText("Átnézett képek (0)")
-  await expect(ui.reviewed.getByText("Még nincs átnézett kép.")).toBeVisible()
-  await expect(page.getByText("26 kép vár átnézésre")).toBeVisible()
-  await expect(
-    page
-      .getByRole("tabpanel", { name: "Döntés" })
-      .getByText("0 / 26 átnézve, 0 változtatás")
-  ).toBeVisible()
-
-  await expect(ui.close).toBeDisabled()
-  const closeBox = await ui.close.boundingBox()
-  const reviewedBox = await ui.reviewedHeading.boundingBox()
-  expect(closeBox && reviewedBox).toBeTruthy()
-  if (closeBox && reviewedBox) {
-    expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(reviewedBox.y + 1)
+  try {
+    await expect(ui.change).toBeDisabled()
+    await ui.change.evaluate((button) => {
+      const observer = new MutationObserver(() => {
+        if (button.matches(":disabled")) return
+        observer.disconnect()
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true, cancelable: true }))
+      })
+      observer.observe(button, { attributes: true, attributeFilter: ["disabled"] })
+    })
+  } finally {
+    release()
+    await opening
   }
-  await clickWithMouse(page, ui.close)
-  expect((await batch.read()).decisions).toHaveLength(0)
+  await expect(ui.change).toBeVisible()
+  await expect(ui.mark).toBeFocused()
+})
 
-  await ui.ok.click()
+test("enables the first verdict after the picture loads and moves only that frame to reviewed", async ({ page, batch }) => {
+  const first = (await batch.review()).frames[0]
+  const release = await holdPicture(page, first.shot.src)
+  const opening = batch.open()
+  const ui = editor(page)
+  try {
+    await expect(ui.reviewedHeading).toHaveText("Átnézett képek (0)")
+    await expect(ui.reviewed.getByText("Még nincs átnézett kép.")).toBeVisible()
+    await expect(page.getByText("26 kép vár átnézésre")).toBeVisible()
+    const decision = page.getByRole("tabpanel", { name: "Döntés" })
+    await expect(decision.getByText("0 / 26 átnézve, 0 változtatás")).toBeVisible()
+    await expect(ui.close).toBeDisabled()
+    const close = await ui.close.boundingBox()
+    const heading = await ui.reviewedHeading.boundingBox()
+    if (!close || !heading) throw new Error("Missing batch summary controls")
+    expect(close.y + close.height).toBeLessThanOrEqual(heading.y + 1)
+    await clickWithMouse(page, ui.close)
+    expect((await batch.read()).decisions).toHaveLength(0)
+
+    await expect(ui.ok).toBeDisabled()
+    await expect(ui.change).toBeDisabled()
+    await page.keyboard.press("a")
+    expect((await batch.read()).frames[0].verdict).toBeUndefined()
+    release()
+    await opening
+    await expect(ui.ok).toBeEnabled()
+    await expect(ui.change).toBeEnabled()
+    const saved = page.waitForResponse((response) =>
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname === `/api/reviews/${batch.id}/frames/${first.id}`
+    )
+    await ui.ok.click()
+    expect((await saved).ok()).toBe(true)
+  } finally {
+    release()
+    await opening
+  }
+
   await expect(ui.reviewedHeading).toHaveText("Átnézett képek (1)")
-  const firstRow = ui.reviewed.getByRole("listitem").first()
-  await expect(firstRow).toContainText("Vezérlőpult · 390 px")
-  await expect(firstRow.locator("[data-slot='badge']")).toHaveText("Rendben")
-  await expect(firstRow.locator("img")).toBeVisible()
+  const row = ui.reviewed.getByRole("listitem")
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText("Vezérlőpult · 390 px")
+  await expect(row.locator("[data-slot='badge']")).toHaveText("Rendben")
+  await expect(row.locator("img")).toBeVisible()
+  expect((await batch.read()).frames.filter((frame) => frame.verdict === "ok").map((frame) => frame.id)).toEqual([first.id])
 })
 
 test("blocks close when exactly one picture remains unreviewed and unlocks at zero", async ({

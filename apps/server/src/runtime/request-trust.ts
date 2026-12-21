@@ -1,3 +1,4 @@
+import { redeemPath } from "../auth/html.ts"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/contract/frame/messages"
 import { queriesPrefix } from "@easter-review-desk/contract/http/queries/group"
 import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
@@ -46,7 +47,7 @@ export const requestTrust = (config: Omit<ServerConfig, "database">, port: numbe
     const target = authority && targets.get(authority)
     if (!target || (role !== "shared" && (target === html) !== (role === "html"))) return refuse("UntrustedHost")
     const { pathname } = new URL(request.url)
-    const binding = pathname === frameBindingPath
+    const binding = pathname === frameBindingPath || pathname === redeemPath
     if (html && (target === html) !== (binding || pathname.startsWith(htmlPrefix))) return refuse("UntrustedHost")
     if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return pathname
     const origin = request.headers.get("origin")

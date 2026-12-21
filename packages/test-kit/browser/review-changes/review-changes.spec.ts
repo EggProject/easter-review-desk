@@ -7,12 +7,11 @@ import { fileURLToPath } from "node:url"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/client"
 import { expect, test } from "@playwright/test"
 import { startService, type StartedService } from "../../src/browser/service.ts"
-import { runWireProcess } from "../../src/stdio/wire-process.ts"
+import { handler } from "../../../../apps/server/test/mcp/tools/handler.ts"
+import { registerReviewAnnotate } from "../../../../apps/server/src/mcp/tools/review-annotate/register.ts"
+import { registerReviewWithdraw } from "../../../../apps/server/src/mcp/tools/review-withdraw/register.ts"
 import { annotateCase, withdrawCase } from "./cases.ts"
 
-const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url))
-const entry = fileURLToPath(new URL("../../../../packages/test-kit/src/stdio/feature-entry.ts", import.meta.url))
-const feature = new URL("../../../../apps/mcp/test/tools/changes/feature.ts", import.meta.url).href
 const evidence = new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 const meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
 
@@ -20,28 +19,16 @@ let service: StartedService | undefined
 let deskUrl = ""
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
-  let body: unknown
-  const { stderr } = await runWireProcess({
-    command: config.stdio.runner,
-    args: [entry, "--server", deskUrl],
-    cwd: repoRoot,
-    env: {
-      PATH: process.env.PATH,
-      CLAUDE_CODE_SESSION_ID: "session-changes",
-      STDIO_FEATURE_MODULE: feature,
-      STDIO_PROJECT_ADDRESS: deskUrl,
-      STDIO_FIXTURE_ADDRESS: deskUrl,
-    },
-  }, async (request) => {
-    const response = await request("tools/call", { _meta: meta, name, arguments: args })
-    if (!("result" in response)) throw new Error(JSON.stringify(response))
-    const { _meta: metadata, resultType, ...payload } = response.result
-    expect(resultType).toBe("complete")
-    expect(metadata).toBeDefined()
-    body = payload
-  })
-  expect(stderr).toBe("")
-  return body
+  const request = handler(deskUrl, (server, request) => {
+    registerReviewAnnotate(server, request)
+    registerReviewWithdraw(server, request)
+  }, deskUrl)
+  const response = await request("tools/call", { _meta: meta, name, arguments: args })
+  if (!("result" in response)) throw new Error(JSON.stringify(response))
+  const { _meta: metadata, resultType, ...payload } = response.result
+  expect(resultType).toBe("complete")
+  expect(metadata).toBeDefined()
+  return payload
 }
 
 test.beforeEach(async () => {

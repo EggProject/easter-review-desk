@@ -83,6 +83,7 @@ const ensurePostgresPassword = Effect.fnUntraced(function* (directory: string) {
 })
 
 export interface SecretFiles {
+  readonly auth: string
   readonly restic: string
   readonly tailscale: string
   readonly postgres: string | undefined
@@ -91,6 +92,13 @@ export interface SecretFiles {
 // The restic password (and with DB=postgres the PostgreSQL password) is generated once and kept;
 // the Tailscale auth key is filled in by hand.
 export const ensureSecrets = Effect.fnUntraced(function* (directory: string, postgresPassword: boolean) {
+  const auth = join(directory, config.output.authEnv)
+  if ((yield* exists(auth))._tag === "None") {
+    yield* create(auth, `BETTER_AUTH_SECRET=${randomBytes(config.output.passwordBytes).toString("hex")}\n`)
+  }
+  if (!/^[a-f0-9]{32,128}$/.test(yield* readSecret(auth, "BETTER_AUTH_SECRET"))) {
+    return yield* new SecretProblem({ file: auth, reason: "érvénytelen BETTER_AUTH_SECRET" })
+  }
   const restic = join(directory, config.output.resticEnv)
   const tailscale = join(directory, config.output.tailscaleEnv)
   if ((yield* exists(restic))._tag === "None") {
@@ -111,5 +119,5 @@ export const ensureSecrets = Effect.fnUntraced(function* (directory: string, pos
     return yield* new SecretProblem({ file: tailscale, reason: "a TS_AUTHKEY= után írd be a Tailscale auth key-t (tskey-…)" })
   }
   const postgres = postgresPassword ? yield* ensurePostgresPassword(directory) : undefined
-  return { restic, tailscale, postgres } satisfies SecretFiles
+  return { auth, restic, tailscale, postgres } satisfies SecretFiles
 })

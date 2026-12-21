@@ -10,15 +10,18 @@ export { readMarks, startFixturePage } from "../live-page-marks/harness.ts"
 
 const decodePoint = Schema.decodeUnknownSync(Schema.Struct({ x: Schema.Number, y: Schema.Number }))
 
-export async function configureDesk(context: BrowserContext, extensionId: string, deskUrl: string): Promise<void> {
+export async function configureDesk(context: BrowserContext, extensionId: string, deskUrl: string, key = ""): Promise<void> {
   const options = await context.newPage()
   try {
     await options.goto(`chrome-extension://${extensionId}/options.html`)
     await options.getByLabel("A Desk szerver címe").fill(deskUrl)
+    await options.getByLabel("API-kulcs").fill(key)
     await options.getByRole("button", { name: "Mentés" }).click()
+    await expect(options.getByRole("status")).toHaveText("Beállítások mentve.")
     await options.goto("about:blank")
     await options.goto(`chrome-extension://${extensionId}/options.html`)
     await expect(options.getByLabel("A Desk szerver címe")).toHaveValue(deskUrl)
+    await expect(options.getByLabel("API-kulcs")).toHaveValue(key)
   } finally {
     await options.close()
   }

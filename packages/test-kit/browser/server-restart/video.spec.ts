@@ -1,3 +1,4 @@
+import { authenticate, deskFetch } from "../../src/browser/login.ts"
 import { suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
@@ -18,7 +19,7 @@ async function play(page: Page, origin: string, reviewId: string, expectedHash: 
   const snapshot = (await readDeskReviews(origin)).find(({ id }) => id === reviewId)
   if (snapshot?.kind !== "video") throw new Error("Missing video in the full snapshot")
   const source = new URL(snapshot.src, origin).href
-  const media = await fetch(source)
+  const media = await deskFetch(source)
   expect(media.status).toBe(200)
   const hash = sha256(new Uint8Array(await media.arrayBuffer()))
   expect(hash).toBe(expectedHash)
@@ -42,11 +43,12 @@ async function play(page: Page, origin: string, reviewId: string, expectedHash: 
 
 test("plays the same raw video after restarting the production server", async ({ page, browser }) => {
   await withServer(async (origin, restart) => {
+    await authenticate(page.context(), origin)
     const bytes = await readFile(recording)
     const body = new FormData()
     body.set("meta", JSON.stringify(meta))
     body.set("file", new Blob([bytes], { type: "video/mp4" }), "recording.mp4")
-    const response = await fetch(`${origin}/api/reviews/`, {
+    const response = await deskFetch(`${origin}/api/reviews/`, {
       method: "POST", headers: { "x-review-desk": "1" }, body,
     })
     const result = await response.text()
@@ -58,6 +60,7 @@ test("plays the same raw video after restarting the production server", async ({
     await restart()
     const fresh = await browser.newPage()
     try {
+      await authenticate(fresh.context(), origin)
       const after = await play(fresh, origin, reviewId, expectedHash)
       console.log(JSON.stringify({ chrome: browser.version(), reviewId, before, after }))
       await mkdir(evidence, { recursive: true })

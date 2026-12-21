@@ -4,6 +4,7 @@
   "permissions": ["storage", "sidePanel", "scripting"],
   "storageArea": "local",
   "addressKey": "deskServerUrl",
+  "apiKeyPrefix": "deskApiKey:",
   "reconnectMs": 500,
   "protocols": ["http:", "https:"],
   "excludedHosts": ["chromewebstore.google.com"],

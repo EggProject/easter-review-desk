@@ -29,7 +29,7 @@ const refused = Effect.fnUntraced(function* (response: Response, reason: "Untrus
 it.live("enforces Host, write Origin and frame isolation on one production listener", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { request, url } = yield* openProcess(folder, undefined, flags)
+    const { request, url, credentials } = yield* openProcess(folder, undefined, flags)
     for (const host of [url.host, `localhost:${url.port}`, `[::1]:${url.port}`, new URL(desk).host]) {
       expect((yield* request(settings.static.documentPath, { headers: { host } })).status, host).toBe(200)
     }
@@ -74,12 +74,12 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
     expect(announced.status).toBe(200)
     expect(yield* json(yield* request("/api/sessions/mcp"))).toStrictEqual({ id: "mcp" })
 
-    const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
+    const { reviewId } = yield* uploadBundle(folder, url.origin, { cookie: credentials.deskCookie }).pipe(Effect.provide(BunFileSystem.layer))
     const path = bundlePath(reviewId, 1, "index.html")
     yield* refused(yield* request(path), "UntrustedHost")
     const response = yield* request(path, { headers: { host: html, "sec-fetch-dest": "iframe" } })
     expect(response.status).toBe(200)
-    expect(response.headers.get("content-security-policy")).toBe("sandbox allow-scripts")
+    expect(response.headers.get("content-security-policy")).toBe("sandbox allow-scripts allow-same-site-none-cookies")
     const content = yield* Effect.promise(() => response.text())
     expect(content).toContain(`data-desk-address="${encodeURIComponent(desk)}"`)
     const receipt = /data-frame-binding="([^"]+)"/.exec(content)?.[1]

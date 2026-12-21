@@ -117,62 +117,65 @@ it.effect("excludes earlier rounds and decision-only identifiers from the lists"
     expect(state.issues).toStrictEqual([{ key: "CURRENT-TASK", title: "" }])
   })))
 
-it.effect("lists saved submission targets once and skips unassigned submissions", () =>
+const submissionsFor = Effect.fnUntraced(function* (request: EventRequest) {
+  const sample = yield* Effect.promise(cartSubmission)
+  return (target: { sessionId?: string, issueKey?: string }) =>
+    write(request, "POST", "", { ...sample, ...target }).pipe(Effect.flatMap(savedRecord))
+})
+
+const lists = (sessions: string[], issues: string[]) => ({
+  sessions: sessions.map((id) => ({ id, folder: "" })),
+  issues: issues.map((key) => ({ key, title: "" })),
+})
+
+it.effect("merges submission targets with review targets and omits empty identifiers", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
-    yield* upload(request, form({ ...textItem, sessionId: "s-shared", issueKey: "SHARED-TASK" }), "shared item")
-    const sample = yield* Effect.promise(cartSubmission)
-    for (const target of [
-      {}, { sessionId: "s-only" }, { issueKey: "ONLY-TASK" },
-      { sessionId: "s-both", issueKey: "BOTH-TASK" }, { sessionId: "s-shared", issueKey: "SHARED-TASK" },
-    ]) {
-      yield* savedRecord(yield* write(request, "POST", "", { ...sample, ...target }))
-    }
-
-    const state = yield* firstSnapshot(request)
-    expect(state.sessions).toStrictEqual([
-      { id: "s-both", folder: "" }, { id: "s-only", folder: "" }, { id: "s-shared", folder: "" },
-    ])
-    expect(state.issues).toStrictEqual([
-      { key: "BOTH-TASK", title: "" }, { key: "ONLY-TASK", title: "" }, { key: "SHARED-TASK", title: "" },
-    ])
+    const shared = { sessionId: "s-shared", issueKey: "SHARED-TASK" }
+    yield* upload(request, form({ ...textItem, ...shared }), "shared item")
+    const submit = yield* submissionsFor(request)
+    const records = yield* Effect.forEach([
+      shared, {}, { issueKey: "ONLY-TASK" }, { sessionId: "s-only" },
+      { sessionId: "s-both", issueKey: "BOTH-TASK" },
+    ], submit)
+    const { submissions, sessions, issues } = yield* firstSnapshot(request)
+    expect(submissions).toHaveLength(records.length)
+    for (const record of records) expect(submissions).toContainEqual(record)
+    expect({ sessions, issues }).toStrictEqual(lists(
+      ["s-both", "s-only", "s-shared"], ["BOTH-TASK", "ONLY-TASK", "SHARED-TASK"],
+    ))
   })))
 
-it.effect("replaces reassigned targets in the snapshot and preserves the other records and their order", () =>
+it.effect("changes only the assigned submission and its sorted targets after reassignment", () =>
   inBatchStore(() => Effect.gen(function* () {
     const { request } = yield* openEventHttp
-    const item = yield* upload(request, form({ ...textItem, sessionId: "s-known", issueKey: "KNOWN-TASK" }), "known item")
-    const other = yield* upload(request, form({ ...textItem, sessionId: "s-other", issueKey: "OTHER-TASK" }), "other item")
-    const decision = yield* decide(request, item.reviewId, "Keep the current wording.")
+    const review = (sessionId: string, issueKey: string) =>
+      upload(request, form({ ...textItem, sessionId, issueKey }), issueKey)
+    const known = yield* review("s-known", "KNOWN-TASK")
+    const other = yield* review("s-other", "OTHER-TASK")
+    const first = yield* decide(request, known.reviewId, "Keep the current wording.")
     yield* TestClock.adjust(1)
-    const latestDecision = yield* decide(request, other.reviewId, "Use the updated wording.")
-    const sample = yield* Effect.promise(cartSubmission)
-    const created = yield* savedRecord(yield* write(request, "POST", "", {
-      ...sample, sessionId: "s-assigned", issueKey: "ASSIGNED-TASK",
-    }))
-    const unassigned = yield* savedRecord(yield* write(request, "POST", "", sample))
-
+    const last = yield* decide(request, other.reviewId, "Use the updated wording.")
+    const submit = yield* submissionsFor(request)
+    const assigned = yield* submit({ sessionId: "s-assigned", issueKey: "ASSIGNED-TASK" })
+    const untouched = yield* submit({})
     const before = yield* firstSnapshot(request)
-    expect(before.reviews.map(({ id }) => id)).toStrictEqual([item.reviewId, other.reviewId].toSorted())
-    expect(before.decisions).toStrictEqual([latestDecision, decision])
-    expect(before.submissions.map(({ id }) => id)).toStrictEqual([created.id, unassigned.id].toSorted())
-    expect(before.submissions).toContainEqual(created)
-    expect(before.submissions).toContainEqual(unassigned)
-    expect(before.sessions).toStrictEqual([
-      { id: "s-assigned", folder: "" }, { id: "s-known", folder: "" }, { id: "s-other", folder: "" },
-    ])
-    expect(before.issues).toStrictEqual([
-      { key: "ASSIGNED-TASK", title: "" }, { key: "KNOWN-TASK", title: "" }, { key: "OTHER-TASK", title: "" },
-    ])
-
-    const target = { sessionId: "s-reassigned", issueKey: "REASSIGNED-TASK" }
-    const updated = yield* savedRecord(yield* write(request, "PATCH", `${created.id}/assignment`, target))
-    const after = yield* firstSnapshot(request)
-    expect(after).toStrictEqual({
-      ...before,
-      submissions: before.submissions.map((submission) => submission.id === created.id ? { ...created, ...target } : submission),
-      sessions: [{ id: "s-known", folder: "" }, { id: "s-other", folder: "" }, { id: target.sessionId, folder: "" }],
-      issues: [{ key: "KNOWN-TASK", title: "" }, { key: "OTHER-TASK", title: "" }, { key: target.issueKey, title: "" }],
+    const ids = [assigned.id, untouched.id].toSorted()
+    expect(before.reviews.map(({ id }) => id)).toStrictEqual([known.reviewId, other.reviewId].toSorted())
+    expect(before).toStrictEqual({
+      reviews: before.reviews,
+      decisions: [last, first],
+      submissions: ids.map((id) => id === assigned.id ? assigned : untouched),
+      ...lists(["s-assigned", "s-known", "s-other"], ["ASSIGNED-TASK", "KNOWN-TASK", "OTHER-TASK"]),
     })
-    expect(updated).toStrictEqual({ ...created, ...target })
+    const target = { sessionId: "s-reassigned", issueKey: "REASSIGNED-TASK" }
+    const response = yield* write(request, "PATCH", `${assigned.id}/assignment`, target)
+    const expected = { ...assigned, ...target }
+    expect(yield* savedRecord(response)).toStrictEqual(expected)
+    expect(yield* firstSnapshot(request)).toStrictEqual({
+      reviews: before.reviews,
+      decisions: [last, first],
+      submissions: ids.map((id) => id === assigned.id ? expected : untouched),
+      ...lists(["s-known", "s-other", target.sessionId], ["KNOWN-TASK", "OTHER-TASK", target.issueKey]),
+    })
   })))

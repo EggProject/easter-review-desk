@@ -167,14 +167,8 @@ export async function consume(suites: string[], standalone = false) {
     await symlink(relative(target, directory), join(target, "prototype"))
   }
   if (dependencies.has("server")) await access(join(root, "apps/server/dist/html/frame-bootstrap.js"))
-  if (suites.includes("session-announcement")) {
-    const worker = join(root, "apps/server/dist/runtime/worker")
-    await access(join(worker, "packages/test-kit/src/stdio/feature-entry.js"))
-    await access(join(worker, "apps/mcp/src/session/register.js"))
-  }
   if (suites.includes("assembled-mcp")) await access(join(root, "apps/server/dist/runtime/clock-entry.js"))
   if (suites.includes("server-restart")) await access(join(root, "apps/server/dist/runtime/main.js"))
-  if (dependencies.has("mcp")) await access(join(root, "apps/mcp/dist/integration"))
   if (dependencies.has("extension")) {
     await access(join(root, "apps/extension", config.extensionBuild, "manifest.json"))
     await writeFile(join(target, "extension.status"), "0")

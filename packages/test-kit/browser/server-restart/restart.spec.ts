@@ -1,3 +1,4 @@
+import { authenticate } from "../../src/browser/login.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config } from "../../src/config.ts"
 import { suite } from "./config.ts"
@@ -6,12 +7,12 @@ import { fileURLToPath } from "node:url"
 import { expect, test, type Page } from "@playwright/test"
 import { expectCleanViewer, expectScreen, imageHash, openReviewFromInbox, waitForInboxRows } from "../app-routes/reads.ts"
 import { PREVIEW_SELECTOR, readSelectedId, readSidebar } from "../inbox/read.ts"
-import { readAfterRestart, send } from "./clients.ts"
+import { send } from "./clients.ts"
 import { withServer } from "./server.ts"
 
 const evidence = new URL(`../../../../docs/evidence/${suite.restartDirectory}`, import.meta.url)
 
-async function selectPreview(page: Page, saved: Awaited<ReturnType<typeof send>>) {
+async function selectPreview(page: Page, saved: Awaited<ReturnType<typeof send>>["saved"]) {
   await expectScreen(page, "Várakozók")
   await waitForInboxRows(page, [saved.id])
   const row = page.locator(`#inbox-row-${saved.id}`)
@@ -35,16 +36,17 @@ async function selectPreview(page: Page, saved: Awaited<ReturnType<typeof send>>
 
 
 test("keeps the only waiting review and its preview after restarting the production server", async ({ page }, info) => {
-  await withServer(async (origin, restart) => {
-    const saved = await send(origin, info.outputPath("."))
+  await withServer(async (origin, restart, folder) => {
+    await authenticate(page.context(), origin)
+    const { saved, readAfterRestart } = await send(origin, info.outputPath("."), folder)
     expect((await page.goto(origin))?.ok()).toBe(true)
     const before = await selectPreview(page, saved)
     await restart()
-    await readAfterRestart(origin, saved)
+    await readAfterRestart()
     expect((await page.reload())?.ok()).toBe(true)
     const after = await selectPreview(page, saved)
     expect(after).toEqual(before)
-    console.log(JSON.stringify({ stdio: { send: "closed", get: "closed" }, before, after }))
+    console.log(JSON.stringify({ http: { send: "closed", get: "closed" }, before, after }))
     expect(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])).toEqual([
       config.browser.viewport.width, config.browser.viewport.height, config.browser.deviceScaleFactor,
     ])

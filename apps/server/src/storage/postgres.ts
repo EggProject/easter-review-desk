@@ -31,7 +31,7 @@ export class DatabaseUnavailable extends Schema.TaggedError<DatabaseUnavailable>
 }
 
 // The postgres image reads its password file the same way: trailing line breaks are not part of it.
-const readPassword = Effect.fnUntraced(function* (path: string) {
+export const readPassword = Effect.fnUntraced(function* (path: string) {
   const fs = yield* FileSystem.FileSystem
   const text = yield* fs.readFileString(path).pipe(Effect.mapError((cause) =>
     new DatabasePasswordUnreadable({ key: databaseFlags.passwordFile, path, reason: "unreadable", cause })))

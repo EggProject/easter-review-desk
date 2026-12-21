@@ -33,17 +33,22 @@ async function clickFrameButton(
     if (previous !== undefined) window.sampleCaptureFields(fields, previous)
   }, target)
   await iframe.scrollIntoViewIfNeeded()
-  const position = await button.evaluate((element, { x, y }) => {
+  // Chrome can acknowledge hover before the child frame receives the move.
+  const position = await button.evaluate((element, { x, y, tolerance }) => {
     const bounds = element.getBoundingClientRect()
+    window.captureMove = new Promise<boolean>(resolve => {
+      window.observeMove = event => {
+        if (event.timeStamp <= (window.captureClickTimes.at(-1) ?? 0) ||
+          Math.abs(event.clientX - x) >= tolerance || Math.abs(event.clientY - y) >= tolerance) return
+        delete window.observeMove
+        resolve(event.target instanceof Element && element.contains(event.target))
+      }
+    })
     return { x: x - bounds.left - element.clientLeft, y: y - bounds.top - element.clientTop }
-  }, target)
-  await button.hover({ position })
-  const hovered = await button.evaluate((element, { x, y, tolerance }) => {
-    const move = window.captureHover
-    return element.matches(":hover") && move !== undefined && element.contains(move.target) &&
-      move.at > (window.captureClickTimes.at(-1) ?? 0) && Math.abs(move.x - x) < tolerance && Math.abs(move.y - y) < tolerance
   }, { ...target, tolerance: config.pointerTolerancePx })
-  expect(hovered).toBe(true)
+  await button.hover({ position })
+  expect(await button.evaluate(() => window.captureMove)).toBe(true)
+  expect(await button.evaluate(element => element.matches(":hover"))).toBe(true)
   await page.mouse.down()
   await page.mouse.up()
 }

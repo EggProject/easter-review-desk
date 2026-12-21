@@ -8,7 +8,7 @@ import { lifecycleMigration } from "../../../src/reviews/lifecycle/migrations/li
 import { checkedPublication } from "../../storage/publication.ts"
 import { reviewMigration } from "../../../src/storage/migrations/review.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { testStore } from "../../storage/test-store.ts"
+import { transientTestStore } from "../../storage/test-store.ts"
 
 const prepare = migrate([
   { id: 1, name: "review", run: reviewMigration },
@@ -20,7 +20,7 @@ export const inIntakeStore = <A, E, R>(use: (folder: string) => Effect.Effect<A,
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const services = Layer.mergeAll(
-      testStore(folder),
+      transientTestStore(folder),
       checkedPublication,
       ImageService.layer,
       Layer.succeed(IntakeFolder, folder),

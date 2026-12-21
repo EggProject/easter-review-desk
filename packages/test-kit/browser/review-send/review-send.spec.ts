@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import { archive, pair, text, widthWarning } from "../../../../apps/mcp/test/tools/review-send/samples.ts"
+import { archive, pair, text, widthWarning } from "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
 import { readDecisionDetail, readDeskReviews, setClock, sha256 } from "../app-routes/api.ts"
 import { png } from "../app-routes/fixtures.ts"
 import { deskTest } from "../app-routes/harness.ts"
@@ -74,7 +74,7 @@ test("shows the measured width warning only at the mismatched picture width", as
   await expect(page.getByText("Szélesség eltér", { exact: true })).toHaveCount(0)
 })
 
-test("keeps the first browser decision, its note and media when a stdio correction reopens the same review", async ({ deskUrl, page }, info) => {
+test("keeps the first browser decision, its note and media when a HTTP correction reopens the same review", async ({ deskUrl, page }, info) => {
   await page.goto(deskUrl)
   await expect(waitingBadge(page)).toHaveText("0")
   const folder = info.outputPath(".")

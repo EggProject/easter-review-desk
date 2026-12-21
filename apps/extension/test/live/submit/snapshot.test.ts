@@ -182,3 +182,16 @@ it("stops a pending reconnect when the panel closes", async () => {
   expect(fetchImpl).toHaveBeenCalledTimes(1)
   expect(onChoices).not.toHaveBeenCalled()
 })
+
+it("reports revoked credentials without reconnecting", async () => {
+  const storage = fakeStorage()
+  const origin = "https://desk.invalid"
+  await saveServerAddress(storage, origin)
+  await storage.set({ [config.apiKeyPrefix + origin]: "revoked" })
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }))
+  const onError = vi.fn()
+  await watchDeskChoices(storage, { onChoices: vi.fn(), onError }, new AbortController().signal, fetchImpl)
+  expect(fetchImpl).toHaveBeenCalledTimes(1)
+  expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({ credentials: "omit", headers: { "x-api-key": "revoked" } })
+  expect(onError).toHaveBeenCalledWith(expect.stringContaining("401"))
+})

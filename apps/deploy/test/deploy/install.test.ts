@@ -23,6 +23,7 @@ describe("NAS install and update against the fake DSM", () => {
       "SYNO.FileStation.List list",
       "upload tailscale.env",
       "upload restic.env",
+      "upload auth.env",
       "upload serve-desk.json",
       "upload serve-html.json",
       "SYNO.Docker.Image list",
@@ -42,9 +43,9 @@ describe("NAS install and update against the fake DSM", () => {
       (exampleValues.get("DATA_DIR") ?? "").replace(/^\/volume\d+/, ""), (exampleValues.get("BACKUP_DIR") ?? "").replace(/^\/volume\d+/, "")]))
     const uploads = dsm.calls.filter(({ api }) => api === "SYNO.FileStation.Upload").map(({ params }) => [params.file, params.path])
     expect(dsm.calls.filter(({ method }) => method === "upload").map(({ params }) => params.overwrite))
-      .toEqual(["false", "false", "true", "true", "true"])
+      .toEqual(["false", "false", "false", "true", "true", "true"])
     expect(uploads).toEqual([
-      ["tailscale.env", nasDir], ["restic.env", nasDir],
+      ["tailscale.env", nasDir], ["restic.env", nasDir], ["auth.env", nasDir],
       ["serve-desk.json", `${nasDir}/tailscale-config`], ["serve-html.json", `${nasDir}/tailscale-config`],
       ["images.tar", nasDir],
     ])
@@ -53,8 +54,9 @@ describe("NAS install and update against the fake DSM", () => {
   }))
 
   it.effect("keeps secrets left by an interrupted first install", () => Effect.gen(function* () {
-    const { dsm, run } = scenario({ script: { files: { [nasDir]: ["restic.env", "tailscale.env"] } } })
+    const { dsm, run } = scenario({ script: { files: { [nasDir]: ["auth.env", "restic.env", "tailscale.env"] } } })
     yield* run
+    expect(sequence(dsm)).not.toContain("upload auth.env")
     expect(sequence(dsm)).not.toContain("upload restic.env")
     expect(sequence(dsm)).not.toContain("upload tailscale.env")
     expect(sequence(dsm)).toContain("SYNO.Docker.Project create")
@@ -62,7 +64,7 @@ describe("NAS install and update against the fake DSM", () => {
 
   it.effect("updates an existing project without uploading the kept secrets again", () => Effect.gen(function* () {
     const { dsm, run } = scenario({
-      script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING"], files: { [nasDir]: ["restic.env", "tailscale.env", "compose.yaml"] } },
+      script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING"], files: { [nasDir]: ["auth.env", "restic.env", "tailscale.env", "compose.yaml"] } },
     })
     yield* run
     expect(sequence(dsm)).toEqual([
@@ -92,7 +94,7 @@ describe("NAS install and update against the fake DSM", () => {
 
   it.effect("skips the upload and the import of an image that is already imported with the same tag", () => Effect.gen(function* () {
     const { dsm, io, run } = scenario({ script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING"], images: archived,
-      files: { [nasDir]: ["restic.env", "tailscale.env"] } } })
+      files: { [nasDir]: ["auth.env", "restic.env", "tailscale.env"] } } })
     yield* run
     expect(sequence(dsm)).not.toContain("upload images.tar")
     expect(sequence(dsm)).not.toContain("SYNO.Docker.Image import")
@@ -138,7 +140,7 @@ describe("NAS install and update against the fake DSM", () => {
     const update = scenario({
       settings: { DB: "postgres", PACKAGE_DIR: install.packageDir },
       script: { project, statuses: ["RUNNING", "STOPPED", "RUNNING"],
-        files: { [nasDir]: ["restic.env", "tailscale.env", config.output.postgresPassword] } },
+        files: { [nasDir]: ["auth.env", "restic.env", "tailscale.env", config.output.postgresPassword] } },
     })
     yield* update.run
     expect(readFileSync(file, "utf8")).toBe(password)

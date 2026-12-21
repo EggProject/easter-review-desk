@@ -9,7 +9,7 @@ import { marksMigration } from "../../../src/reviews/marks/migrations/marks.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { reviewMigration } from "../../../src/storage/migrations/review.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { testStore } from "../../storage/test-store.ts"
+import { testStore, transientTestStore } from "../../storage/test-store.ts"
 
 const prepare = migrate([
   { id: 1, name: "review", run: reviewMigration },
@@ -18,12 +18,14 @@ const prepare = migrate([
   { id: 4, name: "marks", run: marksMigration },
 ])
 
+const markStore = (store: typeof testStore) => <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
+  prepare.pipe(Effect.andThen(use), Effect.provide(Layer.mergeAll(
+    store(folder), MediaFinalizer.layer, ImageService.layer,
+    Layer.succeed(IntakeFolder, folder),
+  ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
+
+export const openMarkStore = markStore(testStore)
+const freshStore = markStore(transientTestStore)
+
 export const inMarkStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>
-  Effect.scoped(Effect.gen(function* () {
-    const folder = yield* tempFolder
-    const services = Layer.mergeAll(
-      testStore(folder), MediaFinalizer.layer, ImageService.layer,
-      Layer.succeed(IntakeFolder, folder),
-    ).pipe(Layer.provideMerge(BunFileSystem.layer))
-    return yield* prepare.pipe(Effect.andThen(use(folder)), Effect.provide(services))
-  }))
+  Effect.scoped(Effect.flatMap(tempFolder, (folder) => freshStore(folder, use(folder))))

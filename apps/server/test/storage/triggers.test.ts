@@ -5,14 +5,14 @@ import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations } from "../../src/runtime/migrations.ts"
 import { migrate } from "../../src/storage/migrator.ts"
-import { testStore } from "./test-store.ts"
+import { transientTestStore } from "./test-store.ts"
 
 // Each trigger and the foreign keys behave the same on the selected test database.
 const inStore = <A, E>(use: Effect.Effect<A, E, SqlClient.SqlClient>) => Effect.scoped(Effect.gen(function* () {
   const folder = yield* tempFolder
   return yield* migrate(migrations).pipe(
     Effect.andThen(use),
-    Effect.provide(testStore(folder)),
+    Effect.provide(transientTestStore(folder)),
     Effect.provide(BunFileSystem.layer),
   )
 }))

@@ -1,4 +1,5 @@
 {
+  "AllowFunnel": { "${TS_CERT_DOMAIN}:443": ${FUNNEL} },
   "TCP": {
     "443": {
       "HTTPS": true

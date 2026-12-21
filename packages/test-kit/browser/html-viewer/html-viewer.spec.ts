@@ -76,7 +76,7 @@ async function waitForFrameReady(
   await expect(iframe, `iframe "${title}" visible`).toBeVisible()
   await expect(iframe, `iframe "${title}" sandboxed`).toHaveAttribute(
     "sandbox",
-    "allow-scripts"
+    "allow-scripts allow-same-site-none-cookies"
   )
   const frame = page.frameLocator(`iframe[title="${title}"]`)
   const body = frame.locator("body")
@@ -253,6 +253,33 @@ test("shows HTML mockup and HTML prototípus badges, prototype order, and intera
   )
 })
 
+async function scrollViewerHorizontally(page: Page, pane: Locator, width: number) {
+  // The pane owns the one-pixel border. The inner document receives wheel input below it.
+  const target = await pane.evaluate((el) => {
+    const bounds = el.getBoundingClientRect()
+    const x = Math.floor(bounds.x + bounds.width / 2)
+    const y = Math.ceil(bounds.y)
+    const hit = document.elementFromPoint(x, y)
+    if (!hit || !el.contains(hit) || hit instanceof HTMLIFrameElement) throw new Error("Missing viewer border")
+    return { x, y, start: el.scrollLeft, end: el.scrollWidth - el.clientWidth }
+  })
+  expect(target.end, `horizontal overflow at ${String(width)} px`).toBeGreaterThan(target.start)
+  await page.mouse.move(target.x, target.y)
+  const movement = await pane.evaluateHandle((el) => ({
+    finished: new Promise<number>((resolve) => {
+      el.addEventListener("scrollend", () => { resolve(el.scrollLeft) }, { once: true })
+    }),
+  }))
+  try {
+    await page.mouse.wheel(target.end, 0)
+    const position = await movement.evaluate(({ finished }) => finished)
+    expect(position, `Chrome horizontal scroll at ${String(width)} px`).toBe(target.end)
+    console.log(`Viewer horizontal scrollLeft at ${String(width)} px: ${String(position)}`)
+  } finally {
+    await movement.dispose()
+  }
+}
+
 test("keeps Rendelések order details open while switching from Illesztés to 390, 768 and 1280 px", async ({
   page,
 }) => {
@@ -326,17 +353,7 @@ test("keeps Rendelések order details open while switching from Illesztés to 39
       el.ownerDocument.defaultView?.scrollBy(0, el.getBoundingClientRect().top)
     })
     if (width > availableWidth) {
-      const { overflowX, initialScrollLeft } = await paneViewport.evaluate((el) => ({
-        overflowX: el.scrollWidth - el.clientWidth,
-        initialScrollLeft: el.scrollLeft,
-      }))
-      expect(overflowX, `viewer scroll area overflows at ${String(width)} px`).toBeGreaterThan(0)
-      const viewport = await requireBox(paneViewport, "horizontal viewer viewport")
-      await page.mouse.move(viewport.x + viewport.width / 2, viewport.y + 0.5)
-      await page.mouse.wheel(overflowX, 0)
-      expect(await rendered(paneViewport, () => paneViewport.evaluate((el) => el.scrollLeft), value => value > initialScrollLeft), `Chrome input scrolls horizontally at ${String(width)} px`).toBeGreaterThan(initialScrollLeft)
-      const scrollLeft = await paneViewport.evaluate((el) => el.scrollLeft)
-      console.log(`Viewer horizontal scrollLeft at ${String(width)} px: ${String(scrollLeft)}`)
+      await scrollViewerHorizontally(page, paneViewport, width)
     }
     await expect(
       details,
@@ -373,7 +390,7 @@ test("opens the same HTML bundle resource in a separate tab at the HTML serving 
   expect(response.status(), "new tab HTTP status").toBe(200)
   expect(tab.url(), "new tab opens same bundle resource").toBe(frameSrc)
   expect(headers["content-security-policy"], "new tab sandbox CSP").toBe(
-    "sandbox allow-scripts"
+    "sandbox allow-scripts allow-same-site-none-cookies"
   )
   await expect(tab.getByRole("heading", { name: "Rendelések" })).toBeVisible()
   await tab.locator('[data-order-id="1041"]').click()

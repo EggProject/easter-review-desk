@@ -165,7 +165,7 @@ export async function imageHash(locator: Locator): Promise<string> {
 export async function expectFrameReady(page: Page, title: string): Promise<string> {
   const iframe = page.locator(`iframe[title="${title}"]`)
   await expect(iframe).toBeVisible()
-  await expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
+  await expect(iframe).toHaveAttribute("sandbox", "allow-scripts allow-same-site-none-cookies")
   const body = page.frameLocator(`iframe[title="${title}"]`).locator("body")
   await expect(body).toBeVisible()
   const readyState = await body.evaluate((element) => {

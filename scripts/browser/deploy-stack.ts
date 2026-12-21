@@ -72,7 +72,7 @@ export function startDeployStack(platform: string): DeployStack {
       timezone: TZ, command, healthcheck,
     })
     return {
-      dockerArgs: ["--network", network, "-v", `${deploy.socket}:${deploy.socket}`, "-e", `${deploy.targetVariable}=${target}`],
+      dockerArgs: ["--network", network, "-v", `${data}:${data}`, "-v", `${deploy.socket}:${deploy.socket}`, "-e", `${deploy.targetVariable}=${target}`],
       stop,
     }
   } catch (error) {

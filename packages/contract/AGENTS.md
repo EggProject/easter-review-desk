@@ -21,7 +21,7 @@ API shape starts here.
 
 - Running the API, the store and the served application. They belong to
   `@easter-review-desk/server`.
-- The stdio loop and the tool handlers. They belong to `@easter-review-desk/mcp`.
+- The HTTP MCP endpoint and tool handlers belong to `@easter-review-desk/server`.
 - The views of the application. They belong to `@easter-review-desk/web`.
 - The picture capture and the live-page submission. They belong to
   `@easter-review-desk/extension`.

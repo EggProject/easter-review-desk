@@ -47,7 +47,7 @@ export const loadStatic = Effect.fnUntraced(function* (webFolder: URL = bundle, 
     catch: (cause) => new ArtifactLoadFailed({ location: directory, reason: "filesystem", cause }),
   })
   const files = new Map([
-    [settings.static.rootPath, index], [settings.static.indexPath, index], [settings.static.documentPath, openapi],
+    ["/login", index], ["/consent", index], [settings.static.rootPath, index], [settings.static.indexPath, index], [settings.static.documentPath, openapi],
   ])
   for (const asset of assets) {
     if (!asset.isFile()) continue

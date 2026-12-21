@@ -202,13 +202,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   // The prebuild launches these projects outside the spec import graph.
   const entries = [...tests]
   if (suite === "server-restart") entries.push("apps/server/src/main.ts")
-  if (suite === "assembled-mcp") entries.push("apps/mcp/src/main.ts", "apps/server/test/runtime/clock-entry.ts")
-  if (suite === "submission-tools") {
-    entries.push("apps/mcp/test/tools/submissions/feature.ts", `${kit}src/stdio/feature-entry.ts`)
-  }
-  if (suite === "session-announcement") {
-    entries.push("apps/mcp/src/session/register.ts", `${kit}src/stdio/bundle-feature.ts`, `${kit}src/stdio/feature-entry.ts`)
-  }
+  if (suite === "assembled-mcp") entries.push("apps/server/test/runtime/clock-entry.ts")
   if (["batch-editor", "command-palette", "decision-panel", "html-variants"].includes(suite)) {
     entries.push(web, `${own}fixture-source.ts`)
   }
@@ -243,7 +237,6 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
     inputs.add("apps/server/test/runtime/prebuild.ts")
   }
   // TypeScript resolves the declaration. Bun also consumes the Markdown itself.
-  if (inputs.has("apps/mcp/src/skill/register.ts")) inputs.add("apps/mcp/src/skill/SKILL.md")
   if (suite === "chrome-driver") inputs.add(join(own, driver.evidenceDirectory, "driver.png"))
   if (suite === "ci-browser-smoke") inputs.add(join(own, smoke.evidenceFile))
   // The shared upload module also exposes text-only builders that never read the video.
@@ -271,9 +264,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
       inputs.add(`${web}/src/components/ui/${name}.tsx`)
     }
   }
-  for (const project of ["apps/server", "apps/mcp"]) {
-    if ([...inputs].some((file) => file.startsWith(`${project}/`))) inputs.add(`${project}/package.json`)
-  }
+  if ([...inputs].some((file) => file.startsWith("apps/server/"))) inputs.add("apps/server/package.json")
   inputs.add("bun.lock")
   inputs.add("package.json")
   if (inputs.has(`${web}/package.json`) || inputs.has(`${extension}/package.json`)) inputs.add("tsconfig.base.json")

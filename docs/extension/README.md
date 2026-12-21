@@ -4,6 +4,12 @@ The extension lets the Review Desk prototype use Chrome to take a screenshot
 when you mark an HTML item. Chrome captures the visible tab with its scrollbars.
 The prototype crops the image to the visible portion of the item's frame.
 
+## Preview the API key setting
+
+After building the Desk prototype, run `npm run open -- --settings` here.
+Use sample text only. The preview keeps the value in the form until the tab
+closes and sends nothing to the server.
+
 ## Open the prototype
 
 Use Node.js 26 and Google Chrome. The launcher uses the standard Google Chrome

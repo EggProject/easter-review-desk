@@ -11,7 +11,8 @@ bun install --frozen-lockfile
 bun run build
 ```
 
-A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A [szervert](../../apps/server/package.json#L6) és az [MCP-folyamatot](../../apps/mcp/package.json#L6) közvetlenül a TypeScript belépési pontjukról indítsd.
+A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
+
 
 ## Chrome
 
@@ -91,30 +92,19 @@ A `sha256sum old/main.html` első mezője `4a3e6ba2081d0266c590f63794065e2f1e7e9
 
 ## MCP
 
-Az agent minden sikeres `review_send` hívás után kiírja neked a válasz `url` mezőjét. A cím a `--server` értékéből és a tétel azonosítójából áll össze, például `http://127.0.0.1:3000/?review=813e9ac1-9845-493c-bbd7-07e8485a3015`. A `delivery` értéke `notified`, ha egy megnyitott Desk-lap visszaigazolta az értesítést. Egyébként `neither`, de a hivatkozás ekkor is működik.
+A [Claude Code HTTP-regisztrációjához](https://code.claude.com/docs/en/mcp) állítsd a `DESK_URL` értékét a Desk címére, záró perjel nélkül.
 
-A kliens projektjének gyökerében a [projektszintű `.mcp.json`](https://code.claude.com/docs/en/mcp#project-scope) fájlba tedd az alábbi beállítást. A `/checkout` helyére a tároló abszolút útvonalát írd a kliens környezetében. A kliens indítsa a folyamatot, és örökítse át a `CLAUDE_CODE_SESSION_ID` változót. A példában a munkamenet neve `webshop`.
-
-```json
-{
-  "mcpServers": {
-    "review-desk": {
-      "type": "stdio",
-      "command": "bun",
-      "args": ["/checkout/apps/mcp/src/main.ts", "--server", "http://127.0.0.1:3000"]
-    }
-  }
-}
+```sh
+claude mcp add --transport http review-desk "$DESK_URL/mcp"
 ```
 
-A [2026-07-28-as MCP](https://blog.modelcontextprotocol.io/posts/2026-07-28/) szerint minden stdio kérés saját `_meta` mezőt kap. A [próbakliens](../../apps/mcp/test/integration/wire.ts#L19-L46) soronként egy JSON-üzenetet küld. Először kérdezd le a szerver képességeit, majd az eszközöket. Amíg van `result.nextCursor`, ismételd meg a `tools/list` kérést új azonosítóval és a kapott értékkel a `params.cursor` mezőben.
+A Claude Code-ban a `/mcp` paranccsal válaszd ki a Review Desket. Jelentkezz be a böngészőben, ellenőrizd a kliens nevét, majd engedélyezd a hozzáférést. Elutasításkor a kliens nem kap engedélyt.
 
-```jsonl
-{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}},"io.modelcontextprotocol/clientInfo":{"name":"webshop","version":"1.0.0"}}}}
-{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}},"io.modelcontextprotocol/clientInfo":{"name":"webshop","version":"1.0.0"}}}}
-```
+A munkamenet elején egyszer hívd meg a `session_open` eszközt. Őrizd meg a `session_id` mezőt az összefoglalóban. Ezzel csoportosítja a Desk a tételeket. Az azonosító megosztható másik bejelentkezett felhasználóval.
 
-A [nyilvános szerződés](../../packages/contract/src/mcp/tools.ts#L14-L24) alapján ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
+A `review_send` első hívásakor a `session_id` mellett add meg a `file` mezőben a nevet, a MIME-típust és a méretet bájtban (`name`, `type`, `size`). Futtasd a visszakapott `curl` parancsot a fájl könyvtárában. Az egyszer használható feltöltési cím lejár. A következő hívásba ugyanaz a `session_id` és a `review` objektum kerül. A feltöltés válaszának `upload` értékét másold a `review.upload` mezőbe. Szöveghez elég a második hívás. Nyisd meg az eredmény `url` címét. A `review_get` a képekhez rövid ideig érvényes, aláírt letöltési címet ad.
+
+A [nyilvános szerződés](../../packages/contract/src/mcp/tools.ts#L14-L24) alapján a `session_open` mellett ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
 
 ```text
 review_send
@@ -135,7 +125,6 @@ A `tools/call` kérésben a HTTP-válasz `reviewId` értékét másold a `review
 
 Közvetlenül a feltöltés után a várt `result.structuredContent` értéke `{"status":"waiting-user","comments":[]}`. Ugyanebben a munkamenetben az üres `arguments` objektummal meghívott `review_get` a tételeket listázza. A `structuredContent.reviews[].id` mezők között keresd a feltöltött azonosítót.
 
-[Indítás](../../apps/mcp/src/main.ts#L1-L4) · [Szervercím](../../apps/mcp/src/config/server.ts#L21-L32) · [Munkamenet](../../apps/mcp/src/session/register.ts#L8-L23) · [Visszaolvasás](../../apps/mcp/src/tools/review-get/read.ts#L25-L39) · [Kezdőállapot](../../apps/server/src/reviews/lifecycle/open-round.ts#L10)
 
 ## Ellenőrzés Chrome-ban
 

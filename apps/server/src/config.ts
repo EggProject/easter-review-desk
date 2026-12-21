@@ -43,6 +43,23 @@ const segment = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9_-]*
 const prefix = Schema.String.check(Schema.isPattern(/^\.[a-zA-Z0-9_-]+-$/), Schema.isMaxLength(249))
 
 const configSchema = Schema.Struct({
+  mcp: Schema.Struct({
+    skillUri: Schema.NonEmptyString,
+    types: Schema.NonEmptyArray(Schema.String.check(Schema.isPattern(/^[a-z]+\/[a-z0-9.+-]+$/))),
+    maxBytes: Schema.Int.check(Schema.isGreaterThan(0)),
+    maxPending: Schema.Int.check(Schema.isGreaterThan(0)),
+    transferSeconds: Schema.Int.check(Schema.isGreaterThan(0)),
+    accessTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
+    refreshTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
+    protocolVersion: Schema.Literal("2026-07-28"),
+    scope: Schema.String.check(Schema.isPattern(/^[a-z][a-z:_-]*$/)),
+  }),
+  auth: Schema.Struct({
+    secretFile: Schema.Literal("auth.env"),
+    secretBytes: Schema.Int.check(Schema.isBetween({ minimum: 32, maximum: 64 })),
+    attempts: Schema.Int.check(Schema.isGreaterThan(0)),
+    lockMs: Schema.Int.check(Schema.isGreaterThan(0)),
+  }),
   storage: Schema.Struct({
     database: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_-]+\.sqlite$/), Schema.isMaxLength(247)),
     media: segment,
@@ -92,7 +109,7 @@ const configSchema = Schema.Struct({
     keyBytes: Schema.Int.check(Schema.isBetween({ minimum: 32, maximum: 64 })),
     tokenBytes,
     cacheControl: Schema.Literals(["no-store", "no-store, private"]),
-    sandbox: Schema.Literals(["sandbox allow-scripts", "sandbox allow-scripts; object-src 'none'"]),
+    sandbox: Schema.Literals(["sandbox allow-scripts allow-same-site-none-cookies", "sandbox allow-scripts allow-same-site-none-cookies; object-src 'none'"]),
     contentTypeOptions: Schema.Literal("nosniff"),
   }),
   static: Schema.Struct({
@@ -105,6 +122,7 @@ const configSchema = Schema.Struct({
   }).check(Schema.makeFilter((s) => unique([s.rootPath, s.indexPath, s.documentPath]) ||
     "Static routes must be distinct")),
   tests: Schema.Struct({
+    minifyMcp: Schema.Boolean,
     pairConcurrency: Schema.Int.check(Schema.isGreaterThanOrEqualTo(2)),
     fanoutConcurrency: Schema.Literal("unbounded"),
     bunBodyLimit: Schema.Literal(134217728),

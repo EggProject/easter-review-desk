@@ -47,7 +47,7 @@ it.live("serves the built application, referenced assets and generated OpenAPI f
       const response = yield* request(path)
       expect(response.status).toBe(200)
       expect(response.headers.get("content-type")).toMatch(/^text\/html\b/)
-      expect(yield* Effect.promise(() => response.text())).toBe(index)
+      expect(yield* Effect.promise(() => response.text())).toBe(index.replace("</head>", '<meta name="review-desk-html-origin" content="" /></head>'))
     }
     const assets = [...index.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1])
     expect(assets.length).toBeGreaterThan(0)

@@ -1,3 +1,5 @@
+import { access } from "../auth/access.ts"
+import { openIdentity } from "../auth/open.ts"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/contract/frame/messages"
 import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
@@ -32,7 +34,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     const initial = requestTrust(config, config.port)
     if (initial instanceof ConflictingAuthority) return yield* initial
   }
-  const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin)
+  const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin ?? "")
   const context = yield* Layer.build(services(config.dataFolder, storeLayer(config.dataFolder, config.database)))
   yield* migrate(migrations).pipe(Effect.provideContext(context))
   const clock = yield* Clock.Clock
@@ -81,7 +83,12 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     catch: routerFailure,
   })
 
-  dispatch.handle = (request, pathname) => {
+  const { auth, secret } = yield* openIdentity(config, trust.desk)
+  const authorize = access(auth, secret, trust.desk.origin, config.htmlOrigin ?? trust.desk.origin,
+    (request) => web.handler(request), () => clock.currentTimeMillisUnsafe())
+  dispatch.handle = async (request, pathname) => {
+    const response = await authorize(request, pathname)
+    if (response) return response
     observe?.(request)
     return pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath
       ? web.handler(request)

@@ -25,8 +25,8 @@ const uploadImages = Effect.fnUntraced(function* (settings: NasConfig, pkg: NasP
 
 // A secret file goes up only when the NAS has none: an existing restic or PostgreSQL password is never replaced.
 const uploadSecrets = Effect.fnUntraced(function* (settings: NasConfig, pkg: NasPackage, present: readonly string[]) {
-  const { tailscale, restic, postgres } = pkg.secrets
-  for (const file of postgres === undefined ? [tailscale, restic] : [tailscale, restic, postgres]) {
+  const { auth, tailscale, restic, postgres } = pkg.secrets
+  for (const file of postgres === undefined ? [tailscale, restic, auth] : [tailscale, restic, auth, postgres]) {
     if (present.includes(basename(file))) yield* say(`${basename(file)}: már a NAS-on van, nem töltöm fel újra.`)
     else yield* uploadFile(file, settings.NAS_DIR, false)
   }

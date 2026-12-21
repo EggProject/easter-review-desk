@@ -1,3 +1,4 @@
+import { keyHeaders } from "../../config/key.ts"
 import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
 import { Submission } from "@easter-review-desk/contract/domain/submission"
 import type { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
@@ -26,7 +27,8 @@ export async function submitToDesk(
     response = await fetchImpl(endpoint, {
       method: "POST",
       redirect: "error",
-      headers: { "content-type": "application/json" },
+      credentials: "omit",
+      headers: { ...await keyHeaders(storage, endpoint), "content-type": "application/json" },
       body: JSON.stringify(request),
     })
   } catch {

@@ -37,6 +37,7 @@ const decodeCompose = Schema.decodeUnknownSync(Schema.Struct({
   secrets: Schema.optional(Schema.Record(Schema.String, Schema.Struct({ file: Schema.String }))),
 }))
 const decodeServe = Schema.decodeUnknownSync(Schema.Struct({
+  AllowFunnel: Schema.Record(Schema.String, Schema.Boolean),
   Web: Schema.Record(Schema.String, Schema.Struct({ Handlers: Schema.Record(Schema.String, Schema.Struct({ Proxy: Schema.String })) })),
 }))
 
@@ -70,6 +71,16 @@ const second = {
 }
 
 describe("the uploaded NAS compose model", () => {
+  it.effect("sets Funnel on each HTTPS address only for public access", () => Effect.gen(function* () {
+    for (const ACCESS of ["public", "tailscale"]) {
+      const { serveDesk, serveHtml, model } = yield* build({ ...first, ACCESS, PACKAGE_DIR: mkdtempSync(join(tmpdir(), "access-")) })
+      for (const node of [serveDesk, serveHtml]) {
+        expect(node.AllowFunnel).toEqual({ "${TS_CERT_DOMAIN}:443": ACCESS === "public" })
+      }
+      expect(model.services.app?.env_file).toEqual([config.output.authEnv])
+    }
+  }))
+
   it.effect("two settings files give two different, correct models", () => Effect.gen(function* () {
     for (const values of [first, second]) {
       const { model } = yield* build(values)
@@ -122,7 +133,7 @@ describe("the uploaded NAS compose model", () => {
     }
     const envFiles = Object.values(model.services).flatMap(({ env_file }) => env_file ?? [])
     expect(envFiles.every((name) => typeof name === "string" && !name.includes("/"))).toBe(true)
-    expect([...new Set(envFiles)].sort()).toEqual([config.output.resticEnv, config.output.tailscaleEnv].sort())
+    expect([...new Set(envFiles)].sort()).toEqual([config.output.authEnv, config.output.resticEnv, config.output.tailscaleEnv].sort())
     for (const file of [pkg.secrets.restic, pkg.secrets.tailscale]) expect(statSync(file).mode & 0o777).toBe(config.output.secretMode)
   }))
 

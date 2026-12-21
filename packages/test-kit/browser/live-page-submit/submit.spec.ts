@@ -1,3 +1,4 @@
+import { authenticate } from "../../src/browser/login.ts"
 import { contains, rendered, matches, withRelease } from "../../src/browser/rendered.ts"
 import { assignmentUrl } from "../submissions/assignment.ts"
 import { product, extension } from "../live-page-marks/config.ts"
@@ -137,7 +138,15 @@ test("submits two marked notes unassigned and with both targets while the connec
     )
     loaded = docked
     service = production
-    await configureDesk(loaded.context, loaded.extensionId, service.url)
+    await authenticate(loaded.context, service.url)
+    await authenticate(deskPage.context(), service.url)
+    await deskPage.goto(service.url)
+    await deskPage.getByRole("button", { name: "Fiók" }).click()
+    await deskPage.getByLabel("Kulcs neve").fill("Chrome")
+    await deskPage.getByRole("button", { name: "Kulcs létrehozása" }).click()
+    const key = await deskPage.getByLabel("Új API-kulcs").inputValue()
+    expect(key).not.toBe("")
+    await configureDesk(loaded.context, loaded.extensionId, service.url, key)
 
     await deskPage.setViewportSize(viewport)
     await openConnectedDesk(deskPage, service.url, dist)

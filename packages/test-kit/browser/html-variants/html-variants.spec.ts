@@ -56,7 +56,7 @@ async function waitForFrameReady(
   iframe: Locator, expectedUrl: string
 ): Promise<{ iframe: Locator; frame: FrameLocator }> {
   await expect(iframe).toBeVisible()
-  await expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
+  await expect(iframe).toHaveAttribute("sandbox", "allow-scripts allow-same-site-none-cookies")
   await expect(iframe).toHaveAttribute("src", expectedUrl)
   const documentFrame = await (await iframe.elementHandle()).contentFrame()
   if (!documentFrame) throw new Error(`Missing frame for ${expectedUrl}`)

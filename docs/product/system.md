@@ -15,7 +15,7 @@ Kapcsolódó oldalak:
 ## Közös tudnivalók
 
 - A szerver egy folyamat. Indítása: `bun apps/server/src/main.ts --data-dir <mappa>`, alapértelmezett cím `127.0.0.1:3000` (`apps/server/AGENTS.md:46-50`).
-- Az MCP egy stdio folyamat. Indítása: `bun apps/mcp/src/main.ts --server <cím>`, a `CLAUDE_CODE_SESSION_ID` környezeti változóval (`apps/mcp/AGENTS.md:51-52`). A stdio átvitel szabálya: a szerver a stdout-ra csak érvényes MCP-üzenetet írhat, a naplózás a stderr-re mehet ([MCP transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)).
+- A Desk a `/mcp` útvonalon szolgálja ki a [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) kéréseket. A [regisztrációt és a belépést](quickstart.md#mcp) követően a kliens egyszer hívja meg a `session_open` eszközt, és megőrzi a kapott azonosítót.
 - A tároló egy adatbázis és egy médiamappa. Az adatbázis alapból a `store.sqlite` fájl az adatmappában, a `--database postgres` kapcsolóval egy PostgreSQL-adatbázis. A `media/` mindkét esetben az adatmappában van (`storage/store.ts:14-25`).
 - Minden íráshoz tartozik fejlécszabály. A feltöltés `multipart/form-data` és `x-review-desk: 1`, a többi írás `application/json`. Különben a válasz 415, illetve 403 (`http/desk-routes.ts:12-19`).
 - Az élő események típusai: `snapshot`, `review`, `decision`, `comment`, `mark`, `submission` (`contract/http/events/events.ts:9-16`). A mentéshez kötött eseményt a szerver csak a mentés véglegesítése után küldi (`events/live.ts:30-34`, `http/events/post-commit.ts:19-22`).
@@ -27,14 +27,14 @@ A terv ábrája: `docs/artifact/site-src/diagrams.md:240`.
 
 ```mermaid
 flowchart LR
-    CC1["Claude Code session A"] -->|"stdio"| M1["Review Desk MCP A"]
-    CC2["Claude Code session B"] -->|"stdio"| M2["Review Desk MCP B"]
-    M1 -->|"HTTP: /api/sessions, /api/reviews, /api/tasks, /api/events"| SV["Review Desk szerver"]
-    M2 -->|"HTTP"| SV
+    CC1["Claude Code session A"] -->|"HTTP /mcp"| SV["Review Desk szerver"]
+    CC2["Claude Code session B"] -->|"HTTP /mcp"| SV
+
+
     SV --> DB[("store.sqlite vagy PostgreSQL")]
     SV --> MEDIA[("media/")]
     SV -->|"SSE: GET /api/events"| W["Desk a Chrome-ban"]
-    M1 -->|"review_send: url"| CC1
+    SV -->|"review_send: url"| CC1
     CC1 -->|"Az agent kiírja a címet"| U
     W <-->|"postMessage"| EX["Review Desk bővítmény"]
     SV -->|"SSE: GET /api/events, hozzárendelési lehetőségek"| EX
@@ -47,10 +47,10 @@ Kötés:
 
 | Elem | Hely |
 |---|---|
-| MCP bejelenti a session azonosítóját | `apps/mcp/src/session/register.ts:9-12`, `POST /api/sessions` (`contract/http/sessions/group.ts:17`), tárolás: `sessions/store.ts:7-13`, tábla: `sessions/migrations/sessions.ts:8` |
+| MCP bejelenti a session azonosítóját | `apps/server/src/mcp/session/register.ts`, `POST /api/sessions` (`contract/http/sessions/group.ts:17`), tárolás: `sessions/store.ts:7-13`, tábla: `sessions/migrations/sessions.ts:8` |
 | Az eseményfolyam | `GET /api/events` (`contract/http/events/group.ts:9,20`), kezelő: `apps/server/src/http/events/stream.ts:15-18`, a böngésző `EventSource("/api/events")` (`apps/web/src/lib/snapshot-stream.ts:8`) |
 | Az első esemény mindig `snapshot` | `events/live.ts:22-29`, a pillanatkép és a feliratkozás egy zár alatt készül |
-| A tétel címe | A `review_send` a `--server` címéből és a tétel azonosítójából állítja össze az `url` mezőt (`apps/mcp/src/tools/review-send/register.ts`). |
+| A tétel címe | A `review_send` a Desk címéből és a tétel azonosítójából állítja össze az `url` mezőt (`apps/server/src/mcp/tools/review-send/register.ts`). |
 | Bővítmény küldése | `POST /api/submissions/` (`apps/extension/src/live/submit/send.ts:20-30`) |
 | Képkérés a bővítménytől | böngészőn belüli `postMessage`, nem szerverforgalom (`apps/web/src/lib/capture-requests.ts:4-24`) |
 | Tároló | `storage/store.ts:10-11` |
@@ -76,8 +76,8 @@ A terv ábrája: `docs/artifact/site-src/diagrams.md:259`.
 
 ```mermaid
 flowchart TD
-    A["Az agent megadja a ZIP útvonalát"] --> B{"Az MCP el tudja olvasni?"}
-    B -->|nem| X(["Hiba az útvonallal. Semmi nem jön létre"])
+    A["Az agent megadja a ZIP adatait"] --> B{"Sikerült a feltöltés az aláírt címre?"}
+    B -->|nem| X(["A Desk elutasítja a feltöltést. Semmi nem jön létre"])
     B -->|igen| C["POST /api/reviews multipart: meta és file, x-review-desk: 1"]
     C --> D{"Multipart és x-review-desk rendben?"}
     D -->|nem| Z(["415 vagy 403. Semmi nem jön létre"])
@@ -97,14 +97,14 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
-| Az MCP beolvassa a fájlt, hiba esetén az útvonalat is jelzi | `apps/mcp/src/media/upload/file.ts:4-10` |
-| `POST /api/reviews`, `meta` és `file` mezők, `x-review-desk: 1` | `contract/http/reviews/group.ts:36,94`, `apps/mcp/src/media/upload/send.ts:12-16` |
+| Egyszer használható feltöltési cím és curl parancs | `apps/server/src/mcp/media/transfers.ts` |
+| `POST /api/reviews`, `meta` és `file` mezők, `x-review-desk: 1` | `contract/http/reviews/group.ts:36,94`, `apps/server/src/mcp/media/upload/send.ts` |
 | Kibontás, azonosító ellenőrzése, mérés | `reviews/intake/stage.ts:58-93`, `reviews/intake/save.ts:24-32`, `reviews/intake/media.ts:25-47` |
 | Fejlécszabály, 415 és 403 | `http/desk-routes.ts:13-15` |
 | A `meta` hibás: 400, hiányzó videó: 422 | `http/intake/upload.ts:13-28` |
 | 422 és 404 leképezése | `http/intake/upload.ts:38-44` |
 | Archívumszabályok: `unsafe-path`, `links-forbidden`, `missing-entry`, `damaged-archive`, `filesystem` | `uploads/archive/error.ts:3-13` |
-| Az MCP a 422 üzenetét hibaként adja tovább | `apps/mcp/src/media/upload/send.ts:17` |
+| Az MCP a 422 üzenetét hibaként adja tovább | `apps/server/src/mcp/media/upload/send.ts` |
 | Tranzakció és soronkénti írás | `reviews/intake/save.ts:35-54` |
 | Tábla `review_intake` | `reviews/intake/migrations/intake.ts:7-16` |
 | Média véglegesítése a tranzakcióban | `reviews/intake/save.ts:52`, `storage/media.ts:10-13` |
@@ -174,7 +174,7 @@ sequenceDiagram
     RD-->>MCP: döntés és a kör jelölései
     MCP->>RD: GET /api/media/:name
     RD-->>MCP: a kép bájtjai
-    MCP-->>CC: completed, decisionId, outcome, note, markers helyi képútvonallal
+    MCP-->>CC: completed, decisionId, outcome, note, markers aláírt letöltési címmel
     CC-->>AG: a feladat eredménye
     AG->>CC: review_send ugyanarra a tételre (új kör)
     CC->>MCP: tools/call review_send
@@ -187,25 +187,25 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
-| `review_follow` a feladat-képességgel hívja a `POST /api/tasks` útvonalat | `apps/mcp/src/tools/review-follow/register.ts:27-40`, útvonal: `contract/http/tasks/group.ts:6,11` |
-| Képesség nélkül a `review_follow` egyszeri olvasás | `apps/mcp/src/tools/review-follow/register.ts:21-24`, `apps/mcp/src/tasks/capability.ts:11-13` |
+| `review_follow` a feladat-képességgel hívja a `POST /api/tasks` útvonalat | `apps/server/src/mcp/tools/review-follow/register.ts`, útvonal: `contract/http/tasks/group.ts:6,11` |
+| Képesség nélkül a `review_follow` egyszeri olvasás | `apps/server/src/mcp/tools/review-follow/register.ts`, `apps/server/src/mcp/tasks/capability.ts` |
 | A feladat tárolása, egy működő feladat tételenként | `tasks/follow.ts:17-27`, `tasks/migrations/tasks.ts:8-22` |
-| `tasks/get`, a szerver olvasása | `apps/mcp/src/tasks/receiver.ts:32-41`, `GET /api/tasks/:taskId` (`contract/http/tasks/group.ts:7`) |
+| `tasks/get`, a szerver olvasása | `apps/server/src/mcp/tasks/receiver.ts`, `GET /api/tasks/:taskId` (`contract/http/tasks/group.ts:7`) |
 | `pollIntervalMs` értéke | `packages/contract/src/mcp/tasks.ts:12` és `contract/http/tasks/tasks.ts:6`: `30000` |
 | Döntés mentése | `POST /api/reviews/:reviewId/decisions` (`contract/http/reviews/group.ts:41`), kezelő: `reviews/lifecycle/decide.ts:13-46`, esemény `decision`: `http/events/post-commit.ts:47` |
 | Tábla `review_decision` | `reviews/lifecycle/migrations/lifecycle.ts:18-30` |
 | A feladat lezárása döntéskor | `tasks/migrations/tasks.ts:50-58`, trigger `follow_task_on_decision` |
-| A döntés és a képek összeállítása | `apps/mcp/src/tasks/decision.ts:14-39`, `apps/mcp/src/media/download/mark-pictures.ts:20-31`, `GET /api/decisions/:decisionId` (`contract/http/queries/group.ts:15`) |
+| A döntés és a képek összeállítása | `apps/server/src/mcp/tasks/decision.ts`, `apps/server/src/mcp/media/download/mark-pictures.ts`, `GET /api/decisions/:decisionId` (`contract/http/queries/group.ts:15`) |
 | A kimenetek: `accepted`, `accepted-with-changes`, `rejected` | `packages/contract/src/domain/review.ts:7` |
 | Új kör ugyanarra a tételre | `reviews/intake/save.ts:26-29,36`, a `follow_task_on_new_round` trigger (`tasks/migrations/tasks.ts:77-83`) |
 
 Parancs és megfigyelhető eredmény:
 
 ```sh
-mise exec -- bun run --cwd apps/mcp test:mcp-smoke
+mise exec -- bun run --cwd apps/server test:mcp-smoke
 ```
 
-Az `apps/mcp/test/integration/tasks.test.ts:31-36` meglévő feladatra, a szükséges [kliensképesség](https://modelcontextprotocol.github.io/ext-tasks/specification/2026-07-28/tasks.html) nélkül ellenőrzi a `tasks/get` és a `tasks/cancel` `-32021` hibáját. A döntés után a feladat `completed` állapotú, a `decisionId` és a `review_intake.decision_id` egyaránt `D-0001` (85-93. sor).
+Az `apps/server/test/mcp/integration/tasks.test.ts:31-36` meglévő feladatra, a szükséges [kliensképesség](https://modelcontextprotocol.github.io/ext-tasks/specification/2026-07-28/tasks.html) nélkül ellenőrzi a `tasks/get` és a `tasks/cancel` `-32021` hibáját. A döntés után a feladat `completed` állapotú, a `decisionId` és a `review_intake.decision_id` egyaránt `D-0001` (85-93. sor).
 
 Bizonyíték: [issue-29/lifecycle-state.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-29/lifecycle-state.png), [issue-78/assembled-mcp/assembled-mcp-decision.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png).
 
@@ -213,8 +213,8 @@ Végigfuttatás: a próbakliens a `813e9ac1-9845-493c-bbd7-07e8485a3015:1` felad
 
 Eltérések a tervtől:
 
-- A terv Claude Code-ot mutat kliensként. A próba a [saját stdio klienssel](../../apps/mcp/test/integration/wire.ts#L29-L47) küldte a `tasks/get` kérést az MCP-folyamatnak.
-- A HTML-kép már kijelöléskor elkészül (D4). A szerver mentéskor ellenőrzi és tárolja (`reviews/marks/write.ts:44-51`), az MCP a lezárt feladat lekérdezésekor tölti le (`apps/mcp/src/tasks/decision.ts:24-31`).
+- A [HTTP-próbakliens](../../apps/server/test/mcp/integration/http.ts) a Desk címére küldi a `tasks/get` kérést.
+- A HTML-kép már kijelöléskor elkészül (D4). A szerver mentéskor ellenőrzi és tárolja (`reviews/marks/write.ts:44-51`), az MCP a lezárt feladat lekérdezésekor tölti le (`apps/server/src/mcp/tasks/decision.ts`).
 - A feladatot nemcsak döntés zárja le, hanem a felhasználó megjegyzése, a visszavonás és az új kör is (`tasks/migrations/tasks.ts:60-83`). Az ábra csak a döntés ágát mutatja.
 - Feladat-képesség nélküli kliensnél nincs háttérkövetés. Ilyenkor a `review_follow` az aktuális állapotot adja vissza.
 - Nincs kézbesítési határidő. A Review Desk csak a `pollIntervalMs: 30000` értéket adja meg.
@@ -251,7 +251,7 @@ sequenceDiagram
     Agent->>MCP: tasks/get a döntés után
     MCP->>RD: a döntés és a kép lekérése
     RD-->>MCP: a döntés adatai és a kép bájtjai
-    MCP-->>Agent: jelölés a letöltött kép helyi útvonalával
+    MCP-->>Agent: jelölés a kép aláírt letöltési címével
 ```
 
 Kötés:
@@ -268,7 +268,7 @@ Kötés:
 | A szerver ellenőrzi a PNG-t és a méretet | `reviews/marks/capture.ts:13-23`, mentés: `reviews/marks/write.ts:44-47` |
 | Tábla `review_mark` | `reviews/marks/migrations/marks.ts:7-16` |
 | Esemény `mark` | `http/events/post-commit.ts:51-52` |
-| Az agent a képet helyi útvonalon kapja | `apps/mcp/src/tasks/decision.ts:22-31` |
+| Az agent a képet aláírt címen éri el | `apps/server/src/mcp/tasks/decision.ts` |
 
 Parancs és megfigyelhető eredmény:
 
@@ -316,8 +316,8 @@ Kötés:
 | Az írás | `submissions/assign.ts:9-22`, `UPDATE submission SET issue_key, session_id` |
 | Tábla `submission` | `submissions/migrations/submissions.ts:7-15` |
 | UI hívás | `apps/web/src/lib/submission-view.ts:32-36` |
-| `submissions_list`: az első `snapshot` esemény beolvasása | `apps/mcp/src/tools/submissions-list/snapshot.ts:7-20`, szűrés: `apps/mcp/src/tools/submissions-list/register.ts:22-23` |
-| `submission_assign` | `apps/mcp/src/tools/submission-assign/register.ts:26-39`, siker: `Hozzárendelve.` (sor 12) |
+| `submissions_list`: az első `snapshot` esemény beolvasása | `apps/server/src/mcp/tools/submissions-list/snapshot.ts`, szűrés: `apps/server/src/mcp/tools/submissions-list/register.ts` |
+| `submission_assign` | `apps/server/src/mcp/tools/submission-assign/register.ts`, siker: `Hozzárendelve.` (sor 12) |
 
 Parancs és megfigyelhető eredmény:
 
@@ -325,7 +325,7 @@ Parancs és megfigyelhető eredmény:
 mise exec -- bun run browser submission-tools
 ```
 
-A teszt (`packages/test-kit/browser/submission-tools/submissions.spec.ts:54`, "moves sub-a through stdio in Chrome and preserves its assigned card, note and local picture after restart") a három nem hozzárendelt kártyából a `sub-a`-t a stdio hívással hozzárendeli (sor 83-84), a kártya a Hozzárendelt csoportba kerül, és az újraindítás után is ott marad.
+A teszt (`packages/test-kit/browser/submission-tools/submissions.spec.ts:54`, "moves sub-a through HTTP in Chrome and preserves its assigned card, note and signed picture after restart") a három nem hozzárendelt kártyából a `sub-a`-t a stdio hívással hozzárendeli (sor 83-84), a kártya a Hozzárendelt csoportba kerül, és az újraindítás után is ott marad.
 
 A felületi ág: `packages/test-kit/browser/submissions/submissions.spec.ts:50-87`, a számláló `3`-ról `2`-re, majd `1`-re csökken, a mozgatott kártya a Nem hozzárendelt csoportban nincs többé (`toHaveCount(0)`, sor 87).
 
@@ -335,7 +335,7 @@ Bizonyíték: [issue-63/submissions-groups.png](https://github.com/EggProject/ea
 
 Végigfuttatás: a `40dcae06-f9ad-46e9-8c59-df6499d689da` beküldés a sikeres PATCH kérés (HTTP 200) után a **Nem hozzárendelt** csoportból a **Hozzárendelt** csoportba került. Az `a8b407ca-cb66-4f8f-90c4-781df7d9828e` hozzárendelés nélkül maradt (`packages/test-kit/browser/product-docs/walkthrough.ts:99-128`). [Mindkét csoport](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
 
-A `submissions_list` üres bemenettel minden beküldést visszaad. A `session_id` és az `issue` megadásával az MCP szűri az első pillanatkép adatait (`apps/mcp/src/tools/submissions-list/register.ts:20-33`). A felület és az MCP ugyanazon a PATCH útvonalon rendeli hozzá a beküldést.
+A `submissions_list` üres bemenettel minden beküldést visszaad. A `session_id` és az `issue` megadásával az MCP szűri az első pillanatkép adatait (`apps/server/src/mcp/tools/submissions-list/register.ts`). A felület és az MCP ugyanazon a PATCH útvonalon rendeli hozzá a beküldést.
 
 ## D6. ext-install: a bővítmény betöltése
 

@@ -1,3 +1,6 @@
+import { Account } from "./account"
+import { SignOut } from "../lib/sign-out"
+import { use } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useDesk } from "@/lib/desk-context"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -22,7 +25,8 @@ const screenTitles: Record<Exclude<Screen["name"], "review">, string> = {
 
 export function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { state } = useDesk()
-  const { openScreen } = useLeaveGuard()
+  const onSignOut = use(SignOut)
+  const { openScreen, leave } = useLeaveGuard()
   const screen = state.screen
   const title =
     screen.name === "review"
@@ -70,6 +74,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
           ⌘K
         </Kbd>
       </Button>
+    <Account onSignOut={() => leave(onSignOut, "screen")} />
     </header>
   )
 }

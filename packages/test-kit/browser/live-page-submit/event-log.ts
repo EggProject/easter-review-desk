@@ -1,3 +1,4 @@
+import { deskFetch } from "../../src/browser/login.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
 import { Schema } from "effect"
@@ -15,7 +16,7 @@ export interface EventLog {
 
 export async function openEvents(serviceUrl: string): Promise<EventLog> {
   const controller = new AbortController()
-  const response = await fetch(`${serviceUrl}${eventsRoutes.stream}`, {
+  const response = await deskFetch(`${serviceUrl}${eventsRoutes.stream}`, {
     headers: { accept: "text/event-stream" },
     signal: controller.signal,
   })

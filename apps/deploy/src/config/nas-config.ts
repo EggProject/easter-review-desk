@@ -47,10 +47,10 @@ export function validateNasConfig(values: ReadonlyMap<string, string>): NasValid
     if (!isNasKey(key)) problems.push({ key, message: "ismeretlen kulcs" })
   }
   for (const key of nasKeys) {
-    if (!values.has(key)) problems.push({ key, message: "hiányzik" })
+    if (key !== "ACCESS" && !values.has(key)) problems.push({ key, message: "hiányzik" })
   }
   const known = Object.fromEntries([...values].filter(([key]) => isNasKey(key)))
-  const result = decode(known)
+  const result = decode({ ACCESS: settings.nas.defaultAccess, ...known })
   if (Exit.isFailure(result)) {
     const error = result.cause.reasons.find((reason) => reason._tag === "Fail")?.error
     const issues = error === undefined ? [] : format(error.issue).issues

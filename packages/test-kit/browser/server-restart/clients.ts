@@ -1,22 +1,27 @@
-import { fileURLToPath } from "node:url"
+import { deskFetch } from "../../src/browser/login.ts"
+import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { ReviewSendResult } from "@easter-review-desk/contract/mcp/review-send"
 import { ReviewGetResult } from "@easter-review-desk/contract/mcp/review-get"
 import { mcpParseOptions } from "@easter-review-desk/contract/mcp/tools"
-import { runWireProcess } from "@easter-review-desk/test-kit/stdio/wire-process"
-import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/client"
 import { expect } from "@playwright/test"
 import { Schema, Struct } from "effect"
-import { pair } from "../../../../apps/mcp/test/tools/review-send/samples.ts"
+import { pair } from "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
+import { body } from "../../../../apps/server/test/mcp/integration/wire.ts"
+import { client } from "../assembled-mcp/client.ts"
 import { sha256 } from "../app-routes/api.ts"
-import { sendReview, sessionId } from "../review-send/desk.ts"
 
-const entry = new URL("../../src/stdio/feature-entry.ts", import.meta.url)
-const feature = new URL("./get-feature.ts", import.meta.url)
 const decodeGet = Schema.decodeUnknownSync(ReviewGetResult, mcpParseOptions)
-const _meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
 
-export async function send(origin: string, folder: string) {
+export async function send(origin: string, folder: string, store: string) {
   const { input, files } = await pair(folder)
-  const { id, round, delivery, warnings } = await sendReview(origin, input)
+  const connect = client(store, origin)
+  let session = ""
+  let result: unknown
+  await connect("writer", async (rpc, id) => {
+    session = id
+    result = body(await rpc("tools/call", { name: "review_send", arguments: input }))
+  })
+  const { id, round, delivery, warnings } = Schema.decodeUnknownSync(ReviewSendResult)(result).structuredContent
   expect({ round, delivery, warnings }).toEqual({ round: 1, delivery: "neither", warnings: ["No browser reported the notification outcome."] })
   expect(id).not.toBe("")
   const hashes = input.sides.map(({ shots }) => {
@@ -25,30 +30,25 @@ export async function send(origin: string, folder: string) {
     if (file === undefined) throw new Error("The original upload has no preview image")
     return sha256(file.bytes)
   })
-  return { id, title: input.title, hashes }
-}
-
-export async function readAfterRestart(origin: string, saved: Awaited<ReturnType<typeof send>>) {
-  const { stderr } = await runWireProcess({
-    command: "bun", cwd: import.meta.dirname, args: [fileURLToPath(entry), "--server", origin],
-    env: {
-      PATH: process.env.PATH,
-      CLAUDE_CODE_SESSION_ID: sessionId,
-      STDIO_PROJECT_ADDRESS: origin,
-      STDIO_FIXTURE_ADDRESS: origin,
-      STDIO_FEATURE_MODULE: feature.href,
-      RESTART_EXPECTED: JSON.stringify(saved),
-    },
-  }, async (request) => {
+  const saved = { id, title: input.title, hashes }
+  const readAfterRestart = () => connect("reader", async (rpc) => {
+    const response = await deskFetch(new URL("/api/reviews/" + encodeURIComponent(id), origin))
+    const review = Schema.decodeUnknownSync(SnapshotResponse)(await response.json())
+    expect(review).toMatchObject({ id, title: saved.title, kind: "before-after" })
+    if (review.kind !== "before-after") throw new Error("Missing sides")
+    const observed = await Promise.all(review.sides.flatMap(({ shots }) => [...shots]
+      .sort((a, b) => b.width - a.width).slice(0, 1)
+      .map(async ({ src }) => sha256(new Uint8Array(await (await deskFetch(new URL(src, origin))).arrayBuffer())))))
+    expect(observed).toEqual(hashes)
     async function get(args: Record<string, string>) {
-      const response = await request("tools/call", { _meta, name: "review_get", arguments: args })
-      if (!("result" in response) || response.result.resultType !== "complete") {
-        throw new Error(JSON.stringify(response))
-      }
-      return decodeGet(Struct.omit(response.result, ["_meta", "resultType"])).structuredContent
+      const result = body(await rpc("tools/call", { name: "review_get", arguments: args }))
+      const complete = Schema.decodeUnknownSync(Schema.StructWithRest(Schema.Struct({
+        resultType: Schema.Literal("complete"),
+      }), [Schema.Record(Schema.String, Schema.Unknown)]))(result)
+      return decodeGet(Struct.omit(complete, ["_meta", "resultType"])).structuredContent
     }
-    expect(await get({})).toStrictEqual({ reviews: [{ id: saved.id, status: "waiting-user" }] })
-    expect(await get({ review_id: saved.id })).toStrictEqual({ status: "waiting-user", comments: [] })
-  })
-  expect(stderr).toBe("")
+    expect(await get({})).toStrictEqual({ reviews: [{ id, status: "waiting-user" }] })
+    expect(await get({ review_id: id })).toStrictEqual({ status: "waiting-user", comments: [] })
+  }, session)
+  return { saved, readAfterRestart }
 }

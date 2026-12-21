@@ -17,6 +17,7 @@ test("X and the inline actions expose the complete form at 600 CSS pixels", asyn
   await expect(ui.ok).toHaveClass(/\bbg-primary\b/)
   await expect(ui.ok.locator('kbd[data-slot="kbd"]')).toHaveText("A")
   await expect(ui.change.locator('kbd[data-slot="kbd"]')).toHaveText("X")
+  await expect(ui.change).toBeEnabled()
   await page.keyboard.press("x")
   await expect(ui.mark).toBeFocused()
   const cancel = ui.detail.getByRole("button", { name: "Mégse" })
@@ -88,6 +89,7 @@ for (const key of ["a", "x", "ArrowRight", "ArrowLeft"] as const) {
     if (key === "ArrowLeft") await page.keyboard.press("ArrowRight")
     const active = key === "ArrowLeft" ? nextId : firstId
     await expect(ui.frame).toHaveAttribute("data-frame-id", active)
+    await expect(ui.change).toBeEnabled()
     await page.keyboard.press("x")
     await drag(page, ui.picture)
     await ui.mark.fill(markText)

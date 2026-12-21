@@ -132,7 +132,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
       try {
         const response = await fetch(url, {
           method: "POST",
-          credentials: "omit",
+          credentials: "include",
           redirect: "error",
           body: JSON.stringify(binding),
           signal: request.signal,

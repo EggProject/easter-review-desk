@@ -1,5 +1,5 @@
-import { prebuildStdio } from "@easter-review-desk/test-kit/stdio/bundle-feature"
 import "../../build-frame.ts"
+import "../mcp/integration/prebuild.ts"
 import { fileURLToPath } from "node:url"
 
 await Bun.build({
@@ -12,7 +12,3 @@ await Bun.build({
   target: "bun",
   external: ["sharp"],
 })
-
-await prebuildStdio(new URL("../../dist/runtime/worker/", import.meta.url), [
-  new URL("../../../mcp/src/session/register.ts", import.meta.url),
-])

@@ -52,10 +52,9 @@ const cases = [
   { path: "docs/evidence/issue-18/driver.png", expected: ["chrome-driver"] },
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
-  { path: "apps/mcp/src/index.ts", expected: [] },
-  { path: "apps/mcp/src/main.ts", expected: ["assembled-mcp"] },
-  { path: "apps/mcp/src/registration/register.ts", expected: ["assembled-mcp"] },
-  { path: "apps/mcp/src/tasks/receiver.ts", expected: ["assembled-mcp"] },
+  { path: "apps/server/src/mcp/index.ts", expected: [] },
+  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "docker-deploy", "live-page-submit", "prototype-parity", "server-restart"] },
+  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "docker-deploy", "live-page-submit", "prototype-parity", "server-restart"] },
   { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
   { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
   { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
@@ -99,9 +98,7 @@ const cases = [
     "docker-deploy", "extension-capture", "html-capture-errors", "html-mark-capture",
     "live-page-marks", "live-page-submit", "prototype-parity",
   ] },
-  { path: "apps/mcp/src/session/register.ts", expected: ["assembled-mcp", "session-announcement"] },
-  { path: "packages/test-kit/src/stdio/bundle-feature.ts", expected: ["session-announcement"] },
-  { path: "packages/test-kit/src/stdio/wire-process.ts", expected: ["review-changes", "review-send", "server-restart", "session-announcement", "submission-tools"] },
+  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "docker-deploy", "live-page-submit", "prototype-parity", "review-send", "server-restart"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "html-capture-errors", "html-mark-capture", "html-variants",
@@ -162,7 +159,7 @@ const cases = [
     "app-routes", "prototype-parity", "review-send", "server-mark-reload", "text-diff",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
-    "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
+    "live-page-submit", "prototype-parity", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   ...[15, 16].map((number) => ({
     path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "image-pair", "prototype-parity", "server-restart"],
@@ -174,10 +171,10 @@ const cases = [
   { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "prototype-parity", "server-restart"] },
   { path: `${media}/recording.mp4`, expected: ["app-routes", "prototype-parity", "server-mark-reload", "server-restart", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
-    "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions",
+    "live-page-submit", "prototype-parity", "session-announcement", "submission-storage", "submission-tools", "submissions",
   ] },
   { path: "apps/server/test/runtime/prebuild.ts", expected: ["assembled-mcp", "server-restart", "session-announcement"] },
-  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "docker-deploy", "live-page-submit", "server-restart"] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "docker-deploy", "live-page-submit", "prototype-parity", "server-restart"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "apps/extension/test/live/submit/desk-url.test.ts", expected: [] },
@@ -285,7 +282,7 @@ it.effect("includes the build prerequisites from the selected assembled MCP task
     const result = plan([`${suiteRoot}/assembled-mcp/assembled-mcp.spec.ts`])
     expect(suites(result)).toEqual(["assembled-mcp"])
     expect(result.include[0]?.prerequisites).toBe(
-      ["mcp", "server", "test-kit", "web"].map(name => `@easter-review-desk/${name}#build`).join(" "),
+      ["server", "test-kit", "web"].map(name => `@easter-review-desk/${name}#build`).join(" "),
     )
   }))
 

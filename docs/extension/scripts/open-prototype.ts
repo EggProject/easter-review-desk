@@ -15,10 +15,11 @@ async function requireFile(directory: string, file: string, build: string) {
 export async function main(
   prototype = "../prototype/dist",
   extension = ".output/chrome-mv3",
-  removeProfile = rm
+  removeProfile = rm,
+  settings = false
 ) {
   try {
-    return await launch(prototype, extension, removeProfile)
+    return await launch(prototype, extension, removeProfile, settings)
   } catch (error) {
     console.error(error instanceof Error ? error.message : error)
     return 1
@@ -28,7 +29,8 @@ export async function main(
 async function launch(
   prototype: string,
   extension: string,
-  removeProfile: typeof rm
+  removeProfile: typeof rm,
+  settings: boolean
 ) {
   const stop = new AbortController()
   const interrupt = () => stop.abort()
@@ -51,7 +53,12 @@ async function launch(
     const url = await serve(server)
     profile = await mkdtemp(join(tmpdir(), "review-desk-chrome-"))
     stop.signal.throwIfAborted()
-    await openChrome(profile, resolve(extension), url, stop.signal)
+    await openChrome(
+      profile,
+      resolve(extension),
+      settings ? url + "?screen=extension" : url,
+      stop.signal
+    )
     return 0
   } catch (error) {
     if (stop.signal.aborted) return 0
@@ -73,5 +80,10 @@ async function launch(
 }
 
 if (import.meta.main) {
-  process.exitCode = await main()
+  process.exitCode = await main(
+    undefined,
+    undefined,
+    rm,
+    process.argv.includes("--settings")
+  )
 }

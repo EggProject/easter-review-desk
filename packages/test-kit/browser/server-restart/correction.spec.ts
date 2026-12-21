@@ -1,3 +1,4 @@
+import { authenticate, deskFetch } from "../../src/browser/login.ts"
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as defaults } from "../../src/config.ts"
 import { suite } from "./config.ts"
@@ -41,6 +42,7 @@ test("returns the corrected card to the live queue and preserves the first decis
   const original = files.map((file) => file === corrected ? { ...file, bytes: overflow } : file)
 
   await withServer(async (origin, restart) => {
+    await authenticate(page.context(), origin)
     await page.goto(origin)
     await expectScreen(page, "Várakozók")
     const { reviewId, round } = await uploadReview(origin, meta, original)
@@ -70,7 +72,7 @@ test("returns the corrected card to the live queue and preserves the first decis
     const shots = archived.round.sides?.flatMap(({ shots }) => shots) ?? []
     expect(shots).toHaveLength(original.length)
     const hashes = await Promise.all(shots.map(async ({ src }) => {
-      const response = await fetch(new URL(src, origin))
+      const response = await deskFetch(new URL(src, origin))
       expect(response.status).toBe(200)
       return sha256(new Uint8Array(await response.arrayBuffer()))
     }))

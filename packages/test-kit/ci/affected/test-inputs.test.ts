@@ -20,7 +20,6 @@ const testOwners = {
   "apps/web": "web",
   "apps/extension": "extension",
   "apps/server": "server",
-  "apps/mcp": "mcp",
 }
 
 for (const [folder, name] of Object.entries(testOwners)) describe(`test edits in ${folder}`, () => {
@@ -68,9 +67,9 @@ it.effect("limits the reviewed workflow and commit fixture change to test-kit an
   }))
 
 it.effect.each([
-  ["packages/test-kit/src/effect/temp-folder.ts", ["mcp", "server", "test-kit"]],
-  ["apps/web/src/components/example.tsx", ["mcp", "server", "web"]],
-  ["packages/test-kit/fixtures/decision-accent-search.ts", ["mcp", "server", "test-kit"]],
+  ["packages/test-kit/src/effect/temp-folder.ts", ["server", "test-kit"]],
+  ["apps/web/src/components/example.tsx", ["server", "web"]],
+  ["packages/test-kit/fixtures/decision-accent-search.ts", ["server", "test-kit"]],
 ] as const)("keeps every test consumer of %s", ([path, consumers]) =>
   withFixtureEffect((fixture) => {
     for (const name of consumers) {

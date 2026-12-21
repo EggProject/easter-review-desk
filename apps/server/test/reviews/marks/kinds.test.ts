@@ -1,3 +1,4 @@
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
 import type { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
@@ -12,7 +13,7 @@ import { webMarks } from "./http.ts"
 import { changeMark, getCapture, send } from "./requests.ts"
 import { asAgent, htmlSample, image, imageBytes, imageSide, region, textItem, textMark } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
-import { inMarkStore } from "./store.ts"
+import { inMarkStore, openMarkStore } from "./store.ts"
 import { storedDatabase } from "../../storage/test-store.ts"
 
 const firstRoundMarks = (reviewId: string, agent: ReturnType<typeof asAgent>, own: MarkerResponse) =>
@@ -141,35 +142,42 @@ it.effect("reads both HTML authors in round 1 with the exact selector, width, re
   })))
 
 it.effect("runs the prerequisite and mark migrations in order on an empty disk store and records the exact mark row", () =>
-  inMarkStore((folder) => Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    const fs = yield* FileSystem.FileSystem
-    const database = storedDatabase(folder)
-    expect((yield* fs.stat(database.path)).type).toBe(database.type)
-    expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
-      { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" },
-    ])
-    expect(yield* sql`SELECT id FROM review_identity`).toStrictEqual([])
-    expect(yield* sql`SELECT id FROM review_mark`).toStrictEqual([])
-    const request = yield* webMarks(folder)
-    const { reviewId } = yield* upload(request, form(textItem), "original text")
-    const { id } = yield* changeMark(request, "POST", `${reviewId}/markers`, textMark)
-    const stored = Struct.omit(textMark, ["kind", "author"])
-    const decode = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
-      id: Schema.String, review_id: Schema.String, round: Schema.Int, n: Schema.Int,
-      marker: Schema.fromJsonString(Schema.Unknown), capture: Schema.NullOr(Schema.String),
-    })))
-    expect(decode(yield* sql`SELECT id, review_id, round, n, marker, capture FROM review_mark`)).toStrictEqual([{
-      id, review_id: reviewId, round: 1, n: 1, capture: null,
-      marker: stored,
-    }])
-    const response = yield* request(`/fixture/state/${reviewId}`)
-    expect(response.status).toBe(200)
-    expect(yield* json(response)).toMatchObject({
-      id: reviewId, n: 1, markers: [{ ...stored, id, n: 1, author: "user" }],
-      rounds: [{ n: 1, markers: [{ ...stored, id, n: 1, author: "user" }] }],
-    })
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const saved = yield* openMarkStore(folder, saveFirstMark(folder))
+    expect(yield* openMarkStore(folder, readFixtureState(saved.id))).toStrictEqual(saved)
+  }))
+
+const saveFirstMark = (folder: string) => Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const fs = yield* FileSystem.FileSystem
+  const database = storedDatabase(folder)
+  expect((yield* fs.stat(database.path)).type).toBe(database.type)
+  expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
+    { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" },
+  ])
+  expect(yield* sql`SELECT id FROM review_identity`).toStrictEqual([])
+  expect(yield* sql`SELECT id FROM review_mark`).toStrictEqual([])
+  const request = yield* webMarks(folder)
+  const { reviewId } = yield* upload(request, form(textItem), "original text")
+  const { id } = yield* changeMark(request, "POST", `${reviewId}/markers`, textMark)
+  const stored = Struct.omit(textMark, ["kind", "author"])
+  const decode = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
+    id: Schema.String, review_id: Schema.String, round: Schema.Int, n: Schema.Int,
+    marker: Schema.fromJsonString(Schema.Unknown), capture: Schema.NullOr(Schema.String),
   })))
+  expect(decode(yield* sql`SELECT id, review_id, round, n, marker, capture FROM review_mark`)).toStrictEqual([{
+    id, review_id: reviewId, round: 1, n: 1, capture: null,
+    marker: stored,
+  }])
+  const response = yield* request(`/fixture/state/${reviewId}`)
+  expect(response.status).toBe(200)
+  expect(yield* json(response)).toMatchObject({
+    id: reviewId, n: 1, markers: [{ ...stored, id, n: 1, author: "user" }],
+    rounds: [{ n: 1, markers: [{ ...stored, id, n: 1, author: "user" }] }],
+  })
+  return yield* readFixtureState(reviewId)
+})
 
 it.effect("records the note-only comment exactly without adding a mark or a round", () =>
   inMarkStore((folder) => Effect.gen(function* () {

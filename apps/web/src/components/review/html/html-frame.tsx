@@ -84,7 +84,7 @@ export function HtmlFrame({
         <iframe
           ref={iframe}
           src={src}
-          sandbox="allow-scripts"
+          sandbox="allow-scripts allow-same-site-none-cookies"
           title={title}
           tabIndex={tabIndex}
           onLoad={() => load.current?.()}

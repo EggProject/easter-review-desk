@@ -1,3 +1,4 @@
+import { login, deskFetch } from "../../src/browser/login.ts"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { suite } from "./config.ts"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"
@@ -67,9 +68,11 @@ export async function startDeskService(): Promise<DeskService> {
 export async function startProductionDesk() {
   const parent = await mkdtemp(join(tmpdir(), "live-submit-"))
   const store = join(parent, "store")
+  let release: (() => boolean) | undefined
   let service: StartedService | undefined
   const stop = async () => {
     try {
+      release?.()
       await service?.stop()
     } finally {
       await rm(parent, { recursive: true, force: true })
@@ -80,12 +83,13 @@ export async function startProductionDesk() {
       "--port", String(suite.servicePort), "--data-dir", store,
     ])
     const { url } = decodeLine(service.line)
+    release = await login(store, url)
     const body = new FormData()
     body.set("meta", JSON.stringify({
       kind: "text", sessionId: "s-w27", title: "Cart", question: "Price?", issueKey: "kosár árfelirat javítása",
       page: "Cart", tags: [], before: { label: "Before", text: "Old" }, after: { label: "After", text: "New" },
     }))
-    const saved = await fetch(`${url}${reviewsRoutes.upload}/`, { method: "POST", headers: { "x-review-desk": "1" }, body })
+    const saved = await deskFetch(`${url}${reviewsRoutes.upload}/`, { method: "POST", headers: { "x-review-desk": "1" }, body })
     if (!saved.ok) throw new Error(await saved.text())
     const sample: unknown = JSON.parse(await readFile(join(parent, "sample.json"), "utf8"))
     const origins = async () => (await readFile(join(parent, "origins"), "utf8")).trimEnd().split("\n")

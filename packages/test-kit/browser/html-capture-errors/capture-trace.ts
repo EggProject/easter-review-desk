@@ -15,7 +15,8 @@ declare global {
     captureReplies: { id: string; kind: string; time: number; error?: string }[]
     captureFailureTime?: number
     captureClickTimes: number[]
-    captureHover?: { x: number; y: number; at: number; target: Element }
+    observeMove?: (event: PointerEvent) => void
+    captureMove: Promise<boolean>
     capturePreviews: PreviewTrace[]
     captureOverlays: { opacity: string; at: number; press?: { opacity?: string; at: number } }[]
     captureNote?: { value: string; inputAt: number; sampledAt: number }
@@ -45,8 +46,8 @@ export async function traceClicks(page: Page) {
     if (window === window.top) return
     window.captureClickTimes = []
     window.captureOverlays = []
-    window.addEventListener("pointermove", ({ isTrusted, clientX, clientY, timeStamp, target }) => {
-      if (isTrusted && target instanceof Element) window.captureHover = { x: clientX, y: clientY, at: timeStamp, target }
+    window.addEventListener("pointermove", event => {
+      if (event.isTrusted) window.observeMove?.(event)
     }, { capture: true })
     window.addEventListener("pointerdown", ({ isTrusted, button, timeStamp }) => {
       if (!isTrusted || button !== 0) return

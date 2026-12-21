@@ -18,6 +18,7 @@ export function FramePicture({
   draft,
   markEditing,
   onDraw,
+  onPictureSettled,
   buttons,
   form,
 }: {
@@ -28,6 +29,7 @@ export function FramePicture({
   draft: (MarkerRect & MarkPen) | null
   markEditing: ReturnType<typeof useMarkEditing>
   onDraw: (rect: MarkerRect | null) => void
+  onPictureSettled: () => void
   buttons: ReactNode
   form: ReactNode
 }) {
@@ -38,7 +40,13 @@ export function FramePicture({
   return (
     <>
       <div className="relative" style={{ maxWidth: frame.shot.width }}>
-        <img src={frame.shot.src} alt={label} className="block w-full" />
+        <img
+          src={frame.shot.src}
+          alt={label}
+          className="block w-full"
+          onLoad={onPictureSettled}
+          onError={onPictureSettled}
+        />
         <PictureMarkOverlay
           marks={marks}
           label={label}

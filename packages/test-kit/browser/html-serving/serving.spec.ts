@@ -14,7 +14,7 @@ async function expectSandboxHeader(view: string, url: string, response: Response
   console.log(`${view} ${response.url()} ${String(response.status())} ${JSON.stringify(headers)}`)
   expect(response.status(), view).toBe(200)
   expect(response.url(), view).toBe(url)
-  expect(headers["content-security-policy"], view).toBe("sandbox allow-scripts")
+  expect(headers["content-security-policy"], view).toBe("sandbox allow-scripts allow-same-site-none-cookies")
   expect(headers["content-type"], view).toMatch(/^text\/html\b/)
 }
 
@@ -91,8 +91,8 @@ test("quoted doctype identifiers keep the bootstrap before submitted code and bo
   const bogusResponse = page.waitForResponse(bogus)
   await page.setContent(`<!doctype html>
 <html lang="en"><title>Doctype fixtures</title>
-<iframe title="Quoted system preview" sandbox="allow-scripts" src="${quoted}"></iframe>
-<iframe title="Bogus comment preview" sandbox="allow-scripts" src="${bogus}"></iframe></html>`)
+<iframe title="Quoted system preview" sandbox="allow-scripts allow-same-site-none-cookies" src="${quoted}"></iframe>
+<iframe title="Bogus comment preview" sandbox="allow-scripts allow-same-site-none-cookies" src="${bogus}"></iframe></html>`)
   await expectSandboxHeader("Quoted SYSTEM frame", quoted, await quotedResponse)
   await expectSandboxHeader("Bogus comment frame", bogus, await bogusResponse)
 
@@ -125,7 +125,7 @@ test("two live frames get distinct private signals and remove their first script
   await first.owner().evaluate((element, entry) => {
     const second = document.createElement("iframe")
     second.title = "Second preview"
-    second.setAttribute("sandbox", "allow-scripts")
+    second.setAttribute("sandbox", "allow-scripts allow-same-site-none-cookies")
     second.src = entry
     element.after(second)
   }, fixture.entry)

@@ -7,7 +7,6 @@ import { rootChecks } from "../../../../_github/scripts/affected/root-checks.ts"
 const workspaces = [
   "apps/web",
   "apps/server",
-  "apps/mcp",
   "apps/extension",
   "packages/contract",
   "packages/mark-engine",
@@ -23,7 +22,7 @@ const rootInputs = [
 it.effect("maps changed root files to the checks that read them", () =>
   Effect.sync(() => {
     expect(rootChecks([])).toEqual([])
-    expect(rootChecks(["apps/mcp/src/index.ts"])).toEqual([])
+    expect(rootChecks(["apps/server/src/mcp/index.ts"])).toEqual([])
     expect(rootChecks(["docs/evidence/issue-1/shot.png"])).toEqual([])
     expect(rootChecks([`${ci.root.scripts}/browser/index.ts`])).toEqual([checks.typecheck, checks.lint])
     expect(rootChecks([`${ci.root.scripts}/${ci.root.warningPolicy}`])).toEqual([checks.typecheck, checks.lint, checks.affected])
@@ -48,7 +47,7 @@ it.effect("needs dependencies only when some work can be selected", () =>
     expect(needsDependencies(["docs/evidence/issue-1/shot.png"], [], workspaces, rootInputs)).toBe(false)
     expect(needsDependencies(["docs/plan/page.md"], [], workspaces, rootInputs)).toBe(false)
     expect(needsDependencies(["README.md"], [], workspaces, rootInputs)).toBe(false)
-    expect(needsDependencies(["apps/mcp/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies(["apps/server/src/mcp/index.ts"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies(["apps/extension/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([planner.lockfile], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([planner.graph], [], workspaces, rootInputs)).toBe(true)

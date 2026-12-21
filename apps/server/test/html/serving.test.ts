@@ -26,7 +26,7 @@ it.live("serves both documents of an uploaded ZIP with the sandbox header and lo
         const label = `${view} ${member}`
         expect(response.status, label).toBe(200)
         expect(response.url, label).toBe(url.href)
-        expect(response.headers.get("content-security-policy"), label).toBe("sandbox allow-scripts")
+        expect(response.headers.get("content-security-policy"), label).toBe("sandbox allow-scripts allow-same-site-none-cookies")
         expect(response.headers.get("content-type"), label).toMatch(/^text\/html\b/)
         expect(response.headers.get("vary"), label).toBe("Sec-Fetch-Dest")
         expect(response.headers.get("cache-control"), label).toBe("no-store")

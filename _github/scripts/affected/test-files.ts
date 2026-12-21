@@ -92,7 +92,8 @@ async function resolver(directory: string, code: Map<string, string>, packages: 
   }
 }
 
-async function graph(root: string, revision: string, directory: string, historical: boolean) {
+async function graph(root: string, revision: string, directory: string, currentFolders?: ReadonlySet<string>) {
+  const historical = currentFolders !== undefined
   const { paths, code } = snapshot(root, revision)
   const configuration = code.get(settings)
   // Older revisions predate configurable discovery.
@@ -125,6 +126,7 @@ async function graph(root: string, revision: string, directory: string, historic
     if (!historical && !/^@easter-review-desk\/[a-z-]+$/.test(manifest.name)) throw new Error("Invalid workspace " + manifest.name)
     packages.set(manifest.name, dirname(file))
   }
+  const folders = new Set(packages.values())
   // Each revision names its own workspace scope, so imports are matched against the scopes it declares.
   const scopes = new Set([...packages.keys()].map(name => name.split("/")[0]))
   const pending = new Set<string>()
@@ -187,6 +189,10 @@ async function graph(root: string, revision: string, directory: string, historic
           if (!folder) throw new Error("Unknown workspace " + name)
           edge(file, folder + "/package.json")
         } else if (!path.startsWith(".")) {
+          // A deleted workspace has no install in HEAD. Keep traversing its local
+          // imports, but external packages cannot contribute tracked edges.
+          const folder = file.split("/").slice(0, 2).join("/")
+          if (currentFolders && folders.has(folder) && !currentFolders.has(folder)) continue
           try {
             Bun.resolveSync(path, join(import.meta.dirname, "../../..", dirname(file)))
           } catch (cause) {
@@ -208,7 +214,7 @@ async function graph(root: string, revision: string, directory: string, historic
   } finally {
     await vite?.close()
   }
-  return { tests, reverse, declared, rules }
+  return { tests, reverse, declared, rules, folders }
 }
 
 function otherInputs(root: string) {
@@ -220,10 +226,10 @@ function otherInputs(root: string) {
     browser.some(pattern => matchesGlob(path, pattern))
 }
 
-async function readGraph(root: string, revision: string, historical = false) {
+async function readGraph(root: string, revision: string, currentFolders?: ReadonlySet<string>) {
   const directory = mkdtempSync(join(tmpdir(), "modules-"))
   try {
-    return await graph(root, revision, realpathSync(directory), historical)
+    return await graph(root, revision, realpathSync(directory), currentFolders)
   } finally {
     rmSync(directory, { force: true, recursive: true })
   }
@@ -232,7 +238,7 @@ async function readGraph(root: string, revision: string, historical = false) {
 export async function selectedFiles(root: string, range: CommitRange, changed: string[], separatePlanner: boolean): Promise<Selection[]> {
   const head = await readGraph(root, range.head)
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
-  const base = await readGraph(root, ancestor, true)
+  const base = await readGraph(root, ancestor, head.folders)
   const covered = otherInputs(root)
   const reasons = new Map<string, string[]>()
   for (const path of changed) {

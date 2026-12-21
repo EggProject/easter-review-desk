@@ -7,31 +7,42 @@ import { expect, type Page } from "@playwright/test"
 import { ReviewSendResult } from "@easter-review-desk/contract/mcp/review-send"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/client"
 import { Schema } from "effect"
-import { runWireProcess } from "../../src/stdio/wire-process.ts"
+import { randomUUID } from "node:crypto"
+import { basename } from "node:path"
+import { readFile } from "node:fs/promises"
+import { handler } from "../../../../apps/server/test/mcp/tools/handler.ts"
+import { transfers } from "../../../../apps/server/src/mcp/media/transfers.ts"
+import { registerReviewSend } from "../../../../apps/server/src/mcp/tools/review-send/register.ts"
 
 export const sessionId = "worker-send"
 const decodeSend = Schema.decodeUnknownSync(ReviewSendResult)
 const _meta = { [PROTOCOL_VERSION_META_KEY]: "2026-07-28", [CLIENT_CAPABILITIES_META_KEY]: {} }
-const entry = new URL("../../src/stdio/feature-entry.ts", import.meta.url)
-const feature = new URL("../../../../apps/mcp/test/tools/review-send/feature.ts", import.meta.url)
 const evidence = new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)
 
 export async function sendReview(
   address: string, input: Readonly<Record<string, unknown>>, fixtureAddress = address,
 ) {
-  let payload: unknown
-  const { stderr } = await runWireProcess({
-    command: config.stdio.runner, cwd: import.meta.dirname, args: [fileURLToPath(entry), "--server", address],
-    env: {
-      PATH: process.env.PATH, CLAUDE_CODE_SESSION_ID: sessionId, STDIO_PROJECT_ADDRESS: address,
-      STDIO_FIXTURE_ADDRESS: fixtureAddress, STDIO_FEATURE_MODULE: feature.href,
-    },
-  }, async (wire) => {
-    const frame = await wire("tools/call", { _meta, name: "review_send", arguments: input })
+  const files = transfers(fixtureAddress, randomUUID(), Date.now)
+  const wire = handler(fixtureAddress, (server, request) => {
+    registerReviewSend(server, address, request)
+  }, address, files)
+  async function send(args: object) {
+    const frame = await wire("tools/call", { _meta, name: "review_send", arguments: { session_id: sessionId, ...args } })
     if (!("result" in frame) || frame.result.resultType !== "complete") throw new Error(JSON.stringify(frame))
-    payload = frame.result
-  })
-  expect(stderr).toBe("")
+    return frame.result
+  }
+  let review = input
+  if (typeof input.upload === "string") {
+    const bytes = await readFile(input.upload)
+    const file = { name: basename(input.upload), type: "application/zip", size: bytes.length }
+    const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))((await send({ file })).structuredContent)
+    const response = await files.handle(new Request(url, {
+      method: "PUT", headers: { "content-type": file.type, "content-length": String(bytes.length) }, body: bytes,
+    }), fetch)
+    const ref = Schema.decodeUnknownSync(Schema.Struct({ upload: Schema.NonEmptyString }))(await response.json())
+    review = { ...input, ...ref }
+  }
+  const payload = await send({ review })
   const result = decodeSend(payload).structuredContent
   expect(result.url).toBe(address + "/?review=" + result.id)
   return result

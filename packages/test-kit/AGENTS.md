@@ -5,14 +5,13 @@ The test support package of Review Desk. It lives in `packages/test-kit`, and it
 
 ## Purpose
 
-The package holds the fixtures, the golden inputs and the harnesses of the real service, stdio and
+The package holds the fixtures, the golden inputs and the harnesses of the real service, HTTP MCP and
 Chrome tests. Its process launchers do not import a product package at runtime.
 
 ## Owns
 
 - The Effect test helpers.
 - The browser test helpers and the Chrome installation check.
-- The stdio harness.
 - The release verification helpers.
 - The fixtures and the golden inputs.
 - The Playwright suites under `browser/<feature>`, one folder per feature.
@@ -23,13 +22,13 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 
 - The behaviour the suites check. It belongs to the package that delivers it:
   `@easter-review-desk/server`, `@easter-review-desk/web`,
-  `@easter-review-desk/mcp`, `@easter-review-desk/extension`,
+  `@easter-review-desk/extension`,
   `@easter-review-desk/contract` or `@easter-review-desk/mark-engine`.
 - The product code that a launcher starts. It runs as a real process from its own package.
 
 ## Layout
 
-- `src/effect`, `src/browser` and `src/stdio`
+- `src/effect` and `src/browser`
 - `fixtures/` and `goldens/`
 - `browser/<feature>/`, one folder per suite, configured by `playwright.config.ts`
 - `ci/` (`affected`, `browser`, `commits`, `release`). The affected fixtures exercise file selection and execution verification.
@@ -136,17 +135,11 @@ Positive integers below are limited to 2,147,483,647.
   and scale before capture. Keep both aligned with independent screenshot goldens.
   See the Chromium exception below.
 - `fixtures.scheme` must be `http`. Set `host` to a numeric IPv4 loopback address
-  (`127.0.0.1` in 127/8). Both form the probe address and constrain the stdio fixture.
+  (`127.0.0.1` in 127/8). Both form the probe address.
   The browser asset server reserves a free port with `assetPort` set to zero.
   The static server uses `port` (0 assigns a free port, otherwise 1 through 65535).
   Batch editor, marking, results, review changes and review frame use this host and port.
-  Leave the port at zero for concurrent servers. The stdio fixture supplies its own port.
-- The stdio probe observes child completion and Effect cancellation. On failure,
-  `stdio.killSignal` for the wire child is `SIGKILL` or
-  `SIGTERM`, initially `SIGKILL`. The probe uses `npm_execpath` when its basename is
-  `bun`, otherwise `runner` (`bun` on PATH or a normalized absolute Unix path ending in /bun).
-  `bundle.entry` must be `[dir]/[name].[ext]` for the checked Bun output layout.
-  `bundle.splitting` is boolean (true). `bundle.throw` must be false to collect build logs.
+  Leave the port at zero for concurrent servers.
 - `harness` requires the Vitest arguments `isolation` (`--isolate`), `serial`
   (`--no-file-parallelism`), `reporter` (`--reporter=json`) and `outputFile`
   (`--outputFile`). Each isolated run supplies its own temporary report path.
@@ -211,7 +204,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- A launcher here starts the real service, the real stdio entry or the real Chrome. It does not
+- A launcher here starts the real service or Chrome. It does not
   import a product package at runtime.
 - The browser container holds Bun, so a browser suite can start the real server of a product
   package: the suite launches the owner package's fixture entry

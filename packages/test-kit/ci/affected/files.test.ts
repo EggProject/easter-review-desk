@@ -14,9 +14,9 @@ const helper = kit + "/ci/commits/process-fixture.ts"
 const planner = kit + "/ci/affected/check.test.ts"
 const workflow = kit + "/ci/browser/workflow.test.ts"
 const server = "apps/server/test/unit.test.ts"
-const integration = "apps/mcp/test/integration/config.test.ts"
+const integration = "apps/server/test/mcp/integration/config.test.ts"
 const golden = "apps/server/test/media/images/service.test.ts"
-const skill = "apps/mcp/test/skill/skill.test.ts"
+const skill = "apps/server/test/mcp/skill/skill.test.ts"
 const source = "apps/server/src/item.ts"
 const shared = kit + "/src/shared.ts"
 const probe = 'import { it, expect } from "vitest"\nit("runs", () => expect(true).toBe(true))\n'
@@ -29,17 +29,17 @@ const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [source, [server], "contract#build mark-engine#build mcp#build mcp#lint mcp#typecheck server#build server#lint server#test server#typecheck web#build"],
-  ["apps/server/src/index.ts", [integration, server], "contract#build mark-engine#build mcp#build mcp#lint mcp#test mcp#typecheck server#build server#lint server#test server#typecheck web#build"],
+  [source, [server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
+  ["apps/server/src/index.ts", [integration, server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
   ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
-  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build mark-engine#build mcp#build mcp#test server#build web#build"],
+  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build mark-engine#build server#build server#test web#build"],
   ["_github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], "contract#build mark-engine#build mcp#build mcp#test server#build server#test test-kit#lint test-kit#typecheck web#build"],
-  ["apps/mcp/vitest.config.ts", [skill, integration], "contract#build mark-engine#build mcp#build mcp#lint mcp#test mcp#typecheck server#build web#build"],
-  ["apps/server/src/unused.ts", [], "mcp#build mcp#lint mcp#typecheck server#build server#lint server#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], "contract#build mark-engine#build mcp#build mcp#lint mcp#typecheck server#build server#lint server#test server#typecheck web#build"],
-  ["remove", [], "mcp#build mcp#lint mcp#typecheck server#build server#lint server#typecheck"],
-  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build mark-engine#build mcp#build mcp#lint mcp#typecheck server#build server#lint server#test server#typecheck web#build"],
+  [shared, [server, integration], "contract#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck web#build"],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
+  ["apps/server/src/unused.ts", [], "server#build server#lint server#typecheck"],
+  ["add", ["apps/server/test/new.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
+  ["remove", [], "server#build server#lint server#typecheck"],
+  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -59,7 +59,7 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
     fixture.write(shared, "export {}")
     fixture.write(source, "export {}")
     fixture.write(server, 'import "../src/item.ts"\nimport "../src/index.ts"\nimport "../../../packages/test-kit/src/shared.ts"\n' + probe)
-    fixture.write(integration, 'import "../../../server/src/index.ts"\nimport "../../../../packages/test-kit/src/shared.ts"\n' + probe)
+    fixture.write(integration, 'import "../../../src/index.ts"\nimport "../../../../../packages/test-kit/src/shared.ts"\n' + probe)
     fixture.write(commit, 'import "./process-fixture.ts"\n' + probe)
     for (const file of [golden, skill, workflow, planner]) fixture.write(file, probe)
     if (path === "six") {
@@ -193,6 +193,26 @@ it.effect("links runtime inputs matched by single-character and class globs", ()
   for (const item of files) expect(item.reasons).toEqual([source])
 }))
 
+it.effect("keeps local edges when a deleted workspace loses its installed dependencies", () => withFixtureEffect(fixture => {
+  const manifest = readFileSync(join(fixture.root, "package.json"), "utf8")
+  fixture.write("package.json", manifest.replace('"workspaces": [', '"workspaces": ["apps/removed",'))
+  fixture.write("apps/removed/package.json", JSON.stringify({
+    name: "@easter-review-desk/removed", dependencies: { "removed-only": "1.0.0" },
+  }))
+  const input = "apps/removed/src/input.ts"
+  fixture.write(input, 'import "removed-only"')
+  fixture.write(server, 'import "../../removed/src/input.ts"\n' + probe)
+  const base = fixture.commit("add workspace")
+  fixture.git("rm", "-r", "apps/removed")
+  fixture.write("package.json", manifest)
+  fixture.write(server, probe)
+  const head = fixture.commit("delete workspace")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  const files = readSelection(result.stdout, [ci.checks.quality], base, head).files
+  expect(files.find(item => item.file === server)?.reasons).toContain(input)
+}))
+
 it.effect("rejects an unresolved import", () => withFixtureEffect(fixture => {
   fixture.write(server, 'import "../missing.ts"')
   const result = select(fixture.root, [fixture.head, fixture.commit("missing")])
@@ -250,7 +270,7 @@ it.effect("rejects an exemption even when a document is only read at runtime", (
 
 it.effect("matches the recorded runtime dependencies of document and sample readers", () => Effect.sync(() => {
   const ledger = {
-    [skill]: ["apps/mcp/src/skill/register.ts", "docs/artifact/site-src/pages/skill.html", "apps/mcp/test/integration/prebuild.ts"],
+    [skill]: ["apps/server/src/mcp/skill/register.ts", "docs/artifact/site-src/pages/skill.html"],
     "packages/contract/test/http/reviews/media.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     "packages/contract/test/http/reviews/reviews.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     [helper]: ["_github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", "_github/scripts/config.json"],
@@ -328,7 +348,7 @@ it.effect("reads an older revision whose workspaces used another scope", () => w
   const current = readFileSync(join(fixture.root, path), "utf8")
   const former = current.replace('"@easter-review-desk/server"', '"@former-scope/server"')
   expect(former).not.toBe(current)
-  const consumer = "apps/mcp/test/scope.test.ts"
+  const consumer = "apps/server/test/mcp/scope.test.ts"
   const imports = (scope: string) => `import "${scope}/server/src/index.ts"\n` + probe
   fixture.write(path, former)
   fixture.write(consumer, imports("@former-scope"))

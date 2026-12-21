@@ -1,20 +1,20 @@
 import { suite as screenSettings } from "../submissions/config.ts"
 import { viewport, evidenceUrl } from "./config.ts"
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { mcpParseOptions, tools } from "@easter-review-desk/contract/mcp/tools"
 import { expect, test, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import { toolBody, withWire } from "../../../../apps/mcp/test/tools/submissions/wire.ts"
+import { toolBody, withWire } from "../../../../apps/server/test/mcp/tools/submissions/wire.ts"
 import { startService } from "../../src/browser/service.ts"
 import { buildScreen, openScreen } from "../submissions/fixture.ts"
 
 test.use({ viewport, colorScheme: screenSettings.colorScheme })
 
 const evidence = fileURLToPath(evidenceUrl)
-const entry = fileURLToPath(new URL("../../../../apps/mcp/test/tools/submissions/serve.ts", import.meta.url))
+const entry = fileURLToPath(new URL("../../../../apps/server/test/mcp/tools/submissions/serve.ts", import.meta.url))
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const decodeList = Schema.decodeUnknownSync(tools.submissions_list.result, mcpParseOptions)
 const filters = { session_id: "worker-27", issue: "SHOP-101" }
@@ -53,7 +53,7 @@ async function showAssignment(page: Page, filename: string) {
   await page.screenshot({ path: join(evidence, filename), animations: screenSettings.animations })
 }
 
-test("moves sub-a through stdio in Chrome and preserves its assigned card, note and local picture after restart", async ({ page }) => {
+test("moves sub-a through HTTP in Chrome and preserves its assigned card, note and signed picture after restart", async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), "submission-tools-"))
   try {
     const dist = await buildScreen(folder)
@@ -68,7 +68,7 @@ test("moves sub-a through stdio in Chrome and preserves its assigned card, note 
         if (!cart || !mark) throw new Error("Missing the cart submission picture")
         expect(cart.pageTitle).toBe("Kosár")
         expect(mark.note).toBe(note)
-        original.bytes = await readFile(mark.picture.src)
+        original.bytes = Buffer.from(await (await fetch(mark.picture.src)).arrayBuffer())
         original.sentAt = cart.sentAt
         expect(original.bytes.length).toBeGreaterThan(0)
       })
@@ -98,7 +98,7 @@ test("moves sub-a through stdio in Chrome and preserves its assigned card, note 
         const mark = submissions[0]?.marks[0]
         if (!mark) throw new Error("Missing the persisted cart picture")
         expect(mark.note).toBe(note)
-        expect(await readFile(mark.picture.src)).toEqual(original.bytes)
+        expect(Buffer.from(await (await fetch(mark.picture.src)).arrayBuffer())).toEqual(original.bytes)
       })
       await openScreen(page, address, dist, original.sentAt)
       await showAssignment(page, "assigned-counter.png")

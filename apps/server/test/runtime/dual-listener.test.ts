@@ -37,9 +37,9 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const htmlPort = yield* freePort
-    const { request, url } = yield* openProcess(folder, undefined, ["--html-port", String(htmlPort), ...split])
+    const { request, url, credentials } = yield* openProcess(folder, undefined, ["--html-port", String(htmlPort), ...split])
     const isolated = (path: string, init?: RequestInit) =>
-      Effect.promise(() => fetch(new URL(path, `http://${host}:${String(htmlPort)}`), { ...init, redirect: "manual" }))
+      Effect.promise(() => fetch(new URL(path, `http://${host}:${String(htmlPort)}`), { ...init, headers: credentials.headers(path, init), redirect: "manual" }))
     const deskHost = new URL(desk).host
     const htmlHost = new URL(html).host
 
@@ -53,8 +53,14 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
       }
     }
 
-    const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
+    const { reviewId } = yield* uploadBundle(folder, url.origin, { cookie: credentials.deskCookie }).pipe(Effect.provide(BunFileSystem.layer))
     const entry = bundlePath(reviewId, 1, "index.html")
+    const htmlAddress = new URL(entry, `http://${host}:${String(htmlPort)}`)
+    for (const cookie of ["", credentials.deskCookie]) {
+      const denied = yield* Effect.promise(() => fetch(htmlAddress, { headers: { host: htmlHost, cookie } }))
+      expect(denied.status).toBe(401)
+      expect(yield* text(denied)).toBe("")
+    }
     const served = yield* isolated(entry, { headers: { host: htmlHost, "sec-fetch-dest": "iframe" } })
     expect(served.status).toBe(200)
     const content = yield* text(served)
@@ -128,13 +134,13 @@ it.live("fails startup on an occupied HTML port and releases the Desk listener",
 it.live("keeps the single shared listener without the HTML port", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { request, url } = yield* openProcess(folder, undefined, split)
+    const { request, url, credentials } = yield* openProcess(folder, undefined, split)
     const page = yield* Effect.promise(() => Bun.file(index).text())
     expect(yield* text(yield* request(settings.static.rootPath))).toBe(page.replace("</head>", `${meta}</head>`))
-    const { reviewId } = yield* uploadBundle(folder, url.origin).pipe(Effect.provide(BunFileSystem.layer))
+    const { reviewId } = yield* uploadBundle(folder, url.origin, { cookie: credentials.deskCookie }).pipe(Effect.provide(BunFileSystem.layer))
     const response = yield* request(bundlePath(reviewId, 1, "index.html"), { headers: { host: new URL(html).host } })
     expect(response.status).toBe(200)
     yield* refused(yield* request(settings.static.rootPath, { headers: { host: new URL(html).host } }), "UntrustedHost")
     const plain = yield* openProcess(yield* tempFolder)
-    expect(yield* text(yield* plain.request(settings.static.indexPath))).toBe(page)
+    expect(yield* text(yield* plain.request(settings.static.indexPath))).toBe(page.replace("</head>", '<meta name="review-desk-html-origin" content="" /></head>'))
   })))

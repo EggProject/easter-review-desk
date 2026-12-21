@@ -1,3 +1,5 @@
+import { client } from "../../browser/assembled-mcp/client.ts"
+import { login, authenticate, deskFetch } from "../../src/browser/login.ts"
 import { storage } from "../../../../apps/server/src/config.ts"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { options } from "../../browser/product-docs/config.ts"
@@ -10,7 +12,7 @@ import { ReviewGetResult } from "@easter-review-desk/contract/mcp/review-get"
 import { WorkingTask, TasksGetResponse } from "@easter-review-desk/contract/mcp/tasks"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { body, withMcp } from "../../../../apps/mcp/test/integration/wire.ts"
+import { body } from "../../../../apps/server/test/mcp/integration/wire.ts"
 import { startService } from "../../src/browser/service.ts"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
 import { html, member, meta, multipart } from "./examples.ts"
@@ -25,7 +27,7 @@ const media = Schema.fromJsonString(Schema.Struct({
 const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex")
 
 async function upload(folder: string, url: string) {
-  const response = await fetch(url + reviewsRoutes.upload + "/", {
+  const response = await deskFetch(url + reviewsRoutes.upload + "/", {
     method: "POST", headers: { "x-review-desk": "1" }, body: await multipart(folder),
   })
   const raw: unknown = await response.json()
@@ -53,6 +55,8 @@ it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
       service => Effect.promise(() => service.stop()))
     const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.Literal("http://127.0.0.1:3000") }))(server.line)
     console.log("bun apps/server/dist/runtime/main.js", ...args, url)
+    yield* Effect.acquireRelease(Effect.promise(() => login(folder, url)), release => Effect.sync(release))
+    yield* Effect.promise(() => authenticate(context, url))
     const log = yield* Effect.acquireRelease(Effect.promise(() => openEvents(url)), stream => Effect.promise(() => stream.close()))
     const reviewId = yield* Effect.promise(() => upload(folder, url))
     const db = yield* Effect.acquireRelease(Effect.sync(() => new DatabaseSync(join(folder, storage.database), { readOnly: true })),
@@ -64,8 +68,8 @@ it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
     expect(file.hash).toBe(sha(html))
     expect(sha(persisted)).toBe(file.hash)
     console.log("storage SHA-256", { member: sha(html), stored: file.hash, persisted: sha(persisted) })
-    yield* Effect.promise(() => withMcp(url, folder, meta.sessionId, async rpc => {
-      console.log("bun", join(process.cwd(), "../../apps/mcp/dist/integration/default/main.js"), "--server", url)
+    yield* Effect.promise(() => client(folder, url)(meta.sessionId, async rpc => {
+      console.log("MCP", url + "/mcp")
       body(await rpc("server/discover"))
       const names: string[] = []
       let cursor: string | undefined
@@ -76,7 +80,7 @@ it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
       } while (cursor)
       console.log("tools/list", names)
       expect(names.sort()).toStrictEqual(["decisions_search", "review_annotate", "review_follow",
-        "review_get", "review_send", "review_withdraw", "submission_assign", "submissions_list"])
+        "review_get", "review_send", "review_withdraw", "session_open", "submission_assign", "submissions_list"])
       const call = async (name: string) => body(await rpc("tools/call", { name, arguments: { review_id: reviewId } }))
       const item = Schema.decodeUnknownSync(ReviewGetResult)(await call("review_get"))
       expect(item.structuredContent).toEqual({ status: "waiting-user", comments: [] })
@@ -98,7 +102,7 @@ it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
       if (!event?.mark.picture) throw new Error("Missing mark event picture")
       const image = await page.request.get(new URL(event.mark.picture.src, url).href)
       expect(image.ok()).toBe(true)
-      expect(sha(await readFile(mark.picture.src))).toBe(sha(await image.body()))
+      expect(sha(Buffer.from(await (await fetch(mark.picture.src)).arrayBuffer()))).toBe(sha(await image.body()))
       console.log("tasks/get", taskId, JSON.stringify(saved))
       await browser.submissions(page, tab, url, id, signal)
       console.log("/api/events", log.events.map(event => event.kind))

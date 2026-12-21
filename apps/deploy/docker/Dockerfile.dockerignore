@@ -5,7 +5,6 @@
 !tsconfig.base.json
 !apps/server/**
 !apps/web/**
-!apps/mcp/package.json
 !apps/extension/package.json
 !apps/deploy/package.json
 !packages/contract/**

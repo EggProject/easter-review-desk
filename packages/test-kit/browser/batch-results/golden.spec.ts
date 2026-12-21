@@ -56,12 +56,14 @@ test("matches 1440 x 900 DPR 2 sorozat and reopening first reviewed row preservi
     golden.scenes.sorozat.firstOpenId
   )
 
+  await expect(ui.ok).toBeEnabled()
   await page.keyboard.press("a")
   await expect(ui.frame).toHaveAttribute(
     "data-frame-id",
     golden.scenes.sorozat.secondOpenId
   )
 
+  await expect(ui.change).toBeEnabled()
   await page.keyboard.press("x")
   await drag(page, ui.picture)
   await ui.mark.fill(golden.scenes.sorozat.markNote)
@@ -173,6 +175,7 @@ test("matches 1440 x 900 DPR 2 sorozat-atnezett green ellipse mark and independe
   await batch.open({ approveInitial: 4 })
   const ui = editor(page)
 
+  await expect(ui.change).toBeEnabled()
   await page.keyboard.press("x")
   const greenButton = ui.colors.getByRole("button", {
     name: golden.scenes.sorozatAtnezett.color,

@@ -25,7 +25,9 @@ export function parts(page: Page) {
 
 export async function openBatch(page: Page, heading: string = batch.firstHeading) {
   await page.getByRole("button", { name: /Megnyitás/ }).click()
-  await expect(parts(page).heading).toHaveText(heading)
+  const ui = parts(page)
+  await expect(ui.heading).toHaveText(heading)
+  await expect(ui.detail.getByRole("button", { name: "Rendben A" })).toBeEnabled()
 }
 
 export async function saveMark(page: Page, note: string, region: Prescribed) {
@@ -50,6 +52,7 @@ async function sorozat(page: Page): Promise<Drawn> {
   await openBatch(page)
   await page.keyboard.press("a")
   await expect(ui.heading).toHaveText(batch.secondHeading)
+  await expect(ui.detail.getByRole("button", { name: "Változtatni X" })).toBeEnabled()
   await page.keyboard.press("x")
   return saveMark(page, batch.markNote, batch.wide)
 }

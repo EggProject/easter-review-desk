@@ -16,7 +16,7 @@ interface EntryItem {
 
 export function htmlOrigin(page: { querySelector(selector: string): Element | { content: string } | null }, location: Pick<Location, "origin">): string {
   const meta = page.querySelector('meta[name="review-desk-html-origin"]')
-  return meta && "content" in meta && typeof meta.content === "string" ? meta.content : location.origin
+  return meta && "content" in meta && typeof meta.content === "string" ? meta.content || location.origin : location.origin
 }
 
 function storedPath(mediaUrl: string | undefined): string | undefined {

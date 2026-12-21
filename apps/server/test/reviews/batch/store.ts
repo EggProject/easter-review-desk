@@ -10,7 +10,7 @@ import { marksMigration } from "../../../src/reviews/marks/migrations/marks.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { reviewMigration } from "../../../src/storage/migrations/review.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { testStore } from "../../storage/test-store.ts"
+import { testStore, transientTestStore } from "../../storage/test-store.ts"
 
 const prepare = migrate([
   { id: 1, name: "review", run: reviewMigration },
@@ -20,11 +20,14 @@ const prepare = migrate([
   { id: 5, name: "batch", run: batchMigration },
 ])
 
-export const openBatchStore = <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
+const batchStore = (store: typeof testStore) => <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
   prepare.pipe(Effect.andThen(use), Effect.provide(Layer.mergeAll(
-    testStore(folder), MediaFinalizer.layer, ImageService.layer,
+    store(folder), MediaFinalizer.layer, ImageService.layer,
     Layer.succeed(IntakeFolder, folder),
   ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
 
+export const openBatchStore = batchStore(testStore)
+const freshStore = batchStore(transientTestStore)
+
 export const inBatchStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>
-  Effect.scoped(Effect.flatMap(tempFolder, (folder) => openBatchStore(folder, use(folder))))
+  Effect.scoped(Effect.flatMap(tempFolder, (folder) => freshStore(folder, use(folder))))

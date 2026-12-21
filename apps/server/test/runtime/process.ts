@@ -1,3 +1,4 @@
+import { client } from "../auth/client.ts"
 import { config as settings } from "../../src/config.ts"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
@@ -86,12 +87,13 @@ export const openProcess = Effect.fnUntraced(function* (
     ).pipe(Effect.catch((failure) => output.announced() ? Effect.die(failure) : Effect.void)),
   )
   const url = yield* output.ready
+  const credentials = yield* client(folder, url, args)
   const request = (path: string, init?: RequestInit) =>
     Effect.raceFirst(
-      Effect.promise((signal) => fetch(new URL(path, url), { ...init, signal, redirect: "manual" })),
+      Effect.promise((signal) => fetch(new URL(path, url), { ...init, headers: credentials.headers(path, init), signal, redirect: "manual" })),
       Effect.andThen(Effect.orDie(output.finished), Effect.never),
     )
-  return { request, child, url }
+  return { request, child, url, credentials }
 })
 
 export const start = (folder: string, entry?: URL, args?: string[]) =>

@@ -35,7 +35,7 @@ export async function openDesk(page: Page, fixture: Fixture) {
     }
   });
 </script>
-<iframe title="Cart preview" sandbox="allow-scripts" src="${fixture.entry}"></iframe></main></html>`)
+<iframe title="Cart preview" sandbox="allow-scripts allow-same-site-none-cookies" src="${fixture.entry}"></iframe></main></html>`)
   return { frame: page.frameLocator('[title="Cart preview"]'), response: await response }
 }
 

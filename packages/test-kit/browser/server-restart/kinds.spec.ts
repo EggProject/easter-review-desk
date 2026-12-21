@@ -1,3 +1,4 @@
+import { authenticate, deskFetch } from "../../src/browser/login.ts"
 import { config as common } from "../../src/config.ts"
 import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { expect, test as base, type Page } from "@playwright/test"
@@ -55,7 +56,7 @@ const test = base.extend<object, { savedDesk: SavedDesk }>({
       for (const { prototypeId, meta, files } of await prototypeUploads()) {
         const { reviewId: id, round } = await uploadReview(origin, meta, files)
         expect(round).toBe(1)
-        const response = await fetch(`${origin}/api/reviews/${encodeURIComponent(id)}`)
+        const response = await deskFetch(`${origin}/api/reviews/${encodeURIComponent(id)}`)
         expect(response.status).toBe(200)
         expect(decodeSnapshot(await response.json())).toMatchObject({
           id, kind: meta.kind, title: meta.title, status: "waiting-user",
@@ -76,6 +77,7 @@ for (const prototypeId of prototypeIds) {
     if (!review) throw new Error(`Missing saved review for ${prototypeId}`)
     await page.emulateMedia({ colorScheme: common.rendering.colorScheme })
     const address = `${savedDesk.origin}/?review=${encodeURIComponent(review.id)}`
+    await authenticate(page.context(), savedDesk.origin)
     await page.goto(address)
     await expect(page).toHaveURL(address)
     await expectViewer(page, prototypeId, review.title)

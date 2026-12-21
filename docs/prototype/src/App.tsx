@@ -1,3 +1,5 @@
+import { Consent } from "@/screens/consent"
+import { SignOut } from "@/lib/sign-out"
 import { CaptureProvider } from "@/components/review/html/capture-provider"
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { useState } from "react"
@@ -15,6 +17,9 @@ import { InboxScreen } from "@/screens/inbox"
 import { ReviewScreen } from "@/screens/review"
 import { SubmissionsScreen } from "@/screens/submissions"
 import { DecisionsScreen } from "@/screens/decisions"
+import { SignIn } from "@/screens/sign-in"
+import { ExtensionSettings } from "@/screens/extension-settings"
+
 function AppShell() {
   const { state } = useDesk()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -47,6 +52,13 @@ function AppShell() {
   )
 }
 export function App() {
+  const [initial] = useState(() =>
+    new URLSearchParams(window.location.search).get("screen")
+  )
+  const [signedIn, setSignedIn] = useState(initial !== "signin")
+  if (initial === "consent") return <Consent decide={(accept) => { location.search = accept ? "" : "?screen=signin" }} />
+  if (initial === "extension") return <ExtensionSettings />
+  if (!signedIn) return <SignIn onSignIn={() => setSignedIn(true)} />
   return (
     <DeskProvider search={window.location.search}>
       <CaptureProvider>
@@ -54,7 +66,9 @@ export function App() {
           <TooltipProvider>
             <Toaster>
               <InboxFilterProvider>
-                <AppShell />
+                <SignOut value={() => setSignedIn(false)}>
+                  <AppShell />
+                </SignOut>
               </InboxFilterProvider>
             </Toaster>
           </TooltipProvider>

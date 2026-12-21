@@ -1,9 +1,10 @@
 <h1>MCP eszközök</h1>
-<p class="lede">Kilenc eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
+<p class="lede">Nyolc művelet és egy munkamenetnyitó eszköz, amelyet az agent hív. A lista és a mezők javaslat: <span class="src invented">mi találtuk ki</span> a <a href="#kovetelmenyek">követelményekből</a>. A nevek angolok, mert az agent így látja őket.</p>
 
 <div class="wide">
 <table>
   <tr><th>Eszköz</th><th>Mire való</th><th>Melyik követelmény</th></tr>
+  <tr><td><code>session_open</code></td><td>A <code>session_open</code> munkamenetenként egyszer ad azonosítót. Az agent az összefoglalóban megőrzi, és <code>session_id</code> néven adja át. A közös munkatérben másik bejelentkezett felhasználó is használhatja.</td><td>A2</td></tr>
   <tr><td><code>review_send</code></td><td>Tételt küld átnézésre, vagy új kört egy meglévő tételre.</td><td>B1, B2, B5, B10, A12, A19</td></tr>
   <tr><td><code>review_follow</code></td><td>Követi a beküldött tételt: a hívás azonnal visszatér, a válaszod pedig magától megérkezik az agenthez.</td><td>B3, B18</td></tr>
   <tr><td><code>review_get</code></td><td>Kiolvassa egy tétel vagy a session összes tételének állását. Azonnal visszatér.</td><td>B3, B7</td></tr>
@@ -20,7 +21,7 @@
 <div class="wide">
 <table>
   <tr><th>Mit küld az agent</th><th>Hogyan adja át</th></tr>
-  <tr><td>Egy kép, legfeljebb 5 MB</td><td>A fájl útvonalát.</td></tr>
+  <tr><td>Egy kép, legfeljebb 5 MB</td><td>A feltöltési hivatkozást.</td></tr>
   <tr><td>Egy fájl 5 MB fölött, például egy képernyőfelvétel</td><td>Zipben.</td></tr>
   <tr><td>Két vagy több fájl: képpár, több szélesség, változatok, sorozat</td><td>Egy zipben.</td></tr>
   <tr><td>HTML mockup vagy HTML prototípus</td><td>Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.</td></tr>
@@ -31,7 +32,7 @@
 <!--DIAGRAM:upload-->
 <h3>Hogyan nevezi meg a hívás a zip fájljait</h3>
 <p>A zipben nincs külön leírófájl. A hívás mezői nevezik meg a fájlokat a zipen belüli útvonalukkal, és a hívás mondja meg mindegyikről, melyik oldal, melyik szélesség, melyik javaslat. <span class="src invented">mi találtuk ki</span></p>
-<p><strong>User story.</strong> A 27-es munkás a termékkártya régi és új állapotát öt szélességen fényképezte le, ez tíz kép. Tíz fájl egynél több, ezért egy zipbe teszi őket: <code>regi/390.png</code>, <code>uj/390.png</code>, és így tovább 1280-ig. A <code>review_send</code> hívásban az <code>upload</code> mező a zip útvonala, a <code>sides</code> mező pedig azt mondja: a „Régi” oldal 390-es képe a <code>regi/390.png</code>, az „Új” oldalé az <code>uj/390.png</code>. Ha a hívás olyan nevet mond, amely nincs a zipben, hibát kap a névvel, és nem jön létre tétel.</p>
+<p><strong>User story.</strong> A 27-es munkás a termékkártya régi és új állapotát öt szélességen fényképezte le, ez tíz kép. Tíz fájl egynél több, ezért egy zipbe teszi őket: <code>regi/390.png</code>, <code>uj/390.png</code>, és így tovább 1280-ig. A <code>review_send</code> hívásban az <code>upload</code> mező a feltöltés után kapott azonosító, a <code>sides</code> mező pedig azt mondja: a „Régi” oldal 390-es képe a <code>regi/390.png</code>, az „Új” oldalé az <code>uj/390.png</code>. Ha a hívás olyan nevet mond, amely nincs a zipben, hibát kap a névvel, és nem jön létre tétel.</p>
 <h3>Amit a zipről ellenőrizni kell</h3>
 <p>A zip kívülről jön, ezért kicsomagolás előtt ellenőrzés kell. A szerver végzi. <span class="src invented">mi találtuk ki</span></p>
 <ul>
@@ -42,13 +43,13 @@
 </ul>
 
 <h2>review_send</h2>
-<p>Egy hívás egy kérdést visz. Az agent egy fájl vagy egy zip útvonalát adja meg, a többit az MCP intézi: beolvassa, és feltölti a szervernek. A hívás a döntésed előtt visszatér. <span class="src decided">döntötted</span> Az értesítés eredményét az MCP a mentett tétel azonosítójával kéri le, a szerver pedig az esemény közzétételétől számítva legfeljebb két másodpercet vár a böngésző jelentésére. <span class="src invented">mi találtuk ki</span></p>
+<p>Egy hívás egy kérdést visz. A <code>review_send</code> a fájl nevére, típusára és méretére egyszer használható, aláírt címet és kész curl parancsot ad. A feltöltés után az agent a kapott hivatkozással újra meghívja az eszközt. A <code>review_get</code> aláírt letöltési címet és curl parancsot ad a jelölések képeihez. Mindkét cím rövid ideig él. A hívás a döntésed előtt visszatér. <span class="src decided">döntötted</span> Az értesítés eredményét az MCP a mentett tétel azonosítójával kéri le, a szerver pedig az esemény közzétételétől számítva legfeljebb két másodpercet vár a böngésző jelentésére. <span class="src invented">mi találtuk ki</span></p>
 <div class="wide">
 <table>
   <tr><th>Mező</th><th>Tartalom</th></tr>
   <tr><td><code>title</code>, <code>question</code></td><td>A tétel címe és az egyetlen kérdés, amelyre a javaslatok válaszolnak.</td></tr>
   <tr><td><code>kind</code></td><td>A kilenc fajta egyike: előtte és utána, terv és megvalósítás, referencia és a miénk, egy kép, változatok, szöveg, videó, sorozat, HTML oldal.</td></tr>
-  <tr><td><code>upload</code></td><td>Az egyetlen fájl vagy a zip útvonala a gépeden.</td></tr>
+  <tr><td><code>upload</code></td><td>A feltöltéskor kapott hivatkozás.</td></tr>
   <tr><td><code>issue</code>, <code>page</code>, <code>tags</code></td><td>Mihez tartozik: issue kulcs, az oldal vagy elem neve, szabad címkék. Ezekből lesz a csoportosítás és a keresés.</td></tr>
   <tr><td><code>sides</code></td><td>Képpárnál a két oldal neve és képei. Minden kép: a fájl neve a zipben, a szélesség, amelyen készült, és a commit, amelyről készült.</td></tr>
   <tr><td><code>options</code></td><td>A javaslatok: név, egy mondat arról, mit jelent, saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e. Változatoknál a saját média kötelező: minden javaslat pontosan egyet visz belőle, saját képet vagy saját HTML csomagot.</td></tr>
@@ -103,12 +104,12 @@
 </ul>
 
 <h3>Ha a session véget ér, mielőtt döntenél</h3>
-<p>A tétel és a döntés a szerveren megmarad. A Claude Code kilépéskor leállítja az MCP folyamatát, a feladat viszont a szerveren él, ezért a követés folytatható.</p>
+<p>A tétel és a döntés a szerveren megmarad. Kilépéskor a kapcsolat bezárul, a feladat a szerveren él, ezért a követés folytatható.</p>
 <!--DIAGRAM:follow-resume-->
-<p><strong>User story.</strong> A 27-es munkás követi a termékkártya tételét, te pedig estére kilépsz a Claude Code-ból. Reggel a Review Deskben megnyomod az „Elfogadom” gombot, utána a terminálban a <code>claude --continue</code> paranccsal folytatod a sessiont. Az MCP újraindul, a Claude Code rákérdez a feladatra, és a munkás megkapja a döntésedet.</p>
+<p><strong>User story.</strong> A 27-es munkás követi a termékkártya tételét, te pedig estére kilépsz a Claude Code-ból. Reggel a Review Deskben megnyomod az „Elfogadom” gombot, utána a terminálban a <code>claude --continue</code> paranccsal folytatod a sessiont. A kapcsolat helyreáll, a Claude Code rákérdez a feladatra, és a munkás megkapja a döntésedet.</p>
 <ul>
-  <li><strong>Ugyanaz a session, interaktívan</strong> (<code>claude --resume</code>, <code>claude --continue</code> vagy <code>/resume</code>): a Claude Code újra követi a feladatot, és az agent megkapja a közben született döntést. <span class="src measured">igazolt</span> a folytatás szabálya. <span class="src invented">mi találtuk ki</span> hogy a feladat a szerveren él, ezért éli túl az MCP folyamatának leállását.</li>
-  <li><strong>Feltétel:</strong> az MCP neve és a szerver címe a <code>.mcp.json</code> fájlban ugyanaz, mint a kilépés előtt. <span class="src measured">igazolt</span></li>
+  <li><strong>Ugyanaz a session, interaktívan</strong> (<code>claude --resume</code>, <code>claude --continue</code> vagy <code>/resume</code>): a Claude Code újra követi a feladatot, és az agent megkapja a közben született döntést. <span class="src measured">igazolt</span> a folytatás szabálya. <span class="src invented">mi találtuk ki</span> hogy a feladat a szerveren él, ezért éli túl a kliens kilépését.</li>
+  <li><strong>Feltétel:</strong> az MCP neve és a szerver címe a regisztrációban ugyanaz, mint a kilépés előtt. <span class="src measured">igazolt</span></li>
   <li><strong>Új session, elágaztatott session, egyszeri nem interaktív folytatás:</strong> a Claude Code itt nem folytatja automatikusan a követést. <span class="src measured">igazolt</span> Az agent a <code>review_get</code> eszközzel olvashatja ki a döntést, vagy a feladatazonosító birtokában a <code>tasks/get</code> hívással kérdezheti le a feladatot. <span class="src decided">döntötted</span></li>
 </ul>
 
@@ -120,12 +121,12 @@
   <li>a döntés azonosítóját és kimenetét (elfogadva, elfogadva változtatással, elutasítva),</li>
   <li>a választott javaslatot,</li>
   <li>a megjegyzésedet szó szerint,</li>
-  <li>a jelöléseidet: melyik képen, hol, mit írtál hozzá, és a kivágott képrészlet fájlútvonalát, amelyet az agent meg tud nyitni,</li>
+  <li>a jelöléseidet: melyik képen, hol, mit írtál hozzá, és a kivágott képrészlet letöltési címét, amelyet az agent meg tud nyitni,</li>
   <li>sorozatnál képenként a jelzésedet.</li>
 </ul>
 <p><strong>Amit visszaad, ha még nem döntöttél:</strong> a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.</p>
-<p><strong>Azonosító nélkül</strong> a hívó session azonosítójával sorolja fel annak összes tételét állapottal. A session azonosítóját az MCP a <code>CLAUDE_CODE_SESSION_ID</code> környezeti változóból veszi. Ha a változó hiányzik, az eszköz hibát ad, amely megnevezi a hiányzó változót. <span class="src decided">döntötted</span>, hogy a hibát az agent megkapja. Tételazonosítóval a változó nélkül is működik, és bármely session tételét kiolvassa, mert egy új sessionnek a korábbi döntést is el kell érnie. Ismeretlen azonosítóra hibát ad: „ismeretlen tétel”. <span class="src invented">mi találtuk ki</span></p>
-<p>Az agent a te megjegyzésedet és a te jelölésedet kapja, nem egy közvetítő összefoglalóját. Ez a B3 követelmény. Az MCP letölti a képet a rendszer ideiglenes mappájában létrehozott <code>review-crops-</code> kezdetű mappába, és visszaadja a helyi útvonalát. A letöltött képek ott maradnak. A képoldalak kivágásait beágyazott PNG-ként is visszaadja. Letöltési hibánál megnevezi a képet és a hiba okát (HTTP-állapot, üres kép vagy fájlrendszerhiba), és a már letöltött képeket törli. <span class="src invented">mi találtuk ki</span></p>
+<p>Tételazonosító nélkül a <code>session_id</code> szerinti listát kapod. Hiányzó vagy ismeretlen munkamenet esetén a hívás hibát ad.</p>
+<p>A <code>review_send</code> a fájl nevére, típusára és méretére egyszer használható, aláírt címet és kész curl parancsot ad. A feltöltés után az agent a kapott hivatkozással újra meghívja az eszközt. A <code>review_get</code> aláírt letöltési címet és curl parancsot ad a jelölések képeihez. Mindkét cím rövid ideig él.</p>
 
 <h2>review_annotate</h2>
 <p>Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna. Példa: megjegyzésben megkérdezed, miért került lejjebb a gomb, és az agent a válaszát egy új jelöléssel mutatja meg ugyanazon a képen.</p>
@@ -137,7 +138,7 @@
 
 <h2>decisions_search</h2>
 <p>Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont. A <a href="#skill">skill</a> előírja, hogy az agent kérdés előtt hívja meg.</p>
-<p>A mezők: <code>text</code>, <code>issue</code>, <code>outcome</code> és <code>period</code> (<code>from</code>, <code>to</code>). Mindegyik elhagyható, a megadott szűrők együtt érvényesek. A szöveg kis-nagybetűtől és ékezettől függetlenül keres az azonosítóban, a tétel címében, a választott javaslatban, a megjegyzésben és az oldal nevében. Ha a szerver hibát ad, az eszköz hibája megnevezi a HTTP-állapotot, például: „DecisionQueryFailed: A döntések lekérdezése sikertelen (HTTP 500).” <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> stdio-teszttel.</p>
+<p>A mezők: <code>text</code>, <code>issue</code>, <code>outcome</code> és <code>period</code> (<code>from</code>, <code>to</code>). Mindegyik elhagyható, a megadott szűrők együtt érvényesek. A szöveg kis-nagybetűtől és ékezettől függetlenül keres az azonosítóban, a tétel címében, a választott javaslatban, a megjegyzésben és az oldal nevében. Ha a szerver hibát ad, az eszköz hibája megnevezi a HTTP-állapotot, például: „DecisionQueryFailed: A döntések lekérdezése sikertelen (HTTP 500).” <span class="src invented">mi találtuk ki</span> <span class="src measured">mértük</span> HTTP-próbával.</p>
 <p>Minden session döntései között keres, így a 27-es munkás megtalálja, amit a 22-es munkás kérdésére döntöttél.</p>
 
 <h2>submissions_list</h2>

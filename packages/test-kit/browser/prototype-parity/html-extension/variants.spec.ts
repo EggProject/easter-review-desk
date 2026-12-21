@@ -1,3 +1,4 @@
+import { startDeskServer } from "../../app-routes/server.ts"
 import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
 import { htmlEvidence, parity, scale, scaleArgument } from "../config.ts"
 import { createHash } from "node:crypto"
@@ -416,64 +417,85 @@ test(`${filename}: labels, enlargement, shared width, fit and new tab match the 
   expect(await rendered(frame.contentFrame().locator("html"), async () => documentProblems(await readDocument(frame), 768), sameValue(["document 400, expected 768"]))).toEqual(["document 400, expected 768"])
 })
 
-// P5: independent captures per implementation in the same Chrome, DPR, fonts and animation settings paint the same pixels.
-test(`${filename}: ${String(parity.repetitions)} same-side captures per implementation are identical`, async ({ browser, deskUrl }) => {
+async function controlScene(browser: Browser) {
   const { review: sample, issues } = await variantsSample(key)
   const mark = revealedMark(sample)
   const map = substitutions(issues)
   const first = await browser.newPage({ viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme })
-  await first.clock.setFixedTime(new Date(scene.clock))
-  await first.goto(prototypeFile(key))
-  const reference = await readCards(first)
-  await first.close()
-  const readPrototype = async () => {
-    const captures = []
-    for (let run = 0; run < parity.repetitions; run++) captures.push(await revealedControl(browser, map, reference, mark))
-    return captures
+  try {
+    await first.clock.setFixedTime(new Date(scene.clock))
+    await first.goto(prototypeFile(key))
+    const reference = await readCards(first)
+    return { reference, map, mark }
+  } finally {
+    await first.close()
   }
-  const readProduct = async () => {
-    const { ids } = await seedDesk(deskUrl)
-    const product = []
-    for (let run = 0; run < parity.repetitions; run++) {
-      const page = await browser.newPage({ viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme })
-      await page.clock.setFixedTime(new Date(scene.clock))
-      await openReview(page, deskUrl, ids)
-      expect(await readCards(page)).toEqual(reference)
-      await checkFooter(page, "result", footerButton)
-      expect(await rendered(page, async () => (await readViews(page, mark.selector))[0]?.anchorInView, sameValue(true))).toBe(true)
-      const views = await readViews(page, mark.selector)
-      const pill = await readPill(page)
-      // The sidebar rail paints a full-height border on hover. Start one
-      // capture from that state, then give every capture the same pointer position.
-      const rail = page.locator('[data-slot="sidebar-rail"]')
-      if (run === 0) await rail.hover()
-      await page.mouse.move(0, 0)
-      await expect(page.locator('[data-slot="sidebar-rail"]:hover')).toHaveCount(0)
-      const png = await page.screenshot(parity.screenshot)
-      await page.close()
-      product.push({ views, pill, png, raster: pixels(png) })
-    }
-    return product
-  }
-  const [prototype, product] = await Promise.all([readPrototype(), readProduct()])
-  // The constructed fault: the label measurement before the capture.
-  const measured = await revealedControl(browser, map, reference, mark, (page) => labels(badge(page, session)))
-  const hash = (png: Buffer) => createHash("sha256").update(png).digest("hex")
-  const runs = { prototype, product }
-  for (const [side, captures] of Object.entries(runs)) {
-    captures.forEach((run, index) => { console.log("P5", side, index, hash(run.png), JSON.stringify({ views: run.views, pill: run.pill })) })
-  }
-  const base = prototype[0]
-  if (!base) throw new Error("Missing prototype capture")
-  // Include one extra pixel so a diagnostic cap cannot hide a third change.
-  const differing = differingPixels(base.raster, measured.raster, [], 3)
-  console.log("P5 measured", hash(measured.png), JSON.stringify(differing.slice(0, parity.differenceSamples)))
+}
 
-  expect(new Set(prototype.map(({ png }) => hash(png))).size, "prototype hashes").toBe(1)
-  expect(new Set(product.map(({ png }) => hash(png))).size, "product hashes").toBe(1)
-  expect([...prototype, ...product].map(({ pill }) => pill), "pill bounds and styles").toEqual([...prototype, ...product].map(() => base.pill))
-  expect([...prototype, ...product].map(({ views }) => views), "frame offsets").toEqual([...prototype, ...product].map(() => base.views))
-  expect(product.map(({ raster }) => differences(base.raster, raster, [footerButton])), "product against the revealed control").toEqual(product.map(() => 0))
+type Control = Awaited<ReturnType<typeof controlScene>>
+
+async function productCapture(browser: Browser, deskUrl: string, { reference, mark }: Control, hover: boolean) {
+  const page = await browser.newPage({ viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: scene.colorScheme })
+  try {
+    await page.clock.setFixedTime(new Date(scene.clock))
+    await openProduct(page, deskUrl)
+    expect(await readCards(page)).toEqual(reference)
+    await checkFooter(page, "result", footerButton)
+    expect(await rendered(page, async () => (await readViews(page, mark.selector))[0]?.anchorInView, sameValue(true))).toBe(true)
+    const views = await readViews(page, mark.selector)
+    const pill = await readPill(page)
+    if (hover) await page.locator('[data-slot="sidebar-rail"]').hover()
+    await page.mouse.move(0, 0)
+    await expect(page.locator('[data-slot="sidebar-rail"]:hover')).toHaveCount(0)
+    const png = await page.screenshot(parity.screenshot)
+    return { views, pill, png, raster: pixels(png) }
+  } finally {
+    await page.close()
+  }
+}
+
+const digest = (png: Buffer) => createHash("sha256").update(png).digest("hex")
+
+async function capturePair(browser: Browser, deskUrl: string, control: Control, hover: boolean) {
+  const { map, reference, mark } = control
+  const [prototype, product] = await Promise.all([
+    revealedControl(browser, map, reference, mark),
+    productCapture(browser, deskUrl, control, hover),
+  ])
+  expect(product.views).toEqual(prototype.views)
+  expect(product.pill).toEqual(prototype.pill)
+  expect(differences(prototype.raster, product.raster, [footerButton])).toBe(0)
+  return { prototype: digest(prototype.png), product: digest(product.png), views: prototype.views, pill: prototype.pill }
+}
+
+// One immutable pair per group. No repetition depends on a previous test's page or store.
+test.describe(filename + " independent captures", () => {
+  test.describe.configure({ mode: "default" })
+  let sceneData: Control
+  let baseline: Awaited<ReturnType<typeof capturePair>>
+
+  test.beforeAll(async ({ browser, bundle }) => {
+    sceneData = await controlScene(browser)
+    const server = await startDeskServer(bundle)
+    try {
+      baseline = await capturePair(browser, server.url, sceneData, true)
+    } finally {
+      await server.stop()
+    }
+  })
+
+  for (let run = 1; run < parity.repetitions; run++) {
+    test(`same-side captures match the baseline, pair ${String(run + 1)}`, async ({ browser, deskUrl }) => {
+      expect(await capturePair(browser, deskUrl, sceneData, false)).toEqual(baseline)
+    })
+  }
+})
+
+test(filename + " label measurement repaints only two pill edge pixels", async ({ browser }) => {
+  const { map, reference, mark } = await controlScene(browser)
+  const base = await revealedControl(browser, map, reference, mark)
+  const measured = await revealedControl(browser, map, reference, mark, (page) => labels(badge(page, session)))
+  const differing = differingPixels(base.raster, measured.raster, [], 3)
   expect(measured.pill, "the measured pill keeps its box").toEqual(base.pill)
   expect(measured.views).toEqual(base.views)
   expect(differing, "the label measurement repaints only the two pill edge pixels").toEqual([

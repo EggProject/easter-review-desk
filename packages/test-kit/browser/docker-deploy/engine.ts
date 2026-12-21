@@ -47,8 +47,10 @@ export function appOptions(target: Target, host: string, desk: number, html: num
   }
 }
 
-export async function createApp(target: Target, host: string, desk: number, html: number) {
-  const response = await call("POST", `/containers/create?name=${host}`, JSON.stringify(appOptions(target, host, desk, html)))
+export async function createApp(target: Target, host: string, desk: number, html: number, origin?: string) {
+  const options = appOptions(target, host, desk, html)
+  if (origin) options.Cmd[options.Cmd.indexOf("--desk-origin") + 1] = origin
+  const response = await call("POST", `/containers/create?name=${host}`, JSON.stringify(options))
   const answer = await text(response)
   if (response.statusCode !== 201) throw new Error(`Docker create refused: ${String(response.statusCode)} ${answer}`)
   return decodeCreated(answer).Id

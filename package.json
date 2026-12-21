@@ -5,7 +5,6 @@
   "workspaces": [
     "apps/web",
     "apps/server",
-    "apps/mcp",
     "apps/extension",
     "apps/deploy",
     "packages/contract",

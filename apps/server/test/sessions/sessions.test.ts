@@ -5,7 +5,7 @@ import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { Effect, Schema } from "effect"
 import { openSessionHttp, openSessionStore } from "./http.ts"
 import { seedReview } from "./reviews.ts"
-import { openWorkers } from "./workers.ts"
+import { workers, announceWorker } from "./workers.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(SessionIdentity))
 const decodeReview = Schema.decodeUnknownSync(SnapshotResponse)
@@ -15,12 +15,11 @@ const read = Effect.fnUntraced(function* (server: URL, id: string) {
   return decode(yield* Effect.promise(() => response.text()))
 })
 
-it.live("reads the two stdio announcements by ID and keeps review IDs after an MCP restart", () =>
+it.live("reads the two HTTP announcements by ID and keeps review IDs after an MCP restart", () =>
   Effect.scoped(Effect.flatMap(tempFolder, (folder) => openSessionStore(folder, Effect.gen(function* () {
-    const { workers, announceWorker } = yield* openWorkers
     const { server, announcements, reviews: reviewHttp } = yield* openSessionHttp(folder)
-    const reviews = yield* Effect.forEach(workers, ({ id, cwd }, index) => Effect.gen(function* () {
-      yield* Effect.promise(() => announceWorker(server.url, id, cwd))
+    const reviews = yield* Effect.forEach(workers, (id, index) => Effect.gen(function* () {
+      yield* Effect.promise(() => announceWorker(server.url, id))
       const announced = decode(announcements[index])
       expect(announced).toStrictEqual({ id })
       expect(yield* read(server.url, id)).toStrictEqual(announced)
@@ -28,7 +27,7 @@ it.live("reads the two stdio announcements by ID and keeps review IDs after an M
     }))
     expect(announcements).toHaveLength(2)
     const renamed = "worker-restarted"
-    yield* Effect.promise(() => announceWorker(server.url, renamed, workers[0].cwd))
+    yield* Effect.promise(() => announceWorker(server.url, renamed))
     expect(announcements.slice(2).map((body) => decode(body))).toStrictEqual([{ id: renamed }])
     expect(yield* read(server.url, renamed)).toStrictEqual({ id: renamed })
     for (const review of reviews) {

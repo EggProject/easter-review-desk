@@ -1,3 +1,4 @@
+import { Account } from "@/components/account"
 import { useOptionalLeaveGuard } from "@/components/review/leave-guard"
 import { useDesk } from "@/lib/desk-context"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -71,6 +72,10 @@ export function AppHeader({ children }: { children?: ReactNode }) {
         </BreadcrumbList>
       </Breadcrumb>
       {children}
+      <Account onSignOut={(action) => {
+        if (leaveGuard) leaveGuard.leave(action, "screen")
+        else action()
+      }} />
     </header>
   )
 }

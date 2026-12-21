@@ -6,13 +6,13 @@ Each `## name` section holds one mermaid block. `build.py` puts it where a page 
 
 ```mermaid
 flowchart TD
-    A["A session elindul, a Claude Code elindítja a Review Desk MCP-t"] --> B{"Kapott szervercímet indítási paraméterben?"}
-    B -->|nem| F(["Az eszközök hibát adnak: hiányzik a szerver címe"])
-    B -->|igen| D["Kapcsolódik a megadott szerverhez"]
-    D --> E{"A szerver elérhető?"}
-    E -->|nem| X(["Az eszközök hibát adnak az okkal"])
-    E -->|igen| G["Bejelenti a session azonosítóját"]
-    G --> H(["Az eszközök hívhatók"])
+    A["Claude Code csatlakozik a Desk /mcp címére"] --> B{"Van érvényes hozzáférési token?"}
+    B -->|nem| F["Belépés és hozzájárulás a böngészőben"]
+    F -->|elutasítás| X(["A kliens nem kap tokent"])
+    F -->|engedély| D["A kliens hozzáférési és megújító tokent kap"]
+    B -->|igen| E["server/discover"]
+    D --> E
+    E --> G(["session_open egyszer, a session_id az összefoglalóba kerül"])
 ```
 
 ## send
@@ -25,29 +25,29 @@ sequenceDiagram
     participant AP as App ablak
     participant TE as Te
     AG->>AG: HTML esetén, több fájlnál vagy 5 MB fölött zipet készít
-    AG->>MCP: review_send (kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések)
-    MCP->>RD: feltölti a tételt
-    RD->>RD: ellenőrzi és kicsomagolja a zipet, megméri a képeket
-    RD->>RD: menti a médiát és a tételt
-    RD->>RD: korábbi döntéseket keres ugyanarra az oldalra
-    alt az ablak nincs nyitva
-        RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
-        MCP->>AP: megnyitja az ablakot a tételen
-    else az ablak nyitva van
-        opt a böngésző kapcsolódik
-            RD->>AP: élő frissítés, a számláló nő
+    AG->>MCP: review_send (session_id, fájlnév, típus, méret)
+    MCP-->>AG: egyszer használható aláírt cím és curl parancs
+    AG->>RD: PUT a kapott címre
+    RD-->>AG: feltöltési azonosító
+    AG->>MCP: review_send (session_id, review az upload mezővel)
+    MCP->>RD: ellenőrzés és mentés
+    RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
+    opt a Desk nyitva van
+        RD->>AP: élő frissítés, a számláló nő
+        opt a böngésző engedi az értesítést
+            AP->>TE: rendszerértesítés
         end
-        RD-->>MCP: mentett azonosító, figyelmeztetések, korábbi döntések
-        MCP->>RD: lekéri az értesítés eredményét a mentett azonosítóval
-        opt a böngésző kapcsolódik
-            opt a böngésző engedi az értesítést
-                AP->>TE: rendszerértesítés
-            end
-            AP->>RD: jelenti az értesítés eredményét
-        end
-        RD-->>MCP: típusos eredmény a jelentésből, vagy ok a határidőnél
+        AP->>RD: jelenti az értesítés eredményét
     end
-    MCP-->>AG: mentett azonosító, figyelmeztetések, korábbi döntések, ablak vagy értesítés eredménye
+    MCP->>RD: lekéri az értesítés eredményét
+    RD-->>MCP: az eredmény vagy a sikertelenség oka
+    MCP-->>AG: a tétel címe, azonosítója és a mentés eredménye
+    AG-->>TE: a tétel címe
+    TE->>AP: megnyitod a címet
+    AP->>RD: a tétel lekérése
+    RD-->>AP: mentett tétel
+    AG->>MCP: review_follow
+    MCP-->>AG: a követés eredménye
 ```
 
 ## answer
@@ -73,7 +73,7 @@ sequenceDiagram
     AP->>RD: döntés mentése
     RD->>RD: a jelölt részletek kivágása képként
     CC->>RD: tasks/get
-    RD-->>CC: kész, benne a döntés, a megjegyzések és a jelölések a kivágott képek útvonalával
+    RD-->>CC: kész, benne a döntés, a megjegyzések és a jelölések a kivágott képek aláírt címével
     CC-->>AG: a feladat eredménye
     AG->>AG: dolgozik a változtatáson
     AG->>RD: review_send ugyanarra a tételre (új kör)
@@ -138,9 +138,9 @@ flowchart TD
     F --> G
     G --> H["Korábbi döntések keresése"]
     H --> J{"Az ablak nyitva van?"}
-    J -->|nem| K["Ablak megnyitása a tételen"]
+    J -->|nem| K["Az agent kiírja a tétel címét"]
     J -->|igen| L["A mentett azonosítóval lekéri az értesítés eredményét, legfeljebb két másodperc várakozással"]
-    K --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, az ablak vagy az értesítés eredménye"])
+    K --> I(["Eredmény: azonosító, kör, figyelmeztetések, korábbi döntések, a cím és az értesítés eredménye"])
     L --> I
 ```
 
@@ -170,10 +170,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Kilépsz a Claude Code-ból, a tétel rád vár"] --> B["Az MCP folyamata leáll, a tétel és a feladat a szerveren marad"]
+    A["Kilépsz a Claude Code-ból, a tétel rád vár"] --> B["A kapcsolat bezárul, a tétel és a feladat a szerveren marad"]
     B --> C["Döntesz a Review Deskben"]
     C --> D{"Hogyan folytatod?"}
-    D -->|"ugyanaz a session, interaktívan"| E["Az MCP újraindul, a Claude Code újra rákérdez a feladatra"]
+    D -->|"ugyanaz a session, interaktívan"| E["A kapcsolat helyreáll, a Claude Code újra rákérdez a feladatra"]
     E --> F(["Az agent megkapja a döntésedet"])
     D -->|"új session, elágaztatott session vagy egyszeri futás"| G["A Claude Code nem folytatja automatikusan a követést"]
     G --> H(["Az agent a review_get eszközzel olvassa ki a döntést"])
@@ -193,7 +193,7 @@ flowchart TD
     C -->|igen| D{"Döntöttél már?"}
     D -->|igen| M{"Letölthetők a jelölések képei?"}
     M -->|nem| X
-    M -->|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a jelölések képútvonalai és a képoldalak beágyazott PNG-kivágásai"])
+    M -->|igen| R(["Azonnal visszaadja: a döntés, a megjegyzések, a képek aláírt címei és a képoldalak beágyazott PNG-kivágásai"])
     D -->|nem| T(["Azonnal visszaadja: még rád vár, a döntés nélkül írt megjegyzéseiddel"])
 ```
 
@@ -205,7 +205,7 @@ flowchart TD
     A -->|tudni, mit döntött korábban| S["decisions_search"]
     B --> C{"Van érvényes döntés?"}
     C -->|igen| D(["Aszerint dolgozol, nem kérdezel újra"])
-    C -->|nem| E["review_send: egy kérdés, a fájl vagy a zip útvonala, javaslatok, jelölések"]
+    C -->|nem| E["review_send: egy kérdés, a feltöltés azonosítója, javaslatok, jelölések"]
     E --> U["Minden alkalommal kiírod a felhasználónak a visszakapott címet"]
     U --> F{"Figyelmeztetést adott vissza?"}
     F -->|igen| G["Kijavítod a képet, és újra küldöd ugyanarra a tételre"]
@@ -224,15 +224,10 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    A1["Claude Code session A"] --> M1["Review Desk MCP A"]
-    A2["Claude Code session B"] --> M2["Review Desk MCP B"]
-    A3["Claude Code session C"] --> M3["Review Desk MCP C"]
-    M1 -->|"hívások és feltöltés"| SV["Review Desk szerver, bárhová telepítve"]
-    M2 -->|"hívások és feltöltés"| SV
-    M3 -->|"hívások és feltöltés"| SV
+    A1["Claude Code A"] -->|"OAuth és HTTP"| SV["Review Desk szerver /mcp"]
+    A2["Claude Code B"] -->|"OAuth és HTTP"| SV
     SV --> S[("Egy közös tároló: SQLite vagy PostgreSQL, és médiamappa")]
     SV --> W["Egy app ablak minden session tételeivel"]
-    M1 -.->|"megnyitja"| W
     W -.->|"képet kér a jelöléshez"| EX["Review Desk bővítmény a Chrome-ban"]
     EX -->|"élő oldalról: kép és megjegyzés"| SV
     W --> U(["Te"])
@@ -243,9 +238,9 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["Az agent átadja az MCP-nek a fájl vagy a zip útvonalát"] --> B{"A fájl olvasható?"}
-    B -->|nem| X(["Hiba az útvonallal. Semmi nem jön létre"])
-    B -->|igen| E["Az MCP feltölti a szervernek"]
+    A["review_send fájladatokkal"] --> B["Aláírt cím és curl"]
+    B --> C["Egyszeri PUT"]
+    C --> E["review_send a feltöltési hivatkozással"]
     E --> F["A szerver ellenőrzi a zipet"]
     F --> G{"A zip átment az ellenőrzésen?"}
     G -->|nem| Y(["Hiba az okkal: melyik fájl, melyik szabály. Semmi nem jön létre"])
@@ -383,8 +378,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A{"Melyik Chrome-ban kell a bővítmény?"} -->|"az MCP által nyitott ablakban"| B["Az MCP saját profillal indítja a Chrome-ot"]
-    B --> C["Minden indításkor betölti a bővítményt a hibakereső csatornán"]
+    A["A Review Desk bővítmény telepítése"] --> B["Kiválasztod a Chrome-profilt"]
+    B --> C["Telepíted a bővítményt"]
     C --> D(["A felület ablakában a jelölés azonnal működik"])
     A -->|"a mindennapi Chrome-odban"| E{"Hogyan kerül bele?"}
     E -->|kézzel| F["Fejlesztői mód, majd Kicsomagolt bővítmény betöltése"]

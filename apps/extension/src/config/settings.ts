@@ -13,6 +13,7 @@ const configSchema = Schema.Struct({
   permissions: Schema.Array(permissions).check(Schema.isUnique(), Schema.isMinLength(permissions.literals.length)),
   storageArea: Schema.Literal("local"),
   addressKey: Schema.Literal("deskServerUrl"),
+  apiKeyPrefix: Schema.Literal("deskApiKey:"),
   reconnectMs: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0x7fffffff })),
   protocols: Schema.NonEmptyArray(Schema.Literals(["http:", "https:"])).check(Schema.isUnique()),
   excludedHosts: Schema.NonEmptyArray(host).check(Schema.isUnique()),

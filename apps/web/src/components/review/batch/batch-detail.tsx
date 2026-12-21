@@ -233,6 +233,8 @@ function FrameDetail({
     noteRef.current = node
     node?.focus({ preventScroll: true })
   }, [])
+  const [settledPicture, setSettledPicture] = useState<string>()
+  const loading = settledPicture !== frame.shot.src
   const [ask, setAsk] = useState({ open: false, text: "" })
   const afterQuestion = useRef<() => void>(undefined)
   const closeAsk = () => {
@@ -240,14 +242,14 @@ function FrameDetail({
   }
 
   function accept() {
-    if (!waiting || locked) return
+    if (!waiting || locked || loading) return
     const text = okQuestion(review, frame)
     if (text) setAsk({ open: true, text })
     else onOk(access.advance)
   }
 
   function edit() {
-    if (waiting && !mark && !editingId && !pending)
+    if (waiting && !loading && !mark && !editingId && !pending)
       setMark({ frameId: frame.id, note: "", rect: null, pen: startPen })
   }
 
@@ -277,12 +279,13 @@ function FrameDetail({
             if (rect) setMark({ ...mark, rect })
             noteRef.current?.focus()
           }}
+          onPictureSettled={() => { setSettledPicture(frame.shot.src) }}
           buttons={
             <>
-              <Button disabled={locked} onClick={accept}>
+              <Button disabled={loading || locked} onClick={accept}>
                 Rendben <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.accept.toUpperCase()}</Kbd>
               </Button>
-              <Button variant="outline" disabled={Boolean(mark || editingId || pending)} onClick={edit}>
+              <Button variant="outline" disabled={Boolean(loading || mark || editingId || pending)} onClick={edit}>
                 Változtatni <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.edit.toUpperCase()}</Kbd>
               </Button>
             </>

@@ -1,9 +1,11 @@
+import { authenticate } from "../../src/browser/login.ts"
 import { config } from "../../src/config.ts"
 import { expect, test } from "@playwright/test"
 import { withServer } from "./server.ts"
 
 test("accepts a Desk write and refuses a form submitted from another origin", async ({ page }) => {
   await withServer(async (origin) => {
+    await authenticate(page.context(), origin)
     await page.goto(origin)
     const endpoint = `${origin}/api/sessions`
     const status = await page.evaluate(async (url) => (await fetch(url, {

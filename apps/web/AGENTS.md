@@ -24,8 +24,7 @@ reference, and it is bound to the server.
   `@easter-review-desk/server`.
 - The HTML anchoring and drawing code that the framed viewer shares with the extension. It belongs
   to `@easter-review-desk/mark-engine`.
-- The stdio entry and the opening of the Chrome window. They belong to
-  `@easter-review-desk/mcp`.
+- The MCP transport and tool handlers belong to `@easter-review-desk/server`.
 - The picture capture and the live-page submission of the extension. They belong to
   `@easter-review-desk/extension`.
 - Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.

@@ -15,6 +15,7 @@
     "compose": "compose.yaml",
     "images": "images.tar",
     "tag": "image-tag",
+    "authEnv": "auth.env",
     "resticEnv": "restic.env",
     "tailscaleEnv": "tailscale.env",
     "postgresPassword": "postgres-password",
@@ -25,6 +26,7 @@
     "passwordBytes": 32
   },
   "nas": {
+    "defaultAccess": "tailscale",
     "serveFolder": "tailscale-config",
     "pgDumpMajor": 17
   },

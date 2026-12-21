@@ -2,6 +2,12 @@
 
 Ez az útmutató leírja, hogyan települ és frissül a Review Desk egy Synology NAS Container Managerében. A telepítő parancs a DSM Web API-t használja, SSH nem kell hozzá. Bármely Synology NAS-hoz és bármely DSM-felhasználóhoz használható: a telepítésenként eltérő értékek egy beállítófájlban vannak, amely a repón kívül marad. A helyi Docker-futás leírása a [Docker-útmutatóban](docker.md) van.
 
+## Az első belépés
+
+A Container Managerben válaszd ki a futó `app` konténert, majd nyiss interaktív terminált benne. Ehhez nem kell SSH. Lépj a `/app/apps/server` könyvtárba, majd futtasd a `bun run seed:admin <email>` parancsot a fiók e-mail-címével. A jelszót a rejtett beviteli mezőben add meg. A parancs a futó alkalmazás adatbázisát használja. A már létező címhez tartozó jelszót nem módosítja.
+
+Nyisd meg a Desket és lépj be. Nyilvános regisztráció nincs. A **Fiók** ablakban hozz létre kulcsot a bővítménynek. Másold át az egyszer megjelenő értéket a bővítmény beállításaiba a Desk címe mellé, majd mentsd el. A kulcsot ugyanabban az ablakban vonhatod vissza, ahol létrehoztad.
+
 ## Felépítés
 
 ```mermaid
@@ -9,8 +15,8 @@ flowchart LR
     CONF["Beállítófájl a repón kívül, KEY=value"] --> PKG["Csomagolás: buildx, docker save, compose-sablon kitöltése"]
     PKG --> UP["Telepítő: DSM Web API"]
     UP --> CM["Container Manager projekt"]
-    CM --> TS["tailscale-desk: Serve, tailnet-only, HTTPS"]
-    CM --> TSH["tailscale-html: Serve, tailnet-only, HTTPS"]
+    CM --> TS["tailscale-desk: Serve vagy Funnel, HTTPS"]
+    CM --> TSH["tailscale-html: Serve vagy Funnel, HTTPS"]
     CM --> APP["app: Review Desk szerver, PUID:PGID"]
     CM --> BK["backup: resticker + sqlite3"]
     TS --> APP
@@ -20,7 +26,7 @@ flowchart LR
     BK -->|"sqlite3 .backup, restic backup"| REPO[("mentési mappa: restic repository")]
 ```
 
-- A Review Desknek nincs bejelentkezése, ezért a NAS-on csak a tailnetről érhető el. Két Tailscale-konténer fut két külön gépnévvel: egy a Desknek, egy az elkülönített HTML-címnek. A két cím így két külön host, a böngésző sütijei nem keverednek ([RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5)).
+- A Desk e-mail-címet és jelszót kér. Az alapértelmezett `ACCESS=tailscale` a két címet csak a tailneten teszi elérhetővé. Az `ACCESS=public` mindkét gépnéven engedélyezi a [Funnelt](https://tailscale.com/kb/1223/funnel) a 443-as HTTPS-porton. Ehhez a tailnet szabályzatában mindkét gépnek Funnel-jogosultság kell. Két Tailscale-konténer fut két külön gépnévvel: egy a Desknek, egy az elkülönített HTML-címnek. A két cím így két külön host, a böngésző sütijei nem keverednek ([RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5)).
 - Az app a Desk-konténer hálózatán figyel (`network_mode: service:tailscale-desk`), ezért a NAS-on nincs nyitott portja. A Desk-konténer Serve-je a Desk-portra továbbít, a HTML-konténeré a Desk-konténer szolgáltatásnevére és a HTML-portra (`http://tailscale-desk:<HTML_PORT>`). Mindkettő a 443-as porton, automatikus HTTPS-tanúsítvánnyal szolgál ki ([Tailscale: Docker](https://tailscale.com/kb/1282/docker), [Tailscale Serve](https://tailscale.com/kb/1312/serve)). Tailscale Funnel nincs.
 - A HTTPS azért kell, mert a böngésző nem localhost címen csak biztonságos kapcsolaton engedi a HTML-jelölés azonosítóját (`crypto.randomUUID`) és az értesítéseket ([MDN: Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)).
 - A mentés ugyanúgy működik, mint helyben: `sqlite3 .backup`, illetve `DB=postgres` esetén `pg_dump`, majd restic snapshot és `restic forget`.
@@ -41,7 +47,7 @@ A telepítő feltöltés előtt lekéri a mappa tényleges útját és jogosults
 
 ## 1. A beállítófájl
 
-Másold a [nas.env.example](../../apps/deploy/docker/nas.env.example) fájlt a repón kívülre, és töltsd ki. Minden kulcs kötelező, mellettük ott a magyarázat. A csomagoló minden ismeretlen kulcsot, hiányzó kulcsot és hibás értéket a kulcs nevével, nem nulla kóddal elutasít (például nem szám portot, a `PLATFORM=linux/386` értéket vagy relatív NAS-utat), és akkor is, ha a két Tailscale-gépnév vagy a két port azonos.
+Másold a [nas.env.example](../../apps/deploy/docker/nas.env.example) fájlt a repón kívülre, és töltsd ki. Az `ACCESS` kivételével minden kulcs kötelező, mellettük ott a magyarázat. A csomagoló minden ismeretlen kulcsot, hiányzó kötelező kulcsot és hibás értéket a kulcs nevével, nem nulla kóddal elutasít (például nem szám portot, a `PLATFORM=linux/386` értéket vagy relatív NAS-utat), és akkor is, ha a két Tailscale-gépnév vagy a két port azonos.
 
 A `PLATFORM` a NAS processzora: `linux/amd64` Intel és AMD, `linux/arm64` ARM modelleknél ([Docker: Multi-platform builds](https://docs.docker.com/build/building/multi-platform/)). A `DSM_CERT_NAME` a DSM tanúsítványán szereplő név: a jelszó csak akkor megy ki, ha a tanúsítvány erre a névre érvényes.
 
@@ -54,6 +60,7 @@ mise exec -- bun run nas -- --config <a beállítófájl útvonala>
 
 A beállítófájl útvonalát a `REVIEW_DESK_NAS_CONFIG` környezeti változó is megadhatja. Az első futás a `PACKAGE_DIR` mappában létrehozza a titkos fájlokat, 600-as móddal:
 
+- Az `auth.env` tartalmazza a véletlen `BETTER_AUTH_SECRET` értéket. A csomagoló egyszer hozza létre, a telepítő frissítéskor meghagyja a NAS-on. Őrizd meg a mentés mellett.
 - `restic.env`: a mentés véletlen jelszava. Egyszer jön létre, a telepítő meglévőt nem ír felül, és a NAS-on sosem cseréli le. Őrizd meg: nélküle a mentés nem állítható vissza.
 - `tailscale.env`: `TS_AUTHKEY=` üres értékkel. Írd bele az auth key-t, majd futtasd újra a parancsot.
 - `postgres-password`: csak `DB=postgres` esetén, a PostgreSQL véletlen jelszava, egyedül a fájlban. Egyszer jön létre, a csomagoló meglévőt nem ír felül, és a telepítő csak akkor tölti fel, ha a NAS-on még nincs. A PostgreSQL a jelszót csak az első, üres köteten induláskor állítja be, ezért a fájlt őrizd meg.

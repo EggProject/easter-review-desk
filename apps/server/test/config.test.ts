@@ -31,7 +31,7 @@ vi.mock("../config.json", async (load) => {
     idleSeconds: 1,
     maxRequestBytes: 1024,
     extension: { ...original.extension, origin: `chrome-extension://${"b".repeat(32)}` },
-    frame: { ...original.frame, keyBytes: 64, cacheControl: "no-store, private", sandbox: "sandbox allow-scripts; object-src 'none'" },
+    frame: { ...original.frame, keyBytes: 64, cacheControl: "no-store, private", sandbox: "sandbox allow-scripts allow-same-site-none-cookies; object-src 'none'" },
     static: { ...original.static,
       web: original.static.web.replace(/\/$/, "-test/"),
       document: original.static.document.replace(".json", "-test.json"),
@@ -90,7 +90,7 @@ it("refuses invalid settings before serving", () => {
     ...[{ method: "PUT" }, { origin: "chrome-extension://x" }, { submissionSuffix: "/assign" }]
       .map((value) => ({ extension: { ...config.extension, ...value } })),
     ...[{ cacheControl: "public" }, { keyBytes: 31 }, { tokenBytes: 0 }, { contentTypeOptions: "" },
-      { sandbox: "sandbox allow-scripts allow-same-origin" }].map((value) => ({ frame: { ...config.frame, ...value } })),
+      { sandbox: "sandbox allow-scripts allow-same-site-none-cookies allow-same-origin" }].map((value) => ({ frame: { ...config.frame, ...value } })),
     ...[{ web: "/" }, { document: "file:///etc/passwd" }, { index: "../index.html" },
       { rootPath: config.static.indexPath }, { documentPath: "/api/tasks" },
     ].map((value) => ({ static: { ...config.static, ...value } })),

@@ -1,3 +1,4 @@
+import { login } from "../../src/browser/login.ts"
 import { config } from "../../src/config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -21,18 +22,21 @@ async function launch(folder: string, port: string) {
   }
 }
 
-export async function withServer(run: (origin: string, restart: () => Promise<void>) => Promise<void>) {
+export async function withServer(run: (origin: string, restart: () => Promise<void>, folder: string) => Promise<void>) {
   const folder = await mkdtemp(join(tmpdir(), "server-restart-"))
   try {
     let running = await launch(folder, String(config.fixtures.port))
     const { origin, port } = running.url
+    let release
     try {
+      release = await login(folder, origin)
       await run(origin, async () => {
         await running.stop()
         running = await launch(folder, port)
         if (running.url.origin !== origin) throw new Error(`Restart bound to ${running.url.origin}, expected ${origin}`)
-      })
+      }, folder)
     } finally {
+      release?.()
       await running.stop()
     }
   } finally {

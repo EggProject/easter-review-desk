@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process"
-import { readFile, writeFile } from "node:fs/promises"
-import { isAbsolute, join, relative } from "node:path"
+import { writeFile } from "node:fs/promises"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Predicate } from "effect"
 import golden from "../../goldens/assembled-mcp/decision.json" with { type: "json" }
@@ -28,18 +28,23 @@ export async function pictures(folder: string) {
   return upload
 }
 
-export async function expected(folder: string, result: unknown, decision = golden.decision) {
+export async function expected(folder: string, result: unknown, decision = golden.decision, command = false) {
   if (!Predicate.hasProperty(result, "structuredContent") || !Predicate.hasProperty(result.structuredContent, "markers") ||
     !Array.isArray(result.structuredContent.markers)) throw new Error(JSON.stringify(result))
   const first: unknown = result.structuredContent.markers[0]
   if (!Predicate.hasProperty(first, "cropPath") || typeof first.cropPath !== "string") throw new Error(JSON.stringify(first))
   const { cropPath } = first
-  if (!isAbsolute(cropPath) || !/^review-crops-[^/]+\/[^/]+\.png$/.test(relative(folder, cropPath))) {
-    throw new Error("Unexpected crop path " + cropPath)
+  const content = [{ type: "image", data: crop.toString("base64"), mimeType: "image/png" }]
+  const url = new URL(cropPath)
+  if (url.origin !== folder || url.pathname !== "/mcp/file" || !url.searchParams.has("ticket")) throw new Error("Missing signed crop")
+  const response = await fetch(url)
+  if (!response.ok || !Buffer.from(await response.arrayBuffer()).equals(crop)) throw new Error("Incorrect HTTP crop")
+  if (command) return {
+    content: [...content, { type: "text", text: "curl --fail --output \"$(mktemp)\" '" + cropPath + "'" }],
+    structuredContent: { ...decision, markers: [{ ...golden.marker, cropPath }] },
   }
-  if (!(await readFile(cropPath)).equals(crop)) throw new Error("Incorrect crop bytes at " + cropPath)
   return {
-    content: [{ type: "image", data: crop.toString("base64"), mimeType: "image/png" }],
+    content,
     structuredContent: { ...decision, markers: [{ ...golden.marker, cropPath }] },
   }
 }

@@ -86,7 +86,7 @@ export const secondPage = `${secondPagePreamble}
 </main></body></html>`
 
 export const uploadBundle = Effect.fnUntraced(function* (
-  folder: string, desk: string, options: { reviewId?: string; probeReviewId?: string } = {},
+  folder: string, desk: string, options: { cookie?: string; reviewId?: string; probeReviewId?: string } = {},
 ) {
   const { reviewId, probeReviewId } = options
   const image = yield* picture(390, 24)
@@ -101,8 +101,11 @@ export const uploadBundle = Effect.fnUntraced(function* (
     member("assets/fabric.png", image),
     member("assets/order notes.txt", Buffer.from("Ready to ship.")),
   ])
-  const request = (path: string, init?: RequestInit) =>
-    Effect.promise(() => fetch(new URL(path, desk), init))
+  const request = (path: string, init?: RequestInit) => Effect.promise(() => {
+    const headers = new Headers(init?.headers)
+    if (options.cookie) headers.set("cookie", options.cookie)
+    return fetch(new URL(path, desk), { ...init, headers })
+  })
   const uploadMeta = {
     ...base, title, question, ...(reviewId === undefined ? {} : { reviewId }), kind: "html",
     html: { flavor: "mockup", widths: [390, 1280], states: [{ label: "Cart", folder: ".", entry: "index.html" }] },

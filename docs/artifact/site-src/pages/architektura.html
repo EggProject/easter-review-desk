@@ -1,5 +1,5 @@
 <h1>Architektúra</h1>
-<p class="lede">Egy állandóan futó szerver tárol mindent, és ő szolgálja ki a felületet. Minden session MCP-je ehhez a szerverhez kapcsolódik, így egy helyen látod minden session tételét és döntését. Szerver nélküli, helyben tároló mód nincs. <span class="src decided">döntötted</span> Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
+<p class="lede">Egy állandóan futó szerver tárol mindent, és ő szolgálja ki a felületet. Minden munkamenet ehhez a szerverhez kapcsolódik, így egy helyen látod minden session tételét és döntését. Szerver nélküli, helyben tároló mód nincs. <span class="src decided">döntötted</span> Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
 
 <h2>A felépítés</h2>
 <!--DIAGRAM:arch-server-->
@@ -18,12 +18,12 @@
   </tr>
   <tr>
     <td><strong>Ki szolgálja ki a felületet?</strong></td>
-    <td>A szerver. Az MCP csak megnyitja.</td>
+    <td>A szerver. Az agent elküldi a tétel címét.</td>
     <td><span class="src asked">kérted</span></td>
   </tr>
   <tr>
     <td><strong>Honnan tudja az MCP a szerver címét?</strong></td>
-    <td>Indítási paraméterben kapja meg.</td>
+    <td>A Desk címén a <code>/mcp</code> végpont szolgálja ki a hívásokat. A regisztráció parancsa <code>claude mcp add --transport http review-desk "$DESK_URL/mcp"</code>. A böngészőben bejelentkezel és engedélyezed a hozzáférést.</td>
     <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
@@ -33,7 +33,7 @@
   </tr>
   <tr>
     <td><strong>Hogyan jut el a fájl a tárolóba?</strong></td>
-    <td>Az MCP feltölti a szervernek, mert a szerver nem látja a géped fájljait.</td>
+    <td>A <code>review_send</code> a fájl nevére, típusára és méretére egyszer használható, aláírt címet és kész curl parancsot ad. A feltöltés után az agent a kapott hivatkozással újra meghívja az eszközt. A <code>review_get</code> aláírt letöltési címet és curl parancsot ad a jelölések képeihez. Mindkét cím rövid ideig él.</td>
     <td><span class="src invented">mi találtuk ki</span> A szerver következménye.</td>
   </tr>
   <tr>
@@ -45,7 +45,7 @@
 </div>
 
 <h3>Mit jelent ez több session mellett</h3>
-<p><strong>User story.</strong> A will-kosar fában 1 koordinátor és 44 munkás küldött egyszerre. <span class="src measured">mértük</span> A 45 MCP ugyanahhoz a szerverhez kapcsolódik. Egy ablakot nyitsz, és abban issue, session és fajta szerint csoportosítva látod mind a 45 session tételeit. Így teljesül az A2 követelmény: az appban látszik minden eddigi döntés és minden várakozó tétel.</p>
+<p>A közös munkatér tételeit issue, munkamenet és fajta szerint csoportosíthatod.</p>
 
 <h2>A részek</h2>
 <div class="wide">
@@ -53,8 +53,8 @@
   <tr><th>Rész</th><th>Mit csinál</th><th>Min áll</th></tr>
   <tr>
     <td><strong>MCP</strong></td>
-    <td>A Claude Code sessionönként indítja, és a környezetében megadja a session azonosítóját (<code>CLAUDE_CODE_SESSION_ID</code>). Induláskor csak a session azonosítóját jelenti be a szervernek. A szerver az azonosító alapján olvassa vissza a sessiont. Az MCP fogadja az agent hívásait és továbbadja őket a szervernek. A fájlokat feltölti. Megnyitja az ablakot a szerver címén. A <code>claude --continue</code> után az MCP más session azonosítót kaphat, ezért a tételt és a feladatot a saját azonosítója azonosítja, nem a session.</td>
-    <td><span class="src measured">igazolt</span> Három nyílt forrású projekt használ sessionönkénti belépőt egy tovább futó közös szerver előtt. Náluk a szerver ugyanazon a gépen fut. <span class="src measured">igazolt</span> a session azonosítója a környezetben: a Claude Code dokumentációja és két hibajegy mérése szerint. <span class="src invented">mi találtuk ki</span> hogy a tételt nem a session azonosítja. <span class="src decided">döntötted</span> hogy a sessiont csak az azonosítója azonosítja, megjelenítési név és szerep nélkül.</td>
+    <td>A <code>session_open</code> munkamenetenként egyszer ad azonosítót. Az agent az összefoglalóban megőrzi, és <code>session_id</code> néven adja át. A közös munkatérben másik bejelentkezett felhasználó is használhatja.</td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Szerver</strong></td>
@@ -77,9 +77,9 @@
     <td><span class="src decided">döntötted</span> a bővítményt, a minden oldalra szóló engedélyét, és hogy kötelező. A részletek a <a href="#bovitmeny">Bővítmény</a> lapon állnak.</td>
   </tr>
   <tr>
-    <td><strong>Ablaknyitó</strong></td>
-    <td>Az MCP keret nélküli böngészőablakot nyit a szerver címén (Chromium <code>--app</code> mód).</td>
-    <td><span class="src measured">igazolt</span> a kapcsoló létezése és viselkedése. A Claude Code dokumentációja szerint a helyi MCP a homokozón kívül fut, a te jogaiddal, tehát ablakot is nyithat. <span class="src unverified">ellenőrizetlen</span> ezt csak a dokumentáció írja, független megerősítést nem gyűjtöttünk.</td>
+    <td><strong>A tétel címe</strong></td>
+    <td>Az agent kiírja a <code>review_send</code> eredményének <code>url</code> mezőjét. A címet Chrome-ban nyithatod meg.</td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Értesítő</strong></td>
@@ -91,11 +91,11 @@
 
 <h2>Az MCP indulása</h2>
 <!--DIAGRAM:start-->
-<p><strong>User story.</strong> A szervert egyszer telepíted oda, ahová akarod. A projekt <code>.mcp.json</code> fájljában az MCP indítóparancsa mellé odaírod a címét, például <code>--server https://desk.example.com</code>. Ettől kezdve minden session MCP-je ehhez a szerverhez kapcsolódik. Ha a szerver nem érhető el, vagy a cím hiányzik, az eszközök hibát adnak az okkal.</p>
+<p>A Desk címén a <code>/mcp</code> végpont szolgálja ki a hívásokat. A regisztráció parancsa <code>claude mcp add --transport http review-desk "$DESK_URL/mcp"</code>. A böngészőben bejelentkezel és engedélyezed a hozzáférést.</p>
 <p>A paraméter neve és a hiba szövege: <span class="src invented">mi találtuk ki</span>. Külön telepítőcsomag nem készül.</p>
 
 <h2>Hol jelenik meg a felület</h2>
-<p>A felület külön webapp, amelyet az MCP egy Chrome-ablakban nyit meg. A beszélgetésbe ágyazott nézet nincs. <span class="src decided">döntötted</span></p>
+<p>A felület külön webapp, amelyet Chrome-ban nyithatsz meg. A beszélgetésbe ágyazott nézet nincs. <span class="src decided">döntötted</span></p>
 <ul>
   <li><strong>Böngésző:</strong> csak a Chrome támogatott. <span class="src decided">döntötted</span></li>
   <li><strong>Bővítmény:</strong> a Review Desk bővítménye kötelező. Nélküle a HTML tételen nem indul jelölés, és a felület kiírja, mi hiányzik. <span class="src decided">döntötted</span></li>
@@ -134,7 +134,7 @@
   </tr>
   <tr>
     <td><strong>A feladat azonosítója</strong></td>
-    <td>A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi. A <code>tasks/get</code> és a <code>tasks/cancel</code> ugyanazon a szerveren csak a feladatazonosítót kéri, másik MCP folyamatból és másik sessionből is. Ez eltér a <a href="https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#security-considerations">Tasks kiegészítés</a> hitelesítési és jogosultság-ellenőrzési követelményétől. <span class="src decided">döntötted</span></td>
+    <td>A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi. A <code>tasks/get</code> és a <code>tasks/cancel</code> ugyanazon a szerveren csak a feladatazonosítót kéri, másik hitelesített kapcsolatból és másik sessionből is. Ez eltér a <a href="https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#security-considerations">Tasks kiegészítés</a> hitelesítési és jogosultság-ellenőrzési követelményétől. <span class="src decided">döntötted</span></td>
     <td><span class="src measured">igazolt</span> a Claude Code egy folytatott session új kapcsolatán ugyanarra az azonosítóra kérdez rá. <span class="src invented">mi találtuk ki</span> hogy a szerver őrzi.</td>
   </tr>
   <tr>
@@ -154,8 +154,8 @@
   </tr>
   <tr>
     <td><strong>Folytatott session</strong></td>
-    <td>A Claude Code kilépéskor leállítja az MCP folyamatát. Ha ugyanazt a sessiont interaktívan folytatod, az MCP újraindul, és a Claude Code újra rákérdez a feladatra. Ehhez az újraindult MCP-nek meg kell válaszolnia azt az azonosítót, amelyet egy korábbi folyamata adott ki, és az MCP neve és a szerver címe a <code>.mcp.json</code> fájlban nem változhat a kilépés és a folytatás között.</td>
-    <td><span class="src measured">igazolt</span> a folytatás szabálya, és az, hogy a helyben futó MCP folyamata kilépéskor leáll. <span class="src invented">mi találtuk ki</span> hogy a feladat azért éli ezt túl, mert a szerveren él. Ilyen felállásról mérést senki nem közölt.</td>
+    <td>Folytatáskor az agent az összefoglalóban tárolt azonosítóval dolgozik tovább.</td>
+    <td><span class="src decided">döntötted</span></td>
   </tr>
   <tr>
     <td><strong>Ahol a Claude Code nem folytatja automatikusan a követést</strong></td>

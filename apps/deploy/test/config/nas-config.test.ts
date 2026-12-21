@@ -29,6 +29,12 @@ describe("NAS settings file", () => {
     expect(problems(exampleText)).toEqual([])
   }))
 
+  it.effect("defaults to private access and rejects unknown modes", () => Effect.sync(() => {
+    const result = validateNasConfig(parseEnvFile(nasSettings({ ACCESS: undefined })).values)
+    expect(result).toMatchObject({ _tag: "Valid", config: { ACCESS: "tailscale" } })
+    expect(problems(nasSettings({ ACCESS: "unknown" })).map(({ key }) => key)).toEqual(["ACCESS"])
+  }))
+
   it.effect("keeps the active settings outside the checkout", () => Effect.gen(function* () {
     const error = yield* Effect.flip(readNasConfig(deployRoot + "docker/nas.env.example"))
     expect(error.message).toContain("repón kívül")

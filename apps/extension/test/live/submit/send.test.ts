@@ -1,3 +1,4 @@
+import { config } from "@/config/settings.ts"
 import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
 import { expect, it, vi } from "@effect/vitest"
@@ -97,4 +98,18 @@ it("reports an unreadable response when reading the body fails", async () => {
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(body))
   expect(await submitToDesk(storage, request, fetchImpl))
     .toStrictEqual({ ok: false, message: "A szerver válasza nem olvasható." })
+})
+
+it("only sends the stored key to its own Desk origin", async () => {
+  const storage = fakeStorage()
+  const origin = "https://desk.invalid"
+  await storage.set({ [config.apiKeyPrefix + origin]: "stored" })
+  for (const address of [origin, "https://other.invalid"]) {
+    await saveServerAddress(storage, address)
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved))
+    await submitToDesk(storage, request, fetchImpl)
+    const init = fetchImpl.mock.calls[0]?.[1]
+    expect(init?.credentials).toBe("omit")
+    expect(new Headers(init?.headers).get("x-api-key")).toBe(address === origin ? "stored" : null)
+  }
 })

@@ -2,6 +2,12 @@
 
 Ez az útmutató a Review Desk helyi, Dockerből futó változatát írja le: az indítást, az adat helyét, a mentést és a visszaállítást. A Synology NAS-ra telepítés leírása a [Synology-útmutatóban](synology.md) van.
 
+## Az első belépés
+
+Nyiss interaktív terminált a futó `app` konténerben. A szerver az adatkönyvtárban hozza létre az `auth.env` fájlt 600-as móddal. A benne lévő véletlen `BETTER_AUTH_SECRET` frissítéskor megmarad. Lépj a `/app/apps/server` könyvtárba, majd futtasd a `bun run seed:admin <email>` parancsot a fiók e-mail-címével. A jelszót a rejtett beviteli mezőben add meg. A parancs a futó alkalmazás adatbázisát használja. A már létező címhez tartozó jelszót nem módosítja.
+
+Nyisd meg a Desket és lépj be. Nyilvános regisztráció nincs. A **Fiók** ablakban hozz létre kulcsot a bővítménynek. Másold át az egyszer megjelenő értéket a bővítmény beállításaiba a Desk címe mellé, majd mentsd el. A kulcsot ugyanabban az ablakban vonhatod vissza, ahol létrehoztad.
+
 ## Felépítés
 
 ```mermaid

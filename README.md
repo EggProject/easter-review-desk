@@ -26,3 +26,16 @@ Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0
 ### Forráskód
 
 [Build](package.json#L4-L15) · [Indítás](apps/server/src/runtime/config.ts#L40-L47) · [Tételtípusok](packages/contract/src/http/reviews/requests.ts#L9-L19) · [Műveletek](packages/contract/src/mcp/tools.ts#L14-L24)
+
+## Claude Code
+
+Állítsd a `DESK_URL` értékét a Desk címére, záró perjel nélkül. Helyben a
+loopback cím HTTP-n is használható, más gépen HTTPS szükséges.
+
+```sh
+claude mcp add --transport http review-desk "$DESK_URL/mcp"
+```
+
+A Claude Code-ban nyisd meg a `/mcp` menüt. Lépj be a böngészőben, ellenőrizd
+a kliens azonosítóját és a válasz címét, majd engedélyezd a hozzáférést.
+Az útmutatót a `skill://review-desk/SKILL.md` címen éred el.

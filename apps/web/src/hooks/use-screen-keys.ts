@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useEffectEvent } from "react"
 import {
   classifyKeyFocus,
   screenKeyHandler,
@@ -15,10 +15,7 @@ function keyFocus(target: EventTarget | null): KeyFocus {
 }
 
 export function useScreenKeys(keys: Record<string, () => void>) {
-  const current = useRef(keys)
-  useEffect(() => {
-    current.current = keys
-  }, [keys])
+  const current = useEffectEvent(() => keys)
   useEffect(() => {
     function handle(event: KeyboardEvent) {
       const { key, ctrlKey, metaKey, altKey, repeat, defaultPrevented } = event
@@ -34,7 +31,7 @@ export function useScreenKeys(keys: Record<string, () => void>) {
         focus,
         event: { key, ctrlKey, metaKey, altKey, repeat },
         modalOpen,
-        keys: current.current,
+        keys: current(),
       })
       if (handler) {
         taken.add(event)

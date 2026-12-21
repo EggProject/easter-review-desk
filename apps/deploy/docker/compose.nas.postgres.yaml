@@ -1,4 +1,4 @@
-# Review Desk with PostgreSQL on a Synology NAS (Container Manager project), reachable only on the tailnet.
+# Review Desk with PostgreSQL on a Synology NAS (Container Manager project), access selected by ACCESS.
 # Template: the packager chooses it for DB=postgres, fills every placeholder from the NAS settings file
 # and uploads the result. The SQLite installation uses compose.nas.yaml.
 # PostgreSQL keeps its files in a Docker named volume, not in a shared folder, where DSM permissions and
@@ -61,6 +61,8 @@ services:
     restart: unless-stopped
 
   app:
+    env_file:
+      - ${AUTH_FILENAME}
     image: ${APP_IMAGE}:${IMAGE_TAG}
     # The app listens in the Desk node's network: no published port on the NAS.
     network_mode: service:tailscale-desk

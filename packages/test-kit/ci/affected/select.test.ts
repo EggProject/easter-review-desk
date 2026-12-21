@@ -17,29 +17,13 @@ const markEngine = "@easter-review-desk/mark-engine"
 const testKit = "@easter-review-desk/test-kit"
 const web = "@easter-review-desk/web"
 const server = "@easter-review-desk/server"
-const mcp = "@easter-review-desk/mcp"
 const extension = "@easter-review-desk/extension"
 
-const packages = [contract, markEngine, testKit, web, server, mcp, extension]
+const packages = [contract, markEngine, testKit, web, server, extension]
 
 function tasks(...entries: readonly string[]): string[] {
   return entries.toSorted((left, right) => left.localeCompare(right))
 }
-
-const mcpTasks = tasks(
-  `${web}#build`,
-  `${markEngine}#build`,
-  `${contract}#build`,
-  `${contract}#lint`,
-  `${contract}#typecheck`,
-  `${mcp}#build`,
-  `${mcp}#lint`,
-  `${mcp}#test`,
-  `${mcp}#typecheck`,
-  `${testKit}#build`,
-  `${testKit}#lint`,
-  `${testKit}#typecheck`,
-)
 
 const contractTasks = tasks(
   `${contract}#build`,
@@ -54,10 +38,6 @@ const contractTasks = tasks(
   `${markEngine}#lint`,
   `${markEngine}#test`,
   `${markEngine}#typecheck`,
-  `${mcp}#build`,
-  `${mcp}#lint`,
-  `${mcp}#test`,
-  `${mcp}#typecheck`,
   `${server}#build`,
   `${server}#lint`,
   `${server}#test`,
@@ -79,10 +59,6 @@ const testKitTasks = tasks(
   `${markEngine}#build`,
   `${markEngine}#lint`,
   `${markEngine}#typecheck`,
-  `${mcp}#build`,
-  `${mcp}#lint`,
-  `${mcp}#test`,
-  `${mcp}#typecheck`,
   `${server}#build`,
   `${server}#lint`,
   `${server}#test`,
@@ -199,7 +175,6 @@ async function select(plan = false, status = 0, detailed = false) {
 }
 
 const cases = [
-  { path: "apps/mcp/src/index.ts", ids: mcpTasks },
   { path: "packages/contract/src/index.ts", ids: contractTasks },
   { path: "packages/test-kit/src/index.ts", ids: testKitTasks },
   { path: `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, ids: sampleInputTasks, checks: [checks.prototype] },
@@ -233,7 +208,7 @@ it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-
 const lint = node(`${web}#lint`)
 const source = node(build)
 const consumer = node(`${web}#build`, [build])
-const end = node(`${mcp}#test`, [consumer.taskId])
+const end = node(`${server}#test`, [consumer.taskId])
 const graph = [source, consumer, end, lint]
 const changed = { ...source, resolvedTaskDefinition: { cache: false, inputs: [] } }
 const rename = node(`${server}#lint`)

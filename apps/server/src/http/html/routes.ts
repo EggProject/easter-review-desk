@@ -45,7 +45,7 @@ export const htmlRoutes = (folder: string, deskAddress: URL) => {
       timingSafeEqual(sign(binding.value), Buffer.from(binding.value.proof, "hex"))
     return HttpServerResponse.empty({
       status: valid ? 204 : 400,
-      headers: { "access-control-allow-origin": deskOrigin, "cache-control": settings.frame.cacheControl, vary: "Origin" },
+      headers: { "access-control-allow-origin": deskOrigin, "access-control-allow-credentials": "true", "cache-control": settings.frame.cacheControl, vary: "Origin" },
     })
   }))
   const bundleRoute = HttpRouter.add("GET", htmlBundleRoute, (request) => Effect.gen(function* () {

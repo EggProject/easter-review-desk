@@ -9,7 +9,6 @@ import { isCropMeasurements, isInteriorGolden } from "../browser/image-crops/gua
 import { isCheckoutWidthShot } from "../browser/inbox/fixture.ts"
 import { isInboxLine } from "../browser/inbox/guards.ts"
 import { isMediaLine } from "../browser/media-http/guards.ts"
-import { hasRegistration } from "../src/stdio/registration.ts"
 import { isElementRect } from "../src/guards.ts"
 import { checkShape } from "./guard-cases.ts"
 
@@ -34,7 +33,6 @@ it("validates service output and fixture fields independently", () => {
   expect(isRawSnapshot({ reviews: [] })).toBe(true)
   expect(isRawSnapshot({ reviews: [[]] })).toBe(false)
   expect(isRawSnapshot({ reviews: [1] })).toBe(false)
-  checkShape(value => hasRegistration(value), { register: () => undefined })
 })
 
 it("validates measured images, colours and crop samples", () => {
