@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.0](https://github.com/EggProject/easter-review-desk/compare/v0.56.1...v0.57.0) (2026-12-22)
+
+
+### Features
+
+* themable web app and extension with the Klasszikus and EggProject themes ([#533](https://github.com/EggProject/easter-review-desk/issues/533)) ([9a99d04](https://github.com/EggProject/easter-review-desk/commit/9a99d0423cb477754e270f8d2a6ec5fe1f2da4d1))
+
 ## [0.56.1](https://github.com/EggProject/easter-review-desk/compare/v0.56.0...v0.56.1) (2026-12-22)
 
 
