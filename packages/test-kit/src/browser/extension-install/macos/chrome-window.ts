@@ -9,6 +9,7 @@ const addressBar = { role: "AXTextField", name: "Address and search bar" } as co
 export interface ChromeWindow {
   readonly pid: number
   readonly id: number
+  focusPicker(windowId: number): Promise<void>
   run(steps: ReadonlyArray<Step>, windowId?: number): Promise<void>
   find(role: string, label: string, windowId?: number): Promise<ElementInfo>
   windowIds(): Promise<ReadonlySet<number>>
@@ -52,6 +53,7 @@ export async function openChromeWindow(driver: CuaDriver, pid: number): Promise<
     pid,
     id,
     find,
+    focusPicker: (windowId) => driver.focusPicker(pid, windowId),
     navigate,
     run: (steps, windowId = id) => driver.run(pid, windowId, steps),
     windowIds: async () => new Set((await driver.windows(pid)).map((window) => window.id)),

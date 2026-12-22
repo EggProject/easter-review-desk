@@ -3,7 +3,8 @@ import { config as shared } from "../../src/config.ts"
 import { options } from "./config.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test as base, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test as base, pinChrome } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startService } from "../../src/browser/service.ts"
@@ -62,6 +63,7 @@ export const test = base.extend<{
   chromePage: async ({ getDesk, buildExtension }, use) => {
     const loaded = await launchChromeWithExtension(buildExtension, options.deviceScaleFactor)
     try {
+      await pinChrome(loaded)
       const page = await loaded.context.newPage()
       page.on("pageerror", (error) => { console.error(error) })
       await page.emulateMedia({ colorScheme: options.colorScheme })

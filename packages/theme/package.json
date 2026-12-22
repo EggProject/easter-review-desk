@@ -1,0 +1,26 @@
+{
+  "name": "@easter-review-desk/theme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/theme.mjs\"; else vitest run --pool=threads --passWithNoTests; fi",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/mark-engine": "workspace:*",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./base.css": "./src/base.css",
+    "./*": "./src/*.ts"
+  }
+}

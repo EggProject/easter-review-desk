@@ -1,9 +1,6 @@
-import { MarkColor, NormalizedCoordinate } from "@easter-review-desk/contract/domain/mark"
+import { NormalizedCoordinate } from "@easter-review-desk/contract/domain/mark"
 import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
 import { Schema } from "effect"
-
-export const livePanelPort = "live-panel"
-export const defaultMarkColor: MarkColor = "blue"
 
 export const liveMessageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_ID_LIMIT)))
 
@@ -25,15 +22,6 @@ export const pageMessage = Schema.Union([
 ])
 
 export type PageMessage = typeof pageMessage.Type
-
-export const panelMessage = Schema.Union([
-  Schema.Struct({ live: Schema.Literal("mode"), picking: Schema.Boolean }),
-  Schema.Struct({ live: Schema.Literal("accepted"), id: liveMessageId }),
-  Schema.Struct({ live: Schema.Literal("color"), id: liveMessageId, color: MarkColor }),
-  Schema.Struct({ live: Schema.Literal("discarded"), id: liveMessageId }),
-])
-
-export type PanelMessage = typeof panelMessage.Type
 
 export const captureRequest = Schema.Struct({
   live: Schema.Literal("capture"),
@@ -64,6 +52,5 @@ export const captureReply = Schema.Union([
 export type CaptureReply = typeof captureReply.Type
 
 export const decodePageMessage = Schema.decodeUnknownOption(pageMessage)
-export const decodePanelMessage = Schema.decodeUnknownOption(panelMessage)
 export const decodeCaptureRequest = Schema.decodeUnknownOption(captureRequest)
 export const decodeCaptureReply = Schema.decodeUnknownOption(captureReply)

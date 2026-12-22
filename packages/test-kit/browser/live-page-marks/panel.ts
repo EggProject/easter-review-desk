@@ -30,6 +30,7 @@ function browserSession(context: BrowserContext): Promise<CDPSession> {
 export async function waitForTarget(
   session: CDPSession,
   url: string,
+  type: "page" | "webview" = "page",
 ): Promise<TargetInfo> {
   return new Promise<TargetInfo>((resolve, reject) => {
     function cleanup() {
@@ -37,7 +38,7 @@ export async function waitForTarget(
       session.off("Target.targetInfoChanged", listener)
     }
     function listener({ targetInfo }: { targetInfo: TargetInfo }) {
-      if (targetInfo.type !== "page" || targetInfo.url !== url) return
+      if (targetInfo.type !== type || targetInfo.url !== url) return
       cleanup()
       resolve(targetInfo)
     }

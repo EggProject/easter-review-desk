@@ -18,16 +18,16 @@ export function SubmissionCard({
   const { state } = useDesk()
   const { pageTitle, pageUrl, sentAt, marks, sessionId, issueKey } = submission
   return (
-    <Card>
+    <Card className={cn("min-w-0 grow shadow-sm", marks.length > 1 ? "basis-2xl" : "basis-sm")}>
       <CardHeader>
-        <CardTitle>{pageTitle}</CardTitle>
+        <CardTitle className="wrap-anywhere">{pageTitle}</CardTitle>
         <CardDescription className="break-all">{pageUrl}</CardDescription>
         <CardDescription>Beküldve: {waitingLabel(sentAt, state.now)}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-4">
+      <CardContent className="flex grow flex-wrap content-start gap-4">
         {marks.map(({ picture, note }, index) => (
-          <figure key={index} className="flex w-full max-w-sm flex-col gap-2">
-            <div className="relative min-w-0 overflow-hidden">
+          <figure key={index} className="flex min-w-0 max-w-sm grow basis-64 flex-col gap-2">
+            <div className="relative min-w-0 overflow-hidden rounded-md ring-1 ring-border">
               <img
                 src={picture.src}
                 width={picture.width}
@@ -46,7 +46,7 @@ export function SubmissionCard({
                 }}
               />
             </div>
-            <figcaption>{note}</figcaption>
+            <figcaption className="wrap-anywhere">{note}</figcaption>
           </figure>
         ))}
       </CardContent>

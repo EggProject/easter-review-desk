@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { expect, test as base, type Page } from "@playwright/test"
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
 import { config } from "../../src/config.ts"
 import { readDecisionDetail, readDeskReviews, uploadReview } from "../app-routes/api.ts"
 import { expectScreen, saveDecisionThroughPanel } from "../app-routes/reads.ts"
@@ -46,6 +47,7 @@ async function openChrome(desk: string) {
   const scale = config.browser.deviceScaleFactor
   const chrome = await launchChromeWithExtension(join(product, config.extensionBuild), scale, [`${deploy.scaleFlag}=${String(scale)}`])
   try {
+    await pinChrome(chrome)
     await configureDesk(chrome.context, chrome.extensionId, desk)
     return chrome
   } catch (error) {

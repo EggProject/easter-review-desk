@@ -1,4 +1,4 @@
-import type { PanelMessage } from "./messages.ts"
+import type { PanelMessage } from "./panel-message.ts"
 
 export async function sendToTab(tabId: number, message: PanelMessage) {
   try {

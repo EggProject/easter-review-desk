@@ -51,7 +51,8 @@ it.effect.each([
     { testKit: planner.manifest }, { prototype: planner.graph + "/nested" },
   ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, ...change } })),
   ...[
-    { parityShards: 1.5 }, { maxBrowserGroups: 0 }, { maxBrowserGroups: 1.5 }, { maxBufferBytes: -1 },
+    { themeScreenShards: 1.5 }, { themeScreenShards: 0 }, { themeScreenShards: undefined },
+    { maxBrowserGroups: 0 }, { maxBrowserGroups: 1.5 }, { maxBufferBytes: -1 },
     { maxBufferBytes: Number.MAX_SAFE_INTEGER + 1 }, { maxBufferBytes: "1" },
     { selectionFlag: "--plan" }, { selectionFlag: undefined }, { planFlag: "--other" }, { planFlag: undefined }, { extra: false }, { localTurbo: "../turbo" },
     { onlyFlag: planner.affectedFlag }, { baseVariable: planner.headVariable },
@@ -117,11 +118,17 @@ it.effect("checks every controller field and freezes command sequences", () => E
     { mergeRetries: 0.1 }, { browserSlots: 0 }, { browserSlots: 5 },
     ...[{ host: 0 }, { docker: 1.5 }, { perJob: 11 }, { host: 3 }, { docker: 3 }, { extra: true },
       { perJob: undefined }, { host: "18" }].map(change => ({ browserWorkers: { ...ci.controller.browserWorkers, ...change } })),
-    { paritySlots: 0 }, { paritySlots: 5 }, { parityBranches: ["other"] }, { parityBranches: ["batch", "batch"] },
+    { themeScreenSlots: 0 }, { themeScreenSlots: 5 }, { themeScreenSlots: 1.5 },
+    { browserSlots: 1, themeScreenSlots: 4, browserWorkers: { host: 3, docker: 4, perJob: 2 } },
+    { themeScreenFiles: [...ci.controller.themeScreenFiles, ...ci.controller.themeScreenFiles] },
+    ...["", "other", ".spec.ts", "../name.spec.ts", "nested/name.spec.ts", "-bad.spec.ts", "bad-.spec.ts",
+      "bad--name.spec.ts", "bad_name.spec.ts", "Name.spec.ts", "name.SPEC.ts", "name.test.ts", "name.spec.js",
+      "name.spec.tsx", "name.spec.ts ", null, 1].map(file => ({ themeScreenFiles: [file] })),
     { phases: [...ci.controller.phases].reverse() }, { squash: ["--merge"] },
   ]) expect(() => decode(change)).toThrow()
   const alternate = {
-    readDelaysMs: [1, 2 ** 31 - 1], mergeRetries: 0, mergeDelayMs: 1, historyDepth: 2, browserSlots: 1, paritySlots: 1, parityBranches: ["batch"],
+    readDelaysMs: [1, 2 ** 31 - 1], mergeRetries: 0, mergeDelayMs: 1, historyDepth: 2, browserSlots: 1, themeScreenSlots: 1,
+    themeScreenFiles: ["example-2.spec.ts"],
     repository: "team/project", remote: "upstream", state: ".local/alternate", lock: "owner",
     guard: "guard.db", approval: "allowed", bootstrap: "a".repeat(40), pendingLabel: "release: ready",
   }

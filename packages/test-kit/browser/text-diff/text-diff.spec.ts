@@ -6,7 +6,8 @@ import { isAboveSelection } from "./selection.ts"
 import { evidencePath, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
@@ -71,9 +72,11 @@ async function openText(page: Page, fixtureUrl: string): Promise<void> {
   await page.waitForSelector('[data-testid="text-workspace"]')
 }
 
+// The character boxes move when the web font replaces the fallback font, so they are read once every font has loaded.
 async function charBox(page: Page, side: Side, index: number): Promise<CharBox> {
   const box = await page.evaluate(
-    ({ side, index }) => {
+    async ({ side, index }) => {
+      await document.fonts.ready
       const root = document.querySelector<HTMLElement>(
         `[data-text-side="${side}"]`
       )
@@ -102,17 +105,12 @@ async function charBox(page: Page, side: Side, index: number): Promise<CharBox> 
   return box
 }
 
-async function dragSelection(
-  page: Page,
-  side: Side,
-  start: number,
-  end: number
-): Promise<void> {
-  const from = await charBox(page, side, start)
-  const to = await charBox(page, side, end - 1)
-  await page.mouse.move(from.left + 1, (from.top + from.bottom) / 2)
+async function dragSelection(page: Page, side: Side, start: number, end: number): Promise<void> {
+  const first = await charBox(page, side, start)
+  const last = await charBox(page, side, end - 1)
+  await page.mouse.move(first.left + 1, (first.top + first.bottom) / 2)
   await page.mouse.down()
-  await page.mouse.move(to.right - 1, (to.top + to.bottom) / 2, { steps: suite.selectionSteps })
+  await page.mouse.move(last.right - 1, (last.top + last.bottom) / 2, { steps: suite.selectionSteps })
   await page.mouse.up()
 }
 

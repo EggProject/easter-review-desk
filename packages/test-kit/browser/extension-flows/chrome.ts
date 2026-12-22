@@ -1,0 +1,93 @@
+import { seedDesk } from "../../fixtures/extension-flows/uploads.ts"
+import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
+import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
+import { config as shared } from "../../src/config.ts"
+import { flows, scale, scaleArgument } from "./config.ts"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test"
+import type { Mode } from "@easter-review-desk/theme/config"
+import { selectTheme, writeExtensionTheme } from "../../src/browser/theme.ts"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
+import { scene } from "../../goldens/extension-flows/scenes.ts"
+import { configureDesk } from "../live-page-submit/harness.ts"
+import { seededTest, useDeskCopy } from "../review-flows/shared/service.ts"
+
+const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
+
+export interface BridgeChrome {
+  readonly context: BrowserContext
+  readonly extensionId: string
+  // The extension serves only the Desk address saved on its options page.
+  open(origin: string, url: string): Promise<Page>
+}
+
+interface Appearance {
+  readonly preparePage?: (page: Page) => Promise<void>
+  readonly theme: string
+  readonly mode: Mode
+}
+
+async function launch(extension: string, args: readonly string[], pair?: Appearance): Promise<BridgeChrome> {
+  // Native scale 2 under the emulated 2: an emulated scale alone halves every out-of-process frame document.
+  const context = await chromium.launchPersistentContext("", {
+    headless: flows.headless, viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: pair?.mode ?? scene.colorScheme,
+    locale: flows.locale, timezoneId: flows.timezoneId,
+    ignoreDefaultArgs: [flows.chrome.ignore],
+    args: [flows.chrome.debugging, scaleArgument, ...args],
+  })
+  try {
+    const session = await context.browser()?.newBrowserCDPSession()
+    if (!session) throw new Error("The headed Chrome has no browser session")
+    const { id } = await session.send("Extensions.loadUnpacked", { path: extension })
+    await session.detach()
+    if (pair) {
+      await selectTheme(context, pair.theme)
+      await writeExtensionTheme(context, id, pair.theme)
+    } else await pinChrome({ context, extensionId: id })
+    return {
+      context, extensionId: id,
+      async open(origin, url) {
+        await configureDesk(context, id, origin)
+        const page = await context.newPage()
+        await pair?.preparePage?.(page)
+        await page.clock.setFixedTime(new Date(scene.clock))
+        await page.goto(url)
+        await page.bringToFront()
+        return page
+      },
+    }
+  } catch (error) {
+    await context.close()
+    throw error
+  }
+}
+
+export function bridgeTest(pair?: Appearance, args: readonly string[] = []) {
+  async function useChrome({ extension }: { extension: string }, use: (chrome: BridgeChrome) => Promise<void>) {
+    const chrome = await launch(extension, args, pair)
+    try {
+      await use(chrome)
+    } finally {
+      await chrome.context.close()
+    }
+  }
+
+  return seededTest(seedDesk, queue.clock, pair ? test : undefined).extend<{ chrome: BridgeChrome; otherChrome: BridgeChrome; otherDeskUrl: string }, { extension: string }>({
+    extension: [async ({}, use) => {
+      const build = prebuiltExtension(product)
+      expect(build.status, "extension build exit code").toBe(0)
+      await use(join(product, shared.extensionBuild))
+    }, { scope: "worker" }],
+    chrome: useChrome,
+    otherChrome: useChrome,
+    otherDeskUrl: async ({ bundle, template }, use) => { await useDeskCopy(bundle, template.folder, queue.clock, use) },
+  })
+}
+
+export const drawButton = (page: Page) => page.getByRole("button", { name: "Jelölés rajzolása", exact: true })
+
+// The bridge answers within its 1500 ms hello window, and only a ready bridge enables drawing.
+export async function bridgeReady(page: Page) {
+  await expect(drawButton(page)).toBeEnabled()
+}

@@ -6,7 +6,8 @@ import { MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-lim
 import { markConfig, record } from "../../src/config.ts"
 import { anchorCore } from "../../src/anchor.ts"
 import { frameMarks, incoming, rect } from "../../src/frame-marks.ts"
-import { colors, isColor, pageMarks } from "../../src/page-marks.ts"
+import { pageMarks } from "../../src/page-marks.ts"
+import { isColor, palette } from "../../src/palette.ts"
 
 const folder = dirname(fileURLToPath(import.meta.url))
 const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -18,7 +19,7 @@ function framedDocument(page: string, origin: string): string {
     document.currentScript.remove();
     const markConfig = ${JSON.stringify(markConfig)};
     const MARK_TEXT_LIMIT = ${JSON.stringify(MARK_TEXT_LIMIT)};
-    const colors = ${JSON.stringify(colors)};
+    const palette = ${JSON.stringify(palette)};
     const isColor = ${isColor.toString()};
     const record = ${record.toString()};
     const rect = ${rect.toString()};

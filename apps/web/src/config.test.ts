@@ -66,10 +66,11 @@ describe("public web settings", () => {
     { thumbnails: { ...config.thumbnails, list: 0, minimum: 1 } },
     { thumbnails: { ...config.thumbnails, perSide: -1 } },
     { keys: { ...config.keys, edit: config.keys.accept } },
-    { keys: { accept: "y", edit: "n", palette: "b", cancel: "F2" } },
+    { keys: { ...config.keys, palette: "b" } },
     { keys: { ...config.keys, palette: config.keys.edit } },
     { keys: { ...config.keys, accept: "AA" } },
     { keys: { ...config.keys, cancel: "Esc" } },
+    { keys: { ...config.keys, notifications: "Tab" } },
     { theme: "sepia" }, { reviewTab: "invalid" }, { batchWidth: 0 }, { htmlWidth: 1.5 },
     { test: { dragDecimals: -1 } }, { test: { dragDecimals: 16 } },
   ])("rejects malformed or inconsistent settings %j", (change) => {

@@ -5,16 +5,18 @@ import type { ChromeWindow } from "./chrome-window.ts"
 // which is the only way to name a folder that no list row shows.
 export async function chooseFolder(chrome: ChromeWindow, folder: string, known: ReadonlySet<number>): Promise<void> {
   const picker = await chrome.waitForWindow("the folder picker to open", known, "Open")
+  await chrome.focusPicker(picker.id)
   const withPicker = await chrome.windowIds()
-  // The panel only takes the key once its buttons exist.
+  // Chrome's Find box is also a window containing a text field. Require
+  // the native path sheet and its initial slash before writing the path.
   await chrome.run([
-    { expect: [{ role: "AXButton", name: "Select" }] },
+    { expect: [{ role: "AXSheet", name: "open" }, { role: "AXButton", name: "Select" }] },
     { tool: "press_key", args: { key: "/", delivery_mode: "foreground" } },
   ], picker.id)
   const goTo = await chrome.waitForWindow("the Go to the folder sheet to open", withPicker)
   await chrome.run([
-    { expect: [{ role: "AXTextField" }] },
-    { tool: "set_value", args: { role: "AXTextField", value: folder } },
+    { expect: [{ role: "AXSheet", name: "GoToWindow" }, { role: "AXTextField", value: "/" }] },
+    { tool: "set_value", args: { role: "AXTextField", value: folder }, expect: [{ role: "AXTextField", value: folder }] },
     { tool: "press_key", args: { role: "AXTextField", key: "return", delivery_mode: "foreground" } },
   ], goTo.id)
   await chrome.waitForWindowGone("the Go to the folder sheet to close", goTo.id)

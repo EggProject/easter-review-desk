@@ -1,5 +1,5 @@
 import { markConfig } from "../src/config.ts"
-import { readFileSync } from "node:fs"
+import input from "../config.json"
 import { afterEach, expect, it, vi } from "vitest"
 import { parseFrameMessage } from "../../../docs/prototype/src/lib/html-marks.ts"
 import { anchorCore } from "../src/anchor.ts"
@@ -877,20 +877,19 @@ it.each([undefined, "unknown"])(
     })
     page.draw()
     expect(page.shadow.children[0]?.style.cssText).toContain(
-      "oklch(0.546 0.245 262.881)"
+      `solid ${input.palette.blue.value}`
     )
   }
 )
 
-it("matches the frame palette to the mark theme tokens", () => {
-  const css = readFileSync(
-    new URL("../../../docs/prototype/src/index.css", import.meta.url),
-    "utf8"
-  )
+it("draws each mark colour from the palette in config.json", () => {
   const page = pageWithoutFrames()
   add(page.body, "target")
   frameMarks(anchorCore(), token, "https://desk.example")
-  for (const color of ["red", "blue", "green", "yellow", "purple"] as const) {
+  const colors = ["red", "blue", "green", "yellow", "purple"] as const
+  expect(Object.keys(input.palette)).toEqual(colors)
+  for (const color of colors) {
+    const { value, foreground } = input.palette[color]
     page.send({
       desk: "marks",
       visible: true,
@@ -898,14 +897,6 @@ it("matches the frame palette to the mark theme tokens", () => {
       marks: [{ ...mark("#target", "m1"), color }],
     })
     page.draw()
-    const value = css.match(new RegExp(`--mark-${color}: ([^;]+);`))?.[1]
-    const foreground = css.match(
-      new RegExp(`--mark-${color}-foreground: ([^;]+);`)
-    )?.[1]
-    expect(value).toBeTruthy()
-    expect(foreground).toBeTruthy()
-    if (!value || !foreground)
-      throw new Error(`missing mark color token for ${color}`)
     expect(page.shadow.children[0]?.style.cssText).toContain(`solid ${value}`)
     expect(page.shadow.children[0]?.children[0]?.style.cssText).toContain(
       `background:${value};color:${foreground};`

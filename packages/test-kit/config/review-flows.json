@@ -1,0 +1,30 @@
+{
+  "bufferExtraBytes": 1,
+  "locale": "hu-HU",
+  "timezoneId": "Europe/Budapest",
+  "colorScheme": "light",
+  "screenshot": {
+    "animations": "disabled",
+    "scale": "device"
+  },
+  "stacked": {
+    "width": 1440,
+    "height": 1560
+  },
+  "mobile": {
+    "width": 390,
+    "height": 844
+  },
+  "steps": {
+    "batch": 6,
+    "review": 4,
+    "mark": 8,
+    "image": 5,
+    "variant": 5
+  },
+  "changedRgbDistance": 120,
+  "dividerDistance": 40,
+  "thumbTolerance": 0.05,
+  "sliderHits": 3,
+  "differenceHits": 3
+}

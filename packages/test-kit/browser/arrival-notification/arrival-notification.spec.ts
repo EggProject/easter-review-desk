@@ -4,7 +4,8 @@ import { deskOrigins, resolverRule, suite } from "./config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test"
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import { startService } from "../../src/browser/service.ts"
 import { buildProbe } from "./bundle.ts"
 import {
@@ -419,5 +420,40 @@ test("opens the arrived item from the toast and guards a half-written note with 
     await expect(page.locator("section header h1")).toHaveText(arrivalTitle)
     await expect(note).toHaveValue("")
     expect(writes.filter((path) => path !== "/api/events/arrival")).toEqual([])
+  })
+})
+
+test("F6 reaches the arrival action and Escape dismisses only its toast before leaving the review", async ({
+  page,
+  context,
+}) => {
+  await withService(async ({ api, desk }) => {
+    await observeNotifications(context)
+    await context.grantPermissions(["notifications"], { origin: desk })
+    await openDesk(page, desk, suite.probeBase)
+    await expect(waitingBadge(page)).toHaveText("0")
+
+    const reviewId = await sendReview(api, textReview(arrivalTitle, arrivalSession))
+    const toast = arrivalToast(page, arrivalTitle)
+    const open = toast.getByRole("button", { name: "Megnyitás" })
+    await expect(open).toBeVisible()
+    async function focusAction() {
+      await page.keyboard.press("F6")
+      await page.keyboard.press("Tab")
+      await page.keyboard.press("Tab")
+      await expect(open).toBeFocused()
+    }
+    await focusAction()
+    await page.keyboard.press("Enter")
+    const screen = page.getByTestId("fixture-screen")
+    await expect(screen).toHaveAttribute("data-review-id", reviewId)
+    await expect(screen.getByRole("heading", { name: arrivalTitle })).toBeFocused()
+
+    await focusAction()
+    await page.keyboard.press("Escape")
+    await expect(toast).toHaveCount(0)
+    await expect(screen).toHaveAttribute("data-review-id", reviewId)
+    await page.keyboard.press("Escape")
+    await expect(screen).toHaveAttribute("data-screen", "inbox")
   })
 })

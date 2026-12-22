@@ -2,10 +2,10 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, matchesGlob, relative } from "node:path"
-import { checks, ci, decodeConfig, planner, plannerTest, testDirectories } from "../config.ts"
+import { checks, ci, decodeConfig, decodeDiscovery, planner, plannerTest, testDirectories } from "../config.ts"
 import inputs from "../test-inputs.json" with { type: "json" }
 import { rootChecks } from "./root-checks.ts"
-import { turboConfig } from "./turbo-inputs.ts"
+import { isTurboConfig, turboConfig } from "./turbo-inputs.ts"
 import type { CommitRange } from "./git-range.mts"
 
 export interface Selection {
@@ -92,13 +92,36 @@ async function resolver(directory: string, code: Map<string, string>, packages: 
   }
 }
 
-async function graph(root: string, revision: string, directory: string, currentFolders?: ReadonlySet<string>) {
-  const historical = currentFolders !== undefined
+type Dependencies = ReadonlyMap<string, ReadonlyMap<string, string>>
+
+function dependenciesOf(manifest: object) {
+  const versions = new Map<string, string>()
+  for (const section of ["dependencies", "devDependencies"]) {
+    const entries: unknown = Reflect.get(manifest, section)
+    if (!entries || typeof entries !== "object" || Array.isArray(entries)) continue
+    for (const [name, version] of Object.entries(entries)) {
+      if (typeof version === "string") versions.set(name, version)
+    }
+  }
+  return versions
+}
+
+// A moved component can lose its old package-local install. Only reuse a
+// surviving workspace's identical pin, and still resolve the entire subpath.
+function movedDependency(path: string, folder: string, prior: Dependencies, current: Dependencies) {
+  const name = path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/")
+  const version = prior.get(folder)?.get(name)
+  if (!version || !/^\d+\.\d+\.\d+$/u.test(version) || current.get(folder)?.has(name)) return
+  for (const [owner, versions] of current) if (versions.get(name) === version) return owner
+}
+
+async function graph(root: string, revision: string, directory: string, current?: Dependencies) {
+  const historical = current !== undefined
   const { paths, code } = snapshot(root, revision)
   const configuration = code.get(settings)
-  // Older revisions predate configurable discovery.
-  const rules = configuration && (!historical || configuration.includes('"discovery"'))
-    ? decodeConfig(configuration).planner : planner
+  const rules = configuration === undefined ? planner : historical
+    ? { ...planner, discovery: decodeDiscovery(configuration) }
+    : decodeConfig(configuration).planner
   const { discovery } = rules
   const declared = readInputs(code.get(ledger))
   if (!historical && configuration && code.has(ledger)) {
@@ -110,11 +133,13 @@ async function graph(root: string, revision: string, directory: string, currentF
   }
   const tests = new Map<string, string>()
   const packages = new Map<string, string>()
+  const dependencies = new Map<string, ReadonlyMap<string, string>>()
   const reverse = new Map<string, Set<string>>()
-  const edge = (consumer: string, input: string) => {
-    const dependents = reverse.get(input) ?? new Set<string>()
+  const textReaders = new Map<string, Set<string>>()
+  const edge = (consumer: string, input: string, edges = reverse) => {
+    const dependents = edges.get(input) ?? new Set<string>()
     dependents.add(consumer)
-    reverse.set(input, dependents)
+    edges.set(input, dependents)
   }
   for (const [file, text] of code) {
     if (!file.endsWith("/package.json")) continue
@@ -125,8 +150,8 @@ async function graph(root: string, revision: string, directory: string, currentF
     // An older revision is read as it was, so only the current revision has to use the current scope.
     if (!historical && !/^@easter-review-desk\/[a-z-]+$/.test(manifest.name)) throw new Error("Invalid workspace " + manifest.name)
     packages.set(manifest.name, dirname(file))
+    dependencies.set(dirname(file), dependenciesOf(manifest))
   }
-  const folders = new Set(packages.values())
   // Each revision names its own workspace scope, so imports are matched against the scopes it declares.
   const scopes = new Set([...packages.keys()].map(name => name.split("/")[0]))
   const pending = new Set<string>()
@@ -174,6 +199,12 @@ async function graph(root: string, revision: string, directory: string, currentF
       }
       for (const { pattern, patterns, files } of declarations) {
         if (matchesGlob(file, pattern)) for (const input of files) {
+          // A literal scan reads the matched text only. Another test can still
+          // import the same module and must resolve its dependencies normally.
+          if (pattern === "packages/theme/test/literals.test.ts" && !patterns.includes(input)) {
+            edge(file, input, textReaders)
+            continue
+          }
           // Browser globs inventory source text. A named entry point runs its imports.
           const inventory = input.startsWith("packages/test-kit/browser/") && !patterns.includes(input)
           if (inventory || input.startsWith("docs/")) edge(file, input)
@@ -192,9 +223,10 @@ async function graph(root: string, revision: string, directory: string, currentF
           // A deleted workspace has no install in HEAD. Keep traversing its local
           // imports, but external packages cannot contribute tracked edges.
           const folder = file.split("/").slice(0, 2).join("/")
-          if (currentFolders && folders.has(folder) && !currentFolders.has(folder)) continue
+          if (current && dependencies.has(folder) && !current.has(folder)) continue
+          const moved = current && movedDependency(path, folder, dependencies, current)
           try {
-            Bun.resolveSync(path, join(import.meta.dirname, "../../..", dirname(file)))
+            Bun.resolveSync(path, join(import.meta.dirname, "../../..", moved ?? dirname(file)))
           } catch (cause) {
             throw new Error("Unresolved dependency " + path + " in " + file + " at " + revision, { cause })
           }
@@ -214,22 +246,29 @@ async function graph(root: string, revision: string, directory: string, currentF
   } finally {
     await vite?.close()
   }
-  return { tests, reverse, declared, rules, folders }
+  return { tests, reverse, textReaders, declared, rules, dependencies, paths }
 }
 
-function otherInputs(root: string) {
-  const browser = Object.entries(turboConfig(root).tasks)
+function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>) {
+  const prior: unknown = JSON.parse(execFileSync("git", ["show", ancestor + ":" + planner.graph], {
+    cwd: root, encoding: "utf8", maxBuffer: planner.maxBufferBytes,
+  }))
+  if (!isTurboConfig(prior)) throw new Error(`${planner.graph} has no task list at ${ancestor}`)
+  const inputs = (graph: ReturnType<typeof turboConfig>) => Object.entries(graph.tasks)
     .filter(([id]) => id.includes("#browser:"))
     .flatMap(([, task]) => task.inputs ?? [])
     .map(input => input.startsWith("$TURBO_ROOT$/") ? input.slice("$TURBO_ROOT$/".length) : ci.root.testKit + "/" + input)
+  const browser = inputs(turboConfig(root))
+  const removed = inputs(prior)
   return (path: string) => rootChecks([path]).some(id => id !== checks.affected) ||
-    browser.some(pattern => matchesGlob(path, pattern))
+    browser.some(pattern => matchesGlob(path, pattern)) ||
+    (!current.has(path) && removed.some(pattern => matchesGlob(path, pattern)))
 }
 
-async function readGraph(root: string, revision: string, currentFolders?: ReadonlySet<string>) {
+async function readGraph(root: string, revision: string, current?: Dependencies) {
   const directory = mkdtempSync(join(tmpdir(), "modules-"))
   try {
-    return await graph(root, revision, realpathSync(directory), currentFolders)
+    return await graph(root, revision, realpathSync(directory), current)
   } finally {
     rmSync(directory, { force: true, recursive: true })
   }
@@ -238,8 +277,8 @@ async function readGraph(root: string, revision: string, currentFolders?: Readon
 export async function selectedFiles(root: string, range: CommitRange, changed: string[], separatePlanner: boolean): Promise<Selection[]> {
   const head = await readGraph(root, range.head)
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
-  const base = await readGraph(root, ancestor, head.folders)
-  const covered = otherInputs(root)
+  const base = await readGraph(root, ancestor, head.dependencies)
+  const covered = otherInputs(root, ancestor, head.paths)
   const reasons = new Map<string, string[]>()
   for (const path of changed) {
     const known = [head, base].some(tree => tree.tests.has(path) || tree.rules.discovery.optIn.includes(path) || tree.reverse.has(path) ||
@@ -249,8 +288,8 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     if (!classified && !head.rules.noTestInputs.includes(path)) {
       throw new Error("Unclassified test input " + path + ". Declare its consumer in " + ledger)
     }
-    for (const { reverse } of [head, base]) {
-      const reached = new Set([path])
+    for (const { reverse, textReaders } of [head, base]) {
+      const reached = new Set([path, ...(textReaders.get(path) ?? [])])
       for (const file of reached) {
         for (const consumer of reverse.get(file) ?? []) reached.add(consumer)
         if (!head.tests.has(file)) continue

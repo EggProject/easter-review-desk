@@ -1,3 +1,4 @@
+import { dimensions, inventory } from "../browser/theme-screens/inventory.ts"
 import { it, expect } from "@effect/vitest"
 import * as shell from "../browser/app-shell/golden.ts"
 import { isThemeTokensRecord, themeTokenNames } from "../browser/app-shell/measure.ts"
@@ -56,4 +57,24 @@ it("checks text and video goldens", () => {
   for (const value of [undefined, null, 0, "other"]) expect(isSide(value)).toBe(false)
   checkShape(value => isVideoMarksGolden(value), video, true)
   for (const marker of video.markers) checkShape(value => isGoldenMarker(value), marker)
+})
+
+it("expects each screen once per mode, with a PNG header and the right device size", () => {
+  const expected = inventory(["klasszikus-light", "klasszikus-dark"])
+  expect(expected).toHaveLength(100)
+  expect(new Set(expected.map(({ path }) => path)).size).toBe(100)
+  const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708080600000000000000", "hex")
+  const desktop = expected.find(({ path }) => path === "klasszikus-dark/varakozok.png")
+  expect(dimensions(png)).toEqual(desktop?.size)
+  expect(() => dimensions(png.subarray(0, 32))).toThrow("IHDR")
+  for (const offset of [0, 11, 12]) {
+    const broken = Buffer.from(png)
+    broken[offset] = 0
+    expect(() => dimensions(broken)).toThrow("IHDR")
+  }
+  for (const offset of [16, 20]) {
+    const resized = Buffer.from(png)
+    resized.writeUInt32BE(1, offset)
+    expect(dimensions(resized)).not.toEqual(desktop?.size)
+  }
 })

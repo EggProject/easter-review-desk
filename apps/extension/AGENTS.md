@@ -37,8 +37,9 @@ server. It is required for marking an HTML item, and only Chrome is supported.
   `src/live/submit/` tracks Desk choices and builds and sends submissions.
   Keep both independent of screens and entrypoints.
 - `src/screens/options/` and `src/screens/sidepanel/` own their views and styles.
-  Share primitives through `@/components/ui/`. The alias `@/` resolves to `src/`.
-- `test/` mirrors capture, config, live and screens. Shared fakes belong in
+  Import the same UI components as the web app. Keep only the screen layout and
+  Chrome behavior here. Follow the [shared UI rule](../../AGENTS.md#shared-ui-components).
+- `test/` mirrors capture, config, live, screens and theme. Shared fakes belong in
   `test/support/`. Production modules never import tests.
 
 ## Entry points
@@ -58,7 +59,9 @@ Run the package commands below from `apps/extension`.
 - After building, run `bun run extension:install-check` on macOS. It launches
   [the test-kit CLI](../../packages/test-kit/src/browser/extension-install/cli/index.ts)
   to load `.output/chrome-mv3` in Chrome for Testing with cua-driver. Keep test-kit
-  imports out of the extension runtime.
+  imports out of the extension runtime. Select the U.S. keyboard layout first and
+  leave the test window in focus. For permission, focus and folder selection, see
+  [the macOS picker procedure](../../packages/test-kit/AGENTS.md#macos-folder-picker).
 - Typecheck: `bun run typecheck`.
 - Lint: `bun run lint`.
 - Build: `bun run build`.
@@ -80,6 +83,29 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - The marking of a live page and the framed viewer share one anchoring and drawing code. It comes
   from the mark-engine package, and no copy of it is written here.
 - A Desk view is not written here, even when the extension opens it. It belongs to the web package.
+
+## Theme
+
+The options page and side panel import the base and registered themes from
+`@easter-review-desk/theme`. Keep the font and text size on `#root` to override Chrome's
+extension page defaults. The shared base supplies the alert border. The error text keeps
+the destructive colour.
+
+WXT uses the theme plugin to load an external `theme-boot.js` before the page modules, as
+required by Manifest V3. Without a registered theme in local storage the extension opens
+in dark mode with the registry default. A stored theme uses the system mode and follows
+its changes. Neither page has a separate theme preference.
+
+## Live content script
+
+Keep the unlisted `live-content.js` independent of the Effect runtime. The worker registers
+the script using the validated settings. WXT supplies the decoded `holdInputWhileDraft`
+boolean through Vite's `define` during the build.
+
+The internal panel-to-page commands use one Zod Mini schema in
+`src/live/capture/panel-message.ts`. Senders use the inferred type. The receiver checks the
+sender and decodes each command before acting on it. Use the contract's ID limit and the
+mark-engine palette for validation. Other live messages retain their Effect schemas.
 
 ## Public extension settings
 

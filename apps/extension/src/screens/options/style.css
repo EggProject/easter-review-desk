@@ -1,28 +1,12 @@
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
-
 @import "@fontsource-variable/geist";
-
-@theme {
-  --font-sans: "Geist Variable", sans-serif;
-  --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.145 0 0);
-  --color-primary: oklch(0.488 0.243 264.376);
-  --color-primary-foreground: oklch(0.97 0.014 254.604);
-  --color-muted-foreground: oklch(0.556 0 0);
-  --color-destructive: oklch(0.577 0.245 27.325);
-  --color-border: oklch(0.922 0 0);
-  --color-input: oklch(0.922 0 0);
-  --color-ring: oklch(0.708 0 0);
-  --radius-lg: 0.625rem;
-  --radius-md: calc(var(--radius-lg) * 0.8);
-}
+@import "@easter-review-desk/theme/base.css";
+@import "@easter-review-desk/theme/themes.css";
+@source "../../../../web/src/components/ui";
 
 @layer base {
   #root {
     @apply font-sans text-base;
-  }
-  body {
-    @apply bg-background text-foreground;
   }
 }

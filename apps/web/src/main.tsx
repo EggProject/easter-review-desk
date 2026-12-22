@@ -1,4 +1,5 @@
 import { Authorize } from "@/screens/authorize"
+import { SessionError } from "@/screens/session-error"
 import { SignIn } from "@/screens/sign-in"
 import { prepareSession } from "@/lib/session"
 import { StrictMode } from "react"
@@ -15,7 +16,7 @@ const status = location.pathname === "/login" ? "signed-out" : location.pathname
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : status === "ready" ? <App /> : <p role="alert">A munkamenet nem indítható el.</p>}
+      {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : status === "ready" ? <App /> : <SessionError />}
     </ThemeProvider>
   </StrictMode>
 )

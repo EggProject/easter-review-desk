@@ -6,6 +6,7 @@ import { config } from "../../src/config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test"
+import { pinTheme } from "../../src/browser/pinned-theme.ts"
 import { readBreadcrumbPage, readRowIds, readSelectedId } from "../inbox/read.ts"
 import { decodeSavedDecision, type SavedDecision } from "./api.ts"
 
@@ -188,6 +189,7 @@ export async function openBrowserPage(browser: Browser, conditions: DeskConditio
     colorScheme: conditions.colorScheme,
     ...regionalOptions,
   })
+  await pinTheme(context)
   const page = await context.newPage()
   return { context, page }
 }

@@ -7,6 +7,7 @@ import { HtmlFrame, resolveHtmlEntryUrl, type HtmlFrameHandle } from "@/componen
 import { HtmlMarkList } from "@/components/review/html/html-mark-list"
 import { HtmlMarkForm } from "@/components/review/html/html-mark-form"
 import { HtmlMarkToolbar } from "@/components/review/html/html-mark-toolbar"
+import { HtmlSchemeProvider } from "@/components/review/html/html-scheme"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
 import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
@@ -96,10 +97,22 @@ function HtmlViewer({
 
   const isSideBySide = wide && review.panes.length === 2 && !stacked
   const latestRound = review.rounds.at(-1)?.n
-  const panes = review.panes.map((pane) => ({
-    pane, entry: entries[pane.id], status: marks.statuses[pane.id],
-    markers: reviewMarkers.filter((marker) => (marker.sideId ?? "a") === pane.id),
-  }))
+  const panes = review.panes.map((pane) => {
+    const entry = entries[pane.id]
+    const src = entry === undefined || latestRound === undefined
+      ? undefined
+      : resolveHtmlEntryUrl({
+          entryUrl: entry.url,
+          entryPath: entry.path,
+          htmlOrigin,
+          reviewId: review.id,
+          round: latestRound,
+        })
+    return {
+      pane, entry, src, status: marks.statuses[pane.id],
+      markers: reviewMarkers.filter((marker) => (marker.sideId ?? "a") === pane.id),
+    }
+  })
   const draft = marks.draft
   const draftPane = panes.find(({ pane }) => pane.id === draft?.sideId)
   function save() {
@@ -145,6 +158,7 @@ function HtmlViewer({
       className="flex min-w-0 flex-col gap-4 p-4"
     >
       <HtmlMarkToolbar marks={marks} canDraw={canDraw} picking={picking} toggleRef={toggle}
+        hasDocument={panes.some(({ src }) => src !== undefined)}
         onDrawingChange={(pressed) => { marks.changeDrawing(pressed, review.panes[0]?.id) }}>
         {wide && review.panes.length === 2 && (
           <ToggleGroup
@@ -165,16 +179,7 @@ function HtmlViewer({
         data-layout={isSideBySide ? "side" : "stack"}
         className={cn("grid gap-4", isSideBySide && "grid-cols-2")}
       >
-        {panes.map(({ pane, entry, markers }) => {
-          const src = entry === undefined || latestRound === undefined
-            ? undefined
-            : resolveHtmlEntryUrl({
-                entryUrl: entry.url,
-                entryPath: entry.path,
-                htmlOrigin,
-                reviewId: review.id,
-                round: latestRound,
-              })
+        {panes.map(({ pane, entry, markers, src }) => {
           const frameMarks = entry && latestRound !== undefined ? {
             entryPath: entry.path, reviewId: review.id, round: latestRound, bundle: pane.bundle,
             markers, selectedId: marks.selectedId,
@@ -225,19 +230,21 @@ export function ReviewHtmlScreen({
   onDraftChange?: (draft: HtmlDraft | undefined) => void
 }) {
   return (
-    <ReviewFrame
-      key={`${review.id}/${String(review.rounds.at(-1)?.n)}`}
-      review={review}
-      lowerPanel
-      panel={panel ?? <ReviewSidePanel review={review} />}
-    >
-      <HtmlViewer
+    <HtmlSchemeProvider key={review.id}>
+      <ReviewFrame
+        key={review.rounds.at(-1)?.n}
         review={review}
-        htmlOrigin={htmlOrigin}
-        entries={entries}
-        lowerContent={lowerContent}
-        onDraftChange={onDraftChange}
-      />
-    </ReviewFrame>
+        lowerPanel
+        panel={panel ?? <ReviewSidePanel review={review} />}
+      >
+        <HtmlViewer
+          review={review}
+          htmlOrigin={htmlOrigin}
+          entries={entries}
+          lowerContent={lowerContent}
+          onDraftChange={onDraftChange}
+        />
+      </ReviewFrame>
+    </HtmlSchemeProvider>
   )
 }

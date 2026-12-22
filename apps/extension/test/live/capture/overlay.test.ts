@@ -1,6 +1,8 @@
 import { config } from "@/config/settings.ts"
 import { expect, it } from "@effect/vitest"
-import { vi } from "vitest"
+import { afterEach, vi } from "vitest"
+
+afterEach(() => { vi.unstubAllGlobals() })
 
 function initialOptions(): { onDraft(draft: unknown): void } | undefined {
   return undefined
@@ -21,6 +23,7 @@ vi.mock("@easter-review-desk/mark-engine/page-marks", () => ({
 }))
 
 it("clears the accepted marks when the panel goes away", async () => {
+  vi.stubGlobal("__LIVE_HOLD_INPUT_WHILE_DRAFT__", config.holdInputWhileDraft)
   const { createLiveOverlay } = await import("@/live/capture/overlay.ts")
   const marks: string[] = []
   const overlay = createLiveOverlay({ onMark: (mark) => { marks.push(mark.id) } })

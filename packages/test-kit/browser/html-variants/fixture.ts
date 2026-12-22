@@ -1,7 +1,8 @@
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { options as settings } from "./config.ts"
-import { expect, test as base } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test as base, pinTheme } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
 
@@ -59,6 +60,7 @@ export const test = base.extend<{
         timezoneId,
       })
       try {
+        await pinTheme(isolatedContext)
         await use(isolatedContext)
       } finally {
         await isolatedContext.close()

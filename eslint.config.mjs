@@ -17,13 +17,12 @@ export default defineConfig(
   globalIgnores([
     "apps/web/src/components/ui/",
     "apps/web/src/hooks/use-mobile.ts",
-    "apps/extension/src/components/ui/{button,field,input,label,separator}.tsx",
   ]),
   {
     files: [
       "apps/{web,server,mcp,deploy}/**/*.{ts,tsx,mts,cts}",
       "apps/extension/**/*.{ts,tsx,mts,cts}",
-      "packages/{contract,mark-engine,test-kit}/**/*.{ts,tsx,mts,cts}",
+      "packages/{contract,mark-engine,test-kit,theme}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],
     extends: [tseslint.configs.strictTypeChecked],

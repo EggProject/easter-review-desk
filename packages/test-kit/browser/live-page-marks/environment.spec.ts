@@ -5,6 +5,7 @@ import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
 import { dockedWidth, startFixturePage, waitForLiveContent } from "./harness.ts"
@@ -38,6 +39,7 @@ test("loads the worker, wires the toolbar action to the real side panel and reco
   const server = await startStaticServer(fixtures)
   const loaded = await launchChromeWithExtension(extension, suite.scale)
   try {
+    await pinChrome(loaded)
     const { page, worker, tabId } = await startFixturePage(loaded, server)
     expect(worker.url()).toBe(`chrome-extension://${loaded.extensionId}/background.js`)
     await waitForLiveContent(worker)

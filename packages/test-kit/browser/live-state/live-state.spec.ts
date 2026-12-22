@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
+import { pinTheme } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
@@ -83,6 +84,7 @@ test("keeps two Chrome desks synchronized through typed writes, refusal, reload 
       const firstContext = await browser.newContext({ viewport })
       const secondContext = await browser.newContext({ viewport })
       try {
+        await Promise.all([pinTheme(firstContext), pinTheme(secondContext)])
         const first = await firstContext.newPage()
         const second = await secondContext.newPage()
         const desks = [first, second]
@@ -95,7 +97,7 @@ test("keeps two Chrome desks synchronized through typed writes, refusal, reload 
           await expect(desk.locator("tbody th")).toHaveText([...baseline, copyId, batchId].sort())
           await expect(row(desk, copyId).getByRole("cell").first()).toHaveText(copy.sessionId)
           await expect(row(desk, batchId).getByRole("cell").first()).toHaveText(batch.sessionId)
-          await expect(desk.getByRole("listitem")).toHaveText(submissionId)
+          await expect(desk.getByRole("list", { name: "Submissions" }).getByRole("listitem")).toHaveText(submissionId)
         }
 
         const copyPath = `/api/reviews/${copyId}`
@@ -119,7 +121,7 @@ test("keeps two Chrome desks synchronized through typed writes, refusal, reload 
             batch.sessionId, "waiting-user", "", comments.map((note) => `user · ${note}`).join(""),
             `${mark.id} · checkout · user · ${markNote} · 0, 0, 1, 1`, `checkout · change · ${pictureNote}`,
           ])
-          await expect(desk.getByRole("listitem")).toHaveText(`${submissionId} · ${submissionSession} · DESK`)
+          await expect(desk.getByRole("list", { name: "Submissions" }).getByRole("listitem")).toHaveText(`${submissionId} · ${submissionSession} · DESK`)
         }
 
         for (const desk of desks) await expectDesk(desk, [commentNote])

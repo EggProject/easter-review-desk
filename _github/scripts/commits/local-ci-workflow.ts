@@ -10,7 +10,7 @@ import {
   type Execution, type Job, type Manifest, type Worker,
 } from "./local-ci-execution.ts"
 import {
-  readBrowserResults, readBrowserMatrix, readGraph, readPlan, readSummary, readSelection, verifyTests, type TestFile, taskKind,
+  readBrowserResults, readBrowserMatrix, readGraph, readPlan, readSummary, readSelection, record, strings, verifyTests, type TestFile, taskKind,
   type BrowserGroup, type TurboGraph, type TurboSummary, type TurboTask,
 } from "./local-ci-plan.ts"
 
@@ -62,6 +62,7 @@ if (!nodeVersion) throw new Error("Missing reviewed Node version")
 const commitlintImage = "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a"
 const browserOutput = ["--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"] as const
 const excludedCapture = "(^| )ci-browser-smoke/extension\\.SPEC\\.ts the headed MV3 worker captures the reference colours and returns the request ID$"
+const themeScreens = "theme-screens"
 const browserTask = (suite: string) => `@easter-review-desk/test-kit#browser:${suite}`
 // The browser launcher installs the Linux packages next to the host ones off Linux, so one install serves both sides.
 const installFlags = process.platform === "linux" ? []
@@ -114,9 +115,27 @@ function outputFolders(task: TurboTask): readonly string[] | undefined {
   return folders.sort()
 }
 
+// The trusted list is a minimum. A candidate may register more files in the same change that adds them.
+function candidateThemeScreenFiles(root: string) {
+  const settings: unknown = JSON.parse(readFileSync(join(root, policy.scripts, "config.json"), "utf8"))
+  const files = record(settings) && record(settings.controller) ? settings.controller.themeScreenFiles : undefined
+  if (!strings(files) || new Set(files).size !== files.length || policy.themeScreenFiles.some(file => !files.includes(file))) {
+    throw new CheckFailed("Invalid theme-screens file list")
+  }
+  return new Set(files.map(file => themeScreens + "/" + file))
+}
+
+function verifyThemeScreenFiles(expected: ReadonlySet<string>, files: ReadonlySet<string>, source: string) {
+  const missing = [...expected].filter(file => !files.has(file))
+  const extra = [...files].filter(file => !expected.has(file))
+  if (missing.length || extra.length) {
+    throw new CheckFailed(`theme-screens files differ in ${source}: ${JSON.stringify({ missing, extra })}`)
+  }
+}
+
 export async function executeWorkflow(execution: Execution, worker: Worker, staging: string, inputs: WorkflowInputs,
   image: BrowserImageStep = browserImageStep, browserSlots = policy.browserSlots,
-  parityShards = ci.planner.parityShards) {
+  themeScreenShards = ci.planner.themeScreenShards) {
   const { head, target, main, comparison, workflow: { scripts } } = inputs
   const select = `${scripts}/affected/select.ts`
   const check = `${scripts}/commits/check.mts`
@@ -319,6 +338,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   let node: string | undefined
   let tasks: readonly string[] = []
   let groups: readonly BrowserGroup[] = []
+  let expectedThemeFiles = new Set<string>()
   let install: string | undefined
   let installed = false
   const summaries = new Map<string, TurboSummary>()
@@ -368,9 +388,18 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       install = identity === undefined ? undefined : registry.key("install", identity)
       gates = await workspace(gatesJob, tools)
       installed = true
-      groups = readBrowserMatrix(
+      const matrix = readBrowserMatrix(
         await run("browser matrix", gatesJob, gates, ["bun", "run", `${scripts}/affected/browser-plan.ts`, comparison, head]),
       )
+      if (matrix.some(group => group.suites.includes(themeScreens))) {
+        const root = (await pristine()).path
+        expectedThemeFiles = candidateThemeScreenFiles(root)
+        const directory = join(root, ci.root.testKit, "browser", themeScreens)
+        const sources = readdirSync(directory, { recursive: true, encoding: "utf8" })
+          .filter(file => /\.(?:spec|test)\.[cm]?[jt]sx?$/iu.test(file) && lstatSync(join(directory, file)).isFile())
+        verifyThemeScreenFiles(expectedThemeFiles, new Set(sources.map(file => themeScreens + "/" + file)), "checkout")
+      }
+      groups = matrix
       execution.log(`Validated plan: ${JSON.stringify({ ...plan, groups })}\n`)
       await validate("commit check", gatesJob, gates, ["node", check, target, head])
     } else {
@@ -437,18 +466,17 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
 
   const observed: string[] = []
-  const parity = "prototype-parity"
   const filesSeen = new Set<string>()
   const shardIds = new Set<string>()
-  // The final shards contain the slower extension and navigation scenes. Start them first.
-  const shards = groups.some(({ suites }) => suites.includes(parity))
-    ? Array.from({ length: parityShards }, (_, index) => ({
-      name: `parity-${parityShards - index}`, current: parityShards - index, total: parityShards, ids: shardIds, files: filesSeen,
+  const shards = groups.some(({ suites }) => suites.includes(themeScreens))
+    ? Array.from({ length: themeScreenShards }, (_, index) => ({
+      name: `${themeScreens}-${themeScreenShards - index}`, current: themeScreenShards - index,
+      total: themeScreenShards, ids: shardIds, files: filesSeen,
     })) : []
-  const slots = shards.length ? policy.paritySlots : browserSlots
+  const slots = shards.length ? policy.themeScreenSlots : browserSlots
   const { host, docker, perJob } = policy.browserWorkers
   let available = Math.min(host, docker)
-  let pending = groups.filter(group => group.suites.some(suite => suite !== parity)).length + shards.length
+  let pending = groups.filter(group => group.suites.some(suite => suite !== themeScreens)).length + shards.length
   const share = Math.floor(available / Math.min(slots, Math.max(1, pending)))
 
   async function browser(job: Job, selected: readonly string[], planned: readonly string[] | undefined,
@@ -464,8 +492,8 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       if (own.some((id) => taskKind(id) !== "build") || (planned !== undefined && JSON.stringify(own) !== JSON.stringify(planned))) {
         throw new Error(`${job.name} prerequisites ${planned?.join(" ") ?? ""} differ from the suite graph ${own.join(" ")}`)
       }
-      // Verify the original matrix edges before separating the slow suite onto isolated displays.
-      const suites = shard ? selected : selected.filter((suite) => suite !== parity)
+      // Verify the original matrix edges before separating the slow suite into isolated jobs.
+      const suites = shard ? selected : selected.filter((suite) => suite !== themeScreens)
       if (!suites.length) return
       const needed = graph.tasks.filter(({ taskId }) => suites.some((suite) => browserTask(suite) === taskId))
       await prerequisites(job, cwd, graph, [...new Set(needed.flatMap(({ dependencies }) => dependencies))].sort(), install)
@@ -536,17 +564,9 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     failures.push(...await bounded([...groups, ...shards], slots, execution.signal, (item) =>
       "suites" in item
         ? browser(worker.job(`browser-${item.id}`), item.suites, item.prerequisites, false)
-        : browser(worker.job(item.name), [parity], undefined, false, item)))
+        : browser(worker.job(item.name), [themeScreens], undefined, false, item)))
     await remaining
     execution.signal.throwIfAborted()
-    if (shards.length && !failures.length) {
-      const files = [...filesSeen]
-      if (!filesSeen.has(parity + "/scene-manifest.spec.ts") ||
-          policy.parityBranches.some((branch) => !files.some((file) => file.startsWith(parity + "/" + branch + "/")))) {
-        failures.push(new CheckFailed("incomplete prototype parity coverage"))
-      }
-      observed.push(parity)
-    }
     if (smoke && !execution.signal.aborted) await browser(worker.job("headed-smoke"), ["ci-browser-smoke"], undefined, true)
     else execution.skip("headed smoke", smoke ? "the run was cancelled" : "ci-browser-smoke is absent from the browser matrix")
   } catch (error) {
@@ -569,6 +589,10 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     const error = failures.find((failure) => !(failure instanceof CheckFailed))
     throw error ?? failures[0]
   }
+  if (shards.length) {
+    verifyThemeScreenFiles(expectedThemeFiles, filesSeen, "Playwright reports")
+    observed.push(themeScreens)
+  }
   if (JSON.stringify(observed.sort()) !== JSON.stringify(groups.flatMap(({ suites }) => suites).sort())) {
     throw new CheckFailed("observed browser suites differ from matrix")
   }
@@ -580,7 +604,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     ...(tasks.some(id => taskKind(id) !== "build")
       ? [gateName(tasks.filter(id => taskKind(id) !== "build"))] : []),
     ...(checks.length ? ["root checks"] : []),
-    ...groups.filter(({ suites }) => suites.some((suite) => suite !== parity)).map(({ id }) => `browser-${id} tests`),
+    ...groups.filter(({ suites }) => suites.some((suite) => suite !== themeScreens)).map(({ id }) => `browser-${id} tests`),
     ...shards.map(({ name }) => `${name} tests`),
     ...(smoke ? ["headed-smoke tests"] : []),
   ])

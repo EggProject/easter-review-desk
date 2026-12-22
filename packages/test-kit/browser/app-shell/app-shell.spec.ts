@@ -6,7 +6,8 @@ import { evidenceUrl, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import type { Page, Request } from "@playwright/test"
 import { startService } from "../../src/browser/service.ts"
 import type { StartedService } from "../../src/browser/service.ts"
@@ -14,7 +15,7 @@ import { expectCleanBundle, readFixture } from "./bundle.ts"
 import { goldenFile, isPrototypeGolden } from "./golden.ts"
 import type { PrototypeGolden } from "./golden.ts"
 import type { ScrollGeometry } from "./measure.ts"
-import { compareShell, verifyProvenance } from "./provenance.ts"
+import { compareRegistrySource, compareShell, verifyProvenance } from "./provenance.ts"
 import type { SourceEdit } from "./provenance.ts"
 import {
   chooseTheme,
@@ -22,6 +23,7 @@ import {
   expandSidebar,
   focusMenuButtonByKeyboard,
   hoverTooltip,
+  klasszikusRules,
   menuButtons,
   readCollapsedSidebar,
   readGroupLabels,
@@ -31,13 +33,13 @@ import {
   readThemeTokens,
   readViewportOverflow,
   themeTokenNames,
+  waitForMode,
   waitForSelection,
   wheelQueue,
 } from "./measure.ts"
 
 const evidenceFolder = fileURLToPath(evidenceUrl(suite.shellEvidence))
 const instantFile = new URL("../../fixtures/prototype/instant.txt", import.meta.url)
-const webFolder = new URL("../../../../apps/web/", import.meta.url)
 const listViewport = 'section[aria-label="Várakozók"] [data-slot="scroll-area-viewport"]'
 const previewViewport = 'section[aria-label="Előnézet"] [data-slot="scroll-area-viewport"]'
 
@@ -183,12 +185,12 @@ test("switches the shared tokens with the system colour preference", async ({ pa
   await chooseTheme(page, "Rendszer")
   expect(await readThemeTokens(page)).toEqual(golden.system.lightTokens)
   await page.emulateMedia({ colorScheme: suite.darkScheme })
-  await rendered(page, () => page.evaluate(() => document.documentElement.classList.contains("dark")), Boolean)
+  await waitForMode(page, suite.darkScheme)
   const darkTokens = await readThemeTokens(page)
   expect(darkTokens).toEqual(golden.system.darkTokens)
   expect(darkTokens).toEqual(golden.dark.tokens)
   await page.emulateMedia({ colorScheme: suite.lightScheme })
-  await rendered(page, () => page.evaluate(() => !document.documentElement.classList.contains("dark")), Boolean)
+  await waitForMode(page, suite.lightScheme)
   const lightTokens = await readThemeTokens(page)
   expect(lightTokens).toEqual(golden.system.lightTokens)
   expect(lightTokens).toEqual(golden.light.tokens)
@@ -320,11 +322,9 @@ test("scrolls the framed html natively inside the frame", async ({ page }) => {
 test("binds the ui sources to the shadcn registries with one token set for both themes", async ({ page }) => {
   const provenSources = await verifyProvenance()
 
-  const css = await readFile(new URL("src/index.css", webFolder), "utf8")
-  const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")))
-  const darkBlock = css.slice(css.indexOf(".dark {"), css.indexOf("}", css.indexOf(".dark {")))
-  const rootNames = [...rootBlock.matchAll(/--[\w-]+(?=\s*:)/g)].map((match) => match[0])
-  const darkNames = [...darkBlock.matchAll(/--[\w-]+(?=\s*:)/g)].map((match) => match[0])
+  const { light, dark } = await klasszikusRules(page)
+  const rootNames = light.names
+  const darkNames = dark.names
   // The dark theme redefines the shared tokens; it adds no name of its own.
   for (const name of new Set(darkNames)) {
     expect(rootNames).toContain(name)
@@ -336,7 +336,7 @@ test("binds the ui sources to the shadcn registries with one token set for both 
   const sharedCount = new Set(darkNames).size
   for (const description of [
     ...provenSources,
-    `apps/web/src/index.css defines ${String(sharedCount)} shared token names in :root and .dark`,
+    `Klasszikus defines ${String(sharedCount)} shared token names in light and dark mode`,
   ]) {
     test.info().annotations.push({ type: "source", description })
     console.log(`source: ${description}`)
@@ -354,6 +354,21 @@ test("binds the ui sources to the shadcn registries with one token set for both 
 })
 
 test.describe("shell provenance guard", () => {
+  for (const [component, source, original, changed] of [
+    ["alert", "app", "text-danger-fg", "text-warning-fg"],
+    ["field", "app", '"./label"', '"./separator"'],
+    ["select", "app", "ChevronDownIcon", "ChevronUpIcon"],
+    ["toggle", "app", "aria-pressed:ring-input", "aria-pressed:ring-border"],
+    ["toast", "app", "sonner.custom", "sonner.error"],
+    ["toast", "prototype", "ToastPrimitive.createToastManager", "ToastPrimitive.Provider"],
+  ] as const) {
+    test(`rejects a changed ${source} ${component} source`, async () => {
+      const path = `src/components/ui/${component}.tsx`
+      await expect(compareRegistrySource(path, (side, _, text) =>
+        side === source ? text.replace(original, changed) : text)).rejects.toThrow(path)
+    })
+  }
+
   const content = "ScrollAreaPrimitive.Content"
   type Rejection = { name: string, message: RegExp, edit: SourceEdit }
   const rejects: readonly Rejection[] = [

@@ -35,12 +35,11 @@ export async function loadUnpacked(chrome: ChromeWindow, extension: BuiltExtensi
   const id = detailsAddress.exec(address)?.[1]
   if (id === undefined) throw new InstallError(`the details page of the loaded extension has an unexpected address: ${address}`)
 
+  const pin = { role: "AXCheckBox", name: "Pin to toolbar" } as const
+  const current = await chrome.find(pin.role, pin.name)
+  if (current.value === "0") await chrome.run([{ tool: "click", args: pin }])
   await chrome.run([
-    {
-      tool: "click",
-      args: { role: "AXCheckBox", name: "Pin to toolbar" },
-      expect: [{ role: "AXCheckBox", name: "Pin to toolbar", value: "1" }, { role: "AXPopUpButton", name: extension.name }],
-    },
+    { expect: [{ ...pin, value: "1" }, { role: "AXPopUpButton", name: extension.name }] },
     {
       tool: "click",
       args: { role: "AXButton", name: `${extension.name} details page back button` },

@@ -1,7 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { integer, record, widths } from "../src/config.ts"
 import { incoming, rect } from "../src/frame-marks.ts"
-import { isColor } from "../src/page-marks.ts"
 
 it("recognizes records, bounded safe integers and distinct positive widths", () => {
   for (const value of [undefined, null, "1", false]) {
@@ -17,11 +16,6 @@ it("recognizes records, bounded safe integers and distinct positive widths", () 
   expect(widths([1])).toBe(true)
   expect(widths([1, 2])).toBe(true)
   for (const value of [1, [], [1, 1], [1, 0], ["1"], [1.5], Array(1)]) expect(widths(value)).toBe(false)
-})
-
-it("accepts only palette names", () => {
-  for (const color of ["red", "blue", "green", "yellow", "purple"]) expect(isColor(color)).toBe(true)
-  for (const color of ["", "toString", "pink"]) expect(isColor(color)).toBe(false)
 })
 
 const box = { x: 0, y: 1, w: 2, h: 3 }

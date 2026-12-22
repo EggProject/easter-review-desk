@@ -1,26 +1,23 @@
 import { config } from "../../config/settings.ts"
 import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
 import { Option } from "effect"
-import { SquareDashedMousePointer } from "lucide-react"
+import { Check, Send, SquareDashedMousePointer } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Separator } from "@/components/ui/separator"
+import { Button } from "@easter-review-desk/web/ui/button"
+import { Card, CardAction, CardContent, CardHeader } from "@easter-review-desk/web/ui/card"
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@easter-review-desk/web/ui/field"
+import { Separator } from "@easter-review-desk/web/ui/separator"
 import { TargetSelect } from "./target-select"
 import { SubmitFeedback, type SubmitStatus } from "./submit-feedback"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { ScrollArea } from "@easter-review-desk/web/ui/scroll-area"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@easter-review-desk/web/ui/select"
+import { Textarea } from "@easter-review-desk/web/ui/textarea"
 import { readActiveTab, type ActiveTab } from "../../live/capture/active-tab.ts"
 import { sendToTab } from "../../live/capture/send-to-tab.ts"
 import { requestPicture } from "../../live/capture/request-picture.ts"
 import { pictureSize } from "../../live/capture/picture-size.ts"
-import {
-  decodePageMessage,
-  defaultMarkColor,
-  livePanelPort,
-  type LiveMark,
-} from "../../live/capture/messages.ts"
+import { decodePageMessage, type LiveMark } from "../../live/capture/messages.ts"
+import { defaultMarkColor, livePanelPort } from "../../live/capture/panel-message.ts"
 import { submissionRequest, type SubmissionMark } from "../../live/submit/request.ts"
 import { submitToDesk } from "../../live/submit/send.ts"
 import { watchDeskChoices, type DeskChoices } from "../../live/submit/snapshot.ts"
@@ -214,85 +211,101 @@ export function LivePanel() {
   return (
     <div className="flex h-full min-h-0 flex-col" data-slot="live-panel" data-tab-id={tab?.id}>
       <header className="flex shrink-0 flex-col gap-1 p-4" data-slot="panel-header">
-        <h1 className="text-base font-semibold">Review Desk</h1>
-        {tab?.url !== undefined && <p className="truncate text-sm text-muted-foreground">{tab.url}</p>}
+        <h1 className="text-lg font-semibold">Review Desk</h1>
+        {tab?.url !== undefined && <p className="truncate text-sm text-muted-foreground" title={tab.url}>{tab.url}</p>}
       </header>
       <div className="shrink-0 px-4">
         <Button
-          className="min-w-[151px]"
-          variant={picking ? "default" : "outline"}
+          size="lg"
+          className="h-11 w-full aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
           aria-pressed={picking}
           disabled={!tab || tab.restricted}
           onClick={() => {
             void changePicking(!picking)
           }}
         >
-          <SquareDashedMousePointer data-icon="inline-start" />
+          {picking
+            ? <Check aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
+            : <SquareDashedMousePointer aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />}
           Jelölés rajzolása
         </Button>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-4 p-4">
+          {marks.length === 0 && tab && !tab.restricted && (
+            <p className="text-sm text-muted-foreground">
+              {picking
+                ? "Kattints egy elemre az oldalon, vagy húzz keretet a kijelölt terület köré."
+                : "A rajzolás bekapcsolása után egy kattintással jelölhetsz meg egy elemet, húzással pedig egy területet."}
+            </p>
+          )}
           {marks.map((item, index) => (
             <article
               key={item.mark.id}
-              className="flex flex-col gap-3 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10"
+              className="@container"
               data-slot="mark"
               data-mark-id={item.mark.id}
               data-mark-kind={item.mark.kind}
             >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm leading-snug font-medium">{index + 1}. jelölés</h2>
-                <Select
-                  items={markColors}
-                  value={item.color}
-                  disabled={sending}
-                  onValueChange={(color) => { if (color) changeColor(item.mark.id, color) }}
-                >
-                  <SelectTrigger id={`color-${item.mark.id}`} size="sm" aria-label="Szín">
-                    <span className="size-3 rounded-full" style={{ backgroundColor: `var(--mark-${item.color})` }} />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {markColors.map(({ value, label, swatch }) => (
-                        <SelectItem key={value} value={value}>
-                          <span className={`size-3 rounded-full ${swatch}`} />
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex justify-center overflow-hidden rounded-md border border-border" data-slot="mark-preview">
-                <div className="relative max-w-full">
-                  <img src={item.dataUrl} alt="A megjelölt oldal képe" className="block h-auto max-h-[158px] w-auto max-w-full" />
-                  {item.mark.w > 0 && item.mark.h > 0 && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute border-2"
-                      style={{
-                        borderColor: `var(--mark-${item.color})`,
-                        left: `${String(item.mark.x * 100)}%`,
-                        top: `${String(item.mark.y * 100)}%`,
-                        width: `${String(item.mark.w * 100)}%`,
-                        height: `${String(item.mark.h * 100)}%`,
+              <Card size="sm" className="border-s-4" style={{ borderInlineStartColor: `var(--mark-${item.color})` }}>
+                <CardHeader className="items-center">
+                  <h2 className="text-sm leading-snug font-medium">{index + 1}. jelölés</h2>
+                  <CardAction className="row-span-1">
+                    <Select
+                      items={markColors}
+                      value={item.color}
+                      disabled={sending}
+                      onValueChange={(color) => { if (color) changeColor(item.mark.id, color) }}
+                    >
+                      <SelectTrigger id={`color-${item.mark.id}`} size="sm" aria-label="Szín">
+                        <span className="size-3 rounded-full" style={{ backgroundColor: `var(--mark-${item.color})` }} />
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {markColors.map(({ value, label, swatch }) => (
+                            <SelectItem key={value} value={value}>
+                              <span className={`size-3 rounded-full ${swatch}`} />
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </CardAction>
+                </CardHeader>
+                <CardContent className="grid gap-3 @3xs:grid-cols-2">
+                  <div className="flex items-center justify-center overflow-hidden rounded-md border border-border bg-muted" data-slot="mark-preview">
+                    <div className="relative max-w-full">
+                      <img src={item.dataUrl} alt="A megjelölt oldal képe" className="block h-auto max-h-36 w-auto max-w-full" />
+                      {item.mark.w > 0 && item.mark.h > 0 && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute border-2"
+                          style={{
+                            borderColor: `var(--mark-${item.color})`,
+                            left: `${String(item.mark.x * 100)}%`,
+                            top: `${String(item.mark.y * 100)}%`,
+                            width: `${String(item.mark.w * 100)}%`,
+                            height: `${String(item.mark.h * 100)}%`,
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <Field className="min-w-0">
+                    <FieldLabel htmlFor={`note-${item.mark.id}`}>Megjegyzés</FieldLabel>
+                    <Textarea
+                      className="flex-1"
+                      id={`note-${item.mark.id}`}
+                      value={item.note}
+                      onChange={(event) => {
+                        changeNote(item.mark.id, event.currentTarget.value)
                       }}
                     />
-                  )}
-                </div>
-              </div>
-              <Field>
-                <FieldLabel htmlFor={`note-${item.mark.id}`}>Megjegyzés</FieldLabel>
-                <Textarea
-                  id={`note-${item.mark.id}`}
-                  value={item.note}
-                  onChange={(event) => {
-                    changeNote(item.mark.id, event.currentTarget.value)
-                  }}
-                />
-              </Field>
+                  </Field>
+                </CardContent>
+              </Card>
             </article>
           ))}
           <Separator />
@@ -302,7 +315,7 @@ export function LivePanel() {
               <FieldDescription>
                 Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.
               </FieldDescription>
-              <FieldGroup className="gap-[19.75px]">
+              <FieldGroup className="gap-4">
                 <TargetSelect
                   id="session-select"
                   label="Munkamenet"
@@ -324,12 +337,15 @@ export function LivePanel() {
             <SubmitFeedback choicesError={choicesError} status={status} />
             <Button
               className="w-full"
+              variant={marks.length === 0 ? "secondary" : "default"}
+              size="lg"
               type="button"
               disabled={sending || marks.length === 0}
               onClick={() => {
                 void submit()
               }}
             >
+              <Send aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
               Beküldés
             </Button>
           </section>

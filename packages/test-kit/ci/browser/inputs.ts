@@ -2,9 +2,12 @@ import { globSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
+import { fontLicenses, themeSheets } from "@easter-review-desk/theme/vite/themes-file"
+import { themeConfig } from "@easter-review-desk/theme/config"
 import { config as server } from "../../../../apps/server/src/config.ts"
 import { config as driver } from "../../browser/chrome-driver/config.ts"
 import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
+import { settings as themeScreens } from "../../browser/theme-screens/settings.ts"
 import { fixtureAssets } from "./fixture-assets.ts"
 
 const workspaceRoot = resolve(import.meta.dirname, "../../../..")
@@ -14,17 +17,22 @@ const web = "apps/web"
 const batchReference = "docs/prototype/src/components/review/batch/batch-detail.tsx"
 const extension = "apps/extension"
 const source = /\.[cm]?[jt]sx?$/
+const theme = "packages/theme"
+// The theme plugin generates this sheet from the registry, so it stands for the registry and every theme file.
+const themeList = "@easter-review-desk/theme/themes.css"
 const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }
 
 function modulePath(file: string, name: string): string | undefined {
-  const local = name.match(/^@easter-review-desk\/(contract|mark-engine|test-kit)\/(.+)$/)
+  const local = name.match(/^@easter-review-desk\/(contract|mark-engine|test-kit|theme)\/(.+)$/)
   const library = local?.[1]
   const entry = local?.[2]
   const target = library !== undefined && entry !== undefined
     ? join(workspaceRoot, "packages", library, "src", entry)
-    : name.startsWith("@/")
-      ? join(workspaceRoot, file.startsWith(extension) ? `${extension}/src` : `${web}/src`, name.slice(2))
-      : name
+    : name.startsWith("@easter-review-desk/web/ui/")
+      ? join(workspaceRoot, web, "src/components/ui", name.slice("@easter-review-desk/web/ui/".length))
+      : name.startsWith("@/")
+        ? join(workspaceRoot, file.startsWith(extension) ? `${extension}/src` : `${web}/src`, name.slice(2))
+        : name
   if (target === name && (!name.startsWith(".") || name === "./fixture.css")) return undefined
   const resolved = ts.resolveModuleName(target, join(workspaceRoot, file), compilerOptions, ts.sys).resolvedModule
   const asset = resolve(workspaceRoot, dirname(file), target)
@@ -130,6 +138,9 @@ function referencesOf(file: string): ReadonlySet<string> {
     }
   }
   imports(text)
+  if (file === "packages/theme/src/vite/plugin.ts") {
+    for (const license of fontLicenses(themeSheets([]))) paths.add(relative(workspaceRoot, license.file))
+  }
   // The static loader resolves both configured artifacts relative to its own module.
   if (file === "apps/server/src/runtime/static.ts") {
     for (const artifact of [server.static.web, server.static.document]) {
@@ -166,6 +177,23 @@ function referencesOf(file: string): ReadonlySet<string> {
   return paths
 }
 
+// CSS reaches other files through @import, @plugin and url(). A bare @import or @plugin name is an
+// installed package and stays outside the inputs, except the theme package's own files.
+export function styleReferences(file: string, text: string): string[] {
+  const local = (path: string) => relative(workspaceRoot, resolve(workspaceRoot, dirname(file), path))
+  const references = [...text.matchAll(/@(?:import|plugin)\s+(["'])([^"']+)\1|url\(\s*(["']?)([^)"']+)\3\s*\)/g)]
+    .flatMap(([, , name, , address]) => {
+      if (name !== undefined) {
+        if (name === themeList) return [`${theme}/config.json`, ...themeConfig.themes.map(({ file: sheet }) => `${theme}/${sheet}`)]
+        if (name.startsWith("@easter-review-desk/")) return [modulePath(file, name)].filter((path) => path !== undefined)
+        return /^\.{1,2}\//.test(name) ? [local(name)] : []
+      }
+      const path = address?.trim().replace(/[?#].*$/, "") ?? ""
+      return path === "" || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(path) ? [] : [local(path)]
+    })
+  return [...new Set(references)]
+}
+
 function dependencies(entries: readonly string[]): Set<string> {
   const pending = new Set(entries)
   const inputs = new Set<string>()
@@ -191,6 +219,9 @@ function dependencies(entries: readonly string[]): Set<string> {
     if (!statSync(join(workspaceRoot, path), { throwIfNoEntry: false })?.isFile()) continue
     inputs.add(path)
     if (source.test(path)) for (const dependency of referencesOf(path)) pending.add(dependency)
+    if (path.endsWith(".css")) {
+      for (const dependency of styleReferences(path, readFileSync(join(workspaceRoot, path), "utf8"))) pending.add(dependency)
+    }
   }
   return inputs
 }
@@ -209,11 +240,12 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   if (suite === "batch-marking" || suite === "batch-results") {
     entries.push(`${own}fixture-entry.ts`, "scripts/browser/batch-project.ts", `${web}/build-options.ts`)
   }
-  if (["html-capture-errors", "html-mark-capture", "html-variants", "prototype-parity"].includes(suite)) {
+  if (["extension-flows", "html-capture-errors", "html-mark-capture", "html-variants"].includes(suite)) {
     entries.push(web, `${kit}browser/html-mark-capture/fixture-app.ts`,
       `${kit}browser/html-viewer/assets.ts`, `${kit}browser/html-viewer/project.ts`)
   }
-  if (["app-routes", "inbox", "prototype-parity", "review-send", "server-mark-reload", "session-announcement", "text-diff"].includes(suite)) {
+  if (["app-routes", "extension-flows", "inbox", "review-flows", "review-send", "server-mark-reload",
+    "session-announcement", "text-diff", "theme-screens"].includes(suite)) {
     entries.push(`${web}/dist`, `${kit}browser/inbox/bundle.ts`)
   }
   if (suite === "app-shell") entries.push(`${web}/dist`, `${kit}fixtures/prototype/config.ts`)
@@ -231,6 +263,11 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
+  if (suite === "theme-screens") {
+    entries.push("scripts/browser/theme-build.ts", themeScreens.probe.file)
+    entries.push(...["index.html", "style.css", "app.js"].map((name) => `${kit}browser/live-page-marks/${name}`),
+      ...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
+  }
   const inputs = dependencies(entries)
   // The runtime build also emits the worker used by the session suite.
   if (["server-restart", "assembled-mcp", "session-announcement"].includes(suite)) {
@@ -241,6 +278,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   if (suite === "ci-browser-smoke") inputs.add(join(own, smoke.evidenceFile))
   // The shared upload module also exposes text-only builders that never read the video.
   if (inputs.has(`${kit}browser/app-routes/fixtures.ts`)
+    && !inputs.has(`${kit}browser/server-restart/prototype.ts`)
     && !tests.some((file) => /\bnineKindFixtures\(/.test(readFileSync(join(workspaceRoot, file), "utf8")))) {
     inputs.delete(`${kit}fixtures/prototype/media/recording.mp4`)
   }
@@ -255,7 +293,8 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
     inputs.add("docs/prototype/src/App.tsx")
     inputs.add("docs/prototype/src/components/app-sidebar.tsx")
     inputs.add(batchReference)
-    for (const name of ["compare-slider", "media-player"]) {
+    for (const name of ["checkbox", "compare-slider", "media-player"]) {
+      inputs.add(`${web}/src/components/ui/${name}.tsx`)
       inputs.add(`docs/prototype/src/components/ui/${name}.tsx`)
     }
   }

@@ -1,0 +1,21 @@
+{
+  "probe": { "id": "probe", "file": "packages/test-kit/fixtures/theme-screens/probe.css" },
+  "geistFaces": {
+    "geist-cyrillic-ext-wght-normal": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+    "geist-cyrillic-wght-normal": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+    "geist-latin-ext-wght-normal": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+    "geist-latin-wght-normal": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+    "geist-vietnamese-wght-normal": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1"
+  },
+  "bootEvidence": "issue-533/boot",
+  "platform": "linux-arm64",
+  "themes": ["klasszikus", "eggproject"],
+  "rasterFlag": "--disable-partial-raster",
+  "darkModeFlag": "--force-dark-mode",
+  "narrowWidth": 320,
+  "captureAttempts": 12,
+  "maskColor": "#808080",
+  "masks": {
+    "hozzajarulas": ["main dl > dd:first-of-type"]
+  }
+}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -8,7 +9,7 @@ import { isRecord } from "./golden.ts"
 const webFolder = new URL("../../../../apps/web/", import.meta.url)
 const prototypeFolder = new URL("../../../../docs/prototype/", import.meta.url)
 const uiFolder = "src/components/ui/"
-const diceComponents = ["compare-slider", "media-player"].map((name) => `${uiFolder}${name}.tsx`)
+const registrySources = ["checkbox", "compare-slider", "media-player"].map((name) => `${uiFolder}${name}.tsx`)
 const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group"]
 
 async function traceImports(): Promise<Map<string, string>> {
@@ -198,6 +199,109 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
   }
 }
 
+// Apply the approved theme and shared-control changes to the registry source.
+// Every other class, prop and line of behaviour must match byte for byte.
+function themedSource(path: string, source: string): string {
+  switch (path.slice(uiFolder.length)) {
+    case "alert.tsx":
+      return source.replace("        destructive:", [
+        '        danger: "bg-danger-bg text-danger-fg *:data-[slot=alert-description]:text-current",',
+        "        warning:",
+        '          "border-warning bg-warning-bg text-warning-fg *:data-[slot=alert-description]:text-current",',
+        "        destructive:",
+      ].join("\n"))
+    case "alert-dialog.tsx":
+    case "dialog.tsx":
+    case "sheet.tsx":
+      return source.replace("bg-black/10", "bg-overlay")
+    case "badge.tsx":
+      return source.replace('"text-primary ', '"text-primary-text ')
+    case "button.tsx":
+      return source
+        .replace("hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]", "hover:bg-secondary-hover")
+        .replace('"text-primary ', '"text-primary-text ')
+        .replaceAll("rounded-[min(var(--radius-md),10px)]", "rounded-(--corner-control-xs)")
+        .replaceAll("rounded-[min(var(--radius-md),12px)]", "rounded-(--corner-control-sm)")
+    case "field.tsx":
+      return source
+        .replace('from "@/components/ui/label"', 'from "./label"')
+        .replace('from "@/components/ui/separator"', 'from "./separator"')
+        .replace("[&>a:hover]:text-primary", "[&>a:hover]:text-primary-text")
+    case "empty.tsx":
+    case "item.tsx":
+      return source.replace("[&>a:hover]:text-primary", "[&>a:hover]:text-primary-text")
+    case "checkbox.tsx":
+      return source.replace("rounded-[4px]", "rounded-(--corner-checkbox)")
+    case "tooltip.tsx":
+      return source.replace("rounded-[2px]", "rounded-(--corner-arrow)")
+    case "input-group.tsx":
+      return source
+        .replace("rounded-[calc(var(--radius)-5px)]", "rounded-(--corner-key)")
+        .replaceAll("rounded-[calc(var(--radius)-3px)]", "rounded-(--corner-input-action)")
+    case "slider.tsx":
+      return source.replace("bg-white", "bg-slider-thumb")
+    case "select.tsx":
+      return source
+        .replace("rounded-[min(var(--radius-md),10px)]", "rounded-(--corner-control-xs)")
+        .replace("      <SelectPrimitive.Icon\n        render={\n          <ChevronDownIcon",
+          "      <SelectPrimitive.Icon>\n        <ChevronDownIcon")
+        .replace("        }\n      />\n    </SelectPrimitive.Trigger>",
+          "      </SelectPrimitive.Icon>\n    </SelectPrimitive.Trigger>")
+    case "toggle-group.tsx":
+      return source.replace("rounded-[min(var(--radius-md),10px)]", "rounded-(--corner-control-xs)")
+    case "toggle.tsx":
+      return source
+        .replace("rounded-[min(var(--radius-md),12px)]", "rounded-(--corner-control-sm)")
+        .replace('        outline: "border border-input', [
+          '        segment: "hover:bg-background aria-pressed:bg-card aria-pressed:text-card-foreground aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-input",',
+          '        outline: "border border-input',
+        ].join("\n"))
+    case "media-player.tsx":
+      return source
+        .replace('className={cn("relative isolate', 'data-mode="dark"\n          className={cn("relative isolate')
+        .replace("bg-black/70 dark", "bg-video-cue")
+        .replace('data-slot="media-player-controls"', 'data-slot="media-player-controls"\n        data-mode="dark"')
+        .replace(" dark @container/media-player-controls", " @container/media-player-controls")
+        .replace("from-black/80", "from-video-scrim")
+        .replace('text-primary"', 'text-primary-text"')
+        .replace("bg-black/80", "bg-video-scrim")
+        .replaceAll("text-white", "text-video-foreground")
+        .replaceAll("bg-black/40", "bg-video-indicator")
+        .replace("bg-white/30", "bg-video-track")
+        .replace("before:bg-white", "before:bg-video-track-fill")
+        .replace("bg-zinc-500", "bg-video-volume")
+        .replace('className={cn("min-w-(--radix-dropdown-menu-trigger-width) dark")}',
+          'data-mode="dark"\n        className="min-w-(--radix-dropdown-menu-trigger-width)"')
+        .replace('className={cn("w-56 dark")}', 'data-mode="dark"\n        className="w-56"')
+        .replace('className={cn("dark")}', 'data-mode="dark"')
+        .replace("bg-black/85", "bg-video-shortcuts")
+    default:
+      return source
+  }
+}
+
+const toastPath = uiFolder + "toast.tsx"
+
+export async function compareRegistrySource(path: string, edit?: SourceEdit) {
+  const appSource = await readFile(new URL(path, webFolder), "utf8")
+  const referenceSource = await readFile(new URL(path, prototypeFolder), "utf8")
+  const product = edit?.("app", path, appSource) ?? appSource
+  const prototype = edit?.("prototype", path, referenceSource) ?? referenceSource
+  if (path === toastPath) {
+    // The approved Sonner adapter replaced Base UI's toast. Pin both independent files.
+    expect(createHash("sha256").update(prototype).digest("hex"), "prototype " + path)
+      .toBe("fb50dcbe7169b287fb8bd218324e8914f38e59c5a0e9874059e5c67720a57018")
+    expect(createHash("sha256").update(product).digest("hex"), "app " + path)
+      .toBe("090657402c2dfd36d3d7f61ab30264c7adaa8af0972dc5a3b53e46003eceb0e3")
+  } else {
+    expect(product, path).toBe(themedSource(path, prototype))
+  }
+  if (shellComponents.some((name) => path === `${uiFolder}${name}.tsx`)) {
+    expect(product).toMatch(/className/)
+    expect(product).toMatch(/(?:\bflex|bg-|text-|size-|rounded-)/)
+  }
+}
+
 export async function verifyProvenance(): Promise<string[]> {
   const config: unknown = JSON.parse(await readFile(new URL("components.json", webFolder), "utf8"))
   if (!isRecord(config) || !isRecord(config.registries)) throw new Error("components.json has no registries")
@@ -213,20 +317,17 @@ export async function verifyProvenance(): Promise<string[]> {
   }
   const resolvedCopies = [...imports.keys()].filter((path) => path.startsWith(uiFolder) || path === "src/hooks/use-mobile.ts")
   expect(resolvedCopies).toContain("src/hooks/use-mobile.ts")
-  for (const path of new Set([...resolvedCopies, ...diceComponents])) {
-    const product = await readFile(new URL(path, webFolder), "utf8")
-    const prototype = await readFile(new URL(path, prototypeFolder), "utf8")
-    expect(product, path).toBe(prototype)
-    if (shellComponents.some((name) => path === `${uiFolder}${name}.tsx`)) {
-      expect(product).toMatch(/className/)
-      expect(product).toMatch(/(?:\bflex|bg-|text-|size-|rounded-)/)
-    }
+  expect(resolvedCopies).toContain(toastPath)
+  for (const path of new Set([...resolvedCopies, ...registrySources])) {
+    await compareRegistrySource(path)
   }
 
   return [
     "apps/web/components.json matches docs/prototype/components.json (base-nova, @diceui)",
     "apps/web/src/App.tsx and apps/web/src/components/app-sidebar.tsx match the approved sidebar-07 shell composition in docs/prototype",
-    ...resolvedCopies.sort().map((path) => `apps/web/${path}, imported by ${String(imports.get(path))}, matches docs/prototype/${path}`),
-    ...diceComponents.map((path) => `apps/web/${path} matches docs/prototype/${path} from the @diceui registry`),
+    ...resolvedCopies.sort().map((path) => path === toastPath
+      ? `apps/web/${path} and docs/prototype/${path} match the approved Sonner adapter and Base UI source respectively`
+      : `apps/web/${path}, imported by ${String(imports.get(path))}, matches the themed source from docs/prototype/${path}`),
+    ...registrySources.map((path) => `apps/web/${path} matches the themed source from docs/prototype/${path}`),
   ]
 }

@@ -4,7 +4,8 @@ import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { UploadResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { Schema } from "effect"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test, pinTheme } from "../../src/browser/pinned-theme.ts"
 import { readDeskReviews, sha256 } from "../app-routes/api.ts"
 import { withServer } from "./server.ts"
 
@@ -60,6 +61,7 @@ test("plays the same raw video after restarting the production server", async ({
     await restart()
     const fresh = await browser.newPage()
     try {
+      await pinTheme(fresh)
       await authenticate(fresh.context(), origin)
       const after = await play(fresh, origin, reviewId, expectedHash)
       console.log(JSON.stringify({ chrome: browser.version(), reviewId, before, after }))

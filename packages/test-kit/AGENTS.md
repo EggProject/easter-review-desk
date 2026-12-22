@@ -56,6 +56,35 @@ Under `src/browser/extension-install/`:
 builds and a missing Chrome executable. Run the Linux walkthrough with `test:docs`
 in [an isolated Docker copy](../../docs/product/quickstart.md#automatikus-próba-dockerben).
 
+### macOS folder picker
+
+Use the U.S. keyboard layout during the check. The driver sends the physical slash
+key, which typed a dash on a Hungarian layout. The check reads the layout and
+leaves it unchanged. Allow visible control before running the check. Leave the
+keyboard and pointer to that single controller until it exits.
+
+1. Target only the Chrome for Testing PID from the log and its new `Open` window.
+   Wait for Chrome to finish launching before subscribing to accessibility events.
+   Use [bring_to_front](https://cua.ai/docs/cua-driver/reference/mcp-tools/apps-windows-and-screen)
+   to keep the picker active across calls. Require the exact window to be
+   verified, focused and unobstructed. A single foreground key can restore the
+   previous app immediately.
+2. On a fresh picker send `/` in the foreground. If the Search field has focus
+   during manual diagnosis, capture the same window with `get_window_state` in one
+   named session. In one [run_steps](https://cua.ai/docs/cua-driver/reference/mcp-tools/click-and-type)
+   call, click a harmless folder row using the current screenshot's pixel coordinates,
+   then send `press_key` with `key: "/"`. Use `delivery_mode: "foreground"` for both.
+   A sidebar selection alone can leave keyboard focus in Search. Refresh the
+   screenshot after any change of view. Never reuse coordinates from another run.
+3. Inspect the new window. Require an `AXSheet` named `GoToWindow` and an
+   `AXTextField` containing exactly `/` before setting the absolute build path.
+   Stop if either is missing. Command-Shift-G can reach Chrome Find or just select
+   a row beginning with G. A successful key dispatch does not verify its effect.
+4. Read the path back, send foreground Return to that field and wait for the sheet
+   to disappear. For manual steps, use a fresh element token from the same session.
+   Verify `Where:` shows the build folder name before clicking `Select`. Check the
+   loaded extension card and toolbar icon. Pin the action only if it is unpinned.
+
 ## Entry points
 
 - The package is entered through the export map of `package.json`:
@@ -86,6 +115,25 @@ The single test scripts run from the package folder, `packages/test-kit`.
 `bun run browser <feature>` runs from the repository root and starts a suite of
 `packages/test-kit/browser/<feature>/` in a real Chrome browser.
 
+### Recording goldens
+
+A golden changes only through an explicit update run from the repository root, for example
+`mise exec -- bun run browser <suite> --update-snapshots=changed`. Playwright also accepts `all`,
+`missing` and `default`, and `-u` without a value means `changed`.
+
+- `scripts/browser/update-snapshots.ts` refuses every mode other than `none` when `CI=true` or
+  `REVIEW_DESK_VERIFIED_INSTALL` is set. It stops before the prebuild and Docker start.
+- An update run adds `--grep-invert` with `goldenReaderTag` from `config/shared.json`, so the specs
+  with that tag, which read goldens as their inputs, do not run while goldens are written. The run
+  refuses a `--grep-invert` of its own.
+- The run writes into its private checkout. Whatever its exit code, `scripts/browser/keep-goldens.ts` then copies
+  `goldens/<suite>` back into the checkout and prints each file as added, updated or unchanged,
+  followed by the exit code. Review the change with `git diff` before committing it.
+- Without the flag `playwright.updateSnapshots` is `none`: a missing golden fails and nothing is
+  written. A negative check uses `not.toHaveScreenshot`, which never writes.
+- Goldens depend on the platform of the browser image, so record them on the platform of the local
+  CI controller, linux/arm64.
+
 When selected, the single post-review merge gate runs `bun run browser ci-browser-smoke`.
 Retain its complete passing output with the headed MV3 result and input revisions in the PR.
 The launcher removes its isolated Buildx builder and cache after each build.
@@ -99,6 +147,22 @@ replaces `--output <dir>` and `--output=<dir>` with one fresh directory in the
 private checkout. Use the printed `Browser artifacts` path on the host.
 Keep the required files and remove those private copies following
 [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery).
+
+### Theme of the browser suites
+
+A suite whose goldens, prototype references, colour checks or evidence screenshots show a product page
+selects the theme they were recorded in, `pinnedTheme` from `config/shared.json`, before its first navigation.
+`src/browser/pinned-theme.ts` provides the means:
+
+- `test` overrides the Playwright `context` fixture, so every page of the test starts with the theme. Import it
+  instead of the `test` of `@playwright/test` and extend it in the suite fixtures.
+- `pinTheme` selects the theme in a context or page that the suite creates itself with `browser.newContext`
+  or `browser.newPage`.
+- `pinChrome` selects it in a Chrome launched with the product extension: its web pages, and the extension
+  origin through `options.html` before the side panel opens.
+
+A suite that renders no product page, or records nothing of its look, stays theme-independent.
+`ci/browser/registration.test.ts` lists the selecting suites, and issue #533 gives the reason for each other suite.
 
 ### Configuration ownership
 
@@ -136,6 +200,11 @@ Positive integers below are limited to 2,147,483,647.
   Playwright’s default. Local CI passes `--workers` from `controller.browserWorkers`
   in `_github/scripts/config.json`. CI permits one attempt.
   `reporter` defaults to `list` and also accepts `line` or `dot`. CLI overrides still apply.
+  `updateSnapshots` must be `none`, so only an explicit update run writes a golden.
+- `pinnedTheme` (`klasszikus`) is the theme that the look-pinning suites select. It is a lowercase
+  theme id; `src/browser/theme.ts` refuses an id the theme registry does not list.
+- `goldenReaderTag` (`@golden-reader`) tags the specs that read goldens. An update run leaves
+  them out. It is `@` and a lowercase letter, followed by lowercase letters, digits and hyphens.
 - `browser.viewport.width` and `height` are positive integer CSS pixels (1440 by 900).
   `deviceScaleFactor` is a finite positive ratio (2). Playwright test overrides and
   the extension launcher's explicit scale take precedence. Batch results and review changes
@@ -176,7 +245,7 @@ a filename ending in `.png`.
   and `viewport.height` are positive signed 32-bit CSS pixel counts (1400 by 440)
   for each desk in the synchronized capture.
 - `server-restart.prototypeMaxBufferBytes` limits the rasterizer process output
-  in bytes (8388608, positive signed 32-bit integer). The prototype-parity
+  in bytes (8388608, positive signed 32-bit integer). The review flow
   upload fixture uses the same limit.
 - `server-restart` uses `correctionScreenshot` (`issue-437/stories-correction.png`),
   `restartDirectory` (`issue-35/`) and `videoDirectory` (`issue-418/`).
@@ -433,7 +502,7 @@ numbers, dimensions and millisecond values are positive signed 32-bit integers.
   `.output/chrome-mv3` under apps/extension). A single gesture must produce the
   expected mark count. A DOM observer signals when the panel renders the mark.
   Both suites interpolate drags over `dragSteps` (8) mouse moves, a
-  positive signed 32-bit integer. Prototype parity shares the live helpers.
+  positive signed 32-bit integer. The theme checks share the live helpers.
 - `live-page-submit.json` uses `evidenceIssue` 65.
   The connected desk uses `width` 1400 and `height` 1300 with the shared browser
   scale. The docked window follows its reference viewport. The refusal page and
@@ -441,7 +510,7 @@ numbers, dimensions and millisecond values are positive signed 32-bit integers.
   `servicePort` and `decoyPort` (both 0) select the production server and redirect
   decoy ports. Zero requests a free port. Fixed ports from 1 through 65535 must
   differ from the shared fixture port because each runs alongside the page fixture.
-  The docked window also serves prototype parity. Its `profile` directory defaults
+  The theme checks also use the docked window. Its `profile` directory defaults
   to chrome and accepts an optional hyphen followed by letters, digits, underscores
   or hyphens. The executable `xvfb` (Xvfb) and libraries `x11` (libX11.so.6) and
   `cairo` (libcairo.so.2) accept the given names or absolute paths ending in those
@@ -613,59 +682,35 @@ The numbers below denote the default directory names with the `issue-` prefix.
   precedence over inherited environment values.
 
 
-### Prototype parity
+### Functional flows
 
-Run `bun run browser prototype-parity` from the root. Edit
-`config/prototype-parity.json` for suite settings. The checked-in JSON supplies
-all defaults. The suite decoder rejects extra or missing keys. Counts and whole
-pixel sizes are positive signed 32-bit integers unless noted.
+Run `bun run browser review-flows`, `bun run browser extension-flows` and
+`bun run browser auth-flows` from the root. All three select Klasszikus.
+They exercise the product without loading a second, live prototype page.
+The numeric references in `goldens/review-flows` and `goldens/extension-flows`
+remain independent of the product. The `theme-screens` suite checks the approved
+appearance of each screen.
 
-- Shared `browser.viewport` and `browser.deviceScaleFactor` set desktop CSS pixels,
-  native Chrome scale, emulation and physical PNG expectations. The raw capture
-  control keeps its single-scale override. `capture`, `mobile`, `marks`,
-  `submissions` and `stacked` supply CSS width and height for raw capture,
-  mobile pairs, tall marking, submissions and both histories plus HTML mark
-  comparisons. `sampleHeight` sizes the font probe in CSS pixels. Changing
-  dimensions can invalidate the independently pinned visual references.
-- `colorScheme` selects light or dark. `locale` must be supported by Intl and
-  `timezoneId` names an Intl time zone or UTC. The bridge requires headed
-  Chrome (`headless` false). `chrome.ignore` removes the extension ban,
-  `debugging` enables unpacked loading, `scale` takes the shared factor,
-  `raster` disables partial raster for the HTML comparison and `hinting`
-  lists the four font and LCD controls in order. Only the reviewed switches
-  are accepted. Shared `extensionBuild` names a relative build directory under
-  apps/extension without traversal. `screenshot.animations` and
-  `screenshot.scale` require disabled animations and device pixels.
-- `wheel.deltaY` sets the vertical wheel increment in CSS pixels.
-  `wheel.steps` limits the number of increments per scroll.
-- `steps` sets independent mouse move
-  counts for batch regions, review drag, HTML scroll, mark drawing, image
-  controls and variant drawing (`batch`, `review`, `scroll`, `mark`, `image`,
-  `variant`).
-- `bufferExtraBytes` adds nonnegative bytes to the checked RGBA raster size.
-  `mergeRows` is the nonnegative physical row gap for grouping ink.
-  `differenceSamples` caps diagnostic pixel samples and may be zero.
-  `ancestorLimit` counts boxes starting at the pill. `repetitions` applies
-  to both prototype and product and requires at least two runs. `changedRgbDistance` is the
-  inclusive sum of absolute RGB changes (1 to 765). `dividerDistance` excludes
-  closer physical pixels and accepts zero. `sliderHits` and `differenceHits`
-  require minimum counts per side and per classification respectively.
-- `frameTolerance` and `thumbTolerance` are exclusive positive finite CSS
-  pixel errors for frame geometry and scrollbar height. `previewHeight` and
-  `pictureHeight` cap the bordered box and inner picture in CSS pixels.
-  The picture cannot exceed its box. `headerGap` is the nonnegative minimum
-  CSS pixel spacing.
-- `evidenceDirectory` selects one directory name under docs/evidence for
-  all branches, captures and the manifest. `panelDigest` pins the mockup PNG
-  and `geistFaces` pins each named WOFF2 file by 64 lowercase SHA-256 hex
-  characters. Keep approved hashes independent of the files under test.
+- `review-flows` covers navigation, viewers and batch decisions.
+  `config/review-flows.json` sets the rendering options, stacked and mobile
+  viewports, gesture steps, pixel distances, hit counts and scrollbar tolerance.
+- `extension-flows` covers the HTML viewer, captures, histories, submissions
+  and the side panel. `config/extension-flows.json` sets the rendering options,
+  Chrome launch flags, viewports, scroll parameters, geometry bounds and
+  the panel digest. The shared Geist digests live in `config/theme-screens.json`.
+  Use a positive integer for the ancestor
+  search limit and at least two repetitions for the fresh-browser comparison.
+  The prebuild includes the HTML capture app.
+- `auth-flows` exercises sign-in, extension key persistence and MCP consent
+  against an isolated production Desk using the existing login and submission
+  helpers. It has no additional settings.
 
 ### Shared rendering and batch fixtures
 
 In `config/shared.json`, `rendering` selects the locale, time zone and color
 scheme. The screenshot contract requires headed Chromium, disabled animations,
 device or CSS scale according to the capture, and zero pixel and threshold
-tolerance. `scenarios` holds positive signed 32-bit viewport dimensions,
+tolerance for both `toHaveScreenshot` and `toMatchSnapshot`. `scenarios` holds positive signed 32-bit viewport dimensions,
 and gesture steps. `extensionBuild` names the
 unpacked extension relative to the product directory, without a trailing slash.
 
@@ -677,3 +722,64 @@ Batch results set
 to the configured loopback address using Chrome's host resolver.
 
 Vitest runs merge scenarios in isolated files alongside the other tests.
+
+### Theme screenshots
+
+Run `bun run browser theme-screens --update-snapshots=none --workers=2` on
+the arm64 controller. Chrome runs in the pinned linux-arm64 Playwright image.
+The suite uses the themes in `config/theme-screens.json` in light and dark
+mode. Each test selects the theme before navigation and emulates the mode.
+Review fixtures copy a closed store for each test. The browser's own scale
+matches the emulated scale on pages with out-of-process frames. The suite's
+`rasterFlag` requests a full repaint of affected tiles to keep rounded borders
+independent of previously drawn pixels.
+
+- Run `bun run browser theme-screens --update-snapshots=all --workers=2`
+  only to record a new approved baseline. Review the changed files under
+  `goldens/theme-screens/<theme>-<mode>/`. A new baseline requires two
+  consecutive passing comparisons with snapshot updates disabled. Run one
+  focused comparison before review. Count the full `theme-screens` result
+  from [the single merge gate](../../_github/merge.md) as the second when
+  it covers the same inputs. For other changes, run only the affected
+  checks before review and leave the full CI run to `merge-pr.ts`.
+- The inventory lists every expected filename and device size. The tagged
+  completeness test compares the directory listing and PNG headers on read
+  runs. The shared screenshot settings allow zero differing pixels.
+- For consent, verify the generated test client ID and redirect URL, then
+  capture the owner preview with both values visible. Keep those previews
+  under `docs/evidence/issue-533/consent/`. Only the deterministic comparison
+  masks the generated ID, using the selector and colour in the suite
+  configuration. The other screens use no masks.
+- The side panel uses CDP. `captureAttempts` limits captures while waiting
+  for two consecutive identical PNGs. The options page opens in its own tab.
+  The extension worker calls `chrome.runtime.openOptionsPage()` from the test, which
+  checks the manifest, the new tab, the saved address and the masked key. The images
+  under `docs/evidence/issue-533/options-embedded/` document the previous behavior.
+- The mobile comparison test exercises the bottom sheet at the review fixture width
+  and at `narrowWidth`. It keeps the width, zoom, layout and mark controls operable
+  without horizontal overflow.
+
+### Theme checks
+
+The configuration in `config/theme-screens.json` is shared by the browser
+and the prebuild through `browser/theme-screens/settings.ts`. Keep that
+module free of browser imports. The `geistFaces` object records five
+independent SHA-256 digests. Both the extension flows and the font probe
+read it. The probe checks the response bytes and loaded font families on
+the sign-in page, the extension options page and the side panel.
+
+- `bootEvidence` is the directory relative to `docs/evidence` that receives
+  captures before the main script executes and after the screen is ready.
+  The web tests cover system, light and dark startup under both system modes.
+  Chrome's side panel starts dark under either system mode.
+- `probe.id` names a test-only theme. `probe.file` names its stylesheet under
+  `packages/test-kit/fixtures/theme-screens/`. The prebuild uses isolated
+  copies of both apps to produce the two initial web modes and the unpacked
+  extension. The registered themes still use their production builds.
+  Both probe modes run through the same screen fixtures and use computed
+  styles without generating reference images.
+- The colour probe resolves the active tokens in Chrome, including alpha,
+  shadows, the mark palette and nested scopes. Tab moves focus to each
+  keyboard control in EggProject. Measure the border and the focused shadow
+  against the composited background. Use the Chrome DevTools Protocol for
+  panel targets and closed shadow roots.

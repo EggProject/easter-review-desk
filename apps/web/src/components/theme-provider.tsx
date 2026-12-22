@@ -1,45 +1,32 @@
 import { config } from "@/config"
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react"
-type Theme = "light" | "dark" | "system"
+import { followSystemMode } from "@easter-review-desk/theme/mode"
+import { createContext, use, useLayoutEffect, useState, type ReactNode } from "react"
+
+type Theme = typeof config.theme
+
 const ThemeContext = createContext<{
   theme: Theme
   setTheme: (theme: Theme) => void
 } | null>(null)
-const query = "(prefers-color-scheme: dark)"
-function subscribe(callback: () => void) {
-  const media = window.matchMedia(query)
-  media.addEventListener("change", callback)
-  return () => {
-    media.removeEventListener("change", callback)
-  }
-}
-function snapshot() {
-  return window.matchMedia(query).matches
-}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(config.theme)
-  const systemDark = useSyncExternalStore(subscribe, snapshot, () => false)
-  useEffect(() => {
-    document.documentElement.classList.toggle(
-      "dark",
-      theme === "dark" || (theme === "system" && systemDark)
-    )
-  }, [theme, systemDark])
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  const [theme, setTheme] = useState(config.theme)
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (theme === "system") {
+      root.dataset.systemMode = ""
+      return followSystemMode()
+    }
+    root.removeAttribute("data-system-mode")
+    root.dataset.mode = theme
+  }, [theme])
+
+  return <ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>
 }
+
 export function useTheme() {
-  const context = useContext(ThemeContext)
+  const context = use(ThemeContext)
   if (!context) throw new Error("useTheme must be used within ThemeProvider")
   return context
 }

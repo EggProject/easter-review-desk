@@ -5,6 +5,7 @@ import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { BrowserContext, Page, Worker } from "@playwright/test"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
 import { countCaptures, readMarks, startFixturePage } from "./harness.ts"
@@ -53,6 +54,7 @@ test("starts no picture and no mark on the Kosár fixture without a panel action
   const server = await startStaticServer(fixtures)
   const loaded = await launchChromeWithExtension(extension, suite.scale)
   try {
+    await pinChrome(loaded)
     const { page, tabId } = await startFixturePage(loaded, server)
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     try {
@@ -89,6 +91,7 @@ test("gives zero pictures on a Chrome page, the Chrome Web Store and another ext
   const server = await startStaticServer(fixtures)
   const loaded = await launchChromeWithExtension(extension, suite.scale, store.args)
   try {
+    await pinChrome(loaded)
     const { page, worker, tabId } = await startFixturePage(loaded, server)
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)
     try {

@@ -1,5 +1,6 @@
+import { turboConfig } from "../../../../_github/scripts/affected/turbo-inputs.ts"
 import inputs from "../../../../_github/scripts/test-inputs.json" with { type: "json" }
-import { ci } from "../../../../_github/scripts/config.ts"
+import { ci, decodeDiscovery } from "../../../../_github/scripts/config.ts"
 import { realpathSync, symlinkSync, writeFileSync, readFileSync } from "node:fs"
 import { join, matchesGlob } from "node:path"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
@@ -19,6 +20,7 @@ const golden = "apps/server/test/media/images/service.test.ts"
 const skill = "apps/server/test/mcp/skill/skill.test.ts"
 const source = "apps/server/src/item.ts"
 const shared = kit + "/src/shared.ts"
+const literals = "packages/theme/test/literals.test.ts"
 const probe = 'import { it, expect } from "vitest"\nit("runs", () => expect(true).toBe(true))\n'
 const tasks = (ids: string) => ids.split(" ").filter(Boolean).map(id => "@easter-review-desk/" + id).sort()
 
@@ -29,17 +31,17 @@ const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [source, [server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
-  ["apps/server/src/index.ts", [integration, server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
-  ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
-  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build mark-engine#build server#build server#test web#build"],
+  [source, [server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["apps/server/src/index.ts", [integration, server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build mark-engine#build server#build server#test theme#build web#build"],
   ["_github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], "contract#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck web#build"],
-  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
+  [shared, [server, integration], "contract#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   ["apps/server/src/unused.ts", [], "server#build server#lint server#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
+  ["add", ["apps/server/test/new.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   ["remove", [], "server#build server#lint server#typecheck"],
-  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck web#build"],
+  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -175,6 +177,69 @@ it.effect("rejects omitted, unplanned and duplicate executions", () => Effect.sy
   expect(() => verifyTests(report(server, server), "/repo", [server])).toThrow("differs")
 }))
 
+it.effect("selects the extension panel digest test when only its reference image changes", () => withFixtureEffect(fixture => {
+  const file = kit + "/test/harness/extension-flows-config.test.ts"
+  const image = "docs/artifact/site/img/bovitmeny-elo-oldal.png"
+  fixture.write(file, probe)
+  fixture.write(image, "original")
+  const base = fixture.commit("reference panel")
+  fixture.write(image, "changed")
+  const head = fixture.commit("replace reference panel")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  const owner = "@easter-review-desk/test-kit#test"
+  expect(readSelection(result.stdout, [], base, head).files).toEqual([{ file, owner, reasons: [image] }])
+  expect(turboConfig(fixture.root).tasks[owner]?.inputs).toContain("$TURBO_ROOT$/" + image)
+}))
+
+it.effect("selects the literal scan for changed, added and removed application text", () => withFixtureEffect(fixture => {
+  const page = "apps/web/index.html"
+  const view = "apps/web/src/App.tsx"
+  const options = "apps/extension/src/entrypoints/options/index.html"
+  const style = "apps/extension/src/nested/component/style.css"
+  fixture.write(literals, probe)
+  fixture.write(page, "<html></html>")
+  fixture.write(view, 'import "@/client-only"')
+  fixture.write(options, "<html></html>")
+  const base = fixture.commit("application sources")
+  fixture.append(page, "\n")
+  fixture.append(view, "\n")
+  fixture.git("rm", options)
+  fixture.write(style, ".panel {}")
+  const head = fixture.commit("change application text")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  const plan = readSelection(result.stdout, [], base, head)
+  const owner = "@easter-review-desk/theme#test"
+  expect(plan.tasks).toContain(owner)
+  const reasons = [page, view, options, style].sort()
+  expect(plan.files).toEqual([{ file: literals, owner, reasons }])
+  const patterns = turboConfig(fixture.root).tasks[owner]?.inputs ?? []
+  for (const reason of reasons) {
+    expect(patterns.some(pattern => matchesGlob("$TURBO_ROOT$/" + reason, pattern)), reason).toBe(true)
+  }
+}))
+
+it.effect("follows imports of scanned text only for the test executing it", () => withFixtureEffect(fixture => {
+  const view = "apps/web/src/view.ts"
+  fixture.write(literals, probe)
+  fixture.write(server, 'import "../../web/src/view.ts"')
+  fixture.write(view, 'import "../../../packages/test-kit/src/shared.ts"')
+  fixture.write(shared, "export {}")
+  const base = fixture.commit("a scanned module also runs")
+  fixture.append(shared, "\n")
+  const head = fixture.commit("change an import outside the scan")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [], base, head).files).toEqual([
+    { file: server, owner: "@easter-review-desk/server#test", reasons: [shared] },
+  ])
+  fixture.write(view, 'import "@/missing"')
+  const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("break the executed module")])
+  expect(invalid.status).toBe(2)
+  expect(invalid.stderr).toContain("Unresolved dependency @/missing in " + view)
+}))
+
 it.effect("links runtime inputs matched by single-character and class globs", () => withFixtureEffect(fixture => {
   fixture.write(server, probe)
   fixture.write(integration, probe)
@@ -213,6 +278,53 @@ it.effect("keeps local edges when a deleted workspace loses its installed depend
   expect(files.find(item => item.file === server)?.reasons).toContain(input)
 }))
 
+it.effect("resolves removed dependencies only at a retained identical pin in the historical graph", () => withFixtureEffect(fixture => {
+  const file = "apps/server/package.json"
+  const original = readFileSync(join(fixture.root, file), "utf8")
+  const dependencies = { "@base-ui/react": "1.9.0", cn: "0.5.2" }
+  fixture.write("apps/web/package.json", JSON.stringify({ name: "@easter-review-desk/web", dependencies }))
+  fixture.write(file, JSON.stringify({ name: "@easter-review-desk/server", devDependencies: dependencies }))
+  fixture.write(server, 'import "../src/item.ts"')
+  fixture.write(source, 'import "@base-ui/react/button"; import "cn"')
+  const base = fixture.commit("consumer before moving UI dependencies")
+  fixture.git("rm", source)
+  fixture.write(file, original)
+  fixture.write(server, probe)
+  const head = fixture.commit("remove old consumer")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [], base, head).files.find(item => item.file === server)?.reasons).toContain(source)
+  fixture.write(server, 'import "@base-ui/react/button"')
+  const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("undeclared head import")])
+  expect(invalid.status).toBe(2)
+  expect(invalid.stderr).toContain("Unresolved dependency @base-ui/react/button")
+}))
+
+it.effect.each([
+  { path: "@base-ui/react/missing", version: "1.9.0" },
+  { path: "@base-ui/react/button", version: "1.8.0" },
+  { path: "@base-ui/react/button", version: "npm:@base-ui/react@1.9.0" },
+  { path: "@base-ui/react/button", version: undefined },
+  { path: "@/missing", version: "1.9.0" },
+  { path: "@easter-review-desk/web/missing", version: "1.9.0" },
+  { path: "../missing.ts", version: "1.9.0" },
+])("rejects an invalid historical import $path with declaration $version", ({ path, version }) => withFixtureEffect(fixture => {
+  const file = "apps/server/package.json"
+  const original = readFileSync(join(fixture.root, file), "utf8")
+  const manifest = (name: string, pin?: string) => JSON.stringify({
+    name: "@easter-review-desk/" + name, dependencies: { "@base-ui/react": pin },
+  })
+  fixture.write("apps/web/package.json", manifest("web", "1.9.0"))
+  fixture.write(file, manifest("server", version))
+  fixture.write(server, `import "${path}"`)
+  const base = fixture.commit("invalid old import")
+  fixture.write(file, original)
+  fixture.write(server, probe)
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, fixture.commit("remove import")])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toContain("Unresolved dependency " + path)
+}))
+
 it.effect("rejects an unresolved import", () => withFixtureEffect(fixture => {
   fixture.write(server, 'import "../missing.ts"')
   const result = select(fixture.root, [fixture.head, fixture.commit("missing")])
@@ -243,6 +355,68 @@ it.effect("uses the same workspace graph through a symlinked temporary root", ()
   const linked = select(fixture.root, [ci.planner.selectionFlag, base, head], link)
   expect(linked.status, linked.stderr).toBe(0)
   expect(linked.stdout).toBe(direct.stdout)
+}))
+
+it.effect("uses only the merge base discovery while rejecting retired options at the head", () => withFixtureEffect(fixture => {
+  const settings = "_github/scripts/config.json"
+  const file = "apps/extension/test/retired/old.test.ts"
+  const discovery = { ...ci.planner.discovery, extension: ["test/retired"] }
+  const old = JSON.stringify({
+    ...ci, controller: { ...ci.controller, retiredSlots: 1 }, planner: { ...ci.planner, discovery, retiredShards: 1 },
+  })
+  fixture.write(settings, old)
+  fixture.write(file, probe)
+  const base = fixture.commit("old discovery and controller settings")
+  fixture.git("rm", file)
+  fixture.write(settings, JSON.stringify(ci))
+  const head = fixture.commit("remove old test and settings")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  fixture.write(settings, old)
+  const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("restore retired settings")])
+  expect(invalid.status).toBe(2)
+  expect(invalid.stderr).toContain("Unknown CI setting: retiredSlots")
+}))
+
+it.effect("validates the full discovery subtree even when reading an older revision", () => Effect.sync(() => {
+  const { discovery } = ci.planner
+  const decode = (value: unknown) => decodeDiscovery(JSON.stringify({ planner: { discovery: value } }))
+  expect(decode(discovery)).toEqual(discovery)
+  expect(decodeDiscovery('{"controller":{"discovery":null}}')).toEqual(discovery)
+  expect(decode(undefined)).toEqual(discovery)
+  for (const invalid of [null, false, 1, [], "bad"]) {
+    expect(() => decodeDiscovery(JSON.stringify(invalid))).toThrow()
+    expect(() => decodeDiscovery(JSON.stringify({ planner: invalid }))).toThrow()
+    expect(() => decode(invalid)).toThrow()
+  }
+  for (const change of [
+    { extension: undefined }, { extension: [] }, { testKit: ["ci", "ci/affected"] },
+    { affected: "../outside" }, { affected: "outside/tests" }, { extension: ["test", "test"] },
+    { optionalTestKit: ["ci"] }, { optIn: [planner] }, { unknown: true },
+  ]) expect(() => decode({ ...discovery, ...change })).toThrow()
+}))
+
+it.effect("uses the merge base browser inputs only for deleted files", () => withFixtureEffect(fixture => {
+  const graph = turboConfig(fixture.root)
+  // A .ts file would still belong to the colour literal scan.
+  const input = "apps/extension/src/retired.mts"
+  const task = "@easter-review-desk/test-kit#browser:live-page-marks"
+  const panel = graph.tasks[task]
+  const prior = { ...panel, inputs: [...panel?.inputs ?? [], `$TURBO_ROOT$/${input}`] }
+  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, [task]: prior } }))
+  fixture.write(input, "export {}")
+  const base = fixture.commit("old browser source")
+  fixture.write(ci.planner.graph, JSON.stringify(graph))
+  fixture.append(input, "\n")
+  const orphan = fixture.commit("orphaned browser source")
+  const invalid = select(fixture.root, ["--selection", base, orphan])
+  expect(invalid.stderr).toContain("Unclassified test input " + input)
+  fixture.git("rm", input)
+  const removed = fixture.commit("retire browser source")
+  for (const flag of ["--plan", "--selection"]) {
+    const result = select(fixture.root, [flag, base, removed])
+    expect(result.status, result.stderr).toBe(0)
+  }
 }))
 
 it.effect("rejects unclassified paths before skipping installation", () => withFixtureEffect(fixture => {

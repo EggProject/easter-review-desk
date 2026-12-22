@@ -26,7 +26,10 @@ the live-page part of the extension.
 ## Layout
 
 - `src/anchor.ts`
+- `src/config.ts`
 - `src/frame-marks.ts`
+- `src/page-marks.ts`
+- `src/palette.ts`: the mark colours, decoded from `config.json` `palette`.
 - `src/width.ts`
 - `test/`
 
@@ -88,9 +91,17 @@ conditions throw at load time. All numeric values are safe integers. Pixel dista
 | overlay.revealBlock | center | Scroll alignment along the block axis, start, center, end or nearest. |
 | cancel.key | Escape | Exact KeyboardEvent.key, Escape, Enter, Backspace, Delete, space or one Unicode letter, number, punctuation character or symbol. Ctrl, Alt and Meta combinations pass through. |
 | cancel.event | keydown | Cancel on keydown or keyup. Other events for the same key are still captured while picking. |
+| palette.<colour>.value | as in `config.json` | The border and badge colour of a mark. The keys are exactly the contract's mark colour names: red, blue, green, yellow and purple. A mark without a colour, or with an unknown one, draws blue. |
+| palette.<colour>.foreground | as in `config.json` | The badge number colour on that mark colour. |
 | test.scrollOffsetPx | 120 | Test only. Nonnegative safe integer CSS pixels subtracted from the row offset in both the served frame and uploaded ZIP. Zero targets the row top. The browser clamps scrolling to the available range. |
 | test.offeredWidthsPx | [390, 768, 1280] | Test only. Ordered, nonempty list of distinct positive widths. The first must exceed widthTolerancePx by at least two so both lower boundary probes are positive. |
 | test.unmatchedWidthPx | 500 | Test only. Positive width outside every offered width's inclusive tolerance. |
+
+`src/palette.ts` checks `palette` without Effect, so the frame bootstrap and the live content script
+bundle it as plain values. Each entry has exactly `value` and `foreground`, and each is an
+`oklch(L C H)` or `oklch(L C H / A)` colour of decimal numbers, with an optional percent sign on L,
+C and A, separated by single spaces. The palette is the only source of the mark colours, and it
+does not change with the theme.
 
 The native export map stays in `package.json` under `exports`. Compiler ambient types stay in
 `tsconfig.json` under `compilerOptions.types`. Neither is a marking setting.

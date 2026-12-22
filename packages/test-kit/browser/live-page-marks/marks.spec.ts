@@ -3,7 +3,8 @@ import { contains, rendered, matches } from "../../src/browser/rendered.ts"
 import { product, extension, suite, viewport, evidenceUrl } from "./config.ts"
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { fileURLToPath } from "node:url"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test, pinChrome } from "../../src/browser/pinned-theme.ts"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
 import {
@@ -92,6 +93,7 @@ test("marks the counter by a click and an area by a drag before a note, and keep
     `--force-device-scale-factor=${String(suite.scale)}`,
   ])
   try {
+    await pinChrome(loaded)
     const { page, tabId } = await startFixturePage(loaded, server)
     const fullWidth = await page.evaluate(() => innerWidth)
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)
@@ -212,6 +214,7 @@ test("scrolls the panel viewport while its header stays and the page keeps its n
     `--force-device-scale-factor=${String(suite.scale)}`,
   ])
   try {
+    await pinChrome(loaded)
     const { page, tabId } = await startFixturePage(loaded, server)
     const fullWidth = await page.evaluate(() => innerWidth)
     const opened = await openPanel(loaded.context, loaded.extensionId, tabId)

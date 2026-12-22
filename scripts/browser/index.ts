@@ -6,6 +6,8 @@ import { tmpdir } from "node:os"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { existsSync, lstatSync, statSync, realpathSync, mkdtempSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
+import { keepGoldens } from "./keep-goldens.ts"
+import { snapshotRun } from "./update-snapshots.ts"
 
 const browserImage =
   "mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b"
@@ -32,8 +34,6 @@ RUN set -eu; \\
     rm -rf "$tmp"
 `
 
-const branches = new Set(["shell-navigation", "ordinary-viewers", "batch", "html-extension"])
-
 const repositoryRoot = resolve(import.meta.dirname, "../..")
 
 function checkSuite(feature: string): void {
@@ -45,9 +45,8 @@ function checkSuite(feature: string): void {
 
 export function playwrightArgs(feature: string, args: readonly string[]): string[] {
   checkSuite(feature)
-  const [branch, ...flags] = args
   const suite = `browser/${feature}/`
-  if (branch?.startsWith("browser/")) {
+  if (args[0]?.startsWith("browser/")) {
     const seen = new Set([feature])
     for (const path of args) {
       if (path.startsWith("-")) break
@@ -56,14 +55,8 @@ export function playwrightArgs(feature: string, args: readonly string[]): string
       checkSuite(name)
       seen.add(name)
     }
-    return [suite, ...args]
   }
-  if (feature !== "prototype-parity") return [suite, ...args]
-  if (branch === undefined || branch.startsWith("-")) return [suite, ...args]
-  if (!branches.has(branch) || (flags[0] !== undefined && !flags[0].startsWith("-"))) {
-    throw new Error("Expected one prototype-parity branch")
-  }
-  return [suite + branch + "/", ...flags]
+  return [suite, ...args]
 }
 
 const platform = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
@@ -102,21 +95,22 @@ if (import.meta.main) {
     process.exitCode = 1
   } else {
     const filters = playwrightArgs(feature, process.argv.slice(3))
+    const snapshots = snapshotRun(filters, process.env)
     const suites = filters.flatMap((filter) => filter.startsWith("browser/") ? [filter.split("/")[1] ?? ""] : [])
     if (process.env.REVIEW_DESK_VERIFIED_INSTALL !== undefined) {
       if (process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) throw new Error("Invalid browser installation")
       const { consume } = await import("./prebuild.ts")
       await consume(suites)
       interrupted.signal.throwIfAborted()
-      process.exitCode = await run(filters, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+      process.exitCode = await run(snapshots.args, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else if (process.env.REVIEW_DESK_STANDALONE === repositoryRoot) {
       const { produce, consume } = await import("./prebuild.ts")
       await produce(suites, null)
       await consume(suites, true)
       interrupted.signal.throwIfAborted()
-      process.exitCode = await run(filters, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+      process.exitCode = await run(snapshots.args, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else {
-      process.exitCode = await standalone(process.argv.slice(2), interrupted.signal)
+      process.exitCode = await standalone(process.argv.slice(2), interrupted.signal, snapshots.updating ? suites : [])
     }
   }
 }
@@ -156,7 +150,7 @@ async function standaloneChild(folder: string, args: string[], signal: AbortSign
   }
 }
 
-async function standalone(args: string[], signal: AbortSignal) {
+async function standalone(args: string[], signal: AbortSignal, goldenSuites: readonly string[]) {
   signal.throwIfAborted()
   const folder = realpathSync(mkdtempSync(join(tmpdir(), "review-browser-")))
   try {
@@ -173,6 +167,9 @@ async function standalone(args: string[], signal: AbortSignal) {
     if (install !== 0) return install
     const results = standaloneResults(folder, args)
     const code = await standaloneChild(folder, ["scripts/browser/index.ts", ...results.command], signal)
+    if (goldenSuites.length > 0) {
+      for (const line of keepGoldens(folder, repositoryRoot, goldenSuites, code)) console.log(line)
+    }
     const artifacts = results.retain()
     if (artifacts) console.log("Browser artifacts", artifacts)
     const output = retainEvidence(folder, repositoryRoot)
@@ -202,7 +199,9 @@ export function launch(filters: readonly string[], imageId?: string, dockerArgs:
     // The standalone parent keeps only new and changed evidence.
     const isolated = process.env.REVIEW_DESK_STANDALONE === repositoryRoot
     const result = spawnSync("docker", [
-      "run", "--platform", platform, "--rm", "--init", "--sig-proxy=false", "--label", label, ...dockerArgs, "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
+      "run", "--platform", platform, "--rm", "--init", "--sig-proxy=false", "--label", label, ...dockerArgs,
+      // Keep Chrome profiles and fixture databases off the disk journal. Video tests execute a temporary Bun stub.
+      "--tmpfs", "/tmp:exec", "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
       ...(isolated ? [] : ["-v", `${repositoryRoot}/docs/evidence:/evidence-source:ro`, "--tmpfs", "/repo/docs/evidence"]),
       "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
       ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),

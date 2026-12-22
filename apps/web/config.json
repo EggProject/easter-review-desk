@@ -19,7 +19,7 @@
   "image": { "opacityPct": 50, "zooms": ["fit", 100, 200], "zoom": "fit", "layout": "side" },
   "thumbnails": { "list": 2, "preview": 4, "perSide": 1, "minimum": 0 },
   "theme": "system",
-  "keys": { "accept": "a", "edit": "x", "palette": "k", "cancel": "Escape" },
+  "keys": { "accept": "a", "edit": "x", "palette": "k", "cancel": "Escape", "notifications": "F6" },
   "batchWidth": "all",
   "htmlWidth": "fit",
   "reviewTab": "decision",

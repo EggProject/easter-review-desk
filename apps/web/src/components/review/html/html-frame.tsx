@@ -1,9 +1,10 @@
 import { bundlePath } from "@easter-review-desk/contract/frame/messages"
 import { useImperativeHandle, type Ref } from "react"
 import { cn } from "cn"
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { ErrorState } from "@/components/error-state"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { useHtmlFrame, type HtmlFrameMarks } from "./use-html-frame"
+import { useHtmlScheme } from "./html-scheme"
 
 export interface HtmlEntryTarget {
   readonly entryUrl: string
@@ -63,6 +64,7 @@ export function HtmlFrame({
   marks,
 }: HtmlFrameProps) {
   const { iframe, load, post } = useHtmlFrame(src, marks)
+  const { mode } = useHtmlScheme()
   useImperativeHandle(ref, () => ({
     element: () => iframe.current,
     focus: () => iframe.current?.focus(),
@@ -70,11 +72,10 @@ export function HtmlFrame({
   }), [iframe, post])
   if (src === undefined) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>A HTML csomag belépési oldala nem érhető el</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <ErrorState
+        title="A HTML csomag belépési oldala nem érhető el"
+        description="Kérd meg a beküldőt, hogy ellenőrizze a kezdőfájl elérési útját, és küldje be újra a csomagot."
+      />
     )
   }
 
@@ -83,13 +84,14 @@ export function HtmlFrame({
       <div className={cn("w-fit border", width === "fit" && "w-full")}>
         <iframe
           ref={iframe}
+          data-frame-mode={mode}
           src={src}
           sandbox="allow-scripts allow-same-site-none-cookies"
           title={title}
           tabIndex={tabIndex}
           onLoad={() => load.current?.()}
           className={cn(
-            "block h-[70vh]",
+            "review-frame block h-[70vh]",
             width === "fit" && "w-full",
             className
           )}

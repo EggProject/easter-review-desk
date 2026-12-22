@@ -13,7 +13,8 @@ it("uses alternate launch, profile and desktop settings across process boundarie
   const chrome = { ...defaults.chrome, width: defaults.chrome.width + 1, mockKeychain: false }
   const profile = { ...defaults.profile, prefix: "isolated-", directory: "Profile 2", preferences: "Plain", securePreferences: "Secure", unpackedLocation: defaults.profile.unpackedLocation + 1 }
   const linux = { ...defaults.linux, python, desktop: 2, nameLine: 1 }
-  const mac = { ...defaults.driver, layer: 2, maxElements: 7, includeScreenshot: true, maxImageDimension: Math.max(chrome.width, chrome.height) }
+  const swift = join(folder, "swift")
+  const mac = { ...defaults.driver, swift, layer: 2, maxElements: 7, includeScreenshot: true, maxImageDimension: Math.max(chrome.width, chrome.height) }
   const installation = { ...defaults, chrome, profile, linux, driver: mac }
   vi.resetModules()
   vi.doMock("../../config/extension-install.json", () => ({ default: { ...raw, installation } }))
@@ -53,12 +54,33 @@ it("uses alternate launch, profile and desktop settings across process boundarie
     }
 
     await writeFile(driver, `#!/bin/sh
+echo "$2" > "$0.tool"
 echo "$3" > "$0.args"
+if [ "$2" = bring_to_front ]; then
+  cat "$0.focus"
+  exit
+fi
 echo '{"windows":[{"window_id":1,"title":"visible","layer":2,"is_on_screen":true},{"window_id":2,"title":"hidden","layer":2,"is_on_screen":false},{"window_id":3,"title":"other","layer":1,"is_on_screen":true}],"elements":[],"screenshot_width":42,"screenshot_height":24}'
 `, { mode: 0o700 })
     const { createCuaDriver } = await import("../../src/browser/extension-install/macos/cua-driver.ts")
     const cua = createCuaDriver(driver)
     expect(await cua.windows(1)).toEqual([{ id: 1, title: "visible" }])
+    await writeFile(swift, `#!/bin/sh
+echo slash
+`, { mode: 0o700 })
+    const focus = { verified: true, focused: true, unobstructed: true }
+    for (const key of Object.keys(focus)) {
+      await writeFile(driver + ".focus", JSON.stringify({ exact_window_effect: { ...focus, [key]: false } }))
+      await expect(cua.focusPicker(1, 7)).rejects.toThrow(key)
+    }
+    await writeFile(driver + ".focus", JSON.stringify({ exact_window_effect: focus }))
+    await cua.focusPicker(1, 7)
+    expect((await readFile(driver + ".tool", "utf8")).trim()).toBe("bring_to_front")
+    expect(JSON.parse(await readFile(driver + ".args", "utf8"))).toEqual({ pid: 1, window_id: 7 })
+    await writeFile(swift, `#!/bin/sh
+echo unsupported
+`)
+    await expect(cua.focusPicker(1, 7)).rejects.toThrow("U.S. keyboard layout")
     await cua.elements(1, 1, "query")
     expect(JSON.parse(await readFile(driver + ".args", "utf8"))).toMatchObject({ include_screenshot: true, max_elements: mac.maxElements })
     await cua.screenshot(1, 1, "shot.png")

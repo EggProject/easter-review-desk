@@ -1,9 +1,14 @@
 {
+  "apps/extension/test/theme/boot.test.ts": [
+    "apps/extension/src/entrypoints/options/index.html",
+    "apps/extension/src/entrypoints/sidepanel/index.html"
+  ],
   "packages/test-kit/test/docs/workspaces.test.ts": ["package.json", "AGENTS.md", "apps/*/AGENTS.md", "packages/*/AGENTS.md", "apps/*/package.json", "packages/*/package.json", "apps/*/{tsconfig.json,src/**/*.d.ts}"],
   "packages/test-kit/browser/{image-marks,image-pair,image-variants,text-diff,video-marks}/fixture-source.ts": ["packages/test-kit/src/guards.ts"],
   "packages/contract/test/mcp/tools.test.ts": ["docs/artifact/site-src/diagrams.md"],
   "_github/scripts/config.ts": ["_github/scripts/config.json"],
   "packages/test-kit/test/extension-install/install-check.test.ts": ["apps/extension/package.json", "packages/test-kit/src/browser/extension-install/cli/index.ts"],
+  "packages/test-kit/src/browser/extension-install/macos/cua-driver.ts": ["packages/test-kit/src/browser/extension-install/macos/slash-key.swift"],
   "packages/test-kit/src/browser/extension-install/macos/window-events.ts": ["packages/test-kit/src/browser/extension-install/macos/window-events.swift"],
   "packages/test-kit/test/harness/service.test.ts": ["packages/test-kit/test/harness/service-fixtures/{exits-without-line,prints-and-waits,prints-non-json-and-waits}.ts"],
   "_github/scripts/commits/local-ci-workflow.ts": ["_github/workflows/ci.yml"],
@@ -41,15 +46,45 @@
   "packages/contract/test/domain/reviews.test.ts": ["packages/contract/test/domain/samples.json"],
   "packages/contract/test/http/reviews/{media,reviews}.test.ts": ["packages/contract/test/http/reviews/samples.json"],
   "packages/contract/test/openapi/document.test.ts": ["packages/contract/openapi.json"],
-  "packages/mark-engine/test/frame-marks.test.ts": ["docs/prototype/src/index.css"],
   "packages/mark-engine/test/html-anchor/serve.ts": ["packages/mark-engine/test/html-anchor/page.html"],
+  "packages/theme/test/**/*.test.ts": ["packages/theme/tsconfig.json"],
+  "packages/theme/test/eggproject-layer.test.ts": [
+    ".agents/skills/eggproject-design/colors_and_type.css",
+    ".agents/skills/eggproject-design/tokens/*.css",
+    ".agents/skills/eggproject-design/assets/fonts/*",
+    "packages/theme/src/themes/eggproject/mapping.css",
+    "packages/theme/src/themes/eggproject/colors_and_type.css",
+    "packages/theme/src/themes/eggproject/tokens/*.css",
+    "packages/theme/src/themes/eggproject/assets/fonts/*"
+  ],
+  "packages/theme/test/literals.test.ts": [
+    "apps/web/index.html",
+    "apps/web/src/**/*.{ts,tsx,css,html}",
+    "apps/extension/src/**/*.{ts,tsx,css,html}"
+  ],
+  "packages/theme/test/plugin.test.ts": [
+    "packages/theme/src/themes/eggproject/mapping.css",
+    "packages/theme/src/themes/eggproject/colors_and_type.css",
+    "packages/theme/src/themes/eggproject/tokens/*.css",
+    "packages/theme/src/themes/eggproject/assets/fonts/*",
+    "packages/theme/src/base.css",
+    "packages/theme/src/themes/*.css",
+    "packages/theme/src/marks-plugin.ts",
+    "packages/mark-engine/src/palette.ts",
+    "packages/mark-engine/config.json"
+  ],
   "packages/test-kit/ci/affected/config.test.ts": ["_github/scripts/check/run.ts", "_github/scripts/affected/browser-plan.ts", "_github/scripts/config.json"],
   "packages/test-kit/ci/affected/files.test.ts": ["_github/scripts/test-inputs.json"],
   "packages/test-kit/ci/affected/fixture.ts": ["package.json", "apps/*/package.json", "packages/*/package.json", "turbo.json", "_github/scripts/affected/select.ts"],
   "packages/test-kit/ci/affected/select.test.ts": ["turbo.json"],
   "packages/test-kit/ci/browser/fixture-assets.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
   "packages/test-kit/ci/browser/fixture-assets.ts": ["packages/test-kit/fixtures/prototype/snapshot.json", "packages/test-kit/browser/{inbox/fixtures/snapshot.json,batch-marking/fixture.ts,image-variants/fixture-source.ts}"],
-  "packages/test-kit/ci/browser/inputs.ts": ["packages/test-kit/browser/**", "packages/test-kit/fixtures/prototype/snapshot.json"],
+  "packages/test-kit/ci/browser/inputs.ts": [
+    "packages/test-kit/browser/**",
+    "packages/test-kit/fixtures/prototype/snapshot.json",
+    "packages/test-kit/fixtures/theme-screens/probe.css",
+    "scripts/browser/theme-build.ts"
+  ],
   "packages/test-kit/ci/browser/registration.test.ts": ["apps/*/test/**/serve.ts", "packages/test-kit/package.json", "packages/test-kit/browser/**", "packages/test-kit/fixtures/prototype/snapshot.json"],
   "packages/test-kit/ci/browser/warnings.test.ts": ["scripts/browser/prebuild.ts"],
   "packages/test-kit/ci/browser/workflow.test.ts": ["_github/workflows/ci.yml", "packages/test-kit/browser/**", "packages/test-kit/playwright.config.ts"],
@@ -65,7 +100,7 @@
   "packages/test-kit/browser/extension-install/origin-server.ts": ["packages/test-kit/browser/extension-install/probe.{html,js}"],
   "packages/test-kit/test/extension-install/harness.test.ts": ["packages/test-kit/browser/extension-install/serve.ts"],
   "packages/test-kit/test/harness/clock.test.ts": ["packages/test-kit/fixtures/core/instant.txt"],
+  "packages/test-kit/test/harness/extension-flows-config.test.ts": ["docs/artifact/site/img/bovitmeny-elo-oldal.png"],
   "packages/test-kit/test/harness/golden.test.ts": ["packages/test-kit/fixtures/core/{sample.bin,sample.sha256,expected.json}"],
-  "packages/test-kit/test/harness/isolation.test.ts": ["packages/test-kit/test/harness/{original,replaced}.test.ts"],
-  "packages/test-kit/test/harness/prototype-parity-config.test.ts": ["docs/artifact/site/img/bovitmeny-elo-oldal.png"]
+  "packages/test-kit/test/harness/isolation.test.ts": ["packages/test-kit/test/harness/{original,replaced}.test.ts"]
 }

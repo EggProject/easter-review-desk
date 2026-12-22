@@ -37,7 +37,7 @@ function render(parameters: boolean) {
   row("build", text.build, text.turbo)
   row("test", text.test, text.turbo)
   row("test:sessions", text.sessions, text.turbo)
-  row("browser", text.browser, text.suite, text.branch + " · batch | html-extension | ordinary-viewers | shell-navigation")
+  row("browser", text.browser, text.suite)
   row("test:quality", text.quality, text.none)
   row("typecheck", text.typecheck, text.compiler)
   row("lint", text.lint, text.eslint)

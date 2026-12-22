@@ -11,6 +11,7 @@ export default defineConfig({
   outputDir: join(tmpdir(), config.playwright.outputDirectoryName),
   snapshotPathTemplate: config.playwright.snapshotPathTemplate,
   retries: config.playwright.retries,
+  updateSnapshots: config.playwright.updateSnapshots,
   ...(config.playwright.workers === undefined ? {} : { workers: config.playwright.workers }),
   reporter: [[config.playwright.reporter]],
   use: {
@@ -25,6 +26,10 @@ export default defineConfig({
       caret: config.caret,
       maxDiffPixels: config.rendering.maxDiffPixels,
       scale: config.rendering.scale,
+      threshold: config.rendering.threshold,
+    },
+    toMatchSnapshot: {
+      maxDiffPixels: config.rendering.maxDiffPixels,
       threshold: config.rendering.threshold,
     },
   },

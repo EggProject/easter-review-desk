@@ -2,7 +2,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { DeskProvider } from "../desk-context"
 import { LeaveGuardProvider } from "../../components/review/leave-guard"
-import { ReviewHtmlScreen } from "../../screens/review-html"
+import { ReviewHtmlScreen, type HtmlPaneEntries } from "../../screens/review-html"
 import { Schema } from "effect"
 import { vi } from "vitest"
 import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
@@ -78,15 +78,23 @@ it.each([1, 2])("preserves pane identity through entry resolution and decision r
     const entries = htmlPaneEntries(html, desk.origin)
     const ids = count === 1 ? ["a"] : ["a", "b"]
     expect(Object.keys(entries)).toEqual(ids)
-    const screen = createElement(ReviewHtmlScreen, { review: html, htmlOrigin: desk.origin, entries, panel: false })
-    const markup = renderToStaticMarkup(createElement(DeskProvider, {
-      initialState: {
-        sessions: [], issues: [], reviews: [html], decisions: [], submissions: [],
-        now: "2026-01-01T00:00:00Z", screen: { name: "review", reviewId: html.id },
-      },
-      children: createElement(LeaveGuardProvider, { children: screen }),
-    }))
+    const render = (available: HtmlPaneEntries) => {
+      const screen = createElement(ReviewHtmlScreen, { review: html, htmlOrigin: desk.origin, entries: available, panel: false })
+      return renderToStaticMarkup(createElement(DeskProvider, {
+        initialState: {
+          sessions: [], issues: [], reviews: [html], decisions: [], submissions: [],
+          now: "2026-01-01T00:00:00Z", screen: { name: "review", reviewId: html.id },
+        },
+        children: createElement(LeaveGuardProvider, { children: screen }),
+      }))
+    }
+    const markup = render(entries)
     expect(Array.from(markup.matchAll(/data-html-pane="([^"]+)"/g), (match) => match[1])).toEqual(ids)
+    const toggle = 'aria-label="HTML-oldal színsémája"'
+    expect(markup.split(toggle)).toHaveLength(2)
+    expect(render({})).not.toContain(toggle)
+    expect(render({ a: expected })).not.toContain(toggle)
+    if (entries.b) expect(render({ b: entries.b })).toContain(toggle)
     expect(() => decodeHtml({ ...input, panes: rejected.round.panes })).toThrow()
     const fetchDetail = vi.fn().mockResolvedValueOnce(Response.json(allowed)).mockResolvedValueOnce(Response.json(rejected))
     vi.stubGlobal("fetch", fetchDetail)

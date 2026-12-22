@@ -1,6 +1,7 @@
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { config } from "@/config"
 import { useCallback, useRef, useState } from "react"
+import { Check, Pencil } from "lucide-react"
 import { Array as Arr, Schema } from "effect"
 import { Frame } from "@easter-review-desk/contract/domain/media"
 import { Marker } from "@easter-review-desk/contract/domain/mark"
@@ -282,10 +283,17 @@ function FrameDetail({
           onPictureSettled={() => { setSettledPicture(frame.shot.src) }}
           buttons={
             <>
-              <Button disabled={loading || locked} onClick={accept}>
+              <Button className="cursor-pointer" disabled={loading || locked} onClick={accept}>
+                <Check aria-hidden="true" data-icon="inline-start" />
                 Rendben <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.accept.toUpperCase()}</Kbd>
               </Button>
-              <Button variant="outline" disabled={Boolean(loading || mark || editingId || pending)} onClick={edit}>
+              <Button
+                variant="outline"
+                className="cursor-pointer shadow-xs inset-ring inset-ring-input"
+                disabled={Boolean(loading || mark || editingId || pending)}
+                onClick={edit}
+              >
+                <Pencil aria-hidden="true" data-icon="inline-start" />
                 Változtatni <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.edit.toUpperCase()}</Kbd>
               </Button>
             </>

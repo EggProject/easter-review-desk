@@ -1,0 +1,115 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
+import { expect, it } from "vitest"
+import { applicationLiterals, scanLiterals } from "../src/check/literals.ts"
+import { themeConfig } from "../src/config.ts"
+
+const strip = "apps/web/src/components/review/image/image-views.tsx"
+const { exceptions } = themeConfig.literalGate
+
+it("permits exactly one colour outside the themes, the white difference strip", () => {
+  expect(exceptions).toMatchObject([{ path: strip, literal: "bg-white" }])
+  const root = resolve(import.meta.dirname, "../../..")
+  const hits = applicationLiterals(root)
+  expect(hits, hits.map(hit => `${hit.path}:${String(hit.line)}:${String(hit.column)} ${hit.literal}`).join("\n"))
+    .toMatchObject(exceptions.map(({ path, literal }) => ({ path, literal })))
+
+  // Moving the only match elsewhere in the same file must fail too.
+  const source = readFileSync(join(root, strip), "utf8")
+  const tag = source.match(/<div\s[^>]*data-testid="image-difference-strip"[^>]*>/)?.[0]
+  expect(tag?.match(/className="([^"]*)"/)?.[1]?.split(/\s+/)).toContain("bg-white")
+})
+
+it.each([
+  ["#fff", "#fff"],
+  ["#AbC9", "#AbC9"],
+  ["#1234ef", "#1234ef"],
+  ["#FFEEDD88", "#FFEEDD88"],
+  ["rgb(0 0 0 / 15%)", "rgb("],
+  ["rgba(0,0,0,0.2)", "rgba("],
+  ["hsl(35 15% 50%)", "hsl("],
+  ["hsla(32,5%,7%,0.6)", "hsla("],
+  ["hwb(180 25% 80%)", "hwb("],
+  ["LAB(70% 20 30)", "LAB("],
+  ["lch(90 70 40)", "lch("],
+  ["oklab(0.7 0 0)", "oklab("],
+  ["oklch(0.5 0.1 15)", "oklch("],
+  ["color(display-p3 1 1 0)", "color("],
+  ["color-mix(in srgb, white 50%, var(--card))", "white"],
+  ["var(--foreground, rebeccapurple)", "rebeccapurple"],
+  ["linear-gradient(transparent, LightSlateGrey)", "LightSlateGrey"],
+  ["var(--color-rose-300)", "--color-rose-300"],
+  ["bg-black/10", "bg-black/10"],
+  ["dark:hover:text-red-500", "text-red-500"],
+  ["before:bg-white!", "bg-white!"],
+  ["from-black/80", "from-black/80"],
+  ["via-mauve-950", "via-mauve-950"],
+  ["[&>svg]:stroke-olive-50/25", "stroke-olive-50/25"],
+  ["focus:ring-offset-amber-400", "ring-offset-amber-400"],
+  ["border-t-mist-300", "border-t-mist-300"],
+  ["text-shadow-taupe-400/50", "text-shadow-taupe-400/50"],
+  ["bg-[#fff]", "#fff"],
+  ["shadow-[0_1px_3px_darkblue]", "darkblue"],
+  ["[background:color-mix(in_srgb,_black,_var(--card))]", "black"],
+])("reports %s in an application string", (value, literal) => {
+  expect(scanLiterals("app.ts", `const value = "${value}"`).map(hit => hit.literal)).toEqual([literal])
+})
+
+it("finds independent colours in JSX, templates, CSS, SVG and metadata", () => {
+  expect(scanLiterals("card.tsx", `
+    <svg fill="red" style={{ color: "blue" }}>
+      <path stroke={\`var(--line, \${selected ? "green" : "purple"})\`} />
+    </svg>
+  `).map(hit => hit.literal)).toEqual(["red", "blue", "green", "purple"])
+  expect(scanLiterals("ui.ts", "const css = \`background: \${bg}; border: 1px solid red\`")
+    .map(hit => hit.literal)).toEqual(["red"])
+  expect(scanLiterals("ui.css", "/* white */\n.a { color: #fed; background: black }")).toEqual([
+    { path: "ui.css", line: 2, column: 13, literal: "#fed" },
+    { path: "ui.css", line: 2, column: 31, literal: "black" },
+  ])
+  expect(scanLiterals("index.html", '<meta name="theme-color" content="#123456">').map(hit => hit.literal)).toEqual(["#123456"])
+})
+
+it("finds classes in plain text and checks colour values even beside marker data", () => {
+  expect(scanLiterals("app.tsx", `
+    // dark:bg-slate-950
+    const mark: MarkColor = "red"
+    const style = { color: "red", backgroundColor: "#fff" }
+    const panel = <code>bg-white</code>
+  `).map(hit => hit.literal)).toEqual(["bg-slate-950", "red", "#fff", "bg-white"])
+})
+
+it("allows theme roles, mark tokens, alpha, inheritance and transparent or current colours", () => {
+  expect(scanLiterals("page.css", `
+    .card { color: currentColor; border-color: transparent; background: color-mix(in oklab, var(--card), transparent) }
+    .mark { @apply text-current fill-inherit border-transparent bg-mark-red text-mark-blue-foreground bg-primary/75; }
+    .button { @apply outline-ring hover:ring-ring/50 stroke-(--mark-yellow) dark:bg-input/30; }
+  `)).toEqual([])
+  expect(scanLiterals("page.tsx", `
+    // A red mark does not imply a literal red background.
+    const mark: MarkColor = "red"
+    const markColors = [{ color: "blue", name: "Kék" }]
+    const style = { color: "var(--mark-blue)" }
+  `)).toEqual([])
+})
+
+it("scans both source trees and the web entry point, including repeated uses in one file", () => {
+  const root = mkdtempSync(join(tmpdir(), "theme-literals-"))
+  try {
+    const paths = [
+      "apps/web/index.html", strip, "apps/web/src/index.css", "apps/web/src/config.test.ts",
+      "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
+    ]
+    for (const path of [...paths, "apps/web/public/index.html", "apps/extension/src/data.json"]) {
+      mkdirSync(dirname(join(root, path)), { recursive: true })
+      const text = path === strip ? '"bg-white bg-white"' : '"bg-white"'
+      writeFileSync(join(root, path), text)
+    }
+    const hits = applicationLiterals(root)
+    expect(hits.map(hit => hit.path)).toEqual([...paths, strip].sort())
+    expect(hits.map(hit => hit.literal)).toEqual(paths.concat(strip).map(() => "bg-white"))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

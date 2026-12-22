@@ -5,7 +5,8 @@ import { config as shared } from "../../src/config.ts"
 import { evidencePath, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 
 const evidenceFolder = evidencePath(suite.evidence)

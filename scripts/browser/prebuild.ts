@@ -186,10 +186,14 @@ export async function produce(names: string[], identity: ReturnType<typeof revis
   await mkdir(join(product, ".."), { recursive: true })
   await mkdir(product)
   await mkdir(output)
+  if (suites.has("theme-screens")) {
+    const { buildThemePages } = await import("./theme-build.ts")
+    await buildThemePages(output)
+  }
   if (suites.has("ci-browser-smoke")) {
     await cp(join(root, "packages/test-kit/browser/chrome-driver/extension"), join(product, "extension"), { recursive: true })
   }
-  if (suites.has("html-variants") || suites.has("html-capture-errors") || suites.has("prototype-parity")) suites.add("html-mark-capture")
+  if (["html-variants", "html-capture-errors", "extension-flows"].some((name) => suites.has(name))) suites.add("html-mark-capture")
   if (suites.has("submission-tools") || suites.has("live-page-submit")) suites.add("submissions")
   // Static probes share the same HTTP origin as the compiled fixtures.
   for (const name of ["batch-storage", "mark-storage", "intake-observation", "lifecycle-observation",

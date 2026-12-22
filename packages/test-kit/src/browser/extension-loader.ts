@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { inspect } from "node:util"
 import { chromium } from "@playwright/test"
-import type { BrowserContext } from "@playwright/test"
+import type { BrowserContext, BrowserContextOptions } from "@playwright/test"
 
 export interface ChromeWithExtension {
   readonly context: BrowserContext
@@ -33,7 +33,12 @@ function closeChromeProfile(profile: string, close: () => Promise<void> | undefi
   return withCleanup(close, () => rm(profile, { recursive: true, force: true, maxRetries: config.profileRetries }))
 }
 
-export async function launchChromeWithExtension(extensionPath: string, deviceScaleFactor: number | null = config.browser.deviceScaleFactor, args: readonly string[] = []): Promise<ChromeWithExtension> {
+export async function launchChromeWithExtension(
+  extensionPath: string,
+  deviceScaleFactor: number | null = config.browser.deviceScaleFactor,
+  args: readonly string[] = [],
+  colorScheme?: BrowserContextOptions["colorScheme"],
+): Promise<ChromeWithExtension> {
   const profile = await mkdtemp(join(tmpdir(), "review-desk-chrome-"))
   let context: BrowserContext | undefined
   try {
@@ -41,6 +46,7 @@ export async function launchChromeWithExtension(extensionPath: string, deviceSca
       headless: false,
       args: ["--enable-unsafe-extension-debugging", ...args],
       ignoreDefaultArgs: ["--disable-extensions"],
+      ...(colorScheme === undefined ? {} : { colorScheme }),
       ...(deviceScaleFactor === null ? { viewport: null, deviceScaleFactor: undefined } : { viewport: config.browser.viewport, deviceScaleFactor }),
     })
     const browser = context.browser()

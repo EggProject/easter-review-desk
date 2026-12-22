@@ -6,7 +6,8 @@ import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { config } from "../../src/config.ts"
 import { evidencePath, imagePair } from "./config.ts"
-import { expect, test, type Locator, type Page, type Response, type Route } from "@playwright/test"
+import { expect, type Locator, type Page, type Response, type Route } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import {
   goldenFile,
@@ -1799,11 +1800,30 @@ test("keeps the mark form at the visible top and moves the picture only for a co
   ] as const
   for (const scenario of scenarios) {
     await openReview(page, "r-price", scenario.size)
+    const toolbar = page.getByTestId("image-toolbar")
+    const narrow = scenario.name === "narrow"
+    const startDrawing = async () => {
+      if (!narrow) return clickControl(drawToggle(page))
+      await toolbar.getByRole("button", { name: "Rajzolás", exact: true }).click()
+      await expect(toolbar.getByRole("button", { name: "Mégse", exact: true })).toHaveAttribute("aria-pressed", "true")
+    }
+    const cancelDraft = page.getByTestId("image-draft-card").getByRole("button", { name: "Mégse", exact: true })
+    const settings = page.getByRole("dialog", { name: "Képbeállítások" })
+    if (narrow) {
+      await toolbar.getByRole("button", { name: /Képbeállítások/ }).click()
+      await expect(settings).toBeVisible()
+    }
     await chooseView(page, "Egymás alatt")
+    await expect(page.getByTestId("image-views")).toHaveAttribute("data-view", "stack")
+    if (narrow) {
+      await settings.getByRole("button", { name: "Kész", exact: true }).click()
+      await expect(settings).toBeHidden()
+      await expect(toolbar.getByRole("button", { name: /Egymás alatt/ })).toBeVisible()
+    }
     await expect(sideImage(page, "a")).toBeVisible()
     await waitForImageDecoded(page)
     for (const scroll of [0, sticky.scrollY]) {
-      await clickControl(drawToggle(page))
+      await startDrawing()
       await scrollStickyContainer(page, scroll)
       const viewTop = await stickyViewportTop(page)
       const imageBox = await boxOf(sideImage(page, "a"))
@@ -1821,13 +1841,13 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       )
       await expect(page.getByTestId("image-draft-card")).toBeVisible()
       const metrics = await stickyMetrics(page)
-      const toolbar = await boxOf(page.getByTestId("image-toolbar"))
+      const toolbarBox = await boxOf(toolbar)
       expect(
-        Math.abs(metrics.cardTop - Math.max(metrics.viewTop, toolbar.y + toolbar.height + 16)),
+        Math.abs(metrics.cardTop - Math.max(metrics.viewTop, toolbarBox.y + toolbarBox.height + 16)),
         scenario.name + " sticky top or right under the toolbar at scroll " + String(scroll)
       ).toBeLessThan(sticky.cardOffset)
       expect(Math.abs(metrics.imageTop - before), scenario.name + " picture still at scroll " + String(scroll)).toBeLessThan(sticky.imageDrift)
-      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await cancelDraft.click()
       await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
       expect(Math.abs((await statsOfImage(page)) - before), scenario.name + " picture still on close").toBeLessThan(sticky.imageDrift)
     }
@@ -1971,7 +1991,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
 
     for (const side of ["a", "b"] as const) {
       const coveredImage = sideImage(page, side)
-      await clickControl(drawToggle(page))
+      await startDrawing()
       await scrollStickyContainer(page, 0)
       const viewTop = await stickyViewportTop(page)
       const topImage = await boxOf(coveredImage)
@@ -2000,7 +2020,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       expect(coveredImageTop, scenario.name + " side " + side + " picture moves down").toBeGreaterThan(before + sticky.sideShiftMin)
       const room = metrics.formBottom - metrics.cardTop + 16
       const openScroll = await scrollStickyContainerBy(page, 0)
-      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await cancelDraft.click()
       await expect(page.getByTestId("image-draft-card")).toHaveCount(0)
       await nextFrame(page)
       const afterClose = (await boxOf(coveredImage)).y
@@ -2011,7 +2031,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
     }
 
     if (scenario.name === "narrow") {
-      await clickControl(drawToggle(page))
+      await startDrawing()
       await scrollStickyContainer(page, 0)
       const narrowImage = await boxOf(sideImage(page, "a"))
       const viewTop = await stickyViewportTop(page)
@@ -2033,7 +2053,7 @@ test("keeps the mark form at the visible top and moves the picture only for a co
       const decisionBox = await boxOf(decisionTab)
       expect(cardBox.y + cardBox.height, "narrow card bounded by viewer bottom").toBeLessThanOrEqual(viewerBox.y + viewerBox.height + sticky.cardOverflow)
       expect(cardBox.y + cardBox.height, "narrow card stays above decision panel").toBeLessThanOrEqual(decisionBox.y + sticky.cardOverflow)
-      await page.getByRole("button", { name: "Mégse", exact: true }).click()
+      await cancelDraft.click()
       await expect(card).toHaveCount(0)
     }
   }

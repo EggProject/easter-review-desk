@@ -92,6 +92,7 @@ const configSchema = Schema.Struct({
     edit: letter,
     palette: letter.check(Schema.makeFilter((key) => key !== "b" || "Reserved by SidebarProvider")),
     cancel: Schema.Literals(["Escape", "Cancel", "F2", "F4"]),
+    notifications: Schema.Literals(["F6", "F8"]),
   }).check(Schema.makeFilter((keys) => new Set(Object.values(keys)).size === Object.keys(keys).length ||
     "Shortcut keys must be distinct")),
   batchWidth: Schema.Union([Schema.Literal("all"), positive]),

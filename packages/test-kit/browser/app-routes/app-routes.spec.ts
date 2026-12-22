@@ -370,11 +370,10 @@ async function expectGrowthToReachTheScrollbar(
 async function expectDelayedPairScrollbar(
   { deskUrl, page }: { readonly deskUrl: string; readonly page: Page },
   viewportOf: (views: Locator) => Locator,
-  contentFitsBefore: boolean,
-  minContentAfter: number,
+  imageHeight: number,
   evidence?: string
-): Promise<void> {
-  const [before, after] = await Promise.all([solidPng(page, 390, 1800, 20), solidPng(page, 390, 1800, 200)])
+): Promise<number> {
+  const [before, after] = await Promise.all([solidPng(page, 390, imageHeight, 20), solidPng(page, 390, imageHeight, 200)])
   const item = await pairItem({ title: "Magas képpár", question: "Látszik a görgetősáv?", issueKey: "SCROLL-1", sessionId: "s-scroll" })
   const { reviewId } = await uploadReview(
     deskUrl,
@@ -393,36 +392,42 @@ async function expectDelayedPairScrollbar(
     await settle(viewport)
     const initial = await readScroll(viewport)
     expect(initial.clientHeight, "viewer height before the images").toBeGreaterThan(0)
-    if (contentFitsBefore) expect(initial.scrollHeight, "viewer content before the images").toBeLessThanOrEqual(initial.clientHeight)
+    expect(initial.scrollHeight, "viewer content before the images").toBeLessThanOrEqual(initial.clientHeight)
     expect(initial.scrollTop).toBe(0)
     held.release()
     const settled = await expectGrowthToReachTheScrollbar(images, viewport, initial, 2)
-    expect(settled.scrollHeight, "viewer content after the images").toBeGreaterThanOrEqual(minContentAfter)
     if (evidence !== undefined) await writeEvidence(page, evidence)
+    return settled.scrollHeight
   } finally {
     held.release()
   }
 }
 
 test("updates the image pair scrollbar after delayed images decode without interaction", async ({ deskUrl, page }) => {
-  await expectDelayedPairScrollbar(
+  const height = await expectDelayedPairScrollbar(
     { deskUrl, page },
     (views) => views.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]"),
-    true,
     1800,
     "r-price.png"
   )
+  expect(height, "viewer content after the images").toBeGreaterThanOrEqual(1800)
 })
 
-test("updates the shell scrollbar on a narrow screen after delayed images decode without interaction", async ({ deskUrl, page }) => {
-  await page.setViewportSize({ width: suite.mobileWidth, height: suite.mobileHeight })
-  await expectDelayedPairScrollbar(
-    { deskUrl, page },
-    (views) => views.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][last()]"),
-    false,
-    1600
-  )
-})
+for (const imageHeight of [1800, 2100]) {
+  test(`updates the shell scrollbar on a narrow screen after delayed images decode without interaction (${String(imageHeight)} px)`, async ({ deskUrl, page }) => {
+    await page.setViewportSize({ width: suite.mobileWidth, height: suite.mobileHeight })
+    const height = await expectDelayedPairScrollbar(
+      { deskUrl, page },
+      (views) => views.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][last()]"),
+      imageHeight
+    )
+    await expect(page.getByTestId("image-toolbar").getByRole("button", { name: /Képbeállítások/ })).toBeVisible()
+    // The bottom sheet replaced the wrapped toolbar. Keep both the approved
+    // geometry of the original pair and the long-scroll case above 1600 px.
+    if (imageHeight === 1800) expect(height).toBe(1591)
+    else expect(height).toBeGreaterThanOrEqual(1600)
+  })
+}
 
 const batchImageWidth = 390
 const batchImageHeight = 234
@@ -515,7 +520,7 @@ const adminPages = [
   ["login", "Belépés", 320, 320],
 ] as const
 
-const listAtRest = { clientHeight: 632, scrollHeight: 6999, scrollTop: 0 } as const
+const listAtRest = { clientHeight: 632, scrollHeight: 6823, scrollTop: 0 } as const
 const detailViewport = {
   element: "div[scroll-area-viewport]",
   bounds: { x: 540.140625, y: 252, width: 504.296875, height: 632 },
@@ -817,6 +822,14 @@ async function readEditor(page: Page, stage: string): Promise<EditorGeometry> {
     return `${active.tagName.toLowerCase()} ${active.getAttribute("aria-label") ?? active.textContent.trim()}`
   })
   const list = await readScroll(ui.list)
+  const active = ui.list.locator('[data-slot="card"]:has([aria-current="true"])')
+  const { right, outline } = await active.evaluate(card => ({
+    right: card.getBoundingClientRect().right,
+    outline: Number.parseFloat(getComputedStyle(card).outlineWidth),
+  }))
+  if (!list.track) throw new Error("Missing frame list scrollbar")
+  expect(outline, "active card outline").toBe(2)
+  expect(right + outline, "active card clears the scrollbar").toBeLessThan(list.track.x)
   const ancestors = await ui.wholeButton.evaluate((button) => {
     const image = button.closest("[data-batch-detail]")?.querySelector("img")
     if (!image) throw new Error("Missing editor image")

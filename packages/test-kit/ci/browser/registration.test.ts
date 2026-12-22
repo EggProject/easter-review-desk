@@ -1,5 +1,5 @@
 import { globSync, readFileSync, statSync } from "node:fs"
-import { join, matchesGlob } from "node:path"
+import { join, matchesGlob, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -9,7 +9,8 @@ import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.t
 import { affectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
 import { launch, playwrightArgs, prepareBrowserImage } from "../../../../scripts/browser/index.ts"
-import { importedInputs } from "./inputs.ts"
+import { themeConfig } from "@easter-review-desk/theme/config"
+import { importedInputs, styleReferences } from "./inputs.ts"
 import { browserSuites } from "./suites.ts"
 
 const spawn = vi.hoisted(() => vi.fn<(command: string, args: string[]) => { status: number, stdout: string }>())
@@ -25,7 +26,6 @@ const kit = fileURLToPath(new URL("../../", import.meta.url))
 const rootPrefix = "$TURBO_ROOT$/"
 
 // These entry points reach storage, HTTP MCP, web settings and the installed extension.
-// Comparing generated UI sources alone (live-page-marks) does not run the web app.
 const applications = [
   { app: "server", sources: ["storage/store.ts"] },
   { app: "web", sources: ["lib/review-logic.ts", "lib/mark-colors.ts"] },
@@ -36,14 +36,14 @@ const suiteConfigs = new Set([
   "app-routes", "app-shell", "arrival-notification", "assembled-mcp",
   "batch-editor", "batch-marking", "batch-results", "batch-storage",
   "chrome-driver", "ci-browser-smoke", "command-palette", "decision-history",
-  "decision-panel", "docker-deploy", "extension-capture", "frame-messages", "html-anchor",
+  "decision-panel", "docker-deploy", "extension-capture", "extension-flows", "frame-messages", "html-anchor",
   "html-capture-errors", "html-mark-capture", "html-serving", "html-variants",
   "html-viewer", "image-crops", "image-marks", "image-pair",
   "image-variants", "inbox", "intake-observation", "lifecycle-observation",
   "live-page-marks", "live-page-submit", "live-state", "mark-storage",
-  "media-http", "product-docs", "prototype-parity", "query-observation", "review-changes",
+  "media-http", "product-docs", "query-observation", "review-changes", "review-flows",
   "review-frame", "review-send", "server-restart", "session-announcement",
-  "sse-reconnect", "submission-tools", "submissions", "text-diff",
+  "sse-reconnect", "submission-tools", "submissions", "text-diff", "theme-screens",
   "video-marks",
 ])
 
@@ -121,7 +121,7 @@ function verify(tasks: string, scripts: string): void {
 
 it.effect("registers exactly one uncached task and script for each Playwright suite", () => Effect.sync(() => {
   verify(readFileSync(config, "utf8"), readFileSync(manifest, "utf8"))
-  expect(browserSuites()).toContain("prototype-parity")
+  expect(browserSuites()).toContain("theme-screens")
   expect(browserSuites()).toContain("ci-browser-smoke")
   expect(browserSuites()).not.toContain("extension-install")
 }))
@@ -259,7 +259,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   }).toThrow("missing [fixtures/prototype/media/picture-15.svg]")
   for (const extra of [
     "fixtures/prototype/media/picture-55.png",
-    "$TURBO_ROOT$/docs/prototype/src/components/ui/checkbox.tsx",
+    "$TURBO_ROOT$/docs/prototype/src/components/ui/spinner.tsx",
   ]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }
@@ -291,38 +291,51 @@ it.effect.each(["html-capture-errors", "html-mark-capture"])("keeps %s on its ca
     }
   }))
 
-it.effect("restricts parity to one branch and forwards Playwright flags", () => Effect.sync(() => {
+it.effect("forwards the theme suite flags and validates its probe stylesheet", () => Effect.sync(() => {
   const flags = ["--grep", "queue", "--update-snapshots=none"]
-  const suite = "prototype-parity"
+  const suite = "theme-screens"
   expect(playwrightArgs("inbox", flags)).toEqual(["browser/inbox/", ...flags])
-  expect(playwrightArgs(suite, [])).toEqual(["browser/prototype-parity/"])
-  expect(playwrightArgs(suite, flags)).toEqual(["browser/prototype-parity/", ...flags])
-  for (const branch of ["shell-navigation", "ordinary-viewers", "batch", "html-extension"]) {
-    expect(playwrightArgs(suite, [branch, ...flags])).toEqual([`browser/prototype-parity/${branch}/`, ...flags])
-  }
-  for (const args of [["other"], ["../batch"], ["batch", "html-extension"]]) {
-    expect(() => playwrightArgs(suite, args)).toThrow("Expected one prototype-parity branch")
-  }
-}))
-
-it.effect("requires the executable prototype for parity", () => Effect.sync(() => {
+  expect(playwrightArgs(suite, [])).toEqual(["browser/theme-screens/"])
+  expect(playwrightArgs(suite, flags)).toEqual(["browser/theme-screens/", ...flags])
   const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
-    .find(([suite]) => suite === "prototype-parity")
+    .find(([name]) => name === suite)
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
-  const prototype = "$TURBO_ROOT$/docs/artifact/site/proto/index.html"
-  expect(() => { verifyInputs("prototype-parity", inputs.filter((path) => path !== prototype)) }).toThrow(prototype)
+  const probe = "fixtures/theme-screens/probe.css"
+  expect(() => { verifyInputs(suite, inputs.filter((path) => path !== probe)) }).toThrow(probe)
 }))
 
-it.effect("validates every grouped folder and preserves flags in either parity position", () => Effect.sync(() => {
+it.effect("validates every grouped folder and preserves flags in either suite position", () => Effect.sync(() => {
   const flags = ["--grep", "queue", "--trace", "retain-on-failure"]
-  for (const [first, next] of [["prototype-parity", "review-frame"], ["review-frame", "prototype-parity"]] as const) {
+  for (const [first, next] of [["theme-screens", "review-frame"], ["review-frame", "theme-screens"]] as const) {
     expect(playwrightArgs(first, [`browser/${next}/`, ...flags])).toEqual([
       `browser/${first}/`, `browser/${next}/`, ...flags,
     ])
   }
   expect(() => playwrightArgs("missing-suite", [])).toThrow("no browser suite folder")
-  for (const path of ["browser/missing-suite/", "browser/../", "browser/inbox", "browser/prototype-parity/", "batch"]) {
-    expect(() => playwrightArgs("prototype-parity", ["browser/inbox/", path])).toThrow()
+  for (const path of ["browser/missing-suite/", "browser/../", "browser/inbox", "browser/theme-screens/", "batch"]) {
+    expect(() => playwrightArgs("theme-screens", ["browser/inbox/", path])).toThrow()
+  }
+}))
+
+it.effect.each(["verified", "standalone"])("mounts executable temporary storage for %s browser runs", (mode) => Effect.sync(() => {
+  const image = "sha256:" + "a".repeat(64)
+  const target = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
+  const standalone = mode === "standalone"
+  spawn.mockImplementation((_command, args) => ({
+    status: 0, stdout: args[0] === "image" ? `${image} ${target}` : "",
+  }))
+  vi.stubEnv("REVIEW_DESK_VERIFIED_INSTALL", standalone ? undefined : target)
+  vi.stubEnv("REVIEW_DESK_STANDALONE", standalone ? resolve(root) : undefined)
+  try {
+    expect(launch(["browser/inbox/"], image)).toBe(0)
+    const args = spawn.mock.calls.find(([, command]) => command[0] === "run")?.[1] ?? []
+    const options = args.slice(0, args.indexOf(image))
+    expect(options.filter((_, index) => options[index - 1] === "--tmpfs")).toEqual(
+      standalone ? ["/tmp:exec"] : ["/tmp:exec", "/repo/docs/evidence"],
+    )
+  } finally {
+    vi.unstubAllEnvs()
+    spawn.mockReset()
   }
 }))
 
@@ -380,6 +393,7 @@ it.effect("checks prepared and supplied image IDs and builds only for standalone
 it.effect.each([
   "packages/mark-engine/config.json",
   "packages/mark-engine/src/config.ts",
+  "packages/mark-engine/src/palette.ts",
   "packages/mark-engine/test/html-anchor/page.html",
   "packages/mark-engine/test/html-anchor/serve.ts",
 ])(
@@ -392,8 +406,62 @@ it.effect.each([
     const selected = affected(registrations.map(([suite]) => prefix + suite), [path], true)
     expect(selected.map(({ taskId }) => taskId.slice(prefix.length)).sort()).toEqual(consumers.sort())
     if (path.includes("/test/"))
-      expect(consumers).toEqual(["html-anchor", "html-capture-errors", "html-mark-capture", "prototype-parity"])
+      expect(consumers).toEqual(["extension-flows", "html-anchor", "html-capture-errors", "html-mark-capture"])
     else
       expect(consumers).toEqual(expect.arrayContaining(["html-anchor", "html-mark-capture", "live-page-marks"]))
+  }),
+)
+
+it.effect("follows relative CSS imports, plugins and url() references but not installed packages", () => Effect.sync(() => {
+  const sheet = [
+    '@import "tailwindcss";', '@import "./tokens.css";', "@import '../shared.css' layer(base);",
+    '@plugin "./marks-plugin.ts";', '@plugin "@easter-review-desk/theme/config";', '@plugin "@tailwindcss/typography";',
+    "@import url('assets/fonts.css');", "src: url(./font.woff2) format('woff2'), url(\"./font.woff2\");",
+    'background: url("data:image/svg+xml;base64,AA"), url(https://cdn.example/x.png), url(/public.svg), url(#mask);',
+    'mask: url("./shape.svg?inline#part");',
+  ].join("\n")
+  expect(styleReferences("packages/theme/src/base.css", sheet)).toEqual([
+    "packages/theme/src/tokens.css", "packages/theme/shared.css", "packages/theme/src/marks-plugin.ts",
+    "packages/theme/src/config.ts", "packages/theme/src/assets/fonts.css", "packages/theme/src/font.woff2",
+    "packages/theme/src/shape.svg",
+  ])
+  expect(styleReferences("apps/web/src/index.css", '@import "tw-animate-css";\n@import "shadcn/tailwind.css";')).toEqual([])
+}))
+
+it.effect("reads the generated theme list as the registry and every registered theme file", () => Effect.sync(() => {
+  const files = themeConfig.themes.map(({ file }) => "packages/theme/" + file)
+  expect(files).toHaveLength(themeConfig.themes.length)
+  for (const quote of ['"', "'"]) {
+    const sheet = `@import ${quote}@easter-review-desk/theme/themes.css${quote};`
+    expect(styleReferences("apps/web/src/index.css", sheet)).toEqual(["packages/theme/config.json", ...files])
+  }
+}))
+
+// The suites that pin today's look select the Klasszikus theme through pinned-theme.ts. The others render no product page
+// or record nothing of its look, and #533 lists the reason for each.
+const pinnedSuites = [
+  "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
+  "batch-results", "command-palette", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
+  "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
+  "image-variants", "inbox", "live-page-marks", "live-page-submit", "live-state",
+  "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
+  "submission-storage", "submission-tools", "submissions", "text-diff", "theme-screens", "video-marks",
+]
+
+it.effect.each([
+  "packages/theme/config.json", "packages/theme/src/config.ts", "packages/test-kit/src/browser/theme.ts",
+  "packages/test-kit/src/browser/pinned-theme.ts",
+])(
+  "selects exactly the theme consumers for an isolated edit to %s",
+  (path) => Effect.sync(() => {
+    const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
+    const prefix = "@easter-review-desk/test-kit#browser:"
+    const input = path.startsWith("packages/test-kit/") ? path.slice("packages/test-kit/".length) : rootPrefix + path
+    const consumers = registrations.map(([suite]) => suite).filter((suite) => importedInputs(suite).includes(input))
+    const selected = affected(registrations.map(([suite]) => prefix + suite), [path], true)
+    expect(selected.map(({ taskId }) => taskId.slice(prefix.length)).sort()).toEqual(consumers.sort())
+    // The capture suite builds the extension but never pins a visual theme.
+    const expected = path.startsWith("packages/theme/") ? [...pinnedSuites, "extension-capture"].sort() : pinnedSuites
+    expect(consumers.sort()).toEqual(expected)
   }),
 )

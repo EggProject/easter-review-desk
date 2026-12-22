@@ -1,3 +1,4 @@
+import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
 import { sourceDirectory } from "./src/config/source.ts"
 import { config } from "./src/config/settings.ts"
 import tailwindcss from "@tailwindcss/vite"
@@ -15,5 +16,16 @@ export default defineConfig({
     permissions: [...config.permissions],
     action: { default_title: "Review Desk" },
   },
-  vite: () => ({ plugins: [react(), tailwindcss()] }),
+  vite: () => ({
+    define: { __LIVE_HOLD_INPUT_WHILE_DRAFT__: config.holdInputWhileDraft },
+    plugins: [
+      {
+        ...themePlugin({ boot: "external", initialMode: "dark" }),
+        // WXT also runs Vite to discover entrypoints on the server, using the project root as its cache.
+        apply: ({ environments, build }) => environments?.inline?.consumer !== "server" && !build?.lib,
+      },
+      react(),
+      tailwindcss(),
+    ],
+  }),
 })

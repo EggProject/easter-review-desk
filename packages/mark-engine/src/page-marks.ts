@@ -2,6 +2,7 @@ import { markConfig } from "./config.ts"
 import { MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
 import type { Rect } from "@easter-review-desk/contract/frame/messages"
 import type { anchorCore, Box } from "./anchor.ts"
+import { isColor, palette } from "./palette.ts"
 
 export interface PageMark extends Rect {
   id: string
@@ -41,21 +42,6 @@ export interface PageMarks {
   setPicking(picking: boolean): void
   clearHover(): void
   reveal(id: string): void
-}
-
-export const colors = {
-  red: { value: "oklch(0.577 0.245 27.325)", foreground: "oklch(1 0 0)" },
-  blue: { value: "oklch(0.546 0.245 262.881)", foreground: "oklch(1 0 0)" },
-  green: { value: "oklch(0.627 0.194 149.214)", foreground: "oklch(1 0 0)" },
-  yellow: {
-    value: "oklch(0.852 0.199 91.936)",
-    foreground: "oklch(0.145 0 0)",
-  },
-  purple: { value: "oklch(0.558 0.288 302.321)", foreground: "oklch(1 0 0)" },
-}
-
-export function isColor(value: string): value is keyof typeof colors {
-  return Object.hasOwn(colors, value)
 }
 
 export function pageMarks(
@@ -129,13 +115,13 @@ export function pageMarks(
     number?: number,
     color?: string
   ) {
-    const palette = color && isColor(color) ? colors[color] : colors.blue
+    const tone = color && isColor(color) ? palette[color] : palette.blue
     const node = document.createElement("div")
-    node.style.cssText = `position:fixed;box-sizing:border-box;left:${String(rect.left)}px;top:${String(rect.top)}px;width:${String(rect.width)}px;height:${String(rect.height)}px;border:${selected ? "3" : "2"}px ${dashed ? "dashed" : "solid"} ${palette.value};`
+    node.style.cssText = `position:fixed;box-sizing:border-box;left:${String(rect.left)}px;top:${String(rect.top)}px;width:${String(rect.width)}px;height:${String(rect.height)}px;border:${selected ? "3" : "2"}px ${dashed ? "dashed" : "solid"} ${tone.value};`
     if (number !== undefined) {
       const badge = document.createElement("span")
       badge.textContent = String(number)
-      badge.style.cssText = `position:absolute;left:-2px;top:-2px;transform:translate(-50%,-50%);border-radius:50%;background:${palette.value};color:${palette.foreground};font: bold 12px sans-serif;min-width:20px;height:20px;display:grid;place-items:center`
+      badge.style.cssText = `position:absolute;left:-2px;top:-2px;transform:translate(-50%,-50%);border-radius:50%;background:${tone.value};color:${tone.foreground};font: bold 12px sans-serif;min-width:20px;height:20px;display:grid;place-items:center`
       node.appendChild(badge)
     }
     shadow.appendChild(node)

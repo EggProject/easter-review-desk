@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Foundation
 
@@ -7,6 +8,16 @@ func changed() {
 }
 
 guard let pid = pid_t(CommandLine.arguments[1]), pid > 0 else { exit(EXIT_FAILURE) }
+// Chrome can have a pid before its accessibility server accepts subscriptions.
+guard let chrome = NSRunningApplication(processIdentifier: pid) else { exit(EXIT_FAILURE) }
+if !chrome.isFinishedLaunching {
+    let ready = chrome.observe(\.isFinishedLaunching, options: [.initial, .new]) { application, _ in
+        if application.isFinishedLaunching { CFRunLoopStop(CFRunLoopGetMain()) }
+    }
+    withExtendedLifetime(ready) {
+        if !chrome.isFinishedLaunching { CFRunLoopRun() }
+    }
+}
 let app = AXUIElementCreateApplication(pid)
 var observer: AXObserver?
 guard AXObserverCreate(pid, { _, _, _, _ in changed() }, &observer) == .success,

@@ -3,6 +3,7 @@ import type { BrowserContext, CDPSession } from "@playwright/test"
 import { isObject } from "effect/Predicate"
 import { Schema } from "effect"
 import { rendered } from "../../src/browser/rendered.ts"
+import type { MediaSession } from "../../src/browser/theme.ts"
 import { panelReady, waitForTarget } from "../live-page-marks/panel.ts"
 
 interface PanelEvent {
@@ -24,7 +25,9 @@ const protocolMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.St
 const responseMetadata = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String, status: Schema.Number }))
 const empty = Schema.Struct({})
 const results = {
+  "Emulation.setEmulatedMedia": empty,
   "Emulation.setDeviceMetricsOverride": empty,
+  "Input.dispatchKeyEvent": empty,
   "Input.dispatchMouseEvent": empty,
   "Network.enable": empty,
   "Network.getResponseBody": Schema.Struct({ body: Schema.String, base64Encoded: Schema.Boolean }),
@@ -39,7 +42,9 @@ const results = {
 }
 type Result = { [Method in keyof typeof results]: typeof results[Method]["Type"] }
 const decode: { [Method in keyof Result]: (value: unknown) => Result[Method] } = {
+  "Emulation.setEmulatedMedia": Schema.decodeUnknownSync(results["Emulation.setEmulatedMedia"]),
   "Emulation.setDeviceMetricsOverride": Schema.decodeUnknownSync(results["Emulation.setDeviceMetricsOverride"]),
+  "Input.dispatchKeyEvent": Schema.decodeUnknownSync(results["Input.dispatchKeyEvent"]),
   "Input.dispatchMouseEvent": Schema.decodeUnknownSync(results["Input.dispatchMouseEvent"]),
   "Network.enable": Schema.decodeUnknownSync(results["Network.enable"]),
   "Network.getResponseBody": Schema.decodeUnknownSync(results["Network.getResponseBody"]),
@@ -59,10 +64,11 @@ interface NetworkResponse {
   readonly body: string
 }
 
-export interface Panel {
+export interface Panel extends MediaSession {
   evaluate(expression: string): Promise<unknown>
   setMetrics(width: number, height: number, deviceScaleFactor: number): Promise<void>
   screenshot(): Promise<Buffer>
+  pressTab(): Promise<void>
   movePoint(x: number, y: number): Promise<void>
   clickPoint(x: number, y: number): Promise<void>
   clickText(text: string): Promise<void>
@@ -80,7 +86,7 @@ function browserSession(context: BrowserContext): Promise<CDPSession> {
   return browser.newBrowserCDPSession()
 }
 
-async function attachPanel(session: CDPSession, targetId: string): Promise<Panel> {
+export async function attachPanel(session: CDPSession, targetId: string): Promise<Panel> {
   const { sessionId } = await session.send("Target.attachToTarget", {
     targetId,
     flatten: false,
@@ -171,6 +177,7 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
 
   return {
     evaluate,
+    send: call,
     async setMetrics(width: number, height: number, deviceScaleFactor: number) {
       await call("Emulation.setDeviceMetricsOverride", {
         width,
@@ -182,6 +189,11 @@ async function attachPanel(session: CDPSession, targetId: string): Promise<Panel
     async screenshot() {
       const shot = await call("Page.captureScreenshot", { format: "png" })
       return Buffer.from(shot.data, "base64")
+    },
+    async pressTab() {
+      const tab = { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 }
+      await call("Input.dispatchKeyEvent", { ...tab, type: "rawKeyDown" })
+      await call("Input.dispatchKeyEvent", { ...tab, type: "keyUp" })
     },
     movePoint,
     clickPoint,

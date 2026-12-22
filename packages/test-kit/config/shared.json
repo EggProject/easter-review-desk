@@ -3,12 +3,15 @@
   "profileRetries": 3,
   "display": { "executable": "Xvfb", "geometry": "1280x1024x24" },
   "caret": "hide",
+  "goldenReaderTag": "@golden-reader",
+  "pinnedTheme": "klasszikus",
   "playwright": {
     "testDir": "./browser",
     "outputDirectoryName": "review-desk-browser",
     "snapshotPathTemplate": "goldens/{testFileDir}/{arg}{ext}",
     "retries": 0,
-    "reporter": "list"
+    "reporter": "list",
+    "updateSnapshots": "none"
   },
   "browser": {
     "viewport": {

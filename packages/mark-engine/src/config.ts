@@ -1,8 +1,9 @@
 import input from "../config.json"
+import { decodePalette } from "./palette.ts"
 
 function fields(value: unknown, ...keys: string[]): Record<string, unknown> {
   if (!record(value) || Object.keys(value).length !== keys.length ||
-    !keys.every((key) => Object.hasOwn(value, key))) {
+    !Object.keys(value).every((key) => keys.includes(key))) {
     throw new TypeError(`Expected mark-engine fields: ${keys.join(", ")}`)
   }
   return value
@@ -22,7 +23,7 @@ export function widths(value: unknown): value is [number, ...number[]] {
 }
 
 export function decodeConfig(value: unknown) {
-  const root = fields(value, "timing", "geometry", "overlay", "cancel", "test")
+  const root = fields(value, "timing", "geometry", "overlay", "cancel", "palette", "test")
   const { redrawMs, draftMs } = fields(root.timing, "redrawMs", "draftMs")
   if (!integer(redrawMs, 0, 0x7fffffff) || !integer(draftMs, 0, 0x7fffffff))
     throw new RangeError("Invalid mark-engine timing")
@@ -58,6 +59,7 @@ export function decodeConfig(value: unknown) {
     geometry: Object.freeze({ dragPx, widthTolerancePx, edgeTolerancePx }),
     overlay: Object.freeze({ zIndex, shadowMode, visible, picking, revealBlock } as const),
     cancel: Object.freeze({ key, event } as const),
+    palette: decodePalette(root.palette),
     test: Object.freeze({ scrollOffsetPx, offeredWidthsPx: Object.freeze(offeredWidthsPx), unmatchedWidthPx }),
   })
 }

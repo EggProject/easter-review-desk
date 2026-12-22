@@ -1,0 +1,90 @@
+import { sessionLabels } from "../../../goldens/review-flows/labels.ts"
+import { checkLabels } from "../shared/labels.ts"
+import { scenes } from "../../../goldens/review-flows/shell-navigation/prototype.ts"
+import { replaceArtwork } from "../shared/artwork.ts"
+import { createHash } from "node:crypto"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { queue } from "../../../fixtures/review-flows/shell-navigation/queue.ts"
+import { samples } from "../../../fixtures/review-flows/shell-navigation/uploads.ts"
+import { footerButton } from "../../../goldens/review-flows/shell-navigation/queue.ts"
+import { footer } from "../../../goldens/review-flows/shell-navigation/shell.ts"
+import { readSidebar } from "../../inbox/read.ts"
+import { scale } from "../config.ts"
+
+export interface Scene {
+  // Drives the product to the scene.
+  readonly drive: (page: Page) => Promise<void>
+  readonly sessions: (page: Page) => Locator
+  readonly artwork: (page: Page) => Locator
+}
+
+const badges = ':is([id^="inbox-row-"], section[aria-label="Előnézet"] header) [data-slot="badge"]:nth-child(3)'
+
+// The queue's session badges and artwork.
+export const queueScene = {
+  sessions: (page: Page) => page.locator(badges),
+  artwork: (page: Page) => page.locator('section[aria-label="Várakozók"] [id^="inbox-row-"] img, section[aria-label="Előnézet"] img'),
+}
+
+export async function ready(page: Page) {
+  await expect(page.locator('section[aria-label="Várakozók"] [id^="inbox-row-"][aria-current="true"]')).toHaveCount(1)
+}
+
+export async function readArtwork(images: Locator) {
+  return images.evaluateAll((nodes) => Promise.all(nodes.map(async (node) => {
+    if (!(node instanceof HTMLImageElement)) throw new Error("Expected an image")
+    await node.decode()
+    const response = await fetch(node.currentSrc)
+    if (!response.ok) throw new Error("Missing scene image")
+    return { width: node.naturalWidth, height: node.naturalHeight, src: node.currentSrc, data: new Uint8Array(await response.arrayBuffer()).toBase64() }
+  })))
+}
+
+// The footer's button at its exact bounds: the product shows the permission control.
+async function checkFooter(page: Page, label: string) {
+  const button = page.getByText(label, { exact: true })
+  await expect(button).toHaveCount(1)
+  await expect(button).toBeVisible()
+  await expect(button).toHaveJSProperty("tagName", "BUTTON")
+  expect(await button.boundingBox()).toEqual({ x: footerButton.x / scale, y: footerButton.y / scale,
+    width: footerButton.width / scale, height: footerButton.height / scale })
+}
+
+// The sidebar's saved issues, in order, with their waiting counts.
+async function readTasks(page: Page, count: number) {
+  const { entries } = await readSidebar(page)
+  expect(entries).toHaveLength(3 + count)
+  return entries.slice(3)
+}
+
+const withLabels = (tasks: Awaited<ReturnType<typeof readTasks>>, labels: readonly { label: string }[]) => {
+  expect(tasks.map(({ label }) => label)).toEqual(labels.map(({ label }) => label))
+  return tasks.map(({ count }) => count)
+}
+
+// The product at the scene: its pictures, footer, issue keys with their counts and session IDs as the prototype had them.
+export async function driveScene(scene: Scene, page: Page, deskUrl: string, filename: keyof typeof scenes) {
+  const frozen = scenes[filename]
+  const { issues } = await samples()
+  await page.clock.setFixedTime(new Date(queue.clock))
+  await page.goto(deskUrl)
+  await scene.drive(page)
+  const art = scene.artwork(page)
+  const images = await readArtwork(art)
+  const artwork = images.map(({ width, height, data }) =>
+    ({ width, height, sha256: createHash("sha256").update(data).digest("hex") }))
+  expect(artwork).toEqual(frozen.artwork)
+  expect(await page.evaluate(() => [isSecureContext, Notification.permission])).toEqual([true, "default"])
+  await checkFooter(page, footer.product)
+  const keyed = issues.map(({ key }) => ({ label: key }))
+  expect(withLabels(await readTasks(page, issues.length), keyed), "the product shows the issue keys").toEqual(frozen.counts)
+  await expect(scene.sessions(page)).toHaveText(frozen.ids, { useInnerText: true })
+  await checkLabels(scene.sessions(page), sessionLabels, filename)
+  const sources = images.map(({ src }) => src)
+  if (new Set(sources).size > 1) {
+    await replaceArtwork(art, sources.toReversed())
+    expect((await readArtwork(art)).map(({ data }) => data)).not.toEqual(images.map(({ data }) => data))
+    await replaceArtwork(art, sources)
+    expect(await readArtwork(art)).toEqual(images)
+  }
+}

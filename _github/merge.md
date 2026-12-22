@@ -238,10 +238,11 @@ CI, integration and unit test directories so changing those files alone does not
 downstream package tests.
 
 All selected browser groups run together, up to four groups. When a slot opens, the runner starts
-`prototype-parity`, if selected, in one Docker job with Playwright fully parallel. It checks every report and rejects duplicate test IDs across shards.
+`theme-screens`, if selected, in one Docker job with Playwright fully parallel. It checks every report and rejects duplicate test IDs across shards.
 Other suites and the separate headed smoke use the shared Playwright settings.
-Set `planner.parityShards` in the trusted `_github/scripts/config.json` to a
-positive integer. The runner waits for
+Set `planner.themeScreenShards` in the trusted `_github/scripts/config.json` to a
+positive integer. Keep `controller.themeScreenFiles` in sync with all theme spec files.
+The controller verifies the complete file set across the reports. The runner waits for
 the matrix before headed smoke and keeps failed
 traces and picture differences by group and suite beside the run report.
 An empty browser selection starts no browser jobs.

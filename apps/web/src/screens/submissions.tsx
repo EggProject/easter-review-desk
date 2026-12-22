@@ -34,13 +34,17 @@ export function SubmissionsScreen() {
                 <EmptyTitle>Nincs beküldés ebben a csoportban.</EmptyTitle>
               </EmptyHeader>
             </Empty>
-          ) : items.map((item) => (
-            <SubmissionCard
-              key={item.id}
-              submission={item}
-              onAssign={(opener) => { setDialog({ submission: item, opener }) }}
-            />
-          ))}
+          ) : (
+            <div className="flex flex-wrap gap-6">
+              {items.map((item) => (
+                <SubmissionCard
+                  key={item.id}
+                  submission={item}
+                  onAssign={(opener) => { setDialog({ submission: item, opener }) }}
+                />
+              ))}
+            </div>
+          )}
         </section>
       ))}
       {dialog && (

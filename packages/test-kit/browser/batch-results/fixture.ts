@@ -5,14 +5,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import {
-  expect,
-  test as base,
-  type APIRequestContext,
-  type Browser,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test"
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test"
+import { test as base } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk/contract/domain/decision"
 import { Batch } from "@easter-review-desk/contract/domain/review"

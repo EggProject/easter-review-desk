@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test"
+import { readdir, readFile } from "node:fs/promises"
+import { join, relative } from "node:path"
+import { fileURLToPath } from "node:url"
+import { config } from "../../src/config.ts"
+import { pairs, requirePlatform } from "./config.ts"
+import { archivedPictures } from "./klasszikus-changes.ts"
+import { dimensions, inventory } from "./inventory.ts"
+
+test("the committed pictures cover every screen at its exact device size", { tag: config.goldenReaderTag }, async () => {
+  requirePlatform()
+  const root = fileURLToPath(new URL("../../goldens/theme-screens/", import.meta.url))
+  const files = await readdir(root, { recursive: true, withFileTypes: true })
+  const paths = files.filter((entry) => !entry.isDirectory()).map((entry) => relative(root, join(entry.parentPath, entry.name)))
+  const current = inventory(pairs.map(({ folder }) => folder))
+  const expected = [...current, ...archivedPictures(current)]
+  expect(paths.sort()).toEqual(expected.map(({ path }) => path).sort())
+  for (const { path, size } of expected) {
+    expect(dimensions(await readFile(join(root, path))), path).toEqual(size)
+  }
+})

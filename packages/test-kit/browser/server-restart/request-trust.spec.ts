@@ -1,6 +1,7 @@
 import { authenticate } from "../../src/browser/login.ts"
 import { config } from "../../src/config.ts"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import { withServer } from "./server.ts"
 
 test("accepts a Desk write and refuses a form submitted from another origin", async ({ page }) => {

@@ -1,0 +1,53 @@
+{
+  "locale": "hu-HU",
+  "timezoneId": "Europe/Budapest",
+  "colorScheme": "light",
+  "screenshot": {
+    "animations": "disabled",
+    "scale": "device"
+  },
+  "stacked": {
+    "width": 1440,
+    "height": 1560
+  },
+  "headless": false,
+  "chrome": {
+    "ignore": "--disable-extensions",
+    "debugging": "--enable-unsafe-extension-debugging",
+    "scale": "--force-device-scale-factor",
+    "hinting": [
+      "--font-render-hinting=none",
+      "--font-render-hinting=slight",
+      "--font-render-hinting=full",
+      "--disable-lcd-text"
+    ]
+  },
+  "capture": {
+    "width": 1400,
+    "height": 1300
+  },
+  "marks": {
+    "width": 1440,
+    "height": 2400
+  },
+  "submissions": {
+    "width": 1440,
+    "height": 1100
+  },
+  "sampleHeight": 700,
+  "wheel": {
+    "deltaY": 40,
+    "steps": 20
+  },
+  "steps": {
+    "scroll": 8
+  },
+  "ancestorLimit": 6,
+  "repetitions": 6,
+  "mergeRows": 4,
+  "frameTolerance": 1,
+  "previewHeight": 146,
+  "pictureHeight": 144,
+  "headerGap": 4,
+  "panelDigest": "298daa117069ce0391f0fddac137b4fae4ac769317b981044608ccc2d4c7e4b2"
+}

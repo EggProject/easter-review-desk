@@ -4,8 +4,8 @@ import {
   decodeCaptureReply,
   decodeCaptureRequest,
   decodePageMessage,
-  decodePanelMessage,
 } from "@/live/capture/messages.ts"
+import { decodePanelMessage } from "@/live/capture/panel-message.ts"
 
 const mark = {
   id: "mark-1",
@@ -45,17 +45,36 @@ it("accepts the two selection modes and rejects a missing mark", () => {
 })
 
 it("decodes the panel mode, accept and discard messages", () => {
-  expect(Option.getOrUndefined(decodePanelMessage({ live: "mode", picking: true }))).toEqual({ live: "mode", picking: true })
-  expect(Option.getOrUndefined(decodePanelMessage({ live: "accepted", id: "m1" }))).toEqual({ live: "accepted", id: "m1" })
-  expect(Option.getOrUndefined(decodePanelMessage({ live: "discarded", id: "m1" }))).toEqual({ live: "discarded", id: "m1" })
-  expect(Option.getOrUndefined(decodePanelMessage({ live: "mode", picking: "yes" }))).toBeUndefined()
-  expect(Option.getOrUndefined(decodePanelMessage({ live: "accepted" }))).toBeUndefined()
+  expect(decodePanelMessage({ live: "mode", picking: true })).toEqual({ live: "mode", picking: true })
+  expect(decodePanelMessage({ live: "accepted", id: "m1" })).toEqual({ live: "accepted", id: "m1" })
+  expect(decodePanelMessage({ live: "discarded", id: "m1" })).toEqual({ live: "discarded", id: "m1" })
+  expect(decodePanelMessage({ live: "mode", picking: "yes" })).toBeUndefined()
+  expect(decodePanelMessage({ live: "accepted" })).toBeUndefined()
 })
 
 it("accepts only known mark colors", () => {
   const message = { live: "color", id: "m1", color: "yellow" }
-  expect(Option.getOrUndefined(decodePanelMessage(message))).toEqual(message)
-  expect(Option.getOrUndefined(decodePanelMessage({ ...message, color: "orange" }))).toBeUndefined()
+  expect(decodePanelMessage(message)).toEqual(message)
+  expect(decodePanelMessage({ ...message, color: "orange" })).toBeUndefined()
+})
+
+it("checks each panel id in UTF-16 code units and strips unrelated fields", () => {
+  for (const command of [{ live: "accepted" }, { live: "discarded" }, { live: "color", color: "red" }]) {
+    const message = { ...command, id: "😀".repeat(50) }
+    expect(decodePanelMessage({ ...message, extra: true })).toEqual(message)
+    expect(decodePanelMessage({ ...message, id: message.id + "a" })).toBeUndefined()
+    expect(decodePanelMessage({ ...message, id: false })).toBeUndefined()
+    expect(decodePanelMessage(command)).toBeUndefined()
+  }
+})
+
+it("rejects malformed panel messages and every non-palette color", () => {
+  for (const value of [null, undefined, true, 1, "mode", [], {}, { live: "mode" }, { live: "unknown" }]) {
+    expect(decodePanelMessage(value)).toBeUndefined()
+  }
+  for (const color of [null, undefined, false, 1, ["blue"], {}, "constructor", "__proto__"]) {
+    expect(decodePanelMessage({ live: "color", id: "m1", color })).toBeUndefined()
+  }
 })
 
 it("decodes a capture request with a non-negative tab id", () => {

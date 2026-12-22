@@ -1,0 +1,33 @@
+{
+  "default": "eggproject",
+  "storageKey": "review-desk-theme",
+  "themes": [
+    {
+      "id": "klasszikus",
+      "label": "Klasszikus",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "file": "src/themes/klasszikus.css"
+    },
+    {
+      "id": "eggproject",
+      "label": "EggProject",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "file": "src/themes/eggproject/mapping.css"
+    }
+  ],
+  "literalGate": {
+    "exceptions": [
+      {
+        "path": "apps/web/src/components/review/image/image-views.tsx",
+        "literal": "bg-white",
+        "reason": "The unmatched strip must be white in both themes to represent the maximum difference between the two images."
+      }
+    ]
+  }
+}

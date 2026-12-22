@@ -3,7 +3,8 @@ import { matches, rendered } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
 import { suite } from "./config.ts"
 import { readFile } from "node:fs/promises"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test } from "../../src/browser/pinned-theme.ts"
 import { startService, type StartedService } from "../../src/browser/service.ts"
 import {
   goldenFile,

@@ -1,5 +1,6 @@
 import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test, pinChrome } from "../../src/browser/pinned-theme.ts"
 import { fileURLToPath } from "node:url"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { authenticate } from "../../src/browser/login.ts"
@@ -19,6 +20,7 @@ for (const mode of ["missing", "revoked"]) {
     try {
       const { loaded, service } = await joinDeskAndChrome(startProductionDesk(), launchChromeWithExtension(extension, viewport.deviceScaleFactor))
       try {
+        await pinChrome(loaded)
         let key = ""
         if (mode === "revoked") {
           await authenticate(desk.context(), service.url)

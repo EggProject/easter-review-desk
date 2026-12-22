@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -106,20 +107,29 @@ export function FrameGrid({
       )}
     >
       <ScrollAreaPrimitive.Content
-        className="flex flex-col gap-3 p-1"
+        className={cn("flex flex-col gap-3 p-1", wide && "pe-4")}
         style={{ minWidth: "auto" }}
       >
         {frames.map((frame) => (
           <Card
             key={frame.id}
             size="sm"
+            className={cn(
+              !selectionDisabled && "cursor-pointer",
+              selectedId === frame.id && "outline-2 outline-primary-text"
+            )}
             onClick={() => {
               onSelect(frame.id)
             }}
           >
             <CardHeader>
-              <CardTitle>{frame.page}</CardTitle>
+              <CardTitle className="wrap-anywhere">{frame.page}</CardTitle>
               <CardDescription>{frame.shot.width} px</CardDescription>
+              {selectedId === frame.id && (
+                <CardAction>
+                  <Badge>Aktív</Badge>
+                </CardAction>
+              )}
             </CardHeader>
             <CardContent>
               <img

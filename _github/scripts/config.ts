@@ -61,6 +61,10 @@ function settings<T extends object>(fields: Fields<T>) {
   return object(fields, message => { throw new Error(message) })
 }
 
+const validDiscovery = settings({
+  optIn: list(path), extension: list(path), testKit: list(path), optionalTestKit: list(path), affected: path,
+})
+
 const valid = settings({
   controller: settings({
     repository: matches(/^[A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w.-]*$/u),
@@ -77,9 +81,9 @@ const valid = settings({
     mergeDelayMs: delay,
     historyDepth: count,
     browserSlots: positive,
-    paritySlots: positive,
+    themeScreenSlots: positive,
     browserWorkers: settings({ host: positive, docker: positive, perJob: positive }),
-    parityBranches: list(matches(/^(?:html-extension|ordinary-viewers|shell-navigation|batch)$/u)),
+    themeScreenFiles: list(matches(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.spec\.ts$/u)),
     workflow: fixed("_github/workflows/ci.yml"),
     legacyWorkflow: fixed(".github/workflows/ci.yml"),
     scripts: fixed("_github/scripts"),
@@ -109,8 +113,8 @@ const valid = settings({
   }),
   planner: settings({
     noTestInputs: list(path),
-    discovery: settings({ optIn: list(path), extension: list(path), testKit: list(path), optionalTestKit: list(path), affected: path }),
-    maxBrowserGroups: positive, parityShards: positive, maxBufferBytes: positive, selectionFlag: matches(/^--selection$/u), planFlag: matches(/^--plan$/u),
+    discovery: validDiscovery,
+    maxBrowserGroups: positive, themeScreenShards: positive, maxBufferBytes: positive, selectionFlag: matches(/^--selection$/u), planFlag: matches(/^--plan$/u),
     manifest: path, lockfile: path, graph: path, additionalGlobals: list(path),
     // These names are public environment interfaces. Never redirect process lookups to arbitrary variables.
     turboOverride: matches(/^TURBO_BIN$/u), localTurbo: path, turboPackage: name,
@@ -133,6 +137,24 @@ function distinct(values: readonly string[]) {
   if (new Set(values).size !== values.length) throw new Error("Conflicting CI settings")
 }
 
+function checkDiscovery(discovery: typeof planner.discovery, testKitRoot: string) {
+  const { extension, testKit, affected } = discovery
+  for (const folders of [extension, [...testKit, ...discovery.optionalTestKit]]) {
+    distinct(folders)
+    if (folders.some(dir => folders.some(other => other.startsWith(dir + "/")))) {
+      throw new Error("Overlapping test directories")
+    }
+  }
+  if (!testKit.some(dir => affected.startsWith(dir + "/"))) throw new Error("Unowned planner tests")
+  distinct(discovery.optIn)
+  for (const file of discovery.optIn) {
+    if (!testKit.some(dir => file.startsWith(testKitRoot + "/" + dir + "/")) ||
+      file.startsWith(testKitRoot + "/" + affected + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/u.test(file)) {
+      throw new Error("Invalid opt-in test: " + file)
+    }
+  }
+}
+
 export function decodeConfig(source: string) {
   const value: unknown = JSON.parse(source)
   if (!valid(value)) throw new Error("Invalid CI configuration")
@@ -145,11 +167,11 @@ export function decodeConfig(source: string) {
   if (stateFiles.some(file => stateFiles.some(other => other.startsWith(file + "/")))) {
     throw new Error("Conflicting controller state paths")
   }
-  distinct(c.parityBranches)
-  if (c.paritySlots > 4 || c.browserSlots > 4 || c.historyDepth === 0 ||
+  distinct(c.themeScreenFiles)
+  if (c.themeScreenSlots > 4 || c.browserSlots > 4 || c.historyDepth === 0 ||
     !Number.isSafeInteger(c.mergeRetries * c.mergeDelayMs)) throw new Error("Invalid controller limits")
   const { host, docker, perJob } = c.browserWorkers
-  if (Math.min(host, docker) < Math.max(c.browserSlots, c.paritySlots, perJob)) {
+  if (Math.min(host, docker) < Math.max(c.browserSlots, c.themeScreenSlots, perJob)) {
     throw new Error("Insufficient browser worker capacity")
   }
   distinct(Object.values(checks))
@@ -162,21 +184,7 @@ export function decodeConfig(source: string) {
   if (files.some((file) => directories.includes(file) || paths.some((entry) => entry.startsWith(`${file}/`)))) {
     throw new Error("Conflicting CI file and directory paths")
   }
-  const { extension, testKit, affected } = p.discovery
-  for (const folders of [extension, [...testKit, ...p.discovery.optionalTestKit]]) {
-    distinct(folders)
-    if (folders.some(dir => folders.some(other => other.startsWith(dir + "/")))) {
-      throw new Error("Overlapping test directories")
-    }
-  }
-  if (!testKit.some(dir => affected.startsWith(dir + "/"))) throw new Error("Unowned planner tests")
-  distinct(p.discovery.optIn)
-  for (const file of p.discovery.optIn) {
-    if (!testKit.some(dir => file.startsWith(root.testKit + "/" + dir + "/")) ||
-      file.startsWith(root.testKit + "/" + affected + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/u.test(file)) {
-      throw new Error("Invalid opt-in test: " + file)
-    }
-  }
+  checkDiscovery(p.discovery, root.testKit)
   distinct(p.noTestInputs)
   distinct(p.cloneFlags)
   distinct(root.ciDirs)
@@ -187,6 +195,20 @@ export function decodeConfig(source: string) {
 export const ci = decodeConfig(readFileSync(new URL("./config.json", import.meta.url), "utf8"))
 export const { controller, planner, checks } = ci
 export const { telemetry } = planner
+
+// Only the discovery rules of a merge base participate in the current graph.
+// Older revisions can predate configurable discovery or contain retired CI settings.
+export function decodeDiscovery(source: string) {
+  const value: unknown = JSON.parse(source)
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid CI configuration")
+  if (!("planner" in value)) return planner.discovery
+  const prior = value.planner
+  if (!prior || typeof prior !== "object" || Array.isArray(prior)) throw new Error("Invalid CI planner")
+  if (!("discovery" in prior)) return planner.discovery
+  if (!validDiscovery(prior.discovery)) throw new Error("Invalid CI discovery")
+  checkDiscovery(prior.discovery, ci.root.testKit)
+  return prior.discovery
+}
 
 export function testDirectories(folder: string, discovery = planner.discovery) {
   if (folder === ci.root.testKit) return [...discovery.testKit, ...discovery.optionalTestKit]

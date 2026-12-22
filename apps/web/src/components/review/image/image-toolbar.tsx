@@ -11,6 +11,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { viewShowsMarks, type ImageView } from "@/lib/image-view"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { MobileImageToolbar } from "./mobile-image-toolbar"
 import type { ImageMarks } from "./use-image-marks"
 
 export type { ImageView }
@@ -23,7 +25,7 @@ function zoomHint(zoom: ImageSize): string {
   return `A kép az eredeti méret ${String(zoom)}%-ában látszik.`
 }
 
-type ToolbarProps = {
+export type ToolbarProps = {
   widths: number[]
   width: number
   setWidth: (value: number) => void
@@ -146,7 +148,13 @@ function ImageWidth({
   )
 }
 
-export function ImageToolbar({
+export function ImageToolbar(props: ToolbarProps) {
+  const mobile = useIsMobile()
+  if (mobile && props.paired) return <MobileImageToolbar {...props} />
+  return <InlineImageToolbar {...props} />
+}
+
+function InlineImageToolbar({
   widths,
   width,
   setWidth,

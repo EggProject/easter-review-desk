@@ -9,7 +9,8 @@
     "apps/deploy",
     "packages/contract",
     "packages/mark-engine",
-    "packages/test-kit"
+    "packages/test-kit",
+    "packages/theme"
   ],
   "scripts": {
     "help": "bun apps/deploy/src/cli/help.ts",

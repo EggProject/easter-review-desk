@@ -17,7 +17,7 @@ export async function identity(database: NonNullable<BetterAuthOptions["database
   const { kysely } = await createKyselyAdapter({ database })
   if (!kysely) throw new Error("Missing authentication database")
   const counter = await attempts(kysely)
-  const auth = betterAuth({
+  const options = {
     database, baseURL, secret,
     emailAndPassword: { enabled: true, disableSignUp: true },
     session: { modelName: "desk_auth_session" },
@@ -47,9 +47,13 @@ export async function identity(database: NonNullable<BetterAuthOptions["database
         }
       }),
     },
-  })
-  const migrations = await getMigrations(auth.options)
+  } satisfies BetterAuthOptions
+  // Plugin initialization writes the OAuth resource. Finish it before the
+  // server announces that another process can open the same store.
+  const migrations = await getMigrations(options)
   await migrations.runMigrations()
+  const auth = betterAuth(options)
+  await auth.$context
   return auth
 }
 

@@ -132,7 +132,7 @@ export function VariantHtml({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <HtmlMarkToolbar marks={marks} canDraw={canDraw} picking={picking} toggleRef={toggleRef}
+      <HtmlMarkToolbar marks={marks} hasDocument={src !== undefined} canDraw={canDraw} picking={picking} toggleRef={toggleRef}
         onDrawingChange={(pressed) => { changeDrawing(pressed, pane.id) }}>
         <OpenInTabButton src={src} label={option.label} />
       </HtmlMarkToolbar>

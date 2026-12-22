@@ -1,10 +1,12 @@
 import { config } from "./config.ts"
 import { createHash } from "node:crypto"
+import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { startStaticServer } from "../../src/browser/static-server.ts"
+import { config as shared } from "../../src/config.ts"
 import { activateMugPlus, expectCartState, openCart } from "./cart.ts"
 
 const suiteFolder = fileURLToPath(new URL(".", import.meta.url))
@@ -29,15 +31,13 @@ async function openGoldenState(page: Page, url: string): Promise<void> {
   await expectCartState(page)
 }
 
-test("renders the same picture twice and matches the recorded golden", async ({ page }, testInfo) => {
+// An update run writes cart.png here, so this test does not read the golden file itself.
+test("renders the same picture twice and matches the recorded golden", async ({ page }) => {
   const server = await startStaticServer(suiteFolder)
   try {
-    const golden = await readFile(testInfo.snapshotPath("cart.png", { kind: "screenshot" }))
     const render = async () => {
       await openGoldenState(page, `${server.url}/index.html`)
-      const image = await page.screenshot()
-      expect(sha256(image)).toBe(sha256(golden))
-      return image
+      return page.screenshot()
     }
     const first = await render()
     const second = await render()
@@ -48,7 +48,7 @@ test("renders the same picture twice and matches the recorded golden", async ({ 
   }
 })
 
-test("detects a deliberately changed region", async ({ page }) => {
+test("detects a deliberately changed region", async ({ page }, testInfo) => {
   const server = await startStaticServer(suiteFolder)
   try {
     await openGoldenState(page, `${server.url}/index.html`)
@@ -59,21 +59,29 @@ test("detects a deliberately changed region", async ({ page }) => {
       }
       header.style.background = "#ff0000"
     })
-    await expect(expect(page).toHaveScreenshot("cart.png")).rejects.toThrow(/are different/)
+    // The negated assertion compares with the golden and never writes it, also in an update run. Without a golden it
+    // passes, so the golden has to exist: https://playwright.dev/docs/api/class-pageassertions#page-assertions-to-have-screenshot-1
+    expect(existsSync(testInfo.snapshotPath("cart.png", { kind: "screenshot" }))).toBe(true)
+    await expect(page).not.toHaveScreenshot("cart.png")
   } finally {
     await server.close()
   }
 })
 
-test("the committed evidence screenshot equals a fresh render", async ({ page }, testInfo) => {
+// It reads the golden file, so an update run leaves it out by its tag.
+test("the committed evidence screenshot equals a fresh render", { tag: shared.goldenReaderTag }, async ({ page }, testInfo) => {
   const server = await startStaticServer(suiteFolder)
   try {
-    await openGoldenState(page, `${server.url}/index.html`)
-    const image = await page.screenshot()
     const golden = await readFile(testInfo.snapshotPath("cart.png", { kind: "screenshot" }))
     const evidence = await readFile(evidenceImage)
-    expect(sha256(image)).toBe(sha256(golden))
-    expect(sha256(image)).toBe(sha256(evidence))
+    const render = async () => {
+      await openGoldenState(page, `${server.url}/index.html`)
+      const image = await page.screenshot()
+      expect(sha256(image)).toBe(sha256(golden))
+      expect(sha256(image)).toBe(sha256(evidence))
+    }
+    await render()
+    await render()
   } finally {
     await server.close()
   }

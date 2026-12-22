@@ -5,10 +5,12 @@ import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
 import { markControls } from "@/lib/mark-view"
 import { HtmlWidthToggle } from "./html-width-toggle"
+import { HtmlSchemeToggle } from "./html-scheme"
 import type { useHtmlMarks } from "./use-html-marks"
 
 export function HtmlMarkToolbar({
   marks,
+  hasDocument,
   canDraw,
   picking,
   toggleRef,
@@ -16,6 +18,7 @@ export function HtmlMarkToolbar({
   children,
 }: {
   marks: ReturnType<typeof useHtmlMarks>
+  hasDocument: boolean
   canDraw: boolean
   picking: boolean
   toggleRef: Ref<HTMLButtonElement>
@@ -36,6 +39,7 @@ export function HtmlMarkToolbar({
       <div className="flex flex-wrap items-center gap-3">
         <HtmlWidthToggle widths={marks.widths} width={marks.width} onChange={marks.changeWidth}
           disabled={marks.draft !== undefined} />
+        {hasDocument && <HtmlSchemeToggle />}
         <Field orientation="horizontal" className="w-auto">
           <Switch id={switchId} checked={marks.visible} onCheckedChange={marks.setVisible}
             disabled={!controls.canToggleVisible} />

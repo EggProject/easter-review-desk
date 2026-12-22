@@ -124,7 +124,7 @@ const builds: Record<string, readonly string[]> = {
 }
 const matrix = { include: [
   { id: 1, suites: "alpha ci-browser-smoke", prerequisites: "@scope/extension#build @scope/web#build" },
-  { id: 2, suites: "beta prototype-parity", prerequisites: "" },
+  { id: 2, suites: "beta theme-screens", prerequisites: "" },
   { id: 3, suites: "bravo", prerequisites: "" },
   { id: 4, suites: "bz", prerequisites: "" },
 ] }
@@ -146,7 +146,8 @@ function deferred(): { readonly promise: Promise<void>; readonly resolve: () => 
 const rootDir = "/repo/packages/test-kit/browser"
 function reportFor(names: string[]) {
   const specs = names.map((id) => ({
-    id, ok: true, file: id === "headed" ? "ci-browser-smoke/extension.SPEC.ts" : id + "/nested/cart.SPEC.ts",
+    id, ok: true,
+    file: id.endsWith(".spec.ts") ? id : id === "headed" ? "ci-browser-smoke/extension.SPEC.ts" : id + "/nested/cart.SPEC.ts",
     title: id === "headed" ? "the headed MV3 worker captures the reference colours and returns the request ID" : "cart",
     tests: [{ status: "expected", expectedStatus: "passed", results: [{ status: "passed", retry: 0, errors: [] }] }],
   }))
@@ -164,11 +165,15 @@ class FakeExecution extends Execution {
   readonly refill = deferred()
   webOnly = false
   holdChecks = false
-  includeParity = false
+  includeThemeScreens = false
   readonly smoke = deferred()
   releaseImmediately = false
-  parityOnly = false
-  wrongBranch = false
+  themeScreensOnly = false
+  wrongWorkers = false
+  wrongShard = false
+  readonly configuredFiles = [...controller.themeScreenFiles]
+  readonly checkoutFiles = [...controller.themeScreenFiles]
+  readonly reportedFiles = controller.themeScreenFiles.map(file => "theme-screens/" + file)
   empty = false
   invalidImage = false
   cleanupFailure = false
@@ -187,19 +192,11 @@ class FakeExecution extends Execution {
       const names = step === "headed-smoke tests" ? ["ci-browser-smoke", "headed"]
         : [argv[3] ?? "", ...argv.slice(4).filter((arg) => arg.startsWith("browser/")).map((arg) => arg.split("/")[1] ?? "")]
       const shard = argv.find((arg) => arg.startsWith("--shard="))
-      const branches = ["batch", "ordinary-viewers", "html-extension", "shell-navigation"]
-      if (shard?.startsWith("--shard=1/")) branches.unshift("manifest")
-      const report = reportFor(shard ? branches.map((branch) => "prototype-parity/" + branch + "/" + step) : names)
-      Object.assign(report.config, { workers: Number(argv.find(arg => arg.startsWith("--workers="))?.split("=")[1]) })
-      if (shard) {
-        const [current, total] = shard.slice("--shard=".length).split("/").map(Number)
-        if (current === 1) {
-          const spec = report.suites[0]?.suites[0]?.specs[0]
-          if (!spec) throw new Error("Missing parity spec")
-          spec.file = this.wrongBranch ? "other/sample.spec.ts" : "prototype-parity/scene-manifest.spec.ts"
-        }
-        Object.assign(report.config, { shard: { current, total } })
-      }
+      const [current = 0, total = 0] = shard?.slice("--shard=".length).split("/").map(Number) ?? []
+      const report = reportFor(shard ? this.reportedFiles.filter((_, index) => index % total === current - 1) : names)
+      const workers = Number(argv.find(arg => arg.startsWith("--workers="))?.split("=")[1])
+      Object.assign(report.config, { workers: this.wrongWorkers ? workers + 1 : workers })
+      if (shard) Object.assign(report.config, { shard: { current: this.wrongShard ? current + 1 : current, total } })
       writeFileSync(join(cwd, file.slice(6)), JSON.stringify(report))
     }
     this.results.push({ step, cwd, args: argv, exitCode: 0, signal: null })
@@ -218,6 +215,15 @@ class FakeExecution extends Execution {
       writeFileSync(join(target, "scripts/browser/index.ts"), "image inputs")
       writeFileSync(join(target, "scripts/browser/docker-resources.ts"), "image inputs")
     }
+    if (command === "git" && args[0] === "checkout") {
+      const settings = join(cwd, controller.scripts, "config.json")
+      mkdirSync(dirname(settings), { recursive: true })
+      writeFileSync(settings, JSON.stringify({ controller: { themeScreenFiles: this.configuredFiles } }))
+      const directory = join(cwd, "packages/test-kit/browser/theme-screens")
+      mkdirSync(directory, { recursive: true })
+      for (const file of this.checkoutFiles) writeFileSync(join(directory, file), "")
+      writeFileSync(join(directory, "config.ts"), "")
+    }
     if (command === "git" && args[0] === "rev-parse") return `${head}\n${main}\n${"9".repeat(40)}\n`
     if (command === "git" && args[0] === "status") return "## HEAD (no branch)\n"
     if (command === "bun" && args[0] === "--version") return "1.4.5\n"
@@ -228,8 +234,8 @@ class FakeExecution extends Execution {
     }
     if (step === "root checks" && this.holdChecks) await this.fourth.promise
     if (text.includes("--plan")) return "install true\ncheck " + checks.affected + "\n"
-    if (text.includes("browser-plan.ts") && this.parityOnly) {
-      return JSON.stringify({ include: [{ id: 1, suites: "prototype-parity", prerequisites: "" }] })
+    if (text.includes("browser-plan.ts") && this.themeScreensOnly) {
+      return JSON.stringify({ include: [{ id: 1, suites: "theme-screens", prerequisites: "" }] })
     }
     if (text.includes("browser-plan.ts")) {
       if (this.empty) return JSON.stringify({ include: [] })
@@ -239,8 +245,8 @@ class FakeExecution extends Execution {
         { id: 3, suites: "image-pair", prerequisites: "" },
         { id: 4, suites: "inbox", prerequisites: "" },
       ] })
-      return JSON.stringify(this.includeParity ? matrix : {
-        include: matrix.include.map((group) => ({ ...group, suites: group.suites.replace(" prototype-parity", "") })),
+      return JSON.stringify(this.includeThemeScreens ? matrix : {
+        include: matrix.include.map((group) => ({ ...group, suites: group.suites.replace(" theme-screens", "") })),
       })
     }
     if (text.includes("affected/select.ts")) return "selection " + JSON.stringify({
@@ -266,12 +272,12 @@ class FakeExecution extends Execution {
       this.gates.set(step, gate)
       this.active++
       this.peak = Math.max(this.peak, this.active)
-      if (step.startsWith("parity-")) this.refill.resolve()
+      if (step.startsWith("theme-screens-")) this.refill.resolve()
       if (this.active === 2) this.parallel.resolve()
       if (this.gates.size === 3) this.third.resolve()
       if (this.gates.size === 4) this.fourth.resolve()
       if (step === "headed-smoke tests") this.smoke.resolve()
-      if (this.releaseImmediately || step.startsWith("parity-")) gate.resolve()
+      if (this.releaseImmediately || step.startsWith("theme-screens-")) gate.resolve()
       try {
         await gate.promise
       } finally {
@@ -307,11 +313,11 @@ class FakeExecution extends Execution {
   }
 }
 
-function workflow(root: string, signal = new AbortController().signal, browserSlots?: number, parityShards?: number) {
+function workflow(root: string, signal = new AbortController().signal, browserSlots?: number, themeScreenShards?: number) {
   mkdirSync(join(root, "evidence"))
   const execution = new FakeExecution(join(root, "evidence"), signal)
   const inputs = { head, target: "b".repeat(40), main, comparison, workflow: reviewedWorkflow }
-  const promise = executeWorkflow(execution, new Worker(join(root, "worker")), join(root, "history.bundle"), inputs, undefined, browserSlots, parityShards)
+  const promise = executeWorkflow(execution, new Worker(join(root, "worker")), join(root, "history.bundle"), inputs, undefined, browserSlots, themeScreenShards)
   promise.catch(() => undefined)
   return { execution, promise }
 }
@@ -350,7 +356,7 @@ const tests = (execution: FakeExecution) => execution.calls.filter(({ step }) =>
 
 it.effect.each([1, 2, 4])("runs all four browser groups at once and keeps the smoke for after the matrix with %i shards", (count) => withProcessFixture(async (root) => {
   const { execution, promise } = workflow(root, undefined, undefined, count)
-  execution.includeParity = true
+  execution.includeThemeScreens = true
   execution.holdChecks = true
   await execution.fourth.promise
   expect(execution.active).toBe(4)
@@ -360,8 +366,8 @@ it.effect.each([1, 2, 4])("runs all four browser groups at once and keeps the sm
   }
   execution.gates.get("browser-2 tests")?.resolve()
   await execution.refill.promise
-  if (count === 1) expect(execution.calls.find(call => call.step === "parity-1 tests")?.argv).toContain("--workers=4")
-  expect(tests(execution)[4]).toBe(`parity-${String(count)} tests`)
+  if (count === 1) expect(execution.calls.find(call => call.step === "theme-screens-1 tests")?.argv).toContain("--workers=4")
+  expect(tests(execution)[4]).toBe(`theme-screens-${String(count)} tests`)
   execution.gates.get("browser-1 tests")?.resolve()
   execution.gates.get("browser-3 tests")?.resolve()
   execution.gates.get("browser-4 tests")?.resolve()
@@ -370,10 +376,10 @@ it.effect.each([1, 2, 4])("runs all four browser groups at once and keeps the sm
   execution.gates.get("headed-smoke tests")?.resolve()
   const result = await promise
   expect(execution.peak).toBe(4)
-  const shards = execution.calls.filter(({ step }) => step.startsWith("parity-") && step.endsWith(" tests"))
+  const shards = execution.calls.filter(({ step }) => step.startsWith("theme-screens-") && step.endsWith(" tests"))
   expect(shards.map(({ argv }) => argv.find((arg) => arg.startsWith("--shard="))).sort())
     .toEqual(count === 1 ? ["--shard=1/1"] : count === 2 ? ["--shard=1/2", "--shard=2/2"] : ["--shard=1/4", "--shard=2/4", "--shard=3/4", "--shard=4/4"])
-  for (const { argv } of shards) expect(argv).toEqual(expect.arrayContaining(["prototype-parity", "--fully-parallel"]))
+  for (const { argv } of shards) expect(argv).toEqual(expect.arrayContaining(["theme-screens", "--fully-parallel"]))
   expect(result.groups.map(({ id }) => id)).toEqual([1, 2, 3, 4])
   const homes = new Set(execution.calls.filter(({ step }) => step.endsWith(" tests")).map(({ home }) => home))
   expect(homes.size).toBe(5 + count)
@@ -584,16 +590,16 @@ it.effect("rejects an incompatible image before launching any suite", () => with
   expect(tests(execution)).toEqual([])
 }))
 
-it.effect.each([1, 2, 4])("partitions only selected parity tests across %i isolated jobs", (count) => withProcessFixture(async (root) => {
+it.effect.each([1, 2, 4])("partitions only selected theme screen tests across %i isolated jobs", (count) => withProcessFixture(async (root) => {
   const { execution, promise } = workflow(root, undefined, undefined, count)
-  execution.parityOnly = true
+  execution.themeScreensOnly = true
   execution.releaseImmediately = true
   const result = await promise
-  expect(result.observed).toEqual(["prototype-parity"])
+  expect(result.observed).toEqual(["theme-screens"])
   const calls = execution.calls.filter(({ step }) => step.endsWith(" tests"))
   expect(new Set(calls.map(({ cwd }) => cwd)).size).toBe(count)
   for (const { argv } of calls) {
-    expect(argv.slice(0, 4)).toEqual(["bun", "run", "browser", "prototype-parity"])
+    expect(argv.slice(0, 4)).toEqual(["bun", "run", "browser", "theme-screens"])
     expect(argv).toContain("--fully-parallel")
     expect(argv).not.toContain("--workers=1")
     const limits = calls.map(call => Number(call.argv.find(arg => arg.startsWith("--workers="))?.split("=")[1]))
@@ -602,10 +608,62 @@ it.effect.each([1, 2, 4])("partitions only selected parity tests across %i isola
   }
 }))
 
-it.effect("rejects a passing parity report from another suite", () => withProcessFixture(async (root) => {
-  const { execution, promise } = workflow(root)
-  execution.parityOnly = true
-  execution.wrongBranch = true
-  execution.releaseImmediately = true
-  await expect(promise).rejects.toThrow("foreign Playwright file")
+it.effect.each(["complete", "unreported"])("checks a new declared theme spec across all shards (%s)", change =>
+  withProcessFixture(async (root) => {
+    const { execution, promise } = workflow(root, undefined, undefined, 2)
+    execution.themeScreensOnly = true
+    execution.releaseImmediately = true
+    execution.configuredFiles.push("new.spec.ts")
+    execution.checkoutFiles.push("new.spec.ts")
+    if (change === "complete") {
+      execution.reportedFiles.push("theme-screens/new.spec.ts")
+      expect((await promise).observed).toEqual(["theme-screens"])
+    } else {
+      await expect(promise).rejects.toThrow("theme-screens files differ in Playwright reports")
+    }
+  }))
+
+it.effect.each(["removed", "duplicate"])("rejects a %s trusted spec in the candidate list", change =>
+  withProcessFixture(async (root) => {
+    const { execution, promise } = workflow(root)
+    execution.themeScreensOnly = true
+    execution.releaseImmediately = true
+    if (change === "removed") {
+      execution.configuredFiles.pop()
+      execution.checkoutFiles.pop()
+      execution.reportedFiles.pop()
+    } else execution.configuredFiles.push(...controller.themeScreenFiles)
+    await expect(promise).rejects.toThrow("Invalid theme-screens file list")
+    expect(tests(execution)).toEqual([])
+  }))
+
+it.effect.each(["missing", "extra", "replaced"])("rejects checkout with %s theme screen file", change =>
+  withProcessFixture(async (root) => {
+    const { execution, promise } = workflow(root)
+    execution.themeScreensOnly = true
+    if (change !== "extra") execution.checkoutFiles.pop()
+    if (change !== "missing") execution.checkoutFiles.push("unknown.spec.ts")
+    await expect(promise).rejects.toThrow("theme-screens files differ in checkout")
+    expect(tests(execution)).toEqual([])
+  }))
+
+it.effect.each([
+  ["missing", "theme-screens files differ in Playwright reports"],
+  ["extra", "theme-screens files differ in Playwright reports"],
+  ["replaced", "theme-screens files differ in Playwright reports"],
+  ["foreign", "foreign Playwright file"],
+  ["duplicate", "duplicate Playwright spec"],
+  ["worker mismatch", "Playwright worker count differs from plan"],
+  ["shard mismatch", "Playwright shard differs from plan"],
+] as const)("rejects invalid theme screen evidence across shards (%s)", ([change, error]) => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root, undefined, undefined, 2)
+  execution.themeScreensOnly = true
+  const files = execution.reportedFiles
+  if (change === "missing" || change === "replaced") files.pop()
+  if (change === "extra" || change === "replaced") files.push("theme-screens/unknown.spec.ts")
+  if (change === "foreign") files.push("other/sample.spec.ts")
+  if (change === "duplicate") files.splice(1, 0, files[0] ?? "")
+  execution.wrongWorkers = change === "worker mismatch"
+  execution.wrongShard = change === "shard mismatch"
+  await expect(promise).rejects.toThrow(error)
 }))

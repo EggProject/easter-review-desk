@@ -9,6 +9,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { SubmissionInputRefused } from "@easter-review-desk/contract/http/submissions/responses"
 import { expect, test, type BrowserContext } from "@playwright/test"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startCountedServer } from "./counted-server.ts"
@@ -91,6 +92,7 @@ test("keeps the real panel open with the exact refusal reason and changes neithe
       launchChromeWithExtension(extension, viewport.deviceScaleFactor),
     )
     release.push(() => loaded.close(), () => service.stop())
+    await pinChrome(loaded)
     const before = await seedInventory(service, loaded.context)
     await configureDesk(loaded.context, loaded.extensionId, service.url)
     const { page, worker, tabId } = await startFixturePage(loaded, fixture)

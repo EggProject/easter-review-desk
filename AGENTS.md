@@ -13,8 +13,9 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/contract` | `packages/contract` |
 | `@easter-review-desk/mark-engine` | `packages/mark-engine` |
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
+| `@easter-review-desk/theme` | `packages/theme` |
 
-The source packages `contract`, `mark-engine` and `test-kit` are imported as `@easter-review-desk/<package>/<path under src>`.
+The source packages `contract`, `mark-engine`, `test-kit` and `theme` are imported as `@easter-review-desk/<package>/<path under src>`.
 
 `docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
 
@@ -27,7 +28,7 @@ The source packages `contract`, `mark-engine` and `test-kit` are imported as `@e
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
 - `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
-- The local CI controller checks the candidate's reviewed `_github/workflows/ci.yml` and plans affected work with `_github/scripts/affected/select.ts`. Affected checks use the merge base of fetched `origin/main` and the candidate head. Commit validation uses the PR target. The controller runs `bun install --frozen-lockfile` when the plan requires it, checks commit messages, selects affected task IDs and exact test files, runs their explicit closure with `turbo run --only` for `build`, `test`, `typecheck` and `lint`, and verifies actual execution against Turbo summaries. Package gates run alongside browser jobs after build verification. Package tests run concurrently. Server and test-kit each use two Vitest workers on the measured 24-way host, configured by `vitestWorkers` in `packages/test-kit/config/shared.json`. Within one run, isolated jobs reuse verified checkout, frozen install, build outputs and a platform-checked Docker image. When the candidate provides the browser prebuild script, the controller prepares the selected suites once and verifies the copied outputs in each job. Up to four browser groups run concurrently. As slots open, prototype parity runs fully parallel in one Playwright job on a separate Docker display. The controller checks Playwright JSON results against the matrix and verifies headed smoke separately. It runs affected root checks with `_github/scripts/check/run.ts` (the typecheck, lint and quality test of the root `scripts`, the CI planner tests, and the prototype's own gates) and executes the browser groups selected by the Turborepo affected task graph. A changed root file that a task lists among its `turbo.json` inputs as `$TURBO_ROOT$/...`, selects that task subject to the test dependency graph. The controller inspects release-please version PRs without running CI or publishing a status.
+- The local CI controller checks the candidate's reviewed `_github/workflows/ci.yml` and plans affected work with `_github/scripts/affected/select.ts`. Affected checks use the merge base of fetched `origin/main` and the candidate head. Commit validation uses the PR target. The controller runs `bun install --frozen-lockfile` when the plan requires it, checks commit messages, selects affected task IDs and exact test files, runs their explicit closure with `turbo run --only` for `build`, `test`, `typecheck` and `lint`, and verifies actual execution against Turbo summaries. Package gates run alongside browser jobs after build verification. Package tests run concurrently. Server and test-kit each use two Vitest workers on the measured 24-way host, configured by `vitestWorkers` in `packages/test-kit/config/shared.json`. Within one run, isolated jobs reuse verified checkout, frozen install, build outputs and a platform-checked Docker image. When the candidate provides the browser prebuild script, the controller prepares the selected suites once and verifies the copied outputs in each job. Up to four browser groups run concurrently. As slots open, the theme screenshot suite runs fully parallel in one Playwright job on a separate Docker display. The controller checks Playwright JSON results against the matrix and verifies headed smoke separately. It runs affected root checks with `_github/scripts/check/run.ts` (the typecheck, lint and quality test of the root `scripts`, the CI planner tests, and the prototype's own gates) and executes the browser groups selected by the Turborepo affected task graph. A changed root file that a task lists among its `turbo.json` inputs as `$TURBO_ROOT$/...`, selects that task subject to the test dependency graph. The controller inspects release-please version PRs without running CI or publishing a status.
 
 ### Controller configuration
 
@@ -77,7 +78,7 @@ The first token of `compiler` and each `prototypeSteps` entry must be a command
 name. An npm `run` step requires a script name. The trusted controller validates
 check names using its own checkout's settings. Keep secrets out of this file.
 
-- In `planner`, `maxBrowserGroups` counts groups, `parityShards` counts isolated parity jobs and `maxBufferBytes` limits dry-run
+- In `planner`, `maxBrowserGroups` counts groups, `themeScreenShards` counts isolated theme jobs and `maxBufferBytes` limits dry-run
   output in bytes. All three are positive safe integers. Coordinate changes to the group
   limit and check names with the trusted controller.
 - `planFlag` is the trusted controller’s fixed `--plan` option. `manifest` supplies the workspace list,
@@ -103,6 +104,19 @@ check names using its own checkout's settings. Keep secrets out of this file.
   directory's `fixtures` subtree. `root.bun` runs `qualityScript` at the repository
   root and `affectedScript` in `testKit`. `root.npm` runs the ordered argument
   lists in `prototypeSteps` from `prototype`.
+
+## Review Desk MCP
+
+Every agent must use the project's `review-desk` MCP server during development.
+Read `skill://review-desk/SKILL.md`, call `session_open` once per session and
+reuse the session ID when resuming. Before asking the owner, check
+`decisions_search` for an existing decision.
+
+Send work that needs the owner's review through `review_send`. Include the
+revision and the actual material to review. Share the returned URL with the
+owner and call `review_follow`. Submit corrections as a new round of the same
+review. Verify the decision with `review_get` and record its ID in the issue.
+Keep the GitHub evidence and independent code review required below.
 
 ## Work rules
 
@@ -201,6 +215,18 @@ check names using its own checkout's settings. Keep secrets out of this file.
 ## shadcn
 
 The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `apps/extension`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
+
+## Shared UI components
+
+The web app and the Chrome extension use one component library. Both applications
+import each shared component from the same source file. Never copy a web component
+into the extension or maintain a separate extension UI kit. Reuse the same buttons,
+form fields, cards, dialogs, alerts, icons and other controls on the options page
+and in the side panel. Keep Chrome APIs and screen composition in the extension.
+
+Make common fixes and variants in the shared component. Verify them in both
+applications, in light and dark mode for both themes. Feedback on a shared element
+in one theme applies to both themes unless the owner explicitly limits its scope.
 
 ## Effect
 

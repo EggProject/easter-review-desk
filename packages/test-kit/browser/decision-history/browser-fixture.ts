@@ -1,4 +1,5 @@
-import { expect, test as base, type APIRequestContext } from "@playwright/test"
+import { expect, type APIRequestContext } from "@playwright/test"
+import { test as base } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { startService } from "../../src/browser/service.ts"
 import type { FixtureCase } from "./cases.ts"

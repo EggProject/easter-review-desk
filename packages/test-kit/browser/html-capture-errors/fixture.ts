@@ -1,6 +1,7 @@
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { config as frameConfig, viewport } from "../frame-messages/config.ts"
 import { expect, type Page } from "@playwright/test"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
 import { test as captureTest } from "../html-mark-capture/fixture.ts"
@@ -13,6 +14,7 @@ export const test = captureTest.extend<{ refusedPage: Page }>({
   refusedPage: async ({ buildExtension, getDesk }, use) => {
     const loaded = await launchChromeWithExtension(buildExtension, frameConfig.deviceScaleFactor)
     try {
+      await pinChrome(loaded)
       const page = await loaded.context.newPage()
       await page.setViewportSize(viewport)
       await page.goto(`chrome-extension://${loaded.extensionId}/options.html`)

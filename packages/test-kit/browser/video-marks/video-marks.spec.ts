@@ -7,13 +7,8 @@ import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { evidencePath, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
-import {
-  expect,
-  test as baseTest,
-  type Locator,
-  type Page,
-  type Route,
-} from "@playwright/test"
+import { expect, type Locator, type Page, type Route } from "@playwright/test"
+import { test as baseTest } from "../../src/browser/pinned-theme.ts"
 import { startService } from "../../src/browser/service.ts"
 import {
   goldenFile,

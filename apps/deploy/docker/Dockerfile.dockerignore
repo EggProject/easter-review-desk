@@ -10,6 +10,7 @@
 !packages/contract/**
 !packages/mark-engine/**
 !packages/test-kit/package.json
+!packages/theme/**
 !scripts/warnings/**
 **/node_modules
 **/dist

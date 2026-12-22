@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process"
+import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { Schema } from "effect"
 import { describeFailure, InstallError } from "../cli/install-error.ts"
@@ -22,6 +23,15 @@ const elementList = Schema.Struct({
     value: Schema.optional(Schema.Union([Schema.String, Schema.Number, Schema.Boolean])),
   })),
 })
+
+const slashKey = fileURLToPath(new URL("./slash-key.swift", import.meta.url))
+const focusedPicker = Schema.decodeUnknownSync(Schema.Struct({
+  exact_window_effect: Schema.Struct({
+    verified: Schema.Literal(true),
+    focused: Schema.Literal(true),
+    unobstructed: Schema.Literal(true),
+  }),
+}))
 
 const stepsResult = Schema.Struct({ ok: Schema.Boolean })
 
@@ -72,6 +82,7 @@ export interface Action {
 export type Step = Action | { readonly expect: ReadonlyArray<Check> }
 
 export interface CuaDriver {
+  focusPicker(pid: number, windowId: number): Promise<void>
   windows(pid: number): Promise<ReadonlyArray<WindowInfo>>
   elements(pid: number, windowId: number, query: string): Promise<ReadonlyArray<ElementInfo>>
   run(pid: number, windowId: number, steps: ReadonlyArray<Step>): Promise<void>
@@ -92,6 +103,13 @@ export function createCuaDriver(binary: string): CuaDriver {
   }
 
   return {
+    async focusPicker(pid, windowId) {
+      focusedPicker(await call("bring_to_front", { pid, window_id: windowId }))
+      const { stdout } = await execute(installation.driver.swift, [slashKey])
+      if (stdout.trim() !== "slash") {
+        throw new InstallError("Select the U.S. keyboard layout before running the macOS folder picker check")
+      }
+    },
     async windows(pid) {
       const { windows } = decodeWindows(await call("list_windows", { pid }))
       // A closed panel or bubble stays in the list for a while with is_on_screen false.

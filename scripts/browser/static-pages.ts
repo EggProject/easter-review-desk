@@ -8,6 +8,10 @@ const folders = new Map<string, string>()
 for (const name of await readdir(output)) {
   if (name === "extension.status") continue
   const folder = join(output, name)
+  if (name === "extension-probe") {
+    if (!(await Bun.file(join(folder, "manifest.json")).exists())) throw new Error("Missing extension probe manifest")
+    continue
+  }
   if (!(await Bun.file(join(folder, name === "app-shell" ? "frame-host.html" : "index.html")).exists())) {
     throw new Error(`Missing index for ${name}`)
   }

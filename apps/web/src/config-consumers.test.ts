@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { Toaster } from "./components/ui/toast"
 import { ThemeProvider, useTheme } from "./components/theme-provider"
 import { useBatchFrames } from "./components/review/batch/use-batch-frames"
 import { useHtmlMarks } from "./components/review/html/use-html-marks"
@@ -29,7 +30,7 @@ vi.mock("../config.json", async (original) => ({ default: {
     image: { layout: "fade", zoom: 125, zooms: ["fit", 125], opacityPct: 0 },
     marks: { minDrag: 0.25, textMarginPx: 0, imageGapPx: 0, color: "purple" },
     time: { msPerMinute: 1000, showMinutesFrom: 2, minutesPerHour: 5, minutesPerDay: 20 },
-    keys: { accept: "y", edit: "n", palette: "p", cancel: "F2" },
+    keys: { accept: "y", edit: "n", palette: "p", cancel: "F2", notifications: "F8" },
   } }))
 
 it("applies an alternate JSON module to the actual consumers", () => {
@@ -85,6 +86,7 @@ it("applies an alternate JSON module to the actual consumers", () => {
   expect(rectFromDrag({ x: 0, y: 0 }, { x: 0.24, y: 1 })).toBeNull()
   expect(rectFromDrag({ x: 0, y: 0 }, { x: 0.25, y: 1 })).toMatchObject({ w: 0.25 })
   expect(markButtonPlace({ left: 0, width: 4, top: 0 }, { left: 0, top: 0, width: 400 }).left).toBe(2)
+  expect(renderToStaticMarkup(createElement(Toaster, { children: null }))).toContain('aria-label="Értesítések F8"')
   expect(noteEscapeCancels("Escape", false)).toBe(false)
   expect(noteEscapeCancels("F2", true)).toBe(false)
   expect(noteEscapeCancels("F2", false)).toBe(true)

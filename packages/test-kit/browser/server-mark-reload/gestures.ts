@@ -23,8 +23,10 @@ export async function drawRectangle(page: Page, target: Locator, rect: { x: numb
   await drag(page, point(rect.x, rect.y), point(rect.x + rect.w, rect.y + rect.h))
 }
 
+// The character bounds move when the web font replaces the fallback font, so they are read once every font has loaded.
 async function characterBounds(passage: Locator, index: number) {
-  return passage.evaluate((root, offset) => {
+  return passage.evaluate(async (root, offset) => {
+    await document.fonts.ready
     for (const segment of root.querySelectorAll("[data-start]")) {
       const start = Number(segment.getAttribute("data-start"))
       const text = segment.firstChild

@@ -1,4 +1,3 @@
-import { config } from "../../config/settings.ts"
 import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
 import type { Rect } from "@easter-review-desk/contract/frame/messages"
 import { anchorCore } from "@easter-review-desk/mark-engine/anchor"
@@ -7,7 +6,10 @@ import {
   type PageMark,
   type PickedDraft,
 } from "@easter-review-desk/mark-engine/page-marks"
-import { defaultMarkColor, type LiveMark } from "./messages.ts"
+import type { LiveMark } from "./messages.ts"
+import { defaultMarkColor } from "./panel-message.ts"
+
+declare const __LIVE_HOLD_INPUT_WHILE_DRAFT__: boolean
 
 export interface LiveOverlay {
   setPicking(picking: boolean): void
@@ -31,7 +33,7 @@ export function createLiveOverlay(options: OverlayOptions): LiveOverlay {
   let accepted: PageMark[] = []
   let pending: PendingMark | null = null
   const engine = pageMarks(anchorCore(), {
-    holdInputWhileDraft: config.holdInputWhileDraft,
+    holdInputWhileDraft: __LIVE_HOLD_INPUT_WHILE_DRAFT__,
     onDraft(draft: PickedDraft) {
       const id = crypto.randomUUID()
       const mark: LiveMark = {

@@ -345,7 +345,8 @@ function MediaPlayer({
           data-slot="media-player"
           dir={dir}
           {...props}
-          className={cn("relative isolate flex size-full flex-col overflow-hidden rounded-lg bg-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50 text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_video]:object-contain [&:fullscreen_video]:size-full [&_video::-webkit-media-text-track-display]:transition-transform has-[[data-slot=media-player-controls][data-visible]]:[&_video::-webkit-media-text-track-display]:-translate-y-14 [&_video::cue]:bg-black/70 dark", className)}
+          data-mode="dark"
+          className={cn("relative isolate flex size-full flex-col overflow-hidden rounded-lg bg-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50 text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_video]:object-contain [&:fullscreen_video]:size-full [&_video::-webkit-media-text-track-display]:transition-transform has-[[data-slot=media-player-controls][data-visible]]:[&_video::-webkit-media-text-track-display]:-translate-y-14 [&_video::cue]:bg-video-cue", className)}
         >
           <Tooltip.Provider delay={tooltipDelay}>{children}</Tooltip.Provider>
           <MediaPlayerHotkeys disabled={disabled || isHotkeyLocked} />
@@ -921,10 +922,11 @@ function MediaPlayerControls({ render, className, ...props }: DivProps) {
     <Controls.Root visibility={autoHide ? "auto" : "always"}>
       <Controls.Content
         data-slot="media-player-controls"
+        data-mode="dark"
         dir={dir}
         render={render}
         className={cn(
-          "pointer-events-none absolute right-0 bottom-0 left-0 z-50 flex items-center gap-1.5 px-2.5 py-2 text-foreground opacity-0 transition-opacity duration-200 in-[:fullscreen]:px-2.5 in-[:fullscreen]:py-2.5 data-visible:pointer-events-auto data-visible:opacity-100 dark @container/media-player-controls",
+          "pointer-events-none absolute right-0 bottom-0 left-0 z-50 flex items-center gap-1.5 px-2.5 py-2 text-foreground opacity-0 transition-opacity duration-200 in-[:fullscreen]:px-2.5 in-[:fullscreen]:py-2.5 data-visible:pointer-events-auto data-visible:opacity-100 @container/media-player-controls",
           className,
         )}
         {...props}
@@ -938,7 +940,7 @@ function MediaPlayerControlsOverlay({ render, className, ...props }: DivProps) {
     <Controls.Backdrop
       data-slot="media-player-controls-overlay"
       render={render}
-      className={cn("pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-black/80 to-transparent", className)}
+      className={cn("pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-video-scrim to-transparent", className)}
       {...props}
     />
   );
@@ -964,7 +966,7 @@ function MediaPlayerLoading({
       {...props}
     >
       {children ?? (
-        <Loader2Icon className="size-20 animate-spin stroke-[.0938rem] text-primary" />
+        <Loader2Icon className="size-20 animate-spin stroke-[.0938rem] text-primary-text" />
       )}
     </BufferingIndicator>
   );
@@ -987,7 +989,7 @@ function MediaPlayerError({
       <ErrorDialog.Popup
         data-slot="media-player-error"
         className={cn(
-          "absolute inset-0 z-60 flex flex-col items-center justify-center-safe gap-1.5 overflow-y-auto overscroll-contain bg-black/80 px-2.5 py-2 text-center text-white backdrop-blur-sm @container/media-player-error",
+          "absolute inset-0 z-60 flex flex-col items-center justify-center-safe gap-1.5 overflow-y-auto overscroll-contain bg-video-scrim px-2.5 py-2 text-center text-video-foreground backdrop-blur-sm @container/media-player-error",
           className,
         )}
         {...props}
@@ -1021,11 +1023,11 @@ function MediaPlayerVolumeIndicator({
     <VolumeIndicator.Root
       aria-hidden="true"
       data-slot="media-player-volume-indicator"
-      className={cn("pointer-events-none absolute top-1/2 left-1/2 z-50 flex w-40 -translate-1/2 items-center gap-2 rounded-lg bg-black/40 px-2.5 py-2 text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 data-open:opacity-100", className)}
+      className={cn("pointer-events-none absolute top-1/2 left-1/2 z-50 flex w-40 -translate-1/2 items-center gap-2 rounded-lg bg-video-indicator px-2.5 py-2 text-video-foreground opacity-0 backdrop-blur-xs transition-opacity duration-200 data-open:opacity-100", className)}
       {...props}
     >
       <VolumeIndicator.Fill
-        className={cn("relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/30 before:absolute before:inset-y-0 before:left-0 before:w-(--media-volume-fill) before:bg-white")}
+        className={cn("relative h-1.5 flex-1 overflow-hidden rounded-full bg-video-track before:absolute before:inset-y-0 before:left-0 before:w-(--media-volume-fill) before:bg-video-track-fill")}
       />
       <VolumeIndicator.Value
         className={cn("w-10 text-right text-sm font-medium tabular-nums")}
@@ -1043,7 +1045,7 @@ function MediaPlayerSeekIndicator({
       aria-hidden="true"
       data-slot="media-player-seek-indicator"
       className={cn(
-        "pointer-events-none absolute top-1/2 z-50 flex -translate-y-1/2 items-center gap-1 rtl:flex-row-reverse rounded-lg bg-black/40 px-2.5 py-2 text-sm font-medium text-white tabular-nums opacity-0 backdrop-blur-xs transition-[opacity,translate] duration-200 not-data-direction:left-1/2 not-data-direction:-translate-x-1/2 data-open:opacity-100 data-[direction=backward]:left-[8%] data-[direction=forward]:right-[8%] motion-safe:data-starting-style:data-[direction=backward]:translate-x-3 motion-safe:data-starting-style:data-[direction=forward]:-translate-x-3 group/seek-indicator",
+        "pointer-events-none absolute top-1/2 z-50 flex -translate-y-1/2 items-center gap-1 rtl:flex-row-reverse rounded-lg bg-video-indicator px-2.5 py-2 text-sm font-medium text-video-foreground tabular-nums opacity-0 backdrop-blur-xs transition-[opacity,translate] duration-200 not-data-direction:left-1/2 not-data-direction:-translate-x-1/2 data-open:opacity-100 data-[direction=backward]:left-[8%] data-[direction=forward]:right-[8%] motion-safe:data-starting-style:data-[direction=backward]:translate-x-3 motion-safe:data-starting-style:data-[direction=forward]:-translate-x-3 group/seek-indicator",
         className,
       )}
       {...props}
@@ -1117,7 +1119,7 @@ function MediaPlayerStatusIndicator({
       deriveCustomStatus={deriveCustomStatus}
       data-slot="media-player-status-indicator"
       className={cn(
-        "pointer-events-none absolute inset-x-4 top-1/2 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] -translate-y-1/2 items-center gap-2 rounded-lg bg-black/40 px-2.5 py-2 text-sm font-medium text-white opacity-0 backdrop-blur-xs transition-[opacity,scale] duration-300 data-open:opacity-100 data-[status=pause]:p-2 data-[status=pause]:rounded-full data-[status=play]:rounded-full data-[status=play]:p-2 motion-safe:data-starting-style:scale-90 motion-safe:data-ending-style:data-[status=pause]:scale-125 motion-safe:data-ending-style:data-[status=play]:scale-125 group/status-indicator",
+        "pointer-events-none absolute inset-x-4 top-1/2 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] -translate-y-1/2 items-center gap-2 rounded-lg bg-video-indicator px-2.5 py-2 text-sm font-medium text-video-foreground opacity-0 backdrop-blur-xs transition-[opacity,scale] duration-300 data-open:opacity-100 data-[status=pause]:p-2 data-[status=pause]:rounded-full data-[status=play]:rounded-full data-[status=play]:p-2 motion-safe:data-starting-style:scale-90 motion-safe:data-ending-style:data-[status=pause]:scale-125 motion-safe:data-ending-style:data-[status=play]:scale-125 group/status-indicator",
         className,
       )}
       {...props}
@@ -1348,7 +1350,7 @@ function MediaPlayerVolume({
         className={cn("relative flex h-4 w-16 shrink-0 cursor-pointer touch-none items-center outline-none select-none group-data-expandable/volume:w-0 group-data-expandable/volume:opacity-0 group-data-expandable/volume:transition-[width,opacity] group-data-expandable/volume:duration-200 group-data-expandable/volume:group-hover/volume:w-16 group-data-expandable/volume:group-hover/volume:opacity-100 group-data-expandable/volume:group-focus-within/volume:w-16 group-data-expandable/volume:group-focus-within/volume:opacity-100 data-disabled:pointer-events-none data-disabled:opacity-50", className)}
         {...props}
       >
-        <VolumeSlider.Track className={cn("relative h-1 w-full grow overflow-hidden rounded-full bg-zinc-500")}>
+        <VolumeSlider.Track className={cn("relative h-1 w-full grow overflow-hidden rounded-full bg-video-volume")}>
           <VolumeSlider.Fill className={cn("absolute inset-y-0 left-0 w-(--media-slider-fill) bg-primary")} />
         </VolumeSlider.Track>
         <VolumeSlider.Thumb className={cn("absolute top-1/2 left-(--media-slider-fill) size-2.5 -translate-1/2 rounded-full bg-primary ring-ring/50 transition-[box-shadow] outline-none hover:ring-3 focus-visible:ring-3")} />
@@ -1493,7 +1495,8 @@ function MediaPlayerPlaybackSpeed({
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
-        className={cn("min-w-(--radix-dropdown-menu-trigger-width) dark")}
+        data-mode="dark"
+        className="min-w-(--radix-dropdown-menu-trigger-width)"
       >
         <DropdownMenuRadioGroup
           value={playbackRate.value}
@@ -1576,7 +1579,8 @@ function MediaPlayerSettings({
         sideOffset={sideOffset}
         collisionPadding={MENU_COLLISION_PADDING}
         align="end"
-        className={cn("w-56 dark")}
+        data-mode="dark"
+        className="w-56"
       >
         {[
           playbackRate,
@@ -1599,7 +1603,7 @@ function MediaPlayerSettings({
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent
                 collisionPadding={MENU_COLLISION_PADDING}
-                className={cn("dark")}
+                data-mode="dark"
               >
                 <DropdownMenuRadioGroup
                   value={group.value}
@@ -2030,7 +2034,7 @@ function MediaPlayerShortcuts({
       <Dialog.Popup
         data-slot="media-player-shortcuts"
         className={cn(
-          "absolute inset-0 z-60 flex flex-col gap-2 overflow-hidden bg-black/85 p-4 text-white outline-none backdrop-blur-sm sm:p-4 @container/media-player-shortcuts",
+          "absolute inset-0 z-60 flex flex-col gap-2 overflow-hidden bg-video-shortcuts p-4 text-video-foreground outline-none backdrop-blur-sm sm:p-4 @container/media-player-shortcuts",
           className,
         )}
         {...props}

@@ -70,9 +70,11 @@ test("times out after 3000 ms, drops the late picture, and crops a new picture w
   await expect(review.note).toBeDisabled()
   await expect(review.root.locator("desk-marks-layer")).toHaveCSS("opacity", "0")
   await page.clock.runFor(1)
-  await review.expectFailure("A bővítmény nem válaszolt időben.")
-
+  // The capture deadline removes the draft. Sonner schedules its own render afterwards.
+  await expect(review.form).toHaveCount(0)
+  await expect(review.root.locator("desk-marks-layer")).toHaveCSS("opacity", "1")
   await page.clock.resume()
+  await review.expectFailure("A bővítmény nem válaszolt időben.")
   await releaseCaptureReply(page)
   await expect(review.form).toHaveCount(0)
   await review.expectOverlays()

@@ -1,0 +1,151 @@
+@import "./colors_and_type.css";
+
+/* Resolve the aliases again on dark islands, including the video player. */
+[data-theme="eggproject"],
+[data-theme="eggproject"][data-mode="dark"],
+[data-theme="eggproject"] [data-mode="dark"] {
+  --background: var(--ep-slate-50);
+  --foreground: var(--ep-fg);
+  --card: var(--ep-bg-elevated);
+  --card-foreground: var(--ep-fg);
+  --popover: var(--ep-bg-raised);
+  --popover-foreground: var(--ep-fg);
+  --primary: var(--ep-accent);
+  --primary-foreground: var(--ep-accent-on);
+  --primary-text: var(--ep-accent-fg);
+  --secondary: var(--ep-bg-hover);
+  --secondary-foreground: var(--ep-fg);
+  --secondary-hover: var(--ep-bg-pressed);
+  --muted: var(--ep-bg-hover);
+  --muted-foreground: var(--ep-fg-subtle);
+  --accent: var(--ep-accent-bg);
+  --accent-foreground: var(--ep-fg);
+  --destructive: var(--ep-danger);
+  --status-warning: var(--ep-warning);
+  --status-warning-bg: var(--ep-warning-bg);
+  --status-warning-fg: var(--ep-warning-fg);
+  --status-danger: var(--ep-danger);
+  --status-danger-bg: var(--ep-danger-bg);
+  --status-danger-fg: color-mix(in srgb, var(--ep-danger) 80%, var(--ep-fg));
+  --status-success: var(--ep-success);
+  --status-success-bg: var(--ep-success-bg);
+  --status-success-fg: var(--ep-success-fg);
+  --border: var(--ep-border);
+  --input: var(--ep-control-border);
+  --ring: var(--ep-ink-900);
+  --chart-1: var(--ep-blue-300);
+  --chart-2: var(--ep-blue-400);
+  --chart-3: var(--ep-blue-500);
+  --chart-4: var(--ep-blue-600);
+  --chart-5: var(--ep-blue-700);
+  --sidebar: var(--ep-bg-sunken);
+  --sidebar-foreground: var(--ep-fg);
+  --sidebar-primary: var(--ep-accent);
+  --sidebar-primary-foreground: var(--ep-accent-on);
+  --sidebar-accent: var(--ep-accent-bg);
+  --sidebar-accent-foreground: var(--ep-fg);
+  --sidebar-border: var(--ep-border);
+  --sidebar-ring: var(--ring);
+
+  --scrim: var(--ep-ink-900);
+  --overlay: color-mix(in srgb, var(--scrim) 10%, transparent);
+  --slider-thumb: var(--ep-accent);
+  --video-foreground: var(--ep-fg-on-ink);
+  --video-scrim: color-mix(in srgb, var(--scrim) 80%, transparent);
+  --video-indicator: color-mix(in srgb, var(--scrim) 40%, transparent);
+  --video-shortcuts: color-mix(in srgb, var(--scrim) 85%, transparent);
+  --video-cue: color-mix(in srgb, var(--scrim) 70%, transparent);
+  --video-track: var(--ep-bg-control);
+  --video-track-fill: var(--ep-accent);
+  --video-volume: var(--ep-bg-control);
+
+  --type-sans: var(--ep-font-sans);
+  --type-mono: var(--ep-font-mono);
+
+  --radius: var(--ep-radius-md);
+  --corner-default: var(--ep-radius-sm);
+  --corner-sm: var(--ep-radius-sm);
+  --corner-md: var(--ep-radius-sm);
+  --corner-lg: var(--ep-radius-md);
+  --corner-xl: var(--ep-radius-lg);
+  --corner-2xl: var(--ep-radius-xl);
+  --corner-3xl: var(--ep-radius-2xl);
+  --corner-4xl: var(--ep-radius-2xl);
+  --corner-control-xs: var(--ep-radius-sm);
+  --corner-control-sm: var(--ep-radius-md);
+  --corner-checkbox: var(--ep-radius-sm);
+  --corner-arrow: calc(var(--ep-radius-sm) / 3);
+  --corner-key: var(--ep-radius-sm);
+  --corner-input-action: var(--ep-radius-sm);
+
+  --elevation-xs: var(--ep-shadow-xs);
+  --elevation-sm: var(--ep-shadow-sm);
+  --elevation-md: var(--ep-shadow-md);
+  --elevation-lg: var(--ep-shadow-lg);
+}
+
+[data-theme="eggproject"][data-mode="dark"],
+[data-theme="eggproject"] [data-mode="dark"] {
+  --background: var(--ep-bg);
+  --ring: var(--ep-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="eggproject"]:not([data-mode]) {
+    --background: var(--ep-bg);
+    --ring: var(--ep-accent);
+  }
+}
+
+/* Interactive outlines use the control token. Static cards retain the divider token. */
+[data-theme="eggproject"] {
+  :is(button, [role="button"], a).border-border,
+  button[data-slot="dialog-trigger"].border:has(> img),
+  [data-slot="input-group"]:has([data-slot="command-input"]),
+  [data-slot="field-label"]:has(> [data-slot="field"]),
+  [data-slot="radio-group-item"][data-checked] {
+    border-color: var(--input);
+  }
+
+  [data-slot="command-input"]::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  :focus-visible,
+  [data-slot="field-label"]:has(:focus-visible) {
+    --tw-ring-color: var(--ring);
+  }
+
+  [data-slot="live-panel"] button[aria-pressed="true"]:focus-visible {
+    @apply ring-3 ring-ring ring-offset-0;
+  }
+
+  [data-slot="breadcrumb-link"]:focus-visible,
+  [data-slot="slider-thumb"]:has(:focus-visible),
+  [data-slot="input-group"]:has([data-slot="command-input"]:focus-visible) {
+    @apply ring-3 ring-ring;
+  }
+}
+
+[data-theme="eggproject"][data-mode="light"] :is([data-slot="sidebar"], [data-slot="item"][data-variant="muted"]) {
+  --input: var(--ep-slate-500);
+}
+
+[data-theme="eggproject"][data-mode="dark"] :is([data-slot="alert-dialog-footer"], [data-slot="dialog-footer"], [data-slot="input-group"]) {
+  --input: var(--ep-slate-400);
+}
+
+/* The player is always dark. Its outer focus ring sits on the Desk surface. */
+[data-theme="eggproject"][data-mode="light"] [data-slot="media-player"]:focus-visible {
+  --tw-ring-color: var(--ep-ink-900);
+}
+
+/* The video and its gradient can be light or dark behind any control. */
+[data-theme="eggproject"] [data-slot="media-player-controls"] :focus-visible {
+  box-shadow: 0 0 0 2px var(--video-foreground), 0 0 0 4px var(--scrim);
+}
+
+/* Separate the gold thumb from its track with the darker band first. */
+[data-theme="eggproject"] [data-slot="media-player-controls"] [role="slider"]:focus-visible {
+  box-shadow: 0 0 0 2px var(--scrim), 0 0 0 4px var(--video-foreground);
+}

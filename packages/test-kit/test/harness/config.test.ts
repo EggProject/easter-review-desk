@@ -16,7 +16,11 @@ it.effect("uses shared browser conditions and temporary output with exact headed
     outputDir: join(tmpdir(), outputDirectoryName),
     reporter: [[reporter]],
     use: { ...config.browser, browserName: "chromium", headless: false, locale: "hu-HU", timezoneId: "Europe/Budapest" },
-    expect: { toHaveScreenshot: { animations: "disabled", caret: config.caret, maxDiffPixels: 0, scale: "device", threshold: 0 } },
+    updateSnapshots: "none",
+    expect: {
+      toHaveScreenshot: { animations: "disabled", caret: config.caret, maxDiffPixels: 0, scale: "device", threshold: 0 },
+      toMatchSnapshot: { maxDiffPixels: 0, threshold: 0 },
+    },
   })
   expect(Object.isFrozen(config.browser.viewport)).toBe(true)
   expect(Object.isFrozen(config.stdio.bundle)).toBe(true)
@@ -60,6 +64,7 @@ it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync
     { testDir: "../outside" }, { outputDirectoryName: ".." }, { outputDirectoryName: "/tmp" },
     { testDir: "./nested./browser" }, { outputDirectoryName: "out." },
     { snapshotPathTemplate: "goldens./{testFileDir}/{arg}{ext}" }, { snapshotPathTemplate: "{arg}" },
+    ...["all", "changed", "missing", "default", "", null].map((updateSnapshots) => ({ updateSnapshots })),
   ]) invalid({ ...config, playwright: { ...config.playwright, ...change } })
   for (const change of [
     { viewport: { ...config.browser.viewport, width: 0 } }, { viewport: { height: 1 } },
@@ -75,6 +80,14 @@ it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync
     { killSignal: "SIGSTOP" }, { bundle: { ...config.stdio.bundle, throw: true } },
     { bundle: { ...config.stdio.bundle, entry: "../[name]" } }, { bundle: { ...config.stdio.bundle, splitting: "true" } },
   ]) invalid({ ...config, stdio: { ...config.stdio, ...change } })
+  for (const goldenReaderTag of ["golden-reader", "@Golden", "@golden.reader", "@golden|all", "@", "@-x", "", 1]) {
+    invalid({ ...config, goldenReaderTag })
+  }
+  expect(decodeConfig({ ...config, goldenReaderTag: "@a1-b" }).goldenReaderTag).toBe("@a1-b")
+  for (const pinnedTheme of ["Klasszikus", "1theme", "-theme", "theme-", "a--b", "a_b", "a b", "", 1, null]) {
+    invalid({ ...config, pinnedTheme })
+  }
+  for (const pinnedTheme of ["klasszikus", "a1-b2"]) expect(decodeConfig({ ...config, pinnedTheme }).pinnedTheme).toBe(pinnedTheme)
   for (const key of Object.keys(config.harness)) invalid({ ...config, harness: { ...config.harness, [key]: "" } })
   for (const port of [0, 65535]) {
     expect(decodeConfig({ ...config, fixtures: { ...config.fixtures, port } }).fixtures.port).toBe(port)

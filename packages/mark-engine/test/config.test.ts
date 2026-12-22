@@ -14,11 +14,17 @@ it.effect("requires exactly the documented fields at both levels", () =>
       reject(root)
       reject({ ...root, [group]: null })
       reject({ ...root, [group]: { ...values, typo: true } })
+      const masked = { ...markConfig, typo: true }
+      Object.defineProperty(masked, group, { enumerable: false })
+      reject(masked)
       for (const key of Object.keys(values)) {
         const partial = { ...values }
         Reflect.deleteProperty(partial, key)
         reject({ ...root, [group]: partial })
         reject({ ...root, [group]: { ...values, [key]: null } })
+        const hidden = { ...values, typo: true }
+        Object.defineProperty(hidden, key, { enumerable: false })
+        reject({ ...root, [group]: hidden })
       }
     }
   }))
@@ -39,6 +45,9 @@ it.effect("rejects unsupported DOM values, invalid measurements and conflicting 
       { cancel: { ...cancel, event: "keypress" } },
       { cancel: { ...cancel, key: "Esc" } },
       { cancel: { ...cancel, key: "" } },
+      { palette: { ...markConfig.palette, red: { ...markConfig.palette.red, value: "red" } } },
+      { palette: { ...markConfig.palette, blue: { ...markConfig.palette.blue, typo: "oklch(1 0 0)" } } },
+      { palette: { ...markConfig.palette, green: { value: markConfig.palette.green.value } } },
       { test: { ...test, unmatchedWidthPx: test.offeredWidthsPx[0] } },
       ...[[], [0], [1], [20, 20], [20, "30"]].map((offeredWidthsPx) => ({ test: { ...test, offeredWidthsPx } })),
     ]) expect(() => decodeConfig({ ...markConfig, ...patch })).toThrow()
@@ -65,7 +74,7 @@ it.effect("accepts zero and freezes all configuration groups", () =>
       geometry: { dragPx: 0, widthTolerancePx: 0, edgeTolerancePx: 0 },
     })
     expect(zero.timing.draftMs).toBe(0)
-    for (const part of [zero, ...Object.values(zero), zero.test.offeredWidthsPx])
+    for (const part of [zero, ...Object.values(zero), ...Object.values(zero.palette), zero.test.offeredWidthsPx])
       expect(Object.isFrozen(part)).toBe(true)
   }))
 
@@ -84,6 +93,13 @@ it("applies an alternate JSON file to the frame, geometry and independent deadli
     geometry: { dragPx: 3, widthTolerancePx: 2, edgeTolerancePx: 0 },
     overlay: { visible: false, picking: true, shadowMode: "open", zIndex: 0, revealBlock: "end" },
     cancel: { key: "Enter", event: "keyup" },
+    palette: {
+      red: { value: "oklch(0.1 0.1 10)", foreground: "oklch(0.9 0 0)" },
+      blue: { value: "oklch(0.2 0.2 20)", foreground: "oklch(0.8 0 0)" },
+      green: { value: "oklch(0.3 0.1 30)", foreground: "oklch(0.7 0 0)" },
+      yellow: { value: "oklch(0.4 0.1 40)", foreground: "oklch(0.6 0 0)" },
+      purple: { value: "oklch(0.5 0.1 50)", foreground: "oklch(0.5 0 0)" },
+    },
     test: { scrollOffsetPx: 0, offeredWidthsPx: [90, 150, 92], unmatchedWidthPx: 100 },
   } }))
   const { anchorCore } = await import("../src/anchor.ts")
@@ -134,6 +150,9 @@ it("applies an alternate JSON file to the frame, geometry and independent deadli
   page.send({ desk: "mode", picking: false })
   page.runFrame()
   expect(page.shadow.children).toHaveLength(1)
+  expect(page.shadow.children[0]?.style.cssText).toContain("solid oklch(0.2 0.2 20)")
+  expect(page.shadow.children[0]?.children[0]?.style.cssText).toContain(
+    "background:oklch(0.2 0.2 20);color:oklch(0.8 0 0);")
   page.send({ desk: "reveal", id: "m" })
   expect(target.scrollIntoView).toHaveBeenCalledWith({ block: "end" })
   expect(page.html.style.touchAction).toBe("")

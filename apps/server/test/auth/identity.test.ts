@@ -23,6 +23,12 @@ for (const driver of ["sqlite", "postgres"]) {
       )
     const database = db instanceof Database ? db : { type: "postgres" as const, dialect: new PGliteDialect({ pglite: db }) }
     const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe()))
+    // A second process can open the store as soon as the server announces readiness.
+    const resources = 'SELECT identifier FROM "oauthResource"'
+    const registered = db instanceof Database
+      ? db.query(resources).all()
+      : (yield* Effect.promise(() => db.query(resources))).rows
+    expect(registered).toEqual([{ identifier: new URL("/mcp", origin).href }])
     const password = randomUUID()
     const body = { email, password, name: "Admin", role: "admin" as const }
     yield* Effect.promise(() => auth.api.createUser({ body }))

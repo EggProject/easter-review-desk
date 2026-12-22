@@ -1,10 +1,10 @@
 import { useRef, useState } from "react"
 import { HtmlBadge } from "@/components/review/html/html-badge"
+import { HtmlSchemeProvider, HtmlSchemeToggle } from "@/components/review/html/html-scheme"
 import { HtmlFrame, type HtmlFrameHandle } from "@/components/review/html/html-frame"
 import {
   resolveVariantHtmlUrl,
   type VariantHtmlEntries,
-  type VariantHtmlEntry,
 } from "@/components/review/html/variant-html"
 import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
@@ -34,8 +34,7 @@ function OptionCard({
   review,
   option,
   marks,
-  htmlOrigin,
-  entry,
+  resolved,
   selected,
   disabled,
   choose,
@@ -44,16 +43,12 @@ function OptionCard({
   review: VariantsReview
   option: Option
   marks: Marker[]
-  htmlOrigin: string | undefined
-  entry: VariantHtmlEntry | undefined
+  resolved: ReturnType<typeof resolveVariantHtmlUrl>
   selected: boolean
   disabled: boolean
   choose: () => void
   enlarge: (button: HTMLElement) => void
 }) {
-  const resolved = option.bundle
-    ? resolveVariantHtmlUrl({ review, htmlOrigin, entry })
-    : undefined
   const frame = useRef<HtmlFrameHandle | null>(null)
   const revealed = useRef<string | undefined>(undefined)
   return (
@@ -156,9 +151,17 @@ export function VariantsViewer({
     markers,
   }
   const openOption = review.options.find((option) => option.id === openId)
-  return (
+  const cards = review.options.map((option) => ({
+    option,
+    resolved: option.bundle
+      ? resolveVariantHtmlUrl({ review, htmlOrigin, entry: entries?.[option.id] })
+      : undefined,
+  }))
+  const hasDocument = cards.some(({ resolved }) => resolved?.src !== undefined)
+  const viewer = (
     <MarkActionsProvider actions={actions}>
       <div className="p-4">
+        {hasDocument && <div className="mb-3"><HtmlSchemeToggle /></div>}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
           {review.current && (
             <Card>
@@ -178,14 +181,13 @@ export function VariantsViewer({
               <CardFooter className="sr-only">Jelenlegi állapot</CardFooter>
             </Card>
           )}
-          {review.options.map((option) => (
+          {cards.map(({ option, resolved }) => (
             <OptionCard
               key={option.id}
               review={marked}
               option={option}
               marks={markersOfOption(marked, option.id)}
-              htmlOrigin={htmlOrigin}
-              entry={entries?.[option.id]}
+              resolved={resolved}
               selected={optionId === option.id}
               disabled={review.status !== "waiting-user"}
               choose={() => {
@@ -219,4 +221,7 @@ export function VariantsViewer({
       </div>
     </MarkActionsProvider>
   )
+  return review.options.some((option) => option.bundle)
+    ? <HtmlSchemeProvider key={review.id}>{viewer}</HtmlSchemeProvider>
+    : viewer
 }

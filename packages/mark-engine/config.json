@@ -9,6 +9,13 @@
     "revealBlock": "center"
   },
   "cancel": { "key": "Escape", "event": "keydown" },
+  "palette": {
+    "red": { "value": "oklch(0.577 0.245 27.325)", "foreground": "oklch(1 0 0)" },
+    "blue": { "value": "oklch(0.546 0.245 262.881)", "foreground": "oklch(1 0 0)" },
+    "green": { "value": "oklch(0.627 0.194 149.214)", "foreground": "oklch(1 0 0)" },
+    "yellow": { "value": "oklch(0.852 0.199 91.936)", "foreground": "oklch(0.145 0 0)" },
+    "purple": { "value": "oklch(0.558 0.288 302.321)", "foreground": "oklch(1 0 0)" }
+  },
   "test": {
     "scrollOffsetPx": 120,
     "offeredWidthsPx": [390, 768, 1280],

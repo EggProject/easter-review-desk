@@ -1,12 +1,13 @@
 import { keySlot, readKey } from "../../config/key.ts"
 import { config } from "../../config/settings.ts"
+import { CircleCheck, Save } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Button } from "@easter-review-desk/web/ui/button"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@easter-review-desk/web/ui/card"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@easter-review-desk/web/ui/field"
+import { Input } from "@easter-review-desk/web/ui/input"
 import { readServerAddress, type ServerAddressStorage } from "../../config/server-address.ts"
 
-// Chrome sizes the embedded options dialog from the first layout, so the form renders before the stored address arrives.
 export function Options({ storage }: { storage: ServerAddressStorage }) {
   const edited = useRef(false)
   const [address, setAddress] = useState("")
@@ -28,41 +29,71 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
 
   return (
     <form
-      className="mx-auto max-w-xl p-6"
+      className="mx-auto max-w-lg p-4 sm:py-12"
       action={async () => {
         const slot = keySlot(address)
         await storage.set({ [config.addressKey]: address, ...(slot && { [slot]: key.trim() }) })
         setSaved(true)
       }}
     >
-      <FieldGroup>
-        <Field orientation="horizontal">
-          <FieldLabel className="w-40 shrink-0 whitespace-nowrap" htmlFor="desk-server-url">
-            A Desk szerver címe
-          </FieldLabel>
-          <Input
-            id="desk-server-url"
-            type="url"
-            value={address}
-            onChange={(event) => {
-              edited.current = true
-              setAddress(event.currentTarget.value)
-              setKey("")
-              setSaved(false) }}
-          />
-        </Field>
-        <Field orientation="horizontal">
-          <FieldLabel className="w-40 shrink-0 whitespace-nowrap" htmlFor="desk-key">API-kulcs</FieldLabel>
-          <Input id="desk-key" type="password" autoComplete="off" value={key}
-            onChange={(event) => {
-              edited.current = true
-              setKey(event.currentTarget.value)
-              setSaved(false)
-            }} />
-        </Field>
-        <Button className="self-end" type="submit">Mentés</Button>
-        <output>{saved ? "Beállítások mentve." : null}</output>
-      </FieldGroup>
+      <Card>
+        <CardHeader>
+          <CardTitle><h1>Kapcsolat a Review Deskkel</h1></CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="desk-server-url">A Desk szerver címe</FieldLabel>
+              <Input
+                id="desk-server-url"
+                type="url"
+                placeholder="https://desk.example.com"
+                className="h-10"
+                value={address}
+                onChange={(event) => {
+                  edited.current = true
+                  setAddress(event.currentTarget.value)
+                  setKey("")
+                  setSaved(false)
+                }}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="desk-key">API-kulcs</FieldLabel>
+              <Input
+                id="desk-key"
+                type="password"
+                autoComplete="off"
+                aria-describedby="desk-key-hint"
+                className="h-10"
+                value={key}
+                onChange={(event) => {
+                  edited.current = true
+                  setKey(event.currentTarget.value)
+                  setSaved(false)
+                }}
+              />
+              <FieldDescription id="desk-key-hint">
+                A bővítmény csak a megadott szerverhez használja ezt a kulcsot.
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+        </CardContent>
+        <CardFooter className="justify-between gap-3">
+          <output className="flex items-center gap-2 text-sm font-medium text-success-fg">
+            {saved && (
+              <>
+                <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
+                Beállítások mentve.
+              </>
+            )}
+          </output>
+          <Button size="lg" type="submit">
+            <Save aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
+            Mentés
+          </Button>
+        </CardFooter>
+      </Card>
     </form>
   )
 }

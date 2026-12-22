@@ -41,6 +41,10 @@ const configSchema = Schema.Struct({
     dragSteps: positiveInt,
   }),
   caret: Schema.Literals(["hide", "initial"]),
+  // A Playwright tag, used as a --grep-invert pattern, so it holds no regular expression syntax.
+  goldenReaderTag: Schema.String.check(Schema.isPattern(/^@[a-z][a-z\d-]*$/)),
+  // The theme id that the look-pinning suites select. The theme registry decides at runtime whether it exists.
+  pinnedTheme: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)),
   playwright: Schema.Struct({
     testDir: Schema.String.check(Schema.isPattern(/^\.\/[\w-](?:[\w.-]*[\w-])?(?:\/[\w-](?:[\w.-]*[\w-])?)*$/)),
     outputDirectoryName: directory,
@@ -49,6 +53,8 @@ const configSchema = Schema.Struct({
     retries: Schema.Literal(0),
     workers: Schema.optionalKey(positiveInt),
     reporter: Schema.Literals(["list", "line", "dot"]),
+    // A missing golden fails instead of being written. Only an explicit --update-snapshots run writes.
+    updateSnapshots: Schema.Literal("none"),
   }),
   browser: Schema.Struct({
     viewport: Schema.Struct({ width: positiveInt, height: positiveInt }),

@@ -8,6 +8,7 @@ import type { ServerResponse } from "node:http"
 import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
+import { pinChrome } from "../../src/browser/pinned-theme.ts"
 import { launchChromeWithExtension, type ChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { startCountedServer, type CountedServer } from "./counted-server.ts"
 import { readGolden } from "./golden.ts"
@@ -40,6 +41,7 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
     )
     service = started.service
     loaded = started.loaded
+    await pinChrome(loaded)
     const before = await readServiceInventory(service)
     const decoyUrl = decoy.url
     const serviceUrl = service.url

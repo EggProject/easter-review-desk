@@ -148,6 +148,17 @@ button {
   .cart-row { grid-template-columns: minmax(0, 1fr) max-content; }
   .product { grid-column: 1 / -1; }
 }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; }
+  body { background: #101918; color: #f0f7f5; }
+  header { background: #115e59; }
+  .cart-row, .summary { background: #1d2c2a; }
+  .product span { color: #b6ccc6; }
+  button { background: #344c48; }
+  button:focus-visible { outline: 2px solid #5eead4; outline-offset: 3px; }
+  .summary button { background: #a3e635; color: #142308; }
+  .summary-sticky .summary { border-color: #53746d; }
+}
 `
 
 const script = `const rows = document.querySelectorAll("[data-price]")

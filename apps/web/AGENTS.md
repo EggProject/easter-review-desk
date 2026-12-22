@@ -32,7 +32,7 @@ reference, and it is bound to the server.
 ## Layout
 
 - `index.html`, `src/main.tsx` and `src/App.tsx` start the application
-- `src/index.css` holds the shared theme
+- `src/index.css` imports the shared base and registered themes from `@easter-review-desk/theme`
 - `src/screens` holds one file per screen: the queue (`inbox.tsx`), the picture pair
   (`review-image.tsx`), the variants, the text, the video, the series (`batch.tsx`), the HTML page,
   the decision log (`decisions.tsx`) and submissions (`submissions.tsx`). `src/App.tsx` opens the
@@ -40,10 +40,13 @@ reference, and it is bound to the server.
 - `src/components` holds the shell, the queue parts (`components/inbox`), the decision log parts
   (`components/decisions`), the review parts grouped by item kind (`components/review/image`,
   `variants`, `text`, `video`, `batch`, `html`, and the shared mark parts in `marks`), and the
-  registry components (`components/ui`, kept as the shadcn CLI wrote them and not linted)
+  registry components (`components/ui`, adapted to the shared theme and excluded from lint)
 - `src/hooks` holds the browser hooks
 - `src/lib` holds the desk state, the snapshot handling and their tests
 - `vite.config.ts` and `components.json` hold the build and the registry
+
+Follow the [shared UI rule](../../AGENTS.md#shared-ui-components) for all components
+used by both the web app and the Chrome extension.
 
 ## Entry points
 
@@ -105,6 +108,7 @@ Numbers are safe integers unless a fraction is specified.
 | `theme` | system | Initial light, dark or system preference. System follows the device. |
 | `keys.accept`, `keys.edit`, `keys.palette` | a, x, k | Distinct lowercase ASCII letters. Batch actions use unmodified letters. The palette uses Ctrl or Command and excludes the sidebar shortcut b. |
 | `keys.cancel` | Escape | Escape, Cancel, F2 or F4 cancels note editing outside composition. Other navigation and drawing actions keep their own keys. |
+| `keys.notifications` | F6 | F6 or F8 focuses the notifications list. Tab reaches each toast and its actions. Escape dismisses the focused toast. |
 | `batchWidth`, `htmlWidth` | all, fit | Start with all batch widths or fitted HTML, or select a positive offered pixel width. Numeric HTML widths must meet message bounds. Missing choices revert to all or fit for that review. |
 | `reviewTab` | decision | Initial tab, one of decision, comments, rounds or facts. |
 | `test.dragDecimals` | 12 | Decimal places from 0 to 15 for drag boundary comparisons in tests only. |
@@ -119,6 +123,11 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
+- Keep theme values in `packages/theme`. When `shadcn add` writes `cssVars` into `src/index.css`,
+  move the mappings to the shared base and the values to each registered theme.
+- `build-options.ts` installs the theme plugin for development and production. Its inline script
+  sets `data-theme` and `data-mode` before the application starts. The sidebar overrides the
+  current mode for this page only. The video player keeps its own dark mode.
 - The developed application is the reference of its screens. `docs/prototype` is an earlier
   reference that no longer decides their look or their behaviour.
 - A server shape or a tool shape used here comes from the contract package. A local second

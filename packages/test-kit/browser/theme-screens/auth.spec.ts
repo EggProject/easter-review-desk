@@ -1,0 +1,59 @@
+import { expect, test as base } from "@playwright/test"
+import { authenticate } from "../../src/browser/login.ts"
+import { startProductionDesk } from "../live-page-submit/service.ts"
+import { checkScreen, screenPairs, prepare, screenLaunch } from "./config.ts"
+import { openConsent } from "./scenes/auth.ts"
+
+const test = base.extend<object, { desk: Awaited<ReturnType<typeof startProductionDesk>> }>({
+  desk: [async ({}, use) => {
+    const service = await startProductionDesk()
+    try {
+      await use(service)
+    } finally {
+      await service.stop()
+    }
+  }, { scope: "worker" }],
+})
+test.describe.configure({ mode: "parallel" })
+test.use({ launchOptions: screenLaunch })
+
+for (const pair of screenPairs) {
+  test.describe(pair.folder, () => {
+    test.beforeEach(async ({ page }) => { await prepare(page, pair) })
+
+    test("sign-in and MCP consent", async ({ page, desk }) => {
+      await page.goto(desk.url)
+      await expect(page.getByLabel("Jelszó")).toBeVisible()
+      await expect(page.getByLabel("E-mail-cím")).toHaveValue("")
+      await checkScreen(page, pair, "belepes")
+      await openConsent(page, desk)
+      // Owner preview of the test client before the deterministic screenshot mask.
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: new URL(`../../../../docs/evidence/issue-533/consent-${pair.folder}.png`, import.meta.url).pathname })
+      await checkScreen(page, pair, "hozzajarulas")
+    })
+
+    test("account key management", async ({ page, desk }) => {
+      await authenticate(page.context(), desk.url)
+      const session = page.waitForResponse(response => response.url() === desk.url + "/html/.session")
+      await page.goto(desk.url + "/?screen=decisions")
+      expect((await session).status()).toBe(204)
+      await expect(page.getByText("Nincs a keresésnek megfelelő döntés", { exact: true })).toBeVisible()
+      await page.getByRole("button", { name: "Fiók" }).click()
+      const keys = page.getByRole("dialog", { name: "A bővítmény kulcsai" })
+      await expect(keys.getByRole("button", { name: "Kulcs létrehozása" })).toBeEnabled()
+      await expect(keys.getByRole("alert")).toHaveCount(0)
+      await checkScreen(page, pair, "kulcskezeles")
+    })
+
+    test("session startup error", async ({ page, desk }) => {
+      await page.route("**/api/html-ticket", (route) => route.fulfill({ status: 503 }))
+      await page.goto(desk.url)
+      await expect(page.getByRole("alert")).toHaveText("A munkamenet nem indítható el.")
+      await checkScreen(page, pair, "munkamenet-hiba")
+      await page.unroute("**/api/html-ticket")
+      await page.getByRole("button", { name: "Újrapróbálás" }).click()
+      await expect(page.getByLabel("Jelszó")).toBeVisible()
+    })
+  })
+}

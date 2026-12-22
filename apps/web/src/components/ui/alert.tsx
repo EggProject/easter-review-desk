@@ -8,6 +8,9 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
+        danger: "bg-danger-bg text-danger-fg *:data-[slot=alert-description]:text-current",
+        warning:
+          "border-warning bg-warning-bg text-warning-fg *:data-[slot=alert-description]:text-current",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
       },

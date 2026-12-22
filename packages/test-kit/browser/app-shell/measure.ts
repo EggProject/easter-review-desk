@@ -1,3 +1,5 @@
+import { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import { readFile } from "node:fs/promises"
 import { rendered } from "../../src/browser/rendered.ts"
 import { suite } from "./config.ts"
 import type { Locator, Page } from "@playwright/test"
@@ -77,6 +79,61 @@ export async function readThemeTokens(page: Page): Promise<ThemeTokens> {
   }, [...themeTokenNames])
   if (!isThemeTokensRecord(values)) throw new Error("the computed token set is incomplete")
   return values
+}
+
+// Tailwind inlines the mappings and omits unused custom properties from the build.
+// Resolve the entire inline map in Chrome against each page's actual root tokens.
+export async function readCommonTheme(page: Page, stylesheet: URL) {
+  const entry = await readFile(stylesheet, "utf8")
+  const source = entry.includes("@easter-review-desk/theme/base.css")
+    ? await readFile(new URL("../../../theme/src/base.css", import.meta.url), "utf8")
+    : entry
+  const colors = [
+    ...themeTokenNames,
+    ...MarkColor.literals.flatMap((name) => [`--mark-${name}`, `--mark-${name}-foreground`]),
+  ]
+  return page.evaluate(({ source, colors }) => {
+    const root = getComputedStyle(document.documentElement)
+    const result: Record<string, string> = {}
+    for (const name of [...colors, "--radius"]) {
+      const value = root.getPropertyValue(name).trim()
+      if (!value) throw new Error(`Missing computed token ${name}`)
+      result[name] = value
+    }
+
+    const sheet = new CSSStyleSheet()
+    const directive = "@theme inline"
+    sheet.replaceSync(source.slice(source.indexOf(directive)).replace(directive, ".bindings"))
+    const rule = sheet.cssRules[0]
+    if (!(rule instanceof CSSStyleRule) || rule.selectorText !== ".bindings") throw new Error("Missing inline theme")
+    const bindings = rule.style
+    const probe = document.createElement("span")
+    probe.hidden = true
+    document.body.append(probe)
+    try {
+      const computed = getComputedStyle(probe)
+      function measure(name: string, token?: string) {
+        const expression = bindings.getPropertyValue(name).trim()
+        if (!expression || (token && expression !== `var(${token})`)) {
+          throw new Error(`Unexpected theme binding ${name}: ${expression}`)
+        }
+        probe.style.setProperty(name, expression)
+        if (!computed.getPropertyValue(name).trim()) throw new Error(`Unresolved theme binding ${name}`)
+        const property = token ? "color" : name.startsWith("--radius-") ? "border-radius" : "font-family"
+        probe.style.setProperty(property, `var(${name})`)
+        result[name] = computed.getPropertyValue(property)
+      }
+      for (const name of colors) measure(`--color-${name.slice(2)}`, name)
+      measure("--color-diff-removed", "--mark-red")
+      measure("--color-diff-added", "--mark-green")
+      measure("--font-sans")
+      measure("--font-heading")
+      for (const size of ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"]) measure(`--radius-${size}`)
+      return result
+    } finally {
+      probe.remove()
+    }
+  }, { source, colors })
 }
 
 export async function readSelectedRow(page: Page): Promise<SelectedRow> {
@@ -275,12 +332,45 @@ export async function waitForSelection(page: Page, before: string): Promise<void
   }, before), Boolean)
 }
 
+export async function klasszikusRules(page: Page) {
+  const css = await readFile(new URL("../../../theme/src/themes/klasszikus.css", import.meta.url), "utf8")
+  return page.evaluate((source) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(source)
+    function values(mode: "light" | "dark") {
+      const html = document.createElement("html")
+      html.dataset.theme = "klasszikus"
+      html.dataset.mode = mode
+      for (const rule of [...sheet.cssRules].reverse()) {
+        if (rule instanceof CSSStyleRule && html.matches(rule.selectorText)) {
+          return { names: [...rule.style], background: rule.style.getPropertyValue("--background") }
+        }
+      }
+      throw new Error(`Missing Klasszikus ${mode} theme`)
+    }
+    const light = values("light")
+    const dark = values("dark")
+    if (light.background === dark.background) throw new Error("Indistinguishable Klasszikus backgrounds")
+    return { light, dark }
+  }, css)
+}
+
+export async function waitForMode(page: Page, mode: "light" | "dark" | "system") {
+  const rules = await klasszikusRules(page)
+  await rendered(page, () => page.evaluate(({ mode, rules }) => {
+    const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+    // The production CSS may express OKLCH lightness as a percentage.
+    const expected = document.createElement("span").style
+    expected.color = rules[mode === "system" ? system : mode].background
+    const actual = document.createElement("span").style
+    actual.color = getComputedStyle(document.documentElement).getPropertyValue("--background")
+    return expected.color !== "" && actual.color === expected.color
+  }, { mode, rules }), Boolean)
+}
+
 export async function chooseTheme(page: Page, label: "Világos" | "Sötét" | "Rendszer"): Promise<void> {
   await page.getByRole("button", { name: label, exact: true }).click()
-  const dark = label === "Sötét"
-  await rendered(page, () => page.evaluate((expected: boolean) => {
-    return document.documentElement.classList.contains("dark") === expected
-  }, dark), Boolean)
+  await waitForMode(page, label === "Rendszer" ? "system" : label === "Sötét" ? "dark" : "light")
 }
 
 export async function readViewportOverflow(page: Page, selector: string): Promise<ViewportOverflow> {
