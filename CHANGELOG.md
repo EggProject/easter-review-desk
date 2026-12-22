@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.60.0](https://github.com/EggProject/easter-review-desk/compare/v0.59.0...v0.60.0) (2026-12-22)
+
+
+### Features
+
+* sync each user’s theme and display mode across Review Desk ([#545](https://github.com/EggProject/easter-review-desk/issues/545)) ([73fb0b5](https://github.com/EggProject/easter-review-desk/commit/73fb0b5a42f0a160e9887ac2a3a285a2959ad425))
+
 ## [0.59.0](https://github.com/EggProject/easter-review-desk/compare/v0.58.0...v0.59.0) (2026-12-22)
 
 
