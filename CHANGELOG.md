@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.58.0](https://github.com/EggProject/easter-review-desk/compare/v0.57.0...v0.58.0) (2026-12-22)
+
+
+### Features
+
+* preserve extension drafts and improve marking and submission feedback ([#534](https://github.com/EggProject/easter-review-desk/issues/534)) ([8d6922c](https://github.com/EggProject/easter-review-desk/commit/8d6922c71ec2f802e12f832bdf9554f4b5adc801))
+
 ## [0.57.0](https://github.com/EggProject/easter-review-desk/compare/v0.56.1...v0.57.0) (2026-12-22)
 
 
