@@ -2,7 +2,10 @@
   "name": "@easter-review-desk/web",
   "private": true,
   "type": "module",
-  "exports": { "./ui/*": "./src/components/ui/*.tsx" },
+  "exports": {
+    "./ui/*": "./src/components/ui/*.tsx",
+    "./review-desk-logo": "./src/components/review-desk-logo.tsx"
+  },
   "scripts": {
     "build": "bun test/build.ts && bun test/prebuild.ts",
     "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/web.mjs\"; else vitest run --pool=threads --passWithNoTests; fi",

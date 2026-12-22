@@ -1,0 +1,9 @@
+/* The approved opening artwork has one palette, independent of the selected theme. */
+:host {
+  --brand-background: #111114;
+  --brand-ink: #0a1230;
+  --brand-paper: #ece7da;
+  --brand-sapphire: #2e5be0;
+  --brand-gold: #e3b563;
+  --brand-glow: rgb(227 181 99 / 45%);
+}

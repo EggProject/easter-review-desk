@@ -1,7 +1,11 @@
 import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
-import { expect } from "@playwright/test"
+import { expect, type Locator, type Page, type Route } from "@playwright/test"
 import { Schema } from "effect"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { withRelease } from "../../../src/browser/rendered.ts"
+import { fixtureAddress } from "../../../src/config.ts"
 import { pixels } from "../../review-flows/shared/compare.ts"
 import { settings } from "../config.ts"
 
@@ -17,6 +21,31 @@ export function entryModule(html: string, start: string) {
   const source = sources[0]?.[1]
   if (!source || sources.length !== 1) throw new Error("Expected one main module in " + start)
   return new URL(source, start).href
+}
+
+const builds = {
+  system: new URL("../../../../../apps/web/dist/", import.meta.url),
+  light: new URL("../../../../../dist/browser/web-boot-light/", import.meta.url),
+  dark: new URL("../../../../../dist/browser/web-boot-dark/", import.meta.url),
+}
+
+export async function beforeMain<T>(page: Page, initial: keyof typeof builds, inspect: (main: string) => Promise<T>) {
+  const directory = fileURLToPath(builds[initial])
+  const index = join(directory, "index.html")
+  const main = entryModule(await readFile(index, "utf8"), fixtureAddress)
+  const held = Promise.withResolvers<Route>()
+  await page.route(fixtureAddress + "/**", route => {
+    const url = route.request().url()
+    if (url === main) {
+      held.resolve(route)
+      return
+    }
+    const { pathname } = new URL(url)
+    return route.fulfill({ path: pathname === "/login" ? index : join(directory, pathname) })
+  })
+  await page.goto(fixtureAddress + "/login", { waitUntil: "commit" })
+  const route = await held.promise
+  return withRelease(() => inspect(main), () => route.fulfill({ path: join(directory, new URL(main).pathname) }))
 }
 
 // Runs in Chrome while the parser can finish but the module and DOMContentLoaded cannot.
@@ -59,7 +88,7 @@ const readColours = Schema.decodeUnknownSync(Schema.Struct({
 
 export async function proveBoot(
   target: { evaluate(expression: string): Promise<unknown>; screenshot(): Promise<Buffer> },
-  name: string, module: string, host: Mode, initial: Mode | "system",
+  name: string, module: string, host: Mode, initial: Mode | "system", splash?: Locator,
 ) {
   const mode = initial === "system" ? host : initial
   const state = await target.evaluate(`(${measure.toString()})(${JSON.stringify(themeConfig.storageKey)}, "${mode}")`)
@@ -70,9 +99,23 @@ export async function proveBoot(
   expect(background).toBe(expected)
   expect(body).toBe(expected)
   // document.fonts.ready can wait for load, which depends on the withheld module.
-  // This surface contains no text. Verify every pixel of the actual first capture.
-  const image = await target.screenshot()
-  await evidence(name + "-before", image)
+  const first = await target.screenshot()
+  await evidence(name + "-before", first)
+  let image = first
+  if (splash) {
+    await expect(splash).toHaveCSS("background-color", "rgb(17, 17, 20)")
+    const { data } = pixels(first)
+    // The raster reads the approved RGBA bytes as little-endian words.
+    expect(data[0]).toBe(0xff141111)
+    const logo = { ink: 0xff30120a, paper: 0xffdae7ec, sapphire: 0xffe05b2e, gold: 0xff63b5e3 }
+    for (const [color, pixel] of Object.entries(logo)) expect(data.includes(pixel), color).toBe(true)
+    // Keep the original all-pixels check of the underlying theme, before releasing the module.
+    await splash.evaluate(element => { element.style.visibility = "hidden" })
+    image = await withRelease(() => target.screenshot(), () => splash.evaluate(element => {
+      element.style.removeProperty("visibility")
+    }))
+    await evidence(name + "-underlay", image)
+  }
   const raster = pixels(image)
   expect(raster.data.length).toBeGreaterThan(0)
   expect(raster.data.findIndex(value => value !== expected), name + " first pixel outside the background").toBe(-1)

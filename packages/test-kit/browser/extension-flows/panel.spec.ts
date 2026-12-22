@@ -529,7 +529,9 @@ const serveFonts = (page: Page) => page.route("https://fonts.test/**", (route) =
 
 // Draws each text in its box on a blank white page, in the given family over the Geist 5.3.1 files of the prototype
 // release, and returns the lines Chrome laid out and the ink bands of the page clipped to the given size.
-async function drawControls(page: Page, size: { width: number; height: number }, texts: readonly ControlText[], family: string) {
+async function drawControls(
+  page: Page, size: { width: number; height: number }, texts: readonly ControlText[], family: string, titleMark?: string,
+) {
   const fonts = texts.map(({ style }) => `${style.weight} ${style.size}/${style.lineHeight} ${family}`)
   await page.evaluate(`(async () => {
     // Keep the routed stylesheet and its font faces across control draws.
@@ -537,6 +539,12 @@ async function drawControls(page: Page, size: { width: number; height: number },
     document.body.style.cssText = "margin:0;background:#fff"
     const texts = ${JSON.stringify(texts)}
     const fonts = ${JSON.stringify(fonts)}
+    const mark = ${JSON.stringify(titleMark)}
+    const icon = new Image(24, 24)
+    if (mark) {
+      icon.src = mark
+      await icon.decode()
+    }
     for (const [index, font] of fonts.entries()) await document.fonts.load(font, texts[index].text)
     // Font availability and layout can precede the first painted glyph.
     const painted = new Promise(resolve => {
@@ -555,6 +563,10 @@ async function drawControls(page: Page, size: { width: number; height: number },
       element.textContent = text
       element.style.cssText = "position:absolute;margin:0;padding:0;left:" + box.left + "px;top:" + box.top + "px;width:" + box.width + "px;color:" + color
       element.style.font = fonts[index]
+      if (mark && roles[0] === "title") {
+        Object.assign(element.style, { display: "flex", alignItems: "center", gap: "8px" })
+        element.append(icon)
+      }
       // An overflowing assignment scrolls on a separate layer. Chrome uses grayscale text there (see the LCD experiment).
       if (box.scrolling) element.style.transform = "translateZ(0)"
       document.body.append(element)
@@ -780,13 +792,16 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     expect.soft(state.header.gap).toBe(flows.headerGap)
     expect.soft(preview.box.top).toBe(cardTop + 12 + colorHeight + 12)
     const boxes = controlTops.map((top) => ({ left: textInset, top, width: viewport.width - 2 * textInset, scrolling: contentHeight > viewport.height && top > cardTop }))
-    const control = await drawControls(blank, viewport, declaredControls(boxes), family)
+    // The title now includes the approved mark. Draw its original independently of the extension bundle.
+    const artwork = await readFile(new URL("../../../../docs/design/logo/opus/2/mark.svg", import.meta.url))
+    const titleMark = "data:image/svg+xml;base64," + artwork.toString("base64")
+    const control = await drawControls(blank, viewport, declaredControls(boxes), family, titleMark)
     const shifted = await drawControls(blank, viewport, declaredControls(boxes.map((box) => ({
       ...box, top: box.top + 1 / panelScene.dpr,
-    }))), family)
+    }))), family, titleMark)
     expect(shifted.bands.map(({ top }) => top)).toEqual(control.bands.map(({ top }) => top + 1))
     expect(glyphProblems(glyphRoles, shifted.bands, control.bands)).toHaveLength(glyphRoles.length)
-    const fallback = await drawControls(blank, viewport, declaredControls(boxes), "sans-serif")
+    const fallback = await drawControls(blank, viewport, declaredControls(boxes), "sans-serif", titleMark)
     const panelGlyphs = glyphBands(measured.matched)
     const glyphFailures = glyphProblems(glyphRoles, panelGlyphs, control.bands)
     console.log("CONTROLS", JSON.stringify({ panel: glyphs, control: control.lines, bands: control.bands, fallback: fallback.bands }))

@@ -12,6 +12,7 @@ import { footerButton } from "../../../goldens/review-flows/shell-navigation/que
 import * as prototype from "../../../goldens/review-flows/shell-navigation/prototype.ts"
 import { readGroups, readPreview, readRow, readSelectedId, readSidebar } from "../../inbox/read.ts"
 import { deskTest } from "../shared/service.ts"
+import { ready } from "./scene.ts"
 
 const test = deskTest()
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
@@ -36,6 +37,7 @@ test("OA2 rejects one unmasked pixel, wrong dimensions, incomplete IDs and shift
 })
 
 async function selectCart(page: Page, id: (key: string) => string) {
+  await ready(page)
   expect(await rendered(page, () => readSelectedId(page), sameValue(id("r-admin-batch")))).toBe(id("r-admin-batch"))
   await page.keyboard.press("j")
   expect(await rendered(page, () => readSelectedId(page), sameValue(id("r-cart")))).toBe(id("r-cart"))
@@ -52,7 +54,11 @@ async function selectCart(page: Page, id: (key: string) => string) {
   expect(preview.images.map((image) => image.visible && image.naturalWidth)).toEqual([1440, 1440])
   expect(preview.options.map((option) => option.label)).toEqual(["Maradhat így", "Kövessük a referenciát"])
   expect(preview.openButton).toMatchObject({ visible: true, kbdVisible: true, enterText: "Enter" })
-  const sidebar = await readSidebar(page)
+  // The wordmark now carries the first header line as its accessible name.
+  const wordmark = page.locator('[data-slot="sidebar-header"]').getByRole("img")
+  await expect(wordmark).toBeVisible()
+  const { headerLines, entries } = await readSidebar(page)
+  const sidebar = { headerLines: [await wordmark.getAttribute("aria-label"), ...headerLines], entries }
   expect(sidebar.entries.map((entry) => entry.count)).toEqual(["12", null, "2", "3", "5", "2", "1", "1"])
   return { sidebar, headings: groups.map((group) => group.heading), options: preview.options, comment: preview.comment }
 }

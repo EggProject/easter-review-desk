@@ -11,6 +11,8 @@ const prototypeFolder = new URL("../../../../docs/prototype/", import.meta.url)
 const uiFolder = "src/components/ui/"
 const registrySources = ["checkbox", "compare-slider", "media-player"].map((name) => `${uiFolder}${name}.tsx`)
 const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group"]
+const logoComponent = "src/components/review-desk-logo.tsx"
+const logoAssets = ["../assets/logo.svg", "../assets/logo-inverse.svg", "../assets/mark.svg"]
 
 async function traceImports(): Promise<Map<string, string>> {
   const root = fileURLToPath(webFolder)
@@ -28,6 +30,11 @@ async function traceImports(): Promise<Map<string, string>> {
     for (const { fileName: specifier, pos } of ts.preProcessFile(source, true, true).importedFiles) {
       if (!specifier.startsWith("@/") && !specifier.startsWith(".")) continue
       if (specifier.endsWith(".css")) continue
+      // Vite resolves these three SVG imports. TypeScript only knows their ambient module type.
+      if (importer === logoComponent && logoAssets.includes(specifier)) {
+        await readFile(new URL(specifier, new URL(importer, webFolder)))
+        continue
+      }
       const { resolvedModule } = ts.resolveModuleName(specifier, absolute, options, ts.sys)
       if (resolvedModule === undefined) throw new Error(`${importer} cannot resolve ${specifier}`)
       const imported = relative(root, resolvedModule.resolvedFileName)
@@ -129,6 +136,18 @@ function withScrollAreaContent(prototypeText: string): string {
 
 export type SourceEdit = (source: "app" | "prototype", path: string, text: string) => string
 
+const prototypeLogo = `<div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
+          <ClipboardCheck />
+          <span className="group-data-[collapsible=icon]:hidden">
+            Review Desk
+          </span>
+        </div>`
+
+const approvedLogo = `<div role="img" aria-label="Review Desk" className="flex items-center group-data-[collapsible=icon]:justify-center">
+          <ReviewDeskLogo variant="wordmark" className="h-6 group-data-[collapsible=icon]:hidden" />
+          <ReviewDeskLogo variant="mark" className="hidden size-6 group-data-[collapsible=icon]:block" />
+        </div>`
+
 export async function compareShell(edit?: SourceEdit): Promise<void> {
   const printer = ts.createPrinter({ removeComments: true })
   function registryImports(file: ts.SourceFile, excluded: string[]): string[] {
@@ -172,7 +191,7 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
     const prototypeText = edit === undefined ? prototypeSource : edit("prototype", path, prototypeSource)
     const appText = edit === undefined ? appSource : edit("app", path, appSource)
     // Account for product routing data, the header search placed by the shell, the callback syntax and the sidebar's notification control.
-    const reference = prototypeText
+    const reference = (path === "src/components/app-sidebar.tsx" ? prototypeText.replace(prototypeLogo, approvedLogo) : prototypeText)
       .replace(" onHelp={() => setHelpOpen(true)}", " onHelp={() => { setHelpOpen(true) }}")
       .replace(" onSearch={() => setSearchOpen(true)} />", `>\n${headerSearch.button}\n            </AppHeader>`)
       .replace("reviewId={state.screen.reviewId}", "reviewId={state.screen.reviewId} {...(decisionId === undefined ? {} : { decisionId })}")
@@ -312,6 +331,7 @@ export async function verifyProvenance(): Promise<string[]> {
   await compareShell()
 
   const imports = await traceImports()
+  expect(imports.has(logoComponent), "the sidebar uses the shared Review Desk logo").toBe(true)
   for (const name of shellComponents) {
     expect(imports.has(`${uiFolder}${name}.tsx`), `the application does not import ${name}`).toBe(true)
   }
@@ -324,7 +344,7 @@ export async function verifyProvenance(): Promise<string[]> {
 
   return [
     "apps/web/components.json matches docs/prototype/components.json (base-nova, @diceui)",
-    "apps/web/src/App.tsx and apps/web/src/components/app-sidebar.tsx match the approved sidebar-07 shell composition in docs/prototype",
+    "apps/web/src/App.tsx and apps/web/src/components/app-sidebar.tsx match the approved sidebar-07 shell with the Review Desk logo",
     ...resolvedCopies.sort().map((path) => path === toastPath
       ? `apps/web/${path} and docs/prototype/${path} match the approved Sonner adapter and Base UI source respectively`
       : `apps/web/${path}, imported by ${String(imports.get(path))}, matches the themed source from docs/prototype/${path}`),

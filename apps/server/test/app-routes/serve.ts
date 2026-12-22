@@ -1,8 +1,7 @@
 import { config as kit } from "@easter-review-desk/test-kit/config"
 import { frameBindingPath, htmlPrefix } from "@easter-review-desk/contract/frame/messages"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
-import { readdir } from "node:fs/promises"
-import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
 import { MediaGroup } from "@easter-review-desk/contract/http/media/group"
 import { QueriesGroup, queriesPrefix } from "@easter-review-desk/contract/http/queries/group"
@@ -24,6 +23,7 @@ import { queryHandlers } from "../../src/http/queries/search-and-list.ts"
 import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
 import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
+import { loadStatic } from "../../src/runtime/static.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
 import { migrate } from "../../src/storage/migrator.ts"
 import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
@@ -32,10 +32,7 @@ import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 
 const bundleFolder = process.argv[2]
 if (!bundleFolder) throw new Error("Expected the built application's directory")
-const indexFile = Bun.file(join(bundleFolder, settings.static.index))
-const assetFolder = join(bundleFolder, "assets")
-const assetNames = await readdir(assetFolder)
-const assets = new Map(assetNames.map((name) => [`/assets/${name}`, Bun.file(join(assetFolder, name))]))
+const webFolder = pathToFileURL(bundleFolder + "/")
 const initialTime = Date.UTC(2026, 11, 11, 20, 30)
 
 const api = HttpApi.make("review-desk").add(EventsGroup, MediaGroup, QueriesGroup, ReviewsGroup, SubmissionsGroup)
@@ -48,6 +45,7 @@ process.on("SIGINT", terminate)
 
 try {
   const serve = (dataFolder: string) => Effect.gen(function* () {
+    const staticResponse = yield* loadStatic(webFolder)
     yield* migrate([tasksMigration, submissionsMigration])
     const services = yield* Effect.context<
       FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
@@ -104,10 +102,7 @@ try {
       if (url.pathname.startsWith(htmlPrefix) || url.pathname === frameBindingPath) {
         return html.handler(request)
       }
-      if (url.pathname === settings.static.rootPath || url.pathname === settings.static.indexPath) return new Response(indexFile)
-      if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 })
-      const asset = assets.get(url.pathname)
-      return asset === undefined ? new Response(null, { status: 404 }) : new Response(asset)
+      return staticResponse(request.method, url.pathname)
     }
     yield* Effect.sync(() => { console.log(JSON.stringify({ url: origin })) })
     return yield* Effect.promise(() => termination.promise)

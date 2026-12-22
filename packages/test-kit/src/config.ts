@@ -57,6 +57,7 @@ const configSchema = Schema.Struct({
     updateSnapshots: Schema.Literal("none"),
   }),
   browser: Schema.Struct({
+    reducedMotion: Schema.Literals(["reduce", "no-preference"]),
     viewport: Schema.Struct({ width: positiveInt, height: positiveInt }),
     deviceScaleFactor: Schema.Number.check(Schema.isFinite(), Schema.isGreaterThan(0)),
   }),

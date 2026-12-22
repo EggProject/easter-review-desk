@@ -27,7 +27,9 @@ export const queueScene = {
 }
 
 export async function ready(page: Page) {
-  await expect(page.locator('section[aria-label="Várakozók"] [id^="inbox-row-"][aria-current="true"]')).toHaveCount(1)
+  // The selected row renders under the splash before the Desk accepts keyboard input.
+  const queue = page.locator('#root:not([inert]) section[aria-label="Várakozók"]')
+  await expect(queue.locator('[id^="inbox-row-"][aria-current="true"]')).toHaveCount(1)
 }
 
 export async function readArtwork(images: Locator) {

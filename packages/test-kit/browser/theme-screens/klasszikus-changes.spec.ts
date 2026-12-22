@@ -92,3 +92,16 @@ test("the reviewed Klasszikus changes match both the prior and the accepted pict
     await approved(afterFeedback(screen), after)
   }
 })
+
+test("the Klasszikus logo changes preserve the last approved pictures", { tag }, async () => {
+  const available = new Set(inventory(folders).map(({ path }) => path))
+  expect(changes.branding.length).toBeGreaterThan(0)
+  for (const { screen, before, after } of changes.branding) {
+    expect(available.delete(screen), `Duplicate or unknown screen ${screen}`).toBe(true)
+    const previous = original(`branding/${screen}`)
+    expect(afterFeedback(screen), screen).toBe(previous)
+    expect(after, screen).not.toBe(before)
+    await approved(previous, before)
+    await approved(screen, after)
+  }
+})

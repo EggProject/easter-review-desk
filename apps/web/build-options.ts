@@ -1,11 +1,28 @@
 import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
-import { createLogger, type ConfigEnv, type PluginOption, type UserConfig } from "vite"
+import { readFile } from "node:fs/promises"
+import { createLogger, type ConfigEnv, type Plugin, type PluginOption, type UserConfig } from "vite"
 import { viteWarningPolicy } from "../../scripts/warnings/vite.mts"
 import { config } from "./src/config.ts"
 import { webBuild } from "./src/build-options.ts"
 
+const splash: Plugin = {
+  name: "review-desk-splash",
+  transformIndexHtml: {
+    order: "post",
+    async handler(html) {
+      // Only the application entry opts in. Other fixtures use the same build configuration.
+      if (!html.includes("<!-- splash -->")) return
+      const [overlay, colors] = await Promise.all([
+        readFile(new URL("./src/splash.html", import.meta.url), "utf8"),
+        readFile(new URL(import.meta.resolve("@easter-review-desk/theme/splash.css")), "utf8"),
+      ])
+      return html.replace("<!-- splash -->", () => overlay.replace("/* brand */", () => colors))
+    },
+  },
+}
+
 export function webBuildConfig(command: ConfigEnv["command"], ...extensions: PluginOption[]): UserConfig {
-  const plugins = [themePlugin({ boot: "inline", initialMode: config.theme }), ...extensions]
+  const plugins = [themePlugin({ boot: "inline", initialMode: config.theme }), splash, ...extensions]
   if (command !== "build") return { build: webBuild, plugins }
 
   const warningLogger = createLogger(config.build.logLevel)

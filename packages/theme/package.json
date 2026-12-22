@@ -21,6 +21,7 @@
   },
   "exports": {
     "./base.css": "./src/base.css",
+    "./splash.css": "./src/splash.css",
     "./*": "./src/*.ts"
   }
 }

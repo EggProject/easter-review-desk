@@ -1,3 +1,4 @@
+import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"
 import { Alert, AlertDescription } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@easter-review-desk/web/ui/empty"
@@ -49,7 +50,10 @@ export function LivePanel() {
     <main className="flex h-full min-h-0 flex-col" data-slot="live-panel" data-tab-id={tab?.id}>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <header className="flex shrink-0 flex-col gap-1 p-4" data-slot="panel-header">
-          <h1 className="text-lg font-semibold">Review Desk</h1>
+          <h1 className="flex items-center gap-2 text-lg font-semibold">
+            Review Desk
+            <ReviewDeskLogo variant="mark" className="size-6 shrink-0" />
+          </h1>
           {tab?.url !== undefined && <p className="truncate text-sm text-muted-foreground" title={tab.url}>{tab.url}</p>}
         </header>
         <div className="flex shrink-0 flex-col gap-3 px-4">

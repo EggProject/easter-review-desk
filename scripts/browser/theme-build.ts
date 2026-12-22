@@ -52,7 +52,7 @@ async function buildCopy(destination: string, variant: "light" | "dark" | "exten
     const inputs = extension
       ? ["wxt.config.ts", "config.json"]
       : ["vite.config.ts", "build-options.ts", "index.html"]
-    for (const file of ["src", "package.json", "tsconfig.json", ...inputs]) {
+    for (const file of ["src", "public", "package.json", "tsconfig.json", ...inputs]) {
       await cp(join(root, project, file), join(directory, file), { recursive: true })
     }
     await cp(join(root, "tsconfig.base.json"), join(folder, "tsconfig.base.json"))

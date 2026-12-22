@@ -1,4 +1,4 @@
-import { ClipboardCheck } from "lucide-react"
+import { ReviewDeskLogo } from "@/components/review-desk-logo"
 import { EnableNotifications } from "@/components/notifications/enable-notifications"
 import { useDesk } from "@/lib/desk-context"
 import { useTheme } from "@/components/theme-provider"
@@ -22,11 +22,9 @@ export function AppSidebar({ onHelp }: SidebarProps) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
-          <ClipboardCheck />
-          <span className="group-data-[collapsible=icon]:hidden">
-            Review Desk
-          </span>
+        <div role="img" aria-label="Review Desk" className="flex items-center group-data-[collapsible=icon]:justify-center">
+          <ReviewDeskLogo variant="wordmark" className="h-6 group-data-[collapsible=icon]:hidden" />
+          <ReviewDeskLogo variant="mark" className="hidden size-6 group-data-[collapsible=icon]:block" />
         </div>
         <div className="group-data-[collapsible=icon]:hidden">
           {state.sessions.length} session küld tételt

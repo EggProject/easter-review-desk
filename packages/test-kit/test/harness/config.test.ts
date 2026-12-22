@@ -69,6 +69,7 @@ it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync
   for (const change of [
     { viewport: { ...config.browser.viewport, width: 0 } }, { viewport: { height: 1 } },
     { deviceScaleFactor: 0 }, { deviceScaleFactor: Infinity }, { deviceScaleFactor: "1" },
+    { reducedMotion: "automatic" }, { reducedMotion: false }, { reducedMotion: null },
   ]) invalid({ ...config, browser: { ...config.browser, ...change } })
   for (const change of [
     { host: "0.0.0.0" }, { host: "127.1.example" }, { host: "127.0.0.256" }, { scheme: "https" },
@@ -104,7 +105,11 @@ it.effect("accepts absolute Bun paths with spaces and rejects obsolete deadlines
 
 it.effect("applies alternate JSON to both launchers and honors explicit scale", () => Effect.promise(async () => {
   const { width, height } = config.browser.viewport
-  const browser = { viewport: { width: width + 1, height: height + 1 }, deviceScaleFactor: config.browser.deviceScaleFactor + 1 }
+  const browser = {
+    viewport: { width: width + 1, height: height + 1 },
+    deviceScaleFactor: config.browser.deviceScaleFactor + 1,
+    reducedMotion: config.browser.reducedMotion === "reduce" ? "no-preference" : "reduce",
+  }
   const outputDirectoryName = config.playwright.outputDirectoryName + "-alternate"
   const reporter = config.playwright.reporter === "dot" ? "line" : "dot"
   const workers = config.playwright.workers === 1 ? 2 : 1
@@ -126,6 +131,7 @@ it.effect("applies alternate JSON to both launchers and honors explicit scale", 
       await expect(launchChromeWithExtension("fixture", scale)).rejects.toThrow("stop before Chrome")
       expect(launch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({
         headless: false, viewport: browser.viewport, deviceScaleFactor: scale ?? browser.deviceScaleFactor,
+        reducedMotion: browser.reducedMotion,
       }))
     }
   } finally {

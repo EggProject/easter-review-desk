@@ -33,6 +33,7 @@ async function launch(extension: string, args: readonly string[], pair?: Appeara
   const context = await chromium.launchPersistentContext("", {
     headless: flows.headless, viewport: scene.viewport, deviceScaleFactor: scale, colorScheme: pair?.mode ?? scene.colorScheme,
     locale: flows.locale, timezoneId: flows.timezoneId,
+    reducedMotion: shared.browser.reducedMotion,
     ignoreDefaultArgs: [flows.chrome.ignore],
     args: [flows.chrome.debugging, scaleArgument, ...args],
   })

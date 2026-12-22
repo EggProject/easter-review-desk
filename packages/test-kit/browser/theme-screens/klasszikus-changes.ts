@@ -33,6 +33,7 @@ const schema = Schema.Struct({
   }),
   unchanged: digest,
   feedback: Schema.NonEmptyArray(Schema.Struct(image)),
+  branding: Schema.Array(Schema.Struct(image)),
 })
 
 export const changes = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(input)
@@ -40,14 +41,16 @@ export const original = (screen: string) => `klasszikus-before/${screen}`
 const revised = new Set(changes.feedback.map(({ screen }) => screen))
 const extensionFiles = new Set(changes.mode.screens.map(({ screen }) => basename(screen)))
 
-// Preserve each earlier comparison at its original stage of the review.
-export function beforeFeedback(screen: string) {
-  return revised.has(screen) ? original(`feedback/${screen}`) : screen
+const beforeBranding = new Map(changes.branding.map(({ screen }) => [screen, original(`branding/${screen}`)]))
+
+// Resolve the first replacement after each review, keeping the earlier extension pictures from issue 534.
+export function afterFeedback(screen: string) {
+  if (revised.has(screen) && extensionFiles.has(basename(screen))) return original(`issue-534/${screen}`)
+  return beforeBranding.get(screen) ?? screen
 }
 
-// Issue 534 replaced the approved extension screens in both modes.
-export function afterFeedback(screen: string) {
-  return revised.has(screen) && extensionFiles.has(basename(screen)) ? original(`issue-534/${screen}`) : screen
+export function beforeFeedback(screen: string) {
+  return revised.has(screen) ? original(`feedback/${screen}`) : afterFeedback(screen)
 }
 
 const afterMode = (screen: string) => original(`after-mode/${screen}`)

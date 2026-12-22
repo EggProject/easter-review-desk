@@ -28,8 +28,8 @@ function modulePath(file: string, name: string): string | undefined {
   const entry = local?.[2]
   const target = library !== undefined && entry !== undefined
     ? join(workspaceRoot, "packages", library, "src", entry)
-    : name.startsWith("@easter-review-desk/web/ui/")
-      ? join(workspaceRoot, web, "src/components/ui", name.slice("@easter-review-desk/web/ui/".length))
+    : name.startsWith("@easter-review-desk/web/")
+      ? join(workspaceRoot, web, "src/components", name.slice("@easter-review-desk/web/".length))
       : name.startsWith("@/")
         ? join(workspaceRoot, file.startsWith(extension) ? `${extension}/src` : `${web}/src`, name.slice(2))
         : name
@@ -138,6 +138,8 @@ function referencesOf(file: string): ReadonlySet<string> {
     }
   }
   imports(text)
+  // The web plugin reads this package export to inline the initial screen in the document.
+  if (file === `${web}/build-options.ts`) paths.add(`${theme}/src/splash.css`)
   if (file === "packages/theme/src/vite/plugin.ts") {
     for (const license of fontLicenses(themeSheets([]))) paths.add(relative(workspaceRoot, license.file))
   }
@@ -203,6 +205,7 @@ function dependencies(entries: readonly string[]): Set<string> {
       continue
     }
     if (path.startsWith(`${web}/dist`)) {
+      for (const file of globSync(`${web}/public/**/*`, { cwd: workspaceRoot })) pending.add(file)
       for (const entry of ["src/main.tsx", "index.html", "vite.config.ts", "tsconfig.json", "package.json"]) {
         pending.add(`${web}/${entry}`)
       }
@@ -268,6 +271,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   }
   if (suite === "theme-screens") {
     entries.push("scripts/browser/theme-build.ts", themeScreens.probe.file)
+    entries.push(...globSync("docs/design/logo/opus/2/*.{svg,png}", { cwd: workspaceRoot }))
     entries.push(...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
   }
   const inputs = dependencies(entries)

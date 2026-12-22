@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client"
 
 import "./index.css"
 import App from "./App.tsx"
+import { AppReady } from "@/components/app-ready"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 
 const root = document.getElementById("root")
@@ -17,6 +18,7 @@ createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
       {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : status === "ready" ? <App /> : <SessionError />}
+      {status !== "ready" && <AppReady />}
     </ThemeProvider>
   </StrictMode>
 )

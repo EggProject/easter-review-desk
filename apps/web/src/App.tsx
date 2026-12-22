@@ -3,6 +3,7 @@ import { useState } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppHeader } from "@/components/app-header"
 import { AppProviders } from "@/components/app-providers"
+import { AppReady } from "@/components/app-ready"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
 import { KeyboardHelp } from "@/components/keyboard-help"
@@ -75,6 +76,7 @@ export function App() {
       <LeaveGuardProvider>
         <AppProviders>
           <AppShell />
+          <AppReady />
           <ArrivalNotifier />
         </AppProviders>
       </LeaveGuardProvider>

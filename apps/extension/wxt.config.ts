@@ -5,6 +5,13 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "wxt"
 
+const icons = {
+  16: "icon/16.png",
+  32: "icon/32.png",
+  48: "icon/48.png",
+  128: "icon/128.png",
+}
+
 export default defineConfig({
   srcDir: sourceDirectory,
   browser: config.browser,
@@ -14,7 +21,8 @@ export default defineConfig({
     version: "0.1.0",
     host_permissions: [...config.hostPermissions],
     permissions: [...config.permissions],
-    action: { default_title: "Review Desk" },
+    icons,
+    action: { default_title: "Review Desk", default_icon: icons },
   },
   vite: () => ({
     define: { __LIVE_HOLD_INPUT_WHILE_DRAFT__: config.holdInputWhileDraft },

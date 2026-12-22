@@ -138,7 +138,15 @@ function ReviewHeader({
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [maximizeTooltipOpen, setMaximizeTooltipOpen] = useState(false)
   useEffect(() => {
-    titleRef.current?.focus()
+    function focusTitle() {
+      titleRef.current?.focus()
+    }
+    if (!document.getElementById("splash")) {
+      focusTitle()
+      return
+    }
+    document.addEventListener("splash-removed", focusTitle, { once: true })
+    return () => { document.removeEventListener("splash-removed", focusTitle) }
   }, [review.id])
   return (
     <header className="flex flex-wrap items-start gap-3 p-4">

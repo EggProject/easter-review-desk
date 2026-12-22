@@ -7,7 +7,7 @@
     "geist-latin-wght-normal": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
     "geist-vietnamese-wght-normal": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1"
   },
-  "bootEvidence": "issue-533/boot",
+  "bootEvidence": "issue-543/boot",
   "platform": "linux-arm64",
   "themes": ["klasszikus", "eggproject"],
   "rasterFlag": "--disable-partial-raster",

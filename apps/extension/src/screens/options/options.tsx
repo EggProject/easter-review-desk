@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, Save } from "lucide-react"
 import { useActionState, useEffect, useRef, useState } from "react"
+import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"
 import { Alert, AlertDescription } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@easter-review-desk/web/ui/card"
@@ -32,7 +33,10 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
     <form className="mx-auto max-w-lg p-4 sm:py-12" noValidate action={save}>
       <Card>
         <CardHeader>
-          <CardTitle><h1>Kapcsolat a Review Deskkel</h1></CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <h1>Kapcsolat a Review Deskkel</h1>
+            <ReviewDeskLogo variant="mark" className="size-5 shrink-0" />
+          </CardTitle>
           <CardDescription>
             Add meg a szerver címét és a Fiók ablakban létrehozott API-kulcsot a jelölések beküldéséhez.
           </CardDescription>

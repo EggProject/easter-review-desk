@@ -44,6 +44,7 @@ export async function launchChromeWithExtension(
   try {
     context = await chromium.launchPersistentContext(profile, {
       headless: false,
+      reducedMotion: config.browser.reducedMotion,
       args: ["--enable-unsafe-extension-debugging", ...args],
       ignoreDefaultArgs: ["--disable-extensions"],
       ...(colorScheme === undefined ? {} : { colorScheme }),
