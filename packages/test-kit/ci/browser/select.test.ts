@@ -51,8 +51,8 @@ const cases = [
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
   { path: "apps/server/src/mcp/index.ts", expected: [] },
-  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "live-page-submit", "server-restart", "theme-screens"] },
-  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "server-restart", "theme-screens"] },
   { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
   { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
   { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
@@ -108,7 +108,7 @@ const cases = [
     "auth-flows", "docker-deploy", "extension-capture", "extension-flows", "html-capture-errors", "html-mark-capture",
     "live-page-marks", "live-page-submit", "theme-screens",
   ] },
-  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "live-page-submit", "review-send", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "review-send", "server-restart", "theme-screens"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants",
@@ -169,7 +169,7 @@ const cases = [
     "app-routes", "extension-flows", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
-    "auth-flows", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
+    "auth-flows", "extension-flows", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   ...[15, 16].map((number) => ({
     path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "extension-flows", "image-pair", "review-flows", "server-restart", "theme-screens"],
@@ -181,10 +181,10 @@ const cases = [
   { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "extension-flows", "review-flows", "server-restart", "theme-screens"] },
   { path: `${media}/recording.mp4`, expected: ["app-routes", "extension-flows", "review-flows", "server-mark-reload", "server-restart", "theme-screens", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
-    "auth-flows", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
+    "auth-flows", "extension-flows", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   { path: "apps/server/test/runtime/prebuild.ts", expected: ["assembled-mcp", "server-restart", "session-announcement"] },
-  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "server-restart", "theme-screens"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "apps/extension/test/live/submit/desk-url.test.ts", expected: [] },

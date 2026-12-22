@@ -117,8 +117,26 @@ port for the web app and API. The second accepts only the published HTML Host fo
 and frame binding. Both listeners share one process and data folder. See the
 [tailnet deployment guide](../../docs/deployment/tailnet.md) for the complete command.
 
-A `chrome-extension://` origin with a 32-letter (a–p) ID is allowed on `POST /api/submissions/`
-only. No flag names the extension.
+An extension with a valid API key can read `GET /api/events` and `GET /api/preferences`.
+For writes, the origin check allows `chrome-extension://` with a 32-letter (a–p) ID
+only on `POST /api/submissions/`. No flag names the extension.
+
+## Store a user preference
+
+Add the key and its string value schema to [the contract fields](../../packages/contract/src/http/preferences/fields.ts).
+[fields.ts](src/auth/preferences/fields.ts) derives one nullable Better Auth user column per key.
+At startup, `getMigrations` adds new columns to SQLite or PostgreSQL. Existing users start with
+`null` until they choose a value. Run `test/auth/preferences` on both database drivers.
+
+`GET /api/preferences` returns the session user's or API key owner's values with `Cache-Control: no-store`.
+Only a Desk session can send a same-origin `PATCH`. The [handler](src/auth/preferences/handler.ts) validates
+the submitted keys, checks theme registration and calls `auth.api.updateUser`. Keep the Better Auth
+update endpoint private. After a successful write, each listener receives a `preferences` event
+without identity or value fields. Readers use their own credentials to fetch the latest values.
+
+Register an applicator and cache clearing function in both clients as described in
+[the contract guide](../../packages/contract/AGENTS.md#add-a-user-preference).
+Keep each cache key in the package that applies the preference.
 
 ## Database selection
 
@@ -189,6 +207,7 @@ always required on the command line. From this package, run
 
 | Field | Default and constraints |
 | --- | --- |
+| `auth.apiKeyRateLimitEnabled` | Boolean, initially `false`. This disables Better Auth's per-key request limit for new and existing keys. Sign-in attempt limits still apply. |
 | `listener.host`, `listener.port` | `127.0.0.1`, 3000. Use a DNS hostname or IP address without a scope ID. Ports are integers from 0 to 65535. |
 | `listener.deskOrigin`, `listener.htmlOrigin`, `listener.htmlPort` | All null. The address and port rules above apply both to the file and to the final CLI values. |
 | `protocols` | Both `http:` and `https:`. A nonempty subset restricts published origins. Use canonical origins and omit default ports. |

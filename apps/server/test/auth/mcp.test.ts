@@ -19,7 +19,7 @@ const createProtectedRoute = Effect.gen(function* () {
   const route = access(auth, secret, origin, origin, async (request) => {
     expect(new URL(request.url).pathname).toBe("/api/sessions")
     return new Response(await request.text())
-  }, Date.now)
+  }, Date.now, () => { throw new Error("Unexpected preferences change") })
   const sign = (aud: string, scope: string) => Effect.promise(async () => (await auth.api.signJWT({
     body: { payload: { iss: issuer, aud, scope, azp: randomUUID(), sub: randomUUID() } },
   })).token)

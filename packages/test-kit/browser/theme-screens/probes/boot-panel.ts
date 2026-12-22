@@ -8,7 +8,8 @@ import { contains, rendered, withRelease } from "../../../src/browser/rendered.t
 import { extension } from "../../live-page-marks/config.ts"
 import { attachPanel } from "../../live-page-submit/panel.ts"
 import { settings } from "../config.ts"
-import { entryModule, evidence, proveBoot } from "./boot.ts"
+import { entryModule } from "../../../src/browser/entry-module.ts"
+import { evidence, proveBoot } from "./boot.ts"
 
 declare const chrome: {
   tabs: { getCurrent(): Promise<{ id: number }> }

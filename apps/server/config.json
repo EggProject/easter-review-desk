@@ -7,7 +7,7 @@
     "accessTokenExpiresIn": 3600, "refreshTokenExpiresIn": 2592000,
     "protocolVersion": "2026-07-28", "legacyProtocolVersion": "2025-06-18", "scope": "desk"
   },
-  "auth": { "secretFile": "auth.env", "secretBytes": 32, "attempts": 5, "lockMs": 900000 },
+  "auth": { "apiKeyRateLimitEnabled": false, "secretFile": "auth.env", "secretBytes": 32, "attempts": 5, "lockMs": 900000 },
   "listener": {
     "host": "127.0.0.1",
     "port": 3000,

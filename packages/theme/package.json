@@ -9,6 +9,7 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
+    "@easter-review-desk/contract": "workspace:*",
     "@easter-review-desk/mark-engine": "workspace:*",
     "tailwindcss": "4.3.5"
   },

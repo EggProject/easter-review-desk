@@ -58,3 +58,11 @@ it.effect("rejects an unknown event kind at its field", () => Effect.sync(() => 
   if (Result.isSuccess(result)) throw new Error("Expected decoding failure")
   expect(result.failure.message).toContain('["kind"]')
 }))
+
+it("accepts only a payload-free preferences notification", () => {
+  const decode = Schema.decodeUnknownResult(LiveEvent)
+  expect(decode({ kind: "preferences" })).toEqual(Result.succeed({ kind: "preferences" }))
+  for (const extra of [{ userId: "person" }, { mode: "light" }, { data: {} }]) {
+    expect(Result.isFailure(decode({ kind: "preferences", ...extra }))).toBe(true)
+  }
+})

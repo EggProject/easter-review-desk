@@ -1,0 +1,62 @@
+import { preferencesPath, type Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { themeConfig } from "@easter-review-desk/theme/config"
+import { expect, test as base, type Page } from "@playwright/test"
+import { config } from "../../src/config.ts"
+import { authenticate } from "../../src/browser/login.ts"
+import { preferenceEvidence, themeControl } from "../../src/browser/preferences.ts"
+import { startProductionDesk } from "../live-page-submit/service.ts"
+
+type Desk = Awaited<ReturnType<typeof startProductionDesk>>
+
+export const test = base.extend<{ desk: Desk, signedIn: Page }>({
+  desk: async ({}, use) => {
+    const desk = await startProductionDesk()
+    try {
+      await use(desk)
+    } finally {
+      await desk.stop()
+    }
+  },
+  signedIn: async ({ page, desk }, use) => {
+    await authenticate(page.context(), desk.url)
+    await page.goto(desk.url)
+    await interactive(page)
+    await use(page)
+  },
+})
+
+export async function interactive(page: Page) {
+  await expect(themeControl(page)).toBeVisible()
+  await expect(page.locator("#splash")).toHaveCount(0)
+}
+
+export function cached(page: Page) {
+  return page.evaluate(({ storageKey, modeStorageKey }) => ({
+    theme: localStorage.getItem(storageKey), mode: localStorage.getItem(modeStorageKey),
+  }), { storageKey: themeConfig.storageKey, modeStorageKey: themeConfig.modeStorageKey })
+}
+
+export async function setCache(page: Page, values: Preferences) {
+  await page.evaluate(({ storageKey, modeStorageKey, theme, mode }) => {
+    if (theme !== null) localStorage.setItem(storageKey, theme)
+    if (mode !== null) localStorage.setItem(modeStorageKey, mode)
+  }, { storageKey: themeConfig.storageKey, modeStorageKey: themeConfig.modeStorageKey, ...values })
+}
+
+export async function saved(page: Page) {
+  const response = await page.request.get(new URL(preferencesPath, page.url()).href)
+  expect(response.status()).toBe(200)
+  expect(response.headers()["cache-control"]).toBe("no-store")
+  const data: unknown = await response.json()
+  return data
+}
+
+export async function capture(page: Page, name: string) {
+  await preferenceEvidence(name, await page.screenshot({ animations: config.rendering.animations, caret: config.caret }))
+}
+
+export async function signOut(page: Page) {
+  await page.getByRole("button", { name: "Fiók", exact: true }).click()
+  await page.getByRole("button", { name: "Kijelentkezés", exact: true }).click()
+  await expect(page.getByLabel("Jelszó")).toBeVisible()
+}

@@ -37,6 +37,8 @@ export async function prepare(page: Page, pair: Pair) {
 
 export async function checkScreen(page: Page, pair: Pair, name: string) {
   requirePlatform()
+  // The Desk can render beneath the splash before its first interactive frame.
+  await expect(page.locator("#splash")).toHaveCount(0)
   if (pair.theme !== settings.probe.id) await compareScreen(page, pair, name)
   if (name === "bovitmeny-jeloles-kep") return
   await expect(page.locator("html")).toHaveAttribute("data-theme", pair.theme)

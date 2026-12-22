@@ -72,9 +72,10 @@ export async function installPanel(
   )
   await withRelease(async () => {
     const { context, extensionId } = loaded
-    await selectExtensionTheme(loaded, pair)
     const key = state === "connected" ? await createKey(context, service.url) : ""
     await configureDesk(context, extensionId, service.url, key)
+    // Pin the fixture after the address change has invalidated the previous account's cache.
+    await selectExtensionTheme(loaded, pair)
     await use(() => showPanel(loaded, pair, state))
   }, () => Promise.all([loaded.close(), service.stop()]))
 }

@@ -73,6 +73,25 @@ const assignment = `data: ${JSON.stringify({
   submission: { id: "s1", pageUrl: "u", pageTitle: "t", sentAt: "now", marks: [] },
 })}\n\n`
 
+it("refreshes preferences for every snapshot and notification, without reconnecting for a notification", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "https://desk.example")
+  const frame = `data: ${JSON.stringify(snapshot)}\n\n`
+  const changed = 'data: {"kind":"preferences"}\n\n'
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(streamOf([frame, changed, changed, assignment], { open: true })))
+    .mockResolvedValueOnce(new Response(streamOf([frame], { open: true })))
+  const controller = new AbortController()
+  const onPreferences = vi.fn()
+  const onChoices = vi.fn().mockImplementationOnce(() => undefined).mockImplementationOnce(() => { controller.abort() })
+  const onError = vi.fn(() => { controller.abort() })
+  await watchDeskChoices(storage, { onPreferences, onChoices, onError }, controller.signal, fetchImpl)
+  expect(onPreferences).toHaveBeenCalledTimes(4)
+  expect(onChoices).toHaveBeenCalledTimes(2)
+  expect(fetchImpl).toHaveBeenCalledTimes(2)
+  expect(onError).not.toHaveBeenCalled()
+})
+
 it("ignores an earlier non-snapshot event and accepts CRLF frames", async () => {
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")

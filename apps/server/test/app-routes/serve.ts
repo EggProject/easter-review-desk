@@ -1,4 +1,6 @@
 import { config as kit } from "@easter-review-desk/test-kit/config"
+import { fixturePreferences } from "@easter-review-desk/test-kit/browser/fixture-preferences"
+import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
 import { frameBindingPath, htmlPrefix } from "@easter-review-desk/contract/frame/messages"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { pathToFileURL } from "node:url"
@@ -89,8 +91,10 @@ try {
     )
     yield* Effect.promise(html.ready)
 
+    const preferences = fixturePreferences()
     routing.handler = async (request) => {
       const url = new URL(request.url)
+      if (url.pathname === preferencesPath) return preferences(request)
       const clockHeader = request.headers.get("x-test-clock")
       if (clockHeader !== null) {
         const parsed = DateTime.make(clockHeader)

@@ -27,6 +27,8 @@ function recordDecision(review: Review, decision: Decision): Review {
 
 export function reduceDesk(state: DeskState, event: DeskEvent): DeskState {
   switch (event.kind) {
+    case "preferences":
+      return state
     case "snapshot":
       return { ...state, ...event.state }
     case "review":

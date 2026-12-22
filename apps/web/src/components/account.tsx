@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth"
+import { webPreferences } from "@/lib/preferences/handlers"
 import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -138,6 +139,7 @@ export function Account({
                     setError(true)
                     return
                   }
+                  webPreferences.clear()
                   window.location.reload()
                 })
               })

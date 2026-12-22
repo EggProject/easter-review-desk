@@ -67,8 +67,8 @@ export function isLiteralException(value: unknown): value is LiteralException {
 }
 
 export function decodeConfig(value: unknown) {
-  const root = fields(value, "default", "storageKey", "themes", "literalGate")
-  const { themes, storageKey } = root
+  const root = fields(value, "default", "storageKey", "modeStorageKey", "preferenceRevisionKey", "themes", "literalGate")
+  const { themes, storageKey, modeStorageKey, preferenceRevisionKey } = root
   if (!Array.isArray(themes) || themes.length === 0 || !themes.every(isTheme))
     throw new TypeError("Invalid theme registry")
   if (new Set(themes.map(({ id }) => id)).size !== themes.length ||
@@ -77,6 +77,10 @@ export function decodeConfig(value: unknown) {
   const fallback = themes.find(({ id }) => id === root.default)
   if (fallback === undefined) throw new RangeError("The default theme is not registered")
   if (!isIdentifier(storageKey)) throw new TypeError("Invalid theme storage key")
+  if (!isIdentifier(modeStorageKey) || modeStorageKey === storageKey)
+    throw new TypeError("Invalid or conflicting mode storage key")
+  if (!isIdentifier(preferenceRevisionKey) || preferenceRevisionKey === storageKey || preferenceRevisionKey === modeStorageKey)
+    throw new TypeError("Invalid or conflicting preference revision key")
   const { exceptions } = fields(root.literalGate, "exceptions")
   if (!Array.isArray(exceptions) || !exceptions.every(isLiteralException))
     throw new TypeError("Invalid colour literal exceptions")
@@ -84,6 +88,8 @@ export function decodeConfig(value: unknown) {
   return Object.freeze({
     default: fallback.id,
     storageKey,
+    modeStorageKey,
+    preferenceRevisionKey,
     themes: Object.freeze(themes.map((theme) => Object.freeze({ ...theme, modes: Object.freeze(theme.modes) }))),
     literalGate: Object.freeze({ exceptions: Object.freeze(exceptions.map((exception) => Object.freeze({ ...exception }))) }),
   })

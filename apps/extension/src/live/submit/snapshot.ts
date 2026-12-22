@@ -17,29 +17,34 @@ export interface DeskChoices {
   readonly issues: readonly string[]
 }
 
+export interface DeskCallbacks {
+  onChoices?: (choices: DeskChoices) => void
+  onError?: (message: string) => void
+  onPreferences?: () => void
+  onKeySlot?: (slot: string) => void
+}
+
 export async function watchDeskChoices(
   storage: Pick<ServerAddressStorage, "get">,
-  callbacks: {
-    onChoices: (choices: DeskChoices) => void
-    onError: (message: string) => void
-    onKeySlot?: (slot: string) => void
-  },
+  callbacks: DeskCallbacks,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const endpoint = await deskEndpoint(storage, eventsRoutes.stream, callbacks.onKeySlot)
   if ("message" in endpoint) {
-    if (!signal.aborted) callbacks.onError(endpoint.message)
+    if (!signal.aborted) callbacks.onError?.(endpoint.message)
     return
   }
+
+  if (!callbacks.onChoices && !endpoint.headers["x-api-key"]) return
 
   for (;;) {
     try {
       signal.throwIfAborted()
-      await readChoiceStream(endpoint.headers, endpoint.url, callbacks.onChoices, signal, fetchImpl)
+      await readChoiceStream(endpoint.headers, endpoint.url, callbacks, signal, fetchImpl)
     } catch (error) {
       if (signal.aborted) return
-      callbacks.onError(error instanceof Error ? error.message : String(error))
+      callbacks.onError?.(error instanceof Error ? error.message : String(error))
       if (error instanceof Unauthorized) return
       await Effect.runPromiseExit(Effect.sleep(config.reconnectMs), { signal })
     }
@@ -49,7 +54,7 @@ export async function watchDeskChoices(
 async function readChoiceStream(
   headers: Record<string, string>,
   endpoint: string,
-  onChoices: (choices: DeskChoices) => void,
+  { onChoices, onPreferences }: DeskCallbacks,
   signal: AbortSignal,
   fetchImpl: typeof fetch,
 ): Promise<void> {
@@ -75,11 +80,14 @@ async function readChoiceStream(
     if (parsed.kind === "snapshot") {
       state.hasSnapshot = true
       state.changed = false
-      onChoices({
+      onPreferences?.()
+      onChoices?.({
         sessions: parsed.state.sessions.map(({ id }) => id),
         issues: parsed.state.issues.map(({ key }) => key),
       })
-    } else if (state.hasSnapshot && (parsed.kind === "review" || parsed.kind === "submission")) {
+    } else if (parsed.kind === "preferences") {
+      onPreferences?.()
+    } else if (onChoices && state.hasSnapshot && (parsed.kind === "review" || parsed.kind === "submission")) {
       state.changed = true
     }
   })

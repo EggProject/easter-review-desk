@@ -1,6 +1,8 @@
 {
   "default": "eggproject",
   "storageKey": "review-desk-theme",
+  "modeStorageKey": "review-desk-mode",
+  "preferenceRevisionKey": "review-desk-preference-revision",
   "themes": [
     {
       "id": "klasszikus",

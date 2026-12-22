@@ -34,10 +34,12 @@ const schema = Schema.Struct({
   unchanged: digest,
   feedback: Schema.NonEmptyArray(Schema.Struct(image)),
   branding: Schema.Array(Schema.Struct(image)),
+  preferences: Schema.NonEmptyArray(Schema.Struct(image)),
 })
 
 export const changes = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(input)
 export const original = (screen: string) => `klasszikus-before/${screen}`
+export const beforePreferences = (screen: string) => original(`preferences/${screen}`)
 const revised = new Set(changes.feedback.map(({ screen }) => screen))
 const extensionFiles = new Set(changes.mode.screens.map(({ screen }) => basename(screen)))
 
@@ -74,6 +76,7 @@ export function archivedPictures(current: readonly { path: string, size: { width
     if (revised.has(path)) archived.push({ path: beforeFeedback(path), size })
     const accepted = afterFeedback(path)
     if (accepted !== path) archived.push({ path: accepted, size })
+    if (changes.preferences.some(item => item.screen === path)) archived.push({ path: beforePreferences(path), size })
     if (changedScreens.has(path)) archived.push({ path: original(path), size })
     if (modeScreens.has(path) && alertScreens.has(path)) archived.push({ path: afterMode(path), size })
   }

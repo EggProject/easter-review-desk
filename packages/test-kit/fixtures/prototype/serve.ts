@@ -1,5 +1,7 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { config } from "../../src/config.ts"
+import { fixturePreferences } from "../../src/browser/fixture-preferences.ts"
+import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
 import { readdir } from "node:fs/promises"
 
 const dist = new URL("../../../../dist/browser/prototype/", import.meta.url)
@@ -24,6 +26,7 @@ const server = Bun.serve({
   port: config.fixtures.port,
   routes: {
     ...staticRoutes("prototype"),
+    [preferencesPath]: fixturePreferences(),
     "/api/events": {
       GET: () => new Response(event, {
         headers: { "content-type": "text/event-stream" },

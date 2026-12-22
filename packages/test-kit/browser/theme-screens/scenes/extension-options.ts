@@ -1,4 +1,6 @@
 import { expect } from "@playwright/test"
+import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { waitForTheme } from "../../../src/browser/preferences.ts"
 import { launchChromeWithExtension } from "../../../src/browser/extension-loader.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"
 import { fixtureAddress } from "../../../src/config.ts"
@@ -23,6 +25,9 @@ export async function showOptions(pair: Pair) {
   const loaded = await launchChromeWithExtension(extensionFor(pair), suite.scale, [settings.rasterFlag], pair.mode)
   await withRelease(async () => {
     const { context, extensionId } = loaded
+    // Saving a new address clears the old identity. The fixture user has this pair's theme.
+    await context.route(new URL(preferencesPath, fixtureAddress).href, route =>
+      route.fulfill({ json: { theme: pair.theme, mode: "system" } }))
     await selectExtensionTheme(loaded, pair)
     const page = await context.newPage()
     await prepare(page, pair)
@@ -54,6 +59,7 @@ export async function showOptions(pair: Pair) {
         probe.remove()
       }
     }))
+    await waitForTheme(page, pair.theme, pair.mode)
     await checkScreen(page, pair, "beallitasok-kulccsal")
 
     // Leave the options page so Chrome cannot focus an already open copy.

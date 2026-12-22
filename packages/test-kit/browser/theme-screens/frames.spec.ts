@@ -1,6 +1,7 @@
 import { expect, test as base } from "@playwright/test"
 import { modes, type Mode } from "@easter-review-desk/theme/config"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
+import { chooseMode } from "../../src/browser/preferences.ts"
 import { scaleArgument } from "../extension-flows/config.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
 import { checkScreen, pairs, screenPairs, prepare, screenLaunch, settings } from "./config.ts"
@@ -24,6 +25,8 @@ for (const host of modes) {
           await prepare(page, pair)
           const frame = await openFrame(page, deskUrl, seed.ids, index)
           await switchFrame(page, frame, pair, host, variant.name, hashes)
+          // All four pages share the same user. A saved explicit mode overrides the next emulated scheme.
+          await chooseMode(page, "Rendszer")
         } finally {
           await page.close()
         }

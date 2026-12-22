@@ -46,13 +46,18 @@ for (const pair of screenPairs) {
       await checkScreen(page, pair, "kulcskezeles")
     })
 
-    test("session startup error", async ({ page, desk }) => {
-      await page.route("**/api/html-ticket", (route) => route.fulfill({ status: 503 }))
+    test("a failed session ticket shows the error screen and retry reaches sign-in", async ({ page, desk }) => {
+      const ticket = new URL("/api/html-ticket", desk.url).href
+      await page.route(ticket, route => route.fulfill({ status: 503 }), { times: 1 })
+      const failure = page.waitForResponse(ticket)
       await page.goto(desk.url)
+      expect((await failure).status()).toBe(503)
       await expect(page.getByRole("alert")).toHaveText("A munkamenet nem indítható el.")
       await checkScreen(page, pair, "munkamenet-hiba")
-      await page.unroute("**/api/html-ticket")
+
+      const retry = page.waitForResponse(ticket)
       await page.getByRole("button", { name: "Újrapróbálás" }).click()
+      expect((await retry).status()).toBe(401)
       await expect(page.getByLabel("Jelszó")).toBeVisible()
     })
   })

@@ -34,6 +34,7 @@ COPY --from=deps /src/node_modules ./node_modules
 COPY --from=deps /src/apps/server/node_modules ./apps/server/node_modules
 COPY --from=deps /src/packages/contract/node_modules ./packages/contract/node_modules
 COPY --from=deps /src/packages/mark-engine/node_modules ./packages/mark-engine/node_modules
+COPY --from=deps /src/packages/theme/node_modules ./packages/theme/node_modules
 COPY --from=deps /src/apps/server/package.json /src/apps/server/config.json ./apps/server/
 COPY --from=deps /src/apps/server/src ./apps/server/src
 COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html
@@ -42,6 +43,8 @@ COPY --from=deps /src/packages/contract/package.json /src/packages/contract/conf
 COPY --from=deps /src/packages/contract/src ./packages/contract/src
 COPY --from=deps /src/packages/mark-engine/package.json /src/packages/mark-engine/config.json ./packages/mark-engine/
 COPY --from=deps /src/packages/mark-engine/src ./packages/mark-engine/src
+COPY --from=deps /src/packages/theme/package.json /src/packages/theme/config.json ./packages/theme/
+COPY --from=deps /src/packages/theme/src ./packages/theme/src
 # The image never runs as root. Compose replaces this user with PUID:PGID.
 USER bun
 CMD ["bun", "apps/server/src/main.ts"]

@@ -1,3 +1,4 @@
+import { LiveEvents } from "../events/live.ts"
 import { access } from "../auth/access.ts"
 import { openIdentity } from "../auth/open.ts"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/contract/frame/messages"
@@ -85,7 +86,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
 
   const { auth, secret } = yield* openIdentity(config, trust.desk)
   const authorize = access(auth, secret, trust.desk.origin, config.htmlOrigin ?? trust.desk.origin,
-    (request) => web.handler(request), () => clock.currentTimeMillisUnsafe())
+    (request) => web.handler(request), () => clock.currentTimeMillisUnsafe(), Context.get(context, LiveEvents).publishPreferences)
   dispatch.handle = async (request, pathname) => {
     const response = await authorize(request, pathname)
     if (response) return response

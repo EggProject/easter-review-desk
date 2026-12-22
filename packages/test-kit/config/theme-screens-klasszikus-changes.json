@@ -1,4 +1,396 @@
 {
+  "preferences": [
+    {
+      "screen": "klasszikus-dark/bekuldesek-hozzarendeles.png",
+      "before": "59851c0886698ea56d4085081b75f68d691577f2c79095cd48745a51d9c47530",
+      "after": "7877eeb645a4443d5024438a5cb42f9412697ee500b5cb61652c1c3c9f10d8b0"
+    },
+    {
+      "screen": "klasszikus-dark/bekuldesek.png",
+      "before": "a72a8b328c3155ded57a3b848cb4dbd88840e447807336888e261a764ba28b0a",
+      "after": "fe3ecafbd3db29b8698d6df4a2bd589c89ef19f766661c587863346484223065"
+    },
+    {
+      "screen": "klasszikus-dark/billentyusugo.png",
+      "before": "dfcee1b2a84ebf9d7dd26c5823f4d355120603378fed2008bdae78d390808790",
+      "after": "cbb41caae4224b35abd7cfe2e6f935cf53809ab449ef10f3ab4db4453d08d5c7"
+    },
+    {
+      "screen": "klasszikus-dark/decision-stacked.png",
+      "before": "c890c4892b23b41e43a1a9bd719857d06e1603f826729e1c7ea42f994c6ddb9a",
+      "after": "9dbc9b476516bb2cd3b7c6bf2d0c6977ffa44808cc3fe37acc403ee999e5a224"
+    },
+    {
+      "screen": "klasszikus-dark/dontes-reszlet.png",
+      "before": "1be5566814c3da158370482506a3f4afa805772c7267105e30265c3b69dcb1cd",
+      "after": "5bbac5c3fbb711b108866cf9df3858194e6c707894a4f634c407b423bb841709"
+    },
+    {
+      "screen": "klasszikus-dark/dontesek.png",
+      "before": "2faf6f0ab5011479518e4cd79e21696fe20a209f53199842f0d821c45f445f1b",
+      "after": "63f7f59b6b6d873398caab016ba3b16022fc9fd053853b4f824eb52cf4053933"
+    },
+    {
+      "screen": "klasszikus-dark/elhagyas.png",
+      "before": "e5a8e57dc814e9921e2820965dc53fb3eb7f80620acf0c6db5c3629ec7ab1e59",
+      "after": "87ac5f4643a3e72491906d6a0ee4b4ef5c6cbc2b64314a9aa7d7a94a23bbbe0f"
+    },
+    {
+      "screen": "klasszikus-dark/figyelmeztetes.png",
+      "before": "9a9a40cf4e99ecdfea9a8a36c0d8520dc9d333e0c3e1a4b4b322632df5f0acd5",
+      "after": "a625b45715d597ccccee584125d747fa27bb5b0a9cf362f1a19699e5aeff0d89"
+    },
+    {
+      "screen": "klasszikus-dark/hibaertesites.png",
+      "before": "06e60d4570f63d71beb2ab4ef88da3b0f0200397147280e98b381441a1a7ed39",
+      "after": "7b923705245ef770a028e13843e3a570062f7675cd9a63163181fa24778a730d"
+    },
+    {
+      "screen": "klasszikus-dark/html-decision-stacked.png",
+      "before": "198bba0c6c5c5473761b70603526bf1dba17f7d47358579b7498f22454a98d43",
+      "after": "ee988c267cdfd1093f701cf0a297a6eff4acf5d32bbbe948bfeef968a788e986"
+    },
+    {
+      "screen": "klasszikus-dark/html-ket-allapot.png",
+      "before": "65974e9c3660752a91e6140ca9c33e5dcb3677aeed98c1baf9dbbc019c7e11f9",
+      "after": "ad174494c033767e10011ba1b1de6f5c05cfc5b6b1b4fd22749dbcb4695c81cf"
+    },
+    {
+      "screen": "klasszikus-dark/html-nem-elerheto.png",
+      "before": "04c8964729dd40f97d364cc61972bf21adbbf749970110cdbbb8ca0ae73f9045",
+      "after": "a092b30c86f34ccfeaacf105d4baeb4162a12015c50409c4ba9d83767180560a"
+    },
+    {
+      "screen": "klasszikus-dark/html-valtozatok.png",
+      "before": "8427a1c819f7182d19fced417c8d68d1b550f6744cedc2fa21d2cba7591e5ce2",
+      "after": "e6e9114ac4cd7aa8e46acde95769f948ac7388269763c754b793c34f23a59aa9"
+    },
+    {
+      "screen": "klasszikus-dark/html.png",
+      "before": "4989275760aacb412d357b24b10d51fd4ae2e02118191f5a894500adc87471c3",
+      "after": "550675a4123d377914a8510d1f52a1e6077b2c030f10700654d11ed20ba72841"
+    },
+    {
+      "screen": "klasszikus-dark/jeloles-html-kep.png",
+      "before": "d1f810a39fd8d939138a237e1ffd0f41a53309bc6e0df720720db1397e1a3f50",
+      "after": "63ea1f06455b8504bad560d057a87d15209d2b0745cf44707a4139120737c219"
+    },
+    {
+      "screen": "klasszikus-dark/jeloles-html.png",
+      "before": "323378feeaade3886d168e5923ac48effb8c81906ab982d468d92d2b81170271",
+      "after": "c9369fe0b98b8e821b6c8000b09b045db6f22ea74b1c0f260c086d6fafaf3975"
+    },
+    {
+      "screen": "klasszikus-dark/jeloles-sorozat.png",
+      "before": "2cdf9ac12127b53e00db03cc875a594a4e3a10ef1f3e29d803c6ae7fde36a6d6",
+      "after": "2625cf70636bc44a139e51096eccc2d12ae38c2fdcd956dbb5e99b8e1b17e3eb"
+    },
+    {
+      "screen": "klasszikus-dark/jeloles-szin.png",
+      "before": "a6864ecdc3442033476eb66449f4b7130bad1b13d3c1ba2ce464874fcec3ce48",
+      "after": "674fbf305997f0c18025c144a6bb6a2e910b73069a6e7b384011176fe8446792"
+    },
+    {
+      "screen": "klasszikus-dark/jeloles-szoveg.png",
+      "before": "a7e9184b65f6032930caba049d790d8b81b95530762e92b63c34b7ad82e246f9",
+      "after": "6185ae14e2871bea8cb754e8c71af2db2ec968ace6e1a601f0d1191673a00aaa"
+    },
+    {
+      "screen": "klasszikus-dark/jeloles-valtozat.png",
+      "before": "949976ec3343f36edd172712dc91276403dd49ec793ffd5541907a2428a99785",
+      "after": "d57fd017fcba78711ab6e43e117197e8acd8f5a2c71dd59aa8c6894dd05f741c"
+    },
+    {
+      "screen": "klasszikus-dark/keppar-huzo.png",
+      "before": "d6504260e73e4a73379b2c8e4c63c560d16795f7032ffa792560c9ab8d74f428",
+      "after": "efcbf559dff3f58a3e1e54b7e9e570e3d49b2a4bc0c822a3c50424ac25bfd8d5"
+    },
+    {
+      "screen": "klasszikus-dark/keppar-kulonbseg.png",
+      "before": "dff9937cb48199f1eb4e86864663512f49113476884205b1bba5dde99b73c3e9",
+      "after": "c98a645ea65e7a5b186c51617c2ecf80d18ef306ce55291007b6039b1e841287"
+    },
+    {
+      "screen": "klasszikus-dark/keppar.png",
+      "before": "d45e8c38a978054a2a91a969243120ee2a04f09d06f401a10bbbc1402962f055",
+      "after": "d82ad7f6de2d6ba62ce273fff8cea82afe019e1f49b48d142859cee8fd120874"
+    },
+    {
+      "screen": "klasszikus-dark/kereso.png",
+      "before": "0b7db6f5257b356d20a92c068317fa7acad6b1453eac85960dc3124d11734962",
+      "after": "8794f7333cd1647a01abf1f8696326458cfa5fccf3d618f3c8f67f93c6355922"
+    },
+    {
+      "screen": "klasszikus-dark/keret-media.png",
+      "before": "277cfe5c15d01d8deed0a6ef2440d099a88e6ffc0dc954cd017a25a2dc6a3177",
+      "after": "f4d67a986fc77b329f35f9bc3c4637280962581f2b8c63ba9bd351d5dba24a2b"
+    },
+    {
+      "screen": "klasszikus-dark/keret-meta.png",
+      "before": "c1ad632a222078a03703fdff0308e80068be2dfe084f9eb1c18d99845fd30543",
+      "after": "b046fdb7eb558e3612b7bf4f2be262a8668f6b339e7ef4c747235119468e2eff"
+    },
+    {
+      "screen": "klasszikus-dark/keret-sajat.png",
+      "before": "36d2353bf2109d07c4174f5297b3f9aeb8f3f1c869ddf622b7b3ebd718c9bcd1",
+      "after": "d211e33f6e5a67fd588d8795829ba4862f534ad3389a5f91ec1030e4f9cce98e"
+    },
+    {
+      "screen": "klasszikus-dark/keret-ures.png",
+      "before": "78dfc01bd70011def5c0f759d1e7d91c1b6e32c41a49eec49ff688a7d66616d8",
+      "after": "d87d1467aa4aa7ba51ba7c662f3a36234c6d61d27ce60fab426aa1c053084e51"
+    },
+    {
+      "screen": "klasszikus-dark/kulcskezeles.png",
+      "before": "09c7a58bdc7e326f607a8bb94589e8203ed4a0880107fe84e87f130f8f6a8831",
+      "after": "6dab27a88edff0a8f6931258f8c945aa974b68c6ce93ae05fd51eeb741bff35c"
+    },
+    {
+      "screen": "klasszikus-dark/nem-talalhato.png",
+      "before": "4118524ab21a25536b988820863bd64402f49d73141e60be1ee242ce80bb04f1",
+      "after": "6a47620c3cbefe48ea630ef369cee157fec3ca54909155ae1a6d1d715eca0322"
+    },
+    {
+      "screen": "klasszikus-dark/parancspaletta.png",
+      "before": "aba3c219e4e312430922c86150fbac2cfd89d2b9fe933c0f799e05a605124ed0",
+      "after": "deddd1a0944334bc916b6e79fb4ec6e27a1e33e821eeac510600cd367a35c368"
+    },
+    {
+      "screen": "klasszikus-dark/sorozat-atnezett.png",
+      "before": "4d0854abbb70cb16c0efe3ecd5337640115eb093e88d849bcafa6ba6818ce7f0",
+      "after": "0ad45f456892b5fe636291e3d2498e8652323b7ecf60a5dfe71c75a51e761f00"
+    },
+    {
+      "screen": "klasszikus-dark/sorozat-rendben-kerdes.png",
+      "before": "ea94aa8dbc071a1ed8e35b0d374eb23676f0d4a9b57540382eb5fd18618a76a6",
+      "after": "60da34bdab2ebccb7a88a47faed69e3d20c935b8208102f42b8180a967297277"
+    },
+    {
+      "screen": "klasszikus-dark/sorozat.png",
+      "before": "87f1b08881bf545eee2f3ef4eb1f35f9782c80dbec2d9267782d4584f28bbe2d",
+      "after": "5480bbab72a90d3d313fd475cb22812518835db8e1cc19d7804615af5f7af262"
+    },
+    {
+      "screen": "klasszikus-dark/szoveg.png",
+      "before": "2d14f7c7b6dc4dcfd5b1221c8baed48f75b903643d6f374e496e6cbcad9fb9e1",
+      "after": "e7970e5684372e9db248c566c156572a5ddb46b13d62823058d8851e404b76ba"
+    },
+    {
+      "screen": "klasszikus-dark/valtozatok-nagyitas.png",
+      "before": "90720c526ee385d4e1cbd4977b2fd3e7b041ec22627bd390709fade31ed0f442",
+      "after": "b04d40e962fa118d271f9d1e8c272d53dff39ac6f4117dc440b9dc4128f7fe18"
+    },
+    {
+      "screen": "klasszikus-dark/valtozatok.png",
+      "before": "9b70941e52cb343915794b73602d549cc359e5bcbb73be20b3368a6dd6032623",
+      "after": "497a2b63229f777803a052f540f23e4360cfd55996cebb3d01415b2a17fcc421"
+    },
+    {
+      "screen": "klasszikus-dark/varakozok.png",
+      "before": "69366a530da02cb31f53f3d6649edff6c088021a216266ecc4f51261328a8223",
+      "after": "f06505610b2567294e64d996904be003c2bc1aea3f8bf8af3003606b689dd073"
+    },
+    {
+      "screen": "klasszikus-dark/video.png",
+      "before": "5b473d6d09cd5233163df114a673ebce49b12547b19db1dc4ecad15065f31272",
+      "after": "1109553c598a08c92f501e96ce69d7eed74f86941d3606ef966ab7eb6688da5a"
+    },
+    {
+      "screen": "klasszikus-light/bekuldesek-hozzarendeles.png",
+      "before": "56ade6fbda9a9ff49ab6b64e0ca83035044af3937845a1fe553259e1043b25cc",
+      "after": "985818609e6afff880c90bb4436e70e4681ab7b9b0d4ab0ab0051db60afd00e4"
+    },
+    {
+      "screen": "klasszikus-light/bekuldesek.png",
+      "before": "bacee920c815089a9db9f3d51abad731929a7eb20c69730bf8fd44f27c7293d1",
+      "after": "bc27f1c328db00d6559540ab2064499d9ecf192374329af28d3547f65eb9cc25"
+    },
+    {
+      "screen": "klasszikus-light/billentyusugo.png",
+      "before": "21343544d3afdc295344bfd2a8c29859b1d019c2bfb2833704511e8b92aa282b",
+      "after": "64b76ab52f8dd2c1378ae5d46d81782fa5b42f18ffbc2664e6e915cc6f2a92f8"
+    },
+    {
+      "screen": "klasszikus-light/decision-stacked.png",
+      "before": "6071b01cc3d34b3ee78a3eeddd220740355bf12f1e8123c86ce7b91161cd5da8",
+      "after": "b114ce890e118b5f3ba36e75e023712342b52eb47a91e731ecea76a2d907015e"
+    },
+    {
+      "screen": "klasszikus-light/dontes-reszlet.png",
+      "before": "17e365134c12a734b47c67c25baf95fb1fc8dee3f43519385a417dc9c2476d0a",
+      "after": "42d0cf33d62040480334c3d78bb0b61fe1260ee11e93a656d6d4f23ad5bf7aff"
+    },
+    {
+      "screen": "klasszikus-light/dontesek.png",
+      "before": "77e680f36f5d723986826cbfd5918a1a3217d8d9fdc817c604c7966ae822256c",
+      "after": "a6281f48b3027059b2796eba2c79cf07b21144fa40e6262c93f7d7ad41dadcb7"
+    },
+    {
+      "screen": "klasszikus-light/elhagyas.png",
+      "before": "e17edbd5b04153cb8ae03b1312f4ef4d7c97232acf4647995a7dc516b5f5e2e8",
+      "after": "2e1c83173776b5a19e42902304dd5589c81accd75eb4a5f11b1c96e7798fbc83"
+    },
+    {
+      "screen": "klasszikus-light/figyelmeztetes.png",
+      "before": "6bd79303d13514eab75cac2ded5304d93dfc012baad1724c9d54c964af4d3d53",
+      "after": "5bfb40a79cdbefe1481b1cea5a9fae2fb84e5b33ce64ca6b533f796a46795f88"
+    },
+    {
+      "screen": "klasszikus-light/hibaertesites.png",
+      "before": "375cde64d3207bc1d2b7b3cab799259cedc98547d478d9f5a2c213d3830d6fad",
+      "after": "115694011c52653ae5cf5c75637fda91360d36f4c28961ab2007bc11532c597c"
+    },
+    {
+      "screen": "klasszikus-light/html-decision-stacked.png",
+      "before": "05cc23cfe91110e1ba64614be65a39fbdfe50dbc004a4fa5b35c808b2fe4c784",
+      "after": "da9692ff669c3e7f833f9a25984d55ab0c96a12330ff40cb7978c6d72777dcb3"
+    },
+    {
+      "screen": "klasszikus-light/html-ket-allapot.png",
+      "before": "25c6d7b6a656adcb1e7f3f37836ad0b08919ee3971a034edb647169f849bd730",
+      "after": "8df37fb28c41357f3bcd7387914d30b01fdc991b7c2d7a2758bbd8360160542c"
+    },
+    {
+      "screen": "klasszikus-light/html-nem-elerheto.png",
+      "before": "794db27a8ee46c8a0076d0e634d76bf5ba1e2b290f022b13c3092bba814fef7c",
+      "after": "fe33b1438908094a54c1cbda0a3a9ed83669eb79c275cda5a980cc0da79f8ce5"
+    },
+    {
+      "screen": "klasszikus-light/html-valtozatok.png",
+      "before": "f534645d194d63ade4b0b25389159f667c86580e96fd9726d2146c8e29a2903a",
+      "after": "be45588aceac5bb5f489f3a2d9057a707bfd4658e9a431ec02d86ad41683c815"
+    },
+    {
+      "screen": "klasszikus-light/html.png",
+      "before": "64f7873b7f9382a6765987e7b2d9cb56556cee7f407aa7c2b3adc309849d2ef8",
+      "after": "a06d1a41c63f2caf69080612d797ea46e87e032b8e576716d65b31f91b0dbfe0"
+    },
+    {
+      "screen": "klasszikus-light/jeloles-html-kep.png",
+      "before": "c65f23e8ed4ef049cf4a826bd0097cfdd9fe4a247be76d6f633ef0b55efffb92",
+      "after": "83c57f2e190df0eb8321acbf96b5cad2eb0aea4af9426e39125cb78e9e1afcfe"
+    },
+    {
+      "screen": "klasszikus-light/jeloles-html.png",
+      "before": "902e270eee01465315acacf2e0f48e5d1fa289440d1386e1e5ae535b5a7ff47e",
+      "after": "2d7fc205bc74d197c8b428e57bfbcde28f1545ba3d31b6a26720bbf56f6d380a"
+    },
+    {
+      "screen": "klasszikus-light/jeloles-sorozat.png",
+      "before": "e2a00ad6dbc9d508bb31b833b94230995bba4acbf16ee015dd548c11cf42866f",
+      "after": "58b32fe6462bbf3fa1bc0e477c934158eb4a2f8aeeedc723b01b84450430ebf4"
+    },
+    {
+      "screen": "klasszikus-light/jeloles-szin.png",
+      "before": "8af8d8cf9d48ace1a0673d5b85af6f63dc4afe003d128c878fe31152bf8dea47",
+      "after": "861abd3e7b44d51d83df35bf123b8af23c1592f69fdfd5fdffd13f9fb3b6b0ac"
+    },
+    {
+      "screen": "klasszikus-light/jeloles-szoveg.png",
+      "before": "5d0da2ba4c4ace1b91b59e45b12ed8a2449b487c31f2cf5f801b54dfadd570ec",
+      "after": "c37c33c3199c7a25b1a51ee3bf5a32858614ef33a062c16c3399af1371b94570"
+    },
+    {
+      "screen": "klasszikus-light/jeloles-valtozat.png",
+      "before": "dca0c9121fee42c7678fc85c4baba6d5c9d7ea8768f2bfebd67437b4831e1a68",
+      "after": "2aa43afe00f04957f3ae2c63205a3c3373c0354ca9456f48929df5708848f2a0"
+    },
+    {
+      "screen": "klasszikus-light/keppar-huzo.png",
+      "before": "fe8b15d0bb82ae009ffb5de16d3b794059028de5cf422d3eed40cc8f461eb338",
+      "after": "e98204e5e231607de6d88c4993d83b34dcd0c6b48411a889c8254eb8877aa697"
+    },
+    {
+      "screen": "klasszikus-light/keppar-kulonbseg.png",
+      "before": "74942715b307d0ffa4b2e250c1ef77abe2f5bc0d918bbeb08551e43de62bdf64",
+      "after": "c06fffe580b39f6a33f4012950ce7c65888aae7b275275e12ee90d872cbde1cb"
+    },
+    {
+      "screen": "klasszikus-light/keppar.png",
+      "before": "e3779b180c8d03b7787f515835f268fe9f00ff1910374b796df87520a91b5ec3",
+      "after": "831289fe5f1d421ddb53c57386823a9aed575b7e2e0e0f37baaae6393798a41d"
+    },
+    {
+      "screen": "klasszikus-light/kereso.png",
+      "before": "b9de319f47e80e38f61ffba4b4e1b2cc4ccee6ed6fe6e8526c25006904048f49",
+      "after": "83b20677152df04bc33508192eb4e7b91ac8ffe469aea06622a3cb3bfb6df4f9"
+    },
+    {
+      "screen": "klasszikus-light/keret-media.png",
+      "before": "e1d5d36ce356d4200a24f0397b8cd5ea0331ba7d962f15862abe20562c3e8fda",
+      "after": "2ad1757cc21dea623d649bdce846ab19217f6c569538292909dc48a4d7a56079"
+    },
+    {
+      "screen": "klasszikus-light/keret-meta.png",
+      "before": "7dab774b96d2ffa35aa3bf0bfea32d678230ca228e9e8996ef75949a087b8946",
+      "after": "03062ff4aa0f73001ce682a6e8fbd18d75c85f1448aa0615863dd34705e2f1f7"
+    },
+    {
+      "screen": "klasszikus-light/keret-sajat.png",
+      "before": "48d633fdd42f2568a0cd971ffae9e40927d76bd8b6698ac6eb8f93e402e47c8d",
+      "after": "87f511e05893fe2a1ab9976f7026b49dd362db39fdf919366770897572b54ae8"
+    },
+    {
+      "screen": "klasszikus-light/keret-ures.png",
+      "before": "87a8bdd225116af0c702e2976c5b53f82d1972be8bac917dae10325fe771bd8e",
+      "after": "45ace03eab56cc4b90e76cf9251a5ed537afc8711c92f3be87b3208880656875"
+    },
+    {
+      "screen": "klasszikus-light/kulcskezeles.png",
+      "before": "14cfb33a13a55b18d5d96864d2a4b829c427f48d8cb12d59e1915da170186b60",
+      "after": "31b9542c2bc6cac191f1dfeeb01b00f9cab6e8be02a2223a6e1698b517250e17"
+    },
+    {
+      "screen": "klasszikus-light/nem-talalhato.png",
+      "before": "09a14c8908ee2d9f76610e50aef9d5bec7381517e923087487324a97b8c34a43",
+      "after": "e3838f6f54138b2300291a0dd062e014d867bddab8b68f6d8fbecaaa920aadd0"
+    },
+    {
+      "screen": "klasszikus-light/parancspaletta.png",
+      "before": "9f78c962d507e915953eb59a2f4a74e084c76d5fb9dbd48ef83465812f4003a5",
+      "after": "43a1ef03beea4e53ee6d5efbb971daf767af7aaf92c84dc0b512ebe837681160"
+    },
+    {
+      "screen": "klasszikus-light/sorozat-atnezett.png",
+      "before": "746ba246fc1b9cf0436269d64171667e456c80d3f12c375a94e4a0f2102b4024",
+      "after": "a960b70b3254c685b7de1e926f44a925476e094534e3aa4039a4d818b0d05707"
+    },
+    {
+      "screen": "klasszikus-light/sorozat-rendben-kerdes.png",
+      "before": "488f0e0931afe12ebcfa34a3167463eae780e32155e06391f247621a459ec317",
+      "after": "9723b92748a55ecfb697bb988dccb770835817888d736021aeb4a5f587159b5a"
+    },
+    {
+      "screen": "klasszikus-light/sorozat.png",
+      "before": "167395804e7a47f68f8d64de817cddb82ea2274941fd07827637af1e39663094",
+      "after": "8a2d7e6734876335b11fd907572d447028b7ddad2c32f194d865065472afc378"
+    },
+    {
+      "screen": "klasszikus-light/szoveg.png",
+      "before": "71c34742b1e569ef289532260a1515d95d2506c408a5fcd7eab418cbcda9ac5e",
+      "after": "e517968ba989cdb744e665a704a060d1e6c9eb3b19895af79d011a270371f7f8"
+    },
+    {
+      "screen": "klasszikus-light/valtozatok-nagyitas.png",
+      "before": "b2b808104c59c80d2bd9f4eb5b91260f676e0bee28415df643303c2605d164ed",
+      "after": "75cde0b94819c48e6a65d0abff9cf89cbb7007458ddbd0cb0767240d404095c3"
+    },
+    {
+      "screen": "klasszikus-light/valtozatok.png",
+      "before": "c19c580245d8028b99f680ad2fd77b601c17ff51d24bcb03f6dbabbe3af3ee02",
+      "after": "826bfd2f875d47ca6cc409616604aeeb91d0adcd98421c8e92214f5b4b1584bd"
+    },
+    {
+      "screen": "klasszikus-light/varakozok.png",
+      "before": "80f3573351f109743327d18daad32418755041615d56165fe73d95c3654083be",
+      "after": "20a3ef7128314a47d3bea949e4ac69ef4626a50d8895ca8d23d467036e31c084"
+    },
+    {
+      "screen": "klasszikus-light/video.png",
+      "before": "65d9d9201eadf02fc2d81b74a08470a937f628b8f13370367be30cbe42d8c050",
+      "after": "474eb2ff01cdb65ec3f8a72b07becd2aa086bc06c6292583815b45d3e6d05994"
+    }
+  ],
   "branding": [
     {
       "screen": "klasszikus-dark/bekuldesek-hozzarendeles.png",

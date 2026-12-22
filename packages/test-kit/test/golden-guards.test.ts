@@ -61,8 +61,10 @@ it("checks text and video goldens", () => {
 
 it("expects each screen once per mode, with a PNG header and the right device size", () => {
   const expected = inventory(["klasszikus-light", "klasszikus-dark"])
-  expect(expected).toHaveLength(100)
-  expect(new Set(expected.map(({ path }) => path)).size).toBe(100)
+  expect(expected).toHaveLength(102)
+  expect(new Set(expected.map(({ path }) => path)).size).toBe(102)
+  expect(expected.filter(({ path }) => path.endsWith("/temavalaszto.png")).map(({ path }) => path))
+    .toEqual(["klasszikus-light/temavalaszto.png", "klasszikus-dark/temavalaszto.png"])
   const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708080600000000000000", "hex")
   const desktop = expected.find(({ path }) => path === "klasszikus-dark/varakozok.png")
   expect(dimensions(png)).toEqual(desktop?.size)

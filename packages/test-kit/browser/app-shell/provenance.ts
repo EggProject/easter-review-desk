@@ -10,7 +10,7 @@ const webFolder = new URL("../../../../apps/web/", import.meta.url)
 const prototypeFolder = new URL("../../../../docs/prototype/", import.meta.url)
 const uiFolder = "src/components/ui/"
 const registrySources = ["checkbox", "compare-slider", "media-player"].map((name) => `${uiFolder}${name}.tsx`)
-const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group"]
+const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group", "field", "select"]
 const logoComponent = "src/components/review-desk-logo.tsx"
 const logoAssets = ["../assets/logo.svg", "../assets/logo-inverse.svg", "../assets/mark.svg"]
 
@@ -184,14 +184,16 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
   }
   for (const { path, names, omitted } of [
     { path: "src/App.tsx", names: ["AppShell"], omitted: [] },
-    { path: "src/components/app-sidebar.tsx", names: ["AppSidebar", "AppSidebarFooter"], omitted: ["@/components/ui/toast"] },
+    { path: "src/components/app-sidebar.tsx", names: ["AppSidebar", "AppSidebarFooter"],
+      omitted: ["@/components/ui/toast", "@/components/ui/toggle-group"] },
   ]) {
     const prototypeSource = await readFile(new URL(path, prototypeFolder), "utf8")
     const appSource = await readFile(new URL(path, webFolder), "utf8")
     const prototypeText = edit === undefined ? prototypeSource : edit("prototype", path, prototypeSource)
     const appText = edit === undefined ? appSource : edit("app", path, appSource)
     // Account for product routing data, the header search placed by the shell, the callback syntax and the sidebar's notification control.
-    const reference = (path === "src/components/app-sidebar.tsx" ? prototypeText.replace(prototypeLogo, approvedLogo) : prototypeText)
+    const reference = (path === "src/components/app-sidebar.tsx" ? prototypeText.replace(prototypeLogo, approvedLogo)
+      .replace(/<ToggleGroup\n        aria-label="Téma"[\s\S]+?<\/ToggleGroup>/, "<ThemeSwitcher />") : prototypeText)
       .replace(" onHelp={() => setHelpOpen(true)}", " onHelp={() => { setHelpOpen(true) }}")
       .replace(" onSearch={() => setSearchOpen(true)} />", `>\n${headerSearch.button}\n            </AppHeader>`)
       .replace("reviewId={state.screen.reviewId}", "reviewId={state.screen.reviewId} {...(decisionId === undefined ? {} : { decisionId })}")
@@ -332,6 +334,7 @@ export async function verifyProvenance(): Promise<string[]> {
 
   const imports = await traceImports()
   expect(imports.has(logoComponent), "the sidebar uses the shared Review Desk logo").toBe(true)
+  expect(imports.has("src/components/theme-switcher.tsx"), "the sidebar uses the preference controls").toBe(true)
   for (const name of shellComponents) {
     expect(imports.has(`${uiFolder}${name}.tsx`), `the application does not import ${name}`).toBe(true)
   }

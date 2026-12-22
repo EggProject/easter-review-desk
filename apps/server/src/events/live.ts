@@ -7,6 +7,7 @@ type Event = typeof LiveEvent.Type
 export type CommittedEvent = Exclude<Event, { kind: "snapshot" }>
 
 export class LiveEvents extends Context.Service<LiveEvents, {
+  readonly publishPreferences: () => void
   readonly stream: Stream.Stream<Event, never, SqlClient.SqlClient>
   readonly commit: <A, E, R, R2>(
     write: Effect.Effect<A, E, R>,
@@ -19,6 +20,8 @@ export class LiveEvents extends Context.Service<LiveEvents, {
     const order = yield* Semaphore.make(1)
 
     return LiveEvents.of({
+      // Preferences are read separately on every snapshot. Only the invalidation goes on the unbounded bus.
+      publishPreferences: () => { PubSub.publishUnsafe(bus, { kind: "preferences" }) },
       stream: Stream.unwrap(order.withPermit(Effect.gen(function* () {
         // The snapshot and subscription must share a boundary with every publishing write.
         const state = yield* readDeskSnapshot.pipe(Effect.orDie)

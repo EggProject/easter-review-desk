@@ -112,6 +112,21 @@ Fixed rules stay in source. Import route templates and prefixes from each HTTP g
 `NormalizedCoordinate` and `coordinateBounds` from `domain/mark`. Validation rejects
 coordinates outside the closed unit interval. Views can clamp with the same bounds.
 
+## Add a user preference
+
+1. Add the key and its string value schema to `preferenceFields` in [fields.ts](src/http/preferences/fields.ts).
+   The [HTTP contract](src/http/preferences/preferences.ts) derives both schemas from those fields.
+   A full response includes every key, with `null` for an unset choice. A patch contains only changed keys
+   and requires at least one value. Use `isPreferences` and `isPreferencesPatch` to reject extra fields.
+2. Keep the cache key in the owning package's configuration. Theme and mode use
+   [theme/config.json](../theme/config.json). Use [resolvePreference](src/http/preferences/resolve.ts)
+   to choose the first valid value from the server, cache and default.
+3. Register the value handler and its cache clearing function with [webPreferences](../../apps/web/src/lib/preferences/handlers.ts)
+   and [followPreferences](../../apps/extension/src/preferences/follow.ts). Clear each cache on identity changes.
+   Each handler receives the full response. The shared event carries only `{ "kind": "preferences" }`.
+4. Test valid and invalid values, partial writes and identity changes. See the
+   [server migration and API checks](../../apps/server/test/auth/preferences/).
+
 ## Rules
 
 Follow the root type assertion ban and unit test every exported type guard as specified there.

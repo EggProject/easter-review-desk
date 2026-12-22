@@ -56,6 +56,7 @@ const configSchema = Schema.Struct({
     scope: Schema.String.check(Schema.isPattern(/^[a-z][a-z:_-]*$/)),
   }),
   auth: Schema.Struct({
+    apiKeyRateLimitEnabled: Schema.Boolean,
     secretFile: Schema.Literal("auth.env"),
     secretBytes: Schema.Int.check(Schema.isBetween({ minimum: 32, maximum: 64 })),
     attempts: Schema.Int.check(Schema.isGreaterThan(0)),

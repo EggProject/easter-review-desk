@@ -45,6 +45,7 @@ const configSchema = Schema.Struct({
   goldenReaderTag: Schema.String.check(Schema.isPattern(/^@[a-z][a-z\d-]*$/)),
   // The theme id that the look-pinning suites select. The theme registry decides at runtime whether it exists.
   pinnedTheme: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)),
+  preferencesEvidence: Schema.String.check(Schema.isPattern(/^issue-[1-9]\d*$/)),
   playwright: Schema.Struct({
     testDir: Schema.String.check(Schema.isPattern(/^\.\/[\w-](?:[\w.-]*[\w-])?(?:\/[\w-](?:[\w.-]*[\w-])?)*$/)),
     outputDirectoryName: directory,

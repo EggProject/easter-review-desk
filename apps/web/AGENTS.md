@@ -126,8 +126,20 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - Keep theme values in `packages/theme`. When `shadcn add` writes `cssVars` into `src/index.css`,
   move the mappings to the shared base and the values to each registered theme.
 - `build-options.ts` installs the theme plugin for development and production. Its inline script
-  sets `data-theme` and `data-mode` before the application starts. The sidebar overrides the
-  current mode for this page only. The video player keeps its own dark mode.
+  sets `data-theme` and `data-mode` before the application starts. The video player keeps its own dark mode.
+- `src/main.tsx` requests preferences alongside session preparation, except on
+  `/login` and `/consent`. It applies them before the first render and splash dismissal.
+  `src/lib/preferences.ts` validates the complete session response through the contract.
+- The sidebar offers every theme in the build and the three mode options. Each edit
+  changes only one field. The provider updates the page and cache immediately, disables
+  both controls during the write and rolls back a failed edit. Other tabs follow storage events.
+- Before applying a response, check the account and field counters in the shared
+  `preferenceRevisionKey`. Each confirmed edit advances its field even if the optimistic
+  value was already cached. Account changes invalidate both fields, including when the cache
+  was empty. If storage is unavailable or full, send the invalidation over BroadcastChannel.
+- Register each new preference handler alongside the theme in `src/lib/preferences/handlers.ts`.
+  It receives the whole response or `undefined` when unavailable. Its `clear` operation removes
+  its own cache on sign-out and successful sign-in, including OAuth.
 - The developed application is the reference of its screens. `docs/prototype` is an earlier
   reference that no longer decides their look or their behaviour.
 - A server shape or a tool shape used here comes from the contract package. A local second

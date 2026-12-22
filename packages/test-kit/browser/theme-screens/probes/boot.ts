@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { entryModule } from "../../../src/browser/entry-module.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"
 import { fixtureAddress } from "../../../src/config.ts"
 import { pixels } from "../../review-flows/shared/compare.ts"
@@ -14,13 +15,6 @@ const directory = new URL(`../../../../../docs/evidence/${settings.bootEvidence}
 export async function evidence(name: string, image: Buffer) {
   await mkdir(directory, { recursive: true })
   await writeFile(new URL(name + ".png", directory), image)
-}
-
-export function entryModule(html: string, start: string) {
-  const sources = [...html.matchAll(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/g)]
-  const source = sources[0]?.[1]
-  if (!source || sources.length !== 1) throw new Error("Expected one main module in " + start)
-  return new URL(source, start).href
 }
 
 const builds = {

@@ -9,21 +9,25 @@ import { mcp } from "@better-auth/mcp"
 import { config } from "../config.ts"
 import { admin, jwt } from "better-auth/plugins"
 import { Schema } from "effect"
+import { additionalFields } from "./preferences/fields.ts"
 import { attempts } from "./attempts.ts"
 
 const login = Schema.Struct({ email: Schema.NonEmptyString })
 
-export async function identity(database: NonNullable<BetterAuthOptions["database"]>, baseURL: string, secret: string, now: () => number) {
+export async function identityOptions(database: NonNullable<BetterAuthOptions["database"]>, baseURL: string, secret: string, now: () => number) {
   const { kysely } = await createKyselyAdapter({ database })
   if (!kysely) throw new Error("Missing authentication database")
   const counter = await attempts(kysely)
-  const options = {
+  return {
     database, baseURL, secret,
+    user: { additionalFields },
     emailAndPassword: { enabled: true, disableSignUp: true },
     session: { modelName: "desk_auth_session" },
     rateLimit: { customRules: { "/sign-in/email": false } },
     plugins: [
-      admin(), apiKey(), jwt({ disableSettingJwtHeader: true }),
+      admin(),
+      apiKey({ rateLimit: { enabled: config.auth.apiKeyRateLimitEnabled } }),
+      jwt({ disableSettingJwtHeader: true }),
       mcp({
         resource: new URL("/mcp", baseURL).href,
         loginPage: "/login",
@@ -48,6 +52,10 @@ export async function identity(database: NonNullable<BetterAuthOptions["database
       }),
     },
   } satisfies BetterAuthOptions
+}
+
+export async function identity(...parameters: Parameters<typeof identityOptions>) {
+  const options = await identityOptions(...parameters)
   // Plugin initialization writes the OAuth resource. Finish it before the
   // server announces that another process can open the same store.
   const migrations = await getMigrations(options)

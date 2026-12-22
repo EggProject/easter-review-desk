@@ -1,5 +1,6 @@
 import { useState, useTransition } from "react"
 import { auth } from "@/lib/auth"
+import { webPreferences } from "@/lib/preferences/handlers"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -30,12 +31,13 @@ export function SignIn() {
               if (location.pathname === "/login") {
                 const { error } = await auth.$fetch("/sign-in/email", {
                   method: "POST",
+                  onSuccess: webPreferences.clear,
                   body: { email, password, oauth_query: location.search.slice(1) },
                 })
                 if (error) setMessage("A belépés sikertelen. Ellenőrizd az adatokat, vagy indítsd újra a kapcsolódást.")
                 return
               }
-              const { error } = await auth.signIn.email({email, password})
+              const { error } = await auth.signIn.email({ email, password }, { onSuccess: webPreferences.clear })
               if (!error) window.location.reload()
               else setMessage(error.status === 403 ? "A belépés átmenetileg zárolva van." : "Hibás e-mail-cím vagy jelszó.")
             } catch {

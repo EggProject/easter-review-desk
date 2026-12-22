@@ -92,9 +92,20 @@ extension page defaults. The shared base supplies the alert border. The error te
 the destructive colour.
 
 WXT uses the theme plugin to load an external `theme-boot.js` before the page modules, as
-required by Manifest V3. Without a registered theme in local storage the extension opens
-in dark mode with the registry default. A stored theme uses the system mode and follows
-its changes. Neither page has a separate theme preference.
+required by Manifest V3. With an empty cache both pages start in EggProject dark.
+After the first successful connection, an unset mode follows the system. The theme
+package owns the two localStorage keys used before the first paint. Neither extension
+page has its own theme or mode selector.
+
+`src/config/preferences.ts` reads the whole contract object with the configured Desk
+key. Each page uses one event stream. A snapshot or a preferences notification triggers
+a fresh read. Only the newest successful response for the current connection applies.
+An unavailable server or invalid response leaves the current appearance intact.
+
+Register each new setting in `src/preferences/follow.ts` with its apply, clear and
+dispose operations. Apply receives undefined on startup to restore the local cache.
+A local address or API key change clears all registered caches before reading again.
+Dispose releases listeners and invalidates outstanding reads.
 
 ## Connection and drafts
 

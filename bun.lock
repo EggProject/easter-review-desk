@@ -66,6 +66,7 @@
         "@better-auth/mcp": "1.7.31",
         "@easter-review-desk/contract": "workspace:*",
         "@easter-review-desk/mark-engine": "workspace:*",
+        "@easter-review-desk/theme": "workspace:*",
         "@effect/platform-bun": "4.2.1",
         "@effect/sql-pg": "4.2.1",
         "@effect/sql-sqlite-bun": "4.2.1",
@@ -166,6 +167,7 @@
     "packages/theme": {
       "name": "@easter-review-desk/theme",
       "dependencies": {
+        "@easter-review-desk/contract": "workspace:*",
         "@easter-review-desk/mark-engine": "workspace:*",
         "tailwindcss": "4.3.5",
       },

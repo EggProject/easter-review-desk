@@ -729,6 +729,15 @@ Vitest runs merge scenarios in isolated files alongside the other tests.
 
 ### Theme screenshots
 
+The `auth-flows` and `extension-flows` preference tests use the production
+Desk fixture. Start their user contexts with empty storage so the tests can
+observe the real initial mode. The shared helpers in `src/browser/preferences.ts`
+wait for the PATCH response and observe the two document attributes. The
+screenshots go to the `preferencesEvidence` directory in `config/shared.json`.
+The isolated app-routes and prototype servers each keep their own preference
+values. When a scenario reuses the same user for successive emulated system
+schemes, restore system mode after testing an explicit mode.
+
 Run `bun run browser theme-screens --update-snapshots=none --workers=2` on
 the arm64 controller. Chrome runs in the pinned linux-arm64 Playwright image.
 The suite uses the themes in `config/theme-screens.json` in light and dark

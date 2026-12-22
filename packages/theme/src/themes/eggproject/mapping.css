@@ -121,6 +121,7 @@
   }
 
   [data-slot="breadcrumb-link"]:focus-visible,
+  [data-slot="select-item"]:focus-visible,
   [data-slot="slider-thumb"]:has(:focus-visible),
   [data-slot="input-group"]:has([data-slot="command-input"]:focus-visible) {
     @apply ring-3 ring-ring;

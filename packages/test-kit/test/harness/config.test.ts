@@ -88,6 +88,9 @@ it.effect("rejects incomplete or unsafe input at every level", () => Effect.sync
   for (const pinnedTheme of ["Klasszikus", "1theme", "-theme", "theme-", "a--b", "a_b", "a b", "", 1, null]) {
     invalid({ ...config, pinnedTheme })
   }
+  for (const preferencesEvidence of ["../issue-1", "issue-0", "issue-3/file", "issue-", "", null, 545]) {
+    invalid({ ...config, preferencesEvidence })
+  }
   for (const pinnedTheme of ["klasszikus", "a1-b2"]) expect(decodeConfig({ ...config, pinnedTheme }).pinnedTheme).toBe(pinnedTheme)
   for (const key of Object.keys(config.harness)) invalid({ ...config, harness: { ...config.harness, [key]: "" } })
   for (const port of [0, 65535]) {

@@ -22,7 +22,11 @@ export function themePlugin({ boot, initialMode, extraThemes = [] }: ThemeOption
     async config(config) {
       const cacheDir = resolve(config.root ?? ".", config.cacheDir ?? "node_modules/.vite")
       const file = await writeThemesFile(cacheDir, sheets)
-      return { cacheDir, resolve: { alias: { "@easter-review-desk/theme/themes.css": file } } }
+      return {
+        cacheDir,
+        define: { __REVIEW_DESK_EXTRA_THEMES__: JSON.stringify(extraThemes.map(({ id }) => id)) },
+        resolve: { alias: { "@easter-review-desk/theme/themes.css": file } },
+      }
     },
     transformIndexHtml: {
       order: "post",

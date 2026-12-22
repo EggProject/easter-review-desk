@@ -9,6 +9,7 @@ import { Separator } from "@easter-review-desk/web/ui/separator"
 import { Check, CircleAlert, RotateCw, SquareDashedMousePointer } from "lucide-react"
 import { useEffect, useState } from "react"
 import { observeDeskChoices } from "../../live/submit/observe.ts"
+import type { followPreferences } from "../../preferences/follow.ts"
 import type { DeskChoices } from "../../live/submit/snapshot.ts"
 import { MarkCard } from "./mark-card.tsx"
 import { observePanelTabs } from "./observe-tabs.ts"
@@ -18,7 +19,7 @@ import { TargetSelect } from "./target-select.tsx"
 
 const noChoices: DeskChoices = { sessions: [], issues: [] }
 
-export function LivePanel() {
+export function LivePanel({ preferences }: { preferences: ReturnType<typeof followPreferences> }) {
   const [draft, setDraft] = useState<PanelSnapshot>()
   const [choices, setChoices] = useState(noChoices)
   const [choicesError, setChoicesError] = useState<string>()
@@ -26,6 +27,7 @@ export function LivePanel() {
   useEffect(() => {
     const tabs = observePanelTabs(setDraft)
     const stop = observeDeskChoices({
+      preferences,
       onChoices(next) {
         setChoices(next)
         setChoicesError(undefined)
@@ -41,7 +43,7 @@ export function LivePanel() {
       stop()
       tabs.stop()
     }
-  }, [])
+  }, [preferences])
 
   const tab = draft?.tab
   const sending = draft?.sending ?? false

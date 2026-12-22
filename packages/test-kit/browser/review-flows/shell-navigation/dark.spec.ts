@@ -15,7 +15,7 @@ const dark: Scene = {
     await ready(page)
     await page.reload()
     await ready(page)
-    await page.getByRole("group", { name: "Téma" }).getByText("Sötét", { exact: true }).click()
+    await page.getByRole("group", { name: "Mód" }).getByText("Sötét", { exact: true }).click()
     await expect(page.locator("html")).toHaveAttribute("data-mode", "dark")
     await page.mouse.move(0, 0)
     await settled(page)

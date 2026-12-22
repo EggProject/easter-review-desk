@@ -5,6 +5,7 @@
   "caret": "hide",
   "goldenReaderTag": "@golden-reader",
   "pinnedTheme": "klasszikus",
+  "preferencesEvidence": "issue-545",
   "playwright": {
     "testDir": "./browser",
     "outputDirectoryName": "review-desk-browser",

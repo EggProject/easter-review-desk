@@ -5,7 +5,8 @@ import { config } from "../../src/config.ts"
 import { requirePlatform } from "./config.ts"
 import { inventory } from "./inventory.ts"
 import {
-  afterFeedback, afterModeChange, beforeAlertChange, beforeFeedback, changedPixels, changedScreens, changes, original,
+  afterFeedback, afterModeChange, beforeAlertChange, beforeFeedback, beforePreferences,
+  changedPixels, changedScreens, changes, original,
 } from "./klasszikus-changes.ts"
 
 const tag = config.goldenReaderTag
@@ -65,7 +66,8 @@ test("the approved list covers every changed HTML screen and the other pre-feedb
   // Hash each unchanged path and its PNG digest in path order, independently of the active theme list.
   const hash = createHash("sha256")
   for (const path of inventory(folders).map((entry) => entry.path).sort()) {
-    if (changedScreens.has(path)) continue
+    // The open selector did not exist in the original 100-screen comparison.
+    if (changedScreens.has(path) || path.endsWith("/temavalaszto.png")) continue
     const png = await readFile(new URL(beforeFeedback(path), root))
     hash.update(path).update("\0").update(createHash("sha256").update(png).digest())
   }
@@ -102,6 +104,17 @@ test("the Klasszikus logo changes preserve the last approved pictures", { tag },
     expect(afterFeedback(screen), screen).toBe(previous)
     expect(after, screen).not.toBe(before)
     await approved(previous, before)
+    await approved(beforePreferences(screen), after)
+  }
+})
+
+test("the approved sidebar controls replace exactly the prior branded screens", { tag }, async () => {
+  const branded = new Map(changes.branding.map(({ screen, after }) => [screen, after]))
+  for (const { screen, before, after } of changes.preferences) {
+    expect(branded.get(screen), screen).toBe(before)
+    branded.delete(screen)
+    expect(after, screen).not.toBe(before)
     await approved(screen, after)
   }
+  expect([...branded.keys()]).toEqual([])
 })

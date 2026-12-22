@@ -7,12 +7,12 @@ The theme package of Review Desk. It lives in `packages/theme`, and its manifest
 
 The package is the single source of the themes of the web app and the extension: which themes
 exist, which modes each one has, which theme applies when none is chosen, and under which storage
-key the chosen theme is kept.
+keys the chosen theme and mode are kept.
 
 ## Owns
 
 - The theme registry in `config.json` and its decoder in `src/config.ts`.
-- The storage key that the theme boot code reads and the browser tests write.
+- The localStorage keys shared by the synchronous boot script and the runtime.
 - The shared Tailwind layer, each theme's tokens and the Vite plugin that loads them.
 - The colour literal check and its permitted exception.
 
@@ -32,6 +32,10 @@ key the chosen theme is kept.
 - `src/vite/themes-file.ts` writes the ordered CSS imports in Vite's cache directory.
 - `src/vite/boot.ts` generates the synchronous script that selects the initial theme and mode.
 - `src/vite/plugin.ts` registers the CSS alias and inserts the script before the page module.
+- `src/runtime/selection.ts` resolves the theme and mode for both boot and runtime through
+  the contract preference resolver.
+- `src/runtime/theme-preference.ts` applies choices, manages the cache and exposes the
+  current selection to the sidebar.
 - `src/mode.ts` follows changes to the operating system's light or dark preference.
 - `src/check/literals.ts` finds CSS colour literals and Tailwind palette classes in application sources.
 - `test/` checks the decoder, script, browser events, CSS generation, parallel Vite builds and application colours.
@@ -46,15 +50,18 @@ a hash of its imports so concurrent builds with different registries can share a
 
 - The web build uses `boot: "inline"` and passes the web configuration's `theme` as `initialMode`.
 - The extension build uses `boot: "external"` and `initialMode: "dark"`. The script is emitted
-  once at `/theme-boot.js` for extension pages. A registered selection on that origin uses the
-  system mode, which also lets the browser tests select an explicit theme and emulate either mode.
-- The script sets `data-theme` and `data-mode` on the document element. Missing, inaccessible
-  or invalid storage selects the registry default and the configured initial mode.
-- Call `followSystemMode()` from `@easter-review-desk/theme/mode` on extension startup.
-  A system-mode boot sets `data-system-mode`. In that case the function updates the mode and
-  returns a cleanup callback. Fixed modes require no listener.
+  once at `/theme-boot.js` for extension pages. Its first connection defaults to system
+  mode after a successful read. A registered theme in a legacy extension cache with no
+  mode also follows the system.
+- The script sets `data-theme` and `data-mode` on the document element. Each key uses
+  the validated cache entry or its configured default. A server choice takes precedence
+  when available. A null value or failed read preserves a valid cache entry.
+- Create one `createThemePreference(initialMode, target)` instance per page from
+  `@easter-review-desk/theme/runtime/theme-preference` with target `web` or `extension`.
+  Call `apply` with decoded preferences or `undefined`. Only system mode follows
+  device changes. Call `clear` on identity changes and `dispose` at teardown.
 - A test build can pass `extraThemes` with a unique `id` and absolute CSS `file` per entry.
-  These entries apply only to that build.
+  The plugin supplies those ids to the boot script, runtime and sidebar for that build only.
 
 ## Commands
 
@@ -85,6 +92,8 @@ Edit `packages/theme/config.json`, then rerun the commands above.
 | --- | --- | --- |
 | default | eggproject | The id of the theme used when no valid theme is stored. It must be a registered id. |
 | storageKey | review-desk-theme | The `localStorage` key that holds the chosen theme id. Lowercase letters and digits in hyphen-separated words. |
+| modeStorageKey | review-desk-mode | A distinct key with the same naming rules as storageKey. It holds light, dark or system. |
+| preferenceRevisionKey | review-desk-preference-revision | A distinct key with the same naming rules. It holds only counters for account changes and confirmed theme and mode edits in the web app. |
 | themes | Klasszikus and EggProject | The nonempty registry, in display order. Each entry has exactly the four fields below. |
 | themes[].id | eggproject | The value of the `data-theme` attribute. Lowercase letters and digits in hyphen-separated words, starting with a letter, unique. |
 | themes[].label | EggProject | The name shown to a person. Nonempty text without leading or trailing spaces. |

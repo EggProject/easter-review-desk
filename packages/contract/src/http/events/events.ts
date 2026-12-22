@@ -7,6 +7,7 @@ import { Submission } from "../../domain/submission.ts"
 
 export const DeskSnapshot = Schema.Struct({ reviews: Schema.Array(Review), decisions: Schema.Array(Decision), submissions: Schema.Array(Submission), sessions: Schema.Array(Session), issues: Schema.Array(Schema.Struct({ key: Schema.String, title: Schema.String })) })
 const EventVariants = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("preferences") }),
   Schema.Struct({ kind: Schema.Literal("snapshot"), state: DeskSnapshot }),
   Schema.Struct({ kind: Schema.Literal("review"), review: Review }),
   Schema.Struct({ kind: Schema.Literal("decision"), decision: Decision }),
@@ -17,5 +18,7 @@ const EventVariants = Schema.Union([
 const eventKinds = EventVariants.members.map((member) => member.fields.kind.literal)
 const EventInput = Schema.Record(Schema.String, Schema.Unknown).check(Schema.makeFilter((event) =>
   eventKinds.some((kind) => kind === event.kind) || { path: ["kind"], issue: "Unknown event kind" },
+), Schema.makeFilter((event) =>
+  event.kind !== "preferences" || Object.keys(event).length === 1 || "Preferences events cannot carry data",
 ))
 export const LiveEvent = EventInput.pipe(Schema.decodeTo(EventVariants))

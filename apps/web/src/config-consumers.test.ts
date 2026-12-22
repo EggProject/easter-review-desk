@@ -46,7 +46,7 @@ it("applies an alternate JSON module to the actual consumers", () => {
     const theme = useTheme()
     const html = useHtmlMarks([320, 640])
     const batch = useBatchFrames({ ...review, kind: "batch", frames: [frame(320), frame(640)] }, null)
-    return [theme.theme, html.width, batch.selected?.id, batch.frames.length].join("/")
+    return [theme.mode, html.width, batch.selected?.id, batch.frames.length].join("/")
   }
   expect(renderToStaticMarkup(createElement(ThemeProvider, { children: createElement(InitialState) })))
     .toBe("dark/320/640/1")

@@ -1,10 +1,12 @@
 import { expect, test as base } from "@playwright/test"
+import { themeConfig } from "@easter-review-desk/theme/config"
 import { seedDesk } from "../../fixtures/review-flows/shell-navigation/decisions.ts"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
+import { themeControl } from "../../src/browser/preferences.ts"
 import { decisions, search } from "../../goldens/review-flows/shell-navigation/shell.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
 import { ready } from "../review-flows/shell-navigation/scene.ts"
-import { checkScreen, screenPairs, prepare, screenLaunch } from "./config.ts"
+import { checkScreen, screenPairs, prepare, screenLaunch, settings } from "./config.ts"
 import { leaveDraft, refuseDecision } from "./scenes/shell.ts"
 
 const test = seededTest(seedDesk, queue.clock, base)
@@ -18,6 +20,16 @@ for (const pair of screenPairs) {
       await page.clock.setFixedTime(new Date(queue.clock))
       await page.goto(deskUrl)
       await ready(page)
+    })
+
+    test("the open theme selector includes the active theme", async ({ page }) => {
+      await themeControl(page).click()
+      const options = themeConfig.themes.map(({ label }) => label)
+      if (pair.theme === settings.probe.id) options.push(pair.theme)
+      await expect(page.getByRole("option")).toHaveText(options)
+      const selected = themeConfig.themes.find(({ id }) => id === pair.theme)?.label ?? pair.theme
+      await expect(page.getByRole("option", { selected: true })).toHaveText(selected)
+      await checkScreen(page, pair, "temavalaszto")
     })
 
     test("waiting reviews and keyboard shortcuts", async ({ page }) => {

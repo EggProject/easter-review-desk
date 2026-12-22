@@ -1,6 +1,8 @@
 import { Authorize } from "@/screens/authorize"
 import { SessionError } from "@/screens/session-error"
 import { SignIn } from "@/screens/sign-in"
+import { readPreferences } from "@/lib/preferences"
+import { watchPreferenceChanges, webPreferences } from "@/lib/preferences/handlers"
 import { prepareSession } from "@/lib/session"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
@@ -13,7 +15,23 @@ import { ThemeProvider } from "@/components/theme-provider.tsx"
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing application root")
 
-const status = location.pathname === "/login" ? "signed-out" : location.pathname === "/consent" ? "consent" : await prepareSession()
+async function preparePage() {
+  if (location.pathname === "/login" || location.pathname === "/consent") {
+    webPreferences.apply(undefined)
+    return location.pathname === "/login" ? "signed-out" : "consent"
+  }
+  const changes = watchPreferenceChanges()
+  try {
+    const [status, preferences] = await Promise.all([prepareSession(), readPreferences()])
+    webPreferences.apply(changes.current(preferences))
+    return status
+  } finally {
+    changes.dispose()
+  }
+}
+
+const status = await preparePage()
+
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>

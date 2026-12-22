@@ -8,7 +8,10 @@ import {
 const theme = { id: "klasszikus", label: "Klasszikus", modes: ["light", "dark"], file: "src/themes/klasszikus.css" }
 const second = { id: "eggproject", label: "EggProject", modes: ["light", "dark"], file: "src/themes/eggproject/theme.css" }
 const exception = { path: "apps/web/src/components/review/image/image-views.tsx", literal: "bg-white", reason: "difference blend" }
-const valid = { default: "klasszikus", storageKey: "review-desk-theme", themes: [theme], literalGate: { exceptions: [] } }
+const valid = {
+  default: "klasszikus", storageKey: "review-desk-theme", modeStorageKey: "review-desk-mode",
+  preferenceRevisionKey: "review-desk-preference-revision", themes: [theme], literalGate: { exceptions: [] },
+}
 const absent = [undefined, null, 0, true, [], {}]
 
 it("recognizes records, identifiers, text and modes", () => {
@@ -72,6 +75,8 @@ it("decodes the committed registry with a registered default and freezes it", ()
   expect(themeConfig.default).toBe("eggproject")
   expect(themeConfig.themes.map(({ id }) => id)).toContain(themeConfig.default)
   expect(isIdentifier(themeConfig.storageKey)).toBe(true)
+  expect(isIdentifier(themeConfig.modeStorageKey)).toBe(true)
+  expect(isIdentifier(themeConfig.preferenceRevisionKey)).toBe(true)
   const decoded = decodeConfig({ ...valid, themes: [theme, second], default: "eggproject", literalGate: { exceptions: [exception] } })
   expect(decoded).toEqual({ ...valid, themes: [theme, second], default: "eggproject", literalGate: { exceptions: [exception] } })
   for (const part of [decoded, decoded.themes, decoded.literalGate, decoded.literalGate.exceptions,
@@ -95,6 +100,9 @@ it("rejects missing, extra and invalid fields, duplicates and an unregistered de
     { themes: [] }, { themes: {} }, { themes: [{ ...theme, id: "Bad" }] }, { themes: [theme, theme] },
     { themes: [theme, { ...second, id: theme.id }] }, { themes: [theme, { ...second, file: theme.file }] },
     { default: "eggproject" }, { default: "" }, { storageKey: "" }, { storageKey: "Review Desk" }, { storageKey: 1 },
+    { modeStorageKey: "" }, { modeStorageKey: "Review Desk" }, { modeStorageKey: 1 }, { modeStorageKey: valid.storageKey },
+    { preferenceRevisionKey: "" }, { preferenceRevisionKey: "Review Desk" }, { preferenceRevisionKey: 1 },
+    { preferenceRevisionKey: valid.storageKey }, { preferenceRevisionKey: valid.modeStorageKey },
     { literalGate: {} }, { literalGate: { exceptions: [], extra: 1 } }, { literalGate: { exceptions: {} } },
     { literalGate: { exceptions: [{ ...exception, reason: "" }] } },
   ]) reject({ ...valid, ...patch })
