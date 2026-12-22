@@ -21,6 +21,8 @@ Siker, hiba és megszakítás után is kötelező. Minden létrehozáskor rögz�
 
 ## Alapszabályok
 
+**A projekt munkáját a Git őrzi.** Külön helyi mentést csak a tulajdonos kifejezett kérésére készíthetsz. Ez vonatkozik a ZIP-re, tarra, patchre, Git bundle-re, helyreállítási csomagra és bármely másolatra a `.git` alatt, az ideiglenes mappákban és máshol is. A törlendő maradékot tilos archiválni. A kötelező bizonyíték csak a kijelölt helyén maradjon meg. Az utolsó használat után azonnal töröld az igazoltan saját ideiglenes fájlokat, másolatokat és mappákat, majd ellenőrizd az eltávolítást. A megőrzendő, nem commitolt munkát hagyd a helyén és jelezd. Pusztán a munkafa eltávolításáért ne készíts mentést vagy commitot.
+
 1. **Csak a saját maradékodhoz nyúlsz.** Saját az, amit ez a munkamenet, egy általad indított ágens hozott létre, és ezt rekord igazolja: a létrehozó parancs kimenete (a `mktemp -d` kiírt útvonala, a `git worktree add` útvonala és branche, a `docker build` vagy `docker run` azonosítója, a háttérfeladat azonosítója), a munkamenet transcriptje vagy az ágens jelentése. A létrehozáskor megőrzött rekordot a saját munkanaplóddal ellenőrizd. A név, a kor és a hasonlóság nem igazolás.
 2. **Ami nem igazolhatóan saját, az marad, hacsak a tulajdonos egy közös kérdésben jóvá nem hagyja.** A nem igazolt, de nem használt jelöltekről egyetlen kérdés szól, számozott listával (útvonal vagy azonosító, kor); amit a tulajdonos kiválaszt, az törölhető, a többit a jelentés megnevezi.
 3. **Más terminál, munkamenet vagy folyamat vizsgálata tilos.** A saját feladatod állapotát a saját indítási azonosítóival ellenőrizd. Egy worktree, könyvtár vagy konténer, amelyben más folyamata dolgozik, marad, akkor is, ha te hoztad létre.
