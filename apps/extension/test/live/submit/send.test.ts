@@ -27,7 +27,9 @@ it("posts the exact JSON body to the saved origin and decodes the stored submiss
   await saveServerAddress(storage, "http://127.0.0.1:4100/other/path")
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved))
   const outcome = await submitToDesk(storage, request, fetchImpl)
-  expect(outcome).toStrictEqual({ ok: true, submission: saved })
+  expect(outcome).toStrictEqual({
+    ok: true, submission: saved, submissionsUrl: "http://127.0.0.1:4100/?screen=submissions",
+  })
   expect(fetchImpl.mock.calls).toHaveLength(1)
   const [url, init] = fetchImpl.mock.calls[0] ?? []
   expect(url).toBe(`http://127.0.0.1:4100${submissionsRoutes.submit}/`)
@@ -36,6 +38,44 @@ it("posts the exact JSON body to the saved origin and decodes the stored submiss
   expect(init?.redirect).toBe("error")
   expect(init?.headers).toStrictEqual({ "content-type": "application/json" })
   expect(init?.body).toBe(JSON.stringify(request))
+})
+
+it("does not post if the connection changes while its API key is being read", async () => {
+  const address = "https://first.example"
+  const keyRead = Promise.withResolvers<string>()
+  const delayedKey = Promise.withResolvers<Record<string, unknown>>()
+  const storage = {
+    get(name: string) {
+      if (name === config.addressKey) return Promise.resolve({ [name]: address })
+      keyRead.resolve(name)
+      return delayedKey.promise
+    },
+  }
+  const fetchImpl = vi.fn<typeof fetch>()
+  let current = true
+  const submitted = submitToDesk(storage, request, fetchImpl, () => current)
+  const slot = await keyRead.promise
+  expect(slot).toBe(config.apiKeyPrefix + address)
+  current = false
+  delayedKey.resolve({ [slot]: "replacement" })
+  expect(await submitted).toEqual({
+    ok: false, message: "Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra.",
+  })
+  expect(fetchImpl).not.toHaveBeenCalled()
+})
+
+it("links to the origin that received the submission even if the address changes in flight", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "https://first.example:8443/path?view=review#mark")
+  let current = true
+  const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => {
+    current = false
+    await saveServerAddress(storage, "https://next.example")
+    return Response.json(saved)
+  })
+  expect(await submitToDesk(storage, request, fetchImpl, () => current)).toEqual({
+    ok: true, submission: saved, submissionsUrl: "https://first.example:8443/?screen=submissions",
+  })
 })
 
 it("passes refusal messages through", async () => {
@@ -64,10 +104,10 @@ it("reports a missing address, a network failure and malformed success", async (
   const fetchImpl = vi.fn<typeof fetch>()
   expect(await submitToDesk(fakeStorage(), request, fetchImpl)).toStrictEqual({
     ok: false,
-    message: "A Desk szerver címe nem érhető el.",
+    message: "Még nincs beállítva a Desk szerver címe",
   })
   expect(await submitToDesk({ get: () => Promise.reject(new Error("Cannot read setting")) }, request, fetchImpl))
-    .toStrictEqual({ ok: false, message: "A Desk szerver címe nem érhető el." })
+    .toStrictEqual({ ok: false, message: "Nem sikerült beolvasni a beállításokat." })
   expect(fetchImpl).not.toHaveBeenCalled()
 
   const storage = fakeStorage()

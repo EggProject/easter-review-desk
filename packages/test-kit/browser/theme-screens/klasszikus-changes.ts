@@ -1,3 +1,4 @@
+import { basename } from "node:path"
 import { Schema } from "effect"
 import type { Page } from "@playwright/test"
 import input from "../../config/theme-screens-klasszikus-changes.json" with { type: "json" }
@@ -37,10 +38,16 @@ const schema = Schema.Struct({
 export const changes = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(input)
 export const original = (screen: string) => `klasszikus-before/${screen}`
 const revised = new Set(changes.feedback.map(({ screen }) => screen))
+const extensionFiles = new Set(changes.mode.screens.map(({ screen }) => basename(screen)))
 
 // Preserve each earlier comparison at its original stage of the review.
 export function beforeFeedback(screen: string) {
   return revised.has(screen) ? original(`feedback/${screen}`) : screen
+}
+
+// Issue 534 replaced the approved extension screens in both modes.
+export function afterFeedback(screen: string) {
+  return revised.has(screen) && extensionFiles.has(basename(screen)) ? original(`issue-534/${screen}`) : screen
 }
 
 const afterMode = (screen: string) => original(`after-mode/${screen}`)
@@ -62,6 +69,8 @@ export function archivedPictures(current: readonly { path: string, size: { width
   const archived = []
   for (const { path, size } of current) {
     if (revised.has(path)) archived.push({ path: beforeFeedback(path), size })
+    const accepted = afterFeedback(path)
+    if (accepted !== path) archived.push({ path: accepted, size })
     if (changedScreens.has(path)) archived.push({ path: original(path), size })
     if (modeScreens.has(path) && alertScreens.has(path)) archived.push({ path: afterMode(path), size })
   }

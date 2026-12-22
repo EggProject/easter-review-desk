@@ -263,10 +263,12 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
+  if (suite === "live-page-submit" || suite === "theme-screens") {
+    entries.push(...["index.html", "style.css", "app.js"].map((name) => `${kit}browser/live-page-marks/${name}`))
+  }
   if (suite === "theme-screens") {
     entries.push("scripts/browser/theme-build.ts", themeScreens.probe.file)
-    entries.push(...["index.html", "style.css", "app.js"].map((name) => `${kit}browser/live-page-marks/${name}`),
-      ...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
+    entries.push(...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
   }
   const inputs = dependencies(entries)
   // The runtime build also emits the worker used by the session suite.

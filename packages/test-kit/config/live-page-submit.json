@@ -1,5 +1,8 @@
 {
   "evidenceIssue": 65,
+  "uxEvidenceIssue": 534,
+  "headlessChannel": "chromium",
+  "historyExcludedArgument": "--disable-back-forward-cache",
   "width": 1400,
   "height": 1300,
   "refusalWidth": 1400,

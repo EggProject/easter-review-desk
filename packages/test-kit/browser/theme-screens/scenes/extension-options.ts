@@ -39,8 +39,21 @@ export async function showOptions(pair: Pair) {
     await address.fill(fixtureAddress)
     await key.fill(fixtureKey)
     await expect(key).toHaveAttribute("type", "password")
-    await page.getByRole("button", { name: "Mentés" }).click()
-    await expect(page.getByRole("status")).toHaveText("Beállítások mentve.")
+    const save = page.getByRole("button", { name: "Mentés" })
+    await save.click()
+    await expect(page.getByRole("status")).toHaveText("Elmentve")
+    // Pending disables pointer events. Re-establish hover before checking its final colour.
+    await save.hover()
+    await expect(save).toHaveCSS("background-color", await save.evaluate(button => {
+      const probe = document.createElement("span")
+      probe.style.backgroundColor = "color-mix(in oklab, var(--primary) 80%, transparent)"
+      button.append(probe)
+      try {
+        return getComputedStyle(probe).backgroundColor
+      } finally {
+        probe.remove()
+      }
+    }))
     await checkScreen(page, pair, "beallitasok-kulccsal")
 
     // Leave the options page so Chrome cannot focus an already open copy.
@@ -65,7 +78,7 @@ export async function showOptions(pair: Pair) {
       expect(await opened.evaluate(inspectProbe)).toBe(true)
     }
     await opened.getByRole("button", { name: "Mentés" }).click()
-    await expect(opened.getByRole("status")).toHaveText("Beállítások mentve.")
+    await expect(opened.getByRole("status")).toHaveText("Elmentve")
     if (pair.mode === "light") await checkExtensionModes(opened)
   }, () => loaded.close())
 }

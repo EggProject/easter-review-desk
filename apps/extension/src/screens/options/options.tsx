@@ -1,96 +1,103 @@
-import { keySlot, readKey } from "../../config/key.ts"
-import { config } from "../../config/settings.ts"
-import { CircleCheck, Save } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { CircleAlert, CircleCheck, Save } from "lucide-react"
+import { useActionState, useEffect, useRef, useState } from "react"
+import { Alert, AlertDescription } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@easter-review-desk/web/ui/card"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@easter-review-desk/web/ui/field"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@easter-review-desk/web/ui/card"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@easter-review-desk/web/ui/field"
 import { Input } from "@easter-review-desk/web/ui/input"
-import { readServerAddress, type ServerAddressStorage } from "../../config/server-address.ts"
+import { Spinner } from "@easter-review-desk/web/ui/spinner"
+import { readDeskSettings, saveDeskSettings, type ServerAddressStorage } from "../../config/server-address.ts"
 
 export function Options({ storage }: { storage: ServerAddressStorage }) {
-  const edited = useRef(false)
-  const [address, setAddress] = useState("")
-
-  const [key, setKey] = useState("")
-  const [saved, setSaved] = useState(false)
+  const addressField = useRef<HTMLInputElement>(null)
+  const [settings, setSettings] = useState<Awaited<ReturnType<typeof readDeskSettings>>>()
   useEffect(() => {
     let active = true
-    void readServerAddress(storage).then(async (value) => {
-      if (!value) return
-      const stored = await readKey(storage, value)
-      if (active && !edited.current) {
-        setAddress(value)
-        setKey(stored)
-      }
+    void readDeskSettings(storage).then((stored) => {
+      if (active) setSettings((edited) => edited ?? stored)
     })
     return () => { active = false }
   }, [storage])
 
+  const { address = "", apiKey = "" } = settings ?? {}
+  const [result, save, pending] = useActionState(async () => {
+    const outcome = await saveDeskSettings(storage, address, apiKey)
+    if (outcome.addressError) addressField.current?.focus()
+    return { settings, outcome }
+  }, undefined)
+  const feedback = !pending && result?.settings === settings ? result?.outcome : undefined
+  const storageError = feedback ? feedback.storageError : settings?.storageError
+
   return (
-    <form
-      className="mx-auto max-w-lg p-4 sm:py-12"
-      action={async () => {
-        const slot = keySlot(address)
-        await storage.set({ [config.addressKey]: address, ...(slot && { [slot]: key.trim() }) })
-        setSaved(true)
-      }}
-    >
+    <form className="mx-auto max-w-lg p-4 sm:py-12" noValidate action={save}>
       <Card>
         <CardHeader>
           <CardTitle><h1>Kapcsolat a Review Deskkel</h1></CardTitle>
+          <CardDescription>
+            Add meg a szerver címét és a Fiók ablakban létrehozott API-kulcsot a jelölések beküldéséhez.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="desk-server-url">A Desk szerver címe</FieldLabel>
+            <Field data-invalid={Boolean(feedback?.addressError)}>
+              <FieldLabel className="whitespace-nowrap" htmlFor="desk-server-url">A Desk szerver címe</FieldLabel>
               <Input
+                ref={addressField}
                 id="desk-server-url"
+                name="desk-server-url"
                 type="url"
+                required
+                readOnly={pending}
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={Boolean(feedback?.addressError)}
+                aria-describedby={feedback?.addressError ? "desk-address-error" : undefined}
                 placeholder="https://desk.example.com"
                 className="h-10"
                 value={address}
-                onChange={(event) => {
-                  edited.current = true
-                  setAddress(event.currentTarget.value)
-                  setKey("")
-                  setSaved(false)
-                }}
+                onChange={(event) => { setSettings({ address: event.currentTarget.value, apiKey: "" }) }}
               />
+              <FieldError id="desk-address-error">{feedback?.addressError}</FieldError>
             </Field>
             <Field>
               <FieldLabel htmlFor="desk-key">API-kulcs</FieldLabel>
               <Input
                 id="desk-key"
+                name="desk-key"
                 type="password"
+                readOnly={pending}
                 autoComplete="off"
                 aria-describedby="desk-key-hint"
                 className="h-10"
-                value={key}
-                onChange={(event) => {
-                  edited.current = true
-                  setKey(event.currentTarget.value)
-                  setSaved(false)
-                }}
+                value={apiKey}
+                onChange={(event) => { setSettings({ address, apiKey: event.currentTarget.value }) }}
               />
               <FieldDescription id="desk-key-hint">
                 A bővítmény csak a megadott szerverhez használja ezt a kulcsot.
               </FieldDescription>
             </Field>
+            {storageError && (
+              <Alert variant="destructive">
+                <CircleAlert aria-hidden="true" strokeWidth={1.75} />
+                <AlertDescription>{storageError}</AlertDescription>
+              </Alert>
+            )}
           </FieldGroup>
         </CardContent>
         <CardFooter className="justify-between gap-3">
           <output className="flex items-center gap-2 text-sm font-medium text-success-fg">
-            {saved && (
+            {feedback?.saved && (
               <>
                 <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
-                Beállítások mentve.
+                Elmentve
               </>
             )}
           </output>
-          <Button size="lg" type="submit">
-            <Save aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
-            Mentés
+          <Button size="lg" type="submit" disabled={pending}>
+            {pending
+              ? <Spinner aria-hidden="true" data-icon="inline-start" />
+              : <Save aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />}
+            {pending ? "Mentés…" : "Mentés"}
           </Button>
         </CardFooter>
       </Card>

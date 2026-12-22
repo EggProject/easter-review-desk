@@ -78,10 +78,10 @@ export async function provePanel(page: Page, host: Mode) {
     const panel = await attachPanel(session, targetId)
     await withRelease(async () => {
       await withRelease(() => proveBoot(panel, "panel-" + host, url, host, "dark"), release)
-      await rendered(panel, () => panel.evaluate("document.body.innerText"), contains("A Desk szerver címe nem érhető el."))
+      await rendered(panel, () => panel.evaluate("document.body.innerText"), contains("Még nincs beállítva a Desk szerver címe"))
       const labels = () => panel.evaluate(`[...document.querySelectorAll("button")].map(b => b.textContent.trim())`)
       expect(await labels())
-        .toEqual(["Jelölés rajzolása", "Nincs megadva", "Nincs megadva", "Beküldés"])
+        .toEqual(["Jelölés rajzolása", "Nincs megadva", "Nincs megadva", "Beállítások megnyitása", "Beküldés"])
       expect(await panel.evaluate(`document.querySelectorAll('select, input[type="radio"], [role="switch"]').length`)).toBe(0)
       expect(await panel.evaluate(`document.documentElement.dataset.mode`)).toBe("dark")
       expect(await panel.evaluate(`document.documentElement.dataset.theme`)).toBe("eggproject")

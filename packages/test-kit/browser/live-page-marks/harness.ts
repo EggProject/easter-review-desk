@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises"
 import { Buffer } from "node:buffer"
 import { fileURLToPath } from "node:url"
 import { expect } from "@playwright/test"
-import type { BrowserContext, Page, Worker } from "@playwright/test"
+import type { BrowserContext, CDPSession, Page, Worker } from "@playwright/test"
 import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import type { StaticServer } from "../../src/browser/static-server.ts"
 import type { Panel } from "./panel.ts"
@@ -289,4 +289,13 @@ export async function composeEvidence(
   } finally {
     await composer.close()
   }
+}
+
+export async function markLayer(session: CDPSession) {
+  const { root } = await session.send("DOM.getDocument", { depth: -1, pierce: true })
+  const html = root.children?.find(node => node.localName === "html")
+  const layer = html?.children?.find(node => node.localName === "desk-marks-layer")
+  const shadow = layer?.shadowRoots?.find(node => node.shadowRootType === "closed")
+  if (!shadow) throw new Error("Missing closed mark layer")
+  return shadow
 }

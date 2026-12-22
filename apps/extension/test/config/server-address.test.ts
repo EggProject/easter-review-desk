@@ -1,7 +1,8 @@
-import { expect, it } from "@effect/vitest"
+import { expect, it, vi } from "@effect/vitest"
 import { createBackgroundHandler } from "@/capture/background.ts"
 import { allowedOrigin } from "@/capture/origin.ts"
-import { readServerAddress, saveServerAddress } from "@/config/server-address.ts"
+import { readDeskSettings, readServerAddress, saveDeskSettings, saveServerAddress } from "@/config/server-address.ts"
+import { config } from "@/config/settings.ts"
 import { fakeStorage } from "../support/fake-storage.ts"
 
 it("reads the identical address when the options storage is reopened and compares only its origin", async () => {
@@ -47,4 +48,43 @@ it("uses the existing Chrome local address without resetting it", async () => {
   expect(await readServerAddress(storage)).toBe("https://existing.example")
   await saveServerAddress(storage, "https://changed.example")
   expect(await storage.get("deskServerUrl")).toEqual({ deskServerUrl: "https://changed.example" })
+})
+
+it("stores the address and its origin-specific key together and reads them back", async () => {
+  const storage = fakeStorage()
+  const set = vi.fn(storage.set.bind(storage))
+  const address = "https://desk.example:8443/path?view=review#mark"
+  expect(await readDeskSettings(storage)).toEqual({ address: "", apiKey: "" })
+  expect(await saveDeskSettings({ set }, ` ${address} `, " test-key ")).toEqual({ saved: true })
+  expect(set).toHaveBeenCalledExactlyOnceWith({
+    [config.addressKey]: address,
+    [config.apiKeyPrefix + "https://desk.example:8443"]: "test-key",
+  })
+  expect(await readDeskSettings(storage)).toEqual({ address, apiKey: "test-key" })
+  expect(await saveDeskSettings(storage, "http://localhost:4100", "")).toEqual({ saved: true })
+  expect(await readDeskSettings(storage)).toEqual({ address: "http://localhost:4100", apiKey: "" })
+})
+
+it.each(["", "  ", "ftp://example.org", "abc", "https:", "http:abc", "http:///desk", "https://host:99999"])(
+  "rejects %j without touching the stored address or key",
+  async (address) => {
+    const set = vi.fn()
+    expect(await saveDeskSettings({ set }, address, "test-key")).toEqual({
+      addressError: address.trim() ? "Adj meg érvényes HTTP- vagy HTTPS-címet." : "Add meg a Desk szerver címét.",
+    })
+    expect(set).not.toHaveBeenCalled()
+  },
+)
+
+it("reports storage failures without disclosing a browser error or credentials", async () => {
+  const get = vi.fn().mockRejectedValue(new Error("storage failed"))
+  const set = vi.fn().mockRejectedValue(new Error("storage failed"))
+  const address = "https://desk.example"
+  const failed = { address: "", apiKey: "", storageError: "Nem sikerült beolvasni a beállításokat." }
+  expect(await readDeskSettings({ get })).toEqual(failed)
+  get.mockResolvedValueOnce({ [config.addressKey]: address })
+  expect(await readDeskSettings({ get })).toEqual(failed)
+  expect(await saveDeskSettings({ set }, address, "test-key")).toEqual({
+    storageError: "Nem sikerült menteni a beállításokat.",
+  })
 })

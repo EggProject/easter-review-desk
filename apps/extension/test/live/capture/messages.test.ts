@@ -8,6 +8,7 @@ import {
 import { decodePanelMessage } from "@/live/capture/panel-message.ts"
 
 const mark = {
+  fractions: { x: 0, y: 0, w: 1, h: 1 },
   id: "mark-1",
   kind: "element",
   selector: "#cart-count",
@@ -44,6 +45,34 @@ it("accepts the two selection modes and rejects a missing mark", () => {
   expect(Option.getOrUndefined(decodePageMessage({ live: "capture", mark }))).toBeUndefined()
 })
 
+it("validates the element-relative rectangle in both directions and keeps restore commands separate", () => {
+  const ready = { live: "ready" }
+  expect(Option.getOrUndefined(decodePageMessage(ready))).toEqual(ready)
+  expect(decodePanelMessage(ready)).toBeUndefined()
+  const restored = { id: mark.id, selector: mark.selector, fractions: mark.fractions, color: "red" }
+  const restore = { live: "restore", marks: [restored] }
+  expect(decodePanelMessage(restore)).toEqual(restore)
+  expect(Option.getOrUndefined(decodePageMessage(restore))).toBeUndefined()
+  for (const fractions of [null, undefined, "1", {}, { ...mark.fractions, w: -1 }, { ...mark.fractions, y: 1.01 }]) {
+    expect(Option.getOrUndefined(decodePageMessage({ live: "mark", mark: { ...mark, fractions } }))).toBeUndefined()
+    expect(decodePanelMessage({ ...restore, marks: [{ ...restored, fractions }] })).toBeUndefined()
+  }
+  for (const marks of [undefined, {}, [null], [{ ...restored, id: "a".repeat(101) }],
+    [{ ...restored, selector: "a".repeat(4001) }], [{ ...restored, color: "orange" }]]) {
+    expect(decodePanelMessage({ ...restore, marks })).toBeUndefined()
+  }
+})
+
+it("keeps cancellation, removal and clearing in their own message direction", () => {
+  const cancelled = { live: "cancelled" }
+  expect(Option.getOrUndefined(decodePageMessage(cancelled))).toEqual(cancelled)
+  expect(decodePanelMessage(cancelled)).toBeUndefined()
+  for (const command of [{ live: "remove", id: "m1" }, { live: "clear" }]) {
+    expect(decodePanelMessage(command)).toEqual(command)
+    expect(Option.getOrUndefined(decodePageMessage(command))).toBeUndefined()
+  }
+})
+
 it("decodes the panel mode, accept and discard messages", () => {
   expect(decodePanelMessage({ live: "mode", picking: true })).toEqual({ live: "mode", picking: true })
   expect(decodePanelMessage({ live: "accepted", id: "m1" })).toEqual({ live: "accepted", id: "m1" })
@@ -59,7 +88,7 @@ it("accepts only known mark colors", () => {
 })
 
 it("checks each panel id in UTF-16 code units and strips unrelated fields", () => {
-  for (const command of [{ live: "accepted" }, { live: "discarded" }, { live: "color", color: "red" }]) {
+  for (const command of [{ live: "accepted" }, { live: "discarded" }, { live: "remove" }, { live: "color", color: "red" }]) {
     const message = { ...command, id: "😀".repeat(50) }
     expect(decodePanelMessage({ ...message, extra: true })).toEqual(message)
     expect(decodePanelMessage({ ...message, id: message.id + "a" })).toBeUndefined()

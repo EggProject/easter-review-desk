@@ -503,7 +503,11 @@ numbers, dimensions and millisecond values are positive signed 32-bit integers.
   expected mark count. A DOM observer signals when the panel renders the mark.
   Both suites interpolate drags over `dragSteps` (8) mouse moves, a
   positive signed 32-bit integer. The theme checks share the live helpers.
-- `live-page-submit.json` uses `evidenceIssue` 65.
+- `live-page-submit.json` uses `evidenceIssue` 65 for the docked submission tests.
+  The headless extension checks use `headlessChannel` chromium and write the
+  updated screenshots to `docs/evidence/issue-534/after/` using `uxEvidenceIssue`.
+  The comparison uses the registry default in dark mode. Keep the host viewport
+  taller than the panel so Chrome can fit its toolbar above the captured area.
   The connected desk uses `width` 1400 and `height` 1300 with the shared browser
   scale. The docked window follows its reference viewport. The refusal page and
   image use `refusalWidth` 1400 and `refusalHeight` 900. `profileRetries` (3) is the removal retry count.

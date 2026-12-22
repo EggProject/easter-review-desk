@@ -4,21 +4,29 @@ import { Schema } from "effect"
 
 export const liveMessageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_ID_LIMIT)))
 
+const rectangle = {
+  x: NormalizedCoordinate,
+  y: NormalizedCoordinate,
+  w: NormalizedCoordinate,
+  h: NormalizedCoordinate,
+}
+
 export const liveMark = Schema.Struct({
   id: liveMessageId,
   kind: Schema.Literals(["element", "area"]),
   selector: Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_SELECTOR_LIMIT))),
   text: Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_TEXT_LIMIT))),
-  x: NormalizedCoordinate,
-  y: NormalizedCoordinate,
-  w: NormalizedCoordinate,
-  h: NormalizedCoordinate,
+  // The screenshot uses viewport coordinates. Redrawing needs the element-relative rectangle.
+  ...rectangle,
+  fractions: Schema.Struct(rectangle),
 })
 
 export type LiveMark = typeof liveMark.Type
 
 export const pageMessage = Schema.Union([
+  Schema.Struct({ live: Schema.Literal("ready") }),
   Schema.Struct({ live: Schema.Literal("mark"), mark: liveMark }),
+  Schema.Struct({ live: Schema.Literal("cancelled") }),
 ])
 
 export type PageMessage = typeof pageMessage.Type

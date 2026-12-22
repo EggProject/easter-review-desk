@@ -1482,16 +1482,16 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
 <p><span class="src measured">mértük</span> fej nélküli Chrome 158-ban, macOS-en, a lefordított prototípuson és a lefordított bővítménnyel. Valódi ablakban, kézzel nem mértük: ezt az indítóparanccsal te tudod kipróbálni.</p>
 
 <h2>2. Beküldés élő oldalról</h2>
-<p>Ez a rész terv. A prototípus bővítményében nincs benne, mert a prototípusnak nincs szervere.</p>
+<p>Az oldalpanelen külön vázlat tartozik minden megnyitott fülhöz. <span class="src decided">döntötted</span></p>
 <div class="diagram"><pre class="mermaid">flowchart TD
     A["Egy élő oldalon megnyitod a bővítmény oldalpaneljét"] --&gt; B["Bekapcsolod a jelölést, és rákattintasz egy elemre, vagy keretet húzol"]
     B --&gt; C["A bővítmény képernyőképet készít arról, amit látsz"]
-    C --&gt; D["Megjegyzést írsz a panelen. További jelölést is tehetsz"]
-    D --&gt;|"fület váltasz vagy megváltozik a webcím"| U["A panel üríti a jelöléseket, megjegyzéseket és választásokat"]
+    C --&gt; D["Megjegyzést írsz. Ha törölsz egy jelölést, a többi új sorszámot kap. Fülváltáskor a vázlat megmarad"]
+    D --&gt;|"bezárod a fület vagy megváltozik a webcím"| U["A panel üríti a jelöléseket, megjegyzéseket és választásokat"]
     D --&gt; E{"Megadod, mihez tartozik?"}
     E -.-&gt;|"megszakad a Desk eseményfolyama"| R["A panel hibát jelez, majd újracsatlakozik"]
     R --&gt;|"megérkezik az új állapot"| E
-    E --&gt;|"igen: munkamenet vagy issue"| F["A beküldés a megadott helyre kerül"]
+    E --&gt;|"munkamenetet vagy feladatot választasz"| F["A beküldés a megadott helyre kerül"]
     E --&gt;|nem| G["A beküldés a Nem hozzárendelt csoportba kerül"]
     F --&gt; H["A bővítmény elküldi a szervernek: az oldal címe, a képek, a megjegyzések"]
     G --&gt; H
@@ -1503,9 +1503,9 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
   <li>Megnyitod a bővítmény oldalpaneljét a Chrome eszköztáráról.</li>
   <li>Bekapcsolod a jelölést, és rákattintasz a számlálóra. Ugyanúgy jelölsz, mint a felületen: elemre kattintasz, vagy területet húzol.</li>
   <li><strong>A program ekkor:</strong> a bővítmény lefényképezi, amit látsz, és a kép megjelenik a panelen.</li>
-  <li>Megjegyzést írsz: „a számláló lelóg a fejlécről”. Ha kell, további jelölést teszel ugyanarra az oldalra.</li>
-  <li>Megadhatod, mihez tartozik: melyik munkamenethez, melyik issue-hoz. Most nem tudod, ezért üresen hagyod.</li>
-  <li>Megnyomod a „Beküldés” gombot. <strong>A program ekkor:</strong> a bővítmény elküldi a szervernek az oldal címét, a képeket és a megjegyzéseket. A beküldés a „Nem hozzárendelt” csoportba kerül. Sikeres mentés után a panel törli a jelöléseket és a hozzájuk tartozó megjegyzéseket, és mindkét választó visszaáll „Nincs megadva” értékre. <span class="src decided">döntötted</span></li>
+  <li>Megjegyzést írsz: „a számláló lelóg a fejlécről”. Ha kell, további jelölést teszel ugyanarra az oldalra. A kártyán lévő kuka gombbal egyetlen jelölést törölhetsz. A többit a panel és az oldal azonos sorrendben újraszámozza. <span class="src decided">döntötted</span></li>
+  <li>Kiválaszthatod a munkamenetet és a feladatot. Most nem tudod, ezért üresen hagyod.</li>
+  <li>A „Beküldés” gomb a panel alján marad, miközben görgeted a jelöléseket. Ha megnyomod, a bővítmény elküldi a szervernek az oldal címét, a képeket és a megjegyzéseket. A beküldés a „Nem hozzárendelt” csoportba kerül. Sikeres mentés után a panel kiüríti az adott fül vázlatát, alaphelyzetbe állítja a választókat, és hivatkozást ad a „Beküldések” képernyőre. <span class="src decided">döntötted</span></li>
   <li>Később a felület „Beküldések” képernyőjén hozzárendeled a SHOP-101 issue-hoz. Vagy az agent szűrő nélkül lekéri az összes beküldést, és hozzárendeli a kiválasztott beküldést. <span class="src decided">döntötted</span></li>
 </ol>
 <figure><img src="img/bovitmeny-elo-oldal.png" alt="Makett: balra egy webáruház kosár oldala, a fejlécről lelógó számlálón a jelölés keretével. Jobbra a bővítmény oldalpanelje a jelölés képével, a megjegyzéssel, két nem kötelező választómezővel és a Beküldés gombbal." loading="lazy"><figcaption>Makett az 5. lépésről, a prototípus shadcn elemeiből. Balra az élő oldal a jelöléssel, jobbra a bővítmény oldalpanelje. A panel elrendezése: <span class="src invented">mi találtuk ki</span></figcaption></figure>
@@ -1517,8 +1517,8 @@ a.btn{display:inline-block;text-decoration:none;line-height:normal}
     D --&gt; G(["A beküldés a Hozzárendelt csoportba kerül"])
     F --&gt; G</pre></div>
 <ul>
-  <li><strong>Mihez rendelhető:</strong> munkamenethez és feladathoz. A „Munkamenet” mező a munkamenet azonosítóját, az „Issue” mező a feladat szövegét mutatja. A két választó a Desk eseményfolyamából frissül nyitott panelnél is. Ha a kapcsolat sikertelen vagy megszakad, a panel rövid várakozás után újracsatlakozik, és az új állapot megérkezéséig kiírja a hibát. <span class="src decided">döntötted</span> Az oldal címét a bővítmény maga tölti ki.</li>
-  <li>Fülváltáskor vagy a webcím megváltozásakor a panel törli a jelöléseket és a megjegyzéseket, és mindkét választó visszaáll „Nincs megadva” értékre. <span class="src decided">döntötted</span></li>
+  <li>A „Munkamenet” mező a munkamenet azonosítóját, a „Feladat” mező a feladat azonosítóját mutatja. A két választó a Desk eseményfolyamából frissül nyitott panelnél is. Ha a kapcsolat sikertelen vagy megszakad, a panel rövid várakozás után újracsatlakozik, és az új állapot megérkezéséig kiírja a hibát. <span class="src decided">döntötted</span> Az oldal címét a bővítmény maga tölti ki.</li>
+  <li>Ha másik fülre váltasz, a rajzolás leáll. Amikor visszatérsz, a jelölések, képek, megjegyzések és választások megmaradnak. Ugyanez történik, ha újratöltöd az oldalt. Ha bezárod a fület vagy megváltozik a webcím, a panel törli az adott fül vázlatát. <span class="src decided">döntötted</span></li>
   <li><strong>Egy beküldés több jelölést is vihet</strong> ugyanarról az oldalról. <span class="src invented">mi találtuk ki</span></li>
   <li><strong>A panel a Chrome oldalpanelje,</strong> shadcn elemekből. A felugró ablak erre nem jó, mert az első oldalkattintásra bezárul. <span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/extensions/develop/ui/add-popup">Chrome dokumentációja</a>, az <a href="https://developer.chrome.com/docs/extensions/reference/api/action">action leírása</a> és az <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/user_interface/Popups">MDN</a> szerint. Az oldalpanel rendes bővítményoldal, és nyitva marad, amíg az oldalon kattintasz. <span class="src unverified">ellenőrizetlen</span> Két forrás írja, mindkettő a Chrome csapaté: a <a href="https://developer.chrome.com/docs/extensions/reference/api/sidePanel">leírás</a> és a <a href="https://developer.chrome.com/blog/extension-side-panel-launch">bejelentés</a>.</li>
   <li><strong>Amit az élő oldalon nem lehet lefényképezni:</strong> a Chrome saját oldalait, a Chrome boltot és más bővítmények oldalait. <span class="src measured">igazolt</span> a <a href="https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/permissions/permissions_data.cc">Chromium forrása</a> szerint.</li>

@@ -1,3 +1,4 @@
+import { markLayer } from "../../live-page-marks/harness.ts"
 import { expect, type CDPSession } from "@playwright/test"
 import { withRelease } from "../../../src/browser/rendered.ts"
 import type { Tone } from "./marks.ts"
@@ -7,14 +8,7 @@ async function computed(session: CDPSession, nodeId: number) {
   return new Map(computedStyle.map(({ name, value }) => [name, value]))
 }
 
-export async function markLayer(session: CDPSession) {
-  const { root } = await session.send("DOM.getDocument", { depth: -1, pierce: true })
-  const html = root.children?.find(node => node.localName === "html")
-  const layer = html?.children?.find(node => node.localName === "desk-marks-layer")
-  const shadow = layer?.shadowRoots?.find(node => node.shadowRootType === "closed")
-  if (!shadow) throw new Error("Missing closed mark layer")
-  return shadow
-}
+export { markLayer }
 
 // The React selection and the isolated content script redraw are separate events.
 // Observe the closed root through CDP, including a redraw that preceded the subscription.

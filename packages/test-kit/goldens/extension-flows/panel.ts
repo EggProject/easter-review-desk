@@ -136,6 +136,7 @@ export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | 
   "issue-label width": "glyph",
   "issue-select gap": "glyph-gap",
   "submit height": "submit",
+  "submit gap": "submit",
 }
 
 // The faces of @fontsource-variable/geist 5.3.1, the release the prototype pins (docs/prototype/package-lock.json:913-916),
@@ -191,7 +192,7 @@ export const glyphControls = [
   { roles: ["heading"], selector: "[data-slot=field-legend]", style: "heading", color: foreground, text: "Mihez tartozik?" },
   { roles: ["description-1", "description-2"], selector: "[data-slot=field-description]", style: "description", color: mutedForeground, text: description },
   { roles: ["session-label"], selector: "label[for=session-select]", style: "label", color: foreground, text: "Munkamenet" },
-  { roles: ["issue-label"], selector: "label[for=issue-select]", style: "label", color: foreground, text: "Issue" },
+  { roles: ["issue-label"], selector: "label[for=issue-select]", style: "label", color: foreground, text: "Feladat" },
 ] as const satisfies readonly {
   readonly roles: readonly GlyphRole[]
   readonly selector: string
@@ -219,7 +220,7 @@ export const submitHeight = 36
 export const columnGap = 12
 export const cardStripe = 4
 
-export function panelLayout(previewHeight: number) {
+export function panelLayout(previewHeight: number, panelHeight: number) {
   const noteHeight = 14 * 1.375 + 8 + 64
   const cardBottom = cardTop + 3 * 12 + colorHeight + Math.max(previewHeight, noteHeight)
   const separator = cardBottom + 16
@@ -234,5 +235,5 @@ export function panelLayout(previewHeight: number) {
   const controlTops = [titleTop, urlTop, headingTop, descriptionTop, sessionTop, sessionTop + selectPitch] as const
   const sessionSelect = sessionTop + labelHeight + 8
   const issueSelect = sessionSelect + selectPitch
-  return { controlTops, cardBottom, separator, sessionSelect, issueSelect, submit: issueSelect + selectHeight + 16 }
+  return { controlTops, cardBottom, separator, sessionSelect, issueSelect, submit: panelHeight - textInset - submitHeight, contentBottom: issueSelect + selectHeight + textInset }
 }

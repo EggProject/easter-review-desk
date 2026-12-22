@@ -96,6 +96,18 @@ required by Manifest V3. Without a registered theme in local storage the extensi
 in dark mode with the registry default. A stored theme uses the system mode and follows
 its changes. Neither page has a separate theme preference.
 
+## Connection and drafts
+
+The standalone options tab saves a validated HTTP(S) address and the API key
+together. The open panel follows changes to either setting through
+`chrome.storage.onChanged`. Discard stale responses and selections when the
+connection changes. Keep the submission link tied to the receiving Desk.
+
+The panel keeps each draft in memory for its tab. Switching tabs pauses
+drawing and preserves notes, pictures and targets. Closing a tab, navigating
+to a different URL or successfully submitting clears the corresponding draft.
+Keep mark numbering in sync with the live overlay when a card is removed.
+
 ## Live content script
 
 Keep the unlisted `live-content.js` independent of the Effect runtime. The worker registers

@@ -108,7 +108,7 @@ test("keeps a page-supplied address in metadata and refuses redirects while unas
 
     redirectSubmit = false
     await panel.clickText(golden.panel.submitLabel)
-    expect(await rendered(panel, () => panel.evaluate(`document.querySelector('[data-submit-status="success"]')?.textContent`), matches("Beküldve"))).toBe("Beküldve")
+    expect(await rendered(panel, () => panel.evaluate(`document.querySelector('[data-submit-status="success"] [data-slot="alert-title"]')?.textContent`), matches("Beküldve"))).toBe("Beküldve")
     const submissions = (await readServiceSnapshot(serviceUrl)).submissions
     expect(submissions).toHaveLength(1)
     expect(submissions[0]).toMatchObject({ pageUrl: page.url(), marks: [{ note: golden.panel.note }] })

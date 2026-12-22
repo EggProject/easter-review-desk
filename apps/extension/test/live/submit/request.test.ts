@@ -7,6 +7,7 @@ const mark: LiveMark = {
   id: "mark-1",
   kind: "element",
   selector: "#cart-count",
+  fractions: { x: 0, y: 0, w: 1, h: 1 },
   text: "128",
   x: 0,
   y: 0.1,

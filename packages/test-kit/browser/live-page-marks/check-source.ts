@@ -13,7 +13,9 @@ const web = new URL("../../../../apps/web/", import.meta.url)
 
 export async function checkPanelSource() {
   const panel = await readFile(new URL("src/screens/sidepanel/panel.tsx", product), "utf8")
+  const card = await readFile(new URL("src/screens/sidepanel/mark-card.tsx", product), "utf8")
   const sources = [
+    card,
     panel,
     await readFile(new URL("src/screens/sidepanel/target-select.tsx", product), "utf8"),
     await readFile(new URL("src/screens/sidepanel/submit-feedback.tsx", product), "utf8"),
@@ -29,13 +31,13 @@ export async function checkPanelSource() {
       expect(extensionRequire.resolve(path), `${name} uses the webapp component`).toBe(fileURLToPath(shared))
     }
   }
-  for (const name of ["scroll-area", "textarea", "field", "select", "button", "separator", "alert", "card"]) {
+  for (const name of ["scroll-area", "textarea", "field", "select", "button", "separator", "alert", "card", "empty", "kbd", "spinner"]) {
     expect(names.has(name), `the panel imports the ${name} component`).toBe(true)
   }
   const rawColor =
     /\b(?:bg|text|border|ring|outline|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d+)?(?:\/\d+)?\b/
-  expect(panel, "no raw colour utility in the panel").not.toMatch(rawColor)
-  expect(panel).toContain("var(--mark-${item.color})")
+  expect(sources.join("\n"), "no raw colour utility in the panel").not.toMatch(rawColor)
+  expect(card).toContain("var(--mark-${item.color})")
 
   const server = await startStaticServer(fileURLToPath(new URL("../../../../apps/web/dist/", import.meta.url)))
   try {

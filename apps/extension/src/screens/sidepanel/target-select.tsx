@@ -25,7 +25,7 @@ export function TargetSelect({
     ...choices.map((choice) => ({ value: choiceValue(choice), label: choice })),
   ]
   return (
-    <Field>
+    <Field data-disabled={disabled || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         items={items}

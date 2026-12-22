@@ -11,6 +11,8 @@ export async function openSidePanel(chrome: ChromeWindow, extensionName: string,
         { role: "AXButton", name: "Close side panel" },
         { role: "AXCheckBox", name: "Jelölés rajzolása", enabled: true },
         { text: tabAddress },
+        { text: "Feladat" },
+        { text: "Esc" },
       ],
     },
   ])

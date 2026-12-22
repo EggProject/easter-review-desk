@@ -1,11 +1,10 @@
-import { keyHeaders } from "../../config/key.ts"
 import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { config } from "../../config/settings.ts"
 import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
 import { Effect, Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
 import type { ServerAddressStorage } from "../../config/server-address.ts"
-import { deskEndpoint, unavailableDeskAddress } from "./desk-url.ts"
+import { deskEndpoint } from "./desk-url.ts"
 
 class Unauthorized extends Error {}
 
@@ -20,20 +19,24 @@ export interface DeskChoices {
 
 export async function watchDeskChoices(
   storage: Pick<ServerAddressStorage, "get">,
-  callbacks: { onChoices: (choices: DeskChoices) => void; onError: (message: string) => void },
+  callbacks: {
+    onChoices: (choices: DeskChoices) => void
+    onError: (message: string) => void
+    onKeySlot?: (slot: string) => void
+  },
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  const endpoint = await deskEndpoint(storage, eventsRoutes.stream)
-  if (endpoint === undefined) {
-    if (!signal.aborted) callbacks.onError(unavailableDeskAddress)
+  const endpoint = await deskEndpoint(storage, eventsRoutes.stream, callbacks.onKeySlot)
+  if ("message" in endpoint) {
+    if (!signal.aborted) callbacks.onError(endpoint.message)
     return
   }
 
   for (;;) {
     try {
       signal.throwIfAborted()
-      await readChoiceStream(await keyHeaders(storage, endpoint), endpoint, callbacks.onChoices, signal, fetchImpl)
+      await readChoiceStream(endpoint.headers, endpoint.url, callbacks.onChoices, signal, fetchImpl)
     } catch (error) {
       if (signal.aborted) return
       callbacks.onError(error instanceof Error ? error.message : String(error))

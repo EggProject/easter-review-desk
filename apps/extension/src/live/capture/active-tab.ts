@@ -2,6 +2,7 @@ import { restrictedPage } from "./page-access.ts"
 
 export interface ActiveTab {
   id: number
+  windowId: number
   url: string | undefined
   title: string
   restricted: boolean
@@ -12,6 +13,7 @@ export async function readActiveTab(): Promise<ActiveTab | null> {
   if (tab?.id === undefined) return null
   return {
     id: tab.id,
+    windowId: tab.windowId,
     url: tab.url,
     title: tab.title ?? "",
     restricted: restrictedPage(tab.url),

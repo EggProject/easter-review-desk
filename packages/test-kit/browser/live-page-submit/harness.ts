@@ -17,7 +17,7 @@ export async function configureDesk(context: BrowserContext, extensionId: string
     await options.getByLabel("A Desk szerver címe").fill(deskUrl)
     await options.getByLabel("API-kulcs").fill(key)
     await options.getByRole("button", { name: "Mentés" }).click()
-    await expect(options.getByRole("status")).toHaveText("Beállítások mentve.")
+    await expect(options.getByRole("status")).toHaveText("Elmentve")
     await options.goto("about:blank")
     await options.goto(`chrome-extension://${extensionId}/options.html`)
     await expect(options.getByLabel("A Desk szerver címe")).toHaveValue(deskUrl)
@@ -145,7 +145,7 @@ export async function chooseTarget(panel: Panel, label: string, option: string):
   })()`))
   await panel.movePoint(point.x, point.y)
   await expectTheme(panel, `${options}:focus`, {
-    "background-color": "var(--accent)", color: "var(--accent-foreground)", "border-radius": "calc(var(--radius) * 0.8)",
+    "background-color": "var(--accent)", color: "var(--accent-foreground)", "border-radius": "var(--corner-md)",
   })
   await panel.clickPoint(point.x, point.y)
   expect(await rendered(panel, () => panel.evaluate(`document.querySelector(${JSON.stringify(`#${triggerId}`)})?.textContent?.trim() ?? ""`), matches(option)))

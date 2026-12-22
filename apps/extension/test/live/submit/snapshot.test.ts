@@ -101,7 +101,7 @@ it("reports an absent or unreadable Desk address without sending a request", asy
     await watchDeskChoices(storage, { onChoices, onError }, signal, noFetch)
   }
   expect(onError.mock.calls).toEqual([
-    ["A Desk szerver címe nem érhető el."], ["A Desk szerver címe nem érhető el."],
+    ["Még nincs beállítva a Desk szerver címe"], ["Nem sikerült beolvasni a beállításokat."],
   ])
   expect(onChoices).not.toHaveBeenCalled()
   expect(noFetch).not.toHaveBeenCalled()

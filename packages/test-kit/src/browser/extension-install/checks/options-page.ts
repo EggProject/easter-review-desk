@@ -9,7 +9,7 @@ export async function saveDeskUrl(chrome: ChromeWindow, extensionId: string, des
   await chrome.openTab(options, [deskUrlField])
   await chrome.run([
     { tool: "set_value", args: { ...deskUrlField, value: deskUrl } },
-    { tool: "click", args: { role: "AXButton", name: "Mentés" } },
+    { tool: "click", args: { role: "AXButton", name: "Mentés" }, expect: [{ text: "Elmentve" }] },
   ])
   await chrome.navigate("about:blank", [{ ...deskUrlField, gone: true }])
   await chrome.navigate(options, [deskUrlField])

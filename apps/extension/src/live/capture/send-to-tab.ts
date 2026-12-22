@@ -1,9 +1,10 @@
 import type { PanelMessage } from "./panel-message.ts"
 
-export async function sendToTab(tabId: number, message: PanelMessage) {
+export async function sendToTab(tabId: number, message: PanelMessage, documentId?: string): Promise<boolean> {
   try {
-    await chrome.tabs.sendMessage(tabId, message)
+    if (documentId) return await chrome.tabs.sendMessage(tabId, message, { documentId }) === true
+    return await chrome.tabs.sendMessage(tabId, message) === true
   } catch {
-    // The page closed between the mark and the answer; its picture stays in the panel.
+    return false
   }
 }

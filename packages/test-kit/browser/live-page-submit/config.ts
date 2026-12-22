@@ -6,6 +6,9 @@ const positive = Schema.Number.check(Schema.isInt32(), Schema.isGreaterThan(0))
 const port = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 65535 }))
 const schema = Schema.Struct({
   evidenceIssue: positive,
+  uxEvidenceIssue: positive,
+  headlessChannel: Schema.Literal("chromium"),
+  historyExcludedArgument: Schema.Literal("--disable-back-forward-cache"),
   xvfb: Schema.String.check(Schema.isPattern(/^(?:\/(?:[\w-]+\/)+)?Xvfb$/)),
   displayArg: Schema.Literal("-displayfd"),
   noListenArg: Schema.Literal("-nolisten"),

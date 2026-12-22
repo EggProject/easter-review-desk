@@ -179,7 +179,7 @@ export function causeHolds(key: string, cause: Cause, mockupProblems: readonly s
     case "button": return (role === "toggle" || key === "card gap") && decided(index)
       && !mockupProblems.some((problem) => problem.startsWith("toggle "))
       && (key !== "toggle gap" || !failedGlyphs.has("url"))
-    case "submit": return key === "submit height" && !mockupProblems.some((problem) => problem.startsWith("submit "))
+    case "submit": return (key === "submit height" || key === "submit gap") && !mockupProblems.some((problem) => problem.startsWith("submit "))
     case "color-select": return key === "card height" && !mockupProblems.some((problem) => problem.startsWith("card "))
     case "glyph": return referenceBands[index]?.check.kind === "glyph" && !failedGlyphs.has(role)
     case "glyph-gap": return key.endsWith(" gap") && decided(index) && decided(index - 1)
@@ -210,7 +210,7 @@ const decodeState = Schema.decodeUnknownSync(Schema.Struct({
 const fontTargets = {
   title: "h1", url: "header p", toggle: "button[aria-pressed]", mark: "[data-slot=mark] h2", label: "label",
   note: "textarea", heading: "[data-slot=field-legend]", description: "[data-slot=field-description]",
-  select: "#session-select", issue: "#issue-select", submit: "[data-slot=assignment] > button",
+  select: "#session-select", issue: "#issue-select", submit: "[data-slot=submit]",
 }
 
 // The fixture shop answers at the address the mockup shows, so the panel prints the same URL as the mockup.
@@ -253,7 +253,7 @@ const readState = (panel: OpenedPanel["panel"]) => panel.evaluate(`(() => ({
   })(),
   header: (() => {
     const title = document.querySelector('[data-slot=mark] h2')
-    const color = title.parentElement.querySelector('[data-slot=select-trigger][data-size=sm][aria-label="Szín"]')
+    const color = title.parentElement.querySelector('[data-slot=select-trigger][data-size=sm][aria-label="Az 1. jelölés színe"]')
     const t = title.getBoundingClientRect(), c = color.getBoundingClientRect()
     return { color: color.textContent.trim(), top: c.top, height: c.height, right: innerWidth - c.right,
       gap: c.left - t.right, centered: t.top + t.height / 2 === c.top + c.height / 2 }
@@ -262,7 +262,7 @@ const readState = (panel: OpenedPanel["panel"]) => panel.evaluate(`(() => ({
   preview: document.querySelector('[data-slot="mark"] img')?.naturalWidth ?? 0,
   note: document.querySelector('[data-slot="mark"] textarea')?.value ?? "",
   targets: [...document.querySelectorAll('#session-select, #issue-select')].map((target) => target.textContent.trim()),
-  submit: (() => { const button = document.querySelector('[data-slot="assignment"] > button'); return { text: button?.textContent ?? "", disabled: button?.disabled ?? true, fill: button ? getComputedStyle(button).backgroundColor : "missing" } })(),
+  submit: (() => { const button = document.querySelector('[data-slot="submit"]'); return { text: button?.textContent ?? "", disabled: button?.disabled ?? true, fill: button ? getComputedStyle(button).backgroundColor : "missing" } })(),
   fonts: Object.entries(${JSON.stringify(fontTargets)}).map(([name, selector]) => {
     const element = document.querySelector(selector)
     return { name, family: element ? getComputedStyle(element).fontFamily : "missing" }
@@ -469,6 +469,7 @@ test("constructed faults are rejected by the panel comparison", async () => {
   expect(causeHolds("toggle gap", "button", [], new Set(["url"]))).toBe(false)
   expect(causeHolds("toggle ink", "button", ["toggle ink 0a0a0a, expected 436ceb"], new Set())).toBe(false)
   expect(causeHolds("card gap", "button", ["card offset 31, expected 32"], new Set())).toBe(false)
+  expect(causeHolds("submit gap", "submit", ["submit offset changed"], new Set())).toBe(false)
   expect(causeHolds("submit height", "submit", ["submit height changed"], new Set())).toBe(false)
   expect(causeHolds("card height", "color-select", ["card height 657, expected 658"], new Set())).toBe(false)
   expect(bandProblems(referenceBands, matched.slice(1))).not.toEqual([])
@@ -626,7 +627,7 @@ test("the typography controls against the mockup ink", async ({ page }) => {
 
 // The pointer stays on the pressed button. Its transparent border leaves only the hovered padding box painted.
 // A blank image at the fixture aspect ratio retains Chrome's fractional layout at the preview height limit.
-async function drawPanelControls(page: Page, width: number, natural: { width: number, height: number }) {
+async function drawPanelControls(page: Page, width: number, height: number, natural: { width: number, height: number }) {
   const column = (width - 2 * (textInset + 12) - cardStripe - columnGap) / 2
   const { size, weight, lineHeight } = declaredText.toggle
   await page.setContent(`${controlDocument}
@@ -646,7 +647,7 @@ async function drawPanelControls(page: Page, width: number, natural: { width: nu
   }, natural)
   const fill = await page.locator("button").evaluate((button) => getComputedStyle(button).backgroundColor)
   const previewHeight = await page.locator("img").evaluate((img) => img.getBoundingClientRect().height + 2)
-  const layout = panelLayout(previewHeight)
+  const layout = panelLayout(previewHeight, height)
   const [button] = measureBands(pixels(await page.screenshot({ clip: { x: 0, y: 0, width, height: cardTop } })), 0, referenceFile.gutter)
   if (!button) throw new Error("missing drawing control")
   const expected = referenceBands.map((band) => {
@@ -660,7 +661,7 @@ async function drawPanelControls(page: Page, width: number, natural: { width: nu
       default: return band
     }
   })
-  return { expected, fill, controlTops: layout.controlTops, previewHeight, column, contentHeight: layout.submit + submitHeight + textInset }
+  return { expected, fill, controlTops: layout.controlTops, previewHeight, column, contentHeight: layout.contentBottom + submitHeight + textInset }
 }
 
 test("the real docked panel matches the mockup of the live page", async ({ deskUrl }) => {
@@ -684,7 +685,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     expect(await rendered(panel, () => readState(panel).then(({ submit }) => submit.disabled), sameValue(false))).toBe(false)
     // Enabling submit starts a fade that can still be in progress at the panel screenshot.
     expect(await panel.evaluate(`(async () => {
-      const button = document.querySelector('[data-slot="assignment"] > button')
+      const button = document.querySelector('[data-slot="submit"]')
       await Promise.all(button.getAnimations().map(animation => animation.finished))
       return getComputedStyle(button).opacity
     })()`))
@@ -771,11 +772,11 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     const viewport = { width: state.width, height: state.height }
     const blank = await loaded.context.newPage()
     await serveFonts(blank)
-    const { expected, fill, controlTops, previewHeight, column, contentHeight } = await drawPanelControls(blank, state.width, preview.natural)
+    const { expected, fill, controlTops, previewHeight, column, contentHeight } = await drawPanelControls(blank, state.width, state.height, preview.natural)
     expect.soft(preview.box.width, "preview fills one column").toBe(column)
     expect.soft(preview.box.height, "independent preview height").toBe(previewHeight)
     expect.soft(state.drawing).toEqual({ text: drawLabel, fill, hovered: true })
-    expect.soft(state.header).toMatchObject({ color: "Kék", top: cardTop + 12, height: colorHeight, right: textInset + 12, centered: true })
+    expect.soft(state.header).toMatchObject({ color: "Kék", top: cardTop + 12, height: colorHeight, right: textInset + 12 + colorHeight + flows.headerGap, centered: true })
     expect.soft(state.header.gap).toBe(flows.headerGap)
     expect.soft(preview.box.top).toBe(cardTop + 12 + colorHeight + 12)
     const boxes = controlTops.map((top) => ({ left: textInset, top, width: viewport.width - 2 * textInset, scrolling: contentHeight > viewport.height && top > cardTop }))

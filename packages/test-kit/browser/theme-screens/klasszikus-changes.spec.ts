@@ -4,7 +4,9 @@ import { expect, test } from "@playwright/test"
 import { config } from "../../src/config.ts"
 import { requirePlatform } from "./config.ts"
 import { inventory } from "./inventory.ts"
-import { afterModeChange, beforeAlertChange, beforeFeedback, changedPixels, changedScreens, changes, original } from "./klasszikus-changes.ts"
+import {
+  afterFeedback, afterModeChange, beforeAlertChange, beforeFeedback, changedPixels, changedScreens, changes, original,
+} from "./klasszikus-changes.ts"
 
 const tag = config.goldenReaderTag
 const root = new URL("../../goldens/theme-screens/", import.meta.url)
@@ -87,6 +89,6 @@ test("the reviewed Klasszikus changes match both the prior and the accepted pict
   for (const { screen, before, after } of changes.feedback) {
     expect(after, screen).not.toBe(before)
     await approved(beforeFeedback(screen), before)
-    await approved(screen, after)
+    await approved(afterFeedback(screen), after)
   }
 })

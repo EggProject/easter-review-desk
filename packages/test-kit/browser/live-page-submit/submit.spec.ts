@@ -1,3 +1,4 @@
+import { withRecordedTab } from "./recorded-tab.ts"
 import { authenticate } from "../../src/browser/login.ts"
 import { contains, rendered, matches, withRelease } from "../../src/browser/rendered.ts"
 import { assignmentUrl } from "../submissions/assignment.ts"
@@ -113,10 +114,6 @@ async function mediaHashes(context: ChromeWithExtension["context"], serviceUrl: 
     expect(response.status()).toBe(200)
     return createHash("sha256").update(await response.body()).digest("hex")
   }))
-}
-
-declare const chrome: {
-  tabs: { captureVisibleTab(windowId: number, options: { format: "png" }): Promise<string> }
 }
 
 interface Installation {
@@ -246,7 +243,7 @@ async function markFirstNote(page: Page, panel: Panel, golden: LivePageSubmitGol
   expect((await readMarks(panel))[0]?.note).toBe(golden.panel.note)
 }
 
-drafts("discards drafts on tab and URL changes and ignores a late capture", async ({ draftDesk, page: deskPage }) => {
+drafts("restores a tab draft, clears it on a URL change and ignores a late capture", async ({ draftDesk, page: deskPage }) => {
   const { golden, service, docked } = draftDesk
   await withPanel(draftDesk, deskPage, async ({ page, pageUrl, desk, opened: { panel } }) => {
     await chooseTarget(panel, golden.panel.sessionLabel, "s-w27")
@@ -254,26 +251,12 @@ drafts("discards drafts on tab and URL changes and ignores a late capture", asyn
     await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
     await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
     await expect(desk.assigned.locator('[data-slot="card"]')).toHaveCount(1)
-    // The three discarded drafts can exceed Chrome's capture quota. Use
-    // this page's pixels for them and restore native capture on release.
     const worker = docked.context.serviceWorkers()[0] ?? await docked.context.waitForEvent("serviceworker")
-    const recording = await page.screenshot()
-    const restore = await worker.evaluateHandle((image) => {
-      const original = chrome.tabs.captureVisibleTab.bind(chrome.tabs)
-      let calls = 0
-      chrome.tabs.captureVisibleTab = () => {
-        calls++
-        return Promise.resolve(image)
-      }
-      return () => {
-        chrome.tabs.captureVisibleTab = original
-        return calls
-      }
-    }, `data:image/png;base64,${recording.toString("base64")}`)
-    await withRelease(async () => {
+    await withRecordedTab(page, worker, async () => {
       await panel.clickText("Jelölés rajzolása")
       await markElement(page, panel, golden.page.markSelector, 1)
       await typeNote(panel, 0, golden.panel.note)
+      const original = await readMarks(panel)
       const other = await docked.context.newPage()
       try {
         await other.goto(`${pageUrl}?draft=other-tab`)
@@ -287,11 +270,12 @@ drafts("discards drafts on tab and URL changes and ignores a late capture", asyn
       }
       expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(pageUrl)))
         .toBe(pageUrl)
-      await chooseTarget(panel, golden.panel.sessionLabel, "s-coord")
-      await chooseTarget(panel, golden.panel.issueLabel, "SHOP-101")
+      expect(await readMarks(panel)).toEqual(original)
+      expect(await panel.evaluate('document.querySelector("#session-select")?.textContent')).toBe("s-coord")
+      expect(await panel.evaluate('document.querySelector("#issue-select")?.textContent')).toBe("SHOP-101")
       await panel.clickText("Jelölés rajzolása")
-      await markElement(page, panel, "#apple", 1)
-      await typeNote(panel, 0, golden.panel.note)
+      await markElement(page, panel, "#apple", 2)
+      await typeNote(panel, 1, secondNote)
       await page.evaluate(() => { history.pushState(null, "", "#another-page") })
       expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(`${pageUrl}#another-page`)))
         .toBe(`${pageUrl}#another-page`)
@@ -300,9 +284,6 @@ drafts("discards drafts on tab and URL changes and ignores a late capture", asyn
       expect(await rendered(panel, () => panel.evaluate('document.querySelector("[data-slot=panel-header] p")?.textContent'), matches(pageUrl)))
         .toBe(pageUrl)
       await checkDelayedCapture(page, panel, golden.page.markSelector)
-    }, async () => {
-      const calls = await withRelease(() => restore.evaluate(release => release()), () => restore.dispose())
-      expect(calls).toBe(3)
     })
     await expectEmptyDraft(panel, golden.panel.unsetLabel, golden.panel.submitLabel)
     // The same tab must still accept a new mark with native capture after the late result.
