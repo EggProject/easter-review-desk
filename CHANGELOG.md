@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.59.0](https://github.com/EggProject/easter-review-desk/compare/v0.58.0...v0.59.0) (2026-12-22)
+
+
+### Features
+
+* integrate the approved logo and startup screen ([#543](https://github.com/EggProject/easter-review-desk/issues/543)) ([23deb64](https://github.com/EggProject/easter-review-desk/commit/23deb64d2ba127596a771ffc76dec82e3d623a27))
+
 ## [0.58.0](https://github.com/EggProject/easter-review-desk/compare/v0.57.0...v0.58.0) (2026-12-22)
 
 
