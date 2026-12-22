@@ -1,24 +1,20 @@
 #!/usr/bin/env node
-// Read-only inventory of the leftovers an agent may have to clean up: linked
-// worktrees and local branches of the given repositories, the entries of the
-// given folders, and the Docker objects that are not in use. It never deletes
-// anything: the agent decides what is its own and removes it by exact name.
-// With --session or --transcript it also reads the agent's transcripts (Claude Code
-// JSONL, the subagents' too) and marks every listed object that a recorded tool call
-// created: that call is the record that the object is the agent's own.
+// Read-only by design. Only an explicitly requested broad inventory may enumerate resources.
+// Neither mode reads other sessions, processes or their working directories.
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
 const usage = `usage: node scripts/clean-inventory.mjs [options]
+  --records <file>    check own recorded paths and temporary Docker image tags by exact identity
+  --broad             only for a user-requested wider inventory with --repo, --dir or --docker
   --repo <checkout>   list the linked worktrees and local branches of this repository, repeatable
   --dir <folder>      list the entries of this folder (temp folder, scratchpad), repeatable
   --docker            list Docker images, dangling ones marked, and containers that are not running
   --before <file>     compare with an earlier --json output: print what is gone and what is new
-  --session <id>      read this Claude Code session's transcript and its subagents' to mark
-                      what the session created (own=yes); current means $CLAUDE_CODE_SESSION_ID; repeatable
-  --transcript <file> read this JSONL transcript (and its subagents folder) the same way, repeatable
+  --session current   read the current Claude Code session and its subagents only
+  --transcript <file> read the current session JSONL and its subagent records only
   --json              print structured output
   --help              show this help
 A leading ~ in a path means the home directory. Exit codes: 0 listed, 1 a listing failed, 2 usage error.
@@ -31,19 +27,31 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i]
     if (a === '--help' || a === '-h') opt.help = true
+    else if (a === '--broad') opt.broad = true
     else if (a === '--docker') opt.docker = true
     else if (a === '--json') opt.json = true
-    else if (['--repo', '--dir', '--before', '--session', '--transcript'].includes(a)) {
+    else if (['--records', '--repo', '--dir', '--before', '--session', '--transcript'].includes(a)) {
       const value = args[++i]
       if (!value || value.startsWith('--')) throw new Error(`${a} requires a value`)
-      if (a === '--repo') opt.repos.push(expand(value))
+      if (a === '--records') opt.records = expand(value)
+      else if (a === '--repo') opt.repos.push(expand(value))
       else if (a === '--dir') opt.dirs.push(expand(value))
       else if (a === '--session') opt.sessions.push(value)
       else if (a === '--transcript') opt.transcripts.push(expand(value))
       else opt.before = expand(value)
     } else throw new Error(`unknown argument: ${a}`)
   }
-  if (!opt.help && !opt.repos.length && !opt.dirs.length && !opt.docker) throw new Error('nothing to list: give --repo, --dir or --docker')
+  if (opt.help) return opt
+  const listing = opt.repos.length || opt.dirs.length || opt.docker
+  if (opt.broad ? (!listing || opt.records) : (!opt.records || listing || opt.sessions.length || opt.transcripts.length)) {
+    throw new Error('supply --records, or --broad with explicitly requested inventory targets')
+  }
+  if (opt.sessions.some(id => id !== 'current')) throw new Error('only the current session is allowed')
+  for (const path of opt.transcripts) {
+    if (!activeSessions().some(id => basename(path) === id + '.jsonl') || real(path) !== path) {
+      throw new Error('only the current transcript is allowed')
+    }
+  }
   return opt
 }
 
@@ -61,26 +69,51 @@ function real(path) {
   try { return realpathSync(path) } catch { return path }
 }
 
-// Working directories of every process the user can see; null when lsof is not available.
-function processDirectories() {
-  const out = run('lsof', ['-n', '-w', '-d', 'cwd', '-Fpn'])
-  if (out.missing || (!out.stdout && out.status !== 0)) return null
-  const dirs = []
-  let pid = null
-  for (const line of out.stdout.split('\n')) {
-    if (line.startsWith('p')) pid = Number(line.slice(1))
-    else if (line.startsWith('n') && pid !== null) dirs.push({ pid, dir: line.slice(1) })
+function activeSessions() {
+  return [process.env.CLAUDE_CODE_SESSION_ID, process.env.CODEX_THREAD_ID].filter(Boolean)
+}
+
+// The task supplies creation records. Validate the entire scope before querying any resource.
+function recordedInventory(file, now) {
+  const { session, paths = [], images = [] } = JSON.parse(readFileSync(file, 'utf8'))
+  if (!activeSessions().includes(session) || !Array.isArray(paths) || !Array.isArray(images) ||
+      !(paths.length || images.length)) throw new Error('expected records from the current session')
+  for (const { path, created, record } of paths) {
+    if (typeof path !== 'string' || path === '/' || resolve(path) !== path ||
+        typeof record !== 'string' || !record.trim() || typeof created !== 'string' ||
+        !Number.isFinite(Date.parse(created))) throw new Error('invalid path creation record')
   }
-  return dirs
+  for (const { tag, id } of images) {
+    if (typeof tag !== 'string' || !/^review-desk-test:[a-f0-9-]{36}$/.test(tag) ||
+        typeof id !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(id)) throw new Error('invalid image creation record')
+  }
+  const dirs = paths.map(({ path, created, record }) => {
+    const dir = dirname(path)
+    const stat = lstatSync(path, { throwIfNoEntry: false })
+    if (!stat) return { dir, entries: [] }
+    if (real(path) !== path || stat.isSymbolicLink() || stat.birthtime.toISOString() !== created) {
+      throw new Error(`unverified or replaced path: ${path}`)
+    }
+    const type = stat.isDirectory() ? 'dir' : 'file'
+    return { dir, entries: [{ path, type, created, modified: stat.mtime.toISOString(),
+      ageDays: Math.floor((now - stat.mtimeMs) / DAY_MS), inUse: null, own: { record } }] }
+  })
+  const docker = images.length ? { available: true, images: [], containers: [] } : null
+  for (const { tag, id } of images) {
+    const listed = run('docker', ['image', 'ls', '--no-trunc', '--format', 'json', tag])
+    if (listed.status !== 0) throw new Error(`cannot verify ${tag}: ${listed.stderr.trim()}`)
+    for (const image of jsonLines(listed.stdout)) {
+      if (`${image.Repository}:${image.Tag}` !== tag) throw new Error(`replaced image: ${tag}`)
+      const identity = run('docker', ['image', 'inspect', '--format', '{{.Id}} {{index .Config.Labels "review-desk-test"}}', tag])
+      if (identity.status !== 0 || identity.stdout.trim() !== `${id} ${image.Tag}`) throw new Error(`unverified image: ${tag}`)
+      docker.images.push({ id, name: tag, created: image.CreatedAt, size: image.Size, containers: image.Containers,
+        dangling: false, own: { record: tag } })
+    }
+  }
+  return { repos: [], dirs, docker, session }
 }
 
-function usersOf(path, dirs) {
-  if (dirs === null) return null
-  const target = real(path)
-  return [...new Set(dirs.filter(d => d.dir === target || d.dir.startsWith(target + '/')).map(d => d.pid))].sort((x, y) => x - y)
-}
-
-function worktrees(repo, dirs) {
+function worktrees(repo) {
   const out = run('git', ['-C', repo, 'worktree', 'list', '--porcelain', '-z'])
   if (out.status !== 0) throw new Error(`git worktree list failed in ${repo}: ${out.stderr.trim()}`)
   const records = []
@@ -101,7 +134,7 @@ function worktrees(repo, dirs) {
   }
   if (current) records.push(current)
   // The first record is the main worktree, which git worktree remove cannot remove.
-  return records.slice(1).map(w => ({ ...w, changes: w.prunable ? null : changes(w.path), inUse: usersOf(w.path, dirs) }))
+  return records.slice(1).map(w => ({ ...w, changes: w.prunable ? null : changes(w.path), inUse: null }))
 }
 
 function changes(path) {
@@ -122,7 +155,7 @@ function branches(repo) {
 
 // An entry that cannot be read, or that another session removes meanwhile, is listed with
 // its error instead of ending the listing.
-function entries(dir, dirs, now) {
+function entries(dir, now) {
   let names
   try { names = readdirSync(dir).sort() } catch (error) { return { dir, error: error.code === 'ENOENT' ? 'missing' : error.code, entries: [] } }
   return {
@@ -132,7 +165,7 @@ function entries(dir, dirs, now) {
       let stat
       try { stat = lstatSync(path) } catch (error) { return { path, error: error.code } }
       const type = stat.isSymbolicLink() ? 'link' : stat.isDirectory() ? 'dir' : 'file'
-      return { path, type, created: stat.birthtime.toISOString(), modified: stat.mtime.toISOString(), ageDays: Math.floor((now - stat.mtimeMs) / DAY_MS), inUse: type === 'dir' ? usersOf(path, dirs) : null }
+      return { path, type, created: stat.birthtime.toISOString(), modified: stat.mtime.toISOString(), ageDays: Math.floor((now - stat.mtimeMs) / DAY_MS), inUse: null }
     }),
   }
 }
@@ -172,14 +205,14 @@ function sessionTranscripts(id) {
   try { projects = readdirSync(root) } catch {}
   const found = projects.map(p => join(root, p, `${session}.jsonl`)).filter(f => existsSync(f))
   if (!found.length) throw new Error(`no transcript for session ${session} under ${root}`)
-  return found
+  return found.filter(file => real(file) === resolve(file))
 }
 
 function withSubagents(file) {
   const dir = join(dirname(file), basename(file, '.jsonl'), 'subagents')
   let subs = []
   try { subs = readdirSync(dir).filter(f => f.endsWith('.jsonl')).sort().map(f => join(dir, f)) } catch {}
-  return [file, ...subs]
+  return [file, ...subs.filter(path => real(path) === resolve(path))]
 }
 
 function resultText(content) {
@@ -557,15 +590,15 @@ function main() {
 
 function list(opt) {
   const before = opt.before ? JSON.parse(readFileSync(opt.before, 'utf8')) : null
-  const dirs = processDirectories()
   const now = Date.now()
-  const report = {
-    repos: opt.repos.map(repo => ({ repo, worktrees: worktrees(repo, dirs), branches: branches(repo) })),
-    dirs: opt.dirs.map(dir => entries(dir, dirs, now)),
+  const report = opt.records ? recordedInventory(opt.records, now) : {
+    repos: opt.repos.map(repo => ({ repo, worktrees: worktrees(repo), branches: branches(repo) })),
+    dirs: opt.dirs.map(dir => entries(dir, now)),
     docker: opt.docker ? docker() : null,
   }
   const files = [...opt.sessions.flatMap(sessionTranscripts), ...opt.transcripts].flatMap(withSubagents)
   if (files.length) markOwnership(report, [...new Set(files)], opt.sessions.map(s => (s === 'current' ? process.env.CLAUDE_CODE_SESSION_ID : s)))
+  if (before && opt.records && before.session !== report.session) throw new Error('inventory belongs to another session')
   if (before) report.compare = compare(before, report)
   process.stdout.write((opt.json ? JSON.stringify(report, null, 2) : text(report)) + '\n')
 }

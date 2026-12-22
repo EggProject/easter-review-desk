@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { lstatSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -79,9 +79,10 @@ function sandbox({ fakes = true } = {}) {
   // git runs for real in the throwaway repository, through a wrapper that records its arguments.
   writeFileSync(join(bin, 'git'), `#!/bin/sh\necho "git $*" >> "$FAKE_CALLS"\nexec '${which('git')}' "$@"\n`)
   chmodSync(join(bin, 'git'), 0o755)
-  const env = { ...process.env, ...gitEnv, PATH: bin, FAKE_LSOF: lsofOut, FAKE_IMAGES: dockerImages, FAKE_TAGGED: dockerTagged, FAKE_CONTAINERS: dockerContainers, FAKE_CALLS: calls }
-  const runInventory = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env })
-  return { root, repo, wt, temp, calls, runInventory, imageCreated: tagged[0].CreatedAt, cleanup: () => rmSync(root, { recursive: true, force: true }) }
+  const env = { ...process.env, ...gitEnv, CLAUDE_CODE_SESSION_ID: 'session', CODEX_THREAD_ID: '', PATH: bin, FAKE_LSOF: lsofOut, FAKE_IMAGES: dockerImages, FAKE_TAGGED: dockerTagged, FAKE_CONTAINERS: dockerContainers, FAKE_CALLS: calls }
+  const scoped = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env })
+  const runInventory = (...args) => scoped('--broad', ...args)
+  return { root, repo, wt, temp, calls, scoped, runInventory, imageCreated: tagged[0].CreatedAt, cleanup: () => rmSync(root, { recursive: true, force: true }) }
 }
 
 test('help names every long option the script reads', () => {
@@ -100,7 +101,7 @@ test('usage errors exit 2', () => {
   }
 })
 
-test('lists linked worktrees with changes, lock and the processes working in them', t => {
+test('lists worktrees with changes and lock without inspecting processes', t => {
   const box = sandbox()
   t.after(box.cleanup)
   const out = box.runInventory('--repo', box.repo, '--json')
@@ -109,9 +110,10 @@ test('lists linked worktrees with changes, lock and the processes working in the
   const byPath = Object.fromEntries(report.worktrees.map(w => [w.path, w]))
   assert.deepEqual(Object.keys(byPath).sort(), [box.wt('clean'), box.wt('dirty'), box.wt('locked')].sort())
   assert.equal(byPath[box.wt('clean')].changes, 0)
-  assert.deepEqual(byPath[box.wt('clean')].inUse, [], 'a sibling path with the same prefix is not inside')
+  assert.equal(byPath[box.wt('clean')].inUse, null)
+  assert.doesNotMatch(readFileSync(box.calls, 'utf8'), /lsof/)
   assert.equal(byPath[box.wt('dirty')].changes, 2)
-  assert.deepEqual(byPath[box.wt('dirty')].inUse, [42])
+  assert.equal(byPath[box.wt('dirty')].inUse, null)
   assert.equal(byPath[box.wt('dirty')].branch, 'dirty-branch')
   assert.equal(byPath[box.wt('locked')].locked, 'kept')
   const branches = Object.fromEntries(report.branches.map(b => [b.name, b.worktree]))
@@ -127,8 +129,8 @@ test('lists folder entries with age and use, and a missing folder', t => {
   const [temp, gone] = JSON.parse(out.stdout).dirs
   const byName = Object.fromEntries(temp.entries.map(e => [e.path.slice(box.temp.length + 1), e]))
   assert.equal(byName['old-task.Ab12Cd'].ageDays, 10)
-  assert.deepEqual(byName['old-task.Ab12Cd'].inUse, [])
-  assert.deepEqual(byName['busy-task.Ef34Gh'].inUse, [7])
+  assert.equal(byName['old-task.Ab12Cd'].inUse, null)
+  assert.equal(byName['busy-task.Ef34Gh'].inUse, null)
   assert.equal(byName['note.txt'].type, 'file')
   assert.equal(byName['note.txt'].inUse, null)
   assert.deepEqual(gone, { dir: missing, error: 'missing', entries: [] })
@@ -280,7 +282,7 @@ test('a transcript marks what its tool calls created, and nothing it only read o
     assert.equal(report.docker.containers.find(c => c.name === 'done').own, null)
     assert.deepEqual(report.transcripts, [transcript, join(sub, 'agent-1.jsonl')])
     const textOut = s.runInventory('--dir', s.temp, '--transcript', transcript)
-    assert.match(textOut.stdout, /new-task\.Zz11Yy {2}type=dir ageDays=0 inUse=no own=yes/)
+    assert.match(textOut.stdout, /new-task\.Zz11Yy {2}type=dir ageDays=0 inUse=unknown own=yes/)
     assert.match(textOut.stdout, /^own by record \(2\)$/m)
     assert.match(textOut.stdout, /record: mktemp -d .*new-task\.XXXXXX -> .*new-task\.Zz11Yy/)
   } finally { s.cleanup() }
@@ -300,7 +302,7 @@ test('--session finds the transcript under ~/.claude/projects, and the session f
     const lookalike = join(s.root, `claude-${process.getuid()}`, 'proj', id, 'scratchpad')
     mkdirSync(join(lookalike, 'not-mine'), { recursive: true })
     const env = { ...process.env, PATH: process.env.PATH, HOME: home, CLAUDE_CODE_SESSION_ID: id }
-    const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env })
+    const run = (...args) => spawnSync(process.execPath, [script, '--broad', ...args], { encoding: 'utf8', env })
     const out = run('--dir', scratch, '--dir', s.temp, '--dir', lookalike, '--session', 'current', '--json')
     rmSync(project, { recursive: true, force: true })
     assert.equal(out.status, 0, out.stderr)
@@ -309,14 +311,14 @@ test('--session finds the transcript under ~/.claude/projects, and the session f
     assert.equal(report.dirs[2].entries[0].own, null, 'not in the system temp folder')
     assert.ok(report.dirs[1].entries.every(e => e.own === null))
     const missing = run('--dir', s.temp, '--session', 'no-such-session')
-    assert.equal(missing.status, 1)
-    assert.match(missing.stderr, /no transcript for session no-such-session/)
+    assert.equal(missing.status, 2)
+    assert.match(missing.stderr, /only the current session/)
     const plain = run('--dir', s.temp)
     assert.doesNotMatch(plain.stdout, /own=/)
     const config = join(s.root, 'config')
     mkdirSync(join(config, 'projects', 'other'), { recursive: true })
     writeFileSync(join(config, 'projects', 'other', 'cfg-session.jsonl'), '')
-    const relocated = spawnSync(process.execPath, [script, '--dir', s.temp, '--session', 'cfg-session', '--json'], { encoding: 'utf8', env: { ...env, CLAUDE_CONFIG_DIR: config } })
+    const relocated = spawnSync(process.execPath, [script, '--broad', '--dir', s.temp, '--session', 'current', '--json'], { encoding: 'utf8', env: { ...env, CLAUDE_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'cfg-session' } })
     assert.equal(relocated.status, 0, relocated.stderr)
     assert.deepEqual(JSON.parse(relocated.stdout).transcripts, [join(config, 'projects', 'other', 'cfg-session.jsonl')])
   } finally { s.cleanup() }
@@ -325,7 +327,7 @@ test('--session finds the transcript under ~/.claude/projects, and the session f
 test('a path that only starts like an entry is no record for it', () => {
   const s = sandbox()
   try {
-    const transcript = join(s.root, 't.jsonl')
+    const transcript = join(s.root, 'session.jsonl')
     writeFileSync(transcript, toolLines('t1', 'Bash', { command: `mkdir ${s.temp}/old-task.Ab12Cd2` }).join('\n') + '\n')
     const out = s.runInventory('--dir', s.temp, '--transcript', transcript, '--json')
     assert.equal(out.status, 0, out.stderr)
@@ -337,7 +339,7 @@ test('mktemp counts by an output line that is exactly the path, read from the sh
   const s = sandbox()
   try {
     for (const name of ['proof.Q1w2E3', 'proof.Z9y8X7', 'inner.V1v2V3', 'echoed.E1e2E3']) mkdirSync(join(s.temp, name))
-    const transcript = join(s.root, 't.jsonl')
+    const transcript = join(s.root, 'session.jsonl')
     const hourAgo = new Date(Date.now() - 3_600_000).toISOString()
     const event = `<event kind="repl-eval" eval="1"><result>${s.temp}/proof.Q1w2E3</result></event>`
     writeFileSync(transcript, [
@@ -371,7 +373,7 @@ test('mktemp counts by an output line that is exactly the path, read from the sh
 test('sources, failed calls, pre-existing paths, other repositories and other folders are no record', () => {
   const s = sandbox()
   try {
-    const transcript = join(s.root, 't.jsonl')
+    const transcript = join(s.root, 'session.jsonl')
     const later = new Date(Date.now() + 60_000).toISOString()
     const other = join(s.root, 'other-repo')
     writeFileSync(transcript, [
@@ -393,7 +395,7 @@ test('sources, failed calls, pre-existing paths, other repositories and other fo
     const sessionDir = join(s.root, 'shared', 'sess-1', 'scratchpad')
     mkdirSync(join(sessionDir, 'x'), { recursive: true })
     const out = s.runInventory('--repo', s.repo, '--dir', s.temp, '--dir', sessionDir, '--docker', '--transcript', transcript, '--session', 'sess-1', '--json')
-    assert.equal(out.status, 1, 'no transcript for sess-1 under the test home')
+    assert.equal(out.status, 2, 'reject a different session before reading its transcript')
     // Two images the build output names: only the last image line is the one the build wrote.
     writeFileSync(join(s.root, 'tagged.jsonl'), [{ ID: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', Repository: 'spoof', Tag: 'x' }, { ID: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', Repository: 'real', Tag: 'x' }].map(i => JSON.stringify({ CreatedAt: '2020-01-01 00:00:00 +0000 UTC', Size: '1MB', Containers: '0', ...i })).join('\n') + '\n')
     const report = JSON.parse(s.runInventory('--repo', s.repo, '--dir', s.temp, '--dir', sessionDir, '--docker', '--transcript', transcript, '--json').stdout)
@@ -403,4 +405,63 @@ test('sources, failed calls, pre-existing paths, other repositories and other fo
     assert.equal(report.repos[0].branches.find(b => b.name === 'loose-branch').own, null)
     assert.equal(report.docker.containers.find(c => c.name === 'never').own, null)
   } finally { s.cleanup() }
+})
+
+test('checks only explicit creation records without querying services and refuses a wider or foreign scope', t => {
+  const box = sandbox()
+  t.after(box.cleanup)
+  const file = join(box.root, 'records.json')
+  const path = join(box.temp, 'note.txt')
+  const record = { path, created: lstatSync(path).birthtime.toISOString(), record: 'write-note' }
+  const input = { session: 'session', paths: [record] }
+  writeFileSync(file, JSON.stringify(input))
+  const result = box.scoped('--records', file, '--json')
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.deepEqual(report.dirs.flatMap(dir => dir.entries.map(entry => entry.path)), [path])
+  assert.equal(report.dirs[0].entries[0].own.record, 'write-note')
+  assert.equal(box.scoped('--dir', box.temp).status, 2)
+  assert.equal(box.scoped('--repo', box.repo).status, 2)
+  assert.equal(box.scoped('--docker').status, 2)
+  assert.equal(box.runInventory('--dir', box.temp, '--transcript', join(box.root, 'other.jsonl')).status, 2)
+  for (const invalid of [{ ...input, session: 'another' }, { ...input, paths: [{ ...record, created: TEST_START }] }]) {
+    writeFileSync(file, JSON.stringify(invalid))
+    assert.equal(box.scoped('--records', file).status, 1)
+  }
+  writeFileSync(file, JSON.stringify(input))
+  const before = join(box.root, 'before.json')
+  writeFileSync(before, result.stdout)
+  rmSync(path)
+  const after = box.scoped('--records', file, '--before', before, '--json')
+  assert.deepEqual(JSON.parse(after.stdout).compare.gone, ['entry ' + path])
+  assert.throws(() => readFileSync(box.calls), { code: 'ENOENT' })
+})
+
+test('checks only the recorded temporary tag and fails closed on a label or ID mismatch', t => {
+  const box = sandbox()
+  t.after(box.cleanup)
+  const owner = '1234abcd-0000-4000-8000-00000000abcd'
+  const tag = 'review-desk-test:' + owner
+  const id = 'sha256:' + 'b'.repeat(64)
+  const file = join(box.root, 'records.json')
+  const docker = join(box.root, 'bin', 'docker')
+  const commands = [
+    'image ls --no-trunc --format json ' + tag,
+    'image inspect --format {{.Id}} {{index .Config.Labels "review-desk-test"}} ' + tag,
+  ]
+  writeFileSync(file, JSON.stringify({ session: 'session', images: [{ id, tag }] }))
+  const stub = label => writeFileSync(docker, [
+    '#!/bin/sh', 'echo "$*" >> "$FAKE_CALLS"', 'case "$*" in',
+    `  '${commands[0]}') echo '${JSON.stringify({ ID: id, Repository: 'review-desk-test', Tag: owner })}' ;;`,
+    `  '${commands[1]}') echo '${id} ${label}' ;;`, '  *) exit 1 ;;', 'esac',
+  ].join('\n'))
+  stub(owner)
+  const checked = box.scoped('--records', file, '--json')
+  assert.equal(checked.status, 0, checked.stderr)
+  assert.equal(JSON.parse(checked.stdout).docker.images[0].name, tag)
+  assert.deepEqual(readFileSync(box.calls, 'utf8').trim().split('\n'), commands)
+  stub('someone-else')
+  assert.equal(box.scoped('--records', file).status, 1)
+  writeFileSync(file, JSON.stringify({ session: 'session', images: [{ id: 'sha256:' + 'c'.repeat(64), tag }] }))
+  assert.equal(box.scoped('--records', file).status, 1)
 })

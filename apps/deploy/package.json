@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bun -e \"import './package.json'\"",
     "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/deploy.mjs\"; else set -- --passWithNoTests; fi; bun run --bun vitest run --pool=forks \"$@\"",
-    "test:docker": "REVIEW_DESK_DOCKER_TESTS=1 bun run --bun vitest run --isolate --pool=forks --no-file-parallelism test/docker",
+    "test:docker": "bun ./test/docker/run.ts",
     "deploy:synology": "bun src/main.ts deploy:synology",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"

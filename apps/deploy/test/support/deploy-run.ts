@@ -66,7 +66,12 @@ export function scenario(options: Scenario = {}) {
     Effect.provideService(WorkRoot, workRoot),
     Effect.ensuring(Effect.promise(() => dsm.stop())),
   )
-  return { dsm, io, run, file, probes, work: join(workRoot, config.output.workFolder) }
+  const work = () => {
+    const path = io.lines.find(line => line.startsWith("Munkamappa: "))?.slice("Munkamappa: ".length)
+    if (!path?.startsWith(join(workRoot, config.output.workFolder) + "-")) throw new Error("Expected a private work folder")
+    return path
+  }
+  return { dsm, io, run, file, probes, work, workRoot }
 }
 
 // The example settings with changes, as the last install stored them in the project folder.

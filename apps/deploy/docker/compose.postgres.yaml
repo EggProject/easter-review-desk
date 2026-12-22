@@ -1,6 +1,6 @@
 # PostgreSQL for the local Docker run: add this file after compose.yaml.
-#   docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
-#     -f apps/deploy/docker/compose.postgres.yaml up -d --build
+#   mise exec -- bun apps/deploy/src/process/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
+#     -f apps/deploy/docker/compose.postgres.yaml
 # The database keeps its files in a named volume and has no published port; the app reaches it on the
 # project network and starts only after pg_isready reports it ready.
 services:

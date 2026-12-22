@@ -335,7 +335,12 @@ it.effect("checks prepared and supplied image IDs and builds only for standalone
   spawn.mockImplementation((command, args) => {
     if (command === "bun") installs++
     if (command === "docker") commands.push([...args])
-    return { status: 0, stdout: args[0] === "build" ? id : inspected }
+    if (args[0] === "image" && args[1] === "inspect") {
+      const owner = args.at(-1)?.split(":")[1]
+      return { status: 0, stdout: args[3]?.includes("Labels") ? `${id} ${target} ${owner ?? ""}` : inspected }
+    }
+    if (args[0] === "buildx" && args[1] === "build") return { status: 0, stdout: id }
+    return { status: 0, stdout: args.includes("--filter") && args[0] === "image" ? id : "" }
   })
   const filters = ["browser/inbox/"]
   expect(prepareBrowserImage()).toBe(id)
@@ -346,12 +351,17 @@ it.effect("checks prepared and supplied image IDs and builds only for standalone
   } finally {
     vi.unstubAllEnvs()
   }
-  expect(commands.map(([name]) => name)).toEqual(["build", "image", "image", "run"])
-  expect(commands.at(-1)).toContain(id)
+  expect(commands.filter(args => args[0] === "buildx").map(args => args[1])).toEqual(["create", "build", "rm"])
+  expect(commands.find(args => args[0] === "run")).toContain(id)
+  expect(commands.filter(args => args[0] === "image" && args[1] === "rm")).toHaveLength(0)
   vi.stubEnv("REVIEW_DESK_VERIFIED_INSTALL", undefined)
   try {
     expect(launch(filters)).toBe(0)
-    expect(commands.slice(-3).map(([name]) => name)).toEqual(["build", "image", "run"])
+    const builds = commands.filter(args => args[0] === "buildx" && args[1] === "build")
+    expect(builds).toHaveLength(2)
+    const reference = builds[1]?.at(builds[1].indexOf("--tag") + 1)
+    expect(reference).toMatch(/^review-desk-test:/)
+    expect(commands.at(-1)).toEqual(["image", "rm", "--no-prune", reference])
     expect(installs).toBe(process.platform === "linux" ? 0 : 1)
   } finally {
     vi.unstubAllEnvs()

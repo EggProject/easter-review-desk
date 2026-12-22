@@ -2,6 +2,7 @@ import { prepareTests } from "../affected/vitest-plan.ts"
 import { ci, controller as policy } from "../config.ts"
 import { createHash, randomUUID } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, isAbsolute, join, normalize, sep } from "node:path"
 import type { RootCheckId } from "../affected/root-checks.ts"
 import {
@@ -73,7 +74,7 @@ export interface BrowserImageStep {
 
 export const browserImageStep: BrowserImageStep = {
   prepare: ["bun", "-e", 'import { prepareBrowserImage } from "./scripts/browser/index.ts"; console.log(prepareBrowserImage())'],
-  identity: ["scripts/browser/index.ts"],
+  identity: ["scripts/browser/index.ts", "scripts/browser/docker-resources.ts"],
   variable: "REVIEW_DESK_BROWSER_IMAGE_ID",
 }
 
@@ -401,6 +402,7 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     failures.push(error)
   }
 
+  const releaseImages: (() => Promise<void>)[] = []
   async function browserImage(job: Job, cwd: string, endpoint: Record<string, string>): Promise<Record<string, string>> {
     const targetPlatform = process.arch === "arm64" ? "linux/arm64" : "linux/amd64"
     const files = image.identity.map((file) => {
@@ -410,10 +412,22 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     })
     const identity = { files: Object.fromEntries(files), endpoint, targetPlatform }
     const id = await registry.use("image", identity, async () => {
-      const built = (await run(`${job.name} browser image`, job, cwd, image.prepare, endpoint)).trim()
+      // Choose the tag in the trusted controller. Never delete an ID reported by candidate code.
+      const owner = randomUUID()
+      const reference = `review-desk-test:${owner}`
+      execution.log(`Temporary browser image ${reference}\n`)
+      releaseImages.push(async () => {
+        const options = { job, env: endpoint, cleanup: true }
+        const owned = await execution.run(`${job.name} identify temporary image`, cwd,
+          ["docker", "image", "ls", "--quiet", "--filter", `label=review-desk-test=${owner}`, reference], options)
+        if (owned.trim()) await execution.run(`${job.name} remove temporary image`, cwd,
+          ["docker", "image", "rm", "--no-prune", reference], options)
+      })
+      const built = (await run(`${job.name} browser image`, job, cwd, image.prepare,
+        { ...endpoint, REVIEW_DESK_IMAGE_REFERENCE: reference, REVIEW_DESK_BUILDX_TEMP: tmpdir() })).trim()
       if (!/^sha256:[0-9a-f]{64}$/u.test(built)) throw new VerificationFailed("invalid browser image ID")
       const inspected = (await run(`${job.name} browser image identity`, job, cwd,
-        ["docker", "image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", built], endpoint)).trim()
+        ["docker", "image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", reference], endpoint)).trim()
       if (inspected !== `${built} ${targetPlatform}`) {
         throw new VerificationFailed("the browser image ID or platform differs from the built image")
       }
@@ -459,7 +473,8 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
       if (first === undefined) throw new Error("browser group has no suite")
       const endpoint = await worker.requireDocker(execution, job)
       const report = `browser-results/${randomUUID()}.json`
-      const env = { ...endpoint, ...await browserImage(job, cwd, endpoint), PLAYWRIGHT_JSON_OUTPUT_FILE: `/repo/${report}` }
+      const env = { ...endpoint, ...await browserImage(job, cwd, endpoint), REVIEW_DESK_BUILDX_TEMP: tmpdir(),
+        PLAYWRIGHT_JSON_OUTPUT_FILE: `/repo/${report}` }
       await run(`${job.name} artifact directory`, job, cwd, ["mkdir", "-p", "browser-results/raw"])
       // Reserve a share for jobs still preparing. The last launch can take released capacity.
       if (!full) pending--
@@ -515,24 +530,41 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     }
   }
 
-  if (!groups.length) execution.skip("browser groups", "the browser matrix is empty")
-  failures.push(...await bounded([...groups, ...shards], slots, execution.signal, (item) =>
-    "suites" in item
-      ? browser(worker.job(`browser-${item.id}`), item.suites, item.prerequisites, false)
-      : browser(worker.job(item.name), [parity], undefined, false, item)))
-  await remaining
-  execution.signal.throwIfAborted()
-  if (shards.length && !failures.length) {
-    const files = [...filesSeen]
-    if (!filesSeen.has(parity + "/scene-manifest.spec.ts") ||
-        policy.parityBranches.some((branch) => !files.some((file) => file.startsWith(parity + "/" + branch + "/")))) {
-      failures.push(new CheckFailed("incomplete prototype parity coverage"))
-    }
-    observed.push(parity)
-  }
   const smoke = groups.some(({ suites }) => suites.includes("ci-browser-smoke"))
-  if (smoke && !execution.signal.aborted) await browser(worker.job("headed-smoke"), ["ci-browser-smoke"], undefined, true)
-  else execution.skip("headed smoke", smoke ? "the run was cancelled" : "ci-browser-smoke is absent from the browser matrix")
+  try {
+    if (!groups.length) execution.skip("browser groups", "the browser matrix is empty")
+    failures.push(...await bounded([...groups, ...shards], slots, execution.signal, (item) =>
+      "suites" in item
+        ? browser(worker.job(`browser-${item.id}`), item.suites, item.prerequisites, false)
+        : browser(worker.job(item.name), [parity], undefined, false, item)))
+    await remaining
+    execution.signal.throwIfAborted()
+    if (shards.length && !failures.length) {
+      const files = [...filesSeen]
+      if (!filesSeen.has(parity + "/scene-manifest.spec.ts") ||
+          policy.parityBranches.some((branch) => !files.some((file) => file.startsWith(parity + "/" + branch + "/")))) {
+        failures.push(new CheckFailed("incomplete prototype parity coverage"))
+      }
+      observed.push(parity)
+    }
+    if (smoke && !execution.signal.aborted) await browser(worker.job("headed-smoke"), ["ci-browser-smoke"], undefined, true)
+    else execution.skip("headed smoke", smoke ? "the run was cancelled" : "ci-browser-smoke is absent from the browser matrix")
+  } catch (error) {
+    failures.push(error)
+  } finally {
+    const cleanupFailures: unknown[] = []
+    for (const release of releaseImages) {
+      try {
+        await release()
+      } catch (error) {
+        cleanupFailures.push(error)
+      }
+    }
+    if (cleanupFailures.length) {
+      const errors = [...failures, ...cleanupFailures]
+      throw new AggregateError(errors, errors.map(String).join("\n"))
+    }
+  }
   if (failures.length) {
     const error = failures.find((failure) => !(failure instanceof CheckFailed))
     throw error ?? failures[0]

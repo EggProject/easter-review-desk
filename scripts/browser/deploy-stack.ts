@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process"
+import { buildImage, createNetwork, removeContainers, removeImage, Resources, temporaryImage } from "./docker-resources.ts"
 import { randomBytes } from "node:crypto"
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -19,10 +19,6 @@ const app = Schema.decodeUnknownSync(Schema.Struct({
   ...appFields,
 }))
 
-function docker(...args: string[]): string {
-  return execFileSync("docker", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim()
-}
-
 export interface DeployStack {
   readonly dockerArgs: readonly string[]
   stop(): void
@@ -36,47 +32,33 @@ export function startDeployStack(platform: string): DeployStack {
   const { build, command, healthcheck } = app(service(Bun.YAML.parse(template)).services[deploy.service])
   const work = realpathSync(mkdtempSync(join(tmpdir(), "review-deploy-")))
   const network = `${deploy.projectPrefix}-${randomBytes(6).toString("hex")}`
-  let created = false
-  const stop = () => {
-    try {
-      if (created) {
-        const ids = docker("ps", "--all", "--quiet", "--filter", `label=${network}`)
-        if (ids) docker("rm", "--force", ...ids.split("\n"))
-      }
-    } finally {
-      try {
-        if (created) docker("network", "rm", network)
-      } finally {
-        rmSync(work, { recursive: true, force: true })
-      }
-    }
-  }
+  const resources = new Resources()
+  resources.defer(() => { rmSync(work, { recursive: true, force: true }) })
   try {
     // Override the Dockerfile's build stage with only the verified platform-independent outputs.
     const assets = join(work, "assets")
     for (const dir of ["apps/web/dist", "apps/server/dist/html"]) {
       cpSync(join(root, dir), join(assets, "src", dir), { recursive: true })
     }
-    const id = docker("buildx", "build", "--platform", platform, "--load", "--quiet",
-      "--build-context", `build=${assets}`, "--build-arg", `BUN_IMAGE=${BUN_IMAGE}`, "--file", build.dockerfile, root)
-    if (!/^sha256:[a-f0-9]{64}$/.test(id) ||
-      docker("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", id) !== `${id} ${platform}`) {
-      throw new Error(`unverified app image ${id}`)
-    }
+    const reference = temporaryImage()
+    resources.defer(() => { removeImage(reference) })
+    const id = buildImage(reference, platform, [
+      "--build-context", `build=${assets}`, "--build-arg", `BUN_IMAGE=${BUN_IMAGE}`, "--file", build.dockerfile, root,
+    ])
     const data = join(work, "data")
     mkdirSync(data)
-    docker("network", "create", network)
-    created = true
+    createNetwork(resources, network)
+    resources.defer(() => { removeContainers(network) })
     const target = JSON.stringify({
       network, image: id, data, user: `${String(process.getuid?.())}:${String(process.getgid?.())}`,
       timezone: TZ, command, healthcheck,
     })
     return {
       dockerArgs: ["--network", network, "-v", `${data}:${data}`, "-v", `${deploy.socket}:${deploy.socket}`, "-e", `${deploy.targetVariable}=${target}`],
-      stop,
+      stop: () => { resources.close() },
     }
   } catch (error) {
-    stop()
+    resources.close(error)
     throw error
   }
 }

@@ -245,3 +245,52 @@ positive integer. The runner waits for
 the matrix before headed smoke and keeps failed
 traces and picture differences by group and suite beside the run report.
 An empty browser selection starts no browser jobs.
+
+## Cleanup and recovery
+
+The merge gate and standalone diagnostics share the same cleanup in
+`local-ci-workflow.ts` and `local-ci.ts`. On success, failure and handled
+interruption, wait for the command groups and their cleanup before deleting
+any private checkout. The controller checks cleanup before publishing success.
+Do not start a second complete CI run.
+
+| Entry point | Automatic cleanup | Keep |
+| --- | --- | --- |
+| `merge-pr.ts` and `local-ci.ts` | Each build removes its [private Buildx builder](https://docs.docker.com/build/builders/drivers/docker-container/) and cache. The controller removes its temporary image tag after the last group and headed smoke. It deletes the private checkouts, installed dependencies and build copies. | Run report, log, failure traces, picture differences and the required PR output |
+| `bun run browser <feature>` | The launcher removes its container, builder, cache, own image tag, archive and checkout. A supplied image remains with its caller. The Docker deployment suite also releases its app containers, network, image and test data. | `Browser evidence` contains only new or changed files. Unchanged references stay in the repository. `Browser artifacts` holds Playwright traces and screenshot differences when present. |
+| Automatic release and `local-ci-release.ts` | The release step removes its private credential file, installation and temporary checkout, including on interruption. | Release log, inspection, published tags and releases |
+| Deployment builds and tests | Follow the [deployment package guide](../apps/deploy/AGENTS.md) for private test stacks and package builds. | Operator deliverables, live services and data |
+
+Standalone runs use [Playwright's `--trace retain-on-failure`](https://playwright.dev/docs/test-cli)
+unless a trace mode is supplied. The launcher replaces any standalone `--output <dir>`
+or `--output=<dir>` with a private container path. On the host use the printed
+`Browser artifacts` path for `trace.zip` and `*-diff.png` files.
+
+When a step and cleanup both fail, record both errors. A hard kill or an
+unavailable engine may require manual recovery. Use the affected run's
+`run.log` or standalone output and the exact names printed there. Confirm that
+the run and its consumers have finished. Never inspect other terminals or
+sessions. Never clear a shared cache, run a global prune or change the active builder.
+
+- For an interrupted browser image build, match the generated
+  `review-desk-test:<uuid>` tag, the `review-desk-test=<uuid>` label and the
+  engine ID from the log. Inspect only this tag with `docker image inspect <tag>`.
+  For a confirmed leftover use `docker image rm --no-prune <tag>`. This also
+  applies to a previous controller that received the image from the new launcher.
+  Keep any borrowed tag or image with uncertain ownership.
+- For a deployment test network, use the exact label logged before creation with
+  [`docker network ls --no-trunc --filter label=<key=value>`](https://docs.docker.com/reference/cli/docker/network/ls/).
+  Check its recorded name and full ID if available. Remove only an unambiguous,
+  unused match with [`docker network rm <full-id>`](https://docs.docker.com/reference/cli/docker/network/rm/).
+- For a builder with its recorded private configuration still available, run
+  `BUILDX_CONFIG=<exact-path> docker buildx rm <exact-builder>`
+  [without keeping state](https://docs.docker.com/reference/cli/docker/buildx/rm/).
+  If configuration is gone, verify the recorded builder's specific BuildKit
+  container and mounted state volume by name and inspection. Only remove verified
+  stopped private containers, then their own volumes and networks by exact ID or name.
+  Report a live or unverified resource. Do not remove shared infrastructure images.
+- After copying required evidence into the issue's evidence directory, use the
+  [clean skill](../.agents/skills/clean/SKILL.md) to verify and remove your own
+  temporary outputs and clean completed worktrees. Include delegated work.
+  Preserve local edits and any resource still needed. Record the exact path
+  or identifier and reason for each leftover.

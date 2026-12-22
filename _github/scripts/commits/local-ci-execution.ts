@@ -18,6 +18,30 @@ export interface StepResult {
 
 export class CheckFailed extends Error {}
 
+// Bun and release tools spawn descendants. Interrupt only this command's private POSIX group.
+export function startCommand(command: string, args: readonly string[], cwd: string,
+  env: NodeJS.ProcessEnv, signal?: AbortSignal) {
+  const group = signal !== undefined && process.platform !== "win32"
+  const child = spawn(command, args, {
+    cwd, env, detached: group, signal: group ? undefined : signal, stdio: ["ignore", "pipe", "pipe"],
+  })
+  if (group) {
+    const cancel = () => {
+      if (!child.pid) return
+      try {
+        process.kill(-child.pid, "SIGTERM")
+      } catch (cause) {
+        if (!(cause instanceof Error && "code" in cause && cause.code === "ESRCH")) {
+          child.emit("error", new Error(`Could not interrupt job group ${String(child.pid)}`, { cause }))
+        }
+      }
+    }
+    signal.addEventListener("abort", cancel, { once: true })
+    child.once("close", () => { signal.removeEventListener("abort", cancel) })
+  }
+  return child
+}
+
 export class Execution {
   readonly results: StepResult[] = []
   readonly omissions: Record<string, string> = {}
@@ -66,16 +90,14 @@ export class Execution {
     const result = await new Promise<{
       stdout: string; stderr: string; exitCode: number | null; signal: NodeJS.Signals | null; error?: Error
     }>((resolve) => {
-      const child = spawn(command, args, {
-        cwd, env: options.job?.environment(options.env) ?? { ...process.env, CI: "true" },
-        stdio: ["ignore", "pipe", "pipe"],
-        signal: options.cleanup ? undefined : this.signal,
-      })
+      const child = startCommand(command, args, cwd,
+        options.job?.environment(options.env) ?? { ...process.env, CI: "true" },
+        options.cleanup ? undefined : this.signal)
       let stdout = ""
       let stderr = ""
       let error: Error | undefined
-      child.stdout?.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk })
-      child.stderr?.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk })
+      child.stdout.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk })
+      child.stderr.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk })
       child.on("error", (cause) => { error = cause })
       child.on("close", (exitCode, signal) => resolve({ stdout, stderr, exitCode, signal, error }))
     })

@@ -68,8 +68,7 @@ flowchart TD
 8. **Megszakadt keret kikényszerítése:** `-e BER528_TEST_WINDOW_CAP_MS=1` a futás parancsában. A keret 1 ms-os
    határral zárul, a futás exit 3-mal áll le, és a harness kiírja a megszakadt keret diagnosztikáját, ha a
    kipróbált commitban már benne van.
-9. **Takarítás** a munka végén, pontos útvonallal: a runner és a terhelő konténerek, a runner image, a betöltött
-   app- és auth-image-ek, a munkamappa a Linux gépen, és a Macen a letöltött naplók mappája.
+9. **Takarítás** siker, hiba és megszakítás után is a [clean skill](../clean/SKILL.md) szerint. Rögzítsd minden saját ideiglenes erőforrás pontos azonosítóját a létrehozáskor. Kizárólag a saját próbakonténereket, teszthez létrehozott képcímkéket, privát buildert, a hozzá tartozó gyorsítótárat és munkamappákat szabad eltávolítani az utolsó használat után. A szükséges naplók és a megosztott képek megmaradnak. Kövesd a [helyreállítási útmutatót](../../../_github/merge.md#cleanup-and-recovery).
 
 ## Buktatók
 

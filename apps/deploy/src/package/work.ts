@@ -1,10 +1,10 @@
 import { tmpdir } from "node:os"
-import { chmod, mkdir, realpath, rm } from "node:fs/promises"
+import { chmod, mkdtemp, realpath, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { Context, Effect, Schema } from "effect"
 import { repositoryRoot } from "../paths.ts"
 import { config } from "../settings.ts"
-import { say } from "../terminal/report.ts"
+import { Report, say } from "../terminal/report.ts"
 
 // The folder under which the work folder is made: the system temp folder, so nothing lands in the project.
 export const WorkRoot = Context.Reference<string>("@easter-review-desk/deploy/package/WorkRoot", {
@@ -20,30 +20,28 @@ export class WorkFolderProblem extends Schema.TaggedError<WorkFolderProblem>()("
   }
 }
 
-const secretNames = [config.output.authEnv, config.output.resticEnv, config.output.postgresPassword, config.output.tailscaleEnv]
-
-const removeSecrets = (folder: string) => Effect.forEach(secretNames, (name) => Effect.tryPromise({
-  try: () => rm(join(folder, name), { force: true }),
-  catch: (cause) => cause,
-}).pipe(Effect.catch(() => say(`Figyelem: nem tudtam törölni, töröld kézzel: ${join(folder, name)}`))), { discard: true })
-
-// The work folder of one run: a previous one is removed, the new one is owner-only (0700), and its secret
-// files are removed when the run ends, also after a failure.
-export const workFolder = Effect.acquireRelease(Effect.gen(function* () {
+// Each invocation owns exactly one freshly allocated directory. An earlier package may belong to another run.
+export const workFolder = Effect.gen(function* () {
   const root = yield* WorkRoot
-  const folder = join(root, config.output.workFolder)
-  yield* Effect.tryPromise({
+  const prefix = join(root, config.output.workFolder)
+  const problem = (cause: unknown) => new WorkFolderProblem({ folder: prefix, cause })
+  const folder = yield* Effect.acquireRelease(Effect.tryPromise({
     try: async () => {
       const target = join(await realpath(root), config.output.workFolder) + "/"
       if (target.startsWith(repositoryRoot) || repositoryRoot.startsWith(target)) {
         throw new Error("A munkamappa és a repó nem fedheti egymást.")
       }
-      await rm(folder, { recursive: true, force: true })
-      await mkdir(folder, { mode: config.output.directoryMode })
-      await chmod(folder, config.output.directoryMode)
+      return mkdtemp(prefix + "-")
     },
-    catch: (cause) => new WorkFolderProblem({ folder, cause }),
-  })
+    catch: problem,
+  }), path => Effect.tryPromise({
+    try: () => rm(path, { recursive: true, force: true }),
+    catch: problem,
+  }).pipe(
+    Effect.tapError(() => Report.use(report => report.problem(`Figyelem: nem tudtam törölni, töröld kézzel: ${path}`))),
+    Effect.orDie,
+  ))
+  yield* Effect.tryPromise({ try: () => chmod(folder, config.output.directoryMode), catch: problem })
   yield* say(`Munkamappa: ${folder}`)
   return folder
-}), removeSecrets)
+})

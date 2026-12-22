@@ -1,5 +1,5 @@
 # Review Desk on the local machine: the app and its backup, both ports on 127.0.0.1 only.
-#   docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml up -d --build
+#   mise exec -- bun apps/deploy/src/process/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 # Every value comes from the env file; a missing one stops Compose with the variable's name.
 name: ${PROJECT_NAME:?PROJECT_NAME is required}
 

@@ -45,7 +45,9 @@ describe("the DSM password", () => {
       await run.printed("DSM-jelszó")
       run.child.stdin.write(`${password}\n`)
       await run.printed("Kétlépcsős kód")
-      const processes = execFileSync("ps", ["-axww", "-o", "command="], { encoding: "utf8" })
+      const pid = run.child.pid
+      if (pid === undefined) throw new Error("Missing installer process")
+      const processes = execFileSync("ps", ["-ww", "-p", String(pid), "-o", "command="], { encoding: "utf8" })
       expect(processes).toContain(main)
       expect(processes).not.toContain(password)
       run.child.stdin.end("\n")

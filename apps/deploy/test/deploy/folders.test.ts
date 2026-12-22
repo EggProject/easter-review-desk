@@ -30,7 +30,7 @@ describe("the project folder", () => {
     expect(io.lines.filter((line) => line.includes("Megosztott mappa (Shared Folder) › Létrehozás (Create): Név: docker"))).toHaveLength(1)
     expect(io.lines).toContain(`Projektmappa: ${folder} (0700, csak a(z) admin férhet hozzá)`)
     yield* golden("project-folder-missing", io.transcript.slice(0, io.transcript.indexOf(`Projektmappa: ${folder} (0700, csak a(z) admin férhet hozzá)`) + 1),
-      { [dsm.port]: "<port>", [work]: "<munkamappa>" })
+      { [dsm.port]: "<port>", [work()]: "<munkamappa>" })
   }))
 
   it.effect("reprints the permission steps while others can reach the folder, and uploads nothing before", () => Effect.gen(function* () {

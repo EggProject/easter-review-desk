@@ -83,6 +83,8 @@ Run the package commands below from `apps/server`.
 The single test scripts run from the package folder, `apps/server`. `bun run browser <feature>`
 runs from the repository root and starts a suite of `packages/test-kit/browser/<feature>/` in a
 real Chrome browser.
+Follow [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery) for browser
+images, build caches, evidence copies and temporary worktrees.
 
 ## Rules
 

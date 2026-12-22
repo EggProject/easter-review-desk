@@ -171,6 +171,7 @@ class FakeExecution extends Execution {
   wrongBranch = false
   empty = false
   invalidImage = false
+  cleanupFailure = false
   active = 0
   peak = 0
   failing: string | undefined
@@ -215,6 +216,7 @@ class FakeExecution extends Execution {
       writeFileSync(join(target, "bun.lock"), "lock")
       mkdirSync(join(target, "scripts/browser"), { recursive: true })
       writeFileSync(join(target, "scripts/browser/index.ts"), "image inputs")
+      writeFileSync(join(target, "scripts/browser/docker-resources.ts"), "image inputs")
     }
     if (command === "git" && args[0] === "rev-parse") return `${head}\n${main}\n${"9".repeat(40)}\n`
     if (command === "git" && args[0] === "status") return "## HEAD (no branch)\n"
@@ -253,6 +255,7 @@ class FakeExecution extends Execution {
         { name: join(folder, "ci/affected/check.test.ts"), status: "passed", assertionResults: [{ status: "passed" }] },
       ] }))
     }
+    if (command === "docker" && args[1] === "rm" && this.cleanupFailure) throw new Error("temporary image removal failed")
     if (command === "docker" && args[0] === "info") return "linux\n"
     if (command === "docker" && args[0] === "image") return `sha256:${"7".repeat(64)} linux/${this.invalidImage ? "386" : process.arch === "arm64" ? "arm64" : "amd64"}\n`
     if (command === "bun" && args[0] === "-e") return `sha256:${"7".repeat(64)}\n`
@@ -437,13 +440,44 @@ it.effect("starts no queued group or smoke after cancellation", () => withProces
   for (const gate of execution.gates.values()) gate.resolve()
   await expect(promise).rejects.toThrow("local CI interrupted")
   expect(tests(execution).toSorted()).toEqual(["browser-1 tests", "browser-2 tests"])
+  expect(execution.calls.at(-1)?.argv.slice(0, 3)).toEqual(["docker", "image", "rm"])
 }))
+
+it.effect("interrupts a private Bun job group including its grandchild before cleanup", () =>
+  withProcessFixture((root) => {
+    const grandchild = [
+      'process.on("SIGTERM", () => { require("node:fs").writeFileSync("closed", "stopped"); process.exit(1) })',
+      'process.kill(Number(process.env.RUNNER), "SIGUSR2")',
+      'new MessageChannel().port1.ref()',
+    ].join("\n")
+    const child = [
+      'require("node:child_process").spawn(process.execPath, ["-e", ' + JSON.stringify(grandchild) +
+        '], { stdio: "inherit" })',
+    ].join("\n")
+    const executionPath = join(scripts, "local-ci-execution.ts")
+    const program = [
+      `import { Execution, Worker } from ${JSON.stringify(executionPath)}`,
+      'const interruption = new AbortController()',
+      'process.on("SIGUSR2", () => interruption.abort())',
+      'const job = new Worker("work").job("browser")',
+      'const execution = new Execution(".", interruption.signal)',
+      `await execution.run("browser", ".", [process.execPath, "-e", ${JSON.stringify(child)}], { job, env: { RUNNER: String(process.pid) } }).catch(() => {})`,
+      'if (!interruption.signal.aborted) process.exit(1)',
+    ].join("\n")
+    const result = run("bun", ["-e", program], root)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readFileSync(join(root, "closed"), "utf8")).toBe("stopped")
+  }))
 
 it.effect("builds the browser image once and hands every browser job the verified ID", () => withProcessFixture(async (root) => {
   const { execution, promise } = workflow(root)
   execution.releaseImmediately = true
   const result = await promise
   expect(result.artifacts.image.produced).toBe(1)
+  const reference = execution.calls.find(call => call.step.endsWith(" browser image"))?.env.REVIEW_DESK_IMAGE_REFERENCE
+  expect(reference).toMatch(/^review-desk-test:/)
+  expect(execution.calls.at(-1)?.argv).toEqual(["docker", "image", "rm", "--no-prune", reference])
+  expect(execution.calls.filter(call => call.argv[2] === "rm")).toHaveLength(1)
   expect(result.observed).toEqual(["alpha", "beta", "bravo", "bz", "ci-browser-smoke"])
   expect(execution.calls.filter(({ argv }) => argv[1] === "-e")).toHaveLength(1)
   for (const call of execution.calls.filter(({ step }) => step.endsWith(" tests"))) {
@@ -534,6 +568,13 @@ it.effect("does not prepare an image without browser groups", () => withProcessF
   execution.empty = true
   expect((await promise).artifacts.image.produced).toBe(0)
   expect(tests(execution)).toEqual([])
+}))
+
+it.effect("retains validation and cleanup errors when both fail", () => withProcessFixture(async (root) => {
+  const { execution, promise } = workflow(root)
+  execution.invalidImage = true
+  execution.cleanupFailure = true
+  await expect(promise).rejects.toThrow(/platform differs[\s\S]*temporary image removal failed/)
 }))
 
 it.effect("rejects an incompatible image before launching any suite", () => withProcessFixture(async (root) => {

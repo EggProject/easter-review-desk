@@ -1,7 +1,10 @@
 import { once } from "node:events"
+import { randomUUID } from "node:crypto"
+import { buildImage, removeContainers, removeImage, Resources, temporaryImage } from "./docker-resources.ts"
+import { retainEvidence, standaloneResults } from "./retain-evidence.ts"
 import { tmpdir } from "node:os"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
-import { existsSync, lstatSync, statSync, realpathSync, mkdtempSync, renameSync, rmSync } from "node:fs"
+import { existsSync, lstatSync, statSync, realpathSync, mkdtempSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 
 const browserImage =
@@ -74,13 +77,25 @@ function verifiedImage(id: string): string {
   return id
 }
 
-export function prepareBrowserImage(): string {
-  const build = spawnSync("docker", ["build", "--platform", platform, "-q", "-"], { input: dockerfile, encoding: "utf8" })
-  if (build.status !== 0) throw new Error("browser image build failed", { cause: build.error ?? build.stderr })
-  return verifiedImage(build.stdout.trim())
+// The controller owns the prepared image until the last consumer exits.
+export function prepareBrowserImage(reference = process.env.REVIEW_DESK_IMAGE_REFERENCE ?? temporaryImage()): string {
+  if (!/^review-desk-test:[a-f0-9-]{36}$/u.test(reference)) throw new Error("invalid temporary image reference")
+  const interrupt = () => { process.exitCode = 1 }
+  const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const
+  for (const signal of signals) process.on(signal, interrupt)
+  try {
+    return buildImage(reference, platform, ["-"], dockerfile)
+  } finally {
+    for (const signal of signals) process.off(signal, interrupt)
+  }
 }
 
 if (import.meta.main) {
+  // A group signal also reaches the Docker CLI. Let its enclosing finally blocks run.
+  const interrupted = new AbortController()
+  for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const) {
+    process.on(signal, () => { interrupted.abort(new Error("Browser run interrupted")) })
+  }
   const feature = process.argv[2]
   if (feature === undefined) {
     console.error("usage: bun run browser <feature>")
@@ -92,14 +107,16 @@ if (import.meta.main) {
       if (process.env.REVIEW_DESK_VERIFIED_INSTALL !== platform) throw new Error("Invalid browser installation")
       const { consume } = await import("./prebuild.ts")
       await consume(suites)
+      interrupted.signal.throwIfAborted()
       process.exitCode = await run(filters, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else if (process.env.REVIEW_DESK_STANDALONE === repositoryRoot) {
       const { produce, consume } = await import("./prebuild.ts")
       await produce(suites, null)
       await consume(suites, true)
+      interrupted.signal.throwIfAborted()
       process.exitCode = await run(filters, suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else {
-      process.exitCode = await standalone(process.argv.slice(2))
+      process.exitCode = await standalone(process.argv.slice(2), interrupted.signal)
     }
   }
 }
@@ -108,15 +125,39 @@ if (import.meta.main) {
 async function run(filters: readonly string[], suites: readonly string[], imageId?: string): Promise<number> {
   if (!suites.includes("docker-deploy")) return launch(filters, imageId)
   const { startDeployStack } = await import("./deploy-stack.ts")
+  const resources = new Resources()
   const stack = startDeployStack(platform)
+  resources.defer(() => { stack.stop() })
+  return resources.use(() => launch(filters, imageId, stack.dockerArgs))
+}
+
+async function standaloneChild(folder: string, args: string[], signal: AbortSignal) {
+  signal.throwIfAborted()
+  const child = spawn("bun", args, {
+    cwd: folder, stdio: "inherit", detached: true,
+    env: { ...process.env, REVIEW_DESK_STANDALONE: folder },
+  })
+  const cancel = () => {
+    if (!child.pid) return
+    try {
+      process.kill(-child.pid, "SIGTERM")
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) {
+        console.error("Could not stop the browser process group", error)
+      }
+    }
+  }
+  signal.addEventListener("abort", cancel, { once: true })
   try {
-    return launch(filters, imageId, stack.dockerArgs)
+    const result: unknown[] = await once(child, "close")
+    return typeof result[0] === "number" ? result[0] : 1
   } finally {
-    stack.stop()
+    signal.removeEventListener("abort", cancel)
   }
 }
 
-async function standalone(args: string[]) {
+async function standalone(args: string[], signal: AbortSignal) {
+  signal.throwIfAborted()
   const folder = realpathSync(mkdtempSync(join(tmpdir(), "review-browser-")))
   try {
     // The index still lists paths removed by an unstaged move.
@@ -126,29 +167,18 @@ async function standalone(args: string[]) {
     const archive = join(folder, "source.tar")
     execFileSync("tar", ["-cf", archive, "--null", "-T", "-"], { cwd: repositoryRoot, input: files.join("\0") + "\0" })
     execFileSync("tar", ["-xf", archive], { cwd: folder })
-    const install = spawnSync("bun", ["install", "--frozen-lockfile", "--os=linux", `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64"],
-      { cwd: folder, stdio: "inherit" })
-    if (install.status !== 0) return install.status ?? 1
-    const child = spawn("bun", ["scripts/browser/index.ts", ...args], {
-      cwd: folder, stdio: "inherit", detached: true,
-      env: { ...process.env, REVIEW_DESK_STANDALONE: folder },
-    })
-    const cancel = () => {
-      if (child.pid !== undefined) process.kill(-child.pid, "SIGTERM")
-    }
-    process.once("SIGINT", cancel)
-    process.once("SIGTERM", cancel)
-    try {
-      const result: unknown[] = await once(child, "close")
-      const output = mkdtempSync(join(tmpdir(), "review-evidence-"))
-      renameSync(join(folder, "docs/evidence"), join(output, "evidence"))
-      console.log("Browser evidence", join(output, "evidence"))
-      const code = result[0]
-      return typeof code === "number" ? code : 1
-    } finally {
-      process.off("SIGINT", cancel)
-      process.off("SIGTERM", cancel)
-    }
+    rmSync(archive)
+    const install = await standaloneChild(folder, ["install", "--frozen-lockfile", "--os=linux",
+      `--os=${process.platform}`, "--cpu=arm64", "--cpu=x64"], signal)
+    if (install !== 0) return install
+    const results = standaloneResults(folder, args)
+    const code = await standaloneChild(folder, ["scripts/browser/index.ts", ...results.command], signal)
+    const artifacts = results.retain()
+    if (artifacts) console.log("Browser artifacts", artifacts)
+    const output = retainEvidence(folder, repositoryRoot)
+    if (output) console.log("Browser evidence", output)
+    signal.throwIfAborted()
+    return code
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
@@ -161,18 +191,25 @@ export function launch(filters: readonly string[], imageId?: string, dockerArgs:
     ], { cwd: repositoryRoot, stdio: "inherit" })
     if (install.status !== 0) return install.status ?? 1
   }
-  const image = imageId === undefined ? prepareBrowserImage() : verifiedImage(imageId)
-  const report = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
-  // Standalone runs already have a private checkout. The parent retains its evidence.
-  const isolated = process.env.REVIEW_DESK_STANDALONE === repositoryRoot
-  const result = spawnSync("docker", [
-    "run", "--platform", platform, "--rm", "--init", ...dockerArgs, "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
-    ...(isolated ? [] : ["-v", `${repositoryRoot}/docs/evidence:/evidence-source:ro`, "--tmpfs", "/repo/docs/evidence"]),
-    "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
-    ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
-    image, ...(isolated ? [] : ["sh", "-ec", 'cp -R /evidence-source/. /repo/docs/evidence/ && exec "$@"', "browser"]),
-    "xvfb-run", "-a", "-e", "/dev/stderr", "npx", "--no-install", "playwright",
-    "test", "-c", "scripts/browser/playwright.config.ts", ...filters,
-  ], { stdio: "inherit" })
-  return result.status ?? 1
+  const resources = new Resources()
+  return resources.use(() => {
+    const reference = temporaryImage()
+    if (imageId === undefined) resources.defer(() => { removeImage(reference) })
+    const image = imageId === undefined ? prepareBrowserImage(reference) : verifiedImage(imageId)
+    const label = `review-desk-browser=${randomUUID()}`
+    resources.defer(() => { removeContainers(label) })
+    const report = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
+    // The standalone parent keeps only new and changed evidence.
+    const isolated = process.env.REVIEW_DESK_STANDALONE === repositoryRoot
+    const result = spawnSync("docker", [
+      "run", "--platform", platform, "--rm", "--init", "--sig-proxy=false", "--label", label, ...dockerArgs, "-v", `${repositoryRoot}:/repo`, "-w", "/repo/packages/test-kit",
+      ...(isolated ? [] : ["-v", `${repositoryRoot}/docs/evidence:/evidence-source:ro`, "--tmpfs", "/repo/docs/evidence"]),
+      "-e", `REVIEW_DESK_BROWSER_IMAGE=${browserImage}`, "-e", "NPM_CONFIG_UPDATE_NOTIFIER=false",
+      ...(report ? ["-e", `PLAYWRIGHT_JSON_OUTPUT_FILE=${report}`] : []),
+      image, ...(isolated ? [] : ["sh", "-ec", 'cp -R /evidence-source/. /repo/docs/evidence/ && exec "$@"', "browser"]),
+      "xvfb-run", "-a", "-e", "/dev/stderr", "npx", "--no-install", "playwright",
+      "test", "-c", "scripts/browser/playwright.config.ts", ...filters,
+    ], { stdio: "inherit" })
+    return result.status ?? 1
+  })
 }

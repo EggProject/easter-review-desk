@@ -53,8 +53,10 @@ A restic jelszava a [local.restic.env](../../apps/deploy/docker/local.restic.env
 A tároló gyökerében:
 
 ```sh
-docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml up -d --build --wait
+mise exec -- bun apps/deploy/src/process/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 ```
+
+Az indító a [Buildx 0.14 vagy újabb verziójának automatikus betöltését](https://docs.docker.com/build/builders/drivers/) és a [Compose build `--builder` kapcsolóját](https://docs.docker.com/reference/cli/docker/compose/build/) használja mindkét adatbázishoz. A saját builderét és annak gyorsítótárát siker, hiba és kezelt megszakítás után eltávolítja. A szolgáltatáshoz szükséges két címkézett kép, a telepített konténerek, a mentések és az adatok megmaradnak. Ha a takarítás hibát jelez, ellenőrizd a kiírt nevet a `docker buildx inspect <név>` paranccsal. Csak az adott futáshoz tartozó buildert távolítsd el a `docker buildx rm <név>` paranccsal.
 
 A parancs felépíti a két image-et, elindítja az appot, megvárja az egészséges állapotát ([Compose: Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)), majd elindítja a mentőt. Utána a Desk a [http://127.0.0.1:48080/](http://127.0.0.1:48080/) címen nyílik meg, a mentett HTML-oldalak a `http://127.0.0.1:48081` címről töltődnek be.
 
@@ -119,8 +121,8 @@ A shellben megadott `DATA_DIR` erősebb az env fájl értékénél ([Docker: Env
 A szerver SQLite helyett PostgreSQL-adatbázist is használhat. Ehhez a [compose.postgres.yaml](../../apps/deploy/docker/compose.postgres.yaml) kiegészítést kell a `compose.yaml` után megadni:
 
 ```sh
-docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
-  -f apps/deploy/docker/compose.postgres.yaml up -d --build --wait
+mise exec -- bun apps/deploy/src/process/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
+  -f apps/deploy/docker/compose.postgres.yaml
 ```
 
 A projekt minden további parancsa ugyanezt a két `-f` kapcsolót kapja. A kiegészítés ezt adja hozzá:
@@ -166,6 +168,8 @@ A visszaállítás a legutóbbi snapshot médiáját egy üres adatmappába, a d
 Az app a visszatöltött migrációs előzményeket látja, ezért nem futtat újra migrációt, és a mentett tételeket, jelöléseket és döntéseket mutatja. A lépéseket és a kimenetüket a #517 PR-ja rögzíti.
 
 ## Ellenőrzés
+
+A Docker-próbákat a `bun run test:docker` paranccsal indítsd. Az indító külön folyamatcsoportban futtatja a Vitestet. A Vitest kilépésekor leállítási jelet küld a csoport hátramaradt tagjainak. Ha a csoport megszűnését nem tudja igazolni, hibával leáll, kiírja a csoport azonosítóját, és megőrzi az ideiglenes mappát a nyilvántartással együtt. Ilyenkor csak a csoport megszűnésének ellenőrzése után takaríts kézzel. A csoport igazolt megszűnésekor az indító a futás saját nyilvántartása alapján eltávolítja a hátramaradt Compose-projekteket, próbaképeket és buildereket. Végül törli az ideiglenes tesztadatokat. Takarítási hiba esetén a naplóban kiírt mappában megmaradnak a sikertelen műveletek feljegyzései. Ezeket egyenként ellenőrizd, a megosztott Docker-tár maradjon érintetlen.
 
 - `cd apps/deploy && bun run test:docker`: felépíti az image-eket amd64-re és arm64-re, elindítja a stacket, és ellenőrzi az adat helyét, a tulajdonost, a mentést írás közben, a megőrzést, a visszaállítást és a hibás jelszót, a NAS-sablon Tailscale-konténerét pedig auth key nélkül, egy zárt helyi belépési szerverrel indítja el.
 - `bun run browser docker-deploy`: valódi Chrome-ban, a Dockerből futó appon végigmegy egy HTML-tétel beküldésén, jelölésén és döntésén, újraindítja a konténert, és visszaolvassa a döntést.

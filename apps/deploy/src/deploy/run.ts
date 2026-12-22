@@ -23,7 +23,7 @@ export interface DeployOptions {
 // install or the update. The work folder of a run lives in the system temp folder.
 export const deploy = Effect.fn("deploy")(function* (options: DeployOptions) {
   const given = Option.isSome(options.configFile) ? yield* readSettingsFile(options.configFile.value) : new Map<NasKey, string>()
-  // Check build prerequisites before requesting DSM credentials or replacing the work folder.
+  // Check build prerequisites before requesting DSM credentials or creating the private work folder.
   if (!options.check) {
     yield* capture("git", ["--version"])
     yield* capture("tar", ["--version"])

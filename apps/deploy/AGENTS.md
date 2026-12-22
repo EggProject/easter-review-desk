@@ -87,6 +87,24 @@ Run the package checks below from `apps/deploy` through `mise exec --` outside D
 The guides are [docs/deployment/docker.md](../../docs/deployment/docker.md) and
 [docs/deployment/synology.md](../../docs/deployment/synology.md).
 
+## Mandatory cleanup
+
+Use the local launcher in [the Docker guide](../../docs/deployment/docker.md) for both databases.
+A build owns a private Buildx builder and releases it with its state after the build, including on failure
+or handled interruption. Keep the local service images. NAS packaging removes only its own labelled
+temporary tags after saving the archive. An existing tag stops packaging before a build.
+The installer reserves a date-and-commit tag on the daemon with an empty labelled volume.
+Verify the owner after creation and again before removal. A competing installer leaves the volume alone. Each install
+removes its own temporary directory after the last consumer, including secrets and the local archive.
+Keep deployed files and data. Tests isolate their scratch files and remove their own stack and images.
+Run Docker tests through `bun run test:docker`. The launcher gives Vitest a private temporary directory
+and process group. Workers record builders, Compose projects and image owners before creation.
+After Vitest exits the launcher signals any remaining group members. If it cannot confirm the group
+has exited, it reports the group ID and keeps the scratch directory and records for manual recovery.
+Once the group is gone it releases outstanding resources, then removes the directory. On Docker
+cleanup failure it preserves only the outstanding records at the reported path.
+Report cleanup failures with exact resource names. Follow the [root cleanup rule](../../AGENTS.md).
+
 ## Package settings
 
 Edit [config.json](config.json). [src/settings.ts](src/settings.ts) decodes it with Effect Schema;

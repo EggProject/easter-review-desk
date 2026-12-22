@@ -71,8 +71,8 @@ describe("first install against the fake DSM", () => {
     expect(io.transcript.filter((line) => line.includes(restic))).toHaveLength(1)
     expect(io.transcript.join("\n")).not.toContain(password)
     expect(io.lines.at(-1)).toContain("Kész")
-    yield* golden("first-install", io.transcript, { [dsm.port]: "<port>", [work]: "<munkamappa>", [restic]: "<restic-jelszó>" })
-    yield* golden("first-install-en", io.english, { [dsm.port]: "<port>", [work]: "<work>", [restic]: "<backup-password>" })
+    yield* golden("first-install", io.transcript, { [dsm.port]: "<port>", [work()]: "<munkamappa>", [restic]: "<restic-jelszó>" })
+    yield* golden("first-install-en", io.english, { [dsm.port]: "<port>", [work()]: "<work>", [restic]: "<backup-password>" })
   }))
 
   it.effect("without a settings file asks every value one by one with its default, and asks a refused answer again", () => Effect.gen(function* () {
@@ -99,8 +99,8 @@ describe("first install against the fake DSM", () => {
     expect(io.lines).toContain("Hibás érték, PROJECT_NAME: kisbetűs projektnév kell (betű, szám, kötőjel, aláhúzás), kapott érték: Review Desk. Add meg újra.")
     expect(io.lines).toContain("Hibás érték, HTML_PORT: a HTML-port nem lehet azonos a Desk-porttal (DESK_PORT). Add meg újra.")
     expect(dsm.file(`${nasDir}/${config.output.settings}`)).toBe(storedSettings({ PUID: "1030", PGID: "100" }))
-    yield* golden("first-install-asked", io.transcript, { [dsm.port]: "<port>", [work]: "<munkamappa>", [resticPassword(dsm)]: "<restic-jelszó>" })
-    yield* golden("first-install-asked-en", io.english, { [dsm.port]: "<port>", [work]: "<work>", [resticPassword(dsm)]: "<backup-password>" })
+    yield* golden("first-install-asked", io.transcript, { [dsm.port]: "<port>", [work()]: "<munkamappa>", [resticPassword(dsm)]: "<restic-jelszó>" })
+    yield* golden("first-install-asked-en", io.english, { [dsm.port]: "<port>", [work()]: "<work>", [resticPassword(dsm)]: "<backup-password>" })
   }))
 
   it.effect("with a settings file asks only the keys it lacks", () => Effect.gen(function* () {
@@ -288,8 +288,8 @@ describe("update against the fake DSM", () => {
     expect(compose).toContain("--port\n      - '4100'")
     expect(compose).toContain("https://review-desk.second-net.ts.net")
     expect(dsm.file(`${nasDir}/${config.output.settings}`)).toBe(storedSettings(stored))
-    yield* golden("update", io.transcript, { [dsm.port]: "<port>", [work]: "<munkamappa>" })
-    yield* golden("update-en", io.english, { [dsm.port]: "<port>", [work]: "<work>" })
+    yield* golden("update", io.transcript, { [dsm.port]: "<port>", [work()]: "<munkamappa>" })
+    yield* golden("update-en", io.english, { [dsm.port]: "<port>", [work()]: "<work>" })
   }))
 
   it.effect.each([true, false])("stops, naming the key, when a given value differs from the stored one (check=%s)", (check) => Effect.gen(function* () {

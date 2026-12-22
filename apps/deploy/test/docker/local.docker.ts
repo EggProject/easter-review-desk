@@ -2,6 +2,7 @@ import { login } from "@easter-review-desk/test-kit/browser/login"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
+import { onTestFinished } from "vitest"
 import { Effect, Schema } from "effect"
 import { seedReader, decide, item, readItem, sendItem } from "./desk.ts"
 import { makeStack } from "./stack.ts"
@@ -31,6 +32,7 @@ describe("the local Compose run", () => {
 
   it.effect("keeps the data in the bound folder as PUID:PGID and keeps item, mark and decision over down and up", () => Effect.promise(async () => {
     const stack = await makeStack("persist")
+    onTestFinished(() => { stack.down() })
     const { data, reader } = seedReader(stack)
     let release: (() => void) | undefined
     try {
@@ -54,7 +56,6 @@ describe("the local Compose run", () => {
       expect(await readItem(stack.desk, reviewId)).toEqual(before)
     } finally {
       release?.()
-      stack.down()
     }
   }))
 })

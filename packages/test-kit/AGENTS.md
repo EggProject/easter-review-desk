@@ -86,11 +86,19 @@ The single test scripts run from the package folder, `packages/test-kit`.
 `bun run browser <feature>` runs from the repository root and starts a suite of
 `packages/test-kit/browser/<feature>/` in a real Chrome browser.
 
-Run `bun run browser ci-browser-smoke` locally before merging every pull request whose browser
-selection includes `ci-browser-smoke`. Include the passing output in the pull request for the
-reviewer to check. Chromium reported `Failed to capture tab: image readback failed` in CI,
-and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. CI runs the cart
-tests when the suite is selected, and the local run also checks the headed MV3 capture.
+When selected, the single post-review merge gate runs `bun run browser ci-browser-smoke`.
+Retain its complete passing output with the headed MV3 result and input revisions in the PR.
+The launcher removes its isolated Buildx builder and cache after each build.
+The standalone owner removes the image after Playwright exits. In CI, the controller
+waits for all groups and headed smoke before releasing its image. Supplied images
+belong to the caller. Standalone runs print a `Browser evidence` path only for new
+or changed evidence. The separate `Browser artifacts` path holds Playwright traces
+and screenshot differences. By default standalone runs retain traces on failure.
+An explicit `--trace` mode, including `--trace=off`, takes precedence. The launcher
+replaces `--output <dir>` and `--output=<dir>` with one fresh directory in the
+private checkout. Use the printed `Browser artifacts` path on the host.
+Keep the required files and remove those private copies following
+[cleanup and recovery](../../_github/merge.md#cleanup-and-recovery).
 
 ### Configuration ownership
 
@@ -194,8 +202,10 @@ own data directory and no published ports. The app listeners and origins
 use the reserved ports. The spec starts and restarts the app through `socket`.
 Each time it waits
 for `started` followed by `healthy`. Loopback proxies keep Chrome in a secure
-context at the configured origins. The launcher removes the container, network
-and data when Playwright exits. `scaleFlag` gives Chrome the native scale that matches the
+context at the configured origins. The launcher removes the app containers, private network,
+image tag and data when Playwright exits. It records a private label before network
+creation and releases only the matching network by full ID, even after a lost response.
+`scaleFlag` gives Chrome the native scale that matches the
 emulated one. Screenshots go to `evidenceDirectory` (`issue-516`).
 
 ## Rules

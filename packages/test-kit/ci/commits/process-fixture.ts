@@ -401,6 +401,7 @@ if (command === "gh") {
     writeFileSync(join(argv.at(-1), "bun.lock"), "lock")
     mkdirSync(join(argv.at(-1), "scripts/browser"), { recursive: true })
     writeFileSync(join(argv.at(-1), "scripts/browser/index.ts"), "image input")
+    writeFileSync(join(argv.at(-1), "scripts/browser/docker-resources.ts"), "image input")
     mark("cloned")
   }
   if (action === "checkout" && scenario === "log-failed") {
@@ -418,7 +419,10 @@ if (command === "gh") {
   }
   const commitTarget = scenario === "main-during-poll" ? main : target
   if (command === "node" && !is("--version") && !is(checker, commitTarget, head)) fail("unexpected candidate Node script")
-  if (command === "docker" && !is("info") && !is("image", "inspect") &&
+  const temporary = /^review-desk-test:[a-f0-9-]{36}$/.test(args.at(-1))
+  const cleanup = temporary && (is("image", "ls", "--quiet", "--filter", "label=" + args.at(-1).replace(":", "=")) ||
+    is("image", "rm", "--no-prune"))
+  if (command === "docker" && !cleanup && !is("info") && !is("image", "inspect") &&
       (!is("run") || JSON.stringify(args.slice(-4)) !== JSON.stringify(["--experimental-strip-types", checker, commitTarget, head]))) {
     fail("unexpected candidate Docker script")
   }
@@ -467,6 +471,7 @@ if (command === "gh") {
   }
   const imageId = "sha256:" + "7".repeat(64)
   if (command === "bun" && is("-e")) out(imageId)
+  if (command === "docker" && is("image", "ls")) out(imageId)
   if (command === "docker" && is("image", "inspect")) out(imageId + (process.arch === "arm64" ? " linux/arm64" : " linux/amd64"))
   if (command === "docker" && is("info")) out("linux\\n")
   if (command === "bun" && is("--version")) out("1.4.5\\n")

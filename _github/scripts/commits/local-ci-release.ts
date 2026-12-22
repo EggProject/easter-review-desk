@@ -1,10 +1,9 @@
 import { ci, controller as policy } from "../config.ts"
-import { spawn } from "node:child_process"
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { mergePr } from "./merge-pr.ts"
-import { Execution } from "./local-ci-execution.ts"
+import { Execution, startCommand } from "./local-ci-execution.ts"
 import { discoverVersion, releaseVersion, versionPrefix } from "./version-pr.ts"
 import { ghJson, record, repository, sha } from "./local-ci-status.ts"
 import { mainRef, safeOrigin, withLocalCiLock } from "./local-ci.ts"
@@ -36,7 +35,7 @@ function capture(
 ): Promise<ProcessResult> {
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, env, signal, stdio: ["ignore", "pipe", "pipe"] })
+    const child = startCommand(command, args, cwd, env, signal)
     let stdout = ""
     let stderr = ""
     let failed = false
@@ -237,14 +236,19 @@ export async function runRelease(evidence: string, signal: AbortSignal, source?:
 
   try {
     let kind: "hosted" | "completed"
+    let failure: unknown
     try {
       kind = await release()
+    } catch (error) {
+      failure = error
+      throw error
     } finally {
       try {
         if (scratch) rmSync(scratch, { recursive: true, force: true })
       } catch {
         phase = "cleanup"
-        throw new Error("could not remove private release workspace")
+        throw new Error(`could not remove private release workspace ${scratch ?? ""}` +
+          (failure === undefined ? "" : ` following ${String(failure)}`))
       }
     }
     if (kind === "hosted") write("Skipped local release: landed main uses the hosted .github release workflow")

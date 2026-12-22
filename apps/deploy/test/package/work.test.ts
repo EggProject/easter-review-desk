@@ -28,23 +28,37 @@ describe("the work folder", () => {
     expect(error.folder).toBe(join(repositoryRoot, config.output.workFolder))
   }))
 
-  it.effect("replaces an earlier work folder, is owner-only, and keeps no secret after the run", () => Effect.gen(function* () {
-    const { run, work } = scenario({ answers: firstInstall })
-    mkdirSync(work, { recursive: true, mode: 0o755 })
-    writeFileSync(join(work, "left-over"), "earlier run")
-    writeFileSync(join(work, config.output.resticEnv), "RESTIC_PASSWORD=earlier\n")
-    yield* run
-    expect(statSync(work).mode & 0o777).toBe(config.output.directoryMode)
-    expect(readdirSync(work).sort()).toEqual([config.output.compose, config.output.images, config.output.settings,
-      config.output.serveDesk, config.output.serveHtml].sort())
+  it.effect("isolates concurrent packages, including their secrets and archives", () => Effect.gen(function* () {
+    const acquire = workFolder.pipe(Effect.provide(terminal([]).layer))
+    const first = yield* acquire
+    expect(statSync(first).mode & 0o777).toBe(config.output.directoryMode)
+    writeFileSync(join(first, config.output.images), "first package")
+    const second = yield* Effect.scoped(Effect.gen(function* () {
+      const folder = yield* acquire
+      expect(folder).not.toBe(first)
+      writeFileSync(join(folder, config.output.resticEnv), "RESTIC_PASSWORD=temporary")
+      writeFileSync(join(folder, config.output.images), "second package")
+      return folder
+    }))
+    expect(existsSync(second)).toBe(false)
+    expect(readFileSync(join(first, config.output.images), "utf8")).toBe("first package")
   }))
 
-  it.effect("removes the secrets also when the install fails", () => Effect.gen(function* () {
+  it.effect("removes its package after upload and leaves previous work intact", () => Effect.gen(function* () {
+    const { run, work, workRoot } = scenario({ answers: firstInstall })
+    const previous = join(workRoot, config.output.workFolder)
+    mkdirSync(previous)
+    writeFileSync(join(previous, "left-over"), "earlier run")
+    yield* run
+    expect(existsSync(work())).toBe(false)
+    expect(readdirSync(workRoot)).toEqual([config.output.workFolder])
+    expect(readFileSync(join(previous, "left-over"), "utf8")).toBe("earlier run")
+  }))
+
+  it.effect("removes the secrets and failed package when installation fails", () => Effect.gen(function* () {
     const { run, work } = scenario({ answers: firstInstall, settings: { DB: "postgres" }, script: { buildCode: 1300 } })
     expect(Exit.isFailure(yield* Effect.exit(run))).toBe(true)
-    for (const name of [config.output.authEnv, config.output.resticEnv, config.output.tailscaleEnv, config.output.postgresPassword]) {
-      expect(existsSync(join(work, name))).toBe(false)
-    }
+    expect(existsSync(work())).toBe(false)
   }))
 
   it("keeps the whole checkout intact during a complete installation, including ignored paths", () => {

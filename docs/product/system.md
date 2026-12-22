@@ -14,6 +14,8 @@ Kapcsolódó oldalak:
 
 ## Közös tudnivalók
 
+Az önálló böngészős próbák eltávolítják a saját tesztkörnyezetet, a Docker-képet és a build gyorsítótárát. Az új és módosult képek helyét a `Browser evidence` sor jelzi. A szükséges képek mentése után kövesd a [takarítási útmutatót](../../_github/merge.md#cleanup-and-recovery).
+
 - A szerver egy folyamat. Indítása: `bun apps/server/src/main.ts --data-dir <mappa>`, alapértelmezett cím `127.0.0.1:3000` (`apps/server/AGENTS.md:46-50`).
 - A Desk a `/mcp` útvonalon szolgálja ki a [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) kéréseket. A [regisztrációt és a belépést](quickstart.md#mcp) követően a kliens egyszer hívja meg a `session_open` eszközt, és megőrzi a kapott azonosítót.
 - A tároló egy adatbázis és egy médiamappa. Az adatbázis alapból a `store.sqlite` fájl az adatmappában, a `--database postgres` kapcsolóval egy PostgreSQL-adatbázis. A `media/` mindkét esetben az adatmappában van (`storage/store.ts:14-25`).
