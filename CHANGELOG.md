@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.56.1](https://github.com/EggProject/easter-review-desk/compare/v0.56.0...v0.56.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* clean up temporary Docker builds and test outputs after each run ([#574](https://github.com/EggProject/easter-review-desk/issues/574)) ([4060958](https://github.com/EggProject/easter-review-desk/commit/4060958160fb292ddb291217978961d1578f1086))
+
 ## [0.56.0](https://github.com/EggProject/easter-review-desk/compare/v0.55.0...v0.56.0) (2026-12-21)
 
 
