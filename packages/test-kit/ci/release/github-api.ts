@@ -1,6 +1,7 @@
 import { createServer } from "node:http"
 import { text } from "node:stream/consumers"
 import { Effect } from "effect"
+import { config } from "../../src/config.ts"
 import { repositoryUrl } from "./history.ts"
 
 const repository = new URL(repositoryUrl).pathname.slice(1)
@@ -27,8 +28,8 @@ export const githubApi = Effect.acquireRelease(Effect.promise(async () => {
       })
     } else answer(422, { message: "Refused" })
   })
-  await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", resolve) })
+  await new Promise<void>((resolve) => { server.listen(0, config.fixtures.host, resolve) })
   const address = server.address()
   if (address === null || typeof address === "string") throw new Error("Missing server port")
-  return { server, state, releases, refused, requests, url: `http://127.0.0.1:${String(address.port)}` }
+  return { server, state, releases, refused, requests, url: `${config.fixtures.scheme}://${config.fixtures.host}:${String(address.port)}` }
 }), ({ server }) => Effect.promise(() => new Promise<void>((resolve) => { server.close(() => { resolve() }) })))

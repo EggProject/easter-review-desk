@@ -60,6 +60,7 @@ const cases = [
   { name: "a performance improvement", from: "1.4.2", to: "1.4.3", messages: ["perf: load marks faster"], notes: ["### Performance Improvements"] },
   { name: "a revert", from: "0.61.1", to: "0.61.2", messages: ["revert: add review decisions\n\nPull request #17"], notes: ["### Reverts", "* add review decisions"] },
   { name: "a breaking change below 1.0", from: "0.61.1", to: "0.62.0", messages: ["feat!: replace the review format"], notes: ["BREAKING CHANGES", "* replace the review format"] },
+  { name: "a breaking change of a type without releases", from: "0.61.1", to: "0.62.0", messages: ["docs!: drop the old manual"], notes: ["BREAKING CHANGES", "* drop the old manual"] },
   {
     name: "several pull requests in one push", from: "0.61.1", to: "0.62.0",
     messages: ["fix(web): keep the zoom (#601)", "docs: describe the zoom (#602)", "feat(server): sort reviews (#603)", "fix: close the panel (#604)"],

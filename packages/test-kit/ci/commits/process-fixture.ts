@@ -652,10 +652,6 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
       }
     },
     calls: () => readFileSync(calls, "utf8"),
-    runs: () => readdirSync(state).filter(name => name.startsWith("run-")).map(name => ({
-      name, report: readFileSync(join(state, name, "report.json"), "utf8"),
-      log: readFileSync(join(state, name, "run.log"), "utf8"),
-    })),
     report: () => evidence("report.json"),
     log: () => evidence("run.log"),
     locked: () => existsSync(lock),
