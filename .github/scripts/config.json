@@ -8,7 +8,7 @@
     "lock": "merge.lock",
     "guard": "merge.sqlite",
     "approval": "approved-controller",
-    "bootstrap": "83ce5396b89fafc83a632b37e96a9a5ddc5c972a",
+    "bootstrap": "132be068fd61cb7560c2837cffffbd2232e661b8",
     "readDelaysMs": [5000, 15000, 30000],
     "mergeRetries": 12,
     "mergeDelayMs": 5000,

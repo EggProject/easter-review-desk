@@ -5,3 +5,5 @@ dist/
 .wxt/
 /.r88-run/
 apps/deploy/docker/.local/
+/.claude/settings.json
+/.codex/config.toml
