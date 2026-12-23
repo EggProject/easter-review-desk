@@ -8,7 +8,7 @@ A tároló gyökerében, Bun 1.4.5-tel futtasd a következő parancsokat. A pél
 
 ```sh
 bun install --frozen-lockfile
-bun run build
+bun run build --filter='!./apps/deploy'
 bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
 ```
 

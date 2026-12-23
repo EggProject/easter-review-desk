@@ -11,7 +11,9 @@ import { withTagReservation } from "./tag-reservation.ts"
 import { acquireBuild, ImageInUse, imagePresent, releaseBuild } from "./build-session.ts"
 import { ImagePlatformMismatch } from "./verify.ts"
 
-export const imageNames = (settings: NasConfig, tag: string) =>
+export type ImageSettings = Pick<NasConfig, "APP_IMAGE" | "BACKUP_IMAGE" | "PLATFORM" | "BUN_IMAGE" | "RESTIC_BASE_IMAGE">
+
+export const imageNames = (settings: ImageSettings, tag: string) =>
   [`${settings.APP_IMAGE}:${tag}`, `${settings.BACKUP_IMAGE}:${tag}`] satisfies [string, string]
 
 export class PlatformUnknown extends Schema.TaggedError<PlatformUnknown>()("PlatformUnknown", { image: Schema.String }) {
@@ -27,7 +29,14 @@ export const buildImages = (settings: NasConfig, tag: string, folder: string) =>
     builder => saveImages(settings, images, folder, builder), builder => releaseBuild(images, builder)))
 }
 
-const saveImages = Effect.fnUntraced(function* (settings: NasConfig, [app, backup]: [string, string], folder: string, builder: string) {
+// Proves that both images build with the installer's own commands, then removes them.
+export const checkImages = (settings: ImageSettings, tag: string) => {
+  const images = imageNames(settings, tag)
+  return Effect.acquireUseRelease(acquireBuild(images),
+    builder => loadImages(settings, images, builder), builder => releaseBuild(images, builder))
+}
+
+const loadImages = Effect.fnUntraced(function* (settings: ImageSettings, [app, backup]: [string, string], builder: string) {
   const options = ["--builder", builder, "--label", buildLabel(builder)]
   const platform = settings.PLATFORM
   yield* say(`Az app image építése: ${app} (${platform})`)
@@ -41,10 +50,14 @@ const saveImages = Effect.fnUntraced(function* (settings: NasConfig, [app, backu
     if (found === "") return yield* new PlatformUnknown({ image })
     if (found !== platform) return yield* new ImagePlatformMismatch({ image, found, expected: platform })
   }
-  for (const image of [app, backup]) {
+})
+
+const saveImages = Effect.fnUntraced(function* (settings: NasConfig, images: [string, string], folder: string, builder: string) {
+  yield* loadImages(settings, images, builder)
+  for (const image of images) {
     if (!(yield* imagePresent(image, builder))) return yield* new ImageInUse({ image })
   }
   const archive = join(folder, config.output.images)
-  yield* runDocker("save", config.output.images, ["--platform", platform, "-o", archive, app, backup])
+  yield* runDocker("save", config.output.images, ["--platform", settings.PLATFORM, "-o", archive, ...images])
   yield* say(`Az image-csomag kész: ${config.output.images}`)
 })

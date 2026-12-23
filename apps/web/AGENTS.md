@@ -43,6 +43,7 @@ reference, and it is bound to the server.
   registry components (`components/ui`, adapted to the shared theme and excluded from lint)
 - `src/hooks` holds the browser hooks
 - `src/lib` holds the desk state, the snapshot handling and their tests
+- `build:application` is the only production build command. CI and the app image both run it on Bun.
 - `vite.config.ts` and `components.json` hold the build and the registry
 
 Follow the [shared UI rule](../../AGENTS.md#shared-ui-components) for all components

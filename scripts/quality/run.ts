@@ -1,6 +1,6 @@
 import manifest from "../../package.json" with { type: "json" }
 import { execFileSync, spawnSync } from "node:child_process"
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs"
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
@@ -85,6 +85,26 @@ try {
   writeFileSync(controller, "export const value = <number>1\n")
   check("controller assertion", ["x", "eslint", controller], banned, project)
   unlinkSync(controller)
+
+  // The released image runs Vite on Bun, where these two forms made only the release build fail.
+  const restricted = /no-restricted-syntax$/
+  const configuration = join(project, "apps/web/build-options.ts")
+  const original = readFileSync(configuration, "utf8")
+  writeFileSync(configuration, original + 'export const address = import.meta.resolve("vite")\n')
+  check("bundled import.meta.resolve", ["x", "eslint", configuration], restricted, project)
+  writeFileSync(configuration, original)
+  check("web build configuration", ["x", "eslint", configuration], undefined, project)
+  const loader = join(probes, "loader.ts")
+  copyFileSync(join(root, fixtures, "loader.ts"), loader)
+  for (const line of [/^\s*1:.*no-restricted-syntax$/, /^\s*2:.*no-restricted-syntax$/, /^\s*3:.*no-restricted-syntax$/,
+    /^\s*4:.*no-restricted-syntax$/, /^\s*5:.*no-restricted-syntax$/]) {
+    check("Vite loader override", ["x", "eslint", loader], line, project)
+  }
+  unlinkSync(loader)
+  const script = join(project, ".github/scripts/loader.ts")
+  copyFileSync(join(root, fixtures, "loader.ts"), script)
+  check("controller loader override", ["x", "eslint", script], restricted, project)
+  unlinkSync(script)
 
   const parameter = join(probes, "parameter.ts")
   copyFileSync(join(root, fixtures, "parameter.ts"), parameter)

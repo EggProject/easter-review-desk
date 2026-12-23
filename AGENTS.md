@@ -52,7 +52,7 @@ the plan selects no tests.
 
 - Outside Docker every command of the project runs through [mise](https://mise.jdx.dev/): `mise exec -- <command>`, or a shell with `mise activate`. The root `mise.toml` pins Node 26.13.1 and Bun 1.4.5. A new checkout or worktree runs `mise trust` and `mise install` first. A document may show a host command without the `mise exec --` prefix; it still runs through mise. Inside a Docker container mise is not used, and the container's own Bun and Node run.
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
-- `bun run build` runs the `build` script of every package through Turborepo. A package's script is a placeholder until the issue that builds that package replaces it.
+- `bun run build` runs the `build` script of every package through Turborepo. The `deploy` package builds both released images and needs a Docker engine; leave it out with `--filter='!./apps/deploy'`. The product web build is the `build:application` script of `apps/web`; CI and the app image both run it, and lint rejects a Vite loader override.
 - `bun run test` runs the tests of every package through Turborepo in parallel.
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.

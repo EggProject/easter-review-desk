@@ -7,12 +7,12 @@
 ARG BUN_IMAGE
 
 # The web app and the frame bootstrap are platform independent, so they build on the build machine.
-# Only the product Vite build runs here; the test bundles of the web package's build script do not.
+# CI runs the same build:application script. Only the test bundles of the web package's build script are left out.
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS build
 WORKDIR /src
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts \
- && cd apps/web && bun node_modules/vite/bin/vite.js build --logLevel warn && cd ../.. \
+ && bun run --cwd apps/web build:application \
  && bun run --cwd apps/server build-frame.ts
 
 # The dependencies of the target platform (sharp ships one native package per CPU).

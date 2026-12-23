@@ -7,7 +7,6 @@ const schema = Schema.Struct({
   layoutEvidence: directory,
   factsEvidence: directory,
   bundlePrefix: Schema.String.check(Schema.isPattern(/^\.?[\w-]+-$/)),
-  configLoader: Schema.Literals(["bundle", "runner", "native"]),
   emptyOutDir: Schema.Boolean,
 })
 

@@ -1,4 +1,5 @@
 import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
+import { splashStyles } from "@easter-review-desk/theme/vite/splash"
 import { readFile } from "node:fs/promises"
 import { createLogger, type ConfigEnv, type Plugin, type PluginOption, type UserConfig } from "vite"
 import { viteWarningPolicy } from "../../scripts/warnings/vite.mts"
@@ -14,7 +15,7 @@ const splash: Plugin = {
       if (!html.includes("<!-- splash -->")) return
       const [overlay, colors] = await Promise.all([
         readFile(new URL("./src/splash.html", import.meta.url), "utf8"),
-        readFile(new URL(import.meta.resolve("@easter-review-desk/theme/splash.css")), "utf8"),
+        readFile(splashStyles, "utf8"),
       ])
       return html.replace("<!-- splash -->", () => overlay.replace("/* brand */", () => colors))
     },

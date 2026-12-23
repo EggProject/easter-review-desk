@@ -8,10 +8,10 @@ Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-
 
 ```sh
 bun install --frozen-lockfile
-bun run build
+bun run build --filter='!./apps/deploy'
 ```
 
-A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
+A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
 
 
 ## Chrome

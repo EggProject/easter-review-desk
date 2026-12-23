@@ -604,7 +604,7 @@ set `REVIEW_DESK_CHROME_FOR_TESTING` to English Chrome for Testing, leave port
 3000 free and run these commands from the repository root.
 
 ```sh
-bun run build
+bun run build --filter='!./apps/deploy'
 ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-run-session -- bun run --cwd packages/test-kit test:docs
 ```
 
@@ -688,8 +688,7 @@ The numbers below denote the default directory names with the `issue-` prefix.
   to true to request Vite cleanup. False passes `--emptyOutDir=false` so Vite preserves existing files even inside the project root.
 - inbox creates a temporary directory with `bundlePrefix` (.bundle-).
   Use an optional leading dot followed by letters, digits, underscores or
-  hyphens and a final hyphen. Vite's `configLoader` defaults to native and
-  also accepts bundle or runner.
+  hyphens and a final hyphen.
 - The panel launcher supplies REVIEW_DESK_INTAKE_URL and the inbox launcher
   supplies INBOX_BROWSER_BUNDLE. Both remain required by their services.
   The picture builder supplies PICTURES to its child. Launcher values take

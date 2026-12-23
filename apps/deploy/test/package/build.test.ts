@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -8,7 +9,7 @@ import { parseEnvFile } from "../../src/config/env-file.ts"
 import { validateNasConfig } from "../../src/config/nas-config.ts"
 import { withTagReservation } from "../../src/package/tag-reservation.ts"
 import { preparePackage } from "../../src/package/assemble.ts"
-import { repositoryRoot, source } from "../../src/paths.ts"
+import { deployRoot, repositoryRoot, source } from "../../src/paths.ts"
 import { config } from "../../src/settings.ts"
 import { nasSettings } from "../support/nas-settings.ts"
 import { imageArchive } from "../support/package-fixture.ts"
@@ -28,6 +29,34 @@ const run = (platform: string, inspected: string, status: string, archived: stri
   return Effect.exit(preparePackage(settings(platform), folder).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, report.layer))))
     .pipe(Effect.map((exit) => ({ exit, folder, calls: stubCalls(), lines: report.lines })))
 }
+
+describe("the image build check", () => {
+  const check = (build?: StubAnswers["build"]) => {
+    stubTools({ platform: "linux/amd64", archive: "", build })
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["build-images.ts"], { cwd: deployRoot, encoding: "utf8", env: process.env })
+    return { status, output: stdout + stderr, calls: stubCalls() }
+  }
+
+  it.effect("builds both images with the installer's flags and removes them without saving", () => Effect.sync(() => {
+    const { status, output, calls } = check()
+    expect(status, output).toBe(0)
+    const nas = settings("linux/amd64")
+    expect(calls.filter(call => call.startsWith("docker buildx build "))
+      .map(call => call.replace(/ --builder \S+ --label \S+/, "").replace(/:check-[a-f0-9-]+ /, ":check "))).toEqual([
+      `docker buildx build --platform linux/amd64 --build-arg BUN_IMAGE=${nas.BUN_IMAGE} -f ${source("dockerfile")} --load -t review-desk:check ${repositoryRoot}`,
+      `docker buildx build --platform linux/amd64 --build-arg RESTIC_BASE_IMAGE=${nas.RESTIC_BASE_IMAGE} -f ${source("backupDockerfile")} --load -t review-desk-backup:check ${source("backupDockerfile").replace(/\/Dockerfile$/, "")}`,
+    ])
+    expect(calls.some(call => call.startsWith("docker save"))).toBe(false)
+    expect(calls.filter(call => call.startsWith("docker image rm "))).toHaveLength(2)
+    expect(calls.at(-1)).toMatch(/^docker buildx rm rd-/)
+  }))
+
+  it.effect("fails and releases its builder when an image does not build", () => Effect.sync(() => {
+    const { status, calls } = check("partial")
+    expect(status).toBe(1)
+    expect(calls.at(-1)).toMatch(/^docker buildx rm rd-/)
+  }))
+})
 
 describe("packaging with a build", () => {
   it.effect("builds both images for PLATFORM, checks them, saves one archive and tags it by date and commit", () => Effect.gen(function* () {

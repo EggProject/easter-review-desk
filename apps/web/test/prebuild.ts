@@ -49,7 +49,7 @@ export default (env) => {
 }
 `)
       const result = spawnSync(process.execPath, [
-          join(web, "node_modules/vite/bin/vite.js"), "build", root, "--config", config, "--configLoader", "native", "--logLevel", "warn",
+          join(web, "node_modules/vite/bin/vite.js"), "build", root, "--config", config, "--logLevel", "warn",
       ], { cwd: web, encoding: "utf8" })
       if (result.error) throw result.error
       const { signal, status, stdout, stderr } = result

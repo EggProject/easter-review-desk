@@ -7,6 +7,17 @@ const assertionRules = {
   "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
 }
 
+// The image build and CI share one Vite command. A loader override would let them diverge again.
+const loaderOverride = {
+  selector: ":matches(Literal[value=/configLoader/], TemplateElement[value.raw=/configLoader/], Property[key.name='configLoader'])",
+  message: "Build with the default Vite config loader, as the released image does. Run build:application for the product.",
+}
+// Vite rewrites this call in bundled configuration, and Bun cannot resolve the result.
+const resolvedModule = {
+  selector: "MemberExpression[object.type='MetaProperty'][property.name='resolve']",
+  message: "Bun cannot resolve import.meta.resolve in a bundled Vite configuration. Export new URL(path, import.meta.url) from the package that owns the file.",
+}
+
 const literalGate = {
   files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/i18n/src/**/*.{ts,tsx}"],
   ignores: ["**/*.test.{ts,tsx}", "packages/i18n/src/{i18next,resources}.d.ts"],
@@ -62,5 +73,13 @@ export default defineConfig(
         project: "./scripts/quality/tsconfig.json",
       },
     },
+  },
+  {
+    files: ["{apps,packages,scripts,.github/scripts}/**/*.{ts,tsx,mts,cts}"],
+    rules: { "no-restricted-syntax": ["error", loaderOverride] },
+  },
+  {
+    files: ["apps/*/*.{ts,mts}", "apps/*/src/**/*.{ts,tsx,mts}", "packages/*/src/**/*.{ts,tsx,mts}", "scripts/warnings/**/*.{ts,mts}"],
+    rules: { "no-restricted-syntax": ["error", loaderOverride, resolvedModule] },
   },
 )

@@ -29,6 +29,7 @@ to `tailscale.env` directly on the NAS.
   with PostgreSQL, separate Desk and HTML hosts and persistent Tailscale state.
 - `docker/nas.env.example` documents the supported NAS settings. Keep the example free of secrets.
 - `src/`: the NAS command (TypeScript and Effect).
+- `build-images.ts`: the image build check behind `bun run build`.
 
 ## Does not own
 
@@ -83,7 +84,9 @@ The commands below use `apps/deploy` as the working directory and `mise exec --`
   `docker` and `git` commands on `PATH`, a fake address check and the local `openssl` and `tar`.
 - The Docker checks: `bun run test:docker`. They build the images and start real containers with
   the local Docker engine; they are not part of `test`.
-- Typecheck: `bun run typecheck`. Lint: `bun run lint`. Build: `bun run build` (a placeholder).
+- Typecheck: `bun run typecheck`. Lint: `bun run lint`. Build: `bun run build` builds both images with the
+  installer's commands and `config.json` defaults, then removes them. It needs a Docker engine. CI runs it once
+  whenever an input of the images changes, so a Dockerfile that no longer builds blocks the merge.
 
 The guides are [docs/deployment/docker.md](../../docs/deployment/docker.md) and
 [docs/deployment/synology.md](../../docs/deployment/synology.md).

@@ -31,7 +31,6 @@ it.effect("validates the six browser suite inputs before starting a service", ()
   expect(() => shell.decodeSuite({ ...shell.suite, darkScheme: "light" })).toThrow()
   expect(() => panel.decodeSuite({ ...panel.suite, outputDirectory: "node_modules" })).toThrow()
   expect(() => palette.decodeSuite({ ...palette.suite, scope: "process" })).toThrow()
-  expect(() => inbox.decodeSuite({ ...inbox.suite, configLoader: "unknown" })).toThrow()
   expect(() => inbox.decodeSuite({ ...inbox.suite, bundlePrefix: "../escape-" })).toThrow()
   expect(shell.decodeSuite({ ...shell.suite, thumbHeightTolerancePx: 0 }).thumbHeightTolerancePx).toBe(0)
 }))
@@ -41,10 +40,10 @@ it.effect("resolves evidence and constructs the Vite command from isolated suite
   expect(routes.evidenceUrl(routes.suite.archiveEvidence).pathname).toMatch(/\/docs\/evidence\/issue-460\/$/)
   expect(routes.evidenceUrl(alternate.archiveEvidence).pathname).toMatch(/\/docs\/evidence\/archive-check\/$/)
   expect(bundleArgs("output", inbox.suite)).toEqual([
-    "run", "vite", "build", "--configLoader", "native", "--outDir", "output", "--emptyOutDir",
+    "run", "build:application", "--outDir", "output", "--emptyOutDir",
   ])
-  const options = inbox.decodeSuite({ ...inbox.suite, configLoader: "bundle", emptyOutDir: false })
-  expect(bundleArgs("output", options)).toEqual(["run", "vite", "build", "--configLoader", "bundle", "--outDir", "output", "--emptyOutDir=false"])
+  const options = inbox.decodeSuite({ ...inbox.suite, emptyOutDir: false })
+  expect(bundleArgs("output", options)).toEqual(["run", "build:application", "--outDir", "output", "--emptyOutDir=false"])
 }))
 
 it.effect("requires fixture inputs and overrides inherited picture data in the child", () => Effect.promise(async () => {

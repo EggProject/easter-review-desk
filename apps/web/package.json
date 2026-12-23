@@ -7,7 +7,8 @@
     "./review-desk-logo": "./src/components/review-desk-logo.tsx"
   },
   "scripts": {
-    "build": "bun test/build.ts && bun test/prebuild.ts",
+    "build": "bun run build:application && bun test/prebuild.ts",
+    "build:application": "bun node_modules/vite/bin/vite.js build --logLevel warn",
     "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/web.mjs\"; else vitest run --pool=threads --passWithNoTests; fi",
     "test:text": "vitest run --isolate src/lib/text-view*",
     "test:frame-messages": "vitest run --isolate src/lib/html-marks*",

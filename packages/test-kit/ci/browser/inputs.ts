@@ -138,8 +138,8 @@ function referencesOf(file: string): ReadonlySet<string> {
     }
   }
   imports(text)
-  // The web plugin reads this package export to inline the initial screen in the document.
-  if (file === `${web}/build-options.ts`) paths.add(`${theme}/src/splash.css`)
+  // The web build reads this stylesheet to inline the initial screen in the document.
+  if (file === `${theme}/src/vite/splash.ts`) paths.add(`${theme}/src/splash.css`)
   if (file === "packages/theme/src/vite/plugin.ts") {
     for (const license of fontLicenses(themeSheets([]))) paths.add(relative(workspaceRoot, license.file))
   }

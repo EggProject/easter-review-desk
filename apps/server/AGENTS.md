@@ -45,7 +45,7 @@ build, and sends live updates to the open window.
 
 ## Entry points
 
-- From the repository root, build with `bun run build` and start with
+- From the repository root, build with `bun run build --filter='!./apps/deploy'` and start with
   `bun apps/server/src/main.ts --data-dir <directory>`. The host defaults to `127.0.0.1` and the
   port defaults to `3000`. Set `--host` and `--port` to override them. Port `0` chooses an available
   port. Each option may appear once. The process prints its bound URL after initialization and
