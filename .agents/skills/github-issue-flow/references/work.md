@@ -26,7 +26,7 @@ Ez a fájl azt írja le, hogyan halad egy issue munkája. A parancsok részletei
 2. **A cél a párhuzamos munka.** Amikor a user munkát kér, minden felvehető issue egyszerre indul, hacsak a user nem kéri egyesével ([rules.md](rules.md#párhuzamosan-vagy-egyesével)).
 3. Indításkor: `free`, branch, draft PR (`Closes #N`), majd `start`. A draft PR lépteti In progressre az issue-t; a `start` ezt visszaolvassa, és ha nem váltott, maga állítja át, a szülő issue-val együtt ([manage.md](manage.md#indítás-visszaolvasása-start)).
 4. In progress csak az, amin valóban folyik munka. Ha egy munka leáll, az issue visszakerül (`draft`, vagy a PR lezárásával a GitHub lépteti vissza).
-5. Ha a user a függőségi gráfot kéri, a [manage.md](manage.md#függőségi-hibák-problems) nyers lekérdezésének kimenetéből rajzolod ki mermaid ábrában (a Draft issue-k tartalma nélkül), és melléírod, mi indítható most, és mi van még hátra.
+5. Ha a user a függőségi gráfot kéri, a [manage.md](manage.md#függőségi-hibák-problems) nyers lekérdezésének kimenetéből rajzolod ki mermaid ábrában (a Draft issue-k tartalma nélkül), és melléírod, mi indítható most, és mi van még hátra. Ha HTML-ben kéri, vagy több issue-t terveztek, a gráfot a `graph-json` és a `graph-html` készíti el ([manage.md](manage.md#végrehajtási-gráf-graph-json-graph-html)).
 6. Indítás után a `problems` jelzi, ha egy elindult issue-nak mégis van nyitott blokkolója, vagy egy szülő nem lépett In progressre.
 
 ## Végrehajtás
@@ -44,9 +44,9 @@ Ez a fájl azt írja le, hogyan halad egy issue munkája. A parancsok részletei
 
 ## PR, review és merge
 
-1. A PR reviewra késznek jelölésével (`gh pr ready`) az issue In review lesz, és a GitHub Actions ellenőrzi a PR aktuális fejét. Helyben csak akkor futtass célzott próbát, ha szükséges a hiba feltárásához.
+1. A PR reviewra késznek jelölésével (`gh pr ready`) az issue In review lesz.
 2. Minden PR független reviewt kap: friss, csak olvasó futás, nem az, amelyik a kódot írta. A talált hibát egy új futás javítja ugyanabban a PR-ben, és az új fej új reviewt kap.
-3. **A merge-et az ágens végzi a független review és a pontos fej sikeres GitHub Actions-ellenőrzése után.** A tiszta, megbízható `main` ágról futtatott `merge-pr.ts` a meglévő eredményt ellenőrzi. Ha a user mást kér (például ő mergel), azt követed, és a `settings` paranccsal az issue-ba írod (`merge=user`); merge előtt a `settings` kiolvasásával nézed meg.
+3. **A merge-et az ágens végzi a független review után**, a repó saját merge-szabályai szerint, és nem vár a userre. Ha a user mást kér (például ő mergel), azt követed, és a `settings` paranccsal az issue-ba írod (`merge=user`); merge előtt a `settings` kiolvasásával nézed meg.
 4. Egy kész PR nem áll órákig: ha a merge a usertől függ, a `needs-human` jelzi.
 
 ## Lezárás

@@ -3,11 +3,11 @@ name: github-issue-flow
 description: >-
   GitHub issue-k útja egy repóban, ahol ágensek dolgoznak, a Draft státusszal mint kapuval: issue és milestone
   írása, felvétele, függőségek, indítás, elakadás (needs-human), PR, független review, merge és lezárás
-  bizonyítékkal, a labelek, a Project, a nézetek és a draft PR-t kihagyó CI ellenőrzése, szkripttel.
+  bizonyítékkal, a labelek, a Project, a nézetek és a draft PR-t kihagyó CI ellenőrzése.
   Paraméterrel is indul: /github-issue-flow <parancs> [kapcsolók]. Akkor töltődik be, ha issue-t vagy
   milestone-t kell létrehozni, írni, listázni, felvenni, indítani vagy lezárni, vagy a repó issue-beállítását
   telepíteni vagy ellenőrizni („csinálj egy milestone-t”, „írd meg Draftként”, „mit vehet fel az ágens?”,
-  „mi indítható?”, „rajzold ki a függőségi gráfot”, „kezdj el dolgozni a #N-en”, „mi vár rám?”, „válaszoltam a kérdésre”, „zárd le, ami kész”, „zárd le duplikátumként”,
+  „mi indítható?”, „rajzold ki a függőségi gráfot”, „végrehajtási gráf”, „kezdj el dolgozni a #N-en”, „mi vár rám?”, „válaszoltam a kérdésre”, „zárd le, ami kész”, „zárd le duplikátumként”,
   „állítsd be a labeleket és a Projectet”). Egyetlen issue vagy milestone kezeléséhez is betöltődik, mert a
   repó szabályai (Draft státusz, a milestone kötelező leírása, labelek) ebben állnak, a GitHub
   dokumentációjában nem.
@@ -20,6 +20,7 @@ description: >-
 - Egy Draft issue kész, ágensnek kell átadni, vagy egy issue-t vissza kell tenni Draftba.
 - A user munkát kér az ágenstől: az ágens a felvehető issue-kon dolgozik (bármelyik milestone-ból), párhuzamosan vagy egyesével.
 - Az ágensnek át kell látnia a repó összes nyitott issue-ját, és azt, hogy egy `needs-human` issue-ra jött-e már válasz.
+- Több issue-t vagy egy milestone-t kell megtervezni: a tervhez végrehajtási gráf készül HTML-ben.
 - El kell dönteni, mi indítható most, és mi futhat párhuzamosan (blokkolók, sub-issue-k), vagy egy függőségi hibát kell rendbe tenni.
 - Egy ágens elakadt, emberi döntés kell, vagy az ember válaszolt.
 - A user egy issue-ra más szabályt kér (például ő mergel), és ezt meg kell jegyezni.
@@ -58,6 +59,10 @@ Minden szkriptparancsot a projekt mappájából futtatsz (a repó helyi másolat
 
 ```mermaid
 flowchart TD
+    T["Több issue tervezése: graph-html a tervből"] --> U{"A user jóváhagyja a tervet?"}
+    U -->|nem| T
+    U -->|igen| A
+    A --> V["Több issue után: graph-json --draft és graph-html, kattintható gráf"]
     A["Issue megírása Draftként"] --> B{"Benne van a cél, a kész állapot és az ellenőrzés módja?"}
     B -->|nem| C["Draft marad, ágens magától nem kezd bele"]
     C --> B
@@ -75,12 +80,19 @@ flowchart TD
     J --> K["list vagy waiting: ember ugyanott válaszol, answered"]
     K --> H
     I -->|nem| L["gh pr ready: In review"]
-    L --> M{"Sikeres a GitHub Actions és elfogadta a független reviewer?"}
+    L --> M{"Független review: elfogadva?"}
     M -->|nem, változás kell| H
     M -->|igen| N["Az ágens mergel (vagy a user, ha kéri): Done, kritériumok bizonyítékkal"]
     N --> O{"Van még nyitott issue a milestone-ban?"}
     O -->|igen| G
     O -->|nem| P(["Milestone lezárása"])
+```
+
+**Tervezés több issue-val.** Ha több issue-t vagy egy milestone-t tervezel, mindig készül végrehajtási gráf HTML-ben, kétszer: a létrehozás előtt a tervből, hogy a user azon hagyja jóvá a sorrendet, és a létrehozás után a GitHubról letöltött adatból, ezen a dobozok már az issue-kra visznek. A menete, a JSON alakja és egy példa: [references/manage.md](references/manage.md#végrehajtási-gráf-graph-json-graph-html).
+
+```bash
+node scripts/github-issue-flow.mjs graph-json --repo OWNER/REPO --draft
+node scripts/github-issue-flow.mjs graph-html --json /a/kiírt/útvonal/graph.json
 ```
 
 1. **Megírás Draftként.** Ember a felületen írja meg, és létrehozáskor a Draftot választja. Ágens (a user kérésére, vagy amikor munka közben új issue kell) REST-en hozza létre, `status=Draft` mezővel, és visszaolvassa:
@@ -149,17 +161,18 @@ flowchart TD
    node scripts/github-issue-flow.mjs answered --repo OWNER/REPO N --apply
    ```
 
-7. **Reviewra kész.** Az ágens reviewra késznek jelöli a PR-t. A GitHub In review státuszra lépteti az issue-t és elindítja a GitHub Actions ellenőrzését. Helyben csak konkrét hiba feltárásához szükséges, célzott próbát futtass.
+7. **Reviewra kész.** Az ágens reviewra késznek jelöli a PR-t; a GitHub In review státuszra lépteti az issue-t.
 
    ```bash
    gh pr ready PR --repo OWNER/REPO
    ```
 
-8. **Független review és merge.** Minden PR friss, csak olvasó reviewt kap, nem attól a futástól, amelyik a kódot írta. Ha változás kell, egy új futás ugyanabban a PR-ben javít, és az új fej új reviewt kap. A pontos PR-fej sikeres GitHub Actions-futása és a review után az ágens a tiszta, megbízható `main` ágról indítja a `merge-pr.ts` parancsot. Ha a user mást kért (`merge=user` a `settings` szerint), a user mergel. A merge lezárja az issue-t, a státusza Done. Előtte minden elfogadási kritériumot csak a bizonyítékával pipálsz be, és kommentben rögzíted az eredményt; a hátrasorolás nem lezárás ([references/work.md](references/work.md#lezárás)).
+8. **Független review és merge.** Minden PR friss, csak olvasó reviewt kap, nem attól a futástól, amelyik a kódot írta. Ha változás kell, egy új futás ugyanabban a PR-ben javít, és az új fej új reviewt kap. Utána az ágens mergel a repó saját merge-szabályai szerint, nem vár a userre; ha a user mást kért (`merge=user` a `settings` szerint), a user mergel. A merge lezárja az issue-t, a státusza Done. Előtte minden elfogadási kritériumot csak a bizonyítékával pipálsz be, és kommentben rögzíted az eredményt; a hátrasorolás nem lezárás ([references/work.md](references/work.md#lezárás)).
 
    ```bash
    gh pr review PR --repo OWNER/REPO --request-changes --body-file review.md
    gh pr review PR --repo OWNER/REPO --approve
+   gh pr merge PR --repo OWNER/REPO --squash
    ```
 
 9. **Milestone vége.** Ha a milestone-ban nincs több nyitott issue, lezárod. Több milestone is futhat egyszerre. A lezárás parancsai, és az új milestone egy mondatos leírással arról, mit tud majd a kiadás: [references/manage.md](references/manage.md#új-milestone).
@@ -211,4 +224,4 @@ Az állítások forrása URL-lel és dátummal: [references/sources.md](referenc
 node scripts/github-issue-flow.mjs verify --repo OWNER/REPO --project-owner OWNER --project N
 ```
 
-A munka közben a függőségi hibákat a `problems` jelzi (`node scripts/github-issue-flow.mjs problems --repo OWNER/REPO`, 0-val lép ki, ha nincs `hiba:` sor). A beállítás akkor kész, ha a `verify` egyetlen `hiba:` sort sem ír, és a kilépési kód 0; egy `figyelmeztetés:` sor után a jelzett listát kézzel nézed át. A `kézi ellenőrzés kell:` sorokat ember nézi meg a webes felületen, vagy az ágens a user kérésére. A szkript tesztjei a skill mappájából, hamis `gh`-val: `node --test scripts/test/` ([scripts/test/github-issue-flow.test.mjs](scripts/test/github-issue-flow.test.mjs)).
+A munka közben a függőségi hibákat a `problems` jelzi (`node scripts/github-issue-flow.mjs problems --repo OWNER/REPO`, 0-val lép ki, ha nincs `hiba:` sor). A beállítás akkor kész, ha a `verify` egyetlen `hiba:` sort sem ír, és a kilépési kód 0; egy `figyelmeztetés:` sor után a jelzett listát kézzel nézed át. A `kézi ellenőrzés kell:` sorokat ember nézi meg a webes felületen, vagy az ágens a user kérésére. A szkript tesztjei a skill mappájából, hamis `gh`-val: `node --test scripts/test/` ([scripts/test/github-issue-flow.test.mjs](scripts/test/github-issue-flow.test.mjs), a gráf rajzolásáé: [scripts/test/graph-html.test.mjs](scripts/test/graph-html.test.mjs), a rajzoló: [scripts/graph-html.mjs](scripts/graph-html.mjs)).
