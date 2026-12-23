@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.1](https://github.com/EggProject/easter-review-desk/compare/v0.61.0...v0.61.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deploy:** build the released images with the command CI verifies ([#588](https://github.com/EggProject/easter-review-desk/issues/588)) ([7c4f10b](https://github.com/EggProject/easter-review-desk/commit/7c4f10b1fede0827d5a5789e82fbac2153c20504))
+
 ## [0.61.0](https://github.com/EggProject/easter-review-desk/compare/v0.60.0...v0.61.0) (2026-12-23)
 
 
