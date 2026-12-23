@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.0](https://github.com/EggProject/easter-review-desk/compare/v0.60.0...v0.61.0) (2026-12-23)
+
+
+### Features
+
+* localize Review Desk and restore affected GitHub Actions CI ([#527](https://github.com/EggProject/easter-review-desk/issues/527)) ([b2061e7](https://github.com/EggProject/easter-review-desk/commit/b2061e7c5c31e6ff61966557a7857766ba0f618b))
+
 ## [0.60.0](https://github.com/EggProject/easter-review-desk/compare/v0.59.0...v0.60.0) (2026-12-22)
 
 
