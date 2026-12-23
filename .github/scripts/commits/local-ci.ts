@@ -7,34 +7,21 @@ import { CheckFailed, Execution, Worker, saveReport } from "./local-ci-execution
 import { discoverWorkflow, executeWorkflow, verifyWorkflow } from "./local-ci-workflow.ts"
 import { prNumber, publishStatus, readPullRequest, repository, sha, type Status } from "./local-ci-status.ts"
 import { verifyHostedCi } from "./hosted-ci.ts"
-import { checkVersion, inspectVersion, versionBranch, type VersionRequest } from "./version-pr.ts"
-
-export interface Followup {
-  readonly controller: string
-  state: string
-  signal: AbortSignal
-  expected: VersionRequest
-}
 
 interface LocalResult {
   readonly branch: string
   readonly bootstrap: boolean
-  readonly controller: string
   readonly recheck: (label: string) => Promise<void>
-  readonly version: VersionRequest | undefined
   readonly head: string
   readonly target: string
-  readonly main: string
   readonly runId: string
   readonly evidence: string
-  readonly origin: string
-  readonly workflowRoot: string
 }
 
 type Finish<T> = (result: LocalResult, signal: AbortSignal) => Promise<T> | T
-export const mainRef = `refs/heads/${policy.branch}`
+const mainRef = `refs/heads/${policy.branch}`
 
-export function safeOrigin(url: string): boolean {
+function safeOrigin(url: string): boolean {
   const [, name] = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^/]+\/[^/]+)$/u.exec(url) ?? []
   return name?.replace(/\.git$/u, "").toLowerCase() === repository.toLowerCase()
 }
@@ -112,12 +99,10 @@ export async function withLocalCiLock<T>(
   }
 }
 
-export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merge", finish: Finish<T>, followup?: Followup): Promise<T> {
+export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merge", finish: Finish<T>): Promise<T> {
   const root = resolve(import.meta.dirname, "../../..")
-  const request = await readPullRequest(pr, { ...followup, versionBranch })
-  async function gate(state: string, signal: AbortSignal) {
-    const version = request.branch === versionBranch
-      ? await checkVersion(pr, request.head, request.target, followup?.expected.version, signal, followup ? "local" : "hosted") : undefined
+  const request = await readPullRequest(pr)
+  return withLocalCiLock(root, async (state, signal) => {
     const evidence = mkdtempSync(join(state, "run-"))
     const runId = evidence.slice(state.length + 1)
     const execution = new Execution(evidence, signal)
@@ -126,7 +111,6 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
       execution.run(step, cwd, ["git", "-c", "core.hooksPath=/dev/null", ...args])
     let pending = false
     let temporary: string | undefined
-    let origin: string | undefined
     let main: string | undefined
     let comparison: string | undefined
     let controller: string | undefined
@@ -136,13 +120,13 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
     let platform: string | undefined
     let plan: Awaited<ReturnType<typeof executeWorkflow>> | undefined
     let hosted: Awaited<ReturnType<typeof verifyHostedCi>> | undefined
-    const diagnostic = !version && mode === "diagnostic"
+    const diagnostic = mode === "diagnostic"
     let passed = false
     let problem: unknown
 
     function persist(verdict: Status): void {
       saveReport(execution, { repository, pr, runId, startedAt, finishedAt: new Date().toISOString(),
-        ...request, version, main, comparison, controller, platform, ci: !version,
+        ...request, main, comparison, controller, platform,
         workflowPath: selectedWorkflow?.path, workflowSha256: verifiedWorkflow?.sha256,
         hosted, plan, commands: execution.results, omissions: execution.omissions,
         commitCheck: execution.results.find(({ step }) => step === "commit check")?.exitCode,
@@ -152,14 +136,13 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
     }
 
     async function recheck(label: string): Promise<void> {
-      const current = await readPullRequest(pr, { expected: request, signal, versionBranch })
+      const current = await readPullRequest(pr, { expected: request, signal })
       const remote = (await git(label, root, "ls-remote", "--exit-code", policy.remote, mainRef)).trim()
       const [remoteSha, ref] = remote.split("\t")
       if (ref !== mainRef) throw new Error("unexpected origin/main reference")
       const latest = sha(remoteSha, "origin/main")
       if (latest !== main || current.target !== request.target) {
         if (bootstrap) throw new Error("approved bootstrap target or origin/main changed")
-        if (version) throw new Error("version PR target or origin/main changed; rerun the check")
         execution.log(`Main advanced during ${label}: target=${current.target}, origin/main=${latest}\n`)
       }
     }
@@ -169,8 +152,8 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
         await publishStatus(request.head, runId, "pending")
         pending = true
       }
-      execution.log(`Run ${runId} for PR ${pr}, CI=${!version}, H=${request.head}, B=${request.target}\n`)
-      origin = (await git(policy.remote, root, "remote", "get-url", policy.remote)).trim()
+      execution.log(`Run ${runId} for PR ${pr}, H=${request.head}, B=${request.target}\n`)
+      const origin = (await git(policy.remote, root, "remote", "get-url", policy.remote)).trim()
       if (!safeOrigin(origin)) throw new Error("origin must refer to the Review Desk repository on GitHub")
       controller = sha((await git("controller revision", root, "rev-parse", "HEAD")).trim(), "controller")
       if (await git("controller cleanliness", root, "status", "--porcelain", policy.clean) !== "") {
@@ -183,11 +166,9 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
       await git("fetch main and pull request", staging, "fetch", policy.noTags, origin,
         `+${mainRef}:${mainRef}`, `+refs/pull/${pr}/head:refs/heads/candidate`)
       main = sha((await git("fetched main", staging, "rev-parse", mainRef)).trim(), "origin/main")
-      if (followup) {
-        if (controller !== followup.controller) throw new Error("trusted controller revision changed")
-      } else if (controller !== main && (version || controller !== request.initialTarget)) {
+      if (controller !== main && controller !== request.initialTarget) {
         const authorization = join(state, policy.approval)
-        if (version || main !== policy.bootstrap || request.target !== main || controller !== request.head ||
+        if (main !== policy.bootstrap || request.target !== main || controller !== request.head ||
             readFileSync(authorization, "utf8").trim() !== `${pr} ${request.head}`) {
           throw new Error("use fetched main or the approved bootstrap controller for this exact PR and head")
         }
@@ -199,11 +180,6 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
       await git("verify target commit", staging, "cat-file", "-e", `${request.target}^{commit}`)
       comparison = sha((await git("comparison base", staging, "merge-base", main, request.head)).trim(), "merge base")
       execution.log(`M=${main}, C=${comparison}, controller=${controller}, platform=${platform}\n`)
-      if (version) {
-        if (request.target !== main) throw new Error("version PR target differs from main")
-        await inspectVersion(version, comparison, (step, ...args) => git(step, staging, ...args))
-        execution.log("Verified version PR " + version.version + "\n")
-      }
       selectedWorkflow = await discoverWorkflow((step, ...args) => git(step, staging, ...args), request.head)
       const { path: workflowPath } = selectedWorkflow
       execution.log(`Selected candidate workflow ${workflowPath}\n`)
@@ -245,12 +221,9 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
         passed = false
       }
       if (!passed) throw problem
-      if (controller === undefined || main === undefined || origin === undefined || verifiedWorkflow === undefined) {
-        throw new Error("origin/main or the candidate workflow was not resolved")
-      }
       if (pending) await publishStatus(request.head, runId, "success")
       await recheck("verify before merge")
-      if (!version && mode === "merge") {
+      if (mode === "merge") {
         hosted = await verifyHostedCi(pr, request, signal)
         execution.log(`Verified GitHub Actions for ${request.head} at ${hosted.url}\n`)
         console.log(`GitHub Actions passed for PR #${pr}: ${hosted.url}`)
@@ -270,16 +243,15 @@ export async function checkPullRequest<T>(pr: string, mode: "diagnostic" | "merg
       throw new Error(execution.sanitize(String(error)), { cause: error })
     }
 
-    return await finish({ ...request, bootstrap, controller, version, recheck, main, runId, evidence, origin, workflowRoot: dirname(verifiedWorkflow.scripts) }, signal)
-  }
-  return followup ? gate(followup.state, followup.signal) : withLocalCiLock(root, gate)
+    return await finish({ ...request, bootstrap, recheck, runId, evidence }, signal)
+  })
 }
 
 if (import.meta.main) {
   try {
     const pr = prNumber(process.argv.slice(2), "local-ci")
-    await checkPullRequest(pr, "diagnostic", ({ head, runId, evidence, version }) =>
-      console.log(`${version ? "Version inspection" : "Local CI"} ${runId} passed for ${head}. Evidence: ${evidence}`))
+    await checkPullRequest(pr, "diagnostic", ({ head, runId, evidence }) =>
+      console.log(`Local CI ${runId} passed for ${head}. Evidence: ${evidence}`))
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exitCode = 1

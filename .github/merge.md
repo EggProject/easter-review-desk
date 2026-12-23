@@ -3,17 +3,22 @@
 Use `mise exec -- bun .github/scripts/commits/merge-pr.ts <pr-number>` from a
 clean checkout of freshly fetched main. Install the pinned toolchain and run
 `bun install --frozen-lockfile` first. The command uses the authenticated GitHub
-CLI. It checks the GitHub Actions results under a machine-local lock. Use this command for every squash, including version PRs.
-Direct pushes to main and other merge routes are prohibited.
+CLI. It checks the GitHub Actions results under a machine-local lock. Agents use this command for every squash.
+The owner may merge on the GitHub page instead, where the main ruleset requires
+the same checks and an up-to-date branch. Direct pushes to main and other merge
+routes are prohibited.
 
 Before review, make the PR title a Conventional Commit subject that describes
 the whole change. Include `!` for a breaking change. The controller passes
 the title unchanged as `--subject`, keeping the issue number without appending
 a PR number. It sets `--body` to `Pull request #<number>` so GitHub's default
 message cannot add branch commits or release directives. Review the title's
-type. The controller rejects PR descriptions containing `BEGIN_COMMIT_OVERRIDE`.
-[Release-please](https://github.com/googleapis/release-please#readme) can
-use such a block in place of the landed message.
+type, because it decides the [version](#releases). The required `pull request title`
+check lints it and runs again after a rename. A merge on the GitHub page takes the title
+as the squash subject. Leave that subject unchanged in the merge box, because no check
+reads an edit made there. A PR from GitHub's Revert button fails this check and `gates`,
+because its title and its commit both start with `Revert "`. Run `git revert --no-commit <sha>`
+on a branch, commit it as `revert: <subject>` and use the same PR title.
 
 ## GitHub Actions
 
@@ -44,7 +49,8 @@ use such a block in place of the landed message.
    for the repository, PR, branch, head and CI path. It requires successful
    `plan`, `gates` and `CI complete` jobs and every declared verification and browser group.
    Require every name in the main ruleset. The three jobs above, `verify (1)` through
-   `verify (12)` and `browser (1)` through `browser (16)` are 31 separate required checks.
+   `verify (12)`, `browser (1)` through `browser (16)` and `pull request title` are 32
+   separate required checks.
    A job-level condition skips each unassigned number before allocating a runner.
    Only unassigned numbers may be skipped. Keep the
    configured limits and the required checks in sync.
@@ -61,8 +67,9 @@ use such a block in place of the landed message.
 The trusted controller inspects bare Git history. It checks the candidate's
 regular `.github/workflows/ci.yml` file against the SHA-256 pinned in
 [the controller](scripts/commits/local-ci-workflow.ts) and rejects the former
-`_github/workflows/ci.yml` path. Update the trusted digest through an
-independently reviewed authorization before replacing the workflow.
+`_github/workflows/ci.yml` path. A PR that changes the workflow updates the digest too. The
+controller on main refuses this PR, so the owner merges it on the GitHub page
+or authorizes the [controller bootstrap](#controller-bootstrap).
 
 ## Controller bootstrap
 
@@ -75,26 +82,31 @@ authorization, record the PR number and complete SHA separated by a space in
 state directory. Use a clean checkout of that exact head. Remove the approval
 on every exit. Return to trusted main immediately after this one squash.
 
-## Automated version pull requests
+## Releases
 
-A push to main runs [Release](workflows/release.yml) using the release
-GitHub App in the upstream repository. The controller verifies the landed layout. Check the hosted run before handling the generated PR.
-For a failed release, inspect the existing PR, tag and release before
-rerunning the failed hosted job on the same main revision.
+Every push to main runs [Release](workflows/release.yml), whichever way the PR
+was merged. [semantic-release](https://semantic-release.org/)
+reads the commits since the latest tag, pushes one tag for all of them and publishes
+the GitHub release with its notes. It commits nothing, so main and `package.json`
+stay unchanged. The rules are in [.releaserc.json](../.releaserc.json).
 
-Run the same merge command from updated trusted main for the generated
-version PR. The inspector checks the pending label, branch, target, title,
-App author, branch tip, bot identity and verified GitHub signature.
+| Squash title | Next version after v0.61.1 |
+| --- | --- |
+| `feat:`, or any type with `!` or a `BREAKING CHANGE:` footer | v0.62.0 |
+| `fix:`, `perf:`, `revert:` | v0.61.2 |
+| any other type | no release |
 
-For generated version PRs the independently reviewed inspector replaces manual
-inspection. It permits only a matching SemVer increase in root `package.json`
-and `.release-please-manifest.json` and one new matching section above intact
-`CHANGELOG.md` history. Changes to `bun.lock`, workspace manifests or any other
-path fail. Main must still have the release files used as the candidate's base.
+To publish 1.0.0, remove the `breaking` rule in the PR that carries the breaking change.
 
-Record the machine inspection with `ci: false`, its evidence path and the
-version squash. Confirm that the subsequent Release run publishes the tag
-and release at that exact commit.
+- A run that finds a newer main stops without a release. The run of the newer push
+  releases both commits.
+- A run that stopped between the tag and the release is repaired by its rerun or by the
+  next push. The step before semantic-release publishes the missing release of the latest
+  tag with the same notes. Never delete the tag.
+- A run that passes its time limit is cancelled. Rerun it when it belongs to the tip of main.
+- semantic-release also pushes a small `refs/notes/semantic-release-<tag>` ref for each tag.
+- A skip marker such as `[skip ci]` in a squash message suppresses the run. Start Release
+  by hand on main, or leave the commits to the next push.
 
 ## Cleanup and recovery
 

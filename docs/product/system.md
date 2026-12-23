@@ -14,7 +14,7 @@ Kapcsolódó oldalak:
 
 ## Közös tudnivalók
 
-A kész PR-eket a [GitHub Actions](../../.github/workflows/ci.yml) ellenőrzi. A `plan` kiválasztja az érintett feladatokat, a `gates` ellenőrzi a tervet és elkészíti a szükséges közös buildet. A `main` szabályzata 31 ellenőrzést követel meg név szerint. A 12 ellenőrző csoport (`verify (1)`–`verify (12)`) és a 16 böngészős csoport (`browser (1)`–`browser (16)`) közül csak a tervben kijelöltek futnak. A többit a feladat szintjén megadott `if` feltétel már a futtató indítása előtt kihagyja. A `CI complete` és a `merge-pr.ts` minden sorszámnál összeveti az eredményt a tervvel. A kijelölt csoportoknál `success`, a többinél `skipped` az elvárt eredmény.
+A kész PR-eket a [GitHub Actions](../../.github/workflows/ci.yml) ellenőrzi. A `plan` kiválasztja az érintett feladatokat, a `gates` ellenőrzi a tervet és elkészíti a szükséges közös buildet. A `main` szabályzata 32 ellenőrzést követel meg név szerint. A [PR címét](../../.github/workflows/pull-request-title.yml) külön ellenőrzés vizsgálja, mert a címből készül a verzió. A 12 ellenőrző csoport (`verify (1)`–`verify (12)`) és a 16 böngészős csoport (`browser (1)`–`browser (16)`) közül csak a tervben kijelöltek futnak. A többit a feladat szintjén megadott `if` feltétel már a futtató indítása előtt kihagyja. A `CI complete` és a `merge-pr.ts` minden sorszámnál összeveti az eredményt a tervvel. A kijelölt csoportoknál `success`, a többinél `skipped` az elvárt eredmény.
 
 Az ábrák melletti parancsok közül helyben csak azt futtasd, amelyik egy konkrét hiba kivizsgálásához szükséges.
 

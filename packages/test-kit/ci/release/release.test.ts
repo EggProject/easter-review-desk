@@ -1,151 +1,162 @@
-import { writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { delimiter, join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { Manifest } from "release-please"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
-import { releaseHistory } from "./history.ts"
-import { localScm } from "./local-scm.ts"
+import { githubApi } from "./github-api.ts"
+import { releaseHistory, repositoryUrl } from "./history.ts"
+import { runStep, workflow } from "./workflow.ts"
 
-const repo = "https://github.com/release-fixture/review-desk"
+const publishNext = "Tag and publish the next version"
+const publishMissing = "Publish the missing release of the latest tag"
+
+// Keeps its releases in a file and refuses a second one for a tag, like GitHub.
+const gh = `#!/bin/sh
+echo "$*" >> "$GH_CALLS"
+touch "$GH_RELEASES"
+case "$1 $2" in
+  "release view")
+    if [ -n "$GH_OUTAGE" ]; then echo "HTTP 503" >&2; exit 1; fi
+    if ! grep -Fx "$3" "$GH_RELEASES"; then echo "release not found" >&2; exit 1; fi ;;
+  "release create")
+    if grep -Fxq "$3" "$GH_RELEASES"; then echo "HTTP 422: Release.tag_name already exists" >&2; exit 1; fi
+    cat > "$GH_NOTES"
+    echo "$3" >> "$GH_RELEASES" ;;
+  *) exit 64 ;;
+esac
+`
+
+const scenario = (version: string, messages: readonly string[], next?: string) => Effect.gen(function* () {
+  const folder = yield* tempFolder
+  const api = yield* githubApi
+  const history = releaseHistory(folder, version, messages, next)
+  const tools = join(folder, "tools")
+  const releases = join(folder, "releases")
+  const calls = join(folder, "calls")
+  const notes = join(folder, "notes")
+  mkdirSync(tools)
+  writeFileSync(join(tools, "gh"), gh, { mode: 0o755 })
+  writeFileSync(calls, "")
+  const env = {
+    ...history.env, PATH: [tools, history.env.PATH].join(delimiter),
+    GITHUB_ACTIONS: "true", GITHUB_ACTION: "release", GITHUB_REF: "refs/heads/main", GITHUB_REPOSITORY: "EggProject/easter-review-desk",
+    GITHUB_API_URL: api.url, GITHUB_TOKEN: "fake-token", GH_RELEASES: releases, GH_CALLS: calls, GH_NOTES: notes,
+  }
+  const main = history.git(["rev-parse", "main"])
+  const step = (name: string, extra: NodeJS.ProcessEnv = {}) =>
+    Effect.promise(() => runStep(workflow, name, history.checkout, { ...env, ...extra }))
+  return {
+    ...history, api, main, step,
+    tags: () => history.git(["tag", "--list"]).split("\n"),
+    publishedByRepair: () => readFileSync(releases, "utf8"),
+    repairCalls: () => readFileSync(calls, "utf8"),
+    repairedNotes: () => readFileSync(notes, "utf8"),
+  }
+})
+
 const cases = [
+  { name: "a fix", from: "0.61.1", to: "0.61.2", messages: ["fix: preserve review marks"], notes: ["### Bug Fixes", "* preserve review marks"] },
+  { name: "a feature", from: "0.61.1", to: "0.62.0", messages: ["feat: add review decisions"], notes: ["### Features", "* add review decisions"] },
+  { name: "a performance improvement", from: "1.4.2", to: "1.4.3", messages: ["perf: load marks faster"], notes: ["### Performance Improvements"] },
+  { name: "a revert", from: "0.61.1", to: "0.61.2", messages: ["revert: add review decisions\n\nPull request #17"], notes: ["### Reverts", "* add review decisions"] },
+  { name: "a breaking change below 1.0", from: "0.61.1", to: "0.62.0", messages: ["feat!: replace the review format"], notes: ["BREAKING CHANGES", "* replace the review format"] },
   {
-    name: "keeps 0.0.0 for non-release commits",
-    from: "0.0.0", to: "0.0.0",
-    messages: ["docs: revise the manual", "chore: tidy the fixtures", "unstructured message"],
-    sections: [],
+    name: "several pull requests in one push", from: "0.61.1", to: "0.62.0",
+    messages: ["fix(web): keep the zoom (#601)", "docs: describe the zoom (#602)", "feat(server): sort reviews (#603)", "fix: close the panel (#604)"],
+    notes: ["**server:** sort reviews", "**web:** keep the zoom", "close the panel", `[#604](${repositoryUrl}/issues/604)`],
   },
   {
-    name: "starts at 0.1.0 without a previous tag",
-    from: "0.0.0", to: "0.1.0",
-    messages: ["feat: add review decisions"],
-    sections: ["### Features", "", "* add review decisions"],
-  },
-  {
-    name: "bumps 1.0.0 to 1.0.1 for a fix",
-    from: "1.0.0", to: "1.0.1",
-    messages: ["fix: preserve review marks"],
-    sections: ["### Bug Fixes", "", "* preserve review marks"],
-  },
-  {
-    name: "bumps 0.1.0 to 0.2.0 for a feature",
-    from: "0.1.0", to: "0.2.0",
-    messages: ["feat: add review decisions"],
-    sections: ["### Features", "", "* add review decisions"],
-  },
-  {
-    name: "bumps 1.4.2 to 1.4.3 for a performance improvement",
-    from: "1.4.2", to: "1.4.3",
-    messages: ["perf: load review marks faster"],
-    sections: ["### Performance Improvements", "", "* load review marks faster"],
-  },
-  {
-    name: "bumps 0.1.0 to 0.2.0 on breaking",
-    from: "0.1.0", to: "0.2.0",
-    messages: ["feat!: replace the review format"],
-    sections: [
-      "### ⚠ BREAKING CHANGES", "", "* replace the review format", "",
-      "### Features", "", "* replace the review format",
-    ],
-  },
-  {
-    name: "bumps 1.4.2 to 2.0.0 on breaking",
-    from: "1.4.2", to: "2.0.0",
-    messages: ["feat!: replace the review format"],
-    sections: [
-      "### ⚠ BREAKING CHANGES", "", "* replace the review format", "",
-      "### Features", "", "* replace the review format",
-    ],
-  },
-  {
-    name: "logs an older rebase-merged fix once without a pull request title entry",
-    from: "1.4.2", to: "1.4.3",
-    messages: ["fix: recover a saved mark"],
-    pullRequestTitle: "feat: recover a saved mark from the pull request",
-    sections: ["### Bug Fixes", "", "* recover a saved mark"],
+    name: "a squash from the GitHub page that lists the branch commits", from: "0.61.1", to: "0.61.2",
+    messages: ["fix: keep the zoom (#605)\n\n* feat: try another zoom\n\n* fix: keep the zoom"], notes: ["* keep the zoom"],
   },
 ]
 
-it.effect.each(cases)("$name", (example) =>
-  Effect.scoped(Effect.gen(function* () {
-    const folder = yield* tempFolder
-    const history = releaseHistory(folder, example.from, example.messages, example.pullRequestTitle !== undefined)
-    const originalShas = history.originals
-    const context = history.git(["log", "--date-order", "--format=%H %aI %cI %P %B", "main"])
-    const diagnostic = `Expected ${example.from} to become ${example.to}. Git history:\n${context}`
-    const sha = context.slice(0, context.indexOf(" "))
-    if (example.pullRequestTitle !== undefined) {
-      const [original] = originalShas
-      if (original === undefined) throw new Error(diagnostic)
-      expect(sha, diagnostic).not.toBe(original)
-      const [release = "", before = "", replayed = ""] = history.git([
-        "log", "--no-walk=unsorted", "-z", "--format=%H%n%P%n%at%n%ct%n%B", `refs/tags/v${example.from}`, original, sha,
-      ]).split("\0")
-      const [releaseSha, , , releaseDate] = release.split("\n")
-      const [, , originalAuthor, originalDate] = before.split("\n")
-      const [replayedSha, parents, replayedAuthor, replayedDate, ...message] = replayed.split("\n")
-      expect([replayedSha, parents], diagnostic).toEqual([sha, releaseSha])
-      expect(message.join("\n").trimEnd(), diagnostic).toBe(example.messages[0])
-      expect(replayedAuthor, diagnostic).toBe(originalAuthor)
-      expect(Number(originalDate), diagnostic).toBeLessThan(Number(releaseDate))
-      expect(Number(replayedDate), diagnostic).toBeGreaterThan(Number(releaseDate))
-    }
+it.live.each(cases)("releases $from as $to for $name", ({ from, to, messages, notes }) => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api, git, main } = yield* scenario(from, messages)
+  const { status, output } = yield* step(publishNext)
+  expect(status, output).toBe(0)
+  expect(tags()).toEqual([`v${from}`, `v${to}`])
+  expect(git(["rev-parse", `v${to}`, "main"]).split("\n")).toEqual([main, main])
+  expect(api.releases).toHaveLength(1)
+  const [release = ""] = api.releases
+  expect(JSON.parse(release)).toMatchObject({ tag_name: `v${to}`, name: `v${to}`, prerelease: false })
+  expect(release).toContain(`${repositoryUrl}/compare/v${from}...v${to}`)
+  for (const note of notes) expect(release).toContain(note)
+  expect(api.requests.filter(request => !request.startsWith("GET "))).toHaveLength(1)
+})))
 
-    const github = yield* Effect.promise(() =>
-      localScm(folder, example.pullRequestTitle === undefined ? undefined : {
-        sha,
-        mergeCommitOid: sha,
-        number: 42,
-        baseBranchName: "main",
-        headBranchName: "older-work",
-        title: example.pullRequestTitle,
-        body: "",
-        labels: [],
-        files: [],
-      }))
-    const manifest = yield* Effect.promise(() => Manifest.fromManifest(github, "main"))
-    const candidates = yield* Effect.promise(() => manifest.buildPullRequests())
-    const [candidate] = candidates
-    expect(candidates, diagnostic).toHaveLength(example.from === example.to ? 0 : 1)
-    expect(candidate?.version?.toString() ?? example.from, diagnostic).toBe(example.to)
-    if (candidate === undefined) {
-      expect(history.git(["status", "--short"]), diagnostic).toBe("")
-      return
-    }
+it.live("publishes nothing without a releasable commit", () => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api } = yield* scenario("0.61.1", ["docs: revise the manual", "chore: tidy the fixtures", "updae skills"])
+  const { status, output } = yield* step(publishNext)
+  expect(status, output).toBe(0)
+  expect(output).toContain("no new version is released")
+  expect(tags()).toEqual(["v0.61.1"])
+  expect(api.releases).toEqual([])
+})))
 
-    expect(candidate.headRefName, diagnostic).toBe("release-please--branches--main")
-    expect(candidate.draft, diagnostic).toBe(false)
-    const changes = yield* Effect.promise(() => github.buildChangeSet(candidate.updates, "main"))
-    expect([...changes.keys()].sort(), diagnostic).toEqual([".release-please-manifest.json", "CHANGELOG.md", "package.json"])
-    expect(changes.get("package.json")?.content, diagnostic)
-      .toBe(JSON.stringify({ private: true, version: example.to }, null, 2) + "\n")
-    expect(changes.get(".release-please-manifest.json")?.content, diagnostic)
-      .toBe(JSON.stringify({ ".": example.to }, null, 2) + "\n")
+it.live("leaves the release to the newer run when main has moved", () => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api, land } = yield* scenario("0.61.1", ["fix: preserve review marks"])
+  land(["feat: add review decisions"])
+  const { status, output } = yield* step(publishNext)
+  expect(status, output).toBe(0)
+  expect(output).toContain("is behind the remote one")
+  expect(tags()).toEqual(["v0.61.1"])
+  expect(api.releases).toEqual([])
+})))
 
-    const link = ` ([${sha.slice(0, 7)}](${repo}/commit/${sha}))`
-    const changelog = changes.get("CHANGELOG.md")?.content ?? ""
-    if (example.pullRequestTitle !== undefined) {
-      expect(changelog, diagnostic).not.toContain(example.pullRequestTitle.replace(/^feat: /u, ""))
-    }
-    const normalizeDate = /^(## .+ \()\d{4}-\d{2}-\d{2}(\))$/mu
-    const versionHeading = example.from === "0.0.0"
-      ? example.to
-      : `[${example.to}](${repo}/compare/v${example.from}...v${example.to})`
-    const sections = example.sections.map((line, index) =>
-      index === example.sections.length - 1 ? line + link : line)
-    expect(changelog.replace(normalizeDate, "$1YYYY-MM-DD$2").split("\n"), diagnostic).toEqual([
-      "# Changelog",
-      "",
-      `## ${versionHeading} (YYYY-MM-DD)`,
-      "",
-      "",
-      ...sections,
-      "",
-    ])
+const stopped = ["feat(server): sort reviews (#603)", "fix: close the panel (#604)\n\nBREAKING CHANGE: the panel closes by itself"]
 
-    for (const [file, { content }] of changes) {
-      if (content === null) throw new Error(`Missing update for ${file}\n${diagnostic}`)
-      writeFileSync(join(folder, file), content)
-    }
-    expect(history.git(["diff", "--", "bun.lock", "packages/test-kit/package.json"]), diagnostic).toBe("")
-  })))
+it.live("repairs a run that stopped behind its tag with the same notes", () => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api, repairedNotes } = yield* scenario("0.9.0", stopped)
+  api.state.refuseReleases = true
+  const failed = yield* step(publishNext)
+  expect(failed.status).toBe(1)
+  expect(tags()).toEqual(["v0.10.0", "v0.9.0"])
+  const repair = yield* step(publishMissing)
+  expect(repair.status, repair.output).toBe(0)
+  const undated = (text: string) => text.replace(/\(\d{4}-\d{2}-\d{2}\)/u, "(date)")
+  const [refused = ""] = api.refused
+  expect(undated(refused)).toContain(`"body":${JSON.stringify(undated(repairedNotes()))}`)
+})))
+
+it.live("publishes a missing release once and nothing more in a repeated run", () => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api, publishedByRepair, repairCalls } = yield* scenario("0.61.1", stopped, "0.62.0")
+  for (const name of [publishMissing, publishNext, publishMissing]) {
+    const { status, output } = yield* step(name)
+    expect(status, output).toBe(0)
+  }
+  expect(publishedByRepair()).toBe("v0.62.0\n")
+  expect(repairCalls().match(/^release create .*$/gmu)).toEqual(["release create v0.62.0 --verify-tag --title v0.62.0 --notes-file -"])
+  expect(api.releases).toEqual([])
+  expect(tags()).toEqual(["v0.61.1", "v0.62.0"])
+})))
+
+it.live("ignores newer tags that are not versions", () => Effect.scoped(Effect.gen(function* () {
+  const { step, git, land, checkout, publishedByRepair } = yield* scenario("0.61.1", stopped, "0.62.0")
+  land(["docs: describe the marks"])
+  for (const tag of ["vnext", "v1.0.0-rc.1"]) git(["tag", tag, "main"])
+  git(["-C", checkout, "pull", "--quiet", "--tags"])
+  const { status, output } = yield* step(publishMissing)
+  expect(status, output).toBe(0)
+  expect(publishedByRepair()).toBe("v0.62.0\n")
+})))
+
+it.live("fails instead of publishing when GitHub cannot answer", () => Effect.scoped(Effect.gen(function* () {
+  const { step, repairCalls } = yield* scenario("0.61.1", stopped, "0.62.0")
+  const { status, output } = yield* step(publishMissing, { GH_OUTAGE: "1" })
+  expect(status).toBe(1)
+  expect(output).toContain("Cannot read the release of v0.62.0: HTTP 503")
+  expect(repairCalls()).toBe("release view v0.62.0\n")
+})))
+
+it.effect("repairs before it publishes and serializes the runs on main", () => Effect.sync(() => {
+  expect(workflow).toContain("on:\n  push:\n    branches: [main]\n  workflow_dispatch:")
+  expect(workflow).toContain("concurrency:\n  group: release-main\n  cancel-in-progress: false")
+  expect(workflow).toContain("github.ref == 'refs/heads/main'")
+  expect(workflow).toContain("permissions:\n      contents: write\n    steps:")
+  expect(workflow).toContain("fetch-depth: 0\n          persist-credentials: false")
+  expect(workflow).toContain(`name: ${publishMissing}\n        env:\n          GH_TOKEN: \${{ github.token }}\n        run: `)
+  expect(workflow).toContain(`name: ${publishNext}\n        env:\n          GITHUB_TOKEN: \${{ github.token }}\n        run: `)
+  expect(workflow).toContain("run: bun install --frozen-lockfile --ignore-scripts --filter @easter-review-desk/test-kit\n")
+  expect(workflow.indexOf(publishMissing)).toBeLessThan(workflow.indexOf(publishNext))
+}))

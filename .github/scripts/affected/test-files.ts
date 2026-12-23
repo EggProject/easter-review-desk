@@ -111,10 +111,18 @@ function dependenciesOf(manifest: object) {
   return versions
 }
 
+const packageName = (path: string) => path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/")
+
+// No workspace of HEAD declares the package any more, so nothing installs it.
+function removedDependency(path: string, folder: string, prior: Dependencies, current: Dependencies) {
+  const name = packageName(path)
+  return prior.get(folder)?.has(name) === true && ![...current.values()].some(versions => versions.has(name))
+}
+
 // A moved component can lose its old package-local install. Only reuse a
 // surviving workspace's identical pin, and still resolve the entire subpath.
 function movedDependency(path: string, folder: string, prior: Dependencies, current: Dependencies) {
-  const name = path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/")
+  const name = packageName(path)
   const version = prior.get(folder)?.get(name)
   if (!version || !/^\d+\.\d+\.\d+$/u.test(version) || current.get(folder)?.has(name)) return
   for (const [owner, versions] of current) if (versions.get(name) === version) return owner
@@ -225,10 +233,11 @@ async function graph(root: string, revision: string, directory: string, current?
           if (!folder) throw new Error("Unknown workspace " + name)
           edge(file, folder + "/package.json")
         } else if (!path.startsWith(".")) {
-          // A deleted workspace has no install in HEAD. Keep traversing its local
-          // imports, but external packages cannot contribute tracked edges.
+          // A deleted workspace or dependency has no install in HEAD. Keep traversing the
+          // local imports, but external packages cannot contribute tracked edges.
           const folder = file.split("/").slice(0, 2).join("/")
-          if (current && dependencies.has(folder) && !current.has(folder)) continue
+          if (current && (dependencies.has(folder) && !current.has(folder) ||
+            removedDependency(path, folder, dependencies, current))) continue
           const moved = current && movedDependency(path, folder, dependencies, current)
           try {
             Bun.resolveSync(path, join(import.meta.dirname, "../../..", moved ?? dirname(file)))

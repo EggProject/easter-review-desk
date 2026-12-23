@@ -89,10 +89,10 @@ process.exitCode = status
   return result
 }
 
-it.effect("accepts ordinary and version PR squash messages", () => withProcessFixture((root) => {
+it.effect("accepts squash messages", () => withProcessFixture((root) => {
   const { commit, base } = repository(root)
   commit("fix(ci): preserve the user's resolution (#427)\n\nPull request #17")
-  const head = commit("chore(main): release 1.2.3\n\nPull request #17")
+  const head = commit("feat(review): add review")
   const result = check(root, base, head)
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toContain(`commitlint checked 2 commits in ${base}..${head}`)

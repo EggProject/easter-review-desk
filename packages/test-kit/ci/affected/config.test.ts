@@ -120,7 +120,7 @@ it.effect("checks every controller field and freezes command sequences", () => E
     { approval: ci.controller.guard + "/file" }, { lock: ci.controller.guard + "-journal" },
     { lock: ci.controller.guard + "-wal" }, { approval: ci.controller.guard + "-shm" },
     { repository: "../other" }, { state: "../state" }, { remote: "--help" },
-    { readDelaysMs: [0] }, { mergeDelayMs: 2 ** 31 }, { historyDepth: 0 },
+    { readDelaysMs: [0] }, { mergeDelayMs: 2 ** 31 },
     { mergeRetries: 0.1 }, { browserSlots: 0 }, { browserSlots: 5 },
     ...[{ host: 0 }, { docker: 1.5 }, { perJob: 11 }, { host: 3 }, { docker: 3 }, { extra: true },
       { perJob: undefined }, { host: "18" }].map(change => ({ browserWorkers: { ...ci.controller.browserWorkers, ...change } })),
@@ -130,13 +130,13 @@ it.effect("checks every controller field and freezes command sequences", () => E
     ...["", "other", ".spec.ts", "../name.spec.ts", "nested/name.spec.ts", "-bad.spec.ts", "bad-.spec.ts",
       "bad--name.spec.ts", "bad_name.spec.ts", "Name.spec.ts", "name.SPEC.ts", "name.test.ts", "name.spec.js",
       "name.spec.tsx", "name.spec.ts ", null, 1].map(file => ({ themeScreenFiles: [file] })),
-    { phases: [...ci.controller.phases].reverse() }, { squash: ["--merge"] },
+    { inspection: [...ci.controller.inspection].reverse() }, { squash: ["--merge"] },
   ]) expect(() => decode(change)).toThrow()
   const alternate = {
-    readDelaysMs: [1, 2 ** 31 - 1], mergeRetries: 0, mergeDelayMs: 1, historyDepth: 2, browserSlots: 1, themeScreenSlots: 1,
+    readDelaysMs: [1, 2 ** 31 - 1], mergeRetries: 0, mergeDelayMs: 1, browserSlots: 1, themeScreenSlots: 1,
     themeScreenFiles: ["example-2.spec.ts"],
     repository: "team/project", remote: "upstream", state: ".local/alternate", lock: "owner",
-    guard: "guard.db", approval: "allowed", bootstrap: "a".repeat(40), pendingLabel: "release: ready",
+    guard: "guard.db", approval: "allowed", bootstrap: "a".repeat(40),
   }
   expect(decode(alternate)).toMatchObject(alternate)
 }))

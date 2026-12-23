@@ -1,90 +1,50 @@
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { readFileSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { workspaceRoot } from "../affected/workspace.ts"
 
-const workspace = new URL("../../../../", import.meta.url)
-const identity = "Release fixture <release@example.invalid>"
-const dates = {
-  beforeRelease: "2025-01-01T00:00:00Z",
-  release: "2025-01-02T00:00:00Z",
-  afterRelease: "2025-01-03T00:00:00Z",
-}
+export const repositoryUrl = "https://github.com/EggProject/easter-review-desk"
 
-const stamp = (date: string) => `${String(Date.parse(date) / 1000)} +0000`
+// The commits are older than the tag, like work that was written before the previous release.
+const released = "1735776000 +0000"
+const written = "1735689600 +0000"
 
-// One `git fast-import` writes the whole history. A fixture used to need about twenty git
-// processes, and process starts dominated the case time once the test files ran in parallel.
-export function releaseHistory(folder: string, version: string, messages: string[], rebased: boolean) {
-  function git(args: string[], input?: Buffer): string {
-    return execFileSync("git", args, {
-      cwd: folder,
-      encoding: "utf8",
-      input,
-      env: {
-        ...process.env,
-        GIT_CONFIG_GLOBAL: "/dev/null",
-        GIT_CONFIG_NOSYSTEM: "1",
-      },
-    })
+// A bare remote that refuses every push to main, like the ruleset, and a checkout of its main branch.
+export function releaseHistory(folder: string, version: string, messages: readonly string[], next?: string) {
+  const remote = join(folder, "remote.git")
+  const checkout = join(folder, "checkout")
+  const env = {
+    PATH: process.env.PATH, HOME: folder, TMPDIR: folder, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
+    // semantic-release adds the token to the address when the plain one refuses its push.
+    GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: `url.${remote}.insteadOf`, GIT_CONFIG_VALUE_0: repositoryUrl,
+    GIT_CONFIG_KEY_1: `url.${remote}.insteadOf`, GIT_CONFIG_VALUE_1: repositoryUrl.replace("https://", "https://x-access-token:fake-token@"),
+  }
+  function git(args: readonly string[], input?: string): string {
+    return execFileSync("git", args, { cwd: remote, encoding: "utf8", input, env }).trim()
+  }
+  const data = (text: string) => `data ${String(Buffer.byteLength(text))}\n${text}\n`
+  function land(commits: readonly string[], files: Record<string, string> = {}, date = written) {
+    const from = git(["for-each-ref", "--format=from %(objectname)\n", "refs/heads/main"])
+    const changes = Object.entries(files).map(([path, content]) => `M 100644 inline ${path}\n${data(content)}`).join("")
+    git(["fast-import", "--quiet"], commits.map((message, index) =>
+      `commit refs/heads/main\ncommitter Fixture <fixture@example.invalid> ${date}\n${data(message)}` +
+      (index === 0 && from ? from + "\n" : "") + changes).join(""))
+    return git(["rev-parse", "main"])
   }
 
-  const files: Record<string, string | Buffer> = {
-    "release-please-config.json": readFileSync(new URL("release-please-config.json", workspace)),
-    "bun.lock": readFileSync(new URL("bun.lock", workspace)),
-    // The repository's changelog grows with every real release; the reference history starts empty.
-    "CHANGELOG.md": "",
-    "packages/test-kit/package.json": readFileSync(new URL("packages/test-kit/package.json", workspace)),
-    "package.json": JSON.stringify({ private: true, version }, null, 2) + "\n",
-    ".release-please-manifest.json": JSON.stringify({ ".": version }, null, 2) + "\n",
-  }
-  git(["init", "--quiet", "--initial-branch=main"])
+  mkdirSync(remote)
+  git(["init", "--quiet", "--bare", "--template=", "--initial-branch=main"])
+  land([`chore: seed ${version}`], { ".releaserc.json": readFileSync(join(workspaceRoot, ".releaserc.json"), "utf8") }, released)
+  git(["tag", `v${version}`, "main"])
+  if (messages.length) land(messages)
+  if (next !== undefined) git(["tag", `v${next}`, "main"])
+  mkdirSync(join(remote, "hooks"))
+  writeFileSync(join(remote, "hooks/update"), '#!/bin/sh\n[ "$1" != refs/heads/main ]\n', { mode: 0o755 })
 
-  const stream: Buffer[] = []
-  const line = (text: string) => stream.push(Buffer.from(text + "\n"))
-  const data = (content: string | Buffer) => {
-    const body = Buffer.from(content)
-    stream.push(Buffer.from(`data ${String(body.length)}\n`), body, Buffer.from("\n"))
+  git(["clone", "--quiet", "--template=", repositoryUrl, checkout])
+  for (const path of ["packages/test-kit/node_modules", ".github/scripts"]) {
+    mkdirSync(join(checkout, path, ".."), { recursive: true })
+    symlinkSync(join(workspaceRoot, path), join(checkout, path))
   }
-  let marks = 0
-  function commit(
-    ref: string, message: string, authorDate: string, committerDate: string, parent?: number, changes: typeof files = {},
-  ): number {
-    const mark = ++marks
-    line(`commit ${ref}`)
-    line(`mark :${String(mark)}`)
-    line(`author ${identity} ${stamp(authorDate)}`)
-    line(`committer ${identity} ${stamp(committerDate)}`)
-    data(message + "\n")
-    if (parent !== undefined) line(`from :${String(parent)}`)
-    for (const [file, content] of Object.entries(changes)) {
-      line(`M 100644 inline ${file}`)
-      data(content)
-    }
-    return mark
-  }
-
-  let tip = commit("refs/heads/main", "chore: seed repository", dates.beforeRelease, dates.beforeRelease, undefined, files)
-  let older = tip
-  if (version !== "0.0.0") {
-    tip = commit("refs/heads/main", `chore: release ${version}`, dates.release, dates.release, tip)
-    line(`reset refs/tags/v${version}`)
-    line(`from :${String(tip)}`)
-  }
-  const originals: number[] = []
-  for (const message of messages) {
-    if (!rebased) {
-      tip = commit("refs/heads/main", message, dates.afterRelease, dates.afterRelease, tip)
-      continue
-    }
-    // Keep the original object available so the test can compare it with the replay.
-    originals.push(commit("refs/heads/older-work", message, dates.beforeRelease, dates.beforeRelease, older))
-    tip = commit("refs/heads/main", message, dates.beforeRelease, older === tip ? dates.beforeRelease : dates.afterRelease, tip)
-    older = tip
-  }
-  line("reset refs/heads/older-work")
-  line(`from :${String(older)}`)
-  for (const mark of originals) line(`get-mark :${String(mark)}`)
-
-  const originalShas = git(["fast-import", "--quiet"], Buffer.concat(stream)).trim().split("\n").filter(Boolean)
-  git(["reset", "--hard", "--quiet"])
-  return { git, originals: originalShas }
+  return { checkout, env, git, land }
 }

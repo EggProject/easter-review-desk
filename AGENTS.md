@@ -31,8 +31,9 @@ The [PR workflow](.github/workflows/ci.yml) starts no runner for drafts. Marking
 a PR ready or updating its head triggers verification. Keep the workflow enabled
 even for documentation changes. The planner selects work by input.
 
-The `main` ruleset requires all 31 GitHub Actions checks by name, even when
-the plan selects no tests.
+The `main` ruleset requires all 32 GitHub Actions checks by name, even when
+the plan selects no tests. The [title workflow](.github/workflows/pull-request-title.yml)
+reports `pull request title` again after every rename without a new CI run.
 
 - `plan` compares the exact PR head to the common ancestor of that head and the fetched `origin/main`.
 - `gates` validates the plan and checks commits against the PR target. When needed
@@ -62,11 +63,10 @@ the plan selects no tests.
 
 The trusted checkout reads `controller` in `.github/scripts/config.json` before
 installation. Retry delays are positive integer milliseconds. Merge retries
-may be zero. History depth must be positive. Lock, SQLite guard and approval
+may be zero. Lock, SQLite guard and approval
 paths must be distinct beneath
 the state directory. The decoder pins command options that enforce the merge
-and release contract. Node follows the reviewed workflow and release-please
-follows the exact test-kit dependency. The isolated merge scenarios run in
+contract. Node follows the reviewed workflow. The isolated merge scenarios run in
 separate Vitest files within the existing worker limit.
 
 ### CI planning and root checks
@@ -162,7 +162,7 @@ Keep the GitHub evidence and independent code review required below.
 - Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two issues that run in parallel never write the same file.
 - An issue changes a manifest, `turbo.json`, a `tsconfig` or the lint configuration only when its own text lists that file among the files it may write.
 - Commits follow Conventional Commits.
-- Every PR goes through `bun .github/scripts/commits/merge-pr.ts <pr-number>` from clean trusted main under [the merge procedure](.github/merge.md). Require independent review, a successful GitHub Actions run for the exact ordinary PR head and a matching squash. Record the revisions, Actions run, evidence, resulting main SHA and verified release in the issue. The hosted release workflow prepares version PRs. The reviewed version inspector checks the release App, revision and generated changes in place of manual review for those PRs. Merge each eligible version PR with the same command from updated main. Direct pushes and other merge routes are prohibited.
+- Agents merge every PR with `bun .github/scripts/commits/merge-pr.ts <pr-number>` from clean trusted main under [the merge procedure](.github/merge.md). Require independent review, a successful GitHub Actions run for the exact PR head and a matching squash. Record the revisions, Actions run, evidence, resulting main SHA and verified release in the issue. The owner may merge on the GitHub page instead. The [Release workflow](.github/merge.md#releases) tags and publishes the version after either merge. Direct pushes and other merge routes are prohibited.
 
 ## Code rules
 

@@ -1,6 +1,6 @@
 {
   "private": true,
-  "version": "0.61.1",
+  "version": "0.0.0-development",
   "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/web",
